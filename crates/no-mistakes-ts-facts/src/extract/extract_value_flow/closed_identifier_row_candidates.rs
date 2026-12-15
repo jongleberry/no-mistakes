@@ -1,5 +1,5 @@
 use super::index::{Identity, Index, Lookup};
-use super::*;
+use super::{CallableId, FxHashSet, ValueExpression};
 
 pub(super) struct Candidate<'a> {
     pub(super) owner: CallableId,

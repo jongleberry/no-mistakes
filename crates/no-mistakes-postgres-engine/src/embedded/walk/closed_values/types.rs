@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BindingPattern, ClosedValues, FormalParameter, HashMap, Node, ScopeVisitor, TSLiteral, TSType,
+    TSTypeName, TSTypeOperatorOperator, MAX_EMBEDDED_SQL_VARIANTS,
+};
 
 pub(super) fn strings(
     visitor: &ScopeVisitor<'_>,

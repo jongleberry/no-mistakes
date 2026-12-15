@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    type_reference_name, Expression, FormalParameters, ImportCollector, ObjectExpression,
+    ValueType, VariableDeclarator,
+};
 use oxc_ast::ast::{ObjectPropertyKind, TSType, TSTypeOperatorOperator};
 
 fn element_type<'a, 'b>(annotation: &'b TSType<'a>) -> &'b TSType<'a> {

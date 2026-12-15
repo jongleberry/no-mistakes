@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    forbidden_dependencies, required_entrypoint_reachability, rule_enabled,
+    unconstructed_error_class, GraphRuleRequest, Result, RuleFinding, FORBIDDEN_DEPENDENCIES,
+    REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
+};
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,

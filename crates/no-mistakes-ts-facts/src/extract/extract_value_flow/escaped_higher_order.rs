@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableId, FxHashMap, ImportCollector, ValueExpression};
 
 /// `function apply(fn, value) { fn(value); } apply(mutate, box)` — the callee
 /// is a parameter whose origins are the functions passed in.

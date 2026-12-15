@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueParameter, CallableFileIndex, FlowValue, ParameterKey, CacheAccess, fx_set, CachedParameter};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn parameter(

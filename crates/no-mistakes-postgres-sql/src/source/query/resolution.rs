@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    name, Collector, PostgresSqlQueryClause, PostgresSqlQueryColumn,
+    PostgresSqlQueryColumnResolution, PostgresSqlQueryRelation, Spanned,
+};
 use sqlparser::ast::{Expr, ObjectName};
 impl Collector<'_, '_> {
     pub(super) fn column(

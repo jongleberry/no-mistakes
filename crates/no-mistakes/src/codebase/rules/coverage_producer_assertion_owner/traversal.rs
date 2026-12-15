@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, builtins, NodeId, ownership, unavailable, generator, uncertainty, DepGraph, Path, FxHashMap, FxHashSet, EdgeKind, external, Options, TsFactLookup, table_paths, eligible};
 #[cfg(test)]
 #[path = "traversal/tests.rs"]
 pub(super) mod counted;

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    PostgresSqlDiagnostic, PostgresSqlExpression, PostgresSqlSpan, PostgresSqlStatement, Serialize,
+};
 
 /// Literal provenance uses original source coordinates; children use decoded SQL coordinates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

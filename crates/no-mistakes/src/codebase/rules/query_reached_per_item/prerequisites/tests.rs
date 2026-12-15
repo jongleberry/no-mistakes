@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::TsFactLookup;
 use super::*;
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use crate::codebase::dependencies::graph::GraphBuildPlan;

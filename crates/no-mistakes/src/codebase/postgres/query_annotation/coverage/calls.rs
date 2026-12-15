@@ -1,6 +1,11 @@
 use super::super::{expressions::expression, trust, Expr};
 use crate::fx::FxHashSet;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, BindingPattern, BlockStatement, CallExpression, CatchClause,
+    ForInStatement, ForOfStatement, ForStatement, ForStatementInit, ForStatementLeft,
+    FormalParameters, Function, FunctionBody, FunctionType, Statement, StaticBlock,
+    SwitchStatement, TSModuleBlock,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Calls<'s> {

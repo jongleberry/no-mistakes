@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 use crate::codebase::postgres::{
     catalog_checks, has_migration_scope, CatalogCheckInputs, CatalogCheckProjection,
     CatalogCheckRequest,

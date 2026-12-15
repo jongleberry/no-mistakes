@@ -1,4 +1,4 @@
-use super::*;
+use super::{State, Owner, FxHashSet, ParameterCache, fx_set};
 impl State {
     pub(super) fn record_dependencies(&mut self, owner: Owner, dependencies: FxHashSet<Owner>) {
         for dependency in dependencies {

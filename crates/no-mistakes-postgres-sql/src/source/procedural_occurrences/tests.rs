@@ -1,3 +1,7 @@
+use super::super::types::{
+    PostgresSqlExecution, PostgresSqlFunction, PostgresSqlName, PostgresSqlPosition,
+    PostgresSqlSpan, PostgresSqlWrapper, PostgresSqlWrapperKind,
+};
 use super::*;
 use std::collections::BTreeSet;
 

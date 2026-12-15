@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    global_config, global_config_fallback, global_config_trigger, relative_path, Confidence,
+    ImpactReason, Path, PathBuf, PlanArgs, SelectedTest, TestPlan, Warning,
+};
 
 pub(super) fn global_fallback_plan(
     args: &PlanArgs,

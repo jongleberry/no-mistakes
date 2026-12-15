@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arena, CapturedBindings, Environment, FxHashMap, Prefix, Reachable, RootSeeds, Scope,
+    TransientRoot, Value,
+};
 
 mod sparse;
 

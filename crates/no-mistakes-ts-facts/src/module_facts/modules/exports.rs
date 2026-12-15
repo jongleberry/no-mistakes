@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    loads, name, unsupported, AssignmentOperator, AstKind, ExportAllDeclaration, ExportDeclaration,
+    ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
+    ExportNamedDeclaration, Expression, GetSpan, IdentifierReference, ModuleBinding, ModuleExport,
+    ModuleExportName, Semantic, TypeScriptModuleFacts,
+};
 
 mod commonjs;
 pub(super) use commonjs::{commonjs_reference, finish_commonjs};

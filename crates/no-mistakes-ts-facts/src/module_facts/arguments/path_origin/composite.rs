@@ -1,7 +1,7 @@
 //! Composite path expressions: templates and path-helper calls.
 use super::super::{ArgumentValue, PathValueKind};
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression, TemplateLiteral};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {

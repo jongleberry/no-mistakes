@@ -10,7 +10,11 @@ use std::sync::Arc;
 mod collect;
 
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
-    use super::*;
+    use super::{
+        rule_enabled, test_reliability, COMPLEXITY, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION,
+        FORBIDDEN_LINT_SUPPRESSIONS, LINT_RULE_ENFORCEMENT, PRODUCTION_DEPENDENCY_DECLARATIONS,
+        REACT_NO_NESTED_BUTTONS_AND_LINKS, REQUIRED_COMPANION_IMPORTS, VITEST_DEFAULT_EXCLUDES,
+    };
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
         LINT_RULE_ENFORCEMENT,

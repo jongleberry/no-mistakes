@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, SourceStore};
 
 /// Prepare the standalone rule's schema catalog using the request's source store.
 pub(crate) fn prepare_schema_rule_facts(

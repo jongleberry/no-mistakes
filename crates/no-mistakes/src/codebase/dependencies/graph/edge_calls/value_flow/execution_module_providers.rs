@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, ValueAssignedMutations, FxHashSet, Owner, ValueFlowResolution, ModuleAssignedMutations, fx_set};
 
 pub(super) struct GuardedSummary {
     assigned: Arc<ValueAssignedMutations>,

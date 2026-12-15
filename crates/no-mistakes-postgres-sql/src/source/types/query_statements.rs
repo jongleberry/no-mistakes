@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    PostgresSqlConflict, PostgresSqlDiagnostic, PostgresSqlExpression, PostgresSqlIdentifier,
+    PostgresSqlInsertColumnSources, PostgresSqlName, PostgresSqlQueryUnsupported, PostgresSqlSpan,
+    Serialize,
+};
 
 /// Syntactic data-modifying query body, ordered by source position, not execution.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

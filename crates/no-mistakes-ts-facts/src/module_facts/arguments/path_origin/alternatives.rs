@@ -1,6 +1,6 @@
 use super::super::PathDefault;
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{ChainElement, ChainExpression, Expression, ObjectPropertyKind};
 
 impl PathOrigin {
     pub fn atoms(&self) -> &[Self] {

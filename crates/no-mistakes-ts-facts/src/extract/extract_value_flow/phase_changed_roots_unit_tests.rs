@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::extract_value_flow::phase_walk;
 #[test]
 fn all_membership_and_owned_promotion_paths() {
     let mut roots = ChangedRoots::default();

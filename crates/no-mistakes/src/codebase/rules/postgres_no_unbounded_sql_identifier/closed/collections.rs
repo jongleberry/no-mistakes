@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Bindings, Path, RegistryKind, TsFactLookup, unique_closed_collection, unique_export};
 
 pub(super) fn proven(
     graph: &DepGraph,

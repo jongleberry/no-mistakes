@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, receiver_reads};
 
 impl ValueFlowResolution<'_, '_> {
     pub(in super::super) fn receiver_history_invalidated(

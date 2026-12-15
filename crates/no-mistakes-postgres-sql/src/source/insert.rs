@@ -2,11 +2,12 @@
 use super::{
     expressions::{expression, identifier, name},
     locations::Locations,
-    types::*,
+    types::{
+        PostgresSqlConflict, PostgresSqlConflictAction, PostgresSqlInsert,
+        PostgresSqlInsertColumnSources,
+    },
 };
-use sqlparser::ast::{
-    AssignmentTarget, Insert, OnConflictAction, OnInsert, SetExpr, Spanned, TableObject,
-};
+use sqlparser::ast::{self, Spanned};
 use sqlparser::tokenizer::TokenWithSpan;
 mod column_sources;
 mod cte_projection;
@@ -19,20 +20,17 @@ pub(super) mod spans;
 mod targets;
 mod values;
 use provenance::{provenance, supported_modifiers, syntax_complete};
-
 pub(super) fn project(
-    value: &Insert,
+    value: &ast::Insert,
     facts: Option<&parsing::ConflictFacts>,
     locations: &Locations<'_>,
     tokens: &[TokenWithSpan],
 ) -> PostgresSqlInsert {
     project_inner(value, facts, locations, false, tokens, &[])
 }
-
 pub(super) use cte_projection::project_cte_core;
-
 pub(super) fn project_inner(
-    value: &Insert,
+    value: &ast::Insert,
     facts: Option<&parsing::ConflictFacts>,
     locations: &Locations<'_>,
     cte_core: bool,
@@ -40,7 +38,7 @@ pub(super) fn project_inner(
     cte_predicates: &[parsing::CtePredicate],
 ) -> PostgresSqlInsert {
     let table = match &value.table {
-        TableObject::TableName(table) => Some(name(table)),
+        ast::TableObject::TableName(table) => Some(name(table)),
         _ => None,
     };
     let alias = value
@@ -56,11 +54,11 @@ pub(super) fn project_inner(
         && !facts.is_some_and(|facts| facts.unsupported_with);
     let source_span = facts.and_then(|facts| facts.source_span);
     let source = match value.source.as_ref().filter(|_| !cte_core) {
-        None => PostgresSqlInsertSource::DefaultValues,
+        None => super::types::PostgresSqlInsertSource::DefaultValues,
         Some(query) => match query.body.as_ref() {
-            SetExpr::Values(values) => {
+            ast::SetExpr::Values(values) => {
                 complete &= values::unmodified(query);
-                PostgresSqlInsertSource::Values {
+                super::types::PostgresSqlInsertSource::Values {
                     rows: values
                         .rows
                         .iter()
@@ -73,17 +71,19 @@ pub(super) fn project_inner(
                     span: locations.span(source_span.unwrap_or_else(|| query.span())),
                 }
             }
-            SetExpr::Select(_) | SetExpr::Query(_) | SetExpr::SetOperation { .. } => {
+            ast::SetExpr::Select(_)
+            | ast::SetExpr::Query(_)
+            | ast::SetExpr::SetOperation { .. } => {
                 let facts = super::query::project(query, locations, tokens, cte_predicates);
                 complete &= facts.complete;
-                PostgresSqlInsertSource::Select {
+                super::types::PostgresSqlInsertSource::Select {
                     query: Box::new(facts),
                     span: locations.span(source_span.unwrap_or_else(|| query.span())),
                 }
             }
             _ => {
                 complete = false;
-                PostgresSqlInsertSource::Unsupported {
+                super::types::PostgresSqlInsertSource::Unsupported {
                     reason: "Unsupported INSERT source".into(),
                 }
             }
@@ -91,7 +91,7 @@ pub(super) fn project_inner(
     };
     let column_sources = if cte_core {
         PostgresSqlInsertColumnSources::Unsupported {
-            reason: PostgresSqlInsertColumnSourcesReason::CteSourceDelegated,
+            reason: super::types::PostgresSqlInsertColumnSourcesReason::CteSourceDelegated,
             branch_path: None,
             row_index: None,
             expected_columns: None,
@@ -107,19 +107,21 @@ pub(super) fn project_inner(
         )
     };
     let on_conflict = match &value.on {
-        Some(OnInsert::OnConflict(conflict)) => {
+        Some(ast::OnInsert::OnConflict(conflict)) => {
             let target = targets::conflict(conflict.conflict_target.as_ref(), facts, locations);
             let action = match &conflict.action {
-                OnConflictAction::DoNothing => PostgresSqlConflictAction::DoNothing,
-                OnConflictAction::DoUpdate(update) => {
+                ast::OnConflictAction::DoNothing => PostgresSqlConflictAction::DoNothing,
+                ast::OnConflictAction::DoUpdate(update) => {
                     let assignments = update
                         .assignments
                         .iter()
                         .enumerate()
                         .map(|(index, assignment)| {
                             let (columns, single) = match &assignment.target {
-                                AssignmentTarget::ColumnName(column) => (vec![name(column)], true),
-                                AssignmentTarget::Tuple(columns) => {
+                                ast::AssignmentTarget::ColumnName(column) => {
+                                    (vec![name(column)], true)
+                                }
+                                ast::AssignmentTarget::Tuple(columns) => {
                                     (columns.iter().map(name).collect(), false)
                                 }
                             };
@@ -134,7 +136,7 @@ pub(super) fn project_inner(
                             let target = assignment_facts
                                 .and_then(|facts| facts.target.as_ref())
                                 .map(|target| targets::project(target, locations));
-                            PostgresSqlInsertAssignment {
+                            super::types::PostgresSqlInsertAssignment {
                                 columns,
                                 target,
                                 expression,
@@ -163,17 +165,16 @@ pub(super) fn project_inner(
                     }
                 }
             };
+            let conflict_span = facts
+                .and_then(|f| f.span)
+                .unwrap_or_else(|| conflict.span());
             Some(PostgresSqlConflict {
                 target,
                 predicate: facts
                     .and_then(|facts| facts.predicate.as_ref())
                     .map(|expr| targets::located(expr, locations)),
                 action,
-                span: locations.span(
-                    facts
-                        .and_then(|facts| facts.span)
-                        .unwrap_or_else(|| conflict.span()),
-                ),
+                span: locations.span(conflict_span),
             })
         }
         None => None,
@@ -182,7 +183,6 @@ pub(super) fn project_inner(
             None
         }
     };
-    let diagnostics = returning::diagnostics(complete, value, locations);
     PostgresSqlInsert {
         table,
         alias,
@@ -194,10 +194,7 @@ pub(super) fn project_inner(
         returning: returning.items,
         span: locations.span(value.span()),
         complete,
-        diagnostics,
+        diagnostics: returning::diagnostics(complete, value, locations),
     }
 }
-
-pub(super) fn values_unmodified(query: &sqlparser::ast::Query) -> bool {
-    values::unmodified(query)
-}
+pub(super) use values::unmodified as values_unmodified;

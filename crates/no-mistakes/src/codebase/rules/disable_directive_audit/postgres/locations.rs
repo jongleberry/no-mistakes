@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    disable_directives, has_disable_comment, project, relative_slash_path, AuditScope,
+    DirectiveStatus, DisableDirective, Path, PreparedComment,
+};
 use crate::codebase::postgres::EmbeddedSqlSourcePosition;
 
 pub(super) struct SqlText<'a> {

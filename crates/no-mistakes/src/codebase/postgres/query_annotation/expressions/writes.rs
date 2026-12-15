@@ -1,7 +1,11 @@
 //! Opaque writes retain explicit binding targets separately from value reads.
 use super::{children, members::static_index, Expr};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentOperator, AssignmentTarget, ComputedMemberExpression,
+    Expression, IdentifierReference, PrivateFieldExpression, StaticMemberExpression,
+    TSAsExpression, TSNonNullExpression, TSSatisfiesExpression, TSTypeAssertion,
+};
 use oxc_ast_visit::{walk, Visit};
 
 #[derive(Default)]

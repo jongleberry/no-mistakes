@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallCandidate, ValueFlowResolution, FlowValue, replacement_candidate, ResolvedCallTarget};
 
 #[derive(Clone)]
 pub(in super::super) enum ReplacementCandidates {

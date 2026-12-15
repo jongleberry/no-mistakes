@@ -1,4 +1,4 @@
-use super::*;
+use super::{AstKind, GetSpan, Projector, SymbolId};
 use oxc_syntax::node::NodeId;
 
 impl Projector<'_, '_> {

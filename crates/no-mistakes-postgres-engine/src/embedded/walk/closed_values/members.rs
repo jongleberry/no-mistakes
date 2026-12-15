@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    expression, unwrap_ts_wrappers, Arm, ComputedMemberExpression, Expression, GetSpan, Node,
+    ScopeVisitor, StaticMemberExpression,
+};
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn use_closed_static_member(

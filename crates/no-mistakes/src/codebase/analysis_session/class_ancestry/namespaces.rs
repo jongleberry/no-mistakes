@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableId, TsFileFacts};
 use crate::codebase::ts_source::facts::ancestry::{ClassShape, NamespaceValue};
 
 #[derive(Clone, Copy)]

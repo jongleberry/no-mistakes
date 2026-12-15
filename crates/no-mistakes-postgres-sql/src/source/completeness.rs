@@ -1,5 +1,8 @@
 //! One completeness definition for nested statement source occurrences.
-use super::types::*;
+use super::types::{
+    PostgresSqlAlterOperation, PostgresSqlConstraintKind, PostgresSqlStatement,
+    PostgresSqlStatementKind,
+};
 use std::collections::BTreeSet;
 
 pub(super) type UtilitySpans = BTreeSet<(usize, usize)>;

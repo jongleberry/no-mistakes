@@ -2,7 +2,13 @@ mod render;
 mod syntax;
 
 use crate::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, ExportDefaultDeclaration,
+    ExportDefaultDeclarationKind, Expression, FormalParameters, Function, FunctionBody,
+    IdentifierReference, JSXAttributeItem, JSXAttributeName, JSXChild, JSXElement, JSXElementName,
+    JSXMemberExpressionObject, JSXOpeningElement, ObjectExpression, ObjectMethodKind,
+    ObjectPropertyKind, Program, Statement, VariableDeclaration,
+};
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Semantic, SymbolId};

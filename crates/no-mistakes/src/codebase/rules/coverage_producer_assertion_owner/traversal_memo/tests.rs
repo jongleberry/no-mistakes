@@ -1,3 +1,12 @@
+use crate::codebase::rules::coverage_producer_assertion_owner::builtins;
+use crate::fx::FxHashSet;
+use crate::codebase::rules::coverage_producer_assertion_owner::DepGraph;
+use crate::codebase::rules::coverage_producer_assertion_owner::NodeId;
+use crate::codebase::rules::coverage_producer_assertion_owner::ResolvedCallSite;
+use crate::codebase::rules::coverage_producer_assertion_owner::config;
+use crate::codebase::rules::coverage_producer_assertion_owner::source;
+use crate::codebase::rules::coverage_producer_assertion_owner::table_paths;
+use crate::codebase::rules::coverage_producer_assertion_owner::traversal;
 use super::*;
 use crate::codebase::dependencies::graph::{GraphBuildPlan, GraphFiles};
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};

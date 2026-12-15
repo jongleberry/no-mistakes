@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    identifier, BTreeSet, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryCte,
+    Query, Spanned,
+};
 impl Collector<'_, '_> {
     pub(super) fn ctes(
         &mut self,

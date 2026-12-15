@@ -1,5 +1,5 @@
 use super::super::reconstruction::reconstruct_diff_sources;
-use super::super::*;
+use super::super::{same_path, DiffFile, DiffFileStatus, Path, PathBuf, Result};
 use std::fs;
 
 #[derive(Clone, Copy)]

@@ -1,5 +1,7 @@
 use super::*;
+use oxc_allocator::Allocator;
 use oxc_ast_visit::Visit;
+use oxc_span::SourceType;
 use std::{cell::RefCell, rc::Rc};
 fn fixture(name: &str) -> String {
     std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

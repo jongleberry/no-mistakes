@@ -1,6 +1,9 @@
 //! Shared binding-pattern helpers for path origins.
 use super::{PathAnchor, PathOrigin};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingIdentifier, BindingPattern, Expression, ObjectExpression, ObjectPattern,
+    ObjectPropertyKind,
+};
 
 /// How an object expression supplies one property.
 pub(super) enum Supplied<'a> {

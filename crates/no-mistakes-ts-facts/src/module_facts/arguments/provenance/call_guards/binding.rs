@@ -1,5 +1,8 @@
 use super::super::super::{ArrayGuard, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{ArrayPattern, BindingPattern, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 use oxc_syntax::{node::NodeId, operator::BinaryOperator};

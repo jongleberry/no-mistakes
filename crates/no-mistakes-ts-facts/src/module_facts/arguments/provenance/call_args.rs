@@ -2,7 +2,7 @@
 use super::super::path_origin::callee_root;
 use super::super::{ArgumentText, PathAnchor, PathOrigin, PathProvenance, Projector};
 use super::argument_source::ArgumentSource;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 /// Arguments after this index are never recorded.

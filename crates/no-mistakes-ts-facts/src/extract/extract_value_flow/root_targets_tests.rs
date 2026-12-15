@@ -1,5 +1,13 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::root_target_metrics;
+use crate::extract::extract_value_flow::write_targets;
+use oxc_allocator::Allocator;
+use oxc_ast::ast::AssignmentExpression;
 use oxc_ast_visit::Visit;
+use oxc_span::SourceType;
 
 fn fixture(name: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

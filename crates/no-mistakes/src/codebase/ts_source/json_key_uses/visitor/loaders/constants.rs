@@ -1,5 +1,8 @@
 use super::module_path;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 use std::collections::HashSet;

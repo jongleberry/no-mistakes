@@ -1,4 +1,6 @@
-use super::*;
+use super::{phase_walk, Expression};
+#[cfg(all(test, feature = "test-instrumentation"))]
+use crate::extract::extract_value_flow::phase_changed_roots_tests;
 use oxc_ast_visit::Visit;
 
 pub(super) fn property<'a>(

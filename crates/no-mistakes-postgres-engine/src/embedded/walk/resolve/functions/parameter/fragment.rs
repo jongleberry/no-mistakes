@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    byte_offset_to_line, chain, source_positions, unwrap_ts_wrappers, CallExpression, Expression,
+    FormalParameters, HashSet, ParameterFragment, TagShadows,
+};
 mod origins;
 
 pub(super) fn alias_or_append(

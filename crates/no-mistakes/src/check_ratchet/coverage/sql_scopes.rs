@@ -1,4 +1,4 @@
-use super::*;
+use super::{is_indexable, EmbeddedSqlOptions, Path, SqlScopes};
 use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
 
 impl SqlScopes {

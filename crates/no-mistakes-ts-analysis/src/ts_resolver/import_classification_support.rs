@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportClassification, PathBuf};
 
 impl ImportClassification {
     #[doc(hidden)]

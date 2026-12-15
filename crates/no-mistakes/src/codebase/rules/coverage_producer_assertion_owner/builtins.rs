@@ -1,7 +1,7 @@
 //! ECMAScript and Node built-in calls which cannot reach a repository assertion.
 //! The model and its limits are documented in docs/rules/coverage-producer-assertion-owner.md.
-use super::builtin_tables::*;
-use super::*;
+use super::builtin_tables::{TIMERS, GLOBAL_FUNCTIONS, GLOBAL_OBJECTS, METHODS, NODE_MODULES};
+use super::{FxHashMap, NodeId, ResolvedCallSite, TsFactLookup, FxHashSet, KnownCallTargetRef};
 use crate::codebase::dependencies::extract::{InvocationKind, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 #[path = "builtins/call_index.rs"]

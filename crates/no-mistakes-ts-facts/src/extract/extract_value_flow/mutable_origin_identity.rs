@@ -1,4 +1,4 @@
-use super::*;
+use super::{RootIdentity, RootVersion};
 
 impl RootVersion {
     pub(in super::super) fn known_identity(self) -> Option<RootIdentity> {

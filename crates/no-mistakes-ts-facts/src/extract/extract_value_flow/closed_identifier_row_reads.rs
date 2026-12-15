@@ -1,4 +1,4 @@
-use super::*;
+use super::ImportCollector;
 use oxc_ast::ast::{Expression, IdentifierReference};
 use std::borrow::Cow;
 

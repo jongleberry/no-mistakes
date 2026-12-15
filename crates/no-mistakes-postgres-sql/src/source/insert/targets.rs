@@ -5,7 +5,10 @@ use super::parsing::{
 use crate::source::{
     expressions::{expression, identifier, name},
     locations::Locations,
-    types::*,
+    types::{
+        PostgresSqlArbiterOperatorClass, PostgresSqlArbiterParameter, PostgresSqlAssignmentStep,
+        PostgresSqlAssignmentTarget, PostgresSqlConflictTarget, PostgresSqlExpression,
+    },
 };
 
 pub(super) fn project(target: &Target, locations: &Locations<'_>) -> PostgresSqlAssignmentTarget {

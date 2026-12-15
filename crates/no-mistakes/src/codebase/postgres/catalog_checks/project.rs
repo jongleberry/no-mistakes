@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    CatalogConflictTreatment, CatalogConflicts, Path, Projection, Reports, Result, SchemaState,
+    Scope, SourceStore,
+};
 use no_mistakes_postgres_engine::catalog::checks::{
     ConflictSeverity, ConflictTreatment, ProjectInput as EngineProjectInput,
 };

@@ -1,12 +1,10 @@
-use super::*;
-use mutation_history::{ValueAssignedMutation, ValueAssignedWriter, ValueMutationHistory};
-
+use super::mutation_history::{ValueAssignedMutation, ValueAssignedWriter, ValueMutationHistory};
+use super::{nested, CallableId, ImportCollector};
 pub(super) struct AssignmentTiming {
     pub(super) started_at: u32,
     pub(super) context: Option<CallableId>,
     pub(super) completed: ValueAssignedMutation,
 }
-
 impl ValueAssignedMutation {
     /// A single module/callable writer, or no unique writer for mixed writes.
     pub fn single_context(&self) -> Option<Option<CallableId>> {
@@ -34,12 +32,11 @@ impl ValueMutationHistory {
         path: &[Option<String>],
         reads: &[nested::ReceiverRead],
         region: Option<u32>,
-        effects: Option<&fresh_receiver_effects::FreshReceiverEffects>,
-        phases: Option<active_reference_phases::PhaseCursor<'_>>,
+        effects: Option<&super::fresh_receiver_effects::FreshReceiverEffects>,
+        phases: Option<super::active_reference_phases::PhaseCursor<'_>>,
     ) -> bool {
-        reference_identity::reference_replaced(self, path, reads, region, effects, phases)
+        super::reference_identity::reference_replaced(self, path, reads, region, effects, phases)
     }
-
     pub(super) fn record_assignment(
         &mut self,
         path: &[Option<String>],
@@ -47,7 +44,7 @@ impl ValueMutationHistory {
         timing: AssignmentTiming,
         propagated: bool,
         replacement: Option<bool>,
-        proof: (Option<u32>, Option<identity_metadata::FreshCapture>),
+        proof: (Option<u32>, Option<super::identity_metadata::FreshCapture>),
     ) {
         let AssignmentTiming {
             started_at,
@@ -114,7 +111,6 @@ impl ValueMutationHistory {
             assigned.record(member, initial);
         }
     }
-
     pub fn assignment_invalidated(
         &self,
         projection: &[&str],
@@ -148,7 +144,6 @@ impl ValueMutationHistory {
                 .as_ref()
                 .is_some_and(|members| members.invalidated(member, reader, owner));
         }
-
         let (next, _) = prefix.split_last().expect("nonempty prefix");
         let child_matches = |child: &Self| {
             child.assignment_invalidated_owned_reads(
@@ -161,7 +156,6 @@ impl ValueMutationHistory {
             || self.dynamic.as_deref().is_some_and(child_matches)
     }
 }
-
 impl ImportCollector {
     pub(super) fn reference_path_may_be_replaced(
         &self,

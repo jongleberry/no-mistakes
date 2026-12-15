@@ -1,4 +1,4 @@
-use super::*;
+use super::{traversal, Path, TsFactLookup, Result, relative_slash_path};
 use crate::codebase::check_outcome::CheckInputFailure;
 
 impl traversal::Outcome {

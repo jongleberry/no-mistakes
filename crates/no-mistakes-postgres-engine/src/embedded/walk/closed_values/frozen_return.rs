@@ -1,4 +1,4 @@
-use super::*;
+use super::{expression, Arm, BTreeMap, CallExpression, Node, ScopeVisitor};
 use crate::embedded::helpers::program::FrozenEntry;
 
 type KeyChoices = Vec<(u64, u32)>;

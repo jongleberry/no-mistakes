@@ -1,4 +1,15 @@
 use super::*;
+use crate::extract::extract_value_flow::active_reference_phases;
+use crate::extract::extract_value_flow::phase_catalog::PhaseCatalog;
+use crate::extract::extract_value_flow::phase_walk::PhaseWrite;
+use crate::extract::extract_value_flow::root_phase_capture;
+use crate::extract::extract_value_flow::ValueExpression;
+use oxc_allocator::Allocator;
+use oxc_ast::ast::AssignmentTarget;
+use oxc_ast::ast::Expression;
+use oxc_ast::ast::Statement;
+use oxc_span::SourceType;
+use std::sync::Arc;
 
 #[test]
 fn finishing_restores_receipts_and_skips_writes_without_scope_receipts() {

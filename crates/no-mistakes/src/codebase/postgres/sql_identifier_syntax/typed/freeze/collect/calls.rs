@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    freeze_object, span, static_key, unwrap_ts_wrappers, CallExpression, Expression, FxHashMap,
+    GetSpan, Node, Span, Tracker,
+};
 
 impl Tracker {
     pub(super) fn record_reference(

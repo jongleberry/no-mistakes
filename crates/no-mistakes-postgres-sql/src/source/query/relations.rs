@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    identifier, name, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryJoin,
+    PostgresSqlQueryJoinKind, PostgresSqlQueryRelation, PostgresSqlQueryRelationKind, Spanned,
+};
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableWithJoins};
 mod tables;
 impl Collector<'_, '_> {

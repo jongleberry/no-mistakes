@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    byte_offset_to_line, source_positions, unwrap_ts_wrappers, CallExpression, EmbeddedSqlKind,
+    EmbeddedSqlSourcePosition, Expression, LocalFunctions, ScopeVisitor, MAX_RESOLVE_DEPTH,
+};
 
 impl LocalFunctions {
     /// Physical source locations for a parameter helper and each static append.

@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Bindings, unique_namespace_member, unique_export, Path, TsFactLookup, SqlCall, Provenance};
 use crate::codebase::dependencies::extract::{
     CallableId, CatalogReadKind, LiteralCatalog, ValueBinding, ValueCall, ValueExpression,
     ValueFlowFacts,

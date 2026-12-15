@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::codebase::dependencies::graph::value_flow_metrics::{ReplacementLookupProbe, ReplacementProbeSnapshot};
+use super::{ValueExpression, FxHashSet, CallableFileIndex, FxHashMap, ResolvedCallSite, fx_set, scoped_name, ValueCall, fx_map, NodeId, CallableId, InvocationKind, Hash, ResolvedCallTarget, ValueFlowResolution, execution_quality, GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, ScopedNames, resolve_exported_callable, ExportResolutionTrace, ExportedCallableResolution, CallPass, ParameterInputs, execution_phases};
 
 #[path = "replacement_calls.rs"]
 mod calls;

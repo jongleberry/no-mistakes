@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, CallableFileIndex};
 
 #[derive(Default)]
 struct WriterFiles<'a> {

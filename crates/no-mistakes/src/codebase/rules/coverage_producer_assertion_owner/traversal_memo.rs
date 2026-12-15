@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, VisitKey, Outcome, Visit, Options, Budget, VecDeque};
 
 #[path = "traversal_memo/scc.rs"]
 mod scc;

@@ -3,7 +3,11 @@ use super::tags::{call_is_smoke, named_suite, smoke_suite};
 use super::{FileFacts, Test};
 use crate::schema::ImportRef;
 use no_mistakes_ts_facts::extract::ImportedBinding;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionBody, ArrowFunctionExpression, CallExpression, Class, Declaration,
+    ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression, Function, Program,
+    Statement,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{NodeId, ScopeFlags, Semantic};
 
@@ -127,7 +131,6 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
         }
     }
 }
-
 impl<'ast> Collector<'_, 'ast> {
     fn in_named_suite(&mut self, function: NodeId, visit: impl FnOnce(&mut Self)) {
         let depth = self.smoke_suites.len();
@@ -136,7 +139,6 @@ impl<'ast> Collector<'_, 'ast> {
         visit(self);
         self.smoke_suites.truncate(depth);
     }
-
     fn test(&self, call: &CallExpression<'ast>) -> Option<Test> {
         if call.optional || call.arguments.len() < 2 {
             return None;
@@ -195,5 +197,4 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 }
-
 mod registrar;

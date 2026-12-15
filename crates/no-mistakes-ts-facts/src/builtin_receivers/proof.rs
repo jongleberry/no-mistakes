@@ -1,7 +1,7 @@
 use super::names::{Names, PrimitiveKind, ValueKind};
 use super::tables::GLOBAL_OBJECTS;
 use super::values::{self, constructor_kind};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 
 impl Names {
     fn named(&self, name: &str) -> Option<ValueKind> {

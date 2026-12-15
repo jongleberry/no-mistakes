@@ -1,4 +1,4 @@
-use super::*;
+use super::{execution_quality, ValueFlowResolution, CallableId, ValueCall, default_origins};
 use execution_quality::ExecutionPhase;
 
 impl<'a> ValueFlowResolution<'a, '_> {

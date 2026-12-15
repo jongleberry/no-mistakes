@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashSet, CallableId, fx_set};
 use crate::codebase::dependencies::extract::ValueReceiverMutations;
 
 /// Histories stay fact-owned; graph preparation indexes their writer contexts once.

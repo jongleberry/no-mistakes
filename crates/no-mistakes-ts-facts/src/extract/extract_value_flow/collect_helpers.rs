@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_map, type_reference_name, Expression, ImportCollector, ValueType, VariableDeclaration,
+    VariableDeclarationKind,
+};
 
 pub(super) fn direct_arrow(expression: &Expression<'_>) -> bool {
     match expression {
@@ -11,6 +14,20 @@ pub(super) fn direct_arrow(expression: &Expression<'_>) -> bool {
 }
 
 impl ImportCollector {
+    pub(in super::super) fn record_value_declaration(
+        &mut self,
+        declaration: &VariableDeclaration<'_>,
+    ) {
+        let immutable = matches!(
+            declaration.kind,
+            VariableDeclarationKind::Const
+                | VariableDeclarationKind::Using
+                | VariableDeclarationKind::AwaitUsing
+        );
+        for declarator in &declaration.declarations {
+            self.record_value_binding(declarator, immutable);
+        }
+    }
     pub(super) fn parameter_type_reference(
         &self,
         param: &oxc_ast::ast::FormalParameter<'_>,

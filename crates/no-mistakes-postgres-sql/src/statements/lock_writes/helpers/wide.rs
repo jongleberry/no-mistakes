@@ -1,4 +1,4 @@
-use super::super::*;
+use super::super::{unwrap_expr, Expr, PlaceholderPositions};
 use super::{column, generated};
 use crate::idents::{ident_key, relation_part_key};
 

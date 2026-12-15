@@ -1,7 +1,10 @@
 //! References to the global `process` that could change `process.env` in a way
 //! the write recorder does not name. Recall first: anything but a plain read poisons.
 use super::super::PathProvenance;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::{AstNodes, Semantic};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::node::NodeId;

@@ -1,7 +1,7 @@
 use super::TempReturn;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::module_facts::RequireBinding;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{ast::Expression, AstKind};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 

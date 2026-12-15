@@ -1,7 +1,15 @@
 use super::{
     expressions::{identifier, name},
     locations::Locations,
-    types::*,
+    types::{
+        PostgresSqlMergeAction, PostgresSqlMergeClause, PostgresSqlPredicateContext,
+        PostgresSqlQuantifier, PostgresSqlQuery, PostgresSqlQueryClause, PostgresSqlQueryColumn,
+        PostgresSqlQueryColumnResolution, PostgresSqlQueryCte, PostgresSqlQueryEquality,
+        PostgresSqlQueryExists, PostgresSqlQueryJoin, PostgresSqlQueryJoinKind,
+        PostgresSqlQueryQuantifiedComparison, PostgresSqlQueryRelation,
+        PostgresSqlQueryRelationKind, PostgresSqlQueryScope, PostgresSqlQueryStatement,
+        PostgresSqlQueryStatementKind, PostgresSqlSpan,
+    },
 };
 use sqlparser::ast::{Query, Spanned};
 use sqlparser::tokenizer::TokenWithSpan;
@@ -15,9 +23,7 @@ mod resolution;
 mod span_bounds;
 mod statement_bounds;
 mod statements;
-
 use span_bounds::QuerySpanBounds;
-
 type CteEnvironment = BTreeMap<String, usize>;
 struct ScopeState {
     visible_parent: Option<usize>,
@@ -38,7 +44,6 @@ struct Collector<'a, 's> {
     expression_delimiters: Vec<PostgresSqlSpan>,
     cte_predicates: &'a [super::insert::parsing::CtePredicate],
 }
-
 pub(super) fn project(
     query: &Query,
     locations: &Locations<'_>,
@@ -81,7 +86,6 @@ pub(super) fn project(
     }
     collector.facts
 }
-
 impl Collector<'_, '_> {
     /// Prepared tokens that overlap one nested statement, in parser order.
     fn statement_tokens(&self, span: sqlparser::tokenizer::Span) -> &[TokenWithSpan] {
@@ -91,7 +95,6 @@ impl Collector<'_, '_> {
         let end = start + self.tokens[start..].partition_point(|token| token.span.start < span.end);
         &self.tokens[start..end]
     }
-
     fn scope(
         &mut self,
         parent: Option<usize>,
@@ -178,12 +181,14 @@ impl Collector<'_, '_> {
         span: sqlparser::tokenizer::Span,
     ) {
         self.facts.complete = false;
-        self.facts.unsupported.push(PostgresSqlQueryUnsupported {
-            scope_id: scope,
-            clause,
-            reason: reason.into(),
-            span: self.locations.span(span),
-        });
+        self.facts
+            .unsupported
+            .push(super::types::PostgresSqlQueryUnsupported {
+                scope_id: scope,
+                clause,
+                reason: reason.into(),
+                span: self.locations.span(span),
+            });
     }
     fn predicate_context(mandatory: bool) -> PostgresSqlPredicateContext {
         PostgresSqlPredicateContext {

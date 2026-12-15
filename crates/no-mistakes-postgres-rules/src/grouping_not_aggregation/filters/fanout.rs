@@ -1,5 +1,8 @@
 use super::super::unique;
-use super::*;
+use super::{
+    aggregate, args, argument, bare, function, groups, projection, uses_output, walk, BTreeSet,
+    DuplicateTreatment, Select,
+};
 pub(super) fn fanout(
     select: &Select,
     catalog: &super::super::scope::CatalogScope<'_>,

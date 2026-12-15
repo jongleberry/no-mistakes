@@ -1,5 +1,5 @@
 use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{ast::IdentifierReference, AstKind};
 use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {

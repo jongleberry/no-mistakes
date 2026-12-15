@@ -1,4 +1,4 @@
-use super::*;
+use super::{ArgumentValue, AstKind, BindingPattern, Expression, IdentifierReference, Projector};
 use oxc_span::GetSpan;
 use oxc_syntax::symbol::SymbolId;
 

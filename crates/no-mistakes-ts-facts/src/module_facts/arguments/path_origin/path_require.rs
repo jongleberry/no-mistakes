@@ -1,6 +1,9 @@
 //! Require bindings and safe use of the mutable Node path object.
 use super::Projector;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 

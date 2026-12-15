@@ -1,5 +1,7 @@
 //! Declaration-only constructor identity references, extracted in the fact pass.
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingPattern, TSSignature, TSType, TSTypeName, TSTypeQueryExprName, VariableDeclarator,
+};
 
 pub(super) fn aliases(declaration: &VariableDeclarator<'_>) -> Vec<(String, String)> {
     let BindingPattern::BindingIdentifier(name) = &declaration.id else {

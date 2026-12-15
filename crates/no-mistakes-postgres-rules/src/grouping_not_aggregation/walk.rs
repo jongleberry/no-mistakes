@@ -1,5 +1,7 @@
-use super::expressions::*;
-use sqlparser::ast::*;
+use super::expressions::{conjuncts, ident};
+use sqlparser::ast::{
+    Expr, Join, JoinConstraint, JoinOperator, Select, TableFactor, TableInheritance,
+};
 pub(super) struct Relation {
     pub name: String,
     pub cte: Option<String>,

@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::{import_line_starts, predeclare_program_value_bindings};
+use crate::fx::fx_set;
+use oxc_ast::ast::Program;
+use oxc_ast_visit::Visit;
 
 /// The pre-optimization replay is an independent oracle for saved small cases.
 pub(super) fn projection(program: &Program<'_>, source: &str) -> Vec<(usize, ValueExpression)> {

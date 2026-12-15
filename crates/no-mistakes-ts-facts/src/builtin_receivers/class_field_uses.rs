@@ -1,6 +1,10 @@
 use super::class_field_values::FieldKind;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AccessorProperty, Argument, CallExpression, Class, Expression, ExpressionStatement,
+    MethodDefinition, PropertyDefinition, StaticBlock, StaticMemberExpression,
+    TaggedTemplateExpression, ThisExpression,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Unproven<'fields> {

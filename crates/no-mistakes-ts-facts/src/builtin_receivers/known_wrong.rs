@@ -1,5 +1,5 @@
 use super::names::{Names, ValueKind};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, TSType};
 
 pub(super) fn concrete_type(ty: &TSType<'_>) -> bool {
     match ty {

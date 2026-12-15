@@ -1,4 +1,7 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::foreign;
+use super::{fx_map, nested, CallableId, Origin, ReceiverBindingOrigins, WorkBudget};
+use crate::extract::extract_value_flow::ModuleProviderTarget;
 
 /// Latest provider from two distinct owners answers every foreign-owner suffix
 /// query without replaying bodies for each writer or each collection watermark.

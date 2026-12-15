@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, CheckFactMap, TsFactLookup, ValueExpression, DepGraph, SqlCall};
 use crate::codebase::dependencies::extract::{IdentifierAssignment, ValueBinding, ValueFlowFacts};
 
 mod assignments;

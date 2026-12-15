@@ -4,7 +4,10 @@ use super::known_wrong;
 use super::names::{Names, ValueKind};
 use super::return_kinds;
 use crate::fx::FxHashSet;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingIdentifier, BindingPattern, FormalParameter, Function, ImportDeclaration,
+    ImportSpecifier, TSType, VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 

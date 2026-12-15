@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    assigned_receiver_origins, fx_map, fx_set, identity_metadata, mutable_origins,
+    mutation_metadata, nested, AssignmentExpression, CallableId, FxHashSet, ImportCollector,
+    ValueExpression, ValueMutationPath,
+};
 
 pub(in super::super) struct AssignmentRhsFrame {
     offset: u32,

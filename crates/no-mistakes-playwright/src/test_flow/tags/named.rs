@@ -1,5 +1,8 @@
 use super::{call_is_smoke, suite_registrar, ImportRef, Syntax};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, BindingPattern},
+    AstKind,
+};
 use oxc_semantic::{NodeId, SymbolId};
 
 pub(in crate::test_flow) fn named_suite(

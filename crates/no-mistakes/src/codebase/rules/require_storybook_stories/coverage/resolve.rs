@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, CheckFactMap, HashSet, ImportResolution, PathBuf, relative_slash_path, component_key, ExportKind, normalize_path};
 
 pub(super) fn resolve_component_key(
     project_root: &Path,

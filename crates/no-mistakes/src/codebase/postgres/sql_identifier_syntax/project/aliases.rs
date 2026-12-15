@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, input, span, walk, BindingPattern, FxHashMap, Program, Selection, Span, Syntax,
+    VariableDeclaration, Visit,
+};
 use crate::codebase::ts_source::module_facts::{ModuleBinding, TypeScriptModuleFacts};
 pub(super) mod detached;
 impl Syntax<'_> {

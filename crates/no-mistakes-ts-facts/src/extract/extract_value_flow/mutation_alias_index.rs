@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, ImportCollector};
 
 /// The alias catalog is complete before deferred writer replay. Slot identities
 /// remain stable while invalidation updates cutoffs and reassignment sets.

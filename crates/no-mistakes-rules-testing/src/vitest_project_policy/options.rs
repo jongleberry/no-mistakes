@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    relative_slash_path, resolve_path, BTreeMap, BTreeSet, Deserialize, Parity, Path, PathBuf,
+    RULE_ID,
+};
 use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::paths::normalize_path;
 use no_mistakes_rule_kernel::validate_options::compile_globs;

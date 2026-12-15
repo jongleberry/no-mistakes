@@ -1,5 +1,12 @@
 //! Delimiters come from the expression's original prepared tokens, never a reparse.
-use crate::source::{expressions, locations::Locations, types::*};
+use crate::source::{
+    expressions,
+    locations::Locations,
+    types::{
+        PostgresSqlExpression, PostgresSqlExpressionChild, PostgresSqlExpressionRoot,
+        PostgresSqlSpan,
+    },
+};
 use sqlparser::{
     ast::{Expr, Spanned},
     tokenizer::{Span, Token, TokenWithSpan},

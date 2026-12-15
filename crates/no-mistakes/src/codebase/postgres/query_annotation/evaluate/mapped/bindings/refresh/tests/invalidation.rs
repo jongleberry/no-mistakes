@@ -1,4 +1,5 @@
 use super::*;
+use crate::fx::FxHashMap;
 
 #[test]
 fn origin_and_frame_mutations_and_replaced_allocations_force_refresh() {

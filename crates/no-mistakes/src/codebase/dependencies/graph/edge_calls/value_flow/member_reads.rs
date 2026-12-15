@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, FlowValue, CallableId, ValueExpression};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn member_at(

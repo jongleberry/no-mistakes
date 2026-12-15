@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueBinding, CallableFileIndex, CallableId, FlowValue, ValueExpression, default_origins};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn for_of_fields(

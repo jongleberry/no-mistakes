@@ -1,7 +1,10 @@
 use super::bindings::{self, variable_key, Variables};
 use super::literal::{normalize_format, string_expression};
 use super::routine::{bodies, RoutineBody};
-use super::*;
+use super::{
+    body_origin, execution, significant, source_lines, statements, tokenize, word, DynamicSql,
+    Origin, Token, TokenWithSpan,
+};
 
 /// Only static `EXECUTE` expressions become SQL facts. Runtime concatenation is
 /// intentionally opaque; assigned variables are invalidated on nonstatic write.

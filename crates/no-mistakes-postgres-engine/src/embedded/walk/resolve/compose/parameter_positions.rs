@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    count_placeholders, renumber_placeholders, static_fragment, unwrap_ts_wrappers, BinaryOperator,
+    Expression, ScopeVisitor,
+};
 
 pub(in crate::embedded::walk) fn contains_parameter_helper(
     expr: &Expression<'_>,

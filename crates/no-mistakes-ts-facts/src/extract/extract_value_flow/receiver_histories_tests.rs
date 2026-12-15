@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn rhs_acquisition_preserves_first_full_proof_demand_timing() {

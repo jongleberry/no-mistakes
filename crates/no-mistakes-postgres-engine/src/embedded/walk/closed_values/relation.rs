@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    unwrap_ts_wrappers, Arm, Expression, Recovered, ScopeVisitor, TSLiteral, TSTupleElement,
+    TSType, TSTypeAnnotation, TSTypeName, TSTypeOperatorOperator, TSTypeQueryExprName,
+    MAX_EMBEDDED_SQL_VARIANTS,
+};
 
 pub(in crate::embedded::walk) fn recover_relation(
     visitor: &ScopeVisitor<'_>,

@@ -1,4 +1,6 @@
-use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn deferred_writers_do_not_rescan_unrelated_callable_aliases() {

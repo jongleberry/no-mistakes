@@ -1,4 +1,7 @@
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::{NodeId, Semantic};
 use oxc_syntax::{operator::BinaryOperator, symbol::SymbolId};
 

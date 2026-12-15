@@ -1,4 +1,4 @@
-use super::*;
+use super::{AnalysisSession, Arc, Path, PathBuf};
 use std::borrow::Borrow;
 use std::hash::{Hash, Hasher};
 

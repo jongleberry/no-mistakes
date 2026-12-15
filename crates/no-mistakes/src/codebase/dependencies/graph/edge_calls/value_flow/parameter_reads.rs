@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, CallableId, OriginKind, default_origins};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn record_value_receiver_read(

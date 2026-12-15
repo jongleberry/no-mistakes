@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Result, NodeId, ResolvedCallSite, BTreeSet, source_node, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::EdgeKind;
 use std::path::PathBuf;

@@ -1,5 +1,11 @@
 //! Project literal procedural SQL without evaluating an expression or executing SQL.
-use super::{locations::Locations, types::*};
+use super::{
+    locations::Locations,
+    types::{
+        PostgresSqlDiagnostic, PostgresSqlExecuteEncoding, PostgresSqlLiteralExecute,
+        PostgresSqlSource, PostgresSqlStatementKind,
+    },
+};
 use sqlparser::{
     ast::{BinaryOperator, Expr, Value},
     keywords::Keyword,

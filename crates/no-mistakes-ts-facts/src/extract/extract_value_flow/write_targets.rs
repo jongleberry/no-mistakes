@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::root_target_metrics;
+use super::{assignment_target_names, AssignmentTarget, Expression, GetSpan, ValueMutationPath};
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 type WriteTarget = (String, ValueMutationPath, u32);
 pub(in super::super) fn from_expression(expression: &Expression<'_>) -> Option<WriteTarget> {

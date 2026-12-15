@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    bindings, executor_bindings, placeholders, scoped_bindings, walk, EmbeddedSqlFileFacts,
+    EmbeddedSqlOptions, Path, PendingRelativeScope, Program,
+};
 
 pub fn extract_embedded_sql_from_program_with_projections(
     path: &Path,

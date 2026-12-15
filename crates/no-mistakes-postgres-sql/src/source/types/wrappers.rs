@@ -1,4 +1,4 @@
-use super::*;
+use super::{PostgresSqlDiagnostic, PostgresSqlSpan, PostgresSqlStatement, Serialize};
 
 /// Execution classification belongs to the enclosing syntax, not consumer policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

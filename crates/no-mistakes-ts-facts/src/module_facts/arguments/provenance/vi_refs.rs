@@ -1,6 +1,9 @@
 use super::super::PathProvenance;
 use crate::fx::FxHashSet;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, CallExpression, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::AstNodes;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;

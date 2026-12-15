@@ -1,6 +1,6 @@
 //! Executable transport proof uses the same closed evaluator, with explicit tokens.
 use super::super::{CallModel, Recovered};
-use super::*;
+use super::{Engine, Execution, Path, State, Value};
 use crate::codebase::postgres::embedded::helpers::program::{Expr, Stmt};
 use crate::fx::FxHashSet;
 

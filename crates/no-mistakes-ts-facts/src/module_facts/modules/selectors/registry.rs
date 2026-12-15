@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    awaited, parent, ArrowFunctionExpression, AstKind, BindingPattern, Expression, GetSpan, NodeId,
+    ObjectPropertyKind, Semantic, VariableDeclarationKind,
+};
 
 pub(super) fn selected(
     arrow: NodeId,

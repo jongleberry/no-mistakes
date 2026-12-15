@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, FxHashMap,
+    FxHashSet, Span,
+};
 use oxc_span::GetSpan;
 mod collect;
 mod solve;

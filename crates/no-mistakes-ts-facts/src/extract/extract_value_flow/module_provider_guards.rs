@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    mutation_history, mutation_metadata, CallableId, FxHashMap, FxHashSet, ImportCollector,
+    ModuleProviderTarget,
+};
 use mutation_history::{ValueAssignedMutation, ValueAssignedMutations, ValueMutationHistory};
 use std::sync::Arc;
 

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    parent, ArrowFunctionExpression, AstKind, BindingPattern, CallExpression, Expression, GetSpan,
+    NodeId, Semantic, VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_syntax::operator::UnaryOperator;
 
 /// `dynamic(() => import("x"))`: only an arrow passed directly as a call

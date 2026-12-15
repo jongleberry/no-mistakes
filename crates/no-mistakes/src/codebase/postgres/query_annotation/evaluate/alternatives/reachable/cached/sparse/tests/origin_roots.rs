@@ -1,5 +1,11 @@
 use super::*;
+use crate::codebase::postgres::query_annotation::evaluate::alternatives::reachable::prefix::Prefix;
+use crate::codebase::postgres::query_annotation::evaluate::alternatives::reachable::Arena;
+use crate::codebase::postgres::query_annotation::evaluate::alternatives::reachable::RootSeeds;
+use crate::codebase::postgres::query_annotation::evaluate::scope::Scope;
 use crate::codebase::postgres::query_annotation::evaluate::ArgumentObjects;
+use crate::codebase::postgres::query_annotation::evaluate::Value;
+use crate::fx::FxHashSet;
 
 fn compare(
     scopes: &[Scope],

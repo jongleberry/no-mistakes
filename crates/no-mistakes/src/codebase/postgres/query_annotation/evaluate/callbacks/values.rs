@@ -1,4 +1,4 @@
-use super::*;
+use super::{scopes, CallbackState, Evaluator, Path, PathBuf, Value};
 
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(in super::super) fn live_callbacks(&self, id: u64) -> Vec<Value> {

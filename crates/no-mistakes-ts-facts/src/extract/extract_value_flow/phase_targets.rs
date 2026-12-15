@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::root_target_metrics;
+use super::{
+    phase_changed_roots, phase_walk, root_targets, write_targets, AssignmentTarget, Expression,
+    GetSpan,
+};
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 use phase_walk::{PhaseWalk, PhaseWrite};
 

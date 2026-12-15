@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, Path, PathBuf, SourceStore, TsConfig, TsConfigCatalog};
 
 pub(super) fn catalog(
     root: &Path,

@@ -1,5 +1,5 @@
 //! Request-owned facts for canonical class ancestry and constructor resolution.
-use super::*;
+use super::{AnalysisSession, Arc, Path, PathBuf, ResolverCacheScopeKey, TsConfig};
 use crate::codebase::dependencies::extract::CallableId;
 use crate::codebase::dependencies::graph::{ClassDeclaration, NodeId, TsFactLookup};
 use crate::codebase::ts_resolver::{ImportResolution, TsConfigCatalog};

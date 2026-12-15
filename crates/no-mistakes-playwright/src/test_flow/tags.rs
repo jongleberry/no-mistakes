@@ -1,7 +1,10 @@
 use super::{syntax::Syntax, Value};
 use crate::ast::property_key_name;
 use crate::schema::ImportRef;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectExpression,
+    ObjectPropertyKind,
+};
 
 pub(super) fn smoke_suite<'call, 'ast>(
     syntax: &Syntax<'_, '_>,

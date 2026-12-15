@@ -1,4 +1,4 @@
-use super::*;
+use super::{Keyword, Locations, PostgresSqlSpan, Query, QuerySpanBounds, Spanned};
 use sqlparser::ast::LimitClause;
 
 impl QuerySpanBounds {

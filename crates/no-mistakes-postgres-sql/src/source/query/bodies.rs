@@ -1,4 +1,4 @@
-use super::*;
+use super::{Collector, CteEnvironment, PostgresSqlQueryClause, Spanned};
 use sqlparser::ast::{Distinct, GroupByExpr, Select, SelectItem, SetExpr};
 impl Collector<'_, '_> {
     pub(super) fn body(

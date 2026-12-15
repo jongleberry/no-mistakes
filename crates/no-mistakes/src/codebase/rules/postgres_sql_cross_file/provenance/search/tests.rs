@@ -1,3 +1,4 @@
+use crate::codebase::check_facts::CheckFactMap;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};

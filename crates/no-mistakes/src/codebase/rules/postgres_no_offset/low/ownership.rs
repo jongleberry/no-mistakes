@@ -1,5 +1,5 @@
 //! Index parsed SQL obligations in this exact selected rule application.
-use super::*;
+use super::{PathBuf, CheckFactMap, SourceStore, Result, Path};
 use crate::codebase::postgres::{
     sql_identifier_syntax::{
         helper_recovery::{ApplicationKey, ExecutionSite},

@@ -1,7 +1,10 @@
 //! File URL projection and the subset whose components can prove containment.
 use super::super::PathValueKind;
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, CallExpression, Expression, ModuleExportName, NewExpression},
+    AstKind,
+};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum ModuleFileKind {

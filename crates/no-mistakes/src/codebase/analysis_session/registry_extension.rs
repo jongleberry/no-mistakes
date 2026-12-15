@@ -1,4 +1,4 @@
-use super::*;
+use super::{normalize_path, AnalysisSession, Arc, Entry, OnceLock, Path, PathBuf};
 
 type RegistryExtensionResult =
     Result<Arc<crate::registry_extension_query::RegistryExtensionReport>, Arc<str>>;

@@ -2,7 +2,7 @@ use super::loaders::{
     inner_call_span, inner_loader_span, object_pattern_escapes_node_module, LoaderOrigin,
 };
 use super::KeyVisitor;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingIdentifier, BindingPattern, Expression, VariableDeclarator};
 use oxc_ast_visit::walk;
 use oxc_span::{GetSpan, Span};
 

@@ -1,4 +1,6 @@
-use super::super::super::types::*;
+use super::super::super::types::{
+    PostgresSqlInsertColumnSources, PostgresSqlInsertColumnSourcesReason,
+};
 use sqlparser::ast::{Expr, SelectItem, SetExpr, SetQuantifier};
 
 pub(super) enum Branch<'a> {

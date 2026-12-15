@@ -1,4 +1,6 @@
-use super::*;
+use super::{fx_set, FxHashSet};
+#[cfg(all(test, feature = "test-instrumentation"))]
+use crate::extract::extract_value_flow::phase_changed_roots_tests;
 /// Keep the first owned root inline; membership falls back to FxHashSet when
 /// a second distinct root is recorded, without changing phase lifetimes.
 #[cfg_attr(not(all(test, feature = "test-instrumentation")), derive(Default))]

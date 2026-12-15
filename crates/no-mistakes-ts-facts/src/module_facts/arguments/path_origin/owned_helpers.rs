@@ -1,4 +1,5 @@
-use super::*;
+use super::{AstKind, CallExpression, Expression, PathAnchor, PathOrigin, Projector, Statement};
+use crate::module_facts::arguments::path_origin::bindings::owned;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn owned_helper_origin(

@@ -1,6 +1,6 @@
 use super::{NamespaceBody, NamespaceValue};
 use no_mistakes_ts_facts::extract::{statement_value_names, CallableId};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Declaration, Statement, TSModuleBlock};
 
 pub(super) fn collect(
     block: &TSModuleBlock<'_>,

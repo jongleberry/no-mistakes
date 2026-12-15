@@ -1,7 +1,10 @@
 use super::{bindings::Bindings, syntax::Syntax, HeadProof, Span};
 use crate::codebase::ts_source::{module_facts::TypeScriptModuleFacts, unwrap_ts_wrappers};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, CallExpression, Expression, ObjectPropertyKind, PropertyKey, TSType,
+    TSTypeName, VariableDeclarator,
+};
 
 #[derive(Default)]
 pub(super) struct Tables {

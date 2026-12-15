@@ -1,4 +1,4 @@
-use super::*;
+use super::{helper_recovery, FileFacts, Program, Selection, Syntax};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 
 impl Syntax<'_> {

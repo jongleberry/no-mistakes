@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    mocks, Argument, AstKind, BindingPattern, Expression, GetSpan, Semantic, TSImportType,
+    TSLiteral, TSType, TSTypeName, TSTypeParameterInstantiation,
+};
 use oxc_syntax::{node::NodeId, symbol::SymbolId};
 
 /// Export names a `typeof import("x")` type provably selects, or `None` for a

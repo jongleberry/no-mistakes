@@ -1,4 +1,4 @@
-use super::*;
+use super::{CapturedBindings, Environment, FxHashMap, Reachable};
 
 #[cfg(not(test))]
 #[macro_use]

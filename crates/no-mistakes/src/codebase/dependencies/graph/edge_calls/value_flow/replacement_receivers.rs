@@ -1,4 +1,7 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::fx::FxHashSet;
+use crate::codebase::dependencies::graph::{IndexedImportedBinding, resolve_indexed_import};
+use super::{Hash, CallableId, FxHashMap, fx_map, GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, CallableFileIndex, ScopedNames, resolve_exported_callable, ExportResolutionTrace, ExportedCallableResolution};
 
 /// Receiver identity is resolved once for a hot file, before property phases
 /// are indexed. Different source names for one export share the same identity.

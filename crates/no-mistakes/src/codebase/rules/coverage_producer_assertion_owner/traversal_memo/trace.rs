@@ -1,4 +1,4 @@
-use super::*;
+use super::{VisitKey, SubtreeSummary, FxHashMap, Outcome, WalkMemo};
 
 pub(super) type MemoHit<'a> = (VisitKey<'a>, SubtreeSummary);
 

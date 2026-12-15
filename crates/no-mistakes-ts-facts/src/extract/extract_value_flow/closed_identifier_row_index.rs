@@ -1,5 +1,5 @@
 use super::super::IdentifierWrite;
-use super::*;
+use super::{CallableId, FxHashMap, FxHashSet, GuardKind, ImportCollector};
 use crate::extract::{
     FiniteIdentifierGuard, GuardSubject, ValueBinding, ValueCall, ValueExpression,
 };

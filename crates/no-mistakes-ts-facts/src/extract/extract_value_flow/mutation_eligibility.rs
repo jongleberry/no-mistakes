@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    mutable_deferred, mutable_origins, mutation_metadata, nested, receiver_traversal,
+    ImportCollector, ValueExpression,
+};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::mutation_projection;
 
 impl ImportCollector {
     pub(in super::super) fn first_projected_receiver(

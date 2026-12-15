@@ -1,5 +1,8 @@
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{CallExpression, Expression},
+    AstKind,
+};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn imported_getter(&self, call: &CallExpression<'a>) -> Option<PathOrigin> {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{CheckFactMap, Path, Provenance, TsFactLookup, ImportedBindingKind, ValueCall};
 
 pub(super) fn named_provenance(
     facts: &CheckFactMap,

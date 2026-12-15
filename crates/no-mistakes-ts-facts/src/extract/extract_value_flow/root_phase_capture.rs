@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::root_target_metrics;
+use super::{
+    fx_map, phase_catalog, phase_changed_roots, phase_walk, CallableId, FxHashMap, ImportCollector,
+    ValueExpression,
+};
 use std::sync::Arc;
 
 type RootPhaseEvent = ((usize, std::rc::Rc<str>), u32, ValueExpression, bool);

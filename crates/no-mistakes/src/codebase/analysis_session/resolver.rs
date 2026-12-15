@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AnalysisSession, Arc, Entry, Path, PathInterner, ResolverCacheScopeKey, ResolverResultCache,
+    TsConfig,
+};
 use crate::codebase::ts_resolver::VisiblePathLookup;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 

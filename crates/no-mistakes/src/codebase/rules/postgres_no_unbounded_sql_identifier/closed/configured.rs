@@ -1,4 +1,4 @@
-use super::*;
+use super::{CompiledOptions, DepGraph, CheckFactMap, TsFactLookup, Path, Bindings, SqlCall, Provenance};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
 use crate::codebase::rules::postgres_sql_cross_file::IdentifierReturns;
 

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    automatic_config_candidates, normalize, DiffFile, NoMistakesConfig, Path, PathBuf, Result,
+};
 use anyhow::Context;
 mod diff_source;
 #[cfg(test)]

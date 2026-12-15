@@ -1,7 +1,11 @@
 //! Class-only metadata; ordinary import and callable projections stay unchanged.
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::extract::{CallableId, InvocationKind, UnknownCall};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, BlockStatement, Class, Expression, Function, NewExpression, Program,
+    Statement, TSExportAssignment, TSExternalModuleDeclaration, TSModuleBlock, TSModuleReference,
+    TSNamespaceDeclaration, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 #[path = "ancestry/ancestry_declarations.rs"]

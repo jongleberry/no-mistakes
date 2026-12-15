@@ -1,4 +1,4 @@
-use super::*;
+use super::{Keyword, Kind, Locations, PostgresSqlSpan, Query, QuerySpanBounds, Spanned};
 
 impl QuerySpanBounds {
     /// A bare INSERT source has no opening delimiter; use its owning CTE boundary.

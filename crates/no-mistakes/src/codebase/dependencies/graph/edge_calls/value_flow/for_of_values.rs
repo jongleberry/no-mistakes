@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueExpression, FlowValue, ValueBinding, CallableFileIndex, CallableId, scoped_name};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn for_of_member(

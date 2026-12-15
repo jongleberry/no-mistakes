@@ -19,7 +19,10 @@ mod semantics;
 #[cfg(test)]
 use endpoints::{diff_side_source, DiffSide};
 use endpoints::{parse_endpoint, sources_from_diff, sources_from_git, ConfigSource};
-use paths::*;
+use paths::{
+    automatic_config_candidates, diff_changes_config, manual_config_paths_are_reconstructed,
+    paths_change_config,
+};
 pub(crate) use paths::{automatic_input, changed_config_path};
 
 #[cfg(test)]

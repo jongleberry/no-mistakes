@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    static_property_key_name, unwrap_ts_wrappers, Arc, ArrayExpressionElement, BTreeMap, BTreeSet,
+    Environment, Evaluator, Expression, GetSpan, GetterState, ObjectMethodKind, ObjectPropertyKind,
+    Value,
+};
 impl Evaluator {
     pub(super) fn template(
         &mut self,

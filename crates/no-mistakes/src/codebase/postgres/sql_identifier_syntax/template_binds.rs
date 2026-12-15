@@ -1,5 +1,5 @@
 //! Binding-only SQL tags; sql-template-strings never splices interpolation text.
-use super::*;
+use super::{chain, span, Call, Expression, FxHashMap, FxHashSet, Input, Span};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use oxc_ast::ast::{SimpleAssignmentTarget, TaggedTemplateExpression};
 

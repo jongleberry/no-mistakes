@@ -1,4 +1,4 @@
-use super::{expressions::name, types::*};
+use super::{expressions::name, types::PostgresSqlDrop};
 use sqlparser::ast::Statement;
 
 pub(super) fn drop(statement: &Statement) -> Option<PostgresSqlDrop> {

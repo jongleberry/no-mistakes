@@ -1,4 +1,4 @@
-use super::*;
+use super::{Builder, ClassShape, ImportedBindingKind, NodeId, Path, TsFileFacts};
 
 impl Builder<'_> {
     pub(super) fn reference(&mut self, path: &Path, name: &str) -> Option<NodeId> {

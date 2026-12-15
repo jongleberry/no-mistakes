@@ -1,4 +1,6 @@
 use super::*;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 use std::cell::Cell;
 thread_local! {
     pub(in super::super) static OLD: Cell<bool> = const { Cell::new(false) };

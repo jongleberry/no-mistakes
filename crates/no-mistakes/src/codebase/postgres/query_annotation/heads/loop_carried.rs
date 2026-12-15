@@ -1,7 +1,10 @@
 //! Narrow backedge witnesses, separate from low's conservative write union.
 use super::{bindings::Bindings, syntax::Syntax, HeadProof, Span};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentTarget, CallExpression, Expression, IdentifierReference,
+    Statement,
+};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 pub(super) mod condition_key;

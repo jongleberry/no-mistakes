@@ -1,4 +1,4 @@
-use super::*;
+use super::{effect_alternative, EffectCallAlternative, EffectsSelection};
 
 pub(super) fn selected_site<'a>(
     selection: &'a EffectsSelection,

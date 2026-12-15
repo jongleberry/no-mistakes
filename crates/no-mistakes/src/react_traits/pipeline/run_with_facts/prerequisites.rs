@@ -1,4 +1,4 @@
-use super::*;
+use super::{ComponentFacts, HashMap, HashSet, Path, PathBuf, Result};
 
 type Sources<'a> = HashMap<PathBuf, &'a crate::codebase::check_facts::CheckFileFacts>;
 pub(super) fn source_index(shared: &crate::codebase::check_facts::CheckFactMap) -> Sources<'_> {

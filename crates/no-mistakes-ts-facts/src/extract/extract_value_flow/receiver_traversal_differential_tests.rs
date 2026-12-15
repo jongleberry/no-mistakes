@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::CallableId;
 
 // The shared oracle retains the original f126 ownership algorithm.
 use super::oracle;

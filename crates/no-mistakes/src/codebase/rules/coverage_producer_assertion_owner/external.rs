@@ -1,5 +1,5 @@
 //! External-module call classification for assertion-owner traversal.
-use super::*;
+use super::{KnownCallTargetRef, ResolvedCallSite, builtins, TsFactLookup};
 use crate::codebase::dependencies::extract::InvocationKind;
 
 /// Node `fs` specifiers. Calls through them are ordinary external I/O: they

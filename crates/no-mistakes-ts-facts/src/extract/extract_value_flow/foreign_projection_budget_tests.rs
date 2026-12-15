@@ -1,4 +1,8 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::mutable_origins::WorkBudget;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::ForeignReceiverWrites;
 fn reference() -> nested::ReceiverWrite {
     (
         ((0, "receiver".into()), vec![Some("member".into())]),

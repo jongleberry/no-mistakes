@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Declaration, ExportDefaultDeclarationKind, ImportDeclarationSpecifier, ScopeVisitor, Statement,
+    TSTypeParameterDeclaration,
+};
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn shadow_parameter_generics(

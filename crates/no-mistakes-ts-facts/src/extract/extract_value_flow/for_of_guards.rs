@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, ObjectPropertyKind, Statement};
 
 pub(super) fn returning_guard(
     statement: &oxc_ast::ast::IfStatement<'_>,

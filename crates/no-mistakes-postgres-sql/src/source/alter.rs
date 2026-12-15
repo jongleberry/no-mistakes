@@ -3,7 +3,7 @@ use super::{
     expressions::{expression, identifier},
     locations::Locations,
     type_facts::data_type,
-    types::*,
+    types::PostgresSqlAlterOperation,
 };
 use sqlparser::ast::{AlterColumnOperation, AlterTableOperation};
 pub(super) fn alter(

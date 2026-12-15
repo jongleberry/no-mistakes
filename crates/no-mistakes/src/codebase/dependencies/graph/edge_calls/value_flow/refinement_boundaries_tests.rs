@@ -1,3 +1,8 @@
+use crate::codebase::dependencies::graph::{
+    collect_call_edges_for_core, GraphBuildPlan, GraphFiles,
+};
+use no_mistakes_ts_analysis::path_interner::PathInterner;
+use no_mistakes_ts_analysis::ts_resolver::TsConfig;
 use super::*;
 
 fn with_fixture(

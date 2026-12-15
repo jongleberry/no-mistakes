@@ -1,4 +1,11 @@
-use super::{ddl, locations::Locations, types::*};
+use super::{
+    ddl,
+    locations::Locations,
+    types::{
+        PostgresSqlDiagnostic, PostgresSqlFacts, PostgresSqlSource, PostgresSqlStatement,
+        PostgresSqlStatementKind,
+    },
+};
 use crate::parse::PreparedPostgresTokens;
 use sqlparser::{ast::Statement, tokenizer::Token};
 

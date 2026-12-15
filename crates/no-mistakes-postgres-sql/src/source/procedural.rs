@@ -2,7 +2,7 @@
 use super::body::Body;
 use super::locations::Locations;
 use super::procedural_prepare::{prepare_block, PreparedBlock};
-use super::types::*;
+use super::types::{PostgresSqlProceduralBlock, PostgresSqlSource, PostgresSqlStatementKind};
 use crate::parse::PreparedPostgresTokens;
 use sqlparser::{
     keywords::Keyword,

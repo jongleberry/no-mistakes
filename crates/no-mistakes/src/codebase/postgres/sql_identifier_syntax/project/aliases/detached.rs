@@ -1,4 +1,7 @@
-use super::super::*;
+use super::super::{
+    chain, span, unwrap_ts_wrappers, walk, BindingPattern, CallExpression, EmbeddedSqlOptions,
+    Expression, FxHashMap, FxHashSet, Program, Selection, Span, Syntax, VariableDeclaration, Visit,
+};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 
 mod forms;

@@ -1,4 +1,6 @@
-use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn guarded_reference_work_uses_one_shared_index_and_no_cold_maps() {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::queue_no_enqueue_in_transaction::{check, RULE_ID};
 
 pub(super) fn collect(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Environment, FxHashSet, Value, Values};
 
 impl Values {
     pub(in crate::codebase::postgres::query_annotation::evaluate) fn contains_environment(

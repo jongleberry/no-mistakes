@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, PathBuf, Result, Options, RULE_ID, scan};
 
 #[doc(hidden)]
 pub fn diagnostics_with_files_and_sources(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeSet, strip_sql_comments, Regex, quoted_strings_sql};
 
 pub(in super::super) fn extract_sql_enum(source: &str, target: &str) -> BTreeSet<String> {
     let source = strip_sql_comments(source);

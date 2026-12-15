@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableId, FxHashMap, FxHashSet, ImportCollector};
 use oxc_ast::ast::{BindingPattern, Expression, IdentifierReference, ReturnStatement};
 
 #[path = "literal_catalog_callbacks.rs"]

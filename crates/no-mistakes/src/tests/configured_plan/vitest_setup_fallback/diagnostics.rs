@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    config_path, is_unsafe, project_name, relative_path, ConfigProject, Path, TestFramework,
+    VitestSetupDependency, Warning,
+};
 
 pub(crate) fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<Warning> {
     let mut warnings = projects

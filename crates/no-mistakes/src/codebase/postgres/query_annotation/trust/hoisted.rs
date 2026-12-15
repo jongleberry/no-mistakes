@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, Class, Function, Statement, TSModuleBlock, VariableDeclaration,
+    VariableDeclarationKind,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{NoMistakesConfig, Path, Result};
 
 pub(super) fn schema_facts_requested(rule_ids: &[&str]) -> bool {
     rule_ids.iter().any(|id| {

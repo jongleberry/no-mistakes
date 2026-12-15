@@ -1,4 +1,4 @@
-use super::*;
+use super::{possible, BindingPattern, Runtime};
 use oxc_ast::ast::FormalParameters;
 
 impl Runtime<'_> {

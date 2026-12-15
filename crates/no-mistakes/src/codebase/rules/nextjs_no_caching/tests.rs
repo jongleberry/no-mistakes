@@ -1,6 +1,6 @@
 macro_rules! record_aggregate_scope_check {
     () => {
-        tests::record_scope_check()
+        crate::codebase::rules::nextjs_no_caching::tests::record_scope_check()
     };
 }
 

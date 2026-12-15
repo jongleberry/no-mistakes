@@ -1,5 +1,5 @@
 use super::super::outputs::{bare_binding, BareBinding};
-use super::*;
+use super::{refs, unwrap_expr, Cols, Ctx, Expr, MAX_DEFERRED_CLAUSES};
 use std::collections::BTreeSet;
 
 pub(super) fn absorb(

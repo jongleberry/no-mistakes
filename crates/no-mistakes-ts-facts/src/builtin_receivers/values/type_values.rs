@@ -1,6 +1,6 @@
 use super::super::names::{Names, PrimitiveKind, ValueKind};
 use super::super::tables::TYPES;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{TSLiteral, TSSignature, TSType, TSTypeName, TSTypeReference, TSUnionType};
 
 pub(in super::super) fn value_kind_from_type(ty: &TSType<'_>) -> Option<ValueKind> {
     match ty {

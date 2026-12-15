@@ -1,5 +1,8 @@
 //! Normalize procedural EXECUTE grammar for conditional AST ownership.
-use super::{locations::Locations, types::*};
+use super::{
+    locations::Locations,
+    types::{PostgresSqlSource, PostgresSqlStatementKind},
+};
 use sqlparser::{
     keywords::Keyword,
     parser::Parser,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{fresh_receiver_effects, Expression, GetSpan, ObjectPropertyKind};
 #[derive(Default, Debug)]
 pub struct Probe {
     pub old: bool,

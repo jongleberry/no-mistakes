@@ -1,4 +1,6 @@
-use super::*;
+use super::{nested, reference_output, PendingMutation};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::ValueFlowFacts;
 
 pub(in super::super) fn append<R: nested::RootCoordinate>(
     pending: &mut super::queue::Queue<PendingMutation<R>>,

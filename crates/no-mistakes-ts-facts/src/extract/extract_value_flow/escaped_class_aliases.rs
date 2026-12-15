@@ -1,5 +1,8 @@
 use super::escaped_class_lookup::{binding_key, class_of_new, method_callable};
-use super::*;
+use super::{
+    binding_names, bounded_array_literal, CallableId, Expression, ImportCollector,
+    ObjectPropertyKind, ValueExpression, VariableDeclarator,
+};
 
 impl ImportCollector {
     pub(in super::super::super) fn note_arrow_scope(&mut self) {
@@ -159,7 +162,6 @@ fn instance_of(collector: &ImportCollector, expression: &Expression<'_>) -> Opti
         .get(&binding_key(collector, identifier.name.as_str()))
         .copied()
 }
-
 fn note_method_alias(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
@@ -175,7 +177,6 @@ fn note_method_alias(
             .insert(binding_key(collector, &name), method);
     }
 }
-
 fn note_arguments_alias(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,

@@ -1,5 +1,5 @@
 use super::super::expressions::name;
-use super::super::types::*;
+use super::super::types::{PostgresSqlExpressionChildRoot, PostgresSqlFunctionSyntax};
 use sqlparser::ast::{Expr, ObjectName};
 
 pub(super) fn root(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_map, AssignmentTarget, CallableId, FxHashMap, ImportCollector};
 
 // File-local target starts join phase descriptors to normal-visitor ownership.
 // Frames partition callable/catalog contexts without retaining a scope replay.

@@ -1,6 +1,6 @@
 //! Array liveness uses authored offsets, not call execution order. A write in a
 //! hoisted function declared after its consumer is still outside this approximation.
-use super::*;
+use super::{fx_map, CallableId, FxHashMap, ImportCollector, ValueCall, ValueExpression};
 #[path = "escaped_array_pushes.rs"]
 mod pushes;
 type GuardedEntries = (Vec<(usize, ValueExpression)>, Option<usize>);

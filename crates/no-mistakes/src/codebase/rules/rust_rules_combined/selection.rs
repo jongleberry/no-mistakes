@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, PathBuf, BTreeMap, RustWork, Result, RUST_MAX_LINES_PER_FILE, MaxLinesOptions, rust_max_lines_per_file, RUST_NO_INLINE_TESTS, RUST_NO_INLINE_ALLOWS};
 
 pub(super) fn add_max_lines_work<'a>(
     root: &Path,

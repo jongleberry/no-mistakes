@@ -1,5 +1,5 @@
 use super::names::Names;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, NewExpression, TSType, TSTypeName};
 
 pub(super) fn note(
     names: &mut Names,

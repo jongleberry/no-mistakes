@@ -1,5 +1,5 @@
 use super::super::super::frames;
-use super::*;
+use super::{Environment, FxHashMap, Initials};
 impl Initials {
     pub fn remap(&mut self, indices: &FxHashMap<Environment, Environment>) {
         let env = |old: Environment| indices.get(&old).copied().unwrap_or(old);

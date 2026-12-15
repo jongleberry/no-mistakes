@@ -1,5 +1,6 @@
 use super::*;
 use no_mistakes::codebase::{analysis_session::AnalysisSession, ts_source::VisiblePathSnapshot};
+use std::path::PathBuf;
 
 #[test]
 fn missing_prepared_topology_keeps_its_consumer_in_partial_mode() {

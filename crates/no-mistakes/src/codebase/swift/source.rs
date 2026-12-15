@@ -6,7 +6,11 @@ use std::path::Path;
 mod aliases;
 mod patterns;
 mod test_declarations;
-use patterns::*;
+use patterns::{
+    swift_declaration_regex, swift_endpoint_path_regex, swift_function_regex, swift_import_regex,
+    swift_interpolation_regex, swift_property_regex, swift_reference_keywords,
+    swift_reference_regex,
+};
 
 use super::SwiftFileFacts;
 

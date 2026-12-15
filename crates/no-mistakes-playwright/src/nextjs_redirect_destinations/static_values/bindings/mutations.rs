@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, Environment, Expression, Statement, Value};
 use oxc_ast_visit::Visit;
 struct References<'e> {
     env: &'e mut Environment,

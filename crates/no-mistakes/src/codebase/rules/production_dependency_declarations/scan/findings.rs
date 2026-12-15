@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, FileImport, PackageManifest, BTreeSet, RuleFinding};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::rules::production_dependency_declarations::manifest::Classification;
 use crate::codebase::rules::production_dependency_declarations::specifier;

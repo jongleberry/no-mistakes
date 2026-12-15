@@ -1,7 +1,10 @@
 use super::{Candidates, Context, Initial, Root, Span};
 use crate::codebase::postgres::query_annotation::heads::{append, syntax};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, Expression,
+    VariableDeclaration, VariableDeclarationKind,
+};
 
 impl Candidates {
     pub fn declaration(&mut self, value: &VariableDeclaration<'_>, context: Context) {

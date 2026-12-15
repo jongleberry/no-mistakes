@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, CallableId, member_projection, FlowValue, scoped_name};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn named(

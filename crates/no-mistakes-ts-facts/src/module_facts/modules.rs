@@ -1,5 +1,21 @@
-use super::*;
-use oxc_ast::{ast::*, AstKind};
+use super::{
+    ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding, ModuleLoad,
+    ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
+};
+use oxc_ast::{
+    ast::{
+        Argument, ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression,
+        AssignmentOperator, BindingPattern, CallExpression, ExportAllDeclaration,
+        ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
+        ExportFromDeclaration, ExportNamedDeclaration, Expression, FunctionBody, FunctionType,
+        IdentifierReference, ImportDeclaration, ImportDeclarationSpecifier, ImportExpression,
+        ModuleExportName, NewExpression, ObjectExpression, ObjectPattern, ObjectPropertyKind,
+        SpreadElement, Statement, TSImportType, TSImportTypeQualifier, TSLiteral, TSType,
+        TSTypeName, TSTypeParameterInstantiation, TaggedTemplateExpression,
+        VariableDeclarationKind, VariableDeclarator,
+    },
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 
@@ -108,7 +124,6 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
     references.sort_unstable();
     super::importer_precision::finish_ambient(&ambient, &references, facts);
 }
-
 pub(super) fn collect_require_bindings(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts) {
     let loads: crate::fx::FxHashSet<_> = facts
         .loads

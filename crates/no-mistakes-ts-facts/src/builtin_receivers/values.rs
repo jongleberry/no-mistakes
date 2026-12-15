@@ -3,7 +3,7 @@ use super::tables::{FACTORIES, PRESERVING};
 mod array_lengths;
 mod preserved;
 mod type_values;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use preserved::preserved_result;
 pub(super) use type_values::{property_types, value_kind_from_type};
 

@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::ordinary_demand_metrics;
+use super::{
+    write_targets, AssignmentExpression, AssignmentTarget, Expression, GetSpan, ImportCollector,
+    ValueExpression,
+};
 
 impl ImportCollector {
     fn assignment_rhs_receiver_context_available(&self) -> bool {

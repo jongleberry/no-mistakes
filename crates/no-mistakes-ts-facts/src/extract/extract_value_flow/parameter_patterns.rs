@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_set, write_targets, BindingPattern, CallableId, ImportCollector, ValueExpression,
+    ValueParameter, ValueProjection,
+};
 
 impl ImportCollector {
     pub(super) fn record_parameter_pattern(

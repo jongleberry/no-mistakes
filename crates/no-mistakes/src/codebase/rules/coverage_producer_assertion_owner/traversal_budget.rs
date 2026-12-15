@@ -1,4 +1,4 @@
-use super::*;
+use super::{Seen, Visit, VisitKey, NodeId, Outcome};
 
 pub(in super::super) struct Budget<'a>(Seen<'a>);
 

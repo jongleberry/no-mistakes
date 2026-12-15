@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, FxHashSet, Scope, Value};
 
 impl Scope {
     pub(in crate::codebase::postgres::query_annotation::evaluate) fn contains_builders(

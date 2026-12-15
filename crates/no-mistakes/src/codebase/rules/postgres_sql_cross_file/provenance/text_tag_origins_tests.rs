@@ -1,3 +1,4 @@
+use crate::codebase::rules::postgres_sql_cross_file::is_text_tag;
 use super::*;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};

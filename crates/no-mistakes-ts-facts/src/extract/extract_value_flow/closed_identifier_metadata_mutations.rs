@@ -1,4 +1,4 @@
-use super::*;
+use super::{rows, ImportCollector, RegistryMutation};
 use crate::fx::FxHashSet;
 
 impl ImportCollector {

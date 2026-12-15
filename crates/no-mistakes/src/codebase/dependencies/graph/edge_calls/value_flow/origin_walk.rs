@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, CallableId, member_projection, OriginNode, receiver_reads, fx_set, OriginKind, receiver_contexts};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn origins_invalidated(

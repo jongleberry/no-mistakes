@@ -1,3 +1,5 @@
+use crate::codebase::dependencies::graph::ResolvedCallAlternatives;
+use crate::codebase::dependencies::graph::ResolvedCallCandidate;
 use super::*;
 
 fn callable() -> FlowValue {

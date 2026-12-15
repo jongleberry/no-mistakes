@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    loads, unsupported, AssignmentOperator, AstKind, GetSpan, IdentifierReference, Semantic,
+    TypeScriptModuleFacts,
+};
 
 const UNSUPPORTED: &str = "CommonJS module/export objects are unsupported";
 

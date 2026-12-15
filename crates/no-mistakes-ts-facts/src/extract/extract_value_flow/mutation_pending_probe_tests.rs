@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn saved_hot_root_uses_no_pending_heap_buffers() {

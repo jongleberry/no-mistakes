@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    advisory, helpers, object_name_identity, row_locks, scope, sequences, settings, trigger_writes,
+    BTreeSet, ControlFlow, Expr, LockWriteFacts, PlaceholderPositions, Query, Statement, Visitor,
+};
 
 pub(super) struct Collector<'a, 'p, 'segments, 'sql, const ADVANCED: bool> {
     pub(super) out: &'a mut LockWriteFacts,

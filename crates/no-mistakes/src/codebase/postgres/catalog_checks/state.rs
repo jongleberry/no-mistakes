@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, CheckFactMap, Path, Result, SchemaState};
 use crate::codebase::ts_source::relative_slash_path;
 
 pub(super) fn migration_state<'a>(

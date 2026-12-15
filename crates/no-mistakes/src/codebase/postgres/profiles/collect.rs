@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    scans, AnnotatedSqlProfiles, EmbeddedSqlOptions, EmbeddedSqlRuleOptions, NoMistakesConfig,
+    Path, Result,
+};
 
 pub(super) fn configured_embedded_sql_options_with_annotation(
     config: &NoMistakesConfig,

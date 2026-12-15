@@ -1,3 +1,4 @@
+use crate::config::v2::NoMistakesConfig;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::rules::postgres_sql_cross_file::graph_plan;

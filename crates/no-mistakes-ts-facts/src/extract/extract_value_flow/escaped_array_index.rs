@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    entries, fx_map, group, FxHashMap, ImportCollector, Projection, Recipient, ValueExpression,
+};
 
 pub(in super::super::super) struct ReplayIndex {
     groups: FxHashMap<usize, FxHashMap<String, group::Group>>,

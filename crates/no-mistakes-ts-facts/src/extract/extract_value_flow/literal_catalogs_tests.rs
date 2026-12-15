@@ -1,5 +1,6 @@
 use super::*;
 use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::extract_value_flow::ValueExpression;
 use oxc_allocator::Allocator;
 use oxc_ast_visit::{walk, Visit};
 use oxc_parser::Parser;

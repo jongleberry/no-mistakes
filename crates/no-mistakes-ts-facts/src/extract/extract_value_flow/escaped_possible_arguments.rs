@@ -1,5 +1,8 @@
 use super::escaped_array_bindings::{Recipient, ReplayIndex};
-use super::*;
+use super::{
+    fx_map, simple_callee_name, Argument, CallExpression, CallableId, FxHashMap, ImportCollector,
+    ValueExpression,
+};
 
 pub(super) enum ArgumentValue {
     Spread(ValueExpression),

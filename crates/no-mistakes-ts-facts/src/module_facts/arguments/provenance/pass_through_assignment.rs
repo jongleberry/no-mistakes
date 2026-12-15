@@ -1,4 +1,10 @@
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, CallExpression,
+        Expression, IdentifierReference, ModuleExportName,
+    },
+    AstKind,
+};
 use oxc_semantic::{NodeId, Semantic};
 use oxc_syntax::symbol::SymbolId;
 

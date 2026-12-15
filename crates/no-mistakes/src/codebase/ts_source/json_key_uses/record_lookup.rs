@@ -1,7 +1,7 @@
 use super::bindings::Bindings;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::schema::TestPlanJsonAsset;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, IdentifierReference};
 use oxc_syntax::{operator::BinaryOperator, symbol::SymbolId};
 use std::path::{Path, PathBuf};
 

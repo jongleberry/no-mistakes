@@ -1,7 +1,10 @@
 //! Classify procedural occurrences without executing SQL or evaluating conditions.
 use super::body::Body;
 use super::locations::Locations;
-use super::types::*;
+use super::types::{
+    PostgresSqlDiagnostic, PostgresSqlProceduralBlock, PostgresSqlProceduralOccurrence,
+    PostgresSqlProceduralOccurrenceKind, PostgresSqlSpan,
+};
 use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) struct Walk {
@@ -150,11 +153,9 @@ fn push_walk_diagnostics(block: &mut PostgresSqlProceduralBlock, span: &Postgres
         block.diagnostics.push(diagnostic(DML_MESSAGE, span));
     }
 }
-
 fn recognized(occurrences: &[PostgresSqlProceduralOccurrence]) -> bool {
     !occurrences.is_empty() && occurrences.iter().all(recognized_one)
 }
-
 fn recognized_one(occurrence: &PostgresSqlProceduralOccurrence) -> bool {
     matches!(
         occurrence.kind,
@@ -162,7 +163,6 @@ fn recognized_one(occurrence: &PostgresSqlProceduralOccurrence) -> bool {
             | PostgresSqlProceduralOccurrenceKind::ControlFlow
     ) && occurrence.occurrences.iter().all(recognized_one)
 }
-
 fn has_kind(
     occurrences: &[PostgresSqlProceduralOccurrence],
     kind: PostgresSqlProceduralOccurrenceKind,
@@ -171,14 +171,12 @@ fn has_kind(
         .iter()
         .any(|occurrence| occurrence.kind == kind || has_kind(&occurrence.occurrences, kind))
 }
-
 fn diagnostic(message: &str, span: &PostgresSqlSpan) -> PostgresSqlDiagnostic {
     PostgresSqlDiagnostic {
         message: message.into(),
         span: Some(span.clone()),
     }
 }
-
 fn map_span(
     tokens: &[TokenWithSpan],
     start: usize,

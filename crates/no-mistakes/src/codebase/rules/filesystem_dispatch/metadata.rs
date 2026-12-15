@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    rule_enabled, Path, PathBuf, FORBIDDEN_WORKSPACE_CLOSURE, PRODUCTION_DEPENDENCY_DECLARATIONS,
+};
 
 pub(super) fn metadata_files(
     root: &Path,

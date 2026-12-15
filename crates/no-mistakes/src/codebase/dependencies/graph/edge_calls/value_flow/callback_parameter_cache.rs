@@ -1,4 +1,4 @@
-use super::*;
+use super::{ParameterCache, ResolvedCallSite, TsFactLookup, CallableResolutionIndexes, InvocationKind, FxHashSet, FunctionKey};
 
 #[derive(Default)]
 pub(super) struct Caches(std::sync::OnceLock<ParameterCache>);

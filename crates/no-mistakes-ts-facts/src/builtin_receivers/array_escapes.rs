@@ -1,6 +1,11 @@
 use super::names::{Names, ValueKind};
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, BindingIdentifier,
+    BindingPattern, CallExpression, ComputedMemberExpression, Expression, FormalParameters,
+    Function, IdentifierReference, Program, SimpleAssignmentTarget, StaticMemberExpression,
+    VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 #[path = "array_callback_aliases.rs"]
 mod callback_aliases;

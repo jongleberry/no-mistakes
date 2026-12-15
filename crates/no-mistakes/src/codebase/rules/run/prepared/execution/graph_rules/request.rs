@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, Path};
 
 #[derive(Clone, Copy)]
 pub(in crate::codebase::rules::run::prepared::execution) struct GraphRuleRequest<'a> {

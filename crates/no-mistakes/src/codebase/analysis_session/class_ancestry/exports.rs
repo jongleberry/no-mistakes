@@ -1,4 +1,4 @@
-use super::*;
+use super::{Builder, NodeId, Path};
 
 enum ClassExport {
     Class(NodeId),

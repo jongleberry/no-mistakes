@@ -1,5 +1,8 @@
 //! Diagnostic-only work counts; no production implementation or budgets change.
-use super::super::super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::ImportFacts;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
     static COUNTS: std::cell::Cell<[usize; 8]> = const { std::cell::Cell::new([0; 8]) };

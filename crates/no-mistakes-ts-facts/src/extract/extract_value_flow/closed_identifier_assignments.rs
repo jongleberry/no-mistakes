@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BindingPattern, Expression, IdentifierAssignment, IdentifierInitializer, ImportCollector,
+    ValueExpression,
+};
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, VariableDeclarator};
 
 impl ImportCollector {

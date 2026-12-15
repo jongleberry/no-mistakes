@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    normalize_locator_text, relative_string, AppTextKind, AppTextTarget, AppTextVisitor, Arc,
+    ControlTextTarget, HashMap, PendingLabel,
+};
 
 impl AppTextVisitor<'_> {
     fn resolve_pending_label(

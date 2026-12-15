@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    assigned_receiver_origins, identity_metadata, mutable_origins, nested, receiver_escapes,
+    Argument, ImportCollector, ReceiverHistories, ValueExpression, ValueMutationPath,
+};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::ValueFlowFacts;
 
 #[path = "object_assign_providers.rs"]
 mod object_assign_providers;

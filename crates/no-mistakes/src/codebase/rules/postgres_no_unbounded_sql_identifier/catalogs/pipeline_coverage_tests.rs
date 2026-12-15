@@ -1,3 +1,6 @@
+use super::super::Bindings;
+use no_mistakes_ts_facts::extract::{ValueCall, ValueFlowFacts};
+use crate::codebase::dependencies::graph::TsFactLookup;
 use super::super::test_support::{binding, prepared};
 use super::*;
 

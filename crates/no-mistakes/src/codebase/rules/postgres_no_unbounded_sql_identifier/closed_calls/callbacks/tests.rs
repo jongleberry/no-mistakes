@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::extract::CallableId;
 use super::*;
 use crate::codebase::dependencies::extract::ValueBinding;
 use crate::codebase::rules::postgres_sql_cross_file::{compile, Options};

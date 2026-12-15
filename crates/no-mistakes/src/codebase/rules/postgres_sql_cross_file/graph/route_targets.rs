@@ -1,4 +1,4 @@
-use super::resolve::*;
+use super::resolve::{DepGraph, Path, PathBuf, EdgeKind, NodeId, TsFactLookup};
 use super::route_index::RegistryRoutes;
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::fx::fx_set;

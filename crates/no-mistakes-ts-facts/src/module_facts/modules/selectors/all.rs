@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    object_names, parent, ArrayExpression, ArrayExpressionElement, AstKind, BindingPattern,
+    Expression, GetSpan, NodeId, Semantic,
+};
 
 pub(super) fn selected(
     import: NodeId,

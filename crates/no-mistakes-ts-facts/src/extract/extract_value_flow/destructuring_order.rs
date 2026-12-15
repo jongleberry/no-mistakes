@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    mutation_history, phase_catalog, AssignmentTarget, CallableId, Expression, FxHashMap,
+    ImportCollector,
+};
 use mutation_history::{ValueAssignedMutations, ValueMutationHistory};
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 use phase_catalog::{PhaseCatalog, ReadPhases};

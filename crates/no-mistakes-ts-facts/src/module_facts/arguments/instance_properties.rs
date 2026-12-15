@@ -1,4 +1,4 @@
-use super::*;
+use super::{AstKind, BindingPattern, Projector, VariableDeclarator};
 use crate::fx::FxHashSet;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;

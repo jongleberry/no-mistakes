@@ -1,4 +1,4 @@
-use super::*;
+use super::{is_module, AstKind, BindingPattern, Collector, Expression, Origin, SymbolId};
 
 pub(super) enum Source<'a> {
     Known(Origin),

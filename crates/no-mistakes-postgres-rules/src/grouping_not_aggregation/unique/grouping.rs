@@ -1,4 +1,4 @@
-use super::*;
+use super::{bare, column, walk, BinaryOperator, Expr, GroupByExpr, Select};
 
 pub(super) fn removable_keys(select: &Select) -> Option<Vec<&Expr>> {
     let GroupByExpr::Expressions(expressions, modifiers) = &select.group_by else {

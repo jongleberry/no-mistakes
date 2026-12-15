@@ -1,4 +1,4 @@
-use super::*;
+use super::{span, unwrap_ts_wrappers, Expression, Span, Typed};
 
 impl Typed {
     pub(super) fn advisory_factory_source(&self, expression: &Expression<'_>) -> Option<Span> {

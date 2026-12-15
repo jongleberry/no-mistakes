@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(all(test, feature = "test-instrumentation"))]
+use super::assigned_acquisition_roots;
+use super::{fx_map, ImportCollector, PriorMemberMutations, ReferenceLinks, ValueExpression};
 
 impl ImportCollector {
     pub(super) fn prepare_value_references(&mut self) {

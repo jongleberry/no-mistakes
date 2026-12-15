@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    function_prototype_call_apply_receiver, is_function_prototype_receiver, receiver_owns_member,
+    recorded_call_callee, simple_callee_name, Argument, CallExpression, Expression,
+    ImportCollector, NewExpression, ValueCall, ValueExpression,
+};
 
 impl ImportCollector {
     pub(super) fn is_builtin_bind_callee(&self, raw: &str) -> bool {

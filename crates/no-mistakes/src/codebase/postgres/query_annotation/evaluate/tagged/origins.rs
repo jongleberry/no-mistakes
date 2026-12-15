@@ -1,4 +1,4 @@
-use super::*;
+use super::{Evaluator, Path, PathBuf, Value};
 
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn record_builder_tag(&mut self, builder: u64, tag: &str, path: &Path) {

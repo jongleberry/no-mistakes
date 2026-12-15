@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, Demand, ResolvedCallSite, ValueFlowResolution, ParameterCalls, AssertionInput, value_call, FlowValue, unknown_projection, apply_value, bound_members, ForwardedTableInput};
 
 pub(super) fn propagate_leaves(
     leaves: &mut FxHashMap<Demand, Vec<&ResolvedCallSite>>,

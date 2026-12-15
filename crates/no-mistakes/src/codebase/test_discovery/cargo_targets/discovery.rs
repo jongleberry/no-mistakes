@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, BTreeSet, CargoTargets, DiscoveredTests, Package, Path, PathBuf};
 
 impl CargoTargets {
     fn owner(&self, file: &Path) -> Option<(&Path, &Package)> {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    unwrap_ts_wrappers, Arm, BindingPattern, Expression, FormalParameter, Node, ScopeVisitor,
+    StaticMemberExpression, TSSignature, TSType, TSTypeAliasDeclaration,
+};
 
 fn member_key(identity: u32) -> String {
     format!("\0parameter-member:{identity}")

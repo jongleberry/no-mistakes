@@ -1,5 +1,8 @@
 use super::{Collector, NextjsCachingFinding};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, CallExpression, ExportDeclaration, ExportDefaultDeclaration,
+    ExportNamedDeclaration, FunctionBody, ImportDeclaration, Program,
+};
 use std::path::Path;
 
 pub fn extract_program(

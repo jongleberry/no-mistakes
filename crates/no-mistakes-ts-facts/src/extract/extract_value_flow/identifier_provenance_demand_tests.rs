@@ -1,4 +1,6 @@
 use super::*;
+use crate::fx::fx_set;
+use oxc_ast_visit::Visit;
 
 fn fixture() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(

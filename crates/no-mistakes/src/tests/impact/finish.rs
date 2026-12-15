@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    warning_key, HashMap, HashSet, Path, PathBuf, SelectedTest, TestPlan, Warning, WarningKey,
+};
 
 pub(super) fn finish(
     root: &Path,

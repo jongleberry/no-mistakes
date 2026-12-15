@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::CallableId;
 
 #[test]
 fn compact_projection_cancels_before_resolving_the_saved_field() {

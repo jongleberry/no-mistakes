@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, ValueExpression};
 
 #[derive(Default)]
 pub(super) struct Candidates {

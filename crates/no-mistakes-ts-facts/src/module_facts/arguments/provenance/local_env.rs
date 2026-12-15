@@ -1,6 +1,9 @@
 use super::super::super::TypeScriptModuleFacts;
 use super::super::{path_origin::env_name, PathProvenance};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, ArrowFunctionBody, CallExpression, Expression, LogicalOperator, Statement},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::node::NodeId;
 

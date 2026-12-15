@@ -1,4 +1,4 @@
-use super::resolve::*;
+use super::resolve::{CheckFactMap, Path, PathBuf, ExportedBinding, TsFactLookup};
 use crate::codebase::dependencies::extract::{
     CallTargetIdentity, FunctionCall, ImportedBinding, ValueBinding,
 };

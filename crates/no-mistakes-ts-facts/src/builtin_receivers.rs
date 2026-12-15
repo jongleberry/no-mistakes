@@ -17,7 +17,10 @@ mod tables;
 mod values;
 use crate::fx::{FxHashMap, FxHashSet};
 use names::Names;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    CallExpression, Class, Expression, Function, MethodDefinition, Program, PropertyDefinition,
+    StaticBlock, VariableDeclarationKind,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 

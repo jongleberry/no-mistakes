@@ -1,4 +1,10 @@
-use super::*;
+use super::{
+    active_reference_phases, capture_reads, identity_metadata, nested,
+    visit_call_expression_per_item, CallExpression, CallableId, FxHashMap, FxHashSet,
+    ImportCollector, TaggedTemplateExpression,
+};
+#[cfg(feature = "test-instrumentation")]
+use super::{inert_receiver_rhs, ValueFlowFacts};
 use std::collections::BTreeSet;
 
 #[derive(Default)]

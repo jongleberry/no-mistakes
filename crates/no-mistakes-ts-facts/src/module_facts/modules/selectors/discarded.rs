@@ -1,4 +1,4 @@
-use super::*;
+use super::{parent, AstKind, BindingPattern, NodeId, Semantic};
 
 pub(in super::super) fn unused(node: NodeId, semantic: &Semantic<'_>) -> bool {
     let mut current = node;

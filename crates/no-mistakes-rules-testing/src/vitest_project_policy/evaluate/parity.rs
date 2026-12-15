@@ -1,4 +1,4 @@
-use super::*;
+use super::{finding, incomplete, Parity, Path, PolicyDiagnostics, Value};
 type Baseline = Option<[serde_json::Value; 2]>;
 
 pub(super) struct Project<'a> {

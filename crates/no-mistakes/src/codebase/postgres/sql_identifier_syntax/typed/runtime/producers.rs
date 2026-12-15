@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, possible, span, unwrap_ts_wrappers, walk, BindingPattern, CallExpression, Expression,
+    Function, FxHashMap, FxHashSet, Program, Span, TSType, Visit,
+};
 use oxc_ast::ast::{
     ArrowFunctionExpression, ReturnStatement, TSAsExpression, TSSatisfiesExpression,
     TSTypeAssertion,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{PostgresSqlIdentifier, PostgresSqlName, PostgresSqlSpan, PostgresSqlType, Serialize};
 
 /// Meaning of an immediate expression edge; `index` distinguishes repeated roles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

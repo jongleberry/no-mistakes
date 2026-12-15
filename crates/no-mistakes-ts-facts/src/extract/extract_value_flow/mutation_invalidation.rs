@@ -1,4 +1,4 @@
-use super::*;
+use super::{mutation_alias_index, mutation_projection, CallableId, ImportCollector};
 
 impl ImportCollector {
     pub(super) fn invalidate_mutation_bindings(

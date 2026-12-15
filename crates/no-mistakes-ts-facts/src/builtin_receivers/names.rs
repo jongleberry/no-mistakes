@@ -1,7 +1,7 @@
 use super::tables::CONSTRUCTORS;
 use super::values;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{TSType, TSTypeName};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ValueKind {

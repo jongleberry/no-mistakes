@@ -1,3 +1,9 @@
+use crate::codebase::symbols::impact::impact_collect_file_usage::destructured_symbol_aliases;
+use crate::codebase::symbols::impact::impact_collect_file_usage::dynamic_module_bindings;
+use crate::codebase::symbols::impact::impact_collect_file_usage::dynamic_symbol_aliases_in_source;
+use crate::codebase::symbols::impact::impact_collect_file_usage::member_assignment_alias;
+use crate::codebase::symbols::impact::impact_collect_file_usage::source_contains_call_name;
+use crate::codebase::symbols::impact::impact_collect_file_usage::source_contains_member_name;
 use super::*;
 
 #[test]

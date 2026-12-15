@@ -1,4 +1,5 @@
 use super::*;
+use crate::fx::fx_set;
 
 #[test]
 fn capture_timeline_requires_all_root_write_completions() {

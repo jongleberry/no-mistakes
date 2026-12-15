@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    column, conjuncts, ident, pinned_value, uses, BinaryOperator, Expr, Select, SelectItem,
+};
 pub(super) fn join_covers(select: &Select, on: &Expr, alias: &str) -> bool {
     let predicates = conjuncts(Some(on));
     select.projection.iter().all(|item| {

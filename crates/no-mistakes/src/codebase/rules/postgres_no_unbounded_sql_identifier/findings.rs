@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, DepGraph, CheckFactMap, RegistryRoutes, SqlCall, Provenance, RuleFinding, shadowed_process, unique_namespace_member, imported_unbounded, local_env_alias, parameter, query_result_binding, unique_export, finding, RULE_ID};
 
 pub(super) fn identifier_finding(
     root: &Path,

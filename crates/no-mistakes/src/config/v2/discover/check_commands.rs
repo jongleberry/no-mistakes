@@ -1,4 +1,4 @@
-use super::*;
+use super::{path_globs, NoMistakesConfig, Result};
 use crate::config::source_locations::ConfigPath;
 
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {

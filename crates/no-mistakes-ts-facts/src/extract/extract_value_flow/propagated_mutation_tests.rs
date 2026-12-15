@@ -1,4 +1,12 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::extract_value_flow::ValueAssignedWriter;
+use crate::fx::fx_map;
+#[cfg(feature = "test-instrumentation")]
+use oxc_allocator::Allocator;
+#[cfg(feature = "test-instrumentation")]
+use oxc_span::SourceType;
 
 fn write(offset: u32, owner: Option<CallableId>) -> ValueAssignedMutation {
     ValueAssignedMutation {

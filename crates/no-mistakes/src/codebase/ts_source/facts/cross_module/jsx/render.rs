@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    ArrowFunctionBody, ArrowFunctionExpression, Attribute, BindingPattern, Collector, Component,
+    Expression, FormalParameters, Function, FunctionBody, JSXChild, JSXElement, Parameter, Site,
+    Statement, Tag,
+};
 
 impl Collector<'_, '_> {
     pub(super) fn function_component(&mut self, function: &Function<'_>) -> Component {

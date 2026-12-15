@@ -1,5 +1,5 @@
 use super::policy::CooldownEntry;
-use super::*;
+use super::{Path, Result, PathBuf, ClassifiedFinding, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use serde_json::Value as Json;
 use serde_yaml::Value as Yaml;

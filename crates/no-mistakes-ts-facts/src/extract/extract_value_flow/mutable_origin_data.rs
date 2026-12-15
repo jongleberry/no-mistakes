@@ -1,4 +1,4 @@
-use super::*;
+use super::{nested, Origin, ReceiverBindingOrigins, ValueExpression};
 
 impl ReceiverBindingOrigins {
     // Borrow an own-data certificate only; never expose mutable value provenance.

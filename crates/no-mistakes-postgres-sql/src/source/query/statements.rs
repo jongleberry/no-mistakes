@@ -1,5 +1,13 @@
-use super::*;
+use super::{
+    identifier, name, Collector, CteEnvironment, PostgresSqlMergeAction, PostgresSqlMergeClause,
+    PostgresSqlQueryClause, PostgresSqlQueryRelation, PostgresSqlQueryRelationKind,
+    PostgresSqlQueryStatement, PostgresSqlQueryStatementKind, Spanned,
+};
 use crate::source::expressions::expression;
+use crate::source::types::{
+    PostgresSqlCteDelete, PostgresSqlCteInsert, PostgresSqlCteInsertSource, PostgresSqlCteMerge,
+    PostgresSqlCteUpdate, PostgresSqlDmlAssignment, PostgresSqlReturningItem,
+};
 use sqlparser::ast::{
     Assignment, AssignmentTarget, SelectItem, SelectItemQualifiedWildcardKind, Statement,
 };

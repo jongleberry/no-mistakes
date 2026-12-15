@@ -1,7 +1,14 @@
 mod branches;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2, nm_shard_postgres_source)))]
 mod tests;
-use super::{super::locations::Locations, super::types::*};
+use super::{
+    super::locations::Locations,
+    super::types::{
+        PostgresSqlExpressionChild, PostgresSqlInsertColumnSource, PostgresSqlInsertColumnSources,
+        PostgresSqlInsertColumnSourcesReason, PostgresSqlInsertSource,
+        PostgresSqlInsertSourceExpression, PostgresSqlSpan,
+    },
+};
 use branches::{collect, validate_arity, Branch};
 use sqlparser::ast::{Query, SetExpr};
 use std::collections::BTreeSet;

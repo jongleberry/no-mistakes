@@ -1,4 +1,4 @@
-use super::*;
+use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::coverage_producer_assertion_owner::{check, RULE_ID};
 
 pub(super) fn collect(

@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    callback_escapes, expressions, write_targets, BindingPattern, CallableId, Expression,
+    ImportCollector, ObjectExpression, ObjectMethodKind, ObjectPropertyKind, ValueExpression,
+    VariableDeclarator,
+};
 
 impl ImportCollector {
     pub(in super::super) fn note_callback_binding(

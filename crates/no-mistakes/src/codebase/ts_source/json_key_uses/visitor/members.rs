@@ -2,7 +2,10 @@ use super::loaders::{
     inner_call_span, inner_loader_span, member_parts, static_property_name, LoaderOrigin,
 };
 use super::{string_literal, KeyVisitor};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BinaryExpression, BinaryOperator, ComputedMemberExpression, Expression, StaticMemberExpression,
+    UnaryExpression, UnaryOperator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
 
@@ -192,7 +195,6 @@ impl<'a> KeyVisitor<'a, '_> {
         self.loader_member_object = outer;
     }
 }
-
 fn is_safe_main_property(property: &str) -> bool {
     matches!(property, "require" | "filename" | "id" | "path" | "loaded")
 }

@@ -1,5 +1,10 @@
+use super as rules;
 use super::entrypoints::prepare_call_site_facts;
-use super::*;
+use super::{
+    call_site_facts, candidate_index, inventory, markdown_dispatch, metadata,
+    nextjs_redirect_destinations, rule_enabled, run_rule,
+    suppress_rule_findings_with_sources_except, tsconfig_gate_coverage, RuleFinding,
+};
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

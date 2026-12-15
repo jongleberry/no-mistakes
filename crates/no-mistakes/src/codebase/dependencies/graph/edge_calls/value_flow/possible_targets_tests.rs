@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::extract::InvocationKind;
 use super::*;
 
 fn site(target: ResolvedCallTarget) -> ResolvedCallSite {

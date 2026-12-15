@@ -1,5 +1,8 @@
 //! Distinguish known SQL data operands from opaque runtime executor escapes.
-use super::*;
+use super::{
+    span, template_binds, unwrap_ts_wrappers, Expression, FxHashMap, FxHashSet, Selection, Span,
+    Syntax,
+};
 use oxc_ast::ast::SimpleAssignmentTarget;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Context {

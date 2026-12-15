@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    ResolverVisible, ScopedImportResolver, ScopedOrdering, TsConfigCatalog, VisiblePathLookup,
+};
 
 impl<'a> ScopedImportResolver<'a> {
     /// Use only the request's visible universe when resolving files.

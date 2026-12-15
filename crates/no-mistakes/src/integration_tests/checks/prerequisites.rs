@@ -1,4 +1,4 @@
-use super::*;
+use super::{resolve, types, Path, Result};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

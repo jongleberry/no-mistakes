@@ -1,4 +1,6 @@
+use super::super::path_origin;
 use super::*;
+use crate::fx::FxHashSet;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_semantic::SemanticBuilder;

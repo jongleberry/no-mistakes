@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, ImportCollector, ValueExpression};
 
 /// A conditional element keeps both arms. Direct call arguments already expand
 /// in the escaped-argument walk; named arrays only see the stored value.

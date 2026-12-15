@@ -17,7 +17,7 @@ mod union_per_item;
 
 use crate::config::v2::schema::RuleDef;
 pub use no_mistakes_postgres_rules::sql_shape_policy::RULE_ID;
-use no_mistakes_postgres_rules::sql_shape_policy::*;
+use no_mistakes_postgres_rules::sql_shape_policy::{DISJOINT_TARGET_OR, VACUOUS_NOT_NULL_OR, UPDATED_AT_SWEEP, lookup_inserts, statement_shapes, verdicts, UNION_ARM_PER_ITEM, UPSERT_OVERWRITES_ALL, BannedShapes, functions, select_findings, banned_shapes, iteration, Evaluator};
 
 pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
     let options: Options = rule.try_rule_options()?;

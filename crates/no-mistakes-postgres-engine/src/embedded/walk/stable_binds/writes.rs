@@ -1,7 +1,13 @@
 use super::ParameterFields;
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentTarget, AssignmentTargetPropertyIdentifier, AwaitExpression, BindingIdentifier,
+    BindingPattern, CallExpression, Expression, FormalParameters, IdentifierReference,
+    MemberExpression, NewExpression, SimpleAssignmentTarget, StaticMemberExpression, TSLiteral,
+    TSMethodSignatureKind, TSSignature, TSType, TaggedTemplateExpression, UnaryExpression,
+    UpdateExpression, YieldExpression,
+};
 use oxc_ast_visit::{walk, Visit};
 
 #[derive(Default)]
@@ -13,7 +19,6 @@ pub(in crate::embedded::walk) struct Writes {
     suspensions: Vec<oxc_span::Span>,
     reads: std::collections::HashMap<String, std::collections::HashMap<String, u32>>,
 }
-
 impl<'a> Visit<'a> for Writes {
     fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
         self.names.insert(id.name.to_string());
@@ -103,7 +108,6 @@ impl<'a> Visit<'a> for Writes {
         walk::walk_yield_expression(self, expression);
     }
 }
-
 fn primitive(ty: &TSType<'_>, extra_ok: &impl Fn(&TSType<'_>) -> bool) -> bool {
     match ty {
         TSType::TSParenthesizedType(inner) => primitive(&inner.type_annotation, extra_ok),
@@ -119,7 +123,6 @@ fn primitive(ty: &TSType<'_>, extra_ok: &impl Fn(&TSType<'_>) -> bool) -> bool {
         other => extra_ok(other),
     }
 }
-
 impl Writes {
     fn write_expression(&mut self, expression: &Expression<'_>) {
         let expression = unwrap_ts_wrappers(expression);

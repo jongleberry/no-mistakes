@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    PostgresSqlDiagnostic, PostgresSqlExecution, PostgresSqlSpan, PostgresSqlStatementKind,
+    PostgresSqlWrapper, PostgresSqlWrapperKind, Statement,
+};
 pub(super) fn child_gap(statement: &Statement) -> Option<&'static str> {
     match statement {
         Statement::CreateTable(table) if table.query.is_some() => {

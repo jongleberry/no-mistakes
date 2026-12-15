@@ -1,6 +1,6 @@
 use super::{PathOrigin, Projector};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn object_member_origin(

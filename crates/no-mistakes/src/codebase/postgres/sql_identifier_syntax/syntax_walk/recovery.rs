@@ -1,4 +1,5 @@
-use super::*;
+use super::{helper_recovery, span, walk, CallExpression, GetSpan, ScopeFlags, Syntax, Visit};
+use oxc_ast::ast::Function;
 
 impl Syntax<'_> {
     pub(super) fn template_literal<'a>(&mut self, value: &oxc_ast::ast::TemplateLiteral<'a>) {

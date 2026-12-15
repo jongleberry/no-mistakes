@@ -1,4 +1,5 @@
 use super::*;
+use crate::fx::FxHashMap;
 
 #[test]
 fn later_frames_changing_earlier_sources_preserve_original_one_pass_order() {

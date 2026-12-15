@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, FxHashMap,
+    Selection, Span, Typed,
+};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use oxc_ast::ast::{FormalParameters, VariableDeclarator};
 mod advisory;

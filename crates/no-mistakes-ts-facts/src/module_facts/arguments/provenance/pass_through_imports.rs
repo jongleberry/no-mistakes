@@ -1,5 +1,8 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{ImportDeclarationSpecifier, ModuleExportName},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 

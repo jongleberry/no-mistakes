@@ -1,4 +1,11 @@
-use super::*;
+use super::{
+    CallableResolutionIndexes, FxHashMap, InvocationKind, ParameterInputs, ResolvedCallSite,
+    TsFactLookup, fx_map,
+};
+use crate::codebase::dependencies::graph::value_flow_metrics::{
+    ReplacementIncomingProbe, ReplacementPhysicalProbe, ReplacementProbeSnapshot,
+    ReplacementSourceCallProbe,
+};
 
 /// Capture the actual post-constructor, post-refinement agreement inputs.
 /// Canonical edges cannot reconstruct their physical multiplicity or sources.

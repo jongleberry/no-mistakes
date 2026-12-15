@@ -1,4 +1,4 @@
-use super::*;
+use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::postgres_held_client::{check, RULE_ID};
 
 pub(super) fn collect(

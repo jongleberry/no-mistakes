@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    span, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap, FxHashSet, Program,
+    Selection, Span, TSType, TSTypeName, VariableDeclaration, Visit,
+};
 use oxc_ast::ast::{TSTypeQueryExprName, TSTypeReference};
 use oxc_span::GetSpan;
 mod collect;

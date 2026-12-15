@@ -1,3 +1,6 @@
+use crate::fx::fx_map;
+use crate::codebase::dependencies::graph::KnownCallTarget;
+use crate::codebase::dependencies::graph::ResolvedCallAlternatives;
 use super::*;
 
 fn target() -> FlowValue {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, CallIndex, Callbacks, collect_arguments};
 
 pub(super) fn classify<'a>(
     site: &ResolvedCallSite,

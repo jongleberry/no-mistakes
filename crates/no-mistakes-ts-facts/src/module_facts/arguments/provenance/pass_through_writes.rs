@@ -4,7 +4,13 @@ mod effects;
 mod imports;
 use super::provenance::pass_through::{assignment_parent, forwards_mock_arguments};
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, Expression,
+        Program, Statement,
+    },
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 

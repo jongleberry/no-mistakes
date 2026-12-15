@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, KnownCallTargetRef, KnownCallTarget, ResolvedCallCandidate, ResolvedCallTarget, ResolvedCallAlternatives};
 
 /// Retain authored branch metadata and every known candidate. Escaped uncertainty
 /// adds no synthetic legacy branch, whose all-branches selector policy differs.

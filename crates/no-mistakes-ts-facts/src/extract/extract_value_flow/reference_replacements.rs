@@ -1,4 +1,4 @@
-use super::*;
+use super::{identity_metadata, FxHashMap};
 use std::collections::BTreeMap;
 
 type RegionalReplacementEvents = FxHashMap<u32, FxHashMap<String, std::collections::BTreeSet<u32>>>;

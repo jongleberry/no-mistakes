@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::ValueFlowFacts;
 
 #[test]
 fn authoritative_and_pending_scope_receipts_preserve_static_and_dynamic_writes() {

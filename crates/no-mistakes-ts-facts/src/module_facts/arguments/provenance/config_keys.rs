@@ -1,6 +1,6 @@
 //! Computed object keys that may be `unstubEnvs` without spelling it as a literal.
 use super::super::PathProvenance;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, ObjectProperty};
 
 pub(super) fn from_property(property: &ObjectProperty<'_>, out: &mut PathProvenance) {
     if !property.key.is_computed() {

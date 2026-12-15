@@ -1,5 +1,8 @@
 use super::options::{Declared, LiteralKind};
-use super::*;
+use super::{
+    relative_slash_path, IncompleteFailure, Path, PathBuf, PolicyDiagnostics, PolicySourceParser,
+    RuleFinding, RULE_ID,
+};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::{
     byte_offset_to_line, static_property_key_name, unwrap_ts_wrappers,

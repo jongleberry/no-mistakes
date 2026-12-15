@@ -1,4 +1,4 @@
-use super::*;
+use super::{RepoPath, ScopeSpec, is_typescript_declaration_file, parsed_scope_path};
 
 pub(super) fn audited(file: &RepoPath, scopes: &[ScopeSpec]) -> bool {
     !is_typescript_declaration_file(file.as_str())

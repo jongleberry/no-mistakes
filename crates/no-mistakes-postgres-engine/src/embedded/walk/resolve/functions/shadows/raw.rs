@@ -1,4 +1,4 @@
-use super::*;
+use super::{Program, Statement, TagShadows, TrustedSqlTag};
 use oxc_ast::ast::ImportDeclarationSpecifier;
 impl TagShadows {
     pub(in crate::embedded::walk::resolve::functions) fn configure_raw(

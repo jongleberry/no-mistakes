@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    PostgresSqlExpression, PostgresSqlIdentifier, PostgresSqlName, PostgresSqlSpan, Serialize,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

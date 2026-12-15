@@ -43,7 +43,10 @@ pub(super) use self::path_helpers::path_loaded_without_bindings;
 pub(super) use self::sources::{env_name, is_process_env, process_global};
 pub(super) use self::temp_factories::{temp_factories, TempFactories};
 use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, CallExpression, Expression, IdentifierReference, LogicalOperator},
+    AstKind,
+};
 
 impl<'a> Projector<'a, '_> {
     fn origin(&mut self, expression: &Expression<'a>, depth: usize) -> PathOrigin {

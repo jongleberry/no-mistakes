@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    forbidden_calls, rule_enabled, GraphRuleRequest, Resolution, Result, RuleFinding,
+    FORBIDDEN_CALLS,
+};
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,

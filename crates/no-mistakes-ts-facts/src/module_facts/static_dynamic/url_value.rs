@@ -1,4 +1,4 @@
-use super::*;
+use super::{Collector, Expression, NewExpression, Value};
 
 impl<'s, 'a> Collector<'s, 'a> {
     pub(super) fn url(&self, created: &NewExpression<'a>) -> Option<Value> {

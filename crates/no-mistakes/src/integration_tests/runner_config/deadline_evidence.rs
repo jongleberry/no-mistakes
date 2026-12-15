@@ -1,6 +1,11 @@
-use super::*;
+use super::PreparedIntegrationRunnerConfigs;
 use crate::codebase::ts_source::relative_slash_path;
-use crate::integration_tests::types::*;
+use crate::integration_tests::types::{
+    ConfigDeadlineEvidence, ConfigProject, DeadlineDeclaration, DeadlineInheritanceEvidence,
+    DeadlineProvenance, DeadlineUnknownReason, DeadlineValue, DeclaredDeadlineSlot,
+    DeclaredDeadlineUnknownReason, Framework, ProjectDeadlineEvidence,
+    RunnerConfigDeadlineEvidence, RunnerDeadlineStatus,
+};
 
 impl PreparedIntegrationRunnerConfigs {
     /// Project retained results only. This function performs no reads or parsing.

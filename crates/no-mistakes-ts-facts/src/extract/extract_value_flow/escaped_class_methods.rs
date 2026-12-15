@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    binding_names, simple_callee_name, CallExpression, Expression, ImportCollector,
+    VariableDeclarator,
+};
 
 impl ImportCollector {
     pub(in super::super::super) fn note_instance_class(

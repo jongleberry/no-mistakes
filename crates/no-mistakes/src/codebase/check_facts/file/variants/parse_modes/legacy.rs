@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    collect_variant, merge_legacy_results, selected, set_legacy_errors, Arc, CheckFactVariant,
+    CheckFileFacts, Path, VariantParseModes, VariantRecovery,
+};
 
 pub(in crate::codebase::check_facts::file::variants) fn collect_legacy_variants(
     session: &crate::codebase::analysis_session::AnalysisSession,

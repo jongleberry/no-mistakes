@@ -1,4 +1,4 @@
-use super::{columns::column, expressions::name, locations::Locations, types::*};
+use super::{columns::column, expressions::name, locations::Locations, types::PostgresSqlType};
 use sqlparser::ast::{ArrayElemTypeDef, DataType};
 
 pub(super) fn data_type(value: &DataType, locations: &Locations<'_>) -> PostgresSqlType {

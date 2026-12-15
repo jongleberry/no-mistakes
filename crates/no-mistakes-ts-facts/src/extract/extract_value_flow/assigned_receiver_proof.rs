@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    active_reference_phases, fresh_receiver_effects, identity_metadata, mutable_origins,
+    mutation_history, mutation_projection, nested, reference_identity, ImportCollector,
+};
 
 impl ImportCollector {
     /// Reuse canonical fresh-identity receipts that predate RHS fact demand.

@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::ImportFacts;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 thread_local! {
     pub(super) static LIMIT_OVERRIDE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };

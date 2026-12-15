@@ -1,5 +1,8 @@
 use super::Projector;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {

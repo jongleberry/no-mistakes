@@ -1,5 +1,11 @@
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, FunctionBody,
+        ObjectPropertyKind, Statement, VariableDeclarationKind,
+    },
+    AstKind,
+};
 use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
 mod classification;

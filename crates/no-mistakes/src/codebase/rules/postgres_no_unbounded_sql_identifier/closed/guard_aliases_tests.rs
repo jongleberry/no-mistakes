@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::TsFactLookup;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{ValueBinding, ValueCall};

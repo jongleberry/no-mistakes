@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::ValueFlowFacts;
+use super::{
+    assigned_receiver_origins, fx_map, mutable_origins, nested, FxHashMap, FxHashSet,
+    ImportCollector, ValueMutationPath,
+};
 
 #[path = "assigned_receiver_traversal.rs"]
 mod assigned;

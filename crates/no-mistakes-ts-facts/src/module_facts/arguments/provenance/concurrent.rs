@@ -1,4 +1,7 @@
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, CallExpression, Expression, IdentifierReference, ObjectPropertyKind},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 
 pub(super) fn overlap(semantic: &Semantic<'_>, call: &CallExpression<'_>) -> bool {

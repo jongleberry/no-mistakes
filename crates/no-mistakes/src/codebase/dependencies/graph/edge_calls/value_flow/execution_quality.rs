@@ -1,4 +1,4 @@
-use super::*;
+use super::CallableId;
 
 pub(super) type Location = (u32, Option<CallableId>);
 

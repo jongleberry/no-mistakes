@@ -5,7 +5,7 @@ use super::glob_evidence::apply_glob_cwd;
 use super::match_base::apply_match_base;
 use super::{PathAnchor, PathOrigin, Projector};
 use crate::fx::FxHashSet;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{CallExpression, Expression};
 
 impl<'a> Projector<'a, '_> {
     fn imported_callee(

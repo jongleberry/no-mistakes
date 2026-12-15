@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proof, Path, Frame, Key, TsFactLookup, DepGraph, PathBuf, CallableId};
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::NodeId;
 

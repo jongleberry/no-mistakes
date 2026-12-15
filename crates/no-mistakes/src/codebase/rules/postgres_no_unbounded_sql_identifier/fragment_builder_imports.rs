@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proof, Path, ValueExpression, Key, TsFactLookup, PathBuf, FxHashSet};
 use crate::codebase::dependencies::extract::{CatalogRead, ValueBinding};
 use crate::codebase::dependencies::graph::{EdgeKind, NodeId};
 

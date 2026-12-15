@@ -1,4 +1,6 @@
-use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn post_capture_calls_are_shared_deduplicated_and_context_qualified() {

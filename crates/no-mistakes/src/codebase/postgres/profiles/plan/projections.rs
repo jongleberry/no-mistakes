@@ -1,4 +1,4 @@
-use super::*;
+use super::{configure_body_bounds, sql_patterns, NoMistakesConfig, Result};
 
 pub(super) fn configure(
     config: &NoMistakesConfig,

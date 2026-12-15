@@ -1,5 +1,7 @@
 use super::names::{Names, PrimitiveKind, ValueKind};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BinaryOperator, CallExpression, Expression, TSType, TSTypeName, UnaryOperator,
+};
 
 const ARRAY: ValueKind = ValueKind::Array {
     element: None,

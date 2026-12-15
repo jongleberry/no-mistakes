@@ -2,7 +2,11 @@ use super::{
     expressions::{expression, identifier, name},
     locations::Locations,
     type_facts::data_type,
-    types::*,
+    types::{
+        PostgresSqlColumn, PostgresSqlConstraint, PostgresSqlConstraintKind,
+        PostgresSqlGeneratedColumn, PostgresSqlIdentifier, PostgresSqlIdentityColumn,
+        PostgresSqlSpan,
+    },
 };
 use sqlparser::ast::{ColumnDef, ColumnOption, Expr, IndexColumn, TableConstraint};
 

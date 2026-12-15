@@ -1,6 +1,7 @@
-use super::*;
+use super::{
+    walk, AssignmentTarget, BindingPattern, Expression, GetSpan, ImportCollector, ValueMutationPath,
+};
 use oxc_ast_visit::Visit;
-
 pub(super) struct PhaseWrite {
     pub(super) target: u32,
     pub(super) name: String,
@@ -25,7 +26,7 @@ pub(super) struct PhaseWalk<'c> {
     pub(super) segments: Vec<(u32, u32, u32)>,
     pub(super) writes: Vec<PhaseWrite>,
     pub(super) root_writes: Vec<RootPhaseWrite>,
-    pub(super) changed_roots: Option<phase_changed_roots::ChangedRoots>,
+    pub(super) changed_roots: Option<super::phase_changed_roots::ChangedRoots>,
     pub(super) collect_root_origins: bool,
     // Only the temporary RHS root walk discards member-write metadata.
     pub(super) root_capture_rhs: bool,
@@ -80,7 +81,7 @@ impl<'a> Visit<'a> for PhaseWalk<'_> {
             && !self.collector.is_some_and(|collector| {
                 collector.known_own_data_read(
                     expression,
-                    phase_class_fields::allow_mutable(self, expression),
+                    super::phase_class_fields::allow_mutable(self, expression),
                 )
             })
             && matches!(
@@ -108,8 +109,7 @@ impl<'a> Visit<'a> for PhaseWalk<'_> {
                 .insert((self.phase, expression.span().end));
         }
     }
-
-    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+    fn visit_assignment_expression(&mut self, assignment: &super::AssignmentExpression<'a>) {
         self.segment(assignment.span.start);
         // Only assignment evaluation is reordered here. The enclosing ordinary
         // expression retains its source-order read positions.
@@ -130,7 +130,7 @@ impl<'a> Visit<'a> for PhaseWalk<'_> {
             let value = (assignment.operator.is_assign() || assignment.operator.is_logical())
                 .then_some(&assignment.right);
             self.write(&assignment.left, value, !assignment.operator.is_logical());
-            if self.collect_reference_effects && receiver_replacement_is_fresh(assignment) {
+            if self.collect_reference_effects && super::receiver_replacement_is_fresh(assignment) {
                 self.proof_events
                     .fresh
                     .get_or_insert_with(Default::default)
@@ -175,10 +175,10 @@ impl<'a> Visit<'a> for PhaseWalk<'_> {
         self.conditional = previous;
     }
     fn visit_property_definition(&mut self, property: &oxc_ast::ast::PropertyDefinition<'a>) {
-        phase_class_fields::property(self, property);
+        super::phase_class_fields::property(self, property);
     }
     fn visit_accessor_property(&mut self, property: &oxc_ast::ast::AccessorProperty<'a>) {
-        phase_class_fields::accessor(self, property);
+        super::phase_class_fields::accessor(self, property);
     }
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
         // Only syntax coordinates are prepared here. Scope, values and eager
@@ -194,7 +194,7 @@ impl<'a> Visit<'a> for PhaseWalk<'_> {
     ) {
         self.skip(function.span);
     }
-    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+    fn visit_arrow_function_expression(&mut self, arrow: &super::ArrowFunctionExpression<'a>) {
         self.skip(arrow.span);
     }
 }

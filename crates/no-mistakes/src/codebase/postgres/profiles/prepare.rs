@@ -1,7 +1,10 @@
 use super::prepare_requests::{
     dml_facts_requested, fragments_requested, prepare_low_sql_plan, schema_facts_requested,
 };
-use super::*;
+use super::{
+    configured_embedded_sql_options_with_annotation, configured_schema_catalog_paths, sql_patterns,
+    Arc, NoMistakesConfig, Path, PathBuf, Result, PREPARED_EMBEDDED_SQL_RULE_IDS,
+};
 
 pub(crate) fn prepare_rule_sql_facts(
     root: &Path,

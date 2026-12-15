@@ -1,4 +1,4 @@
-use super::*;
+use super::{field_name, possible, Runtime, Visit};
 use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind};
 
 pub(super) fn visit(runtime: &mut Runtime<'_>, class: &Class<'_>) {

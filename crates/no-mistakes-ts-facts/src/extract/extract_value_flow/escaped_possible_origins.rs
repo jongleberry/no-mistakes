@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableId, FxHashMap, ImportCollector, ValueExpression};
 
 pub(in super::super::super) fn absorb_possible(
     collector: &ImportCollector,

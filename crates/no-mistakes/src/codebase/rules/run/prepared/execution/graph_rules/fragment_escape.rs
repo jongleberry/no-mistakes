@@ -1,4 +1,4 @@
-use super::*;
+use super::{rule_enabled, GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::postgres_sql_fragment_escape as fragment_escape;
 

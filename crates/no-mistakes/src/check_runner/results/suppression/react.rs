@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    react_traits, suppress_domain_findings_with_source_locations,
+    suppress_domain_findings_with_sources, ConsumedDisableDirective, SourceStore,
+    SuppressedFinding, SuppressionTarget,
+};
 
 /// A component-level React diagnostic covers every local fetch. Preserve its
 /// single stable public finding unless all of those fetches are suppressed.

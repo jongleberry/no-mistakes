@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_value_flow::mutable_origins::RootVersion;
+use crate::extract::extract_value_flow::phase_catalog;
+use crate::extract::CallableId;
 
 #[test]
 fn own_data_certificates_preserve_completion_and_empty_phase_projection() {

@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    binding_names, fx_map, BindingPattern, CallExpression, Expression, ForOfEscapes,
+    IdentifierReference, ImportCollector, ObjectPropertyKind, Statement, ValueExpression,
+    VariableDeclarationKind,
+};
 #[path = "for_of_call_expressions.rs"]
 mod expressions;
 #[path = "for_of_guards.rs"]

@@ -9,8 +9,9 @@ mod scan;
 mod select_gate;
 mod statements;
 
-use super::types::*;
+use super::types::{PostgresSqlProceduralOccurrence, PostgresSqlSpan};
 use sqlparser::tokenizer::TokenWithSpan;
+pub(super) use statements::done;
 
 pub(super) struct Classified {
     pub occurrences: Vec<PostgresSqlProceduralOccurrence>,
@@ -28,7 +29,6 @@ pub(super) enum Stop {
     Handler,
     None,
 }
-
 pub(super) struct Ctx<'a> {
     pub(super) tokens: &'a [TokenWithSpan],
     pub(super) index: usize,
@@ -41,7 +41,6 @@ pub(super) struct Ctx<'a> {
     pub(super) span: &'a dyn Fn(usize, usize) -> PostgresSqlSpan,
     pub(super) empty_headers: Vec<(usize, usize)>,
 }
-
 pub(super) fn classify(
     tokens: &[TokenWithSpan],
     span: &dyn Fn(usize, usize) -> PostgresSqlSpan,
@@ -49,7 +48,6 @@ pub(super) fn classify(
 ) -> Classified {
     classify_at(tokens, span, rooted, 0)
 }
-
 pub(super) fn classify_at(
     tokens: &[TokenWithSpan],
     span: &dyn Fn(usize, usize) -> PostgresSqlSpan,
@@ -95,7 +93,7 @@ pub(super) fn classify_at(
                 .map(|index| {
                     scan::token_occurrence(
                         &ctx,
-                        PostgresSqlProceduralOccurrenceKind::Unknown,
+                        super::types::PostgresSqlProceduralOccurrenceKind::Unknown,
                         *index,
                     )
                 })
@@ -115,7 +113,6 @@ pub(super) fn classify_at(
         empty_headers,
     }
 }
-
 /// Merge ordered mismatches into their enclosing occurrence without rescanning siblings.
 fn insert_mismatches(
     occurrences: &mut Vec<PostgresSqlProceduralOccurrence>,
@@ -146,7 +143,6 @@ fn insert_mismatches(
     }
     *occurrences = merged;
 }
-
 fn unrecognized_label(ctx: &Ctx<'_>) -> PostgresSqlProceduralOccurrence {
     let start = ctx
         .index
@@ -154,12 +150,11 @@ fn unrecognized_label(ctx: &Ctx<'_>) -> PostgresSqlProceduralOccurrence {
         .min(ctx.tokens.len().saturating_sub(1));
     done(
         ctx,
-        PostgresSqlProceduralOccurrenceKind::Unknown,
+        super::types::PostgresSqlProceduralOccurrenceKind::Unknown,
         start,
         Vec::new(),
     )
 }
-
 fn walk_block(ctx: &mut Ctx<'_>, open: cursor::OpenLabel) -> Vec<PostgresSqlProceduralOccurrence> {
     let mut occurrences = walk_statements(ctx, Stop::Outer);
     if cursor::at_word(ctx, "EXCEPTION") {
@@ -183,7 +178,6 @@ fn walk_block(ctx: &mut Ctx<'_>, open: cursor::OpenLabel) -> Vec<PostgresSqlProc
     }
     occurrences
 }
-
 pub(super) fn walk_statements(
     ctx: &mut Ctx<'_>,
     stop: Stop,
@@ -203,17 +197,4 @@ pub(super) fn walk_statements(
         occurrences.push(statements::statement(ctx));
     }
     occurrences
-}
-
-pub(super) fn done(
-    ctx: &Ctx<'_>,
-    kind: PostgresSqlProceduralOccurrenceKind,
-    start: usize,
-    occurrences: Vec<PostgresSqlProceduralOccurrence>,
-) -> PostgresSqlProceduralOccurrence {
-    PostgresSqlProceduralOccurrence {
-        kind,
-        span: (ctx.span)(start, cursor::last_index(ctx, start)),
-        occurrences,
-    }
 }

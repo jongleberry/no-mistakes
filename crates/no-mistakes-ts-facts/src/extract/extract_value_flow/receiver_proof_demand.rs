@@ -1,4 +1,4 @@
-use super::*;
+use super::ReceiverHistories;
 
 #[derive(Clone, Copy)]
 pub(super) struct ProofDemand {

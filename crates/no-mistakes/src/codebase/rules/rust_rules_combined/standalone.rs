@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, Result, RuleFinding, MaxLinesOptions, selection, check_with_files_sources_and_deferred_suppression};
 
 pub(crate) fn check(
     root: &Path,

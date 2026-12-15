@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_value_flow::mutable_origins::WorkBudget;
+use crate::extract::extract_value_flow::ForeignReceiverWrites;
+use crate::extract::extract_value_flow::ModuleProviderTarget;
 thread_local! { static REPLAYS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 pub(super) fn count(amount: usize) {
     REPLAYS.with(|count| count.set(count.get() + amount));

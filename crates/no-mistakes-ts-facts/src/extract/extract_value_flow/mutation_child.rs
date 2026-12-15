@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::metrics;
+use super::{FxHashMap, ValueMutationHistory};
 
 pub(super) fn record<'a>(
     members: &'a mut FxHashMap<String, ValueMutationHistory>,

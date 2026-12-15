@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::ImportFacts;
 
 fn facts(source: &str, disabled: bool) -> ImportFacts {
     mutable_root_single::DISABLED.with(|flag| flag.set(disabled));

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Bindings, Path, TsFactLookup};
 use crate::codebase::dependencies::extract::RegistryKind;
 use crate::fx::{fx_map, fx_set};
 

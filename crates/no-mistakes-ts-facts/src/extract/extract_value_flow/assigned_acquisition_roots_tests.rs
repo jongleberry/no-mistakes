@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::extract_value_flow::nested;
+use crate::fx::fx_map;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 use std::cell::Cell;
 thread_local! {
     pub(in super::super) static OLD: Cell<bool> = const { Cell::new(false) };

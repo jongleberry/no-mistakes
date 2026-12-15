@@ -1,4 +1,4 @@
-use super::*;
+use super::{FlowValue, ResolvedCallTarget, KnownCallTarget};
 
 pub(super) fn select(values: Vec<FlowValue>) -> FlowValue {
     let mut known: Vec<_> = values.into_iter().filter_map(candidate).collect();

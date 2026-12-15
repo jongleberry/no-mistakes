@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    direct_child_texts, element_role, jsx, normalize_locator_text, selector_refs, AppTextKind,
+    AppTextVisitor, ControlTextTarget, PendingLabel, SelectorRef,
+};
 use crate::analysis::app_text::controls::{input_type_uses_value_text, is_labelable};
 
 impl AppTextVisitor<'_> {
@@ -161,7 +164,6 @@ impl AppTextVisitor<'_> {
             target_control,
         });
     }
-
     pub(super) fn collect_input_value_target(
         &mut self,
         opening: &oxc_ast::ast::JSXOpeningElement<'_>,

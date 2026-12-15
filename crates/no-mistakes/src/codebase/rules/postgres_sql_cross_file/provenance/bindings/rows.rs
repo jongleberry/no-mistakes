@@ -1,4 +1,4 @@
-use super::*;
+use super::{Bindings, Path, ValueExpression};
 
 impl Bindings<'_> {
     pub(crate) fn row_member_overwritten(

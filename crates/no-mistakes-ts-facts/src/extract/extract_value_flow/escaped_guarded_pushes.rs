@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportCollector, ValueCall};
 
 impl ImportCollector {
     /// Update common slots once per indexed push. Unequal or uncertain lengths

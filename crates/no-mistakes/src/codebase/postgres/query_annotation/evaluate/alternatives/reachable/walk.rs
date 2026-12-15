@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arena, CapturedBindings, Environment, FxHashMap, Reachable, RootSeeds, Scope, TransientRoot,
+    Value,
+};
 use crate::codebase::postgres::query_annotation::evaluate::references::Edges;
 
 pub(super) fn collect<const WARM: bool>(

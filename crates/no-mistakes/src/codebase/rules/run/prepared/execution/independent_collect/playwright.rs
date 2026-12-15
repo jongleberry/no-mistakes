@@ -1,4 +1,4 @@
-use super::*;
+use super::{IndependentRuleRequest, Result, RuleChunk};
 
 pub(in super::super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> {
     if !crate::playwright::rules::configured(req.config) {

@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionBody, AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier,
+    FunctionBody, SimpleAssignmentTarget, UpdateExpression,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn arrow_has_binding(body: &ArrowFunctionBody<'_>, name: &str) -> bool {

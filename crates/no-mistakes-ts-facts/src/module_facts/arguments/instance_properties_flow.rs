@@ -1,7 +1,10 @@
 use super::super::path_origin::member_mutations::member_assignment_target;
 use super::{ast, scope, InstancePropertyEvidence, Projector};
 use crate::fx::FxHashSet;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{AssignmentTarget, Expression, UnaryOperator},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::node::NodeId;

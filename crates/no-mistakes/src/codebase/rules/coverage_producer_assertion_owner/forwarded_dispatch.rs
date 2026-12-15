@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, Entry, Context, Outcome, builtins, NodeId, ownership, unavailable, generator, uncertainty};
 
 pub(in super::super) fn merge_supplied_target(
     call: &ResolvedCallSite,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{normalize, same_path, ChangedFiles, DiffFile, Path, PathBuf, PlanArgs};
 
 pub(super) fn paths_change_config(args: &PlanArgs, root: &Path, paths: &[PathBuf]) -> bool {
     paths.iter().any(|path| is_config_input(args, root, path))

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, TsFactLookup, ValueExpression, DepGraph, CompiledOptions, CheckFactMap, Bindings};
 use crate::codebase::dependencies::extract::{ValueCall, ValueFlowFacts};
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;

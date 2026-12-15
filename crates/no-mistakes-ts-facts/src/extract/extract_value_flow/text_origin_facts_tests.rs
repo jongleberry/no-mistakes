@@ -1,5 +1,7 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
 use oxc_allocator::Allocator;
+use oxc_ast::ast::Statement;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 use std::sync::Arc;

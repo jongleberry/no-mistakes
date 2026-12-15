@@ -1,4 +1,4 @@
-use super::*;
+use super::{keyword, label, next, previous, Keyword, Parser, Token};
 
 pub(super) fn is_expression(parser: &Parser<'_>, index: usize) -> bool {
     if label(parser, index) {

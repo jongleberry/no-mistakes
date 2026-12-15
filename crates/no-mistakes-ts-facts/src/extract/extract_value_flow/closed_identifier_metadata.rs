@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    names, plain_call, rows, unique_closed_collection, BoundedBinding, FiniteIdentifierGuard,
+    GuardKind, GuardSubject, ImportCollector, RegistryKind,
+};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
 use oxc_span::GetSpan;
 use oxc_syntax::operator::BinaryOperator;

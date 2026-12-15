@@ -1,7 +1,7 @@
 use super::super::{ArgumentText, PathOrigin, PathProvenance, Projector};
 use super::argument_source::ArgumentSource;
 use super::call_args::MAX_ARGUMENTS;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
 pub(super) fn collect<'a>(

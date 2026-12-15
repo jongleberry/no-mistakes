@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    span, walk, BindingPattern, FxHashMap, FxHashSet, GetSpan, Lower, Shape, Span, TSType,
+    VariableDeclaration, Visit,
+};
 use oxc_ast::ast::{
     FormalParameters, SimpleAssignmentTarget, TSTypeAliasDeclaration, VariableDeclarator,
 };

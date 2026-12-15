@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, REQUEST_CACHES};
 
 pub(super) fn collect_helper_facts(path: &Path, program: &oxc_ast::ast::Program<'_>, source: &str) {
     let path = crate::codebase::ts_resolver::normalize_path(path);

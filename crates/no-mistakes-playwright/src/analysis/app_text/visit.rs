@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    descendant_texts, jsx, jsx_element_name, normalize_locator_text, AppTextKind, AppTextVisitor,
+};
 use oxc_ast_visit::{walk, Visit};
 
 impl<'a> Visit<'a> for AppTextVisitor<'_> {

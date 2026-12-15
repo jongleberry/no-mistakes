@@ -1,4 +1,8 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::admission_probe;
+#[cfg(all(test, feature = "test-instrumentation"))]
+use super::{opaque_entry_mode, site_storage};
+use super::{FxHashSet, fx_set, Hash, default_origins, CallableId, FlowValue, FxHashMap, CallableResolutionIndexes, OriginKind, OriginNode};
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};

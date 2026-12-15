@@ -1,4 +1,5 @@
-use super::*;
+use super::rules::postgres_grouping_not_aggregation;
+use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 
 pub(super) fn check(
     root: &Path,

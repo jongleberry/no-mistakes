@@ -1,4 +1,4 @@
-use super::*;
+use super::{rules, NoMistakesConfig, Path, PathBuf, Result};
 use no_mistakes::codebase::{rules::analysis_policy::AnalysisDiagnostics, ts_source::SourceStore};
 use std::borrow::Cow;
 

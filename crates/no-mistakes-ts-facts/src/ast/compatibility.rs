@@ -1,4 +1,4 @@
-use super::*;
+use super::{current_request_parse_cache, Arc, Path, Program, Result};
 
 /// Parse recovered source with an explicit TypeScript fallback for unknown
 /// extensions. `on_parse` has the same physical-work semantics as above.

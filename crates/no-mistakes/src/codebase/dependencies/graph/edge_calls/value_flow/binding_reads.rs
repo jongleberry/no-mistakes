@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueBinding, member_projection, ValueExpression, CallableId, FlowValue, receiver_owned_contexts, OriginNode, OriginKind, CallableFileIndex, ResolvedCallTarget, module_export_target};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn acquired_binding_member(

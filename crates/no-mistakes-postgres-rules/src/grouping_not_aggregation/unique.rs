@@ -1,7 +1,13 @@
-use super::{expressions::*, walk};
+use super::{
+    expressions::{aggregate, bare, column, groups, ident, projection},
+    walk,
+};
 use no_mistakes_postgres_sql::canonical_bound_expr;
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions_mut;
-use sqlparser::ast::*;
+use sqlparser::ast::{
+    BinaryOperator, Distinct, DuplicateTreatment, Expr, FunctionArg, FunctionArgExpr,
+    FunctionArguments, GroupByExpr, Ident, Query, Select, Visitor,
+};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 mod counts;

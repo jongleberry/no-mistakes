@@ -1,5 +1,8 @@
 use super::super::namespaces::{self, Binding};
-use super::*;
+use super::{
+    class_scope, is_error_global, node, Builder, CallTargetIdentity, ClassDeclaration, ClassShape,
+    InvocationKind, NodeId, Path, TsFileFacts,
+};
 use crate::codebase::dependencies::extract::DYNAMIC_BASE_CALLEE;
 
 impl Builder<'_> {

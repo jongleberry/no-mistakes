@@ -1,6 +1,10 @@
 use super::analysis_gaps::AnalysisGaps;
 use super::scan::project;
-use super::*;
+use super::{
+    relative_slash_path, BTreeMap, BTreeSet, ConsumedDisableDirective, DirectiveAudit,
+    DirectiveStatus, DisableDirectivePolicy, NoMistakesConfig, Path, PathBuf, PreparedComment,
+    PreparedDisableDirectives, Result, SourceStore,
+};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use crate::codebase::postgres::EmbeddedSqlKind;
 mod locations;

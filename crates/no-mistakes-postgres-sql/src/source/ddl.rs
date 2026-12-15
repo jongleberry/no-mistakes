@@ -1,5 +1,14 @@
 //! Typed DDL projections borrow the request AST and location index.
-use super::{expressions, locations::Locations, type_facts, types::*};
+use super::{
+    expressions,
+    locations::Locations,
+    type_facts,
+    types::{
+        PostgresSqlFunction, PostgresSqlFunctionArgument, PostgresSqlTrigger,
+        PostgresSqlTriggerEvent, PostgresSqlTriggerEventKind, PostgresSqlTriggerTransition,
+        PostgresSqlView,
+    },
+};
 use crate::statements::TableTokenIndex;
 use sqlparser::ast::{
     CreateFunction, CreateFunctionBody, CreateTrigger, CreateView, FunctionReturnType,
@@ -10,7 +19,6 @@ pub(super) use trigger_tokens::prepare as prepare_trigger_arguments;
 
 use dependencies::Signatures;
 pub(crate) use dependencies::{schema_dependencies, DdlDependencies, DdlFunctionReference};
-
 pub(super) fn view(
     view: &CreateView,
     locations: &Locations<'_>,
@@ -51,7 +59,6 @@ pub(super) fn view(
             .collect(),
     }
 }
-
 pub(super) fn trigger(trigger: &CreateTrigger, locations: &Locations<'_>) -> PostgresSqlTrigger {
     PostgresSqlTrigger {
         name: expressions::name(&trigger.name),
@@ -95,7 +102,6 @@ pub(super) fn trigger(trigger: &CreateTrigger, locations: &Locations<'_>) -> Pos
             .map(|body| body.exec_type.to_string()),
     }
 }
-
 fn trigger_event(event: &sqlparser::ast::TriggerEvent) -> PostgresSqlTriggerEvent {
     use sqlparser::ast::TriggerEvent;
     let (kind, columns) = match event {
@@ -110,7 +116,6 @@ fn trigger_event(event: &sqlparser::ast::TriggerEvent) -> PostgresSqlTriggerEven
         update_of: !columns.is_empty(),
     }
 }
-
 pub(super) fn function(
     function: &CreateFunction,
     locations: &Locations<'_>,
@@ -161,7 +166,6 @@ pub(super) fn function(
             .collect(),
     }
 }
-
 pub(crate) fn body_sql(body: &CreateFunctionBody) -> String {
     match body {
         CreateFunctionBody::AsBeforeOptions { body, link_symbol } => {
@@ -191,7 +195,6 @@ pub(crate) fn body_sql(body: &CreateFunctionBody) -> String {
         }
     }
 }
-
 #[cfg(test)]
 #[path = "ddl_body_tests.rs"]
 mod body_tests;

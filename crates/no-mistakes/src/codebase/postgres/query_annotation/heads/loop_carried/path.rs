@@ -2,7 +2,7 @@
 use super::condition_key::{key, Condition, Key};
 use super::Span;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, Statement};
 use oxc_span::GetSpan;
 mod correlation;
 

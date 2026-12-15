@@ -1,4 +1,4 @@
-use super::*;
+use super::{unwrap_ts_wrappers, Expression};
 use oxc_ast_visit::{walk, Visit};
 struct Calls {
     unknown: bool,

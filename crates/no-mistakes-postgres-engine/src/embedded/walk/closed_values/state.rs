@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    expression, lookup, unwrap_ts_wrappers, Argument, CallExpression, Expression, GetSpan,
+    ImportDeclarationSpecifier, NewExpression, Node, Program, ScopeVisitor, Statement,
+    TSTypeAnnotation,
+};
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn forget_closed(&mut self, name: &str) {
         if let Some(i) = self

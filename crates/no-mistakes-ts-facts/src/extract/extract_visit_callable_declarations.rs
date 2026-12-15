@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    binding_identifier_name, CallableId, Expression, ImportCollector, VariableDeclaration,
+    VariableDeclarationKind,
+};
 
 impl ImportCollector {
     pub(in super::super) fn record_callable_declaration_bindings(

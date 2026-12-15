@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    fx_map, fx_set, CallableId, FxHashMap, FxHashSet, ImportCollector, Key, ValueExpression,
+};
 
 /// Only newly forwarded capture inputs use this uncertainty projection. Keep
 /// historical direct-call inputs unchanged, including their existing unions.

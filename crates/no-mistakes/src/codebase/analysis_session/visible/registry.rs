@@ -1,4 +1,4 @@
-use super::*;
+use super::{AnalysisSession, Arc, DashMap, PreparedVisible, VisiblePathLookup, VisibleScopes};
 use std::hash::{Hash, Hasher};
 
 pub(super) type ScopeBuckets =

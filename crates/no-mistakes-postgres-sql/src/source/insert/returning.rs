@@ -2,7 +2,10 @@
 use super::super::{
     expressions::{identifier, name},
     locations::Locations,
-    types::*,
+    types::{
+        PostgresSqlCteInsertSource, PostgresSqlDiagnostic, PostgresSqlInsertColumnSources,
+        PostgresSqlInsertSource, PostgresSqlReturningItem, PostgresSqlSpan,
+    },
 };
 use sqlparser::ast::{Insert, Query, SelectItem, SelectItemQualifiedWildcardKind, Spanned};
 

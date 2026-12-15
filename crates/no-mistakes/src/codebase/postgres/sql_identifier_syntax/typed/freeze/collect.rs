@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, Field, FxHashMap,
+    GetSpan, Node, Span, Tracker,
+};
 use oxc_ast::ast::SimpleAssignmentTarget;
 mod assignments;
 mod calls;

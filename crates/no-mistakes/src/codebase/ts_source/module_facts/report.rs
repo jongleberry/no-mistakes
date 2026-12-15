@@ -1,4 +1,4 @@
-use super::*;
+use super::{ModuleDiagnostic, TypeScriptModuleFacts};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
 };

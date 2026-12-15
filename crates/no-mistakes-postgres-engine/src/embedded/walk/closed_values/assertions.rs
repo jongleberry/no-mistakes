@@ -1,5 +1,8 @@
 use super::expression::{compatible, set_values};
-use super::*;
+use super::{
+    byte_offset_to_line, expression, unwrap_ts_wrappers, Argument, Arm, CallExpression, Expression,
+    GetSpan, Node, ScopeVisitor, MAX_EMBEDDED_SQL_VARIANTS,
+};
 use crate::embedded::helpers::{LiteralArg, SiteArg};
 
 pub(super) fn recover(

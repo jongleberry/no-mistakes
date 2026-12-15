@@ -1,7 +1,10 @@
 use super::{Statement as Event, Trial, Value};
 use crate::schema::ImportRef;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, Expression, IdentifierReference, ObjectExpression,
+    ObjectPropertyKind, PropertyKey, Statement, UnaryOperator,
+};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 

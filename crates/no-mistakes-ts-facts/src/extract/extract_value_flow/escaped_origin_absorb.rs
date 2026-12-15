@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    escaped_higher_order, fx_map, CallableId, FxHashMap, ImportCollector, ValueExpression,
+};
 
 pub(in super::super) fn absorb(
     collector: &ImportCollector,

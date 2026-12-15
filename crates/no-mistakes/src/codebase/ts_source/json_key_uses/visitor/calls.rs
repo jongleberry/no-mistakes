@@ -1,6 +1,6 @@
 use super::loaders::{first_arg_module_path, inner_call_span, LoaderOrigin};
 use super::{string_literal, Accessor, KeyVisitor};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference, ObjectPropertyKind};
 use oxc_ast_visit::walk;
 use oxc_span::GetSpan;
 

@@ -2,7 +2,7 @@
 use super::Candidate;
 use crate::codebase::postgres::query_annotation::heads::{append, effects, syntax};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingPattern, Expression, Function, Statement, VariableDeclarationKind};
 use oxc_span::GetSpan;
 
 pub(in super::super) fn function(value: &Function<'_>) -> Option<Candidate> {

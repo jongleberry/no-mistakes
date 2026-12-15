@@ -3,7 +3,13 @@ mod roots;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2, nm_shard_postgres_source)))]
 mod tests;
 
-use super::{locations::Locations, types::*};
+use super::{
+    locations::Locations,
+    types::{
+        PostgresSqlExpressionChild, PostgresSqlExpressionChildRole, PostgresSqlExpressionChildRoot,
+        PostgresSqlIdentifier, PostgresSqlSpan,
+    },
+};
 use sqlparser::ast::Expr;
 
 pub(super) fn project_with_delimiters(
@@ -111,7 +117,6 @@ pub(super) fn exact_ast_span(
     }
     locations.span_covering(Some(span), &expr.to_string())
 }
-
 fn specs(expr: &Expr, arrays: bool) -> (Vec<Spec<'_>>, bool) {
     use PostgresSqlExpressionChildRole as Role;
     match expr {
@@ -185,7 +190,6 @@ fn specs(expr: &Expr, arrays: bool) -> (Vec<Spec<'_>>, bool) {
         _ => (Vec::new(), false),
     }
 }
-
 fn spec(role: PostgresSqlExpressionChildRole, index: Option<usize>, expr: &Expr) -> Spec<'_> {
     Spec {
         role,

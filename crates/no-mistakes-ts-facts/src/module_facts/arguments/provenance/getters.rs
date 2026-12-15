@@ -1,6 +1,6 @@
 use super::super::path_origin::env_name;
 use super::super::{PathOrigin, PathProvenance, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, FormalParameters, Function, LogicalOperator, Statement};
 use oxc_span::GetSpan;
 
 pub(super) fn record<'a>(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{rules, AnalysisDiagnostics, NoMistakesConfig, Path, PathBuf, Result};
 use std::borrow::Cow;
 
 pub(super) fn run<'a>(

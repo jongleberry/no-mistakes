@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_value_flow::ShortCircuitOperator;
+use crate::extract::CallableId;
+use crate::fx::fx_map;
 use std::sync::Arc;
 
 fn named(scope: Option<usize>, offset: u32, context: Option<CallableId>) -> ValueExpression {

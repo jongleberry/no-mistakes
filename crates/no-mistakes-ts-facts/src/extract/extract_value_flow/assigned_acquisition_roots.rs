@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportCollector, ValueExpression};
 
 impl ImportCollector {
     /// Return the simple mutable-reference classification while acquiring its

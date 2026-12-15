@@ -1,4 +1,5 @@
 use super::*;
+use crate::fx::fx_set;
 use oxc_ast_visit::Visit;
 
 fn collect(file: &str) -> ImportCollector {

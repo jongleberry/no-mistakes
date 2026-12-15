@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    name, AstKind, GetSpan, ImportDeclaration, ImportDeclarationSpecifier, ModuleImport,
+    ModuleImportBinding, Semantic, TSImportType, TSImportTypeQualifier, TypeScriptModuleFacts,
+};
 use oxc_syntax::symbol::SymbolId;
 pub(super) fn collect(
     value: &ImportDeclaration<'_>,

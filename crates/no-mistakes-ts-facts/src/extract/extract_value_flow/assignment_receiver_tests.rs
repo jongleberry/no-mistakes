@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn replacement_patterns_keep_the_selected_rhs_receiver_identity() {

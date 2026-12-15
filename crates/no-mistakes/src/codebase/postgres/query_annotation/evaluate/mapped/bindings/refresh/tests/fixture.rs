@@ -1,5 +1,6 @@
 use super::*;
 use crate::codebase::postgres::query_annotation::evaluate::File;
+use crate::fx::FxHashMap;
 pub(super) type TestEvaluator<'a> = Evaluator<'a, fn(&str, &Path) -> Option<PathBuf>>;
 pub(super) fn evaluator<'a>(files: &'a FxHashMap<PathBuf, File<'a>>) -> TestEvaluator<'a> {
     Evaluator {

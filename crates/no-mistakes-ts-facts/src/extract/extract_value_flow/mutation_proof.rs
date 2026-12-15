@@ -1,4 +1,4 @@
-use super::*;
+use super::{mutation_projection, nested, ImportCollector};
 use mutation_projection::MutationInfo;
 
 impl ImportCollector {

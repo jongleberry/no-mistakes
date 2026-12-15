@@ -1,4 +1,4 @@
-use super::*;
+use super::{PathBuf, Path, NoMistakesConfig, Result, is_indexable};
 use crate::codebase::config::InferredRoots;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::RuleDef;

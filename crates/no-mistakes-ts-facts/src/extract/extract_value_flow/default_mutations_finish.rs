@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_map, ImportCollector, ValueDefaultMutationSource};
 
 impl ImportCollector {
     pub(in super::super::super) fn finish_default_mutations(&mut self) {

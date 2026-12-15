@@ -1,4 +1,6 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::ImportFacts;
 use crate::fx::FxHashMap;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;

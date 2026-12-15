@@ -1,6 +1,6 @@
 //! Replay caller locals only for the exact actual sink, never a neighboring call.
 use super::super::{CallModel, Recovered};
-use super::*;
+use super::{Engine, Key, Path, Value};
 use crate::{
     codebase::postgres::embedded::helpers::program::{Expr, Stmt},
     fx::FxHashSet,

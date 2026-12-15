@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    expression, Collector, CteEnvironment, PostgresSqlCteDelete, PostgresSqlCteUpdate,
+    PostgresSqlQueryClause, PostgresSqlQueryStatementKind, Spanned,
+};
 use sqlparser::ast::{Delete, FromTable, Update, UpdateTableFromKind};
 impl Collector<'_, '_> {
     pub(super) fn update(

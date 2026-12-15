@@ -1,4 +1,4 @@
-use super::*;
+use super::{default_origins, ValueFlowResolution, ValueParameter, OriginKind, CallableId, receiver_reads, scoped_name, CallableFileIndex};
 use default_origins::{merge, DefaultOriginUse};
 
 impl ValueFlowResolution<'_, '_> {

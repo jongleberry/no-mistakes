@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    walk, Collector, Expression, Program, Statement, TSExportAssignment,
+    TSExternalModuleDeclaration, TSModuleReference,
+};
 
 pub(super) fn visit<'a>(collector: &mut Collector<'_>, module: &TSExternalModuleDeclaration<'a>) {
     let prior = collector

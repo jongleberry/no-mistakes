@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    is_indexable, CheckFileFacts, FxHashMap, FxHashSet, ImportRef, Path, PathBuf, PathSet,
+};
 use crate::codebase::dependencies::{extract::ImportedBindingKind, graph::EdgeKind};
 use crate::codebase::testing_analysis::reliability::playwright_provenance::WrapperCall;
 use crate::codebase::ts_resolver::ImportResolution;
@@ -192,7 +194,6 @@ impl<'a> ExportLookup<'a> {
         }
         Export::Stars(stars)
     }
-
     pub(super) fn finalize(&mut self) -> EdgeIndex<ExportKey, EdgeKind> {
         EdgeIndex::from_edges(std::mem::take(&mut self.edges))
     }

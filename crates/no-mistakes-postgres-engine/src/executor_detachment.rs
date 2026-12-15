@@ -1,4 +1,4 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingIdentifier, BindingPattern, CallExpression, Expression};
 
 pub fn executor_receiver<'e, 'a>(
     expression: &'e Expression<'a>,

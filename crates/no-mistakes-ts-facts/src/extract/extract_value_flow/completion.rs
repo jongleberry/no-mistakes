@@ -1,4 +1,4 @@
-use super::*;
+use super::{GetSpan, ImportCollector, Statement, ValueExpression};
 
 pub(super) fn sequence_completes(statements: &[Statement<'_>]) -> bool {
     sequence_completion(statements).0

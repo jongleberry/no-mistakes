@@ -1,4 +1,4 @@
-use super::*;
+use super::{default_origins, CallableId};
 use default_origins::ReceiverRead;
 
 /// A repeated frame is evidence of unknown ordering, not a missing frame.

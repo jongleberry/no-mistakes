@@ -1,4 +1,4 @@
-use super::*;
+use super::{unique_exports, NoMistakesConfig};
 
 pub fn queues_configured(config: &NoMistakesConfig) -> bool {
     !config.only_rules_selected

@@ -1,3 +1,5 @@
+use no_mistakes_ts_facts::extract::{CallableId, InvocationKind};
+use crate::codebase::dependencies::NodeId;
 use super::*;
 
 fn site(target: ResolvedCallTarget, node: Option<NodeId>) -> ResolvedCallSite {

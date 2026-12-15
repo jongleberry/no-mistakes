@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AstKind, Attribute, Collector, Expression, GetSpan, IdentifierReference, JSXAttributeItem,
+    JSXAttributeName, JSXElementName, JSXMemberExpressionObject, JSXOpeningElement,
+    ObjectExpression, ObjectMethodKind, ObjectPropertyKind, Shape, Site, SymbolId, Tag,
+};
 
 impl Collector<'_, '_> {
     pub(super) fn site(&self, opening: &JSXOpeningElement<'_>) -> Site {

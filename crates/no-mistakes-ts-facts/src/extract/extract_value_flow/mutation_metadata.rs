@@ -1,4 +1,4 @@
-use super::*;
+use super::{nested, CallableId, ImportCollector};
 
 #[derive(Clone, Copy)]
 pub(super) struct MutationMetadata {

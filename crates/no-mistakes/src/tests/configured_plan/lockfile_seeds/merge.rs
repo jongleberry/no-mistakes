@@ -1,4 +1,4 @@
-use super::*;
+use super::{merge_selected, BTreeMap, HashSet, Path, PathBuf, SelectedTest};
 
 pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
     root: &Path,

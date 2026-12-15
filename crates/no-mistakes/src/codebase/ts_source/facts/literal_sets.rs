@@ -1,5 +1,8 @@
 use no_mistakes_ts_analysis::text::line_number;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement, StringLiteral,
+    TSLiteral, TSType,
+};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 

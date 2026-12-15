@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    expression, Collector, CteEnvironment, PostgresSqlCteInsert, PostgresSqlCteInsertSource,
+    PostgresSqlQueryClause, PostgresSqlQueryRelation, PostgresSqlQueryRelationKind,
+    PostgresSqlQueryStatementKind, Spanned,
+};
 use sqlparser::ast::{Insert, OnConflictAction, OnInsert, SetExpr};
 impl Collector<'_, '_> {
     pub(super) fn insert(

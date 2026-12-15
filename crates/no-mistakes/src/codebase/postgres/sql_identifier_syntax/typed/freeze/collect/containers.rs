@@ -1,4 +1,4 @@
-use super::*;
+use super::{property_key, span, unwrap_ts_wrappers, Expression, Field, GetSpan, Node, Tracker};
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, ObjectExpression, ObjectMethodKind, ObjectPropertyKind,
 };

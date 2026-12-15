@@ -1,4 +1,4 @@
-use super::*;
+use super::{Category, SchemaCatalog};
 
 impl SchemaCatalog {
     /// Whether ordering-coverage evidence contributed to this table's column

@@ -1,4 +1,4 @@
-use super::*;
+use super::{chain, span, walk, CallExpression, Expression, Typed, VariableDeclaration, Visit};
 impl<'a> Visit<'a> for Typed {
     fn visit_if_statement(&mut self, value: &oxc_ast::ast::IfStatement<'a>) {
         walk::walk_if_statement(self, value);

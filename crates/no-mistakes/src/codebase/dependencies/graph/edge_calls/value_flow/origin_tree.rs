@@ -1,4 +1,4 @@
-use super::*;
+use super::{OriginNode, ParameterCache, OriginKind};
 use std::sync::Arc;
 // Persistent AVL unions keep fan-in balanced and fan-out shared. Projections
 // retain one parent instead of rebuilding every origin in that parent.

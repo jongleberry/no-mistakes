@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Options, Result, BaseDir, PathBuf};
 use crate::codebase::ts_resolver::{is_within, normalize_path};
 use crate::codebase::ts_source::relative_slash_path;
 use globset::Glob;

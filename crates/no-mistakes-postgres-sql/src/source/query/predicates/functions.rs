@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Collector, CteEnvironment, PostgresSqlPredicateContext, PostgresSqlQueryClause, Spanned,
+};
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, InTarget, WindowType,
 };

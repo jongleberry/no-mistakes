@@ -1,3 +1,4 @@
+use crate::codebase::rules::postgres_sql_cross_file::provenance::text_tag::arguments;
 #[test]
 fn alternative_origins_require_both_scalar_branches_and_their_literal_receipts() {
     let facts = CheckFactMap::default();

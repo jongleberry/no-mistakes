@@ -1,4 +1,4 @@
-use super::*;
+use super::{Collector, CteEnvironment, PostgresSqlQueryClause, Query, Spanned};
 use sqlparser::ast::{LimitClause, OrderByKind};
 impl Collector<'_, '_> {
     pub(super) fn query_clauses(&mut self, query: &Query, scope: usize, env: &CteEnvironment) {

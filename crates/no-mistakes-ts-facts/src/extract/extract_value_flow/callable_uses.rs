@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_map, Expression, ImportCollector};
 
 impl ImportCollector {
     pub(in super::super) fn record_callable_value_use(&mut self, expression: &Expression<'_>) {

@@ -1,3 +1,7 @@
+use crate::codebase::rules::postgres_sql_cross_file::CheckFactMap;
+use crate::codebase::rules::postgres_sql_cross_file::Provenance;
+use std::collections::BTreeSet;
+use crate::codebase::dependencies::graph::TsFactLookup;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::ValueBinding;

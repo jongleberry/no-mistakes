@@ -1,4 +1,4 @@
-use super::*;
+use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::cross_module;
 
 pub(super) fn collect(

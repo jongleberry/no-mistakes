@@ -1,4 +1,4 @@
-use super::*;
+use super::ImportCollector;
 use oxc_ast::ast::{Expression, ReturnStatement};
 
 impl ImportCollector {

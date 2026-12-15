@@ -1,7 +1,13 @@
 //! Potential Node loader identities, never proof that a mutable call resolves.
 use super::TypeScriptModuleFacts;
 use crate::fx::FxHashMap;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        Argument, BindingPattern, CallExpression, ChainElement, ChainExpression,
+        ComputedMemberExpression, Expression, IdentifierReference, VariableDeclarator,
+    },
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 

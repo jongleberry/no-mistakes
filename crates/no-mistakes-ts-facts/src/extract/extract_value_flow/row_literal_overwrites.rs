@@ -1,4 +1,4 @@
-use super::*;
+use super::{AssignmentTarget, Expression, ImportCollector, Statement};
 
 impl ImportCollector {
     /// A narrow row-origin proof, not a mutation evaluator: no intervening

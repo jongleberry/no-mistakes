@@ -1,4 +1,4 @@
-use super::*;
+use super::{span, Collector, Node};
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget};
 
 pub(super) fn collect(collector: &mut Collector<'_>, value: &AssignmentExpression<'_>) {

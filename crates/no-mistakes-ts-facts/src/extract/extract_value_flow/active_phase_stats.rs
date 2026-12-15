@@ -1,4 +1,5 @@
-use super::*;
+use super::{ActiveReferencePhases, BTreeSet};
+use crate::extract::ValueFlowFacts;
 
 #[derive(Default)]
 pub(super) struct PhaseStats {

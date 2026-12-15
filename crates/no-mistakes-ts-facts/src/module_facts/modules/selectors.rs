@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, AstKind, BindingPattern,
+    CallExpression, Expression, FunctionBody, FunctionType, GetSpan, ObjectPattern,
+    ObjectPropertyKind, Semantic, Statement, VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_syntax::node::NodeId;
 
 mod all;

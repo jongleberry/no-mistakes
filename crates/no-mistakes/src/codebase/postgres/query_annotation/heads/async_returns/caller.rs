@@ -1,7 +1,7 @@
 //! A sole awaited factory result is consumed by the immediately next executor.
 use super::Caller;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingPattern, Expression, Statement};
 use oxc_span::GetSpan;
 
 pub(in super::super) fn callers(statements: &[Statement<'_>], body: oxc_span::Span) -> Vec<Caller> {

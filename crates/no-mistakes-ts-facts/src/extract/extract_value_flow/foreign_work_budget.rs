@@ -1,4 +1,4 @@
-use super::*;
+use super::nested;
 
 pub(in super::super::super) const LIMIT: usize = 100_000;
 pub(in super::super::super) const REASON: &str = "value-flow foreign receiver analysis exceeded the per-file work budget (100000 units); use a narrower analysis root to exclude vendored or minified assets, or simplify shared receiver mutations";

@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    chain, span, template_binds, unwrap_ts_wrappers, walk, BindingPattern, CallExpression,
+    EmbeddedSqlOptions, Expression, FxHashMap, FxHashSet, Program, Selection, Span,
+    VariableDeclaration, Visit,
+};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::EffectTargetConfig;
 use oxc_ast::ast::{TSType, TSTypeName};

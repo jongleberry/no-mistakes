@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, SetSpec, TsFactLookup, BTreeSet, ExtractionIssue, relative_slash_path, TS_CALL_FIRST_STRING_ARGUMENT};
 
 pub(super) fn extract_call_first_string_argument(
     root: &Path,

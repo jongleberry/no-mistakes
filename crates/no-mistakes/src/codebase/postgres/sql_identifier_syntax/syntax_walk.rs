@@ -1,8 +1,8 @@
-use super::*;
-use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, Function, NewExpression, SimpleAssignmentTarget,
-    TaggedTemplateExpression, TemplateLiteral,
+use super::{
+    chain, helper_recovery, input, span, template_binds, unwrap_ts_wrappers, walk, Call,
+    CallExpression, Expression, Input, Program, Syntax, Visit,
 };
+use oxc_ast::ast;
 use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 mod recovery;
@@ -40,7 +40,7 @@ impl<'a> Visit<'a> for Syntax<'_> {
             self.template_binds.validate(&mut call.input);
         }
     }
-    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+    fn visit_simple_assignment_target(&mut self, target: &ast::SimpleAssignmentTarget<'a>) {
         self.template_binds.write(target);
         self.metadata.assignment_receiver(target);
         if self.recover_helpers {
@@ -151,7 +151,7 @@ impl<'a> Visit<'a> for Syntax<'_> {
     fn visit_identifier_reference(&mut self, value: &oxc_ast::ast::IdentifierReference<'a>) {
         self.metadata.reference(span(value.span));
     }
-    fn visit_arguments(&mut self, arguments: &oxc_allocator::Vec<'a, Argument<'a>>) {
+    fn visit_arguments(&mut self, arguments: &oxc_allocator::Vec<'a, ast::Argument<'a>>) {
         for (index, argument) in arguments.iter().enumerate() {
             let previous = self.metadata.argument(index);
             self.visit_argument(argument);
@@ -179,22 +179,22 @@ impl<'a> Visit<'a> for Syntax<'_> {
     fn visit_class(&mut self, value: &oxc_ast::ast::Class<'a>) {
         self.opaque_metadata(|this| walk::walk_class(this, value));
     }
-    fn visit_function(&mut self, value: &Function<'a>, flags: ScopeFlags) {
+    fn visit_function(&mut self, value: &ast::Function<'a>, flags: ScopeFlags) {
         self.recover_function(value, flags);
     }
-    fn visit_arrow_function_expression(&mut self, value: &ArrowFunctionExpression<'a>) {
+    fn visit_arrow_function_expression(&mut self, value: &ast::ArrowFunctionExpression<'a>) {
         self.recover_arrow(value);
     }
-    fn visit_new_expression(&mut self, value: &NewExpression<'a>) {
+    fn visit_new_expression(&mut self, value: &ast::NewExpression<'a>) {
         self.recover_constructor(value);
     }
-    fn visit_tagged_template_expression(&mut self, value: &TaggedTemplateExpression<'a>) {
+    fn visit_tagged_template_expression(&mut self, value: &ast::TaggedTemplateExpression<'a>) {
         let owner = self.template_binds.tag_owner(&value.tag);
         let previous = self.metadata.enter_tag(owner, span(value.span));
         walk::walk_tagged_template_expression(self, value);
         self.metadata.restore(previous);
     }
-    fn visit_template_literal(&mut self, value: &TemplateLiteral<'a>) {
+    fn visit_template_literal(&mut self, value: &ast::TemplateLiteral<'a>) {
         self.template_literal(value);
     }
 }

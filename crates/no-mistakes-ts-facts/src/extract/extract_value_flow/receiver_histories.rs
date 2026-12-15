@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    assigned_receiver_origins, fx_map, identity_metadata, mutable_origins, mutation_history,
+    nested, receiver_escapes, Argument, FxHashMap, ImportCollector, ValueExpression,
+    ValueMutationPath,
+};
 
 #[path = "assigned_receiver_history.rs"]
 mod assigned;

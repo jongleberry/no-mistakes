@@ -6,7 +6,7 @@ use super::class_field_values::{self, FieldKind};
 use super::names::Names;
 use super::values;
 use crate::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Class, ClassElement, Expression};
 
 pub(super) struct ClassFrame {
     pub(super) fields: FxHashMap<String, FieldKind>,

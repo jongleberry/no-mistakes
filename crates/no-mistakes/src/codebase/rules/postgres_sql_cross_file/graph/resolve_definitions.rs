@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Path, PathBuf, UniqueExport, TsFactLookup, local_export, import_files};
 
 pub(super) fn defining_modules(
     graph: &DepGraph,

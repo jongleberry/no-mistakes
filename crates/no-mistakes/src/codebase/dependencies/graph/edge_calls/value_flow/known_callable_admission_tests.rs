@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::ScopedNames;
 use super::*;
 
 fn site() -> ResolvedCallSite {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueParameter, CallableFileIndex, FlowValue, fx_set};
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 
 impl ValueFlowResolution<'_, '_> {

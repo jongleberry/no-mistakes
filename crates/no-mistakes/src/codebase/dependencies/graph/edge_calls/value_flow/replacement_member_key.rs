@@ -1,4 +1,4 @@
-use super::*;
+use super::ValueExpression;
 
 // Match only immutable root shapes; recursive property/depth proofs stay uncached.
 pub(super) fn same_member_root(left: &ValueExpression, right: &ValueExpression) -> bool {

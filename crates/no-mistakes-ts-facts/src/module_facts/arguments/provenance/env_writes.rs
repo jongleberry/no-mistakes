@@ -1,7 +1,10 @@
 //! `process.env` mutations and where each one sits in its enclosing code.
 use super::super::path_origin::{env_name, is_process_env, process_global};
 use super::super::{EnvWrite, PathOrigin, PathProvenance, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern,
+    CallExpression, Expression, UnaryExpression, VariableDeclarator,
+};
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 

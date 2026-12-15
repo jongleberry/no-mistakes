@@ -1,4 +1,4 @@
-use super::*;
+use super::{CheckFactMap, Result, TsFactLookup, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::CheckFailure;
 use std::path::PathBuf;

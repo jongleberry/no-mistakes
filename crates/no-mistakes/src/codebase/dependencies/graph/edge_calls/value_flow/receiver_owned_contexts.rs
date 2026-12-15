@@ -1,4 +1,4 @@
-use super::*;
+use super::{OriginNode, CallableId, fx_set, OriginKind};
 
 /// Select acquisition frames lazily, retaining shared caller branches intact.
 pub(super) fn frames<'a>(

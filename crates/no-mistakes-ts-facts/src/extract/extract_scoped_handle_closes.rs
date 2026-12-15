@@ -1,5 +1,8 @@
 use super::{direct_call, static_method, ScopedHandles};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, BreakStatement, CallExpression, ContinueStatement, Expression,
+    Function, IdentifierReference, LabeledStatement, Statement, ThrowStatement, TryStatement,
+};
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{span, unwrap_ts_wrappers, walk, FxHashSet, Runtime, Span, Visit};
 use oxc_ast::ast::{
     BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, VariableDeclarator,
 };

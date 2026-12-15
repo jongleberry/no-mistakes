@@ -1,7 +1,17 @@
 use super::{head, span, Call, Head, Syntax};
 use crate::codebase::postgres::query_annotation::heads::assignments::Context;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        AccessorProperty, ArrowFunctionExpression, AssignmentExpression,
+        AssignmentTargetPropertyIdentifier, AwaitExpression, CallExpression, Class,
+        DoWhileStatement, Expression, ExpressionStatement, ForInStatement, ForOfStatement,
+        ForStatement, ForStatementLeft, Function, FunctionBody, IdentifierReference, Program,
+        PropertyDefinition, ReturnStatement, SimpleAssignmentTarget, StaticBlock,
+        VariableDeclaration, WhileStatement,
+    },
+    AstKind,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod loops;

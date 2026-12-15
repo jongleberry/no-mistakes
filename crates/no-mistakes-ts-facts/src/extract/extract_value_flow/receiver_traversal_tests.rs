@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::extract_value_flow::ValueExpression;
 
 #[test]
 fn ambiguous_active_versions_keep_their_exit_ownership() {

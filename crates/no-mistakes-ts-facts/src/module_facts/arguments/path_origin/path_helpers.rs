@@ -1,7 +1,13 @@
 //! Binding identity for Node path helpers whose component boundaries are trusted.
 use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
 use crate::module_facts::modules::name as export_name;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        Argument, CallExpression, Expression, ImportDeclarationSpecifier, ModuleExportName,
+        Statement,
+    },
+    AstKind,
+};
 use oxc_semantic::SymbolId;
 
 impl<'a> Projector<'a, '_> {

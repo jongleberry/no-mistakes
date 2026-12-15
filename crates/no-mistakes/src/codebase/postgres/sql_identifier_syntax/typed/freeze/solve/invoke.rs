@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, Taint};
 
 pub(super) fn returned(
     callee: Taint,

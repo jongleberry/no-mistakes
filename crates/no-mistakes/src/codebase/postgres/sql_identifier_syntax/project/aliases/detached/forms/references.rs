@@ -1,4 +1,4 @@
-use super::*;
+use super::{chain, Collector, Expression, Member, Span};
 
 pub(super) fn member(
     collector: &mut Collector<'_>,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{input, ModuleBinding, Selection, Span};
 
 pub(super) fn classify(
     selection: &Selection,

@@ -1,4 +1,7 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 fn mutable_receiver_source(name: &str) -> String {
     let root = crate::test_support::rule_fixture_root("query-reached-per-item")

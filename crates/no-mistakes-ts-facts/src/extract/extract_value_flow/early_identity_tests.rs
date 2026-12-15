@@ -1,4 +1,6 @@
-use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn early_identity_intervals_preserve_the_actual_destructuring_read_phase() {

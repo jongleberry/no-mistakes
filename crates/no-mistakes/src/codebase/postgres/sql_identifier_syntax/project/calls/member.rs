@@ -1,5 +1,5 @@
 //! Advisory-only member selection never grants executor ownership.
-use super::*;
+use super::{Call, EmbeddedSqlOptions, ModuleBinding, Selection, Span, Syntax};
 
 pub(super) fn unproved_receiver(
     profile: &EmbeddedSqlOptions,

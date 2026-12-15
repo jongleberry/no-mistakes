@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, NodeId, TsFactLookup, Path};
 
 pub(super) fn source(site: &ResolvedCallSite) -> NodeId {
     match (site.caller.as_deref(), site.caller_id) {

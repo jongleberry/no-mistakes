@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    relative_path, DepGraph, EdgeKind, Glob, GlobSet, GlobSetBuilder, HashSet, NodeId, Path,
+    Warning,
+};
 
 /// Compile the opt-in registry glob list. Returns `None` when unconfigured or
 /// when every pattern is malformed. Malformed patterns are skipped so a single

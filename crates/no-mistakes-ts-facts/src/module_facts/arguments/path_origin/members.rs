@@ -1,7 +1,10 @@
 use super::member_mutations::member_assignment_target;
 use super::patterns::accept_parameterized;
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{AwaitExpression, CallExpression, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_span::GetSpan;
 #[path = "disposable.rs"]
 mod disposable;

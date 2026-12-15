@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    unwrap_ts_wrappers, CallExpression, Expression, LocalFunctions, ScopeVisitor, TemplateHelper,
+};
 
 impl LocalFunctions {
     pub(crate) fn get_call_recovered(

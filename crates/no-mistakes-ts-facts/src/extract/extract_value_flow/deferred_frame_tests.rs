@@ -1,5 +1,6 @@
 use super::super::root_target_metrics::tests::{LEGACY, LEGACY_IDENTIFIER};
 use super::*;
+use crate::extract::ImportFacts;
 struct Mode(bool);
 impl Drop for Mode {
     fn drop(&mut self) {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{test_correspondence, Baselines, GraphRuleRequest, Result, RuleFinding};
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,

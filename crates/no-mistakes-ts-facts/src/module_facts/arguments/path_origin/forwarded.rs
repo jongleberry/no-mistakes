@@ -1,5 +1,11 @@
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        Argument, ArrayExpressionElement, AssignmentOperator, BindingPattern, CallExpression,
+        Expression,
+    },
+    AstKind,
+};
 use oxc_span::GetSpan;
 
 #[path = "forwarded_uses.rs"]

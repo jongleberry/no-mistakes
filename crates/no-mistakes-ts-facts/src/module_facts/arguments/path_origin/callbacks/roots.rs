@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AstKind, BindingPattern, Expression, GetSpan, NodeId, PathAnchor, Projector,
+    VariableDeclarationKind,
+};
+use crate::module_facts::arguments::PathOrigin;
 use oxc_semantic::SymbolId;
 #[path = "root_uses.rs"]
 mod uses;

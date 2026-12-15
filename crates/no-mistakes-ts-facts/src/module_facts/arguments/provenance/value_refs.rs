@@ -2,7 +2,10 @@
 //! graph cannot see (`.then(sync)`, `.call`) may pass anything. A re-export
 //! specifier is not one of those references: importers of the barrel are judged.
 use super::super::{PathProvenance, RouteKind, RouteSite};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::{AstNodes, Semantic};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::node::NodeId;

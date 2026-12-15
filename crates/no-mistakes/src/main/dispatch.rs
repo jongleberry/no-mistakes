@@ -1,5 +1,10 @@
 //! Command dispatch from the parsed CLI to each command module.
-use super::*;
+use super::{
+    changes_cmd, check, ci_run, config_cmd, data_pw, dependencies, effects, fetches, flow,
+    impacted_checks_run, import_usages, infra, lock_cmd, lockfile, playwright, postgres, queries,
+    queues, react, registry_extension, rsc_callers, server, swift, symbols, tests_run, Command,
+    Direction, ExitCode, Result,
+};
 use std::io::{self, Write};
 
 enum CommandDispatch {

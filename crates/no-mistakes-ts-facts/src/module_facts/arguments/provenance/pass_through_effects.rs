@@ -1,5 +1,8 @@
 use crate::fx::FxHashMap;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, Expression},
+    AstKind,
+};
 use oxc_semantic::{NodeId, Semantic};
 
 pub(super) fn calls_per_function(semantic: &Semantic<'_>) -> FxHashMap<NodeId, usize> {

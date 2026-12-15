@@ -1,5 +1,8 @@
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, CallExpression, Expression, ModuleExportName},
+    AstKind,
+};
 
 impl<'a> Projector<'a, '_> {
     /// Entry captures may use native ESM bindings. The default and CommonJS

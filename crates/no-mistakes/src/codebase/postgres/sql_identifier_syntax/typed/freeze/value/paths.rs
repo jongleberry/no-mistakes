@@ -1,4 +1,4 @@
-use super::*;
+use super::{Taint, PATH_LIMIT};
 
 impl Taint {
     pub fn prefix(mut self, key: &str) -> Self {

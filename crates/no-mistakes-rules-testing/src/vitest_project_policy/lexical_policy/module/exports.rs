@@ -1,5 +1,5 @@
 use super::super::{Kind, Value};
-use super::*;
+use super::{BTreeMap, BTreeSet, Declaration, Evaluator, Module, Path, Program, Reader, Statement};
 
 pub(super) fn parse(
     reader: &mut Reader<'_, impl crate::vitest_project_policy::PolicySourceParser>,

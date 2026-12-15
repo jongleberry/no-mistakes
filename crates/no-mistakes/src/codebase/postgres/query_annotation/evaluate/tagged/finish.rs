@@ -1,4 +1,4 @@
-use super::*;
+use super::{Environment, Evaluator, Path, PathBuf, Value};
 
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn finish_tagged(

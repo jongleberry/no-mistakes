@@ -1,6 +1,6 @@
 use super::candidates::Candidate;
 use super::index::Index;
-use super::*;
+use super::BoundedBinding;
 
 pub(super) fn bindings(
     index: &Index<'_>,

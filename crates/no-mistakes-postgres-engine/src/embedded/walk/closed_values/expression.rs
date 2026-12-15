@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    assertions, lookup, unwrap_ts_wrappers, Arm, BTreeMap, Expression, NewExpression, Node,
+    ObjectPropertyKind, ScopeVisitor, MAX_EMBEDDED_SQL_VARIANTS,
+};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 fn node(expr: &Expression<'_>, depth: u8) -> Option<Node> {
     if depth == 0 {

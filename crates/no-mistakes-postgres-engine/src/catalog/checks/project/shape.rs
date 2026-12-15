@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    supplement_from_value, uncertainty, Arc, CatalogTreatment, Category, ConflictTreatment,
+    Evidence, ProjectInput, Projection, Reports, Result, SchemaState, Scope,
+};
 use crate::catalog::supplement::{
     load_saved_shape_evidence, migration_shape_projection, ordering_shape_projection,
     OrderingEvidence, SavedShapeEvidence,

@@ -1,6 +1,6 @@
 use super::super::{line_in, ArgumentValue, PathProvenance, Projector, RouteKind, RouteSite};
 use crate::module_facts::modules::imports_namespace::value_members;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_semantic::Semantic;
 
 const LOADERS: [&str; 8] = [

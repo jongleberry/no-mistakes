@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    collect, configured_embedded_sql_options, scans, sql_patterns, Deserialize, EmbeddedSqlOptions,
+    EmbeddedSqlRuleOptions, NoMistakesConfig, Path, Result, PREPARED_EMBEDDED_SQL_RULE_IDS,
+};
 include!("plan/bodies.rs");
 mod embedded;
 pub(crate) use embedded::assign_check_embedded_sql_options;

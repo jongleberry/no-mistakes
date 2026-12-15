@@ -1,4 +1,4 @@
-use super::*;
+use super::{AstKind, Expression, GetSpan, NodeId, Projector, SymbolId};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn callback_root_uses(

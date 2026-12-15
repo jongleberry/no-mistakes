@@ -1,6 +1,6 @@
 //! Computed `object[key]()` calls. A const string key can name a registry member.
 use super::super::PathProvenance;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_semantic::Semantic;
 
 pub(super) fn from_call(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallExpression, Expression};
 
 pub(super) fn expression(
     expression: &Expression<'_>,

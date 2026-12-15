@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    is_labelable, jsx, normalize_locator_text, AppTextKind, AppTextVisitor,
+    ScopedStaticIdentifierDefault, SelectorRef,
+};
 use crate::analysis::app_text::controls::input_type;
 
 impl AppTextVisitor<'_> {

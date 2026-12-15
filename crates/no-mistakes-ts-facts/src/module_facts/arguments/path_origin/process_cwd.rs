@@ -1,6 +1,9 @@
 //! The process module and global can expose the same mutable receiver.
 use super::{member_mutations::member_assignment_target, process_global, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression, UnaryOperator},
+    AstKind,
+};
 use oxc_semantic::{AstNode, AstNodes, NodeId, SymbolId};
 use oxc_span::GetSpan;
 use oxc_syntax::reference::Reference;

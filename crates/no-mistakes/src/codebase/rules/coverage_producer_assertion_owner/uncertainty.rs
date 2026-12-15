@@ -1,4 +1,4 @@
-use super::*;
+use super::{NodeId, Path, ResolvedCallSite, relative_slash_path};
 use no_mistakes_rule_kernel::finding::FindingCause;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

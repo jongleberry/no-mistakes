@@ -1,5 +1,5 @@
 use super::classification::IdentifierUse;
-use super::*;
+use super::{DepGraph, CheckFactMap, Path, ValueCall, BTreeSet, Provenance, Bindings, binding_tag, is_finite_validator, classify_value, ValueExpression, TsFactLookup, unique_closed_collection, RegistryKind};
 
 pub(super) fn classify_call(
     graph: &DepGraph,

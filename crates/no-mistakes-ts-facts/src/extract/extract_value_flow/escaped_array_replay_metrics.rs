@@ -1,4 +1,4 @@
-use super::*;
+use super::ValueExpression;
 
 thread_local! {
     static CAPTURE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

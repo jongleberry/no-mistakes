@@ -1,4 +1,8 @@
-use super::{project::project, state::migration_state, uncertainty::ReplayGap, *};
+use super::{
+    project::project, state::migration_state, uncertainty::ReplayGap, BTreeMap, BTreeSet,
+    CatalogCoverage, Catalogs, CheckFactMap, Evidence, ProjectInput, Reports, Result, RuleDef,
+    RuntimeTablePatterns, SchemaCatalog, SchemaState, Scope,
+};
 use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 use std::collections::btree_map::Entry;
 mod optional;
@@ -122,7 +126,6 @@ impl Projections {
         })
     }
 }
-
 fn can_bind(
     catalog: &SchemaCatalog,
     evidence: Evidence,

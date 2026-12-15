@@ -1,3 +1,6 @@
+use crate::extract::extract_value_flow::phase_catalog;
+use crate::extract::extract_value_flow::phase_walk;
+use crate::extract::extract_value_flow::receiver_histories;
 // Load as a child module of mutable_deferred so these tests exercise real push.
 use super::*;
 use std::{cell::RefCell, rc::Rc, sync::Arc};

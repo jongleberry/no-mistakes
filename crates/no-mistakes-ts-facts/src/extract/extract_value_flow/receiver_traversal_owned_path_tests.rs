@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::CallableId;
 
 use super::super::super::oracle;
 

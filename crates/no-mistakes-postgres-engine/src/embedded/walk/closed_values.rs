@@ -2,7 +2,14 @@ use super::{variants::Recovered, ScopeVisitor};
 use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, CallExpression, ComputedMemberExpression, Declaration,
+    ExportDefaultDeclarationKind, Expression, FormalParameter, ImportDeclarationSpecifier,
+    NewExpression, ObjectPropertyKind, Program, PropertyKey, Statement, StaticMemberExpression,
+    TSLiteral, TSModuleBlock, TSNamespaceDeclaration, TSNamespaceDeclarationBody, TSSignature,
+    TSTupleElement, TSType, TSTypeAliasDeclaration, TSTypeAnnotation, TSTypeName,
+    TSTypeOperatorOperator, TSTypeParameterDeclaration, TSTypeQueryExprName,
+};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, HashMap};
 
@@ -178,11 +185,9 @@ fn materialize_arms(
     }
     (result.len() <= MAX_EMBEDDED_SQL_VARIANTS && !result.is_empty()).then_some(result)
 }
-
 pub(super) fn closed_call(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool {
     assertions::recover(visitor,call,8).is_some_and(|arms| !arms.is_empty() && arms.iter().all(|arm| matches!(&arm.node,Node::Text(text) if !text.contains('\0') && !crate::embedded::helpers::sentinel::contains(text))))
 }
-
 pub(super) fn recover_predicate(
     visitor: &ScopeVisitor<'_>,
     test: &Expression<'_>,

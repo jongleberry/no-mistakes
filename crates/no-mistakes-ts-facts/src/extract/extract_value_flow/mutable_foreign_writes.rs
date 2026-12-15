@@ -1,4 +1,11 @@
-use super::*;
+use super::{
+    fx_map, fx_set, nested, CallableId, FxHashMap, ImportCollector, ReceiverBindingOrigins,
+    ValueExpression, WorkBudget,
+};
+use crate::extract::extract_value_flow::{
+    mutation_alias_index, mutation_metadata, mutation_projection, ValueMutationPath,
+};
+use crate::extract::{finish_callable_assignment_facts, ValueFlowFacts};
 use mutation_metadata::MutationMetadata;
 use mutation_projection::MutationInfo;
 #[path = "mutable_foreign_arguments.rs"]

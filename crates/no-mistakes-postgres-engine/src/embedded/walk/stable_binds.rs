@@ -1,7 +1,10 @@
 use super::ScopeVisitor;
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, CallExpression, Expression, TaggedTemplateExpression,
+    VariableDeclarator,
+};
 use oxc_span::Span;
 
 mod parameter_effects;

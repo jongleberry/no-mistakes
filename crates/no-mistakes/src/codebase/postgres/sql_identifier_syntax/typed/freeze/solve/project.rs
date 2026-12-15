@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, FxHashSet, Node, Proof, Sources, Span, Taint, Tracker};
 mod methods;
 mod uses;
 

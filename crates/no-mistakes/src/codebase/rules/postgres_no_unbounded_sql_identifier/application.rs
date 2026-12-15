@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, DepGraph, CheckFactMap, Result, RuleFinding, RULE_ID, sql_calls, closed, scan, relative_slash_path, TsFactLookup};
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::postgres_sql_cross_file::{compile, Options};
 use crate::codebase::ts_source::SourceStore;

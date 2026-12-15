@@ -1,4 +1,9 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::extract_value_flow::mutation_projection;
+use crate::extract::CallableAliasBinding;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 fn collector() -> ImportCollector {
     let source = std::fs::read_to_string(

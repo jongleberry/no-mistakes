@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CompiledOptions, CheckFactMap, Path, ValueFlowFacts, ValueCall, ValueExpression, TsFactLookup};
 use crate::codebase::dependencies::extract::{ImportedBindingKind, InvocationKind};
 
 pub(super) fn configured(

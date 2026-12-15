@@ -1,7 +1,7 @@
 //! Object destructuring, including defaults that apply only when the key is absent.
 use super::patterns::{accept_parameterized, direct_binding, object_member, proven, Supplied};
 use super::{PathOrigin, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, IdentifierReference};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn destructured_origin(

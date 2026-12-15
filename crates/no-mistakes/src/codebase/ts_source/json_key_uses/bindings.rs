@@ -1,5 +1,8 @@
 use super::{Accessor, Binding};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Expression, IdentifierReference, ModuleExportName},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 use std::collections::HashSet;

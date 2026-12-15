@@ -1,5 +1,9 @@
 use super::super::super::insert::spans::source_quantified_expression;
-use super::*;
+use super::{
+    opaque_context, BinaryOperator, Collector, CteEnvironment, Expr, PostgresSqlPredicateContext,
+    PostgresSqlQuantifier, PostgresSqlQueryClause, PostgresSqlQueryQuantifiedComparison,
+    PostgresSqlSpan, Spanned, UnaryOperator,
+};
 
 impl Collector<'_, '_> {
     pub(super) fn quantified(

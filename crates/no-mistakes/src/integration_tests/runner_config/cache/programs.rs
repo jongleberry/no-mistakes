@@ -1,4 +1,4 @@
-use super::*;
+use super::{helper_facts, Path, Result, ANALYSIS_COLLECTORS, REQUEST_CACHES};
 
 pub(in crate::integration_tests::runner_config) fn with_request_program<T>(
     path: &Path,

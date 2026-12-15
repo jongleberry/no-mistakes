@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    pg_quote_ident, CatalogObjectRef, Category, MigrationLocations, SchemaProvenance, SchemaState,
+};
 
 impl MigrationLocations {
     pub(super) fn add(&mut self, object: CatalogObjectRef, provenance: &SchemaProvenance) {

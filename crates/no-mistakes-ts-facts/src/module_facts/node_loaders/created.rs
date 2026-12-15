@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    member, AstKind, BindingPattern, Collector, Expression, IdentifierReference, Origin,
+    VariableDeclarator,
+};
 
 impl<'s, 'a> Collector<'s, 'a> {
     /// True for a callee bound by a `const` initialized as

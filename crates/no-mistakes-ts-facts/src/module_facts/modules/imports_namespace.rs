@@ -1,4 +1,4 @@
-use super::*;
+use super::{AstKind, Expression, GetSpan, Semantic};
 use oxc_syntax::symbol::SymbolId;
 
 pub(super) fn runtime_members(

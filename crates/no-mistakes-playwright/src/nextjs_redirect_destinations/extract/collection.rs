@@ -1,4 +1,4 @@
-use super::*;
+use super::{byte_offset_to_line, BodyFinder, Value};
 
 impl BodyFinder<'_, '_> {
     pub(super) fn collect(&mut self, value: Value) {

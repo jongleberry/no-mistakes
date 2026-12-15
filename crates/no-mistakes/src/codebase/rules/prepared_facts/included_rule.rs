@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, PathBuf, Result, RuleDef, RuleFinding, SourceStore};
 use crate::codebase::check_facts::SqlFactContext;
 use rayon::prelude::*;
 

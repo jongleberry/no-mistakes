@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    syntax, BindingPattern, Expression, IdentifierReference, ImportCollector,
+    VariableDeclarationKind, VariableDeclarator,
+};
 
 // Only the literal shape is known during predeclaration. Member and alias
 // validation needs the value-flow facts available later in source order.

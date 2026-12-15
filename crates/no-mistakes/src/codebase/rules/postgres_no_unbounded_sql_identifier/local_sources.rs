@@ -1,4 +1,4 @@
-use super::*;
+use super::{CheckFactMap, Path, TsFactLookup, ValueExpression, is_process_specifier, walk_expression, is_process_env, SqlCall, RuleFinding, relative_slash_path, message};
 use crate::codebase::dependencies::extract::ValueType;
 
 pub(super) fn local_env_alias(facts: &CheckFactMap, file: &Path, name: &str) -> bool {

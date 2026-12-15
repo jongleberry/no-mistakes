@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    expressions, write_targets, AssignmentExpression, CallbackEscape, Expression, ImportCollector,
+    ObjectPropertyKind, ValueExpression, WrittenMemberValue,
+};
 
 impl ImportCollector {
     pub(in crate::extract) fn note_callback_escape(

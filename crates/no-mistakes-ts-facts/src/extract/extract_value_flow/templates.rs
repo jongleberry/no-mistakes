@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    simple_callee_name, visit_tagged_template_expression_with_imports, walk, write_targets,
+    BindingPattern, CallExpression, Expression, FxHashMap, ImportCollector, ObjectPropertyKind,
+    TaggedTemplateExpression, ValueCall, ValueExpression,
+};
 
 #[path = "text_origin_facts.rs"]
 pub(super) mod origins;

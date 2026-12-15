@@ -1,6 +1,6 @@
 use super::super::{ArrayGuard, Projector};
 mod binding;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{ast::Expression, AstKind};
 use oxc_span::GetSpan;
 use oxc_syntax::{
     node::NodeId,

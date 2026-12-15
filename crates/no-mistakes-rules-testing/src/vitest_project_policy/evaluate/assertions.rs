@@ -1,4 +1,4 @@
-use super::*;
+use super::{finding, record_unresolved, Kind, Options, Path, PolicyDiagnostics, Value};
 
 pub(super) fn check(
     root: &Path,

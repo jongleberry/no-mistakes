@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    merge_selected_by_test_file, relative_path, warning_key, GlobMatcher, HashMap, HashSet,
+    PathBuf, Result, SelectedTest, Warning, WarningKey,
+};
 use crate::tests::{configured_plan, prepared_plan, TestFramework};
 
 /// Apply Vitest's conservative setup handling after ordinary union tracing so

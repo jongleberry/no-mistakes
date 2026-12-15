@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, TsFactLookup, BTreeSet, ExtractionIssue, relative_slash_path};
 use crate::codebase::ts_source::facts::literal_sets::Target;
 
 pub(super) fn extract(

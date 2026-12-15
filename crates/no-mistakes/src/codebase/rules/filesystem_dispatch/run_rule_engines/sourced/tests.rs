@@ -1,4 +1,6 @@
 use super::*;
+use crate::codebase::rules::filesystem_dispatch::GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS;
+use crate::codebase::rules::filesystem_dispatch::GITHUB_ACTIONS_PINNED_HASH;
 
 #[test]
 fn sourced_dispatch_reports_config_workflow_and_empty_file_findings() {

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    byte_offset_to_line, CallExpression, EmbeddedSqlCall, EmbeddedSqlKind, Invocation, ScopeVisitor,
+};
 impl<'a> ScopeVisitor<'a> {
     pub(in crate::embedded::walk) fn revoke_lock_helper_arguments(
         &mut self,

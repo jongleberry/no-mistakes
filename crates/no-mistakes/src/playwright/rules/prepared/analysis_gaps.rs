@@ -1,4 +1,4 @@
-use super::*;
+use super::{config, BTreeMap, Path, PlaywrightFactPlan, PreparedPlaywrightRules, Prerequisite};
 use crate::codebase::check_outcome::CheckFailure;
 use crate::playwright::rules::{PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_TEST_FLOW};
 use std::collections::BTreeSet;

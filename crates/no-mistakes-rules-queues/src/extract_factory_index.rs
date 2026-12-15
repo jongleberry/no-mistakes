@@ -8,7 +8,11 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 #[doc(hidden)]
 #[path = "object_bindings_test_hook.rs"]
 pub mod test_hook;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier, CallExpression,
+    Expression, Function, ImportDeclaration, ImportDeclarationSpecifier, NewExpression, Program,
+    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast::ast_kind::AstKind;
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};

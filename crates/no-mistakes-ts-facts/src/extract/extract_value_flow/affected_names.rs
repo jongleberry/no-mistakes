@@ -1,4 +1,6 @@
-use super::*;
+use super::{fx_set, FxHashSet};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::mutation_history;
 
 /// The physical root and one projected receiver need no name-table buffer.
 #[derive(Default)]

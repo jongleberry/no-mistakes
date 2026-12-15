@@ -1,6 +1,6 @@
 use super::{PathOrigin, Projector};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
 impl<'a> Projector<'a, '_> {
     pub(in super::super) fn object_shape(

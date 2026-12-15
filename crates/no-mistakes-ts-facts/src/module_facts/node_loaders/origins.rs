@@ -1,4 +1,7 @@
-use super::{bindings::Source, *};
+use super::{
+    bindings::Source, member, ChainElement, ChainExpression, Collector, Expression, Origin,
+    SymbolId,
+};
 
 enum Step<'a> {
     Cache(SymbolId),

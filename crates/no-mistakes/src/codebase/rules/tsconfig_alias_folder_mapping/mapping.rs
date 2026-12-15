@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Options, BTreeMap, RuleFinding, build_path, target_matches, make_finding, target_exists};
 
 pub(super) fn check_alias(
     root: &Path,

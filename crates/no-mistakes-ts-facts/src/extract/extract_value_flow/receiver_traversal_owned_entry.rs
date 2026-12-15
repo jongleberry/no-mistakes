@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    assigned_receiver_origins, fx_map, mutable_origins, nested, state, MutableTraversal,
+    ReceiverTraversal, TraversalState, ValueMutationPath,
+};
 
 impl ReceiverTraversal {
     pub(in super::super) fn enter_ordinary_owned_path<'a>(

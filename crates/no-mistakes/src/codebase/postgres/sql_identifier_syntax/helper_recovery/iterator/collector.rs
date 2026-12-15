@@ -3,7 +3,7 @@ use crate::codebase::{
     postgres::embedded::walk::resolve::functions::provenance::RecoveredSql,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{ArrowFunctionBody, BindingPattern, CallExpression, Expression, WithStatement};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Collector<'a> {

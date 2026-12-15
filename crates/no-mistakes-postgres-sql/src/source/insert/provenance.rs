@@ -1,4 +1,10 @@
-use super::super::{expressions::identifier, types::*};
+use super::super::{
+    expressions::identifier,
+    types::{
+        PostgresSqlExpressionRoot, PostgresSqlIdentifier, PostgresSqlInsertProvenance,
+        PostgresSqlName,
+    },
+};
 use sqlparser::ast::{Expr, Insert, UnaryOperator, Value};
 
 pub(super) fn supported_modifiers(value: &Insert) -> bool {

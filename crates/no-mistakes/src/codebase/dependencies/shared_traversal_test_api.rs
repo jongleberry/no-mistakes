@@ -1,4 +1,4 @@
-use super::*;
+use super::{graph, Context, Result, SharedTraversalContext};
 
 impl SharedTraversalContext {
     pub fn facts(&mut self) -> &crate::codebase::ts_source::facts::TsFactMap {

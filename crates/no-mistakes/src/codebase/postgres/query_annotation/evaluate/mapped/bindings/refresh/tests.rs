@@ -1,5 +1,6 @@
 use super::*;
 use crate::codebase::postgres::query_annotation::evaluate::Scope;
+use crate::fx::FxHashMap;
 mod fixture;
 use fixture::{capture, compare, evaluator, scope};
 mod invalidation;

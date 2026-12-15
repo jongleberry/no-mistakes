@@ -4,12 +4,12 @@ mod selects;
 mod tokens;
 mod writes;
 use super::super::{
-    SqlFactSite as Site, SqlStarProjectionFact, SqlStarTargetKind, SqlStatementFileFacts,
-    SqlVariantLocations,
+    SqlFactSite as Site, SqlStarProjectionFact, SqlStatementFileFacts, SqlVariantLocations,
 };
 use super::stars::StarKind;
 use super::{Locations, Relation, Star};
 use crate::fx::FxHashMap;
+use crate::statements::SqlStarTargetKind;
 use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) fn collect(

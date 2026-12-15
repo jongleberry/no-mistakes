@@ -24,7 +24,7 @@ fn caps_selected_paths_before_building_objects() {
         append_key_arms(&mut keys, &entries, group);
     }
     let at_budget = choose(keys.clone(), &entries).expect("selection at budget");
-    assert_eq!(at_budget.len(), super::MAX_EMBEDDED_SQL_VARIANTS);
+    assert_eq!(at_budget.len(), crate::embedded::MAX_EMBEDDED_SQL_VARIANTS);
 
     append_key_arms(&mut keys, &entries, fixture.extra_group);
     assert!(choose(keys, &entries).is_none());

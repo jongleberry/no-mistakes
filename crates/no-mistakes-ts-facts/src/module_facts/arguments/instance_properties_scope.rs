@@ -1,4 +1,7 @@
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Statement, VariableDeclarationKind, VariableDeclarator},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;

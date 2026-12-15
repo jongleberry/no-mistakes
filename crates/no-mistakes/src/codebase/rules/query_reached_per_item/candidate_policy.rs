@@ -1,4 +1,4 @@
-use super::*;
+use super::{Sinks, Options, NodeId, ResolvedCallSite, exempt, source_node};
 use crate::codebase::dependencies::extract::PerItemCall;
 use crate::config::v2::schema::EffectKindConfig;
 

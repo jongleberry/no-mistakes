@@ -1,4 +1,10 @@
-use super::*;
+use super::{
+    bfs_path_find, compile_registry_globset, finish, parse_entrypoint, path_confidence,
+    push_registry_hints, push_resource_diagnostics, relative_path, resource_edge_detail,
+    slash_node_name, symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs,
+    ImpactReason, NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan,
+    WarningKey,
+};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, Result, RuleFinding, ParallelIterator, RULE_ID, check_with_files_and_sources, PathBuf, IntoParallelIterator, Options, scan};
 use crate::codebase::ts_source::discover_files;
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {

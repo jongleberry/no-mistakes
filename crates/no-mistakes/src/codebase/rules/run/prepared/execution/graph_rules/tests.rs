@@ -1,4 +1,6 @@
 use super::*;
+use crate::codebase::rules::run::prepared::GraphBuildPlan;
+use crate::codebase::rules::NEXTJS_NO_CACHING;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use std::collections::HashMap;
 

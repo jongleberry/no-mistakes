@@ -1,5 +1,5 @@
 use super::flow::Seen;
-use super::*;
+use super::{Bindings, Path, CheckFactMap, AssignmentIndex, fx_map, TsFactLookup};
 
 impl Bindings<'_> {
     pub(super) fn assignment_unbounded(

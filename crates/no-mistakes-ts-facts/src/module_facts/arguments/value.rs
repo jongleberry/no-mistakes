@@ -1,4 +1,4 @@
-use super::*;
+use super::{ArgumentValue, Expression, FxHashMap, ObjectPropertyKind, Projector, Value};
 
 impl Projector<'_, '_> {
     pub(super) fn value(&mut self, expression: &Expression<'_>, depth: usize) -> ArgumentValue {

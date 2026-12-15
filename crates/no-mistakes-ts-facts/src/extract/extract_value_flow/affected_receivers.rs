@@ -1,4 +1,6 @@
-use super::super::*;
+use super::super::{fx_map, fx_set, FxHashMap, FxHashSet};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::ValueFlowFacts;
 #[path = "affected_names.rs"]
 mod names;
 use names::Names;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Context, Statement};
 
 impl Context<'_, '_> {
     pub(in crate::source) fn restore(&self, statement: &mut Statement) -> Result<(), String> {

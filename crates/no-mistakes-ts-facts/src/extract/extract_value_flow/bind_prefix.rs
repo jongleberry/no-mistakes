@@ -1,4 +1,4 @@
-use super::*;
+use super::{Argument, CallExpression, ImportCollector, ValueExpression};
 
 pub(super) struct BoundPrefix {
     pub(super) start: usize,

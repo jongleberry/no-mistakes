@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    fx_map, fx_set, nested, CallableId, FxHashMap, FxHashSet, ImportCollector, ValueExpression,
+};
 type Key = (usize, String);
 type Selection<'a> = (&'a [ValueExpression], bool, Option<&'a [ValueExpression]>);
 #[path = "parameter_capture_conditionals.rs"]

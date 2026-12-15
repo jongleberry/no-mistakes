@@ -1,5 +1,9 @@
 use super::inserts::collect_query_inserts;
-use super::*;
+use super::{
+    bounds, insert, mutations, select, trigger, SqlColumnUseFact, SqlConflictArbiter,
+    SqlInsertFact, SqlRelationPredicateFact, SqlSelectFact, SqlStarProjectionFact, SqlTriggerFact,
+    Statement,
+};
 
 pub(super) struct FactOut<'a> {
     pub(super) policy_arbiters:

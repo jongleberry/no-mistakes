@@ -1,5 +1,5 @@
 //! Input projection keeps parsing uncertainty independent of definite findings.
-use super::*;
+use super::{Path, SqlCall, PostgresFindings, RULE_ID, relative_slash_path};
 use crate::codebase::postgres::{
     sql_identifier_syntax::{
         helper_recovery::{ApplicationKey, Recovered},

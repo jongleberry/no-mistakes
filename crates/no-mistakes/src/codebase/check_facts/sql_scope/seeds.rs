@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, BTreeSet, BatchCheckFactRequest, CheckFactPlan, FactDemand, PathBuf};
 
 pub(super) fn select(
     request: &BatchCheckFactRequest,

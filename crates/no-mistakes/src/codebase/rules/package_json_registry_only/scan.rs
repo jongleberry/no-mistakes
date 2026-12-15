@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Options, PathBuf, ClassifiedFinding, ParallelIterator, IntoParallelRefIterator, lockfile, RULE_ID, relative_slash_path, DEP_FIELDS, is_blocked_specifier, RuleFinding};
 
 pub(super) fn scan(
     root: &Path,

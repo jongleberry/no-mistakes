@@ -1,6 +1,6 @@
 use super::{BindingState, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, MemberExpression, ObjectPropertyKind, StaticMemberExpression};
 use std::collections::{HashMap, HashSet};
 
 type Fields = HashMap<String, u32>;

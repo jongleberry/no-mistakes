@@ -1,4 +1,4 @@
-use super::*;
+use super::{chain, span, Expression, FxHashMap, GetSpan, Node, Span, Tracker};
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget};
 pub(super) fn record(
     tracker: &mut Tracker,

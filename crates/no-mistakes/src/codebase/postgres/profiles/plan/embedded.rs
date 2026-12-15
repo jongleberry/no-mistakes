@@ -1,4 +1,4 @@
-use super::*;
+use super::{collect, scans, NoMistakesConfig, Path, Result, PREPARED_EMBEDDED_SQL_RULE_IDS};
 
 pub fn assign_prepared_embedded_sql_options(
     config: &NoMistakesConfig,

@@ -134,7 +134,7 @@ fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_r
         ..Default::default()
     };
     let catalog = crate::codebase::ts_resolver::TsConfigCatalog::forced(&root, tsconfig, None);
-    let request = super::graph_rules::GraphRuleRequest {
+    let request = super::super::graph_rules::GraphRuleRequest {
         root: &root,
         config: &config,
         config_path: None,
@@ -147,10 +147,11 @@ fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_r
         prepared_vitest_projects: None,
         prepared_playwright_projects: None,
     };
-    let skipped = super::graph_rules::graph_rule_findings_with_session(request, Some(&session))
-        .expect("skipped consumer does not re-fail");
+    let skipped =
+        super::super::graph_rules::graph_rule_findings_with_session(request, Some(&session))
+            .expect("skipped consumer does not re-fail");
     assert!(skipped.findings.is_empty());
-    let err = super::graph_rules::graph_rule_findings_with_session(request, None)
+    let err = super::super::graph_rules::graph_rule_findings_with_session(request, None)
         .err()
         .expect("none session must propagate gaps rather than dropping them");
     assert!(err.to_string().contains("no recorded specifier"), "{err:#}");

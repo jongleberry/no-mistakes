@@ -1,6 +1,6 @@
 //! Where a `process.env` write sits in its enclosing code.
 use super::super::{ConditionalPlace, WriteScope};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{ast::Expression, AstKind};
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;
 

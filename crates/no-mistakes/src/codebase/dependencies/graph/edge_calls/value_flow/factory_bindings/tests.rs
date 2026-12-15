@@ -1,3 +1,5 @@
+use no_mistakes_ts_facts::extract::ValueBinding;
+use crate::codebase::dependencies::graph::index_scoped_names;
 use super::*;
 #[test]
 fn default_factory_and_alias_cycles_are_classified_conservatively() {

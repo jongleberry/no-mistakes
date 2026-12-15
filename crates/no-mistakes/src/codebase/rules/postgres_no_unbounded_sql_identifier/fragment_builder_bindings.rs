@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proof, Path, TsFactLookup, Key, ValueExpression, imports};
 use crate::codebase::dependencies::extract::{CallableId, ValueBinding};
 
 impl Proof<'_, '_> {

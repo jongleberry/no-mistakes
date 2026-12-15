@@ -1,4 +1,4 @@
-use super::*;
+use super::{Builder, CallTargetIdentity, InvocationKind, Path, TsFileFacts};
 use crate::codebase::dependencies::extract::FunctionCall;
 
 impl Builder<'_> {

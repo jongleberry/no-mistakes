@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    ArrayUses, ArrowFunctionExpression, BindingIdentifier, FormalParameters, Function, FxHashSet,
+    Visit,
+};
 
 #[derive(Clone)]
 pub(super) struct Parameters {

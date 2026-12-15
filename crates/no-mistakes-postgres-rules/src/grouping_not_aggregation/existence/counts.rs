@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    args, bare, column, conjuncts, finding, function, groups, projection, walk, BinaryOperator,
+    Expr, Finding, FunctionArg, FunctionArgExpr, Select, Value,
+};
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use std::ops::ControlFlow;
 pub(super) fn tests(

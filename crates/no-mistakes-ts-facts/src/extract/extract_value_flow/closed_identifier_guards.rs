@@ -1,6 +1,9 @@
 use super::super::super::simple_callee_name;
 use super::plain_call;
-use super::*;
+use super::{
+    FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject, ImportCollector, SetMethod,
+    ValueExpression,
+};
 use oxc_ast::ast::{Argument, Expression, Statement};
 use oxc_span::GetSpan;
 

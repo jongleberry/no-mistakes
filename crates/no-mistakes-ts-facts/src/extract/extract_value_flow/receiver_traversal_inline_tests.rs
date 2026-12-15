@@ -1,4 +1,11 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::CallableId;
+#[cfg(feature = "test-instrumentation")]
+use oxc_allocator::Allocator;
+#[cfg(feature = "test-instrumentation")]
+use oxc_span::SourceType;
 
 #[test]
 #[cfg(feature = "test-instrumentation")]

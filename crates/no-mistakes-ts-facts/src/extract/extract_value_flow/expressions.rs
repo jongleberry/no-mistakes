@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_map, simple_callee_name, templates, write_targets, CallableId, Expression, FxHashMap,
+    GetSpan, ImportCollector, ValueExpression, ValueType,
+};
 use oxc_ast::ast::ConditionalExpression;
 
 #[path = "expressions/string_assertions.rs"]

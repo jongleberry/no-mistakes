@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallExpression, Expression, FxHashSet, ImportCollector, ValueExpression};
 use oxc_span::GetSpan;
 
 impl ImportCollector {

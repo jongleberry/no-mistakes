@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    assignment, bound_cursor_args, cursor_reference_len, row_query_projection, static_execute,
+    word, Token,
+};
 
 pub(in super::super) fn for_header_projection(code: &[&Token]) -> Option<bool> {
     let into = code.iter().position(|token| word(token, "IN"))?;

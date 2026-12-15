@@ -1,5 +1,11 @@
 //! AST projections preserve quoted identity and literal boundaries without reparsing.
-use super::{locations::Locations, types::*};
+use super::{
+    locations::Locations,
+    types::{
+        PostgresSqlExpression, PostgresSqlFunctionReference, PostgresSqlIdentifier,
+        PostgresSqlName, PostgresSqlSpan,
+    },
+};
 use crate::{erased_visit::VisitErased, erased_visit_mut::VisitMutErased};
 use sqlparser::ast::{Expr, Ident, ObjectName, ObjectNamePart, Spanned, Visitor, VisitorMut};
 use std::ops::ControlFlow;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashSet, Key};
 
 /// Overflow traversals retain the original independent binding-cycle set.
 #[derive(Default)]

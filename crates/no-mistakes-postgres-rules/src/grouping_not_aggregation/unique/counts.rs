@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    bare, projection, ControlFlow, DuplicateTreatment, Expr, FunctionArg, FunctionArgExpr,
+    FunctionArguments, Query, Select, Visitor,
+};
 use no_mistakes_postgres_sql::erased_visit::VisitErased;
 pub(super) fn arguments(select: &Select) -> Vec<Expr> {
     struct Counts {

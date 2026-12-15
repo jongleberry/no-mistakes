@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_set, nested, ImportCollector, ValueExpression, WorkBudget};
 
 pub(super) fn forwarded_alias(collector: &ImportCollector, key: &(usize, String)) -> bool {
     // Ordinary reference traversal already forwards this alias with its saved

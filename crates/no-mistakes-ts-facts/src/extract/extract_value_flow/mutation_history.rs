@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_set, module_provider_guards, reference_replacements, CallableId, FxHashMap,
+    ValueMutationInfo,
+};
 
 #[path = "mutation_child.rs"]
 mod child;

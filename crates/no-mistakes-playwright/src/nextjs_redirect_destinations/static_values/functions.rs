@@ -1,6 +1,6 @@
 use super::{
     bindings::{bind, declaration, invalidate},
-    *,
+    unwrap_ts_wrappers, Arc, Environment, Evaluator, Expression, Value,
 };
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, CallExpression, FormalParameters, Function,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{AssignmentExpression, Expression, ImportCollector, ObjectPropertyKind};
 
 #[cfg(feature = "test-instrumentation")]
 thread_local! {

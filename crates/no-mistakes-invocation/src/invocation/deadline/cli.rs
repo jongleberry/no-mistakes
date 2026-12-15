@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    active_deadline, watch, Arc, AtomicBool, Context, Deadline, DeadlineGuard, Duration, Result,
+};
 
 impl DeadlineGuard {
     pub(in crate::invocation) fn install_for_cli_with_output(

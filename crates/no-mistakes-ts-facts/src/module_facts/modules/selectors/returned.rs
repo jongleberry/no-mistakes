@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    object_names, parent, AstKind, BindingPattern, FunctionType, GetSpan, NodeId, Semantic,
+    VariableDeclarationKind,
+};
 
 /// `function load() { return import("./x") }` then `const { Name } = await load()`.
 ///

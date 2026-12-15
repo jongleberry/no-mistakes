@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CompiledOptions, Path};
 use crate::codebase::dependencies::extract::InvocationKind;
 
 pub(super) fn matches(

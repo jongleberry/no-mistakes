@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, possible, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression,
+    FxHashMap, FxHashSet, GetSpan, Span, TSType,
+};
 use oxc_ast::ast::TSSignature;
 use std::collections::VecDeque;
 

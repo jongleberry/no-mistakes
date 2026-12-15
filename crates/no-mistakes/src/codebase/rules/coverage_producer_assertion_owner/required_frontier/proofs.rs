@@ -1,4 +1,4 @@
-use super::*;
+use super::{NodeId, Outcome};
 #[path = "proofs/solve.rs"]
 mod solve;
 

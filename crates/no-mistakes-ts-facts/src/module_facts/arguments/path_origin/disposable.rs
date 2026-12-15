@@ -1,4 +1,4 @@
-use super::*;
+use super::{AstKind, AwaitExpression, CallExpression, Expression, GetSpan, PathOrigin, Projector};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn awaited_disposable_origin(

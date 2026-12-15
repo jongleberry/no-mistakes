@@ -1,9 +1,22 @@
 use super::cursor::{at_any, at_dml, at_utility, at_word, bump, peek_index};
 use super::scan::{collect_keywords_rest, consume_statement};
-use super::{controls, done, Ctx};
+use super::{controls, Ctx};
 use crate::source::types::{
     PostgresSqlProceduralOccurrence, PostgresSqlProceduralOccurrenceKind as Kind,
 };
+
+pub(in crate::source) fn done(
+    ctx: &Ctx<'_>,
+    kind: Kind,
+    start: usize,
+    occurrences: Vec<PostgresSqlProceduralOccurrence>,
+) -> PostgresSqlProceduralOccurrence {
+    PostgresSqlProceduralOccurrence {
+        kind,
+        span: (ctx.span)(start, super::cursor::last_index(ctx, start)),
+        occurrences,
+    }
+}
 
 pub(super) fn statement(ctx: &mut Ctx<'_>) -> PostgresSqlProceduralOccurrence {
     if ctx.depth >= 64 {

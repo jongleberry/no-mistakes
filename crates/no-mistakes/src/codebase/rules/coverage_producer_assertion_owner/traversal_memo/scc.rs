@@ -1,5 +1,5 @@
 use super::trace::{MemoHit, TraceEdge, TraceNode};
-use super::*;
+use super::{SubtreeSummary, FxHashMap, VisitKey, WalkTrace};
 
 #[path = "tarjan.rs"]
 mod tarjan;

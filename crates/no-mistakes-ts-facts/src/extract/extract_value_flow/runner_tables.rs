@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    fx_map, BindingPattern, Expression, ForStatementLeft, FxHashMap, FxHashSet,
+    IdentifierReference, ImportCollector, Statement, ValueExpression, VariableDeclaration,
+    VariableDeclarationKind, VariableDeclarator,
+};
 use oxc_ast::ast::ObjectPropertyKind;
 
 #[path = "runner_table_escapes.rs"]

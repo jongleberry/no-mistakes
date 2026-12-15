@@ -7,7 +7,7 @@ use crate::codebase::{
 };
 use crate::fx::{FxHashMap, FxHashSet};
 use collector::Collector;
-use oxc_ast::ast::*;
+use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
 /// Map each inline callback to its finite rows, retaining the authored literal positions.

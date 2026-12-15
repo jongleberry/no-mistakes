@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    column, finding, groups, pinned_value, walk, ControlFlow, Distinct, Expr, Finding, Query,
+    SelectItem, SelectItemQualifiedWildcardKind, WildcardAdditionalOptions,
+};
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use sqlparser::ast::InTarget;
 pub(in super::super) fn cte_consumers(

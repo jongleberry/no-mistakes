@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, span, unwrap_ts_wrappers, walk, BindingPattern, CallExpression, EmbeddedSqlOptions,
+    Expression, FxHashMap, FxHashSet, Span, TypeScriptModuleFacts, VariableDeclaration, Visit,
+};
 use crate::codebase::postgres::executor_detachment::{
     bind_method, executor_bindings, executor_receiver, invoked_reference, tag_references,
 };

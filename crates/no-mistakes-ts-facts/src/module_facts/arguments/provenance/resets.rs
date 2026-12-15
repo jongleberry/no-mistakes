@@ -1,6 +1,9 @@
 use super::super::super::TypeScriptModuleFacts;
 use super::super::WriteScope;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{CallExpression, Expression},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 use oxc_syntax::node::NodeId;

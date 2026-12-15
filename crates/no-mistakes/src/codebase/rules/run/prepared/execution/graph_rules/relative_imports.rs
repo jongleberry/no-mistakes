@@ -1,4 +1,4 @@
-use super::*;
+use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::no_cross_package_relative_imports as relative_imports;
 

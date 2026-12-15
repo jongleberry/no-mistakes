@@ -1,4 +1,4 @@
-use super::*;
+use super::{Context, NodeId, ResolvedCallSite, Entry, Targets, Outcome, generator, forwarded, builtins, external};
 
 pub(super) fn visit_site<'a>(
     cx: &Context<'a, '_>,

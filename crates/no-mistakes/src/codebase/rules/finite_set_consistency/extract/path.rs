@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, PathBuf, Result, SetSpec, ExtractedSet, Regex, BTreeSet, relative_slash_path};
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use std::collections::HashSet;

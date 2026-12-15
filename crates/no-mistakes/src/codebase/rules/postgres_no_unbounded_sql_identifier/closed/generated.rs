@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, TsFactLookup, DepGraph, CheckFactMap, Bindings};
 use crate::codebase::dependencies::extract::{
     CallableId, ValueBinding, ValueCall, ValueExpression,
 };

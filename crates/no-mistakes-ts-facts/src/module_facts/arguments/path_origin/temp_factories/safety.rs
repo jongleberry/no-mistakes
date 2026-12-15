@@ -1,6 +1,9 @@
 use super::TempFactoryBinding;
 use crate::fx::FxHashMap;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, Expression},
+    AstKind,
+};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 

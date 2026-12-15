@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::admission_probe;
+use super::{TsFactLookup, CallableResolutionIndexes, ResolvedCallSite, CallableId, InvocationKind, ResolvedCallTarget, NodeId, CallableFileIndex, ValueCall, ValueExpression, scoped_name};
 
 /// A fresh per-site flow cannot refine this direct lexical function identity.
 /// Keep every alias, import, projection, uncertain binding and non-singleton target.

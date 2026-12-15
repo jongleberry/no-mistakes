@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, ParseMode, ParsedProgramCache, Path, Program};
 
 impl ParsedProgramCache {
     pub fn with_recovered_typescript_program_observed<T>(

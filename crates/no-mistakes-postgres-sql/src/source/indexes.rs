@@ -1,7 +1,7 @@
 use super::{
     expressions::{expression, identifier, name},
     locations::Locations,
-    types::*,
+    types::{PostgresSqlIndex, PostgresSqlIndexKey, PostgresSqlName},
 };
 use sqlparser::ast::{CreateIndex, IndexType};
 

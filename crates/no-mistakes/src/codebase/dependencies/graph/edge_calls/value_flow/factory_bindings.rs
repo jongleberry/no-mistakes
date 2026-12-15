@@ -1,4 +1,4 @@
-use super::*;
+use super::{FlowFileIndex, scoped_name, ValueExpression, fx_set, FxHashSet};
 
 impl FlowFileIndex {
     pub(in super::super) fn immutable_binding(&self, scope: usize, name: &str) -> bool {

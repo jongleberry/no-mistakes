@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, PathBuf, Proof, Path, ValueExpression, Key, imports};
 use crate::codebase::dependencies::extract::{
     CallableId, CatalogReadKind, InvocationKind, ValueParameter,
 };

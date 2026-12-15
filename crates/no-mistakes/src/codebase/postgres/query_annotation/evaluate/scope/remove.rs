@@ -1,4 +1,4 @@
-use super::*;
+use super::{DerefMut, Scope, Value};
 
 impl Scope {
     pub(in crate::codebase::postgres::query_annotation::evaluate) fn remove(

@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::CallableId;
 
 #[test]
 fn identity_events_merge_intervals_without_inventing_cross_writer_order() {

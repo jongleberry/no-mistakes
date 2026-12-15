@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, SqlCall, Bindings, Provenance, identifier_sources, TsFactLookup, closed, scans_identifier, Path, ValueExpression};
 use crate::codebase::dependencies::extract::{TextOrigin, TextOrigins};
 use crate::codebase::rules::postgres_sql_cross_file::{identifier_status, CompiledOptions};
 use crate::fx::FxHashSet;

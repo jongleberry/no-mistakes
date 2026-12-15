@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    base_table, constrain, gather, ident_key, join_filters_right, non_full_using_columns, Expr,
+    Instance, Projection, Spanned, TableFactor,
+};
 mod nested;
 pub(super) use nested::{join_changes_layout, record_using_peers};
 

@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, OriginKind, CallableId, receiver_reads};
 
 impl ValueFlowResolution<'_, '_> {
     pub(in super::super) fn invocation_receiver_invalidated(

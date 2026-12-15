@@ -1,4 +1,4 @@
-use super::*;
+use super::{key_covers, walk, BTreeSet, Expr, Select};
 pub(super) fn proven(
     relations: &[walk::Relation],
     keys: &[&Expr],

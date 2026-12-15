@@ -1,7 +1,16 @@
 use super::asset_uses::AssetBindings;
 use super::bindings::{string_literal, Bindings};
 use super::{Accessor, Binding, JsonKeyUseIndex, JsonKeyUses};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BinaryExpression, ConditionalExpression, IfStatement, TSImportEqualsDeclaration,
+    TSModuleReference, UnaryExpression,
+};
+use oxc_ast::ast::{
+    CallExpression, ComputedMemberExpression, ExportAllDeclaration, ExportDeclaration,
+    ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
+    ExportNamedDeclaration, Function, IdentifierReference, ImportExpression, Program,
+    StaticMemberExpression, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Semantic;
 use oxc_span::Span;
@@ -167,30 +176,24 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         }
         walk::walk_ts_import_equals_declaration(self, import);
     }
-
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
         self.escape_module(module_path(&import.source).as_deref());
         walk::walk_import_expression(self, import);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.walk_call(call);
     }
-
     fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {
         self.walk_binary(expr);
     }
-
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
         self.with_optional_main_object(true, &stmt.test, |v| walk::walk_if_statement(v, stmt));
     }
-
     fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
         self.with_optional_main_object(true, &expr.test, |v| {
             walk::walk_conditional_expression(v, expr);
         });
     }
-
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
         self.walk_unary(expr);
     }

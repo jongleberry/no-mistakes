@@ -1,4 +1,4 @@
-use super::*;
+use super::{retained_parts, BindingOrigins, FxHashMap, TextOrigin, TextOrigins};
 
 impl TextOrigins {
     pub fn identifier_scalars(&self) -> Option<Self> {

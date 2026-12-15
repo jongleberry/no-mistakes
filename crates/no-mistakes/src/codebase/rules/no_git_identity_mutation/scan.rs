@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, GlobSet, Regex, RuleFinding, relative_slash_path, has_shell_shebang, is_managed_runner_only, RULE_ID};
 
 pub(super) fn check_source(
     path: &Path,

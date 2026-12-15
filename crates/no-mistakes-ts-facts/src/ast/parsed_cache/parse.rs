@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Allocator, Arc, CachedProgram, ParseMode, ParsedProgram, Path, ProgramOwner, SourceType,
+};
 use anyhow::Context;
 
 /// OXC's `new_target_outside_function` diagnostic carries no structured code, so

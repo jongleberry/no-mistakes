@@ -1,5 +1,5 @@
 //! `stubGlobal("process")` replaces the process object this pass records writes on.
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, ChainElement, Expression};
 
 pub(super) fn stubs_process(call: &CallExpression<'_>) -> bool {
     callee_is_stub_global(&call.callee) && !other_global(call.arguments.first())

@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowFacts, Bindings, FiniteIdentifierGuard, GuardSubject, GuardKind};
 
 pub(super) fn guard_subject_holds(
     flow: &ValueFlowFacts,

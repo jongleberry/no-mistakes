@@ -1,5 +1,5 @@
 use super::paths::{relative_path, route_globset_for_rule, ExcludeMatcher};
-use super::*;
+use super::{Path, NoMistakesConfig, FileFacts, Result, RULE_ID, Options, relative_slash_path, client_findings_for_file};
 use rayon::prelude::*;
 use std::{collections::HashSet, path::PathBuf};
 

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    identity_metadata, mutable_origins, nested, CallableId, FxHashMap, FxHashSet, ValueExpression,
+    ValueMutationPath,
+};
 
 #[path = "assigned_foreign_providers.rs"]
 mod foreign_providers;

@@ -1,4 +1,9 @@
-use super::super::super::*;
+use super::super::super::{
+    postgres_array_columns, postgres_bounded_statements, postgres_column_naming,
+    postgres_explicit_columns, postgres_finite_text_columns, postgres_object_naming,
+    postgres_required_predicates, postgres_status_with_lifecycle_timestamps, postgres_table_shape,
+    Result, RuleFinding,
+};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;

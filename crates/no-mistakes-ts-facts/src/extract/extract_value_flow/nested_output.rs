@@ -1,4 +1,4 @@
-use super::*;
+use super::ReceiverWrite;
 
 pub(in super::super) trait ReceiverOutput<R>: Extend<ReceiverWrite<R>> {
     fn visit(&mut self) -> bool {

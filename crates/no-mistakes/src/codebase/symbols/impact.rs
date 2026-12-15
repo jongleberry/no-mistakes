@@ -21,7 +21,7 @@ use impact_collect_caller_helpers::{
 };
 #[path = "impact_collect_file_usage.rs"]
 mod impact_collect_file_usage;
-use impact_collect_file_usage::*;
+use impact_collect_file_usage::{has_file_level_import_edge, file_entry_uses_any_symbol};
 include!("impact_collect_local_names.rs");
 include!("impact_output.rs");
 

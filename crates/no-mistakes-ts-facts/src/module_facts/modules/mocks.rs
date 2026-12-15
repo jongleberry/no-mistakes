@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    loads, name, Argument, AstKind, CallExpression, Expression, FunctionBody, GetSpan,
+    ImportExpression, NewExpression, ObjectExpression, ObjectPropertyKind, Semantic, Statement,
+    TaggedTemplateExpression,
+};
 
 /// Vitest's module-promise overload erases its import expression. Require the
 /// imported utility identity and default transform spellings; arbitrary aliases,

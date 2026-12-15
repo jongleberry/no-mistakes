@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, PathBuf, SourceStore, VisiblePathSnapshot, Result, RULE_ID, Options, selection, RuleFinding};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 

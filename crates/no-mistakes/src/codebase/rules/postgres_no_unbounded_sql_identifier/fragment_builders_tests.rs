@@ -1,3 +1,4 @@
+use crate::codebase::rules::postgres_no_unbounded_sql_identifier::RULE_ID;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::graph::GraphBuildPlan;

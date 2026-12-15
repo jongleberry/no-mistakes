@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ComputedMemberExpression, Expression, IdentifierReference, PrivateFieldExpression,
+    StaticMemberExpression,
+};
 use oxc_ast_visit::Visit;
 
 #[derive(Default)]

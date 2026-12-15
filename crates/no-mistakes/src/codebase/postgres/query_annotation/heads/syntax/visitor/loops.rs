@@ -1,5 +1,7 @@
 use super::{walk, AstKind, ScopeFlags, Syntax, Visit};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, WhileStatement,
+};
 
 impl Syntax {
     pub(super) fn walk_for_loop(&mut self, value: &ForStatement<'_>) {

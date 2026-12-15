@@ -1,4 +1,4 @@
-use super::*;
+use super::{BTreeMap, BTreeSet, Rc, RefCell, Scope, ScopeFrame, SqlBoundQuery, TableTokenCursor};
 
 impl Scope {
     pub(in super::super) fn with_table_tokens(tokens: TableTokenCursor) -> Self {

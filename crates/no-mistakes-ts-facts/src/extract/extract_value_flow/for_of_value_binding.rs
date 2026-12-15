@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    binding_names, fx_set, BindingPattern, Expression, ForStatementLeft, GetSpan, ImportCollector,
+    Statement, ValueBinding, ValueExpression, VariableDeclarationKind,
+};
 
 impl ImportCollector {
     pub(in super::super::super) fn record_for_of_value_binding(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{InlineLink, RuleFinding, RULE_ID, byte_offset_to_line};
 
 pub(super) fn finding_for_link(
     file: &str,

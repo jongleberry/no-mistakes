@@ -1,5 +1,5 @@
 //! `.join`, `.map`, `.filter`, and `.slice` over a closed string array.
-use super::*;
+use super::{DepGraph, CheckFactMap, Path, ValueExpression, TsFactLookup, Bindings, SqlCall, Provenance, unique_export};
 use crate::codebase::dependencies::extract::{
     unique_closed_collection, CallableId, RegistryKind, ValueCall, ValueFlowFacts,
 };

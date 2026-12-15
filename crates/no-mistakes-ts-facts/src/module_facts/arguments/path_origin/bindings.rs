@@ -1,6 +1,12 @@
 //! Bindings and same-file getters that resolve to an owned or env-derived root.
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        ArrowFunctionBody, AssignmentOperator, BindingPattern, CallExpression, Expression,
+        FormalParameters, FunctionBody, IdentifierReference, Statement, VariableDeclarationKind,
+    },
+    AstKind,
+};
 use oxc_span::GetSpan;
 #[path = "owned_helpers.rs"]
 mod owned_helpers;

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    possible, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, Function,
+    FxHashMap, FxHashSet, Span,
+};
 use oxc_ast::ast::VariableDeclarator;
 mod finish;
 

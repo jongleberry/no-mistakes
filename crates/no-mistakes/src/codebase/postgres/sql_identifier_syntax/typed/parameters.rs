@@ -1,4 +1,4 @@
-use super::*;
+use super::{span, BindingPattern, Expression, TSType, Typed};
 use oxc_ast::ast::{FormalParameters, ObjectPattern, TSSignature};
 
 impl Typed {

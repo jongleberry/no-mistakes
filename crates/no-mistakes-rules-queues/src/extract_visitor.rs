@@ -1,7 +1,14 @@
 use crate::extract_helpers::JobFrame;
 use crate::extract_model::FileFacts;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
+    CallExpression, CatchClause, Class, ComputedMemberExpression, ExportAllDeclaration,
+    ExportDeclaration, ExportDefaultDeclaration, ExportFromDeclaration, ExportNamedDeclaration,
+    Function, FunctionBody, IdentifierReference, ImportDeclaration, NewExpression, Statement,
+    StaticBlock, StaticMemberExpression, SwitchStatement, ThrowStatement, VariableDeclaration,
+    VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use oxc_syntax::symbol::SymbolId;

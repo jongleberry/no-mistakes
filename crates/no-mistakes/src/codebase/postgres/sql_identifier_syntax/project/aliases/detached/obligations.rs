@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Collector, EmbeddedSqlOptions, FxHashMap, FxHashSet, Kind, Selection, TypeScriptModuleFacts,
+    Value,
+};
 
 pub(super) fn collect(
     profile: &EmbeddedSqlOptions,

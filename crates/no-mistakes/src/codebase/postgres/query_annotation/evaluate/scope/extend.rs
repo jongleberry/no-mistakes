@@ -1,5 +1,5 @@
 use super::insert::{projection, Projection};
-use super::*;
+use super::{Arc, Bindings, Value};
 
 pub(super) fn new_binding(bindings: &mut Bindings, value: &Value) {
     if let Some(contains) = bindings.contains_reference.get_mut() {

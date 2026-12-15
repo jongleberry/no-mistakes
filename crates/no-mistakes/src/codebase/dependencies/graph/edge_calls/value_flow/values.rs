@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueExpression, FlowValue, member_projection, default_origins, CallableId, ExportedCallableResolution, ResolvedCallTarget, BoundArguments};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn value(

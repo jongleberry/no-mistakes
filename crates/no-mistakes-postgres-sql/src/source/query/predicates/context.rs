@@ -1,4 +1,4 @@
-use super::*;
+use super::{BinaryOperator, PostgresSqlPredicateContext};
 
 pub(super) fn opaque_context(
     mut context: PostgresSqlPredicateContext,

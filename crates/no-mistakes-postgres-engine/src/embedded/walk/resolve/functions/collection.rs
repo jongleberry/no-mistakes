@@ -1,5 +1,9 @@
 use super::collect::collect_named_functions;
-use super::*;
+use super::{
+    bodies, parameter, programs, resolve_named, template_helpers, Callables, FxHashMap, HashMap,
+    LocalFunctions, Program, ReassignedNames, Resolvable, TagShadows, TrustedSqlTag,
+    MAX_RESOLVE_DEPTH,
+};
 pub(super) fn collect(
     program: &Program<'_>,
     source: &str,

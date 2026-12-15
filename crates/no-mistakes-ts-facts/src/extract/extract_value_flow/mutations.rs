@@ -1,4 +1,4 @@
-use super::*;
+use super::{mutation_projection, ImportCollector};
 
 impl ImportCollector {
     pub(in super::super) fn invalidate_value_write(

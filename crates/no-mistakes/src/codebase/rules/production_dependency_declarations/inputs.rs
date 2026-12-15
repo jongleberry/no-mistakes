@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, NoMistakesConfig, PathBuf, Result, required_import_fact_files};
 use crate::codebase::check_outcome::CheckInputFailure;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::SourceStore;

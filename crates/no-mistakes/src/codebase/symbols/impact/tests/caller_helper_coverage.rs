@@ -1,3 +1,9 @@
+use crate::codebase::symbols::impact::impact_collect_file_usage::destructured_symbol_aliases;
+use crate::codebase::symbols::impact::impact_collect_file_usage::direct_dynamic_member_use;
+use crate::codebase::symbols::impact::impact_collect_file_usage::dynamic_symbol_aliases_in_source;
+use crate::codebase::symbols::impact::impact_collect_file_usage::identifier_after_declaration;
+use crate::codebase::symbols::impact::impact_collect_file_usage::source_contains_call_name;
+use crate::codebase::symbols::impact::impact_collect_file_usage::source_contains_member_name;
 use super::*;
 use crate::codebase::dependencies::extract::{
     CallTargetIdentity, FunctionCall, ImportedBinding, ImportedBindingKind, InvocationKind,

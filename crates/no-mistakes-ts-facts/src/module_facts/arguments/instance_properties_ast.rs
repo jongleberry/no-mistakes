@@ -1,5 +1,5 @@
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{ast::Expression, AstKind};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::node::NodeId;

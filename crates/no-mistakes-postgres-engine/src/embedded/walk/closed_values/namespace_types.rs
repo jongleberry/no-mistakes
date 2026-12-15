@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Declaration, FxHashMap, ScopeVisitor, Statement, TSModuleBlock, TSNamespaceDeclaration,
+    TSNamespaceDeclarationBody,
+};
 use crate::fx::FxHashSet;
 use std::sync::Arc;
 

@@ -1,9 +1,9 @@
 use super::{
     analyze::{finding, Finding},
-    expressions::*,
+    expressions::{args, argument, bare, column, conjuncts, function, groups, projection},
     walk,
 };
-use sqlparser::ast::*;
+use sqlparser::ast::{BinaryOperator, Expr, FunctionArg, FunctionArgExpr, Select, Value};
 mod counts;
 pub(super) fn select_tests(
     select: &Select,

@@ -2,7 +2,10 @@
 use super::{syntax::Head, Span};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, Expression,
+    SimpleAssignmentTarget, UnaryOperator, VariableDeclaration, VariableDeclarationKind,
+};
 mod proofs;
 pub(super) use proofs::Proofs;
 

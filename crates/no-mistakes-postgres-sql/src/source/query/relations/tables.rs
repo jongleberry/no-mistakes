@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    identifier, name, Collector, CteEnvironment, PostgresSqlQueryClause, PostgresSqlQueryRelation,
+    PostgresSqlQueryRelationKind, Spanned,
+};
 use sqlparser::ast::TableFactor;
 impl Collector<'_, '_> {
     pub(in super::super) fn relation(

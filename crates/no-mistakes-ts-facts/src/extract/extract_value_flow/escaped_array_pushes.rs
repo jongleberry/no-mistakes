@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportCollector, ValueCall, ValueExpression};
 
 pub(super) fn append_pushes(
     collector: &ImportCollector,

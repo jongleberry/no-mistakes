@@ -1,5 +1,9 @@
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
-use sqlparser::ast::*;
+use sqlparser::ast::{
+    BinaryOperator, DuplicateTreatment, Expr, Function, FunctionArg, FunctionArgExpr,
+    FunctionArgumentClause, FunctionArgumentList, FunctionArguments, GroupByExpr, Ident, Query,
+    Select, SelectItem, SetExpr, Value,
+};
 use std::ops::ControlFlow;
 pub(super) fn bare(expr: &Expr) -> &Expr {
     match expr {

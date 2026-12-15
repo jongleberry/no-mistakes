@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, CallableId, fx_map};
 use crate::codebase::dependencies::extract::ValueRepeatRegion;
 
 /// Linear retained segments resume an enclosing region after an inner loop.

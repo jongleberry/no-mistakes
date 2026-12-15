@@ -1,4 +1,4 @@
-use super::*;
+use super::{property_key, span, BindingPattern, FxHashMap, GetSpan, Span, Tracker};
 pub(super) fn lower_pattern(
     tracker: &mut Tracker,
     pattern: &BindingPattern<'_>,

@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::ImportFacts;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 #[path = "mutation_projection_oracle_tests.rs"]
 mod oracle;
 thread_local! {

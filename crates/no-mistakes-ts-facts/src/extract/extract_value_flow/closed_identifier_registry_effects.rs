@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportCollector, RegistryMutation};
 
 impl ImportCollector {
     pub(super) fn record_registry_mutation(&mut self, name: &str) {

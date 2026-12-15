@@ -1,4 +1,4 @@
-use super::*;
+use super::{this_class, CallableId, ImportCollector};
 
 pub(super) fn super_class(collector: &ImportCollector) -> Option<(CallableId, usize)> {
     let class_id = this_class(collector)?;

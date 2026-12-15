@@ -1,5 +1,12 @@
 //! Wrapper projections borrow the one prepared AST and original token intervals.
-use super::{locations::Locations, types::*};
+use super::{
+    locations::Locations,
+    types::{
+        PostgresSqlDiagnostic, PostgresSqlExecution, PostgresSqlFunction, PostgresSqlSource,
+        PostgresSqlSpan, PostgresSqlStatement, PostgresSqlStatementKind, PostgresSqlWrapper,
+        PostgresSqlWrapperKind,
+    },
+};
 use crate::parse::RecursiveViews;
 use sqlparser::{
     ast::Statement,
@@ -176,7 +183,6 @@ pub fn explain_execution(
         options::execution(analyze, options)
     }
 }
-
 pub(super) fn function(
     value: &sqlparser::ast::CreateFunction,
     parser: &mut Parser<'_>,
@@ -184,7 +190,6 @@ pub(super) fn function(
 ) -> PostgresSqlFunction {
     atomic_child::collect(value, parser, context, 0)
 }
-
 pub(super) fn declaration() -> PostgresSqlWrapper {
     let mut wrapper = empty(
         PostgresSqlWrapperKind::FunctionDeclaration,

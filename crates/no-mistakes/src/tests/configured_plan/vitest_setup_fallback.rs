@@ -16,7 +16,10 @@ mod scope;
 pub(super) use apply::apply_selection;
 pub(super) use diagnostics::framework_warnings;
 pub(crate) use diagnostics::warnings;
-use scope::*;
+use scope::{
+    config_path, deleted_transitive_trigger_paths, is_unsafe, owner_is_known, owner_tests,
+    project_name, resolved_config_trigger_paths, trigger_paths,
+};
 
 #[derive(Debug)]
 pub(crate) struct SetupFallback {

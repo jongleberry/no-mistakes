@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, FxHashSet, Index, Span, Taint, VecDeque};
 
 pub(super) fn bindings(
     at: Span,

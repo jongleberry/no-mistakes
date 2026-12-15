@@ -1,4 +1,10 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::RootStates;
+use super::{CallableId, Origin, ReceiverBindingOrigins, RootOrigins};
+#[cfg(all(test, feature = "test-instrumentation"))]
+use crate::extract::extract_value_flow::mutable_origins::fusion_tests;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::ValueFlowFacts;
 
 impl ReceiverBindingOrigins {
     #[cfg(feature = "test-instrumentation")]

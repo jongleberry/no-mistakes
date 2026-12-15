@@ -1,5 +1,8 @@
 //! Unsupported source occurrences remain explicit within their body owner.
-use super::types::*;
+use super::types::{
+    PostgresSqlDiagnostic, PostgresSqlProceduralOccurrence, PostgresSqlProceduralOccurrenceKind,
+    PostgresSqlStatement, PostgresSqlStatementKind,
+};
 
 pub(super) fn unprojected_utilities(
     occurrences: &[PostgresSqlProceduralOccurrence],

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    input, span, unwrap_ts_wrappers, walk, BindingPattern, Constants, Expression, Input,
+    VariableDeclaration, Visit,
+};
 use oxc_span::GetSpan;
 
 impl<'a> Visit<'a> for Constants<'_, '_> {

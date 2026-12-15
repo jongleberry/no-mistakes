@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, Options, ClassifiedFinding, RULE_ID, relative_slash_path, RuleFinding};
 use std::collections::BTreeSet;
 
 const BLOCKED_RESOLUTION_KEYS: &[&str] = &["tarball", "repo", "commit", "directory"];

@@ -1,5 +1,12 @@
 //! Typed branch occurrences reuse the enclosing program's prepared tokens and AST.
-use super::{expressions::expression, locations::Locations, types::*};
+use super::{
+    expressions::expression,
+    locations::Locations,
+    types::{
+        PostgresSqlConditionalBranch, PostgresSqlSource, PostgresSqlStatement,
+        PostgresSqlStatementKind,
+    },
+};
 use sqlparser::{
     ast::{ConditionalStatements, IfStatement, Statement},
     keywords::Keyword,

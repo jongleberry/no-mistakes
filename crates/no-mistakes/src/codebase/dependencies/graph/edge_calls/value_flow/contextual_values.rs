@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, ValueType, FxHashSet, FlowValue, FxHashMap};
 
 const ALIAS_DEPTH: usize = 8;
 

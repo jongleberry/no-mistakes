@@ -1,4 +1,4 @@
-use super::*;
+use super::{ResolvedCallSite, ResolvedCallTarget, KnownCallTargetRef, KnownCallTarget, ResolvedCallCandidate, ResolvedCallAlternatives};
 
 // Preserve #2071's branch metadata while sharing its callable nodes with the
 // existing occurrence edge-replacement projection (not a second graph).

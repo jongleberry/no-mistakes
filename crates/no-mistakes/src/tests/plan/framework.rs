@@ -1,15 +1,15 @@
-use super::*;
+use super::{
+    changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, Warning,
+    WarningKey,
+};
 use crate::codebase::ts_source::relative_slash_path;
-
 pub(super) fn generate_framework_plan(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
 ) -> Result<TestPlan> {
-    let root = &prepared.root;
-    let config = &prepared.config;
-    let collected = &prepared.collected;
+    let (root, config, collected) = (&prepared.root, &prepared.config, &prepared.collected);
     let changed_files = prepared.planning_changed_files(Some(framework));
     let deleted_files = &collected.deleted;
     let lockfile_analysis = &prepared.lockfile_analysis;

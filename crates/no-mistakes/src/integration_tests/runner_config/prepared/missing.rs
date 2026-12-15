@@ -1,4 +1,4 @@
-use super::*;
+use super::{PathBuf, PreparedIntegrationRunnerConfigs};
 
 impl PreparedIntegrationRunnerConfigs {
     pub(crate) fn missing_paths(

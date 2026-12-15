@@ -1,4 +1,4 @@
-use super::*;
+use super::{reference_root, uncopied, FxHashMap, FxHashSet, Node, Sources, Span, Taint, Tracker};
 
 impl Tracker {
     pub(super) fn project_uses(

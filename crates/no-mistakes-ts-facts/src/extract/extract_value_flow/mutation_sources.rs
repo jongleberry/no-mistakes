@@ -1,4 +1,4 @@
-use super::*;
+use super::{mutation_history, CallableId, FxHashMap, FxHashSet};
 
 // None is a dynamic segment; Some("*") is an ordinary literal property.
 pub type ValueMutationPath = Vec<Option<String>>;

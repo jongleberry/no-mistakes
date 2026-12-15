@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    binding_names, fx_set, BindingPattern, ImportCollector, ValueBinding, ValueExpression,
+};
 
 impl ImportCollector {
     pub(super) fn record_value_pattern(

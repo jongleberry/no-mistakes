@@ -4,7 +4,10 @@ mod assignment;
 pub(crate) use assignment::assignment_parent;
 #[path = "pass_through_reads.rs"]
 mod reads;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, BindingPattern, CallExpression, Expression},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 
 /// The original member name for a proven forwarding assignment or spy mock.

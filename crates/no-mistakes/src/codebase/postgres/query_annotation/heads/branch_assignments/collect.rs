@@ -1,7 +1,10 @@
 //! Only a direct function-body `let; if/else; executor` triple is admitted.
 use super::{Arm, Candidate};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentOperator, AssignmentTarget, BindingPattern, CallExpression, Expression, FunctionBody,
+    Statement, VariableDeclarationKind,
+};
 
 pub(super) fn candidates(body: &FunctionBody<'_>) -> Vec<Candidate> {
     body.statements

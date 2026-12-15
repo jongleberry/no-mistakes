@@ -1,5 +1,5 @@
 use super::provenance::type_export;
-use super::*;
+use super::{ValueFlowResolution, FlowValue, ValueType, FxHashSet};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn annotate(executor: FlowValue, annotation: FlowValue) -> FlowValue {

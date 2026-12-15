@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, Identity, ImportCollector, ValueExpression};
 
 impl ImportCollector {
     pub(super) fn array_identities(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{index, DepGraph, CheckFactMap, Bindings, FxHashSet, Helper, CatalogReadKind, unique_namespace_member, unique_export, Source, ValueExpression};
 
 pub(super) fn escaped<'a>(
     index: &index::Index<'a>,

@@ -3,6 +3,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
+use crate::codebase::rules::NO_EMPTY_OR_COMMENTS_ONLY_FILES;
 use crate::codebase::ts_source::VisiblePathSnapshot;
 
 #[test]

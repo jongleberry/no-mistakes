@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    normalize_path, package_name_and_subpath, resolve_export_subpath, IndexedWorkspaceMap, Path,
+    PathBuf, VisiblePathLookup, WorkspaceLoadKind, WorkspaceMap, WorkspacePackage,
+};
 
 impl WorkspaceMap {
     pub fn resolve_specifier_from_visible(

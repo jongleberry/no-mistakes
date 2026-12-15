@@ -92,7 +92,7 @@ pub(super) fn refine_site(
         }
         flow.replacement_read = false;
         let value = flow.value(&site.file, &call.callee);
-        super::apply_value::apply_value(inputs, facts, indexes, site, value, flow.replacement_read);
+        super::super::apply_value::apply_value(inputs, facts, indexes, site, value, flow.replacement_read);
     }
     flow.merge_writer_dependencies();
     (result, flow.used_parameters)

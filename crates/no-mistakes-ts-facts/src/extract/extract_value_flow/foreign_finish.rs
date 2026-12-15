@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::count;
+use super::{
+    arguments, finish_callable_assignment_facts, fx_map, ImportCollector, MutationInfo,
+    ReceiverBindingOrigins, ValueFlowFacts,
+};
 
 impl ImportCollector {
     pub(in super::super::super::super) fn finish_foreign_receiver_writes(&mut self) {

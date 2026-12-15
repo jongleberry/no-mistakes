@@ -1,4 +1,4 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression, UnaryOperator};
 
 pub(super) fn result_length(
     method: &str,

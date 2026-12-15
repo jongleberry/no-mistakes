@@ -1,4 +1,4 @@
-use super::*;
+use super::{ImportCollector, ValueExpression};
 
 /// A fixed spread can contribute the bound receiver and later parameters.
 pub(in super::super::super) fn entries(

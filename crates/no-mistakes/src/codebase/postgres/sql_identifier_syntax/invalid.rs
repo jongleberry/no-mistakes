@@ -1,4 +1,4 @@
-use super::*;
+use super::{span, EmbeddedSqlOptions, FileFacts, Input, Program, SqlCall};
 use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
 
 /// Recovery syntax certifies selection only, never a positive SQL proof.

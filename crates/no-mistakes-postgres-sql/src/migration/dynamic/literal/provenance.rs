@@ -1,4 +1,4 @@
-use super::super::*;
+use super::super::{location_offset, Origin, Token, TokenWithSpan};
 use sqlparser::tokenizer::{Location, Whitespace};
 
 pub(super) fn has_block_comment(tokens: &[TokenWithSpan], start: Location, end: Location) -> bool {

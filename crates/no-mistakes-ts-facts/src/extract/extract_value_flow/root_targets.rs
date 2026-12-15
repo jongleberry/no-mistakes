@@ -1,4 +1,4 @@
-use super::*;
+use super::{AssignmentTarget, Expression, GetSpan};
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 
 pub(in crate::extract) fn for_each_root<'a>(

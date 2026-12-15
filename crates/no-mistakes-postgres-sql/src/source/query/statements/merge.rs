@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    expression, name, Collector, CteEnvironment, PostgresSqlCteMerge, PostgresSqlMergeAction,
+    PostgresSqlMergeClause, PostgresSqlQueryClause, PostgresSqlQueryStatementKind, Spanned,
+};
 use sqlparser::ast::{Merge, MergeAction, MergeInsertKind, MergeUpdateKind};
 impl Collector<'_, '_> {
     pub(super) fn merge(

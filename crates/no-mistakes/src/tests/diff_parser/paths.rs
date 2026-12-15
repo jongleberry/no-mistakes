@@ -1,4 +1,4 @@
-use super::*;
+use super::{Context, DiffHunk, Path, PathBuf, Result};
 
 /// Strip a `--- `/`+++ ` line's leading `a/`/`b/` prefix (forced by
 /// `stream_git_diff`'s `--src-prefix=a/ --dst-prefix=b/`) and git's trailing

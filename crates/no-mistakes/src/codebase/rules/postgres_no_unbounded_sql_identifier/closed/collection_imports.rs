@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Bindings, TsFactLookup, Path};
 use crate::codebase::dependencies::extract::{
     CatalogRead, CatalogReadKind, ImportedBindingKind, ValueFlowFacts,
 };

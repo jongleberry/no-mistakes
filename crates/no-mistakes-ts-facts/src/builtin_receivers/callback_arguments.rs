@@ -1,6 +1,6 @@
 use super::array_escapes::source_array;
 use super::names::{Names, ValueKind};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 const NONE: &[usize] = &[];
 const FIRST: &[usize] = &[0];

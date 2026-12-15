@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proof, Path, FxHashSet, ValueExpression};
 use crate::codebase::dependencies::extract::ValueBinding;
 
 impl Proof<'_, '_> {

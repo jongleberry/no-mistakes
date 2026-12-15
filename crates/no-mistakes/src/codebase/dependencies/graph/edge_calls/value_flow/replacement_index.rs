@@ -1,4 +1,6 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::codebase::dependencies::graph::value_flow_metrics::ReplacementLookupProbe;
+use super::{FxHashMap, fx_map, CallableId, FxHashSet, fx_set};
 use crate::codebase::dependencies::extract::ValueReplacementFacts;
 
 #[path = "replacement_regions.rs"]

@@ -1,5 +1,7 @@
-use super::*;
-
+use super::{
+    PostgresSqlExpression, PostgresSqlIdentifier, PostgresSqlName, PostgresSqlQueryStatement,
+    PostgresSqlSpan, Serialize,
+};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQuery {
@@ -15,7 +17,6 @@ pub struct PostgresSqlQuery {
     pub unsupported: Vec<PostgresSqlQueryUnsupported>,
     pub complete: bool,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryScope {
@@ -27,7 +28,6 @@ pub struct PostgresSqlQueryScope {
     pub set_quantifier: Option<String>,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PostgresSqlQueryClause {
@@ -45,7 +45,6 @@ pub enum PostgresSqlQueryClause {
     Offset,
     Other,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryRelation {
@@ -61,7 +60,6 @@ pub struct PostgresSqlQueryRelation {
     pub lateral: bool,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PostgresSqlQueryRelationKind {
@@ -71,7 +69,6 @@ pub enum PostgresSqlQueryRelationKind {
     Joined,
     Unsupported,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryJoin {
@@ -84,7 +81,6 @@ pub struct PostgresSqlQueryJoin {
     pub using_columns: Vec<PostgresSqlName>,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PostgresSqlQueryJoinKind {
@@ -97,7 +93,6 @@ pub enum PostgresSqlQueryJoinKind {
     Anti,
     Other,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryColumn {
@@ -109,7 +104,6 @@ pub struct PostgresSqlQueryColumn {
     pub resolution: PostgresSqlQueryColumnResolution,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PostgresSqlQueryColumnResolution {
@@ -118,7 +112,6 @@ pub enum PostgresSqlQueryColumnResolution {
     Unknown,
     Ambiguous,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlPredicateContext {
@@ -132,7 +125,6 @@ pub struct PostgresSqlPredicateContext {
     pub under_boolean_test: bool,
     pub under_other: bool,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryEquality {
@@ -144,7 +136,6 @@ pub struct PostgresSqlQueryEquality {
     pub context: PostgresSqlPredicateContext,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryExists {
@@ -164,7 +155,6 @@ pub struct PostgresSqlQueryExists {
     pub correlations: Vec<PostgresSqlQueryColumn>,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryCte {
@@ -179,7 +169,6 @@ pub struct PostgresSqlQueryCte {
     pub cyclic: bool,
     pub span: Option<PostgresSqlSpan>,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PostgresSqlQueryUnsupported {
@@ -188,7 +177,6 @@ pub struct PostgresSqlQueryUnsupported {
     pub reason: String,
     pub span: Option<PostgresSqlSpan>,
 }
-
 /// Scalar comparison against an array; no evaluation or row/subquery inference.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -204,7 +192,6 @@ pub struct PostgresSqlQueryQuantifiedComparison {
     pub span: Option<PostgresSqlSpan>,
     pub complete: bool,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PostgresSqlQuantifier {

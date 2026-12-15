@@ -1,6 +1,9 @@
 use super::registrations::{registration, Registration};
 use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text, Token, TokenKind};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{Argument, ArrowFunctionBody, Directive, Expression, Statement},
+    AstKind,
+};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{NodeId, Semantic};
 use oxc_span::{GetSpan, Span};

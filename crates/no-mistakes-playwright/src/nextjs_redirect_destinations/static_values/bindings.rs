@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    static_property_key_name, unwrap_ts_wrappers, Arc, BTreeMap, Environment, Evaluator,
+    Expression, Value,
+};
 use oxc_ast::ast::{
     BindingPattern, Declaration, Program, Statement, VariableDeclaration, VariableDeclarationKind,
 };

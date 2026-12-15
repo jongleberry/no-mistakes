@@ -1,4 +1,4 @@
-use super::*;
+use super::{closed_identifiers, BindingPattern, Expression, ImportCollector, ValueType};
 use oxc_syntax::operator::BinaryOperator;
 
 impl ImportCollector {

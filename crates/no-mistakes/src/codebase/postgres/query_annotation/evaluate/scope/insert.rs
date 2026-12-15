@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, Scope, Value};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Projection {

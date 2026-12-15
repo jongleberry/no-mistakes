@@ -1,6 +1,11 @@
 //! Literal-only caching projection. No const scope, alias, or wrapper evaluation.
 use super::{ast, bindings::TopLevelBindings, NextjsCachingFinding, NextjsCachingVisitor};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression, Declaration,
+    ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
+    ExportNamedDeclaration, Expression, FunctionBody, ImportDeclaration, ObjectExpression, Program,
+    Statement, VariableDeclaration,
+};
 
 mod object;
 mod visit;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, NodeId, ResolvedCallSite, TsFactLookup, FxHashSet, TIMERS};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall};
 
 type CallsByOwner<'a> = FxHashMap<(u32, Option<CallableId>), Vec<&'a ValueCall>>;

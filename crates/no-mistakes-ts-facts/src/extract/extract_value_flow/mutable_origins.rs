@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_map, fx_set, nested, CallableId, FxHashMap, ImportCollector, ValueExpression};
 use std::collections::BTreeMap;
 #[path = "foreign_work_budget.rs"]
 mod budget;
@@ -35,7 +35,6 @@ pub(super) struct RootIdentity {
 }
 #[path = "mutable_origin_identity.rs"]
 mod identity;
-
 #[path = "mutable_origin_possible.rs"]
 mod possible;
 #[path = "mutable_origin_snapshots.rs"]
@@ -49,7 +48,7 @@ struct RootStates {
 }
 #[derive(Default)]
 struct RootOrigins {
-    patterns: Option<Box<mutable_patterns::PatternRoots>>,
+    patterns: Option<Box<super::mutable_patterns::PatternRoots>>,
     owners: FxHashMap<Option<CallableId>, RootStates>,
     generation: usize,
     #[cfg(feature = "test-instrumentation")]
@@ -194,7 +193,6 @@ impl ReceiverBindingOrigins {
             .set(self.spills.get() + usize::from(pending.spilled()));
     }
 }
-
 #[cfg(all(test, feature = "test-instrumentation"))]
 #[path = "receiver_lookup_fusion_tests.rs"]
 pub(super) mod fusion_tests;

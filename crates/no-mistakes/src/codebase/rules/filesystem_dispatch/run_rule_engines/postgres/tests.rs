@@ -1,3 +1,4 @@
+use super::rules::*;
 use super::*;
 use crate::codebase::rules::postgres_array_columns::RULE_ID as ARRAY_COLUMNS_RULE;
 use crate::codebase::rules::postgres_bounded_statements::RULE_ID as BOUNDED_STATEMENTS_RULE;

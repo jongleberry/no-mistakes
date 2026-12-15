@@ -1,4 +1,6 @@
-use super::*;
+use super::{candidates, flatten, FxHashMap, Projection, Recipient, ValueCall, ValueExpression};
+#[cfg(feature = "test-instrumentation")]
+use super::{metrics, record};
 use candidates::Candidates;
 
 type Fields = std::sync::Arc<FxHashMap<String, ValueExpression>>;

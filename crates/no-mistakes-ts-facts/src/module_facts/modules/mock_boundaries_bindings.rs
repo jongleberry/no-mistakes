@@ -1,4 +1,4 @@
-use super::*;
+use super::{name, AstKind, CallExpression, Expression, IdentifierReference, Semantic};
 
 pub(super) fn mock_method<'a>(
     call: &CallExpression<'a>,

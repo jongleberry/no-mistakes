@@ -3,7 +3,7 @@ use super::{
     walk,
 };
 use no_mistakes_postgres_sql::erased_visit::VisitErased;
-use sqlparser::ast::*;
+use sqlparser::ast::{Query, TableFactor, Visit, Visitor};
 use std::ops::ControlFlow;
 pub(super) fn catalogued(node: &impl Visit, scope: &CatalogScope<'_>) -> bool {
     struct Known<'a, 'b> {

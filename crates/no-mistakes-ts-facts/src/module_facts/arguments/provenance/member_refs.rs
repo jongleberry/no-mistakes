@@ -1,6 +1,6 @@
 //! Member accesses that reach code or the process object without naming them.
 use super::super::PathProvenance;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{ComputedMemberExpression, Expression};
 use oxc_ast::AstKind;
 
 /// Members of the global object that are plain host APIs and cannot reach code.

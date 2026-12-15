@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    columns, ident_key, is_placeholder_ident_at, on, output_names, sources, BTreeSet, ControlFlow,
+    Frame, JoinScope, Query, Scan, Scope, ScopedReads, SetExpr,
+};
 use sqlparser::ast::{Expr, GroupByExpr, Select, TableFactor, Visitor};
 
 impl Visitor for Scan {

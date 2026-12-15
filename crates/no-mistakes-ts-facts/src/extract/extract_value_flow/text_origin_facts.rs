@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    write_targets, BindingPattern, CallExpression, Expression, FxHashMap, ImportCollector,
+    ObjectPropertyKind, ValueCall, ValueExpression,
+};
 
 #[path = "identifier_text_origins.rs"]
 mod identifier_origins;

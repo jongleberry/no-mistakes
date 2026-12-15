@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableFileIndex, TsFileFacts, FxHashMap, CallTargetIdentity, FunctionCall, InvocationKind};
 
 impl CallableFileIndex {
     pub(in super::super) fn prepare_builtin_callbacks(&mut self, file: &TsFileFacts) {

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    span, walk, FxHashMap, FxHashSet, Program, Span, TSType, TypeScriptModuleFacts, Visit,
+};
 use oxc_ast::ast::{
     IdentifierReference, TSInterfaceDeclaration, TSTypeAliasDeclaration, TSTypeParameter,
 };

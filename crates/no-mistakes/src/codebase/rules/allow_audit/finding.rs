@@ -1,4 +1,4 @@
-use super::*;
+use super::{ConfigAnchor, DisableDirectivePolicy, RuleFinding, UnusedAllowPolicies, RULE_ID};
 
 pub(crate) fn stale_finding(
     anchor: &ConfigAnchor,

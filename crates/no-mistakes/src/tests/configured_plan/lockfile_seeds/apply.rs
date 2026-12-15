@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fallback_plan, merge_selected, BTreeMap, DiscoveredTests, FallbackRequest, HashSet,
+    LockfileSeedResult, Path, PathBuf, Result, SelectedTest, TestPlan, TestPlanGroupResult,
+};
 
 pub(in crate::tests::configured_plan) struct LockfileSeedApplication<'a> {
     pub(in crate::tests::configured_plan) root: &'a Path,

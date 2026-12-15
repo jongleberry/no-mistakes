@@ -1,4 +1,10 @@
 use super::*;
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+#[cfg(feature = "test-instrumentation")]
+use oxc_allocator::Allocator;
+#[cfg(feature = "test-instrumentation")]
+use oxc_span::SourceType;
 
 #[test]
 fn promotion_preserves_scoped_membership_and_moves_the_first_set() {

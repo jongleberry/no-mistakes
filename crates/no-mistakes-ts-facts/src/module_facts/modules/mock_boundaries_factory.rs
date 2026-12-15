@@ -1,5 +1,8 @@
 use super::hoisted;
-use super::*;
+use super::{
+    CallExpression, Expression, FunctionBody, ImportExpression, NewExpression, ObjectExpression,
+    ObjectPropertyKind, Semantic, SpreadElement, Statement,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn isolated(expression: &Expression<'_>, semantic: &Semantic<'_>) -> bool {

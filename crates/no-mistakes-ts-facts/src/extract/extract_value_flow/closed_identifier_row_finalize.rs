@@ -1,5 +1,5 @@
 use super::index::Index;
-use super::*;
+use super::{BoundedBinding, FxHashSet, ImportCollector, RegistryMutation, RowHelper};
 use oxc_ast::ast::{Program, Statement};
 
 pub(in super::super) struct Ready {

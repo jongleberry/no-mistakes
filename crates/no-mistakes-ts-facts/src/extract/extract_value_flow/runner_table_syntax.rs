@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BindingPattern, Expression, FxHashSet, ImportCollector, LookupKey, RunnerTables, Statement,
+    ValueExpression, VariableDeclarator,
+};
 use oxc_ast::ast::{ArrayExpressionElement, TSType, TSTypeName};
 
 pub(super) fn const_literal<'a, 'b>(expression: &'a Expression<'b>) -> Option<&'a Expression<'b>> {

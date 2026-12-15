@@ -167,7 +167,7 @@ mod scope;
 mod targets;
 use scope::is_native_source_or_project_change;
 pub(super) use scope::native_fallback_tests;
-use targets::*;
+use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))

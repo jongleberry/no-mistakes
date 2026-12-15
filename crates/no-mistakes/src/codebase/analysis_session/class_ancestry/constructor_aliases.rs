@@ -1,5 +1,5 @@
 //! Narrow identity proofs from the already-prepared lexical value facts.
-use super::*;
+use super::{Builder, CallableId, NodeId, Path, TsFileFacts};
 use crate::codebase::dependencies::extract::{FunctionCall, ValueExpression};
 
 impl Builder<'_> {

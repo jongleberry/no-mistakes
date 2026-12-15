@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    chain, helper_recovery, input, metadata, span, template_binds, typed, unwrap_ts_wrappers, walk,
+    BindingPattern, Call, CallExpression, Constants, EmbeddedSqlOptions, Expression, FileFacts,
+    FxHashMap, FxHashSet, Input, Program, Selection, Span, SqlCall, Syntax, TsFileFacts,
+    VariableDeclaration, Visit,
+};
 mod entry;
 pub(crate) use entry::collect_with_scopes;
 use entry::Declared;

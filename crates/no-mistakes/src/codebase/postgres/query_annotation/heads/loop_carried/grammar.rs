@@ -1,5 +1,7 @@
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    BindingPattern, Expression, ForStatementLeft, SimpleAssignmentTarget, Statement,
+};
 
 pub(super) enum Flow {
     Next,

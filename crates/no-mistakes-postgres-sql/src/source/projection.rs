@@ -1,5 +1,7 @@
 //! Typed statement projections borrow the prepared AST and relationship inputs.
-use super::{columns, ddl, expressions::name, indexes, locations::Locations, types::*};
+use super::{
+    columns, ddl, expressions::name, indexes, locations::Locations, types::PostgresSqlStatementKind,
+};
 use crate::parse::RecursiveViews;
 use sqlparser::ast::{Spanned, Statement};
 

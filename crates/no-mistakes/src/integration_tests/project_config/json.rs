@@ -1,4 +1,4 @@
-use super::*;
+use super::{test_config, ConfigProject, ConfigProjectInput, Result};
 
 pub(in crate::integration_tests) fn load_vitest_json_projects(
     input: ConfigProjectInput<'_>,

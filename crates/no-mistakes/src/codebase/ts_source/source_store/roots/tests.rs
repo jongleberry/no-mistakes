@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::ts_source::FileInventory;
 
 #[test]
 fn inferred_project_roots_reuse_inventory_and_keep_request_roots_distinct() {

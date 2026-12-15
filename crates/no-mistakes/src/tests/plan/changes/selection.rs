@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    BTreeMap, BTreeSet, CategoryMatches, ChangesInput, ChangesReport, Confidence, DiscoveredTests,
+    ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
+    Warning,
+};
 pub(in crate::tests::plan) fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
@@ -26,7 +30,7 @@ pub(in crate::tests::plan) fn apply(
     });
     if check_unplanned {
         if let Some(reason) =
-            unplanned_changed_file_reason(prepared, framework, &discovered, selection.plan)
+            super::unplanned_changed_file_reason(prepared, framework, &discovered, selection.plan)
         {
             crate::perf_trace::trace("tests_plan.select", || selection.fallback(reason, None));
         }
@@ -76,7 +80,7 @@ impl Selection<'_> {
                         "Unmatched IDs in changes category `{name}`: {}",
                         matched.unmatched.join(", ")
                     );
-                    match matching::fallback_targets(
+                    match super::matching::fallback_targets(
                         self.prepared,
                         frameworks,
                         category,
@@ -94,9 +98,9 @@ impl Selection<'_> {
         &mut self,
         path: &Path,
         via: impl IntoIterator<Item = String>,
-        targets: Option<&matching::RunnerTargets>,
+        targets: Option<&super::matching::RunnerTargets>,
     ) {
-        let test_file = relative_path(&self.prepared.root, path);
+        let test_file = super::relative_path(&self.prepared.root, path);
         let targets_for_test = self
             .discovered
             .targets_by_path
@@ -135,10 +139,10 @@ impl Selection<'_> {
         };
         self.selected
             .entry(test_file)
-            .and_modify(|test| merge_selected(test, &next))
+            .and_modify(|test| super::merge_selected(test, &next))
             .or_insert(next);
     }
-    fn fallback(&mut self, reason: String, targets: Option<&matching::RunnerTargets>) {
+    fn fallback(&mut self, reason: String, targets: Option<&super::matching::RunnerTargets>) {
         self.full_suite_fallback |= targets.is_none();
         let scope = targets.map_or("the full discovered suite", |_| "configured runner targets");
         let warning = format!("{reason}. Selected {scope}.");
@@ -157,7 +161,6 @@ impl Selection<'_> {
             self.select(path, ["changes-fallback".into()], targets);
         }
     }
-
     fn finish(self) {
         if self.selected.is_empty() {
             return;
@@ -172,27 +175,21 @@ impl Selection<'_> {
             test.targets.dedup();
             tests
                 .entry(path)
-                .and_modify(|old| merge_selected(old, &test))
+                .and_modify(|old| super::merge_selected(old, &test))
                 .or_insert(test);
         }
         self.plan.selected_tests = tests.into_values().collect();
-        let root = &self.prepared.root;
-        let selected_tests = &self.plan.selected_tests;
-        let remaining = self
-            .discovered
-            .tests
-            .iter()
-            .filter(|path| {
-                selected_tests
-                    .binary_search_by(|test| test.test_file.cmp(&relative_path(root, path)))
-                    .is_err()
-            })
-            .count();
-        self.plan.groups.push(TestPlanGroupResult {
+        let (root, selected_tests) = (&self.prepared.root, &self.plan.selected_tests);
+        let remaining = self.discovered.tests.iter().filter(|p| {
+            selected_tests
+                .binary_search_by(|t| t.test_file.cmp(&super::relative_path(root, p)))
+                .is_err()
+        });
+        self.plan.groups.push(super::TestPlanGroupResult {
             truncation: None,
             r#type: "changes".into(),
             selected,
-            remaining,
+            remaining: remaining.count(),
             limit: None,
         });
     }

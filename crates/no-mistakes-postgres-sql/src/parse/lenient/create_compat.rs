@@ -10,7 +10,7 @@ mod original;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "create_compat/tests.rs"]
 mod tests;
-use clauses::*;
+use clauses::{column_modifiers, generated_default, table_options};
 
 pub(super) fn valid_original(source: Option<&[TokenWithSpan]>) -> bool {
     original::valid(source)

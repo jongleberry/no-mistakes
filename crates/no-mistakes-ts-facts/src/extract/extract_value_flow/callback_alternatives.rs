@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    bind_prefix, expressions, fx_map, write_targets, Argument, AssignmentExpression,
+    BindingPattern, CallExpression, CallableId, CallbackEscape, Expression, FxHashMap,
+    ImportCollector, ObjectExpression, ObjectMethodKind, ObjectPropertyKind, ShortCircuitOperator,
+    ValueExpression, VariableDeclarator, WrittenMemberValue,
+};
 use callback_members::has_dynamic_member;
 
 #[path = "callback_aggregates.rs"]
@@ -72,7 +77,6 @@ impl ImportCollector {
     pub(super) fn callback_escape_value(&self, expression: &Expression<'_>) -> ValueExpression {
         self.callback_value(expression, false, Projection::Escape)
     }
-
     fn callback_value(
         &self,
         expression: &Expression<'_>,
@@ -88,14 +92,12 @@ impl ImportCollector {
         self.callback_aggregate_alternative(expression, &ordinary)
             .unwrap_or(ordinary)
     }
-
     pub(super) fn callback_alternative(
         &self,
         expression: &Expression<'_>,
     ) -> Option<ValueExpression> {
         self.callback_alternative_inner(expression, false, Projection::Escape)
     }
-
     fn callback_alternative_inner(
         &self,
         expression: &Expression<'_>,
@@ -169,7 +171,6 @@ impl ImportCollector {
         };
         Some(value)
     }
-
     fn callback_arm(
         &self,
         expression: &Expression<'_>,
@@ -179,7 +180,6 @@ impl ImportCollector {
         std::sync::Arc::new(self.callback_value(expression, preserve_nullishness, projection))
     }
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "callback_alternatives_tests.rs"]
 mod tests;

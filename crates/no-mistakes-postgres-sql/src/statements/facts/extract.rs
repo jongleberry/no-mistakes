@@ -1,5 +1,10 @@
 use super::super::keyed_lookups::KeyedLookupFacts;
-use super::*;
+use super::{
+    bounds, collect_one, dedupe, fallback, grouping, locations, not_exists, policy, query_shapes,
+    sweeps, table_keyword, wrappers, writes, Arc, FactOut, HashMap, LifecycleBuilder, PreparedSql,
+    PreparedStatements, Spanned, SqlLocationDemand, SqlStatementFileFacts, Statement,
+    StatementSources, Tokens,
+};
 use crate::lock_inventory::{recovery_tokens, Collector};
 pub(super) fn extract_from_parsed_and_sources(
     sql: &str,

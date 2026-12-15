@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    nested, phase_catalog, root_targets, AssignmentTarget, CallableId, FxHashMap, ImportCollector,
+};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

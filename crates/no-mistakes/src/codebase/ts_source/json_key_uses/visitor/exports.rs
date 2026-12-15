@@ -1,6 +1,13 @@
 use super::loaders::{is_node_module_specifier, LoaderOrigin};
 use super::{Binding, KeyVisitor};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        BindingPattern, Declaration, ExportAllDeclaration, ExportDeclaration,
+        ExportDefaultDeclaration, ExportDefaultDeclarationKind, ExportFromDeclaration,
+        ExportNamedDeclaration, Expression, ModuleExportName,
+    },
+    AstKind,
+};
 use oxc_syntax::symbol::SymbolId;
 
 impl<'a> KeyVisitor<'a, '_> {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{has_directive, locations, AuditScope, CheckFactMap, Path, PreparedComment, SqlText};
 use crate::codebase::postgres::sql_identifier_syntax::{helper_recovery::ApplicationKey, Input};
 
 pub(super) fn collect(

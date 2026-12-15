@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, Node, Sources, Span, Taint, Tracker};
 impl Tracker {
     pub(super) fn method_checked(
         &self,

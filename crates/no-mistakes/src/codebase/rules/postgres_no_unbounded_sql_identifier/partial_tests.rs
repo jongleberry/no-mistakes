@@ -1,3 +1,4 @@
+use crate::codebase::rules::postgres_no_unbounded_sql_identifier::RULE_ID;
 use super::*;
 
 #[test]

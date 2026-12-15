@@ -1,3 +1,6 @@
+use crate::codebase::dependencies::graph::value_flow::admission_mode;
+use crate::codebase::dependencies::graph::value_flow_metrics::ReplacementProbeSnapshot;
+use rayon::iter::IntoParallelRefIterator;
 use super::super::owned_oracle::refine_site;
 use super::*;
 
@@ -126,7 +129,7 @@ pub(in super::super::super) fn refine_value_calls(
         }
     }
     #[cfg(feature = "test-instrumentation")]
-    super::super::super::value_flow_metrics::record(visits.values().sum());
+    crate::codebase::dependencies::graph::value_flow_metrics::record(visits.values().sum());
     let mut processed: Vec<_> = visits.into_keys().collect();
     processed.sort_unstable();
     replace_call_edges(
@@ -145,7 +148,7 @@ pub(in super::super::super) fn refine_value_calls(
         pass.parameter_cache.admission_probe.capture(&mut snapshot);
         admission_mode::capture_edges(&mut snapshot, &pass.edges);
         replacement_incoming::capture(&mut snapshot, &incoming, &pass.sites, indexes, facts);
-        super::super::super::value_flow_metrics::record_replacements(snapshot);
+        crate::codebase::dependencies::graph::value_flow_metrics::record_replacements(snapshot);
     }
 }
 include!("worklist_edges.rs");

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, ImportCollector, ValueExpression};
 
 impl ImportCollector {
     pub(super) fn known_own_data_read(

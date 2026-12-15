@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    recorded_call_callee, simple_callee_name, Argument, BlockStatement, CallExpression, Expression,
+    ImportCollector, UncertainSpread, ValueExpression, Visit,
+};
 
 impl ImportCollector {
     pub(in super::super::super) fn note_escaped_call(&mut self, call: &CallExpression<'_>) {

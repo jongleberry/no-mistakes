@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    assigned_receiver_origins, identity_metadata, mutable_origins, nested, Argument,
+    ImportCollector, ValueExpression,
+};
 
 impl ImportCollector {
     /// A partial store supplies possible receivers without certifying a fresh

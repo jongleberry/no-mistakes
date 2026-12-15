@@ -1,4 +1,7 @@
-use super::{summary::Parameter, *};
+use super::{
+    summary, summary::Parameter, unwrap_ts_wrappers, CallExpression, ExecutorAccess, Expression,
+    Helper,
+};
 pub(super) fn parameter(expression: &Expression<'_>, params: &[&str]) -> Parameter {
     if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
         return params

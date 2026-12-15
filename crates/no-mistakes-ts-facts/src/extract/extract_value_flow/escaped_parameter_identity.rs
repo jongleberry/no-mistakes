@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableId, FxHashSet, ImportCollector};
 
 #[derive(Default)]
 pub(super) struct Epochs {

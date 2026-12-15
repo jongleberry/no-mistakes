@@ -1,7 +1,7 @@
 mod explain_write_rollback;
 mod nextjs;
 mod shell;
-use super::*;
+use super::{rules, NoMistakesConfig, Path, PathBuf, Result};
 use no_mistakes::codebase::rules::analysis_policy::AnalysisDiagnostics;
 
 pub(super) fn run(

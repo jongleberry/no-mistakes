@@ -1,4 +1,4 @@
-use super::*;
+use super::{SetSpec, ExtractedSet};
 
 /// Applies `spec`'s optional `stripPrefix`/`excludePrefix` transform to a raw
 /// extraction, kind-agnostically, same as `minSize`. `stripPrefix` drops any

@@ -1,6 +1,12 @@
 //! Bounded invocation-local literal facts; never evaluate source code.
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        Argument, BindingPattern, Expression, IdentifierReference, ObjectExpression,
+        ObjectPropertyKind, UnaryOperator, VariableDeclarator,
+    },
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use serde_json::Value;
 mod absent;

@@ -1,4 +1,24 @@
-use super::*;
+use super::{
+    active_reference_phases, mutable_deferred, root_phase_capture, Arc, CallableId, FxHashSet,
+    ImportCollector, PhaseCatalog, PhaseWrite,
+};
+#[cfg(feature = "test-instrumentation")]
+use crate::extract::extract_value_flow::ordinary_demand_metrics;
+
+pub(in super::super::super) struct PreparedPhases {
+    pub(super) catalog: Arc<PhaseCatalog>,
+    pub(super) previous_deferred: Option<Box<mutable_deferred::DeferredMutations>>,
+    pub(super) defer_mutable: bool,
+    pub(super) writes: Vec<PhaseWrite>,
+    pub(super) previous_root_capture: Option<Box<root_phase_capture::RootPhaseCapture>>,
+    pub(super) root_capture: bool,
+    pub(super) root_end: u32,
+    pub(super) root_guaranteed: bool,
+    pub(super) owner: Option<CallableId>,
+    pub(super) previous: Option<Option<CallableId>>,
+    pub(super) previous_identity:
+        Option<std::rc::Rc<std::cell::RefCell<active_reference_phases::ActiveReferencePhases>>>,
+}
 
 impl ImportCollector {
     pub(in super::super::super) fn end_destructuring_lhs(

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    CallableAssignment, CallableId, FxHashMap, FxHashSet, ValueExpression, ValueFlowFacts,
+};
 
 /// Sparse receiver execution and mutable callable-assignment evidence.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

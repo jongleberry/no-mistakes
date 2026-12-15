@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    input, Call, EmbeddedSqlOptions, FxHashMap, FxHashSet, Input, Selection, Span, SqlCall, Syntax,
+};
 use crate::codebase::ts_source::module_facts::{ModuleBinding, TypeScriptModuleFacts};
 
 type Owners<'a> = FxHashMap<Span, &'a ModuleBinding>;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Evaluator, Path, PathBuf, Value};
 use crate::fx::FxHashSet;
 
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {

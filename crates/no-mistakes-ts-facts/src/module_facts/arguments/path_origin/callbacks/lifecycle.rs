@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Argument, AstKind, CallExpression, Expression, GetSpan, NodeId, ObjectPropertyKind, Projector,
+    Statement,
+};
 use oxc_semantic::SymbolId;
 
 impl<'a> Projector<'a, '_> {

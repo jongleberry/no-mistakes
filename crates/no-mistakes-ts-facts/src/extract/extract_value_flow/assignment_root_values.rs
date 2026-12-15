@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    mutable_receivers, write_targets, AssignmentTarget, Expression, FxHashSet, GetSpan,
+    ValueExpression,
+};
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 
 type RootValue = (String, u32, ValueExpression);

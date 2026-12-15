@@ -1,5 +1,5 @@
 use super::{literal, Collector, Context};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
 impl<'a> Collector<'a> {
     pub(super) fn object(&mut self, object: &ObjectExpression<'a>, context: Context) {

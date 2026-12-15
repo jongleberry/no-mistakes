@@ -1,6 +1,9 @@
 use super::names::{Names, ValueKind};
 use crate::fx::FxHashSet;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, CallExpression, Expression, Function, FunctionBody, Program,
+    ReturnStatement,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn called_names(program: &Program<'_>) -> FxHashSet<String> {

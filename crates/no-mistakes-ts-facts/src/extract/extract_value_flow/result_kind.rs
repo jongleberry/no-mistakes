@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, ImportCollector};
 
 impl ImportCollector {
     pub(in super::super) fn record_function_result_kind(

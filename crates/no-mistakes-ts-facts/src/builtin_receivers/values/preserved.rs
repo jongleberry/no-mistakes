@@ -1,5 +1,5 @@
 use super::super::names::{PrimitiveKind, ValueKind};
-use oxc_ast::ast::*;
+use oxc_ast::ast::CallExpression;
 
 pub(super) fn preserved_result(
     receiver: ValueKind,

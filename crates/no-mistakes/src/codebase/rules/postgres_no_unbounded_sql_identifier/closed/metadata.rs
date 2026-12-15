@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, CheckFactMap, Bindings, Path, ValueFlowFacts};
 use crate::codebase::dependencies::extract::ValueBinding;
 use crate::codebase::rules::postgres_sql_cross_file::{
     metadata_helper_call, metadata_row_projection,

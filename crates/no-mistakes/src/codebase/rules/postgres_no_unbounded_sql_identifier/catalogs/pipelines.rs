@@ -1,4 +1,4 @@
-use super::*;
+use super::{CatalogProof, Path, ValueExpression, FxHashSet, LiteralCatalog, index};
 
 impl CatalogProof<'_, '_> {
     pub(super) fn pipeline(&self, file: &Path, value: &ValueExpression) -> bool {

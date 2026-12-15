@@ -1,7 +1,10 @@
 use super::syntax::Syntax;
 use super::{Class as ClassFacts, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentTarget, BindingPattern, Class, ClassElement, Expression, Function,
+    MethodDefinitionKind, PropertyKey, Statement,
+};
 
 pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<ClassFacts> {
     if class.heritage.is_some() || !class.decorators.is_empty() {

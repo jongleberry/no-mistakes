@@ -1,4 +1,4 @@
-use super::*;
+use super::{Hash, CallableId, ParameterCache, origin_tree, ValueFlowResolution, member_projection};
 use std::sync::Arc;
 pub(super) type Origins = Option<Arc<OriginNode>>;
 #[derive(Clone, PartialEq, Eq, Hash)]

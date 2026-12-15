@@ -1,4 +1,4 @@
-use super::*;
+use super::{CliErrorOutput, InvocationGuard, InvocationOptions, LockTarget, Result};
 
 impl InvocationGuard {
     pub fn acquire_for_cli(options: InvocationOptions) -> Result<Self> {

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Edge, ReplacementProbeSnapshot};
 
 thread_local! {
     static ORIGINAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

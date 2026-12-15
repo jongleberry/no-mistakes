@@ -1,4 +1,4 @@
-use super::*;
+use super::{Bindings, Path, TsFactLookup, ValueType, ValueExpression};
 
 mod tuples;
 

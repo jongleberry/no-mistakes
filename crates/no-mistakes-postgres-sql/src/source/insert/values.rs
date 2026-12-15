@@ -1,7 +1,7 @@
 //! VALUES facts expose rows only; omitted query modifiers make them incomplete.
 use sqlparser::ast::Query;
 
-pub(super) fn unmodified(query: &Query) -> bool {
+pub(in crate::source) fn unmodified(query: &Query) -> bool {
     [
         query.with.is_some(),
         query.order_by.is_some(),

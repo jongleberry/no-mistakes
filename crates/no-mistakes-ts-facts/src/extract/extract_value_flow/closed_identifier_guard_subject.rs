@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject,
+    ImportCollector, ValueExpression,
+};
 
 impl ImportCollector {
     pub fn record_finite_guard_call(

@@ -1,7 +1,10 @@
 use super::names::{Names, PrimitiveKind};
 use super::ProvenCalls;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, CallExpression,
+    Expression, FormalParameter, Function,
+};
 use oxc_ast_visit::{walk, Visit};
 mod callback_validation;
 

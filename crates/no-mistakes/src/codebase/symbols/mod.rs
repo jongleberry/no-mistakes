@@ -29,7 +29,10 @@ include!("entry.rs");
 include!("filters.rs");
 
 mod impact {
-    use super::*;
+    use super::{
+        export_kind_str, resolve_input_files, resolve_root, Format, Path, PathBuf,
+        PreparedSignatureImpact, Result, Serialize, SymbolsArgs,
+    };
     include!("impact.rs");
 }
 

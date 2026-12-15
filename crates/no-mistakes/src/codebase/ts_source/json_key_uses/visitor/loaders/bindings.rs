@@ -1,5 +1,11 @@
 use super::{first_arg_module_path, static_property_name, LoaderOrigin};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        BindingPattern, CallExpression, ChainElement, ChainExpression, Expression,
+        TSImportEqualsDeclaration, TSModuleReference, VariableDeclarator,
+    },
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 use std::borrow::Cow;

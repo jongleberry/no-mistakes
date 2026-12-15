@@ -1,4 +1,12 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::root_target_metrics;
+use super::{
+    active_reference_phases, inert_receiver_rhs, mutable_deferred, phase_catalog, phase_walk,
+    root_phase_capture, AssignmentTarget, CallableId, Expression, FxHashSet, GetSpan,
+    ImportCollector,
+};
+#[cfg(all(test, feature = "test-instrumentation"))]
+use crate::extract::extract_value_flow::phase_changed_roots_tests;
 use phase_catalog::PhaseCatalog;
 use phase_walk::{PhaseWalk, PhaseWrite};
 use std::sync::Arc;
@@ -6,20 +14,7 @@ use std::sync::Arc;
 mod finish;
 #[path = "root_phase_segments.rs"]
 mod root_segments;
-pub(in super::super) struct PreparedPhases {
-    catalog: Arc<PhaseCatalog>,
-    previous_deferred: Option<Box<mutable_deferred::DeferredMutations>>,
-    defer_mutable: bool,
-    writes: Vec<PhaseWrite>,
-    previous_root_capture: Option<Box<root_phase_capture::RootPhaseCapture>>,
-    root_capture: bool,
-    root_end: u32,
-    root_guaranteed: bool,
-    owner: Option<CallableId>,
-    previous: Option<Option<CallableId>>,
-    previous_identity:
-        Option<std::rc::Rc<std::cell::RefCell<active_reference_phases::ActiveReferencePhases>>>,
-}
+pub(in super::super) use finish::PreparedPhases;
 impl ImportCollector {
     pub(in super::super) fn begin_reference_destructuring_phases(
         &mut self,

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    unwrap_ts_wrappers, Arm, Expression, Node, ObjectPropertyKind, PropertyKey, ScopeVisitor,
+    TSLiteral, TSType, TSTypeQueryExprName, MAX_EMBEDDED_SQL_VARIANTS,
+};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_syntax::number::ToJsString;
 

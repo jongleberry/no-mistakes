@@ -1,5 +1,5 @@
 use super::Projector;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, Expression};
 
 impl<'a> Projector<'a, '_> {
     pub(in super::super) fn argument_expression<'b>(

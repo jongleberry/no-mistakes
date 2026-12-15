@@ -1,4 +1,4 @@
-use super::*;
+use super::{config, Arc, Path, Result, VisiblePathSnapshot};
 use crate::codebase::check_outcome::CheckFailure;
 use crate::playwright::playwright_config::{self, PlaywrightConfig};
 use std::path::PathBuf;

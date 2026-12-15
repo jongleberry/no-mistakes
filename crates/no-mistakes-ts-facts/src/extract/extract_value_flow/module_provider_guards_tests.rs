@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::fx::fx_set;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 #[test]
 fn module_provider_facts_retain_both_targets_and_physical_writer_coordinates() {

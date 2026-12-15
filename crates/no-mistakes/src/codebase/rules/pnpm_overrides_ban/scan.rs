@@ -1,4 +1,4 @@
-use super::*;
+use super::{Path, PathBuf, ClassifiedFinding, ParallelIterator, IntoParallelRefIterator, included, RULE_ID, yaml_has_key, yaml_top_level_key_line, FIX, json_key_line, json_nested_key_line, RuleFinding, relative_slash_path};
 
 pub(super) fn scan(
     root: &Path,

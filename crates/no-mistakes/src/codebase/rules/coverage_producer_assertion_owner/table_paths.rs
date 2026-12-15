@@ -1,4 +1,4 @@
-use super::*;
+use super::{DepGraph, NodeId, ownership, Result, FxHashSet, FxHashMap, EdgeKind, TsFactLookup, ResolvedCallSite, Options, generator, builtins, eligible};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

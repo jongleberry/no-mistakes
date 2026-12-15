@@ -131,9 +131,13 @@ tests and read the `Enforce patch coverage` step annotations in the
 Rust lint levels live in `[workspace.lints]` in the root `Cargo.toml`; every
 workspace member inherits them with `[lints] workspace = true`. CI still rejects
 warnings through `RUSTFLAGS=-D warnings` and Clippy's `-D warnings` argument.
-Use `#[expect(..., reason = "...")]` for a necessary local exception, and state
-its invariant; fix the warning when practical. Every unsafe block states its
-safety invariant in a `// SAFETY:` comment immediately before the block.
+`clippy::wildcard_imports` bans glob imports such as `use super::*;` outside
+`#[cfg(test)]` test modules (including separate `tests.rs` and `*_tests.rs`
+files declared under `#[cfg(test)]`) and prelude imports; use explicit imports
+in production code. Use `#[expect(..., reason = "...")]` for a necessary local
+exception, and state its invariant; fix the warning when practical. Every unsafe
+block states its safety invariant in a `// SAFETY:` comment immediately before
+the block.
 
 The published crate's minimum Rust version is 1.97, matching the locked OXC
 dependencies. Verify it with `cargo +1.97.0 check --locked --workspace

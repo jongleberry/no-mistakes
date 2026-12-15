@@ -1,4 +1,4 @@
-use super::*;
+use super::{ReplacementProbeSnapshot, admission_mode};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Test-feature observations belong to one final CallPass request, never a thread.

@@ -1,5 +1,5 @@
 //! Recover the declaration boundary without mistaking query aliases for bodies.
-use super::*;
+use super::{keyword, Keyword, Parser, Token};
 mod case;
 mod end_alias;
 

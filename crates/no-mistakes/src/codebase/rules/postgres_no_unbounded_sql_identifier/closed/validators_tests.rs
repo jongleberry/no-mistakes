@@ -1,3 +1,5 @@
+use crate::codebase::rules::postgres_no_unbounded_sql_identifier::CheckFactMap;
+use crate::codebase::dependencies::graph::TsFactLookup;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::GuardKind;

@@ -1,5 +1,5 @@
 use super::Projector;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{ChainElement, Expression, ObjectPropertyKind, StaticMemberExpression};
 
 enum Supplied<'b, 'a> {
     Value(&'b Expression<'a>),

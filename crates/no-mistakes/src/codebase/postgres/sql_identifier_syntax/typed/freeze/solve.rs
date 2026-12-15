@@ -1,4 +1,4 @@
-use super::*;
+use super::{Field, FxHashMap, FxHashSet, Node, Proof, Sources, Span, Taint, Tracker};
 use std::collections::VecDeque;
 mod evaluate;
 mod index;

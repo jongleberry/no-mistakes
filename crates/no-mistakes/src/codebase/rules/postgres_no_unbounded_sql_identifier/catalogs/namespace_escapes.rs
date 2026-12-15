@@ -1,4 +1,4 @@
-use super::*;
+use super::{index, DepGraph, FxHashSet, Helper, FxHashMap, Path};
 use crate::codebase::dependencies::graph::{EdgeKind, NodeId};
 
 pub(super) fn collect<'a>(index: &index::Index<'a>, graph: &DepGraph) -> FxHashSet<Helper<'a>> {

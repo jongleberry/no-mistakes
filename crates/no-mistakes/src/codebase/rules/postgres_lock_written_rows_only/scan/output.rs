@@ -1,4 +1,4 @@
-use super::*;
+use super::{EmbeddedSqlCall, CompiledOptions, SqlFactContext, relation_matches, Mode, RULE_ID, RuleFinding};
 use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 pub(super) struct Output<'a> {
     options: &'a CompiledOptions,

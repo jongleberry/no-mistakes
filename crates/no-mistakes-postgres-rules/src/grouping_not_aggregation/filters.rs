@@ -1,10 +1,16 @@
 use super::{
     analyze::{finding, Finding},
-    expressions::*,
+    expressions::{
+        aggregate, args, argument, bare, column, conjuncts, function, groups, ident, output_names,
+        pinned_value, projection, uses, uses_output,
+    },
     walk,
 };
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
-use sqlparser::ast::*;
+use sqlparser::ast::{
+    BinaryOperator, Distinct, DuplicateTreatment, Expr, FunctionArguments, InTarget, Query, Select,
+    SelectItem, SelectItemQualifiedWildcardKind, TableFactor, WildcardAdditionalOptions,
+};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 mod consumers;

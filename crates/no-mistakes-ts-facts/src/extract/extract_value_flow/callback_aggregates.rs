@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    expressions, fx_map, write_targets, CallableId, Expression, FxHashMap, ImportCollector,
+    ObjectExpression, ObjectMethodKind, ObjectPropertyKind, ValueExpression,
+};
 
 #[derive(Default)]
 struct ObjectAccumulator {

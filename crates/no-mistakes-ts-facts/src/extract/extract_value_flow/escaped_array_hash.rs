@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, ValueExpression};
 use std::hash::{Hash, Hasher};
 
 pub(super) fn fingerprint((slot, value): &(usize, ValueExpression)) -> u64 {

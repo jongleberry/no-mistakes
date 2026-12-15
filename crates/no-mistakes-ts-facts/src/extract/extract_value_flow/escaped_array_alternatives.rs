@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    entries, flatten, fx_map, CallableId, FxHashMap, ImportCollector, ValueCall, ValueExpression,
+};
 
 #[path = "escaped_array_candidates.rs"]
 mod candidates;

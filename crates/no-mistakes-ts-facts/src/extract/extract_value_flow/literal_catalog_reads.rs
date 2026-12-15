@@ -1,4 +1,4 @@
-use super::*;
+use super::{callbacks, CallableId, CatalogRead, CatalogReadKind, ImportCollector};
 use oxc_ast::ast::{Expression, IdentifierReference};
 
 impl ImportCollector {

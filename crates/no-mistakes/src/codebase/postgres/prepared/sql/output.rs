@@ -1,4 +1,5 @@
-use super::*;
+use super::super::ExplainWriteRollbackFile;
+use super::{Entry, PathBuf, PreparedPostgresFacts, SqlSchemaFileFacts, SqlStatementFileFacts};
 
 type Row = (
     PathBuf,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{fresh_receiver_effects, Expression, ObjectPropertyKind};
 #[cfg(feature = "test-instrumentation")]
 use oxc_span::GetSpan;
 

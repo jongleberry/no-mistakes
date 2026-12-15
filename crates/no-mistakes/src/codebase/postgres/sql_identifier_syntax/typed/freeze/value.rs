@@ -1,4 +1,4 @@
-use super::*;
+use super::Span;
 use std::collections::BTreeSet;
 mod paths;
 const PATH_LIMIT: usize = 16;

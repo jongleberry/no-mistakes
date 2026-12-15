@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    dotnet, dotnet_fallback_tests, slash_path, swift_manifest_fallback_tests, NativeFallbackScope,
+    NoMistakesConfig, Path, PathBuf, TestFramework,
+};
 
 pub(in crate::tests::configured_plan) fn native_fallback_tests(
     scope: NativeFallbackScope<'_>,

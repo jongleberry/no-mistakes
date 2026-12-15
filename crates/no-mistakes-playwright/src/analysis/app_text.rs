@@ -2,7 +2,7 @@ pub use crate::analysis::types::SelectorRef;
 pub use crate::facts::text::{normalize_locator_text, AppTextKind, AppTextTarget};
 use crate::selectors::scoped_defaults::ScopedStaticIdentifierDefault;
 use controls::{is_labelable, ControlTextTarget, PendingLabel};
-use jsx::*;
+use jsx::{aria_bool_attr, bool_attr, selector_refs, string_attr};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::Arc;
@@ -18,10 +18,10 @@ mod visit;
 mod visit_attrs;
 mod visit_helpers;
 use crate::facts::paths::relative_string;
-use elements::*;
+use elements::jsx_element_name;
 pub use extract::{extract_app_text_targets, extract_app_text_targets_from_program};
-use jsx_text::*;
-use roles::*;
+use jsx_text::{descendant_texts, direct_child_texts};
+use roles::element_role;
 
 #[derive(Clone, Debug)]
 pub struct AppTextOptions<'a> {

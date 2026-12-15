@@ -1,4 +1,4 @@
-use super::*;
+use super::{possible, span, BindingPattern, TSType, Typed};
 
 impl Typed {
     // Indirect/destructured patterns retain possible runtime uses without

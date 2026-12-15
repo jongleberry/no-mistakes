@@ -1,4 +1,4 @@
-use super::*;
+use super::{rules, NoMistakesConfig, Path, PathBuf, Result, FILESYSTEM_RULE_IDS};
 use no_mistakes::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use rayon::prelude::*;
 

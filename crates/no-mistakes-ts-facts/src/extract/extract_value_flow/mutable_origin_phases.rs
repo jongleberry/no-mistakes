@@ -1,4 +1,5 @@
-use super::*;
+use super::{CallableId, Origin, ReceiverBindingOrigins, ValueExpression};
+use crate::extract::extract_value_flow::phase_catalog;
 
 impl ReceiverBindingOrigins {
     pub(in super::super) fn record_pattern_root(

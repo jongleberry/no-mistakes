@@ -1,4 +1,4 @@
-use super::*;
+use super::{mutable_origins, nested, AssignedReceiverOrigins};
 
 impl AssignedReceiverOrigins {
     /// Callable member stores can supply a later receiver acquisition even when

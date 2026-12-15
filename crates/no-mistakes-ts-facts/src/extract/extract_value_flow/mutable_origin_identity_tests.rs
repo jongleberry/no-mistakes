@@ -1,4 +1,5 @@
 use super::*;
+use crate::extract::CallableId;
 
 #[test]
 fn only_selected_roots_prove_identity() {

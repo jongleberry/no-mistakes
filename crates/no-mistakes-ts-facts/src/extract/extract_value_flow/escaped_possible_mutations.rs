@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_map, ImportCollector};
 
 impl ImportCollector {
     /// Reuse the ordinary alias/root traversal, retaining its final exact paths

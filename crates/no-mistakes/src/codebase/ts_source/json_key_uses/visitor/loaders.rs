@@ -1,4 +1,7 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, BindingPattern, CallExpression, ChainElement, Expression, IdentifierReference,
+    ObjectPattern,
+};
 use oxc_semantic::Semantic;
 use oxc_span::Span;
 use oxc_syntax::symbol::SymbolId;

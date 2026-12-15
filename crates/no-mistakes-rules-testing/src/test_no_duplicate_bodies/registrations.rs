@@ -1,4 +1,4 @@
-use oxc_ast::ast::*;
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_semantic::Semantic;
 mod bindings;
 mod callbacks;

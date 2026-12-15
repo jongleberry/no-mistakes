@@ -1,5 +1,12 @@
-use super::{expressions::*, scope::CatalogScope, walk};
-use sqlparser::ast::*;
+use super::{
+    expressions::{args, argument, bare, column, conjuncts, function, groups, projection},
+    scope::CatalogScope,
+    walk,
+};
+use sqlparser::ast::{
+    BinaryOperator, DuplicateTreatment, Expr, FunctionArg, FunctionArgExpr, Select, SetExpr,
+    SetOperator, TableFactor, Value,
+};
 pub(super) fn matches(select: &Select, catalog: &CatalogScope<'_>) -> bool {
     let keys = groups(select);
     if keys.is_empty() {

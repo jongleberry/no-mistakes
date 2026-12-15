@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    closure, JsonAssetSelection, PathBuf, PlanArgs, PreparedTestPlanInputs,
+    PreparedTestPlanRequest, Result,
+};
 use crate::tests::{PlanInventory, Warning};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, GraphFiles, TsFactLookup};
 use no_mistakes::codebase::test_discovery::TestRunner;
@@ -127,11 +130,9 @@ impl PreparedTestPlanRequest {
             }
         }
     }
-
     pub(crate) fn graph_is_initialized(&self) -> bool {
         self.graph.get().is_some()
     }
-
     pub(crate) fn deleted_import_dependents(
         &self,
         deleted: impl IntoIterator<Item = PathBuf>,
@@ -162,11 +163,9 @@ impl PreparedTestPlanRequest {
         }
         Ok(importers)
     }
-
     pub(crate) fn graph_build_count(&self) -> usize {
         self.graph_builds.load(Ordering::Relaxed)
     }
-
     pub(in crate::tests) fn unresolved_playwright_projects(
         &self,
     ) -> Vec<no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
@@ -178,20 +177,17 @@ impl PreparedTestPlanRequest {
                 .clone()
         }
     }
-
     pub(in crate::tests) fn unresolved_vitest_projects(&self) -> Vec<(PathBuf, u32)> {
         self.prepared_test_projects
             .unresolved_vitest_projects
             .clone()
     }
-
     pub(crate) fn playwright_projects(
         &self,
     ) -> Option<&[no_mistakes::integration_tests::types::ConfigProject]> {
         self.prepared_test_projects
             .prepared_projects(TestRunner::Playwright)
     }
-
     /// Parsed Vitest project metadata from the request's single runner-config
     /// pass. Callers use this for conservative setup diagnostics and must not
     /// reparse configuration when Vitest was not requested.

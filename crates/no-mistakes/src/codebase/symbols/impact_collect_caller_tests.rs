@@ -1,3 +1,5 @@
+use crate::codebase::symbols::impact::impact_collect_file_usage::dynamic_symbol_aliases_in_source;
+use crate::codebase::symbols::impact::impact_collect_file_usage::file_entry_uses_symbol;
 use super::*;
 use crate::config::v2::NoMistakesConfig;
 

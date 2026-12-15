@@ -8,7 +8,19 @@ mod assigned_receiver_proof;
 mod assignment_member_values;
 #[path = "extract_value_flow/assignment_rhs_frame.rs"]
 pub(super) mod assignment_rhs_frame;
-use super::*;
+use super::{
+    assignment_target_names, binding_names, bounded_array_literal,
+    function_prototype_call_apply_receiver, fx_map, fx_set, import_line_at,
+    is_function_prototype_receiver, owner_member_id, receiver_owns_member,
+    receiver_replacement_is_fresh, recorded_call_callee, simple_callee_name, type_reference_name,
+    visit_call_expression_per_item, visit_tagged_template_expression_with_imports, walk, Argument,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
+    BlockStatement, CallExpression, CallableId, ExportDefaultDeclaration, ExportedBinding,
+    Expression, ForStatementLeft, FormalParameters, FxHashMap, FxHashSet, GetSpan,
+    IdentifierReference, ImportCollector, ImportedBinding, NewExpression, ObjectExpression,
+    ObjectMethodKind, ObjectPropertyKind, Statement, TaggedTemplateExpression, VariableDeclaration,
+    VariableDeclarationKind, VariableDeclarator, Visit,
+};
 #[path = "extract_value_flow/literal_catalogs.rs"]
 pub(super) mod literal_catalogs;
 include!("extract_value_flow/declarations.rs");
@@ -147,53 +159,41 @@ mod mutable_origins;
 #[path = "extract_value_flow/mutable_patterns.rs"]
 mod mutable_patterns;
 
-#[path = "extract_value_flow/root_phase_capture.rs"]
-pub(super) mod root_phase_capture;
-
+#[path = "extract_value_flow/closed_identifiers.rs"]
+pub(super) mod closed_identifiers;
 #[path = "extract_value_flow/mutable_deferred.rs"]
 pub(super) mod mutable_deferred;
-
-#[path = "extract_value_flow/mutation_metadata.rs"]
-mod mutation_metadata;
-
-#[path = "extract_value_flow/mutation_projection.rs"]
-mod mutation_projection;
-
+#[path = "extract_value_flow/mutable_root_single.rs"]
+mod mutable_root_single;
 #[path = "extract_value_flow/mutation_alias_index.rs"]
 mod mutation_alias_index;
 #[path = "extract_value_flow/mutation_invalidation.rs"]
 mod mutation_invalidation;
-
-#[path = "extract_value_flow/phase_class_fields.rs"]
-mod phase_class_fields;
-
+#[path = "extract_value_flow/mutation_metadata.rs"]
+mod mutation_metadata;
+#[path = "extract_value_flow/mutation_projection.rs"]
+mod mutation_projection;
 #[path = "extract_value_flow/mutation_proof.rs"]
 mod mutation_proof;
-
-#[path = "extract_value_flow/own_data_reads.rs"]
-mod own_data_reads;
-
 #[cfg(feature = "test-instrumentation")]
 #[path = "extract_value_flow/ordinary_demand_metrics.rs"]
 pub(super) mod ordinary_demand_metrics;
-
-#[path = "extract_value_flow/mutable_root_single.rs"]
-mod mutable_root_single;
-
-#[cfg(feature = "test-instrumentation")]
-#[path = "extract_value_flow/root_target_metrics.rs"]
-mod root_target_metrics;
-#[path = "extract_value_flow/root_targets.rs"]
-pub(super) mod root_targets;
-
+#[path = "extract_value_flow/own_data_reads.rs"]
+mod own_data_reads;
 #[path = "extract_value_flow/phase_changed_roots.rs"]
 mod phase_changed_roots;
 #[cfg(all(test, feature = "test-instrumentation"))]
 #[path = "extract_value_flow/phase_changed_roots_tests.rs"]
 mod phase_changed_roots_tests;
-
-#[path = "extract_value_flow/closed_identifiers.rs"]
-pub(super) mod closed_identifiers;
+#[path = "extract_value_flow/phase_class_fields.rs"]
+mod phase_class_fields;
+#[path = "extract_value_flow/root_phase_capture.rs"]
+pub(super) mod root_phase_capture;
+#[cfg(feature = "test-instrumentation")]
+#[path = "extract_value_flow/root_target_metrics.rs"]
+mod root_target_metrics;
+#[path = "extract_value_flow/root_targets.rs"]
+pub(super) mod root_targets;
 #[path = "extract_value_flow/row_literal_overwrites.rs"]
 mod row_literal_overwrites;
 #[path = "extract_value_flow/sql_placeholder_lists.rs"]

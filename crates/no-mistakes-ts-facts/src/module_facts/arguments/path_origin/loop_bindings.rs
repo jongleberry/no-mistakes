@@ -1,5 +1,11 @@
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        BindingPattern, Expression, ForOfStatement, ForStatementLeft, IdentifierReference,
+        VariableDeclarationKind,
+    },
+    AstKind,
+};
 use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {

@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    relative_path, BTreeSet, ConfigProject, DiscoveredTests, Path, PathBuf, VitestSetupDependency,
+};
 
 pub(super) fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,

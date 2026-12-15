@@ -1,6 +1,12 @@
 use super::TypeScriptModuleFacts;
 use crate::fx::FxHashMap;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        BindingPattern, Class, ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression,
+        Function, ThisExpression,
+    },
+    AstKind,
+};
 use oxc_ast_visit::Visit;
 use oxc_semantic::Semantic;
 use oxc_syntax::scope::ScopeFlags;

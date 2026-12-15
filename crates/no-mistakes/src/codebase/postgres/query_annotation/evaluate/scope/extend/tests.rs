@@ -1,4 +1,6 @@
 use super::*;
+use crate::codebase::postgres::query_annotation::evaluate::scope::{Edges, Scope};
+use crate::fx::{FxHashMap, FxHashSet};
 
 fn warm() -> Scope {
     let scope = Scope::from(FxHashMap::from_iter([("plain".into(), Value::Unknown)]));

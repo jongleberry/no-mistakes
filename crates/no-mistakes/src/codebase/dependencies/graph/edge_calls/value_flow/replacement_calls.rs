@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueExpression, FxHashSet, CallableId, CallableFileIndex, FxHashMap, index, ResolvedCallSite, fx_set, InvocationKind, scoped_name, ValueCall};
 #[path = "replacement_member_key.rs"]
 mod member_key;
 use member_key::same_member_root;

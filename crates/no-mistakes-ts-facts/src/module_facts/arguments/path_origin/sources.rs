@@ -1,6 +1,9 @@
 //! Path origins that start outside the expression: env vars, parameters, getters.
 use super::{PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, CallExpression, Expression, IdentifierReference},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 

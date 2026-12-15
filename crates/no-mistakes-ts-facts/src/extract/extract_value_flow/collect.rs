@@ -1,4 +1,12 @@
-use super::*;
+use super::{
+    bind_prefix, binding_names, collect_helpers, expressions, fx_map, fx_set, import_line_at,
+    recorded_call_callee, simple_callee_name, type_reference_name, walk, write_targets, Argument,
+    AssignmentExpression, BindingPattern, CallExpression, CallableAssignment, CallableId,
+    CallbackEscape, Expression, ForOfEscapes, ForStatementLeft, FormalParameters, FxHashMap,
+    GetSpan, IdentifierReference, ImportCollector, ObjectExpression, ObjectMethodKind,
+    ObjectPropertyKind, ShortCircuitOperator, Statement, ValueBinding, ValueCall, ValueExpression,
+    ValueType, VariableDeclarationKind, VariableDeclarator, WrittenMemberValue,
+};
 pub(super) fn last_argument_is_literal(arguments: &[oxc_ast::ast::Argument<'_>]) -> bool {
     expression_is_literal(
         arguments
@@ -23,7 +31,11 @@ mod for_of_value_binding;
 #[path = "literal_arguments.rs"]
 mod literal_arguments;
 impl ImportCollector {
-    fn record_value_binding(&mut self, declarator: &VariableDeclarator<'_>, immutable: bool) {
+    pub(super) fn record_value_binding(
+        &mut self,
+        declarator: &VariableDeclarator<'_>,
+        immutable: bool,
+    ) {
         if !self.collect_value_flow {
             return;
         }
@@ -176,20 +188,6 @@ impl ImportCollector {
             self.note_value_return(statement);
         }
         walk::walk_return_statement(self, statement);
-    }
-    pub(in super::super) fn record_value_declaration(
-        &mut self,
-        declaration: &VariableDeclaration<'_>,
-    ) {
-        let immutable = matches!(
-            declaration.kind,
-            VariableDeclarationKind::Const
-                | VariableDeclarationKind::Using
-                | VariableDeclarationKind::AwaitUsing
-        );
-        for declarator in &declaration.declarations {
-            self.record_value_binding(declarator, immutable);
-        }
     }
 }
 include!("callable_assignment_initializers.rs");

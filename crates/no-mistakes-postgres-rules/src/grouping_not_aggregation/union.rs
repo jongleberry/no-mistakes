@@ -1,8 +1,11 @@
 use super::{
     analyze::{finding, Finding},
-    expressions::*,
+    expressions::{column, ident, projection},
 };
-use sqlparser::ast::*;
+use sqlparser::ast::{
+    Distinct, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, SetOperator,
+    SetQuantifier, TableFactor, WildcardAdditionalOptions,
+};
 use std::collections::BTreeMap;
 pub(super) type Columns = Vec<String>;
 fn output(body: &SetExpr) -> Option<Columns> {

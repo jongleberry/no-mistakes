@@ -1,3 +1,6 @@
+use no_mistakes_ts_facts::extract::{GuardKind, GuardSubject};
+use crate::codebase::rules::postgres_sql_cross_file::Provenance;
+use crate::config::v2::NoMistakesConfig;
 use super::*;
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 use crate::codebase::rules::postgres_sql_cross_file::{

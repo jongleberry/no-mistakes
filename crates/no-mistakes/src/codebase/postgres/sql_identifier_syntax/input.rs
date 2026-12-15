@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    chain, span, template_binds, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression,
+    FxHashMap, Input, Span, Syntax, VariableDeclaration,
+};
 
 impl Syntax<'_> {
     pub(super) fn record_member_constant_aliases(&mut self, declaration: &VariableDeclaration<'_>) {

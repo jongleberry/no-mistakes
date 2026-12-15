@@ -1,5 +1,5 @@
 use super::super::query;
-use super::*;
+use super::{Query, Resolver, Scope, Sourced, SqlPinSource};
 
 /// A subquery sizes the values it yields, unless it reads the row being checked: then every
 /// row can find itself among them, whatever the subquery's own bound. A bare column that only

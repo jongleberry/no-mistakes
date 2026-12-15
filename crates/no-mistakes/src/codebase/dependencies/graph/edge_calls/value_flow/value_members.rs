@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, FlowValue, ExportedCallableResolution, ResolvedCallTarget, BoundArguments};
 
 impl ValueFlowResolution<'_, '_> {
     pub(in super::super) fn member(&mut self, base: FlowValue, member: &str) -> FlowValue {

@@ -1,6 +1,6 @@
 mod provenance;
 
-use super::*;
+use super::{word, Origin, Token, TokenWithSpan};
 use provenance::{append_literal, has_block_comment, unicode_source_bytes, LiteralEscape};
 use std::borrow::Cow;
 

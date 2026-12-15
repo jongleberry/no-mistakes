@@ -2,7 +2,10 @@
 use super::body::Body;
 use super::locations::Locations;
 use super::procedural_omit::sql_occurrence;
-use super::types::*;
+use super::types::{
+    PostgresSqlDiagnostic, PostgresSqlProceduralBlock, PostgresSqlProceduralOccurrence,
+    PostgresSqlSource, PostgresSqlSpan,
+};
 use crate::parse::PreparedPostgresTokens;
 use sqlparser::{keywords::Keyword, parser::Parser, tokenizer::Token};
 

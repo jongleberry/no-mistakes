@@ -1,7 +1,10 @@
 use super::{ModuleLoad, TypeScriptModuleFacts};
 use crate::extract::static_import_specifier;
 use crate::fx::FxHashMap;
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression, IdentifierReference, ImportExpression, NewExpression},
+    AstKind,
+};
 use oxc_semantic::Semantic;
 use oxc_syntax::symbol::SymbolId;
 

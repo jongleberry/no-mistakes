@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::extract::RegistryKind;
 use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::graph::GraphBuildPlan;

@@ -1,7 +1,10 @@
 //! Primitive append syntax shares the original head walk and assignment contexts.
 use super::{head, span, Syntax};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, Expression,
+    VariableDeclaration, VariableDeclarationKind,
+};
 
 fn primitive(expression: &Expression<'_>) -> bool {
     matches!(

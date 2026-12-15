@@ -1,12 +1,13 @@
 //! Native SQL projections from one prepared parse per selected source.
-use super::*;
+use super::{
+    Arc, CheckFactPlan, Entry, Path, PathBuf, PreparationError, PreparedPostgresFacts, SourceStore,
+    SqlSchemaFileFacts, SqlStatementFileFacts,
+};
 use crate::codebase::postgres::parse::{LocatedStatement, PreparedSql};
 use rayon::prelude::*;
 use sqlparser::keywords::Keyword;
-
 mod output;
 pub(super) mod statement_sources;
-
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
@@ -25,7 +26,7 @@ pub(super) fn collect(
     .unwrap_or_default();
     let schema_set = crate::codebase::check_facts::PathMembership::new(&schema_paths);
     let mut paths = schema_paths.clone();
-    let write_paths = write_sql_paths(root, files, plan);
+    let write_paths = super::write_sql_paths(root, files, plan);
     let dml_write_set = (plan.postgres_dml
         && !plan.postgres_explain_write_rollback_paths.is_empty())
     .then(|| crate::codebase::check_facts::PathMembership::new(&write_paths));
@@ -102,11 +103,11 @@ pub(super) fn collect(
                     .as_ref()
                     .map(|(statements, _, _, failed, _, _, _)| {
                         let plans = if *failed && !complete_standalone_utility_recovery {
-                            explain_write_rollback::unparseable()
+                            super::explain_write_rollback::unparseable()
                         } else if statement_locations.len() != statements.len() {
-                            explain_write_rollback::partial_program()
+                            super::explain_write_rollback::partial_program()
                         } else {
-                            explain_write_rollback::collect(statements, &statement_locations)
+                            super::explain_write_rollback::collect(statements, &statement_locations)
                         };
                         Arc::new(plans)
                     })

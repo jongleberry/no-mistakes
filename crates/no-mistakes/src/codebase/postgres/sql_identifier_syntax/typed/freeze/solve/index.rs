@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, FxHashSet, Node, Span, Tracker};
 
 type BindingProjection = (usize, Vec<Option<String>>);
 #[derive(Default)]

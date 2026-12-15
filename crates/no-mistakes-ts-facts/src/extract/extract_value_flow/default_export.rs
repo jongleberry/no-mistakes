@@ -1,4 +1,4 @@
-use super::*;
+use super::{fx_set, ExportDefaultDeclaration, Expression, ImportCollector, ValueBinding};
 
 impl ImportCollector {
     pub(in super::super) fn record_default_value(&mut self, export: &ExportDefaultDeclaration<'_>) {

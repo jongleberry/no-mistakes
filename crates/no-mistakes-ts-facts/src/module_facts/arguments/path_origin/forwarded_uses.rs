@@ -1,4 +1,7 @@
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{BinaryOperator, CallExpression, Expression, UnaryOperator},
+    AstKind,
+};
 use oxc_semantic::{AstNodes, NodeId, Semantic};
 use oxc_span::GetSpan;
 

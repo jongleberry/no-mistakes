@@ -1,5 +1,7 @@
 use super::*;
 use crate::diagnostics::{with_observer, InvocationObserver};
+use crate::fx::{FxHashMap, FxHashSet};
+use std::ops::DerefMut;
 
 fn indexed() -> Scope {
     let mut values = (0..128)

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Bindings, FxHashSet};
 use std::collections::VecDeque;
 
 impl Bindings<'_> {

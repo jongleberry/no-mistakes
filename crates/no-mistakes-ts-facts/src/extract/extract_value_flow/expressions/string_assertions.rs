@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, FxHashMap, GetSpan, ImportCollector, ValueExpression, ValueType};
 
 impl ImportCollector {
     pub fn note_widened_string_assertion(&mut self, expression: &Expression<'_>) {

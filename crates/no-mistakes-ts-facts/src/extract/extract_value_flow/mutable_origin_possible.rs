@@ -1,6 +1,3 @@
-#[cfg(all(test, feature = "test-instrumentation"))]
-use super::*;
-
 // Consecutive arena leaves need no allocation. A gap switches to an inline
 // Vec header so only the leaf buffer needs an allocation.
 pub(super) enum PossibleOrigins {

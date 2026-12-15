@@ -1,4 +1,5 @@
 use super::*;
+use crate::fx::FxHashSet;
 use std::cell::Cell;
 
 thread_local! {

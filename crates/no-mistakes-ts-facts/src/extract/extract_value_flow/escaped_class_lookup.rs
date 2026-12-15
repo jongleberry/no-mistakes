@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    owner_member_id, simple_callee_name, CallExpression, CallableId, Expression, ImportCollector,
+    ValueExpression,
+};
 
 impl ImportCollector {
     pub(super) fn resolve_class_method(
@@ -175,7 +178,6 @@ pub(super) fn binding_key(collector: &ImportCollector, name: &str) -> (usize, St
         name.to_string(),
     )
 }
-
 fn call_arguments(
     collector: &ImportCollector,
     call: &CallExpression<'_>,
@@ -193,7 +195,6 @@ fn call_arguments(
         })
         .collect()
 }
-
 #[path = "escaped_super_class.rs"]
 mod super_lookup;
 use super_lookup::super_class;

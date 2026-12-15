@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Argument, ArgumentValue, AstKind, BindingPattern, Expression, IdentifierReference,
+    ObjectExpression, ObjectPropertyKind, Projector, UnaryOperator,
+};
 use oxc_syntax::symbol::SymbolId;
 
 type DelaySlots = Vec<(usize, Option<String>)>;
@@ -160,7 +163,6 @@ impl<'a> Projector<'a, '_> {
                     .is_none()
             })
     }
-
     fn immutable_const_init(&mut self, id: &IdentifierReference<'_>) -> Option<&'a Expression<'a>> {
         let symbol = id
             .reference_id
@@ -169,7 +171,6 @@ impl<'a> Projector<'a, '_> {
             .filter(|&symbol| self.immutable_binding(symbol))?;
         self.const_init_for_symbol(symbol, id.span.start)
     }
-
     fn const_init_for_symbol(
         &self,
         symbol: SymbolId,
@@ -190,7 +191,6 @@ impl<'a> Projector<'a, '_> {
             .flatten()
     }
 }
-
 fn numeric_flag(value: f64) -> DelayFlag {
     if value.is_finite() {
         DelayFlag::NeedsNumber

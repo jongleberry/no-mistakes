@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    assignment_root_values, mutable_origins, nested, root_targets, AssignmentExpression,
+    AssignmentTarget, BindingPattern, CallableId, Expression, GetSpan, ImportCollector,
+    ValueExpression,
+};
 
 impl ImportCollector {
     pub(super) fn record_mutable_receiver_binding(
@@ -150,7 +154,6 @@ impl ImportCollector {
             );
         }
     }
-
     pub(super) fn retain_receiver_origin(
         &mut self,
         scope: usize,
@@ -176,7 +179,6 @@ impl ImportCollector {
         }
     }
 }
-
 pub(super) fn mutable_root_name<'a>(target: &'a AssignmentTarget<'_>) -> Option<&'a str> {
     let expression = match target {
         AssignmentTarget::AssignmentTargetIdentifier(identifier) => {

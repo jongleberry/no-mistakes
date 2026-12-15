@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "test-instrumentation")]
+use super::root_target_metrics;
+use super::{
+    active_reference_phases, mutable_origins, mutation_metadata, mutation_projection, nested,
+    CallableId, FxHashMap, ImportCollector,
+};
 use mutation_metadata::MutationMetadata;
 use mutation_projection::MutationInfo;
 

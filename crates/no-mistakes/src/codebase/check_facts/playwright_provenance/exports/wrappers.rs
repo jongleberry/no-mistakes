@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    CheckFileFacts, ExportKey, ExportLookup, ImportRef, ImportedBindingKind, Path, WrapperCall,
+};
 
 #[derive(Clone)]
 pub(super) enum WrapperProof {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_map, write_targets, Expression, ImportCollector, ObjectExpression, ObjectPropertyKind,
+    ValueExpression,
+};
 #[cfg(feature = "test-instrumentation")]
 thread_local! {
     static ROOT_RHS_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

@@ -1,4 +1,4 @@
-use super::*;
+use super::{index, DepGraph, CheckFactMap, FxHashMap};
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::NodeId;
 

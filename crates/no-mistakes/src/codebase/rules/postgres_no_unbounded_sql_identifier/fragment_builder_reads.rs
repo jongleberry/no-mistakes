@@ -1,4 +1,4 @@
-use super::*;
+use super::{Proof, Path, ValueExpression};
 use crate::codebase::dependencies::extract::{CatalogRead, CatalogReadKind, ValueBinding};
 
 pub(super) fn local(

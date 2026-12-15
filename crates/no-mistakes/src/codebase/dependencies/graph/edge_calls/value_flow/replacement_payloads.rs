@@ -1,8 +1,8 @@
-use super::super::replacement_values::{
-    replacement_candidates, replacement_target, ReplacementCandidates,
-};
+#[cfg(feature = "test-instrumentation")]
+use crate::codebase::dependencies::graph::value_flow_metrics::{ReplacementProbeSnapshot, ReplacementRhsProbe};
+use super::super::replacement_values as rv;
 use super::index::PreparedReplacements;
-use super::*;
+use super::{CallableId, ResolvedCallTarget, FxHashMap, FxHashSet, ValueFlowResolution, CallableFileIndex, fx_map, ValueExpression, scoped_name, execution_quality};
 type Group = (usize, Option<CallableId>, Option<usize>);
 /// Targets are built at acquisition once. A reader borrows a normalized payload
 /// after two prefix searches; it never allocates a frame or a candidate set.
@@ -49,9 +49,9 @@ impl ReplacementPayloads {
                     );
                 let leaf = if admissible {
                     let value = flow.value(path, &write.value);
-                    replacement_candidates(flow, value)
+                    rv::replacement_candidates(flow, value)
                 } else {
-                    ReplacementCandidates::Single(None)
+                    rv::ReplacementCandidates::Single(None)
                 };
                 #[cfg(feature = "test-instrumentation")]
                 {
@@ -73,7 +73,7 @@ impl ReplacementPayloads {
                 leaf
             })
             .collect();
-        let writes: Vec<_> = leaves.iter().cloned().map(replacement_target).collect();
+        let writes: Vec<_> = leaves.iter().cloned().map(rv::replacement_target).collect();
         #[cfg(feature = "test-instrumentation")]
         for target in &writes {
             probe.target(target);
@@ -127,12 +127,12 @@ impl ReplacementPayloads {
                 owner,
                 None,
             );
-            let original = replacement_candidates(flow, original);
+            let original = rv::replacement_candidates(flow, original);
             let tail = index.tail(receiver, property, owner, region).map_or_else(
-                || ReplacementCandidates::Single(None),
+                || rv::ReplacementCandidates::Single(None),
                 |tail| leaves[tail].clone(),
             );
-            let target = replacement_target(original.into_iter().chain(tail));
+            let target = rv::replacement_target(original.into_iter().chain(tail));
             #[cfg(feature = "test-instrumentation")]
             probe.target(&target);
             entries

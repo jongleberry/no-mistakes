@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    compact_collected, reachable, ArenaMut, CapturedBindings, Collected, Compaction, Environment,
+    FxHashMap, FxHashSet, ModuleRoots, Scope, Value,
+};
 
 pub(in crate::codebase::postgres::query_annotation::evaluate::alternatives) fn compact(
     scopes: &mut Vec<Scope>,

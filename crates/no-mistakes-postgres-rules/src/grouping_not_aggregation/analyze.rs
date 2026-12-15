@@ -4,7 +4,7 @@ mod lineage;
 use super::scope::definitions;
 use super::{candidate, existence, filters, union, unique};
 use no_mistakes_postgres_engine::SchemaCatalog;
-use sqlparser::ast::*;
+use sqlparser::ast::{Expr, GroupByExpr, Query, Select, Visitor};
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
 

@@ -1,4 +1,5 @@
-use super::*;
+use super::rules::postgres_sql_shape_policy;
+use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
 
 pub(super) fn shape_policy(
     root: &Path,

@@ -1,4 +1,4 @@
-use super::*;
+use super::{EmbeddedSqlOptions, FxHashMap, FxHashSet, Span};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 #[derive(Default)]
 pub(super) struct Selection {

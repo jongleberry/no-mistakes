@@ -1,4 +1,4 @@
-use super::*;
+use super::{ValueFlowResolution, CallableId, ValueExpression, FlowValue, ResolvedCallTarget};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn synchronous_callable(&self, path: &std::path::Path, id: CallableId) -> bool {

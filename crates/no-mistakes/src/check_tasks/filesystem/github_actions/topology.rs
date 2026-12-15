@@ -1,4 +1,4 @@
-use super::*;
+use super::{rules, AnalysisDiagnostics, NoMistakesConfig, Path, Result};
 
 pub(super) fn run<'a>(
     root: &Path,

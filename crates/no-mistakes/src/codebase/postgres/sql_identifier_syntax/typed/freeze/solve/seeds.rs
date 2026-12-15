@@ -1,4 +1,4 @@
-use super::*;
+use super::{FxHashMap, FxHashSet, Index, Node, Sources, Span, Taint, VecDeque};
 
 pub(super) fn producer_functions(sources: &Sources<'_>, index: &Index) -> FxHashMap<usize, Taint> {
     let mut functions = sources

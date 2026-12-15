@@ -4,7 +4,10 @@ use super::{
     expressions::{identifier, name},
     locations::Locations,
     type_facts,
-    types::*,
+    types::{
+        PostgresSqlAlterIndex, PostgresSqlAlterIndexOperation, PostgresSqlComment,
+        PostgresSqlFunctionArgument, PostgresSqlStatementKind,
+    },
 };
 use sqlparser::{ast::Statement, keywords::Keyword, parser::Parser, tokenizer::Token};
 

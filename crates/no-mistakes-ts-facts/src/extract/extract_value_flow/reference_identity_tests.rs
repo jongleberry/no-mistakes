@@ -1,4 +1,8 @@
 use super::*;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::CallableId;
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 
 fn saved_history(case: &str, name: &str) -> (String, ValueMutationHistory) {
     let source = std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

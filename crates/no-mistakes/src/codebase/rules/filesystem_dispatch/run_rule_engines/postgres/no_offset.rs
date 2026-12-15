@@ -1,4 +1,4 @@
-use super::super::super::*;
+use super::super::super::{postgres_no_offset, Result, RuleFinding};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;

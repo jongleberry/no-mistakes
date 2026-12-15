@@ -1,4 +1,4 @@
-use super::*;
+use super::FxHashMap;
 use std::sync::Arc;
 
 #[derive(Debug, PartialEq, Eq)]

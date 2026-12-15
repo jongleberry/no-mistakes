@@ -1,4 +1,4 @@
-use super::*;
+use super::{simple_callee_name, BindingPattern, Expression, ImportCollector, VariableDeclarator};
 
 impl ImportCollector {
     pub(super) fn note_builtin_const_binding(

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AnalysisSession, AncestryRequest, Arc, CallableId, ClassAncestry, ClassDeclaration, FxHashMap,
+    FxHashSet, NodeId, Path, PathBuf, TsFileFacts,
+};
 #[path = "classes.rs"]
 mod classes;
 #[path = "constructor_aliases.rs"]

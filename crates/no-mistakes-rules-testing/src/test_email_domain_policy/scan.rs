@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    email_domain, encoding, message, read_language_source, relative_slash_path, CompiledOptions,
+    Path, RuleFinding, RuleSources, PREFILTER_SKIPS, RULE_ID,
+};
 use memchr::memchr2;
 
 pub trait AuditSink: Sync {

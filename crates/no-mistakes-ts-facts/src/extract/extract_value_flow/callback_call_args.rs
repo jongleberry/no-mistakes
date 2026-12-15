@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    bind_prefix, expressions, Argument, CallExpression, Expression, ImportCollector,
+    ValueExpression,
+};
 
 impl ImportCollector {
     // Ordinary value flow erases literals, but they suppress defaults.

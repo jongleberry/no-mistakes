@@ -1,4 +1,4 @@
-use super::*;
+use super::{CapturedBindings, Environment, FxHashMap};
 
 /// Full identity coverage preserves every valid reader frame. Out-of-range
 /// origins keep their old meaning; only stale reader keys require the fallback.

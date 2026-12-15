@@ -1,5 +1,5 @@
 use super::super::postgres_sql_cross_file::CompiledOptions;
-use super::*;
+use super::{DepGraph, CheckFactMap, Bindings, TsFactLookup, Path, unique_export, SqlCall, ValueExpression, Provenance};
 use crate::codebase::dependencies::extract::{
     unique_closed_collection, FiniteIdentifierGuard, GuardKind, GuardSubject, RegistryKind,
     SetMethod, ValueFlowFacts,

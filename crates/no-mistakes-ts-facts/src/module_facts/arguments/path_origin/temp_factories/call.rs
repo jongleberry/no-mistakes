@@ -1,5 +1,5 @@
 use super::{super::Projector, TempFactoryBinding, TempReturn};
-use oxc_ast::ast::*;
+use oxc_ast::ast::Expression;
 
 impl Projector<'_, '_> {
     pub(in crate::module_facts::arguments::path_origin) fn is_temp_factory(

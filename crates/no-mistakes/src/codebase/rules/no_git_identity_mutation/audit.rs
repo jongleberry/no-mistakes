@@ -1,5 +1,5 @@
 use super::super::allow_audit::{AllowAudit, CheckedScope};
-use super::*;
+use super::{Path, PathBuf, Result, RuleFinding, RULE_ID, Options, build_exclude_globset, Glob, build_patterns, relative_slash_path, has_shell_shebang, check_source, GlobSet, is_managed_runner_only};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use rayon::prelude::*;

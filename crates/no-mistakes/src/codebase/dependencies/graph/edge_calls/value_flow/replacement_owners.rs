@@ -1,4 +1,4 @@
-use super::*;
+use super::{CallableFileIndex, ResolvedCallSite, FxHashSet, CallableId, fx_set, InvocationKind, FxHashMap, fx_map, NodeId};
 use crate::codebase::dependencies::extract::ValueReplacementFacts;
 
 /// Closed owner proofs consume the canonical pass once. Source names alone do

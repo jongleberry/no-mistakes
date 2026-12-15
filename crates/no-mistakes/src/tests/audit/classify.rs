@@ -1,5 +1,8 @@
 use super::super::SelectedTest;
-use super::*;
+use super::{
+    BTreeSet, TestAuditExecutionEvidence, TestAuditObservation, TestAuditSelectionEvidence,
+    TestAuditSymbol,
+};
 
 pub(super) enum ClassifiedTrace {
     Selected(TestAuditExecutionEvidence),

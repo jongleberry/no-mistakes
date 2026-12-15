@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    source_array, walk, Argument, ArrayUses, ArrowFunctionExpression, BindingIdentifier,
+    BindingPattern, CallExpression, Expression, FormalParameters, Function, FxHashMap, FxHashSet,
+    Names, Program, ValueKind, VariableDeclarator, Visit,
+};
 
 #[path = "array_callback_parameters.rs"]
 mod parameter_uses;

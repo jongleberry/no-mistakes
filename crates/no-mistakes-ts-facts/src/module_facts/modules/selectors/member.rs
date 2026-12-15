@@ -1,4 +1,4 @@
-use super::*;
+use super::{Expression, ObjectPropertyKind};
 
 /// The export name read from `param` by `m.Name` or `m["Name"]`, or `None` for
 /// optional, computed-by-variable or non-parameter reads.

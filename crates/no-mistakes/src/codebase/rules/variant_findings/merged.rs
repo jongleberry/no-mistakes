@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    identity, move_line, FxHashSet, PostgresFindings, RuleFinding, SqlFactSite,
+    SqlStatementFileFacts, VariantFindingDedup,
+};
 use crate::codebase::check_facts::CheckFactMap;
 
 impl VariantFindingDedup<'_> {

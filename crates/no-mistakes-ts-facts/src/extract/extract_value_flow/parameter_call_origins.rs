@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    fx_map, fx_set, nested, owner_member_id, CallableId, FxHashMap, FxHashSet, ImportCollector,
+    ValueExpression,
+};
 #[path = "parameter_capture_origins.rs"]
 mod captures;
 pub(super) use captures::{CaptureOrigins, Reassignment};

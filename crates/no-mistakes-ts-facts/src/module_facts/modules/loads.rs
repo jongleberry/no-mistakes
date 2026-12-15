@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    unsupported, Argument, AstKind, CallExpression, Expression, IdentifierReference,
+    ImportExpression, ModuleLoad, Semantic, TypeScriptModuleFacts,
+};
 use crate::extract::static_import_specifier;
 pub(super) fn dynamic(value: &ImportExpression<'_>, facts: &mut TypeScriptModuleFacts) {
     if let Some(specifier) = static_import_specifier(&value.source) {

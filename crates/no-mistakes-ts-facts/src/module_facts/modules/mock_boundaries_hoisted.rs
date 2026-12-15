@@ -1,5 +1,7 @@
 use super::bindings::mock_binding;
-use super::*;
+use super::{
+    Argument, AstKind, Expression, ObjectExpression, ObjectPropertyKind, Semantic, Statement,
+};
 
 pub(super) fn proven(expression: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
     let Expression::Identifier(identifier) = expression.get_inner_expression() else {

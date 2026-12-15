@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    atomic, diagnostic, keyword, Context, Keyword, Parser, PostgresSqlFunction, Statement, Token,
+};
 
 /// A nested declaration continues on the same prepared parser and token stream.
 pub(super) fn function(

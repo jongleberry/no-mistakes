@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    compact_from_roots, reachable, ArenaMut, Compaction, Environment, FxHashMap, FxHashSet,
+    MutationState, Roots, Value,
+};
 use crate::codebase::postgres::query_annotation::evaluate::{CapturedBindings, Scope};
 pub(in crate::codebase::postgres::query_annotation::evaluate::alternatives) fn prune_state(
     scopes: &[Scope],

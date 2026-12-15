@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::extract::CallableId;
 use super::*;
 use std::sync::Arc;
 

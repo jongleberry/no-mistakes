@@ -94,6 +94,8 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         "dynamic-dir.config.ts",
         "computed-dir.config.ts",
         "mixed.config.ts",
+        "commonjs-write.config.ts",
+        "commonjs-alias.config.ts",
         "mutated.config.ts",
         "opaque.config.ts",
         "merged.config.ts",

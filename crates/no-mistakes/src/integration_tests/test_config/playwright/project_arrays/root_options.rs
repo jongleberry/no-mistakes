@@ -64,14 +64,14 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     }
     // Deadline provenance requires an inline literal. Matchers also survive
     // stable aliases and CommonJS exports of the same recovered object.
-    let exported =
-        crate::playwright::playwright_config::export_value(program, &ctx.bindings, |call| {
+    let exported = crate::playwright::playwright_config::ast_nav::matcher_export(
+        program,
+        &ctx.bindings,
+        |call| {
             call.arguments.len() == 1
                 && deadline_binding::public_define_config(&call.callee, program, &ctx)
-        });
-    let matchers_known = matches!(
-        exported,
-        Some((oxc_ast::ast::Expression::ObjectExpression(root), false)) if root.span == object.span
+        },
     );
+    let matchers_known = exported.is_some_and(|root| root.span == object.span);
     Ok((options, unproved_binding, !matchers_known))
 }

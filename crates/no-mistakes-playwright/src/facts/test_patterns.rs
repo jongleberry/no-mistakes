@@ -15,11 +15,7 @@ pub struct Patterns {
 }
 
 impl Patterns {
-    pub fn project_ignore(
-        root: Option<Self>,
-        project: Option<Self>,
-        fallback: bool,
-    ) -> Self {
+    pub fn project_ignore(root: Option<Self>, project: Option<Self>, fallback: bool) -> Self {
         // A project may override root ignores. Only use the effective value
         // for rejection, preserving the existing resolved catalog projection.
         if fallback {

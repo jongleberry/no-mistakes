@@ -34,9 +34,29 @@ pub fn default_export_object<'a>(
     Some((object, merged))
 }
 
+pub fn matcher_export<'a>(
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    known: impl Fn(&oxc_ast::ast::CallExpression<'_>) -> bool,
+) -> Option<&'a ObjectExpression<'a>> {
+    // Unlike a local binding, module.exports can be mutated through the
+    // module object or an alias without invalidating any tracked binding.
+    let (_, earlier) = program.body.split_last()?;
+    if earlier
+        .iter()
+        .any(|stmt| commonjs_config_expression(stmt).is_some())
+    {
+        return None;
+    }
+    match export_value(program, bindings, known)? {
+        (Expression::ObjectExpression(root), false) => Some(root),
+        _ => None,
+    }
+}
+
 // Keep literal discovery separate from the proof needed to skip an unselected
 // config. Both must follow exactly the same aliases and nested calls.
-pub(crate) fn export_value<'a>(
+pub(super) fn export_value<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     known: impl Fn(&oxc_ast::ast::CallExpression<'_>) -> bool,

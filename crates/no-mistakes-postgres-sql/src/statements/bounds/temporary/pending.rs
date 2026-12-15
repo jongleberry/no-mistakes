@@ -141,7 +141,8 @@ impl TemporaryRelations {
                             let owner = record(&table.name, None, None, None, None);
                             let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
                                 table_name;
-                            record(name, owner, None, None, None);
+                            let source = crate::idents::object_name_identity(&table.name);
+                            record(name, owner, None, None, Some(source));
                         }
                         // Defaults, nullability and constraints leave the argument type intact.
                         _ => {}

@@ -34,6 +34,7 @@ pub struct PendingChange {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PendingDdl {
     pub restored_default: bool,
+    pub unknown_path: bool,
     pub changes: Arc<Vec<PendingChange>>,
     /// A replayed file already contributes these changes to its catalog.
     pub committed_len: usize,

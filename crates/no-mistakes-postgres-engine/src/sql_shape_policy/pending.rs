@@ -20,11 +20,8 @@ pub(super) fn last_change<'a>(
     file: &str,
 ) -> Option<ColumnType<'a>> {
     // A schema-less catalog can return a bare key for a qualified read.
-    let name = if relation_suffix_key(read_name) == read_name {
-        &table.name
-    } else {
-        read_name
-    };
+    let bare = relation_suffix_key(read_name) == read_name;
+    let mut name: &str = if bare { &table.name } else { read_name };
     let mut uncertain = false;
     let mut source = None;
     let mut saved = None;
@@ -39,11 +36,26 @@ pub(super) fn last_change<'a>(
             continue;
         }
         let owner = binding(catalog, change, defaults);
-        let target = matches_relation(catalog, name, change, owner).or_else(|| {
-            pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
-        });
+        // Two bare references on the unchanged implicit path bind alike.
+        // A role-dependent SET cannot provide this proof.
+        let same_path = bare
+            && !pending.unknown_path
+            && change.schema.is_none()
+            && change.path.as_ref().is_some_and(Vec::is_empty);
+        let target = matches_relation(catalog, name, change, owner)
+            .map(|known| known || same_path)
+            .or_else(|| {
+                pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
+            });
         let Some(definite) = target else { continue };
         if let Some(rename) = &change.rename {
+            if change.column.is_none() {
+                if !definite {
+                    return Some(ColumnType::Unknown(saved));
+                }
+                name = &rename.source;
+                continue;
+            }
             if !definite {
                 uncertain = true;
                 if table

@@ -337,3 +337,16 @@ fn conditional_type_drop_can_leave_a_view_bound_to_the_fallback_overload() {
     let relation = state.relation("public", "responses").unwrap();
     assert!(!relation.view.as_ref().unwrap().has_proven_definition());
 }
+
+#[test]
+fn conditional_replacement_preserves_the_other_category_overload() {
+    let state = replay_review_fixture("replay-overloads.sql");
+    assert_eq!(state.functions.len(), 3);
+    for (key, function) in &state.functions {
+        assert_eq!(
+            function.has_proven_definition(),
+            key.argument_types[1] == "public.category",
+            "{key:?}"
+        );
+    }
+}

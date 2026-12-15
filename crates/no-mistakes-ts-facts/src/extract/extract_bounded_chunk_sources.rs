@@ -50,6 +50,14 @@ impl<'a> Visit<'a> for ChunkSources {
     }
 
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        if matches!(target, AssignmentTarget::ComputedMemberExpression(member)
+            if matches!(member.object.get_inner_expression(), Expression::Identifier(_))
+                && extract_value_flow::write_targets::static_key(&member.expression)
+                    .is_some_and(|key| array_index_property(&key)))
+        {
+            walk::walk_assignment_target(self, target);
+            return;
+        }
         if let Some((root, _)) = chunk_assignment_root(target) {
             self.writes.push((root.span.start, self.body));
         } else {

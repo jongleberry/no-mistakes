@@ -180,3 +180,29 @@ export async function settingsUnknown(ids: string[], profiles: { 'api.example': 
     change(profiles.api.example);
   }
 }
+
+export async function guardedLabels(rows: { active: boolean; deleted: boolean }[]) {
+  for (let i = 0; i < rows.length; i += CAP) {
+    const chunk = rows.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      if (!row.deleted) {
+        if (row.active) return 'active';
+        else return 'inactive';
+      }
+    }));
+    await read(chunk.map(function (row) {
+      if (!row.deleted) return row.active ? 'active' : 'inactive';
+    }));
+  }
+}
+
+export async function capturedIndex(input: string[]) {
+  let ids = [...input];
+  update();
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+  function update() {
+    ids[0] = 'updated';
+  }
+}

@@ -169,3 +169,7 @@ fn distinct_scalar_results(left: &Expression<'_>, right: &Expression<'_>) -> boo
         _ => true,
     }
 }
+
+fn binding_offset(spans: &FxHashMap<u32, u32>, identifier: u32) -> u32 {
+    spans.get(&identifier).copied().unwrap_or(identifier)
+}

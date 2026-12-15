@@ -89,6 +89,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch-inputs.mts",
           "import": "read",
+          "line": 187,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via guardedLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: guardedLabels → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 193,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via guardedLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(function (row) {",
+          "target": "postgres: guardedLabels → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
           "line": 23,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadow/custom → read",
           "rule": "query-reached-per-item",

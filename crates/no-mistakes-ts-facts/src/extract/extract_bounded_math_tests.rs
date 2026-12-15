@@ -204,6 +204,6 @@ fn chunk_proof_checks_writers_labels_and_shared_settings() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [23, 38, 46, 47, 51, 54, 62, 80, 107, 120, 125, 141, 145, 149, 162]
+        [23, 38, 46, 47, 51, 54, 62, 80, 107, 120, 125, 141, 145, 149, 162, 187, 193]
     );
 }

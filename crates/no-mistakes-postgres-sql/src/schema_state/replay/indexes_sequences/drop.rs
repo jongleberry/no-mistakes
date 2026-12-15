@@ -47,10 +47,9 @@ pub(in crate::schema_state::replay) fn drop_index(
             super::conditional_drop::referencing_constraints(state, &[], competitors)
         {
             for key in affected {
-                resolve::mark_resolved_gap(
+                resolve::mark_non_primary_constraint_gap(
                     state,
                     key,
-                    &[super::SchemaCoverageCategory::Constraints],
                     "DROP INDEX CASCADE may remove a competing foreign key",
                     provenance,
                 );
@@ -114,10 +113,9 @@ fn competing_targets(
     cascade: bool,
 ) -> Competitors {
     let mut targets = Competitors::default();
-    let mut reachable = 0;
+    let mut reachable = schemas.len();
     let mut shadowed = false;
-    'path: for schema in schemas {
-        reachable += 1;
+    'path: for (position, schema) in schemas.iter().enumerate() {
         let key = (schema.clone(), name.to_owned());
         shadowed |= state.possibly_moved_index(schema, name);
         if let Some(candidates) = state.competing_sequence_indexes.get(&key) {
@@ -137,6 +135,8 @@ fn competing_targets(
             let rel = &state.relations[owner];
             let index = &rel.indexes[name];
             if index.proven && !index.name_uncertain && !rel.may_be_absent() {
+                // This schema already has a definite owner for this name.
+                reachable = position;
                 break 'path;
             }
             shadowed = true;

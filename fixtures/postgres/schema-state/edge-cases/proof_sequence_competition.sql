@@ -38,12 +38,19 @@ CREATE UNIQUE INDEX other_unique ON public.lookup (id);
 CREATE TABLE public.single_parent (id integer);
 CREATE UNIQUE INDEX IF NOT EXISTS single_seq ON public.single_parent (id);
 CREATE UNIQUE INDEX other_single ON public.single_parent (id);
-CREATE TABLE public.single_child (lookup_id integer REFERENCES public.single_parent(id));
-CREATE TABLE public.child (lookup_id integer REFERENCES public.lookup(id));
+CREATE TABLE public.single_child (row_id integer PRIMARY KEY, lookup_id integer REFERENCES public.single_parent(id));
+CREATE TABLE public.child (row_id integer PRIMARY KEY, lookup_id integer REFERENCES public.lookup(id));
 CREATE TABLE public.control (id integer PRIMARY KEY);
 CREATE TABLE public.other_child (parent_id integer REFERENCES public.control(id));
 CREATE TABLE app.unrelated (id integer);
 CREATE INDEX owned_seq ON app.unrelated (id);
+CREATE TABLE app.accounts (id integer PRIMARY KEY);
+DO $$ BEGIN
+  IF current_setting('app.extra', true) = 'on' THEN
+    EXECUTE 'CREATE INDEX extra ON app.accounts (id)';
+  END IF;
+END $$;
+CREATE TABLE public.account_links (account_id integer REFERENCES app.accounts(id));
 SET search_path TO public, app;
 DROP INDEX IF EXISTS owned_seq CASCADE;
 DROP INDEX IF EXISTS public.single_seq CASCADE;

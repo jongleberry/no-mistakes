@@ -56,20 +56,27 @@ pub(super) fn mark_tree(
 ) -> Option<()> {
     let index = &state.relations[&owner].indexes[name];
     let indexes = attached_indexes(state, owner, index)?;
-    let mut constraints: BTreeSet<_> = indexes
+    let constraints: BTreeSet<_> = indexes
         .iter()
         .filter(|(_, index)| index.constraint_backed)
         .map(|(key, _)| key.clone())
         .collect();
-    if cascade {
-        constraints.extend(referencing_constraints(state, &indexes, competitors)?);
-    }
+    let referrers = if cascade {
+        referencing_constraints(state, &indexes, competitors)?
+    } else {
+        Vec::new()
+    };
     let targets: Vec<_> = indexes
         .into_iter()
         .map(|(key, index)| (key, index.name.clone()))
         .collect();
     for (key, name) in targets {
         resolve::mark_index_removal_gap(state, key, &name, REASON, at);
+    }
+    for key in referrers {
+        if !constraints.contains(&key) {
+            resolve::mark_non_primary_constraint_gap(state, key, REASON, at);
+        }
     }
     for key in constraints {
         resolve::mark_resolved_gap(state, key, &[Cat::Constraints], REASON, at);

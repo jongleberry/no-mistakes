@@ -221,6 +221,16 @@ fn proof_sequence_both_owners_dropped() {
 #[test]
 fn proof_sequence_competition_preserves_feasible_dependents() {
     let state = replay("proof_sequence_competition.sql");
+    assert!(state
+        .relation("public", "account_links")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    for name in ["child", "single_child"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(relation.coverage.primary_key_proven(), "{name}");
+    }
     assert!(!state
         .relation("public", "single_child")
         .unwrap()

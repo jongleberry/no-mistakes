@@ -112,6 +112,7 @@ impl<'a> TsCollector<'a> {
     pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
         let prev_reachable = self.reachable;
         let prev_breaks = std::mem::take(&mut self.break_exit_frames);
+        let prev_jump_gates = std::mem::take(&mut self.finalizer_jump_gates);
         let prev_label = self.pending_label.take();
         self.reachable = true;
         let saved = (!propagate).then(|| {
@@ -134,6 +135,7 @@ impl<'a> TsCollector<'a> {
         walk_fn(self);
         self.immediate_callee_start = prev_immediate;
         self.break_exit_frames = prev_breaks;
+        self.finalizer_jump_gates = prev_jump_gates;
         self.pending_label = prev_label;
         if let Some((consts, shadows, cmds, clients, frames, throws)) = saved {
             self.throw_exit_frames = throws;

@@ -35,6 +35,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) return_exit_frames: Vec<super::exit_frames::ExitFrame>,
     pub(super) throw_exit_frames: Vec<super::exit_frames::ExitFrame>,
     pub(super) break_exit_frames: Vec<super::exit_frames::BreakExitFrame>,
+    pub(super) finalizer_jump_gates: Vec<super::exit_frames::FinalizerJumpGate>,
     pub(super) pending_label: Option<String>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,

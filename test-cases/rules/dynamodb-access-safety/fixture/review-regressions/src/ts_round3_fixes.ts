@@ -758,3 +758,20 @@ export async function finallySendsScanThrownWithoutCatch(skip: boolean) {
     await client.send(cmd as never);
   }
 }
+
+export async function finallySendsScanBeforeLoopBreak(failed: boolean) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  while (true) {
+    try {
+      if (failed) throw new Error("fail");
+      cmd = new ScanCommand({ TableName: "orders" });
+      break;
+    } finally {
+      await client.send(cmd as never);
+    }
+  }
+}

@@ -101,6 +101,7 @@ fn analyze_program(
         return_exit_frames: Vec::new(),
         throw_exit_frames: Vec::new(),
         break_exit_frames: Vec::new(),
+        finalizer_jump_gates: Vec::new(),
         pending_label: None,
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),

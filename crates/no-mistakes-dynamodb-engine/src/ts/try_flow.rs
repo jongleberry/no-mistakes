@@ -10,6 +10,7 @@ impl<'a> TsCollector<'a> {
         let pushed_ret = stmt.finalizer.is_some();
         if pushed_ret {
             self.push_return_exit_frame();
+            self.push_finalizer_jump_gate();
         }
         let has_catch = stmt.handler.is_some();
         let mut pushed_fin_throw = !has_catch && stmt.finalizer.is_some();
@@ -51,8 +52,36 @@ impl<'a> TsCollector<'a> {
         } else {
             Vec::new()
         };
+        let jumps = if pushed_ret {
+            self.pop_finalizer_jump_gate()
+        } else {
+            Vec::new()
+        };
         if let Some(finalizer) = &stmt.finalizer {
             self.walk_try_finalizer(finalizer, before_reachable, pending_returns, pending_throws);
+            self.replay_jumps_through_finalizer(finalizer, jumps);
+        }
+    }
+
+    fn replay_jumps_through_finalizer(
+        &mut self,
+        finalizer: &BlockStatement<'a>,
+        jumps: Vec<super::exit_frames::DeferredJump>,
+    ) {
+        for jump in jumps {
+            let saved = self.swap_snapshot(jump.snap);
+            let saved_reachable = self.reachable;
+            self.reachable = true;
+            self.visit_block_statement(finalizer);
+            if self.reachable {
+                if jump.is_continue {
+                    self.record_continue_exit(jump.label.as_deref());
+                } else {
+                    self.record_break_exit(jump.label.as_deref());
+                }
+            }
+            self.swap_snapshot(saved);
+            self.reachable = saved_reachable;
         }
     }
 

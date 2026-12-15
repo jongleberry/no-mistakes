@@ -1,4 +1,4 @@
-use super::{EmbeddedSqlCall, SchemaCatalog, Output, Site, writes, BTreeSet, CHECKS};
+use super::{writes, BTreeSet, EmbeddedSqlCall, Output, SchemaCatalog, Site, CHECKS};
 use no_mistakes_postgres_engine::statements::lock_writes::{
     CteWriteLink, LockWriteFacts, RowAccess,
 };

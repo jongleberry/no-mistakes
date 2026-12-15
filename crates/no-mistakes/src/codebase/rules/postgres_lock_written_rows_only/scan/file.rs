@@ -1,4 +1,7 @@
-use super::{Path, CompiledOptions, SourceStore, SqlFactContext, triggers, SchemaCatalog, Output, relative_slash_path, Mode, CHECKS, statements, statement_checks, sequences, ddl, settings, writes, Site, rows, BTreeMap, BTreeSet};
+use super::{
+    relative_slash_path, CompiledOptions, Output, Path, SchemaCatalog, SourceStore, SqlFactContext,
+    Triggers,
+};
 
 pub(super) fn scan_file(
     root: &Path,

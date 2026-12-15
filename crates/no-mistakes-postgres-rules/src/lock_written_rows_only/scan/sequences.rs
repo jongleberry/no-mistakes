@@ -1,4 +1,4 @@
-use super::{EmbeddedSqlCall, BTreeMap, BTreeSet, rows, Output, Site};
+use super::{rows, BTreeMap, BTreeSet, EmbeddedSqlCall, Output, Site};
 use no_mistakes_postgres_engine::{EmbeddedSqlOptions, SqlStatementFileFacts};
 
 mod later_access;

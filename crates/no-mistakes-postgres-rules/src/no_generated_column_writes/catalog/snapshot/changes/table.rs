@@ -117,13 +117,16 @@ impl<'a> TableChanges<'a> {
         }
         // A dependency may have been renamed after the move. A cascade on
         // its old name alone cannot prove that the dependent was removed.
-        // A different generation status does prove a replacement, however.
+        // Restore the known move-time definition when dependencies differ.
         let replaced: std::collections::BTreeSet<_> = self
             .suffix
             .definitions()
             .filter(|col| {
                 table.columns.iter().any(|current| {
-                    current.name == col.name && current.generated != col.is_generated
+                    current.name == col.name
+                        && (current.generated != col.is_generated
+                            || current.generated_sources.as_ref()
+                                != col.generated_source_columns.as_slice())
                 })
             })
             .map(|col| col.name.as_str())

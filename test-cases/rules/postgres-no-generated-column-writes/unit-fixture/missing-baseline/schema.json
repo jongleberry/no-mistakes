@@ -191,6 +191,42 @@
           "generatedExpression": "kept + 1"
         }
       }
+    },
+    "archive.changed_dep": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "new_src": {
+          "ordinalPosition": 2,
+          "dataType": "integer"
+        },
+        "g": {
+          "ordinalPosition": 3,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "new_src + 1"
+        }
+      }
+    },
+    "archive.renamed_g": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "computed": {
+          "ordinalPosition": 2,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "id + 1"
+        },
+        "g": {
+          "ordinalPosition": 3,
+          "dataType": "integer"
+        }
+      }
     }
   }
 }

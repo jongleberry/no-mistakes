@@ -9,6 +9,7 @@ mod drops;
 mod events;
 mod ops;
 mod placements;
+pub(super) mod rename;
 mod tables;
 pub(super) mod views;
 use events::apply_file;

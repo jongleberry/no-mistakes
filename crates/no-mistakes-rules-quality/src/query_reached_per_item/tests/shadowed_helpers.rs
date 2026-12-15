@@ -67,3 +67,11 @@ fn clean_futures_and_known_conversions_keep_only_operand_calls_and_ambiguous_dis
     assert_eq!(lines("rust/clean_future.rs", "rs"), (vec![], vec![]));
     assert_eq!(lines("go/conversion.go", "go"), (vec![8], vec![9]));
 }
+
+#[test]
+fn an_indirect_await_keeps_the_helper_and_loop_unresolved() {
+    assert_eq!(
+        lines("rust/stored_future.rs", "rs"),
+        (vec![], vec![7, 8, 9])
+    );
+}

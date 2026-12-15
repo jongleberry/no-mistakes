@@ -76,12 +76,8 @@ impl RustVisitor {
     fn visit_deferred(&mut self, body: impl FnOnce(&mut Self)) {
         let saved_loops = std::mem::take(&mut self.loop_stack);
         let saved_fns = std::mem::take(&mut self.fn_stack);
-        let captured = self
-            .shadow_stack
-            .last()
-            .unwrap_or(&self.module_bindings)
-            .clone();
-        self.scoped(captured, body);
+        let bindings = self.shadow_stack.last().unwrap_or(&self.module_bindings);
+        self.scoped(bindings.clone(), body);
         self.fn_stack = saved_fns;
         self.loop_stack = saved_loops;
     }
@@ -186,6 +182,9 @@ impl<'ast> Visit<'ast> for RustVisitor {
         } else if let Expr::Call(call) = unwrap_parens(&node.base) {
             self.visit_call(call, true);
         } else {
+            if !matches!(unwrap_parens(&node.base), Expr::MethodCall(_)) {
+                self.record_call("<await>", node.await_token.span.start().line as u32);
+            }
             self.visit_expr(&node.base);
         }
     }

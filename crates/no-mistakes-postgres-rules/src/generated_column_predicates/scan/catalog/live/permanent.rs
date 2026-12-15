@@ -1,9 +1,9 @@
 mod moves;
 use super::super::{LiveColumns, LiveTable};
 use super::{apply_event, column_map, create, has_temporary_tables, Identity, LiveEntry};
-use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_part_key};
-use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use moves::{record, rolled_back, Applied};
+use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_part_key};
 use no_mistakes_postgres_sql::schema_state::{
     SqlQualifiedName, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
@@ -64,9 +64,7 @@ pub(super) fn replay_file_events(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'
     events
 }
 
-pub fn applied_moves<'a>(
-    schema: &[&'a SqlSchemaFileFacts],
-) -> Applied<'a> {
+pub fn applied_moves<'a>(schema: &[&'a SqlSchemaFileFacts]) -> Applied<'a> {
     let mut applied = Applied::new();
     if schema.iter().any(|file| has_moves(file)) {
         live_columns_internal(schema, false, &mut applied);

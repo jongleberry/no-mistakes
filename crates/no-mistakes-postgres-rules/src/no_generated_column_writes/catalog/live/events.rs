@@ -118,6 +118,7 @@ fn apply_event<'a>(
             },
         ),
         SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } => {
+            tables.pending_sources.retain(|(pending, _)| !std::ptr::eq(*pending, event));
             if replay::move_table(&mut tables.relations, scope, tables.namespace.as_deref(), relation_key, schema, *if_exists).is_none() {
                 tables.unresolved_move(relation_key, schema, scope);
             }

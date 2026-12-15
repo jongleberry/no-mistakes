@@ -97,3 +97,8 @@ ALTER TABLE retired ADD COLUMN g int;
 DROP TABLE public.retired;
 ALTER TABLE audit.retired SET SCHEMA archive;
 UPDATE archive.retired SET g = 1;
+UPDATE public.bare_source SET g = 1;
+ALTER TABLE bare_source SET SCHEMA archive;
+UPDATE public.guarded_source SET g = 1;
+ALTER TABLE IF EXISTS public.guarded_source SET SCHEMA archive;
+UPDATE archive.guarded_source SET g = 2;

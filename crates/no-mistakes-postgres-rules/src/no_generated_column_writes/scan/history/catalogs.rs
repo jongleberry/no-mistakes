@@ -17,6 +17,7 @@ pub struct CatalogBase {
     pub(in super::super) occupied_views: BTreeSet<String>,
     pub(in super::super) ordered_creations: BTreeMap<String, Vec<String>>,
     pub(in super::super) possibly_dropped: BTreeSet<String>,
+    pub(in super::super) pending_sources: BTreeSet<String>,
     pub(in super::super) uncertain_tables: BTreeSet<String>,
     pub(in super::super) guarded_drops: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
@@ -89,6 +90,7 @@ impl CatalogBase {
                 .filter(|(_, table)| table.possibly_dropped)
                 .map(|(key, _)| key.clone())
                 .collect(),
+            pending_sources: tables.pending_sources.iter().map(|(_, source)| source.clone()).collect(),
             uncertain_tables,
             guarded_drops: tables
                 .iter()
@@ -113,6 +115,18 @@ impl Catalogs {
         self.relation_key(name)
             .and_then(|key| self.known_tables.get(&key))
             == Some(&true)
+    }
+
+    pub(in super::super) fn pending_move(&self, name: &str) -> bool {
+        if self.pending_sources.is_empty() {
+            return false;
+        }
+        let resolved = self.relation_key(name);
+        let key = resolved.as_deref().unwrap_or(name);
+        !key.starts_with("pg_temp.") && !self.known_tables.contains_key(key)
+            && !self.occupied_views.contains(key)
+            && (self.pending_sources.contains(key)
+                || self.pending_sources.contains(relation_suffix_key(key)))
     }
 
     pub(in super::super) fn uncertain_creation(&self, name: &str) -> bool {

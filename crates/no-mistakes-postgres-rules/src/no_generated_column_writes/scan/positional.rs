@@ -29,6 +29,7 @@ pub(super) enum UnprovenWrite {
     Positional,
     UnknownWidth,
     CreationNamespace,
+    SchemaMove,
     SearchPath,
     GuardedColumn,
 }
@@ -82,6 +83,9 @@ trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
 source width is unknown; name the columns explicitly so a generated or \
 trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
         ),
+        UnprovenWrite::SchemaMove => format!(
+            "{file}:{line}: a later SET SCHEMA leaves the definition of `{table}` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore"
+        ),
         UnprovenWrite::CreationNamespace => format!(
             "{file}:{line}: write to `{table}` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore"
         ),
@@ -120,6 +124,7 @@ fn advisory(
         subcheck: match reason {
             UnprovenWrite::Positional | UnprovenWrite::UnknownWidth => "positional-column-order",
             UnprovenWrite::CreationNamespace
+            | UnprovenWrite::SchemaMove
             | UnprovenWrite::SearchPath
             | UnprovenWrite::GuardedColumn => "generated-write",
         }
@@ -141,6 +146,9 @@ fn advisory(
             ),
             UnprovenWrite::UnknownWidth => format!(
                 "an explicit column list is required for `{table}` because its source width is unknown"
+            ),
+            UnprovenWrite::SchemaMove => format!(
+                "a later SET SCHEMA leaves the earlier definition of `{table}` uncertain"
             ),
             UnprovenWrite::CreationNamespace => format!(
                 "the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran for `{table}`"

@@ -35,13 +35,13 @@ pub(crate) struct UnresolvedAdd {
     pub(crate) generated: bool,
     pub(crate) replayed_bare: bool,
 }
-
 #[derive(Clone, Default)]
 pub(crate) struct LiveTables<'a> {
     pub(in super::super::super) namespace: Option<String>,
     pub(in super::super) relations: BTreeMap<String, LiveTable<'a>>,
     pub(in super::super::super) occupied_views: BTreeSet<String>,
     pub(in super::super) ordered_view_schemas: BTreeMap<String, Vec<String>>,
+    pub(crate) pending_sources: Vec<(&'a SqlTableSchemaEvent, String)>,
     pub(crate) unresolved_adds: Vec<UnresolvedAdd>,
 }
 

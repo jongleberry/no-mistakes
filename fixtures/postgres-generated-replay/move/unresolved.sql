@@ -21,3 +21,7 @@ ALTER TABLE local_items SET SCHEMA public;
 SELECT * FROM public.local_items WHERE created_at > now();
 CREATE TEMP TABLE scratch (id int);
 ALTER TABLE scratch SET SCHEMA archive;
+CREATE TABLE public.scratch (id uuid PRIMARY KEY, created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED);
+RESET search_path;
+ALTER TABLE IF EXISTS scratch SET SCHEMA archive;
+SELECT * FROM public.scratch WHERE created_at > now();

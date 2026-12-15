@@ -57,9 +57,10 @@ pub(super) fn identities(
     Some((source, destination))
 }
 
-impl MigrationChanges<'_> {
+impl<'a> MigrationChanges<'a> {
     pub(super) fn record_move(
         &mut self,
+        event: &'a SqlTableSchemaEvent,
         (source, destination): (String, String),
         guarded: bool,
         visible: &mut BTreeSet<String>,
@@ -68,6 +69,9 @@ impl MigrationChanges<'_> {
         if guarded && !self.exact.get(&source).is_some_and(|history| {
             history.recreated && !history.table_dropped
         }) {
+            if source != destination && visible.contains(&destination) {
+                self.pending_sources.push((event, source));
+            }
             return;
         }
         let history = self.exact.remove(&source).unwrap_or_default();
@@ -82,7 +86,9 @@ impl MigrationChanges<'_> {
         self.moves.push((source, destination));
     }
 
-    pub(in super::super) fn rewind_moves(&self, tables: &mut LiveTables<'_>) {
+    pub(in super::super) fn rewind_moves(&self, tables: &mut LiveTables<'a>) {
+        // A surviving destination cannot prove which source existed before the move.
+        tables.pending_sources.clone_from(&self.pending_sources);
         // Undo the identity changes only after removing later column additions.
         for (source, destination) in self.moves.iter().rev() {
             if let Some(table) = tables.relations.remove(destination) {

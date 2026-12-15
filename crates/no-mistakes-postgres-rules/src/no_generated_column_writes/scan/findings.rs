@@ -164,11 +164,15 @@ pub fn extend_writes<'a>(
     }
 }
 fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<UnprovenWrite> {
-    if snapshot.uncertain_creation(&write.table)
-        && !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
+    if !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
         && !write.default_values
     {
-        return Some(UnprovenWrite::CreationNamespace);
+        if snapshot.pending_move(&write.table) {
+            return Some(UnprovenWrite::SchemaMove);
+        }
+        if snapshot.uncertain_creation(&write.table) {
+            return Some(UnprovenWrite::CreationNamespace);
+        }
     }
     (snapshot.uncertain_write_target(&snapshot.combined, write)
         || snapshot.uncertain_write_target(&snapshot.pending_generated, write)

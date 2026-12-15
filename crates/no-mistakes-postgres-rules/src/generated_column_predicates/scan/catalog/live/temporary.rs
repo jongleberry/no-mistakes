@@ -3,10 +3,10 @@ use super::super::tracked::{tracked_extras_for_temp, tracked_for_table};
 use super::super::{ColumnIndex, LiveTable, Tracked};
 use super::permanent::{replay_file_events, ReplayEvent, ReplayEventKind};
 use super::{apply_event, create, LiveEntry};
-use no_mistakes_postgres_engine::{generated_replay, SqlSchemaFileFacts};
 use crate::generated_column_predicates::CompiledOptions;
-use std::sync::Arc;
+use no_mistakes_postgres_engine::{generated_replay, SqlSchemaFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 pub(in super::super::super) fn has_temporary_tables(file: &SqlSchemaFileFacts) -> bool {
     file.table_events

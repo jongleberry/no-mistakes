@@ -12,6 +12,7 @@ use targets::{creation_key, permanent_target};
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<String, TableChanges<'a>>,
+    pending_sources: Vec<(&'a SqlTableSchemaEvent, String)>,
     moves: Vec<(String, String)>,
     vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
@@ -49,7 +50,13 @@ impl<'a> MigrationChanges<'a> {
                 .or_else(|| file.search_path_before(event.position()));
             if let SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } = event {
                 if let Some(pair) = moves::identities(relation_key, schema, scope, namespace, &visible) {
-                    changes.record_move(pair, *if_exists, &mut visible);
+                    changes.record_move(event, pair, *if_exists, &mut visible);
+                } else {
+                    let bare = relation_suffix_key(relation_key);
+                    let schema = crate::codebase::postgres::idents::relation_part_key(schema);
+                    if visible.contains(&format!("{schema}.{bare}")) {
+                        changes.pending_sources.push((event, relation_key.clone()));
+                    }
                 }
                 continue;
             }

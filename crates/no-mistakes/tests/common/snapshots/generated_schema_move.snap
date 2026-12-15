@@ -217,6 +217,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO uncertain VALUES (1, 2);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "moved.sql",
+          "line": 41,
+          "message": "moved.sql:41: write to `audit.deps` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.deps SET g = 1;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -256,6 +264,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:37: do not write generated column `app.r.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.r SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "archive.guarded_source.g",
+          "line": 104,
+          "message": "review.sql:104: do not write generated column `archive.guarded_source.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.guarded_source SET g = 2;",
           "target": "g"
         },
         {
@@ -401,6 +418,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO audit.slots VALUES (1, DEFAULT, 'x');",
           "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "line": 100,
+          "message": "review.sql:100: a later SET SCHEMA leaves the definition of `public.bare_source` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.bare_source SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 101,
+          "message": "review.sql:101: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE bare_source SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 101,
+          "message": "review.sql:101: SQL statement `ALTER TABLE bare_source SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE bare_source SET SCHEMA archive;",
+          "target": "ALTER TABLE bare_source SET SCHEMA archive"
+        },
+        {
+          "file": "review.sql",
+          "line": 102,
+          "message": "review.sql:102: a later SET SCHEMA leaves the definition of `public.guarded_source` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.guarded_source SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 103,
+          "message": "review.sql:103: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS public.guarded_source SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 103,
+          "message": "review.sql:103: SQL statement `ALTER TABLE IF EXISTS public.guarded_source SET` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS public.guarded_source SET SCHEMA archive;",
+          "target": "ALTER TABLE IF EXISTS public.guarded_source SET"
         },
         {
           "file": "review.sql",
@@ -654,6 +719,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "ALTER TABLE scratch SET SCHEMA archive;",
           "target": "ALTER TABLE scratch SET SCHEMA archive"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 26,
+          "message": "unresolved.sql:26: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS scratch SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 26,
+          "message": "unresolved.sql:26: SQL statement `ALTER TABLE IF EXISTS scratch SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS scratch SET SCHEMA archive;",
+          "target": "ALTER TABLE IF EXISTS scratch SET SCHEMA archive"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 27,
+          "message": "unresolved.sql:27: WHERE filters public.scratch.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.scratch WHERE created_at > now();",
+          "target": "created_at"
         },
         {
           "file": "unresolved.sql",

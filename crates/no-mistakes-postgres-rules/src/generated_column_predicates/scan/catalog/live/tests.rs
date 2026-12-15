@@ -247,7 +247,8 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     let unrec_sql = predicate_sql!("unresolved-recreate.sql");
     let unrec_schema = extract_migration_facts(unrec_sql);
     let unrec_facts = extract_sql_statement_facts(unrec_sql);
-    let (unrec_live, unrec_prefixes) = super::replay_schema(&[&unrec_schema], &mut Default::default());
+    let (unrec_live, unrec_prefixes) =
+        super::replay_schema(&[&unrec_schema], &mut Default::default());
     let mut unrec_cursor = TemporaryCursor::with_permanent(
         unrec_prefixes
             .get(unrec_schema.path.as_path())

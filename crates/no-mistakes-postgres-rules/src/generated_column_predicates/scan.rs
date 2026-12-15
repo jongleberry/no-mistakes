@@ -108,7 +108,9 @@ impl<'a> Evaluation<'a> {
     ) {
         let opts = self.opts;
         if opts.fail_unanalyzable && file.parse_failed {
-            for (site, line) in catalog::unhandled_failures(file, self.applied.get(file.path.as_path())) {
+            for (site, line) in
+                catalog::unhandled_failures(file, self.applied.get(file.path.as_path()))
+            {
                 emit(
                     site,
                     sql_finding(
@@ -167,7 +169,9 @@ impl<'a> Evaluation<'a> {
             };
             let search_path = schema_file
                 .and_then(|schema| schema.search_path_before((use_.line, use_.position_column)));
-            let (tracked, columns) = local.as_deref().map_or((&self.tracked, &self.columns), |(t, c)| (t, c));
+            let (tracked, columns) = local
+                .as_deref()
+                .map_or((&self.tracked, &self.columns), |(t, c)| (t, c));
             let checked = column_checks_active(
                 rel,
                 std::slice::from_ref(use_),

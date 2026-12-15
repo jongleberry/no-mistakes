@@ -4,7 +4,9 @@
 
 A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated
 columns intact. After the move, an unqualified reference can reach a different
-table with the same name earlier in the search path.
+table with the same name earlier in the search path. When the final catalog
+shows a destination but a bare or guarded move leaves its source uncertain,
+the rule can flag earlier writes whose target definition it cannot establish.
 
 Use this rule when PostgreSQL generated columns are maintained by the database
 and application writes must not try to supply their computed values.

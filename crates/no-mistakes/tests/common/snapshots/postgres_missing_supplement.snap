@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 11,
-          "message": "binding/paths.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:11: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 14,
-          "message": "binding/paths.sql:14: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:14: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 24,
-          "message": "binding/paths.sql:24: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:24: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"
@@ -181,7 +181,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 11,
-          "message": "binding/paths.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:11: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"
@@ -189,7 +189,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 14,
-          "message": "binding/paths.sql:14: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:14: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"
@@ -213,7 +213,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "binding/paths.sql",
           "line": 24,
-          "message": "binding/paths.sql:24: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "message": "binding/paths.sql:24: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM lamps;",
           "target": "count-boolean-expression"

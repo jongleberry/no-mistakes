@@ -82,6 +82,7 @@ pub(super) fn invalidate_untracked_type(
 fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &SchemaProvenance) {
     let reason = object.reason();
     let mut dependencies = Dependencies::default();
+    let mut gaps = Vec::new();
     let mut uncertain_partitions = Vec::new();
     for (key, relation) in &mut state.relations {
         let mut inspect = Inspection {
@@ -98,6 +99,14 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
                 .collect(),
         };
         inspect.drop_local(key, relation, &mut dependencies);
+        if !inspect.unknown.is_empty() {
+            let categories = if inspect.unknown.contains(&Cat::Partitions) {
+                Cat::ALL.to_vec()
+            } else {
+                inspect.unknown.iter().copied().collect()
+            };
+            gaps.push((key.clone(), categories));
+        }
         for &category in &inspect.unknown {
             mark_uncertain(relation, category, &inspect.unknown, reason, at);
             if category == Cat::Partitions {
@@ -113,11 +122,15 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
             .into_iter()
             .skip(1)
         {
+            gaps.push((key.clone(), Cat::ALL.to_vec()));
             let relation = state.relations.get_mut(&key).expect("existing partition");
             for category in Cat::ALL {
                 relation.mark_unknown(category, reason, at);
             }
         }
+    }
+    for (key, categories) in gaps {
+        super::super::super::resolve::record_query_catalog_gap(state, key, &categories, reason, at);
     }
     for (table, name) in dependencies.indexes {
         state.sync_relation_namespace(&table);

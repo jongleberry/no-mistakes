@@ -285,3 +285,14 @@ fn definite_function_create_after_shadowed_drop_has_fresh_identity() {
     assert!(function.has_proven_identity());
     assert!(function.comment.is_none());
 }
+
+#[test]
+fn role_schema_creation_cannot_replace_the_fallback_definition() {
+    let state = replay_review_fixture("replay-shadowed-recreate.sql");
+    let (_, function) = state
+        .functions
+        .iter()
+        .find(|(key, _)| key.schema == "public")
+        .unwrap();
+    assert!(!function.has_proven_identity());
+}

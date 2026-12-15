@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [replay-shadowed-check.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [replay-shadowed-check-queries.sql]

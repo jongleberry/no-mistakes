@@ -154,6 +154,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "replay-bare",
         "replay-qualified",
         "replay-late",
+        "replay-shadowed-check",
         "replay-column",
         "replay-retry",
         "follow-up-view-cascade",
@@ -174,6 +175,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     for (case, target) in [
         ("replay-bare", "table:control"),
         ("replay-late", "table:control"),
+        ("replay-shadowed-check", "table:control"),
         ("replay-column", "table:moved"),
         ("replay-retry", "table:child_view"),
         ("follow-up-view-cascade", "table:sample_view"),

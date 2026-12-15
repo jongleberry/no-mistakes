@@ -75,7 +75,20 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 ),
             };
             let previous = state.functions.get(&key);
-            if previous.is_none_or(|function| !function.has_proven_identity()) || create.replace {
+            let definite = (create.target.name.schema.is_some()
+                || !state
+                    .search_path
+                    .iter()
+                    .take_while(|schema| **schema != key.schema)
+                    .any(|schema| schema == "$user"))
+                && !key
+                    .argument_types
+                    .iter()
+                    .any(|arg| type_uses_search_path(arg));
+            if previous.is_none()
+                || create.replace
+                || (definite && previous.is_some_and(|function| !function.has_proven_identity()))
+            {
                 let comment = previous
                     .filter(|function| function.has_proven_identity())
                     .and_then(|function| function.comment.clone());

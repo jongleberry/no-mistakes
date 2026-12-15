@@ -293,6 +293,24 @@
           "generatedExpression": "b+a"
         }
       }
+    },
+    "public.permanent_peer": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "g": {
+          "ordinalPosition": 2,
+          "dataType": "integer"
+        },
+        "computed": {
+          "ordinalPosition": 3,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "id+1"
+        }
+      }
     }
   },
   "views": {

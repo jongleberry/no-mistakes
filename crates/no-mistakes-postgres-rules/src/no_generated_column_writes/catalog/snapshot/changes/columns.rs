@@ -38,6 +38,7 @@ impl<'a> MigrationChanges<'a> {
         ordinal: usize,
         namespace: Option<&str>,
         visible: &BTreeSet<String>,
+        temporary: &BTreeSet<&str>,
     ) {
         while let Some((at, file, event)) = events.pop_front_if(|item| item.0 <= ordinal) {
             let SqlSchemaEventKind::AlterTable {
@@ -53,12 +54,19 @@ impl<'a> MigrationChanges<'a> {
                 .search_path
                 .as_ref()
                 .or_else(|| file.search_path_before(event.execution_position()));
+            if table.schema.is_none()
+                && !matches!(scope, Some(SqlCreationNamespace::Ordered(_)))
+                && temporary.contains(name.as_str())
+            {
+                continue;
+            }
             let Some(key) = SqlCreationNamespace::mutation_key(scope, &name, namespace, |key| {
-                visible.contains(key)
+                key.strip_prefix("pg_temp.")
+                    .map_or_else(|| visible.contains(key), |bare| temporary.contains(bare))
             }) else {
                 continue;
             };
-            if visible.contains(key.as_ref()) {
+            if !key.starts_with("pg_temp.") && visible.contains(key.as_ref()) {
                 self.exact
                     .entry(key.into_owned())
                     .or_default()

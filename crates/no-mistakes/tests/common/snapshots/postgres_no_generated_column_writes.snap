@@ -1633,6 +1633,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "rename-guard.sql",
+          "import": "public.permanent_peer.computed",
+          "line": 11,
+          "message": "rename-guard.sql:11: do not write generated column `public.permanent_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.permanent_peer SET computed = 2;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
           "import": "public.reuse.computed",
           "line": 2,
           "message": "rename-guard.sql:2: do not write generated column `public.reuse.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

@@ -41,7 +41,7 @@ impl<'a> MigrationChanges<'a> {
         let (mut visible, possible) =
             moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
-            changes.renames(&mut renames, ordinal, namespace, &visible);
+            changes.renames(&mut renames, ordinal, namespace, &visible, &temporary);
             changes.record_guarded_create(event, namespace);
             let scope = event
                 .search_path()
@@ -155,7 +155,7 @@ impl<'a> MigrationChanges<'a> {
                     .push(ordinal, event);
             }
         }
-        changes.renames(&mut renames, usize::MAX, namespace, &visible);
+        changes.renames(&mut renames, usize::MAX, namespace, &visible, &temporary);
         changes
     }
 

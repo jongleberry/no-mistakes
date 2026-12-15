@@ -29,7 +29,7 @@ pub(super) fn emit_special_rust_edges(
     inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-) {
+) -> PathSet {
     for (parent, child) in modules.test_only_attachments() {
         edges.push((
             NodeId::file_in(interner, child),
@@ -51,7 +51,7 @@ pub(super) fn emit_special_rust_edges(
             EdgeKind::RustUse,
         ));
     }
-    emit_fixture_edges(modules, inventory, edges, interner);
+    emit_fixture_edges(modules, inventory, edges, interner)
 }
 
 fn emit_fixture_edges(
@@ -59,32 +59,40 @@ fn emit_fixture_edges(
     (root, all_files): (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-) {
+) -> PathSet {
+    let mut computed = PathSet::default();
+    let mut confirmed = PathSet::default();
     if !modules
         .inventory
         .values()
         .any(|(_, parsed)| !parsed.fixture_refs.is_empty())
     {
-        return;
+        return computed;
     }
     let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
     let all_file_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     for (&file, (owner, parsed)) in &modules.inventory {
-        if parsed.fixture_refs.is_empty() {
-            continue;
-        }
         for spec in &parsed.fixture_refs {
+            let (spec, targets) = match spec.strip_prefix("computed:") {
+                Some(prefix) => (prefix, &mut computed),
+                None => (spec.as_str(), &mut confirmed),
+            };
             for target in
                 resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
             {
                 edges.push((
                     NodeId::file_in(interner, file),
-                    NodeId::file_in(interner, target),
+                    NodeId::file_in(interner, &target),
                     EdgeKind::Resource,
                 ));
+                targets.insert(target);
             }
         }
     }
+    // A possible dependency selects its reader but cannot establish that
+    // any test names this fixture. Preserve fallback for prefix-only hits.
+    computed.retain(|path| !confirmed.contains(path));
+    computed
 }
 
 fn build_fixture_indexes(

@@ -49,6 +49,17 @@ pub(in super::super) fn record_method_chain(
             record_literal(parsed, &super::portable_fixture_path(&parts.join("/")));
         }
     } else {
+        let prefix = args
+            .iter()
+            .map_while(|arg| expr_lit_str(arg))
+            .collect::<Vec<_>>();
+        let path = super::portable_fixture_path(&prefix.join("/"));
+        let name = path.trim_start_matches("../");
+        if matches!(name, "fixtures" | "test-cases") || strip_dotdot_fixture(name).is_some() {
+            parsed
+                .fixture_refs
+                .push(format!("computed:manifest:{path}"));
+        }
         for arg in args {
             if !matches!(arg, Expr::Lit(_)) {
                 syn::visit::Visit::visit_expr(parsed, arg);

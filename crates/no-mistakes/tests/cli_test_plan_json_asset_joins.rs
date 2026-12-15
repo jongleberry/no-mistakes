@@ -329,3 +329,21 @@ fn json_asset_joins_keep_aliases_shared_by_wrapper_and_record() {
     assert_eq!(selected(&result), json!(["sky.test.ts"]));
     assert_eq!(result["warnings"], json!([]));
 }
+
+#[test]
+fn json_asset_joins_keep_every_reader_when_the_array_disappears() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-collision");
+    let root = fixture.path();
+    std::fs::copy(root.join("record-reader.txt"), root.join("reader.ts")).unwrap();
+    let result = plan(root, Some("vitest"), &["--diff", "removed.diff"]);
+    assert_eq!(
+        selected(&result),
+        json!(["blue.test.ts", "rain.test.ts", "sky.test.ts"])
+    );
+    super::assert_fallback(
+        &result,
+        "catalog/translations/en.json",
+        "was added or removed",
+    );
+    insta::assert_snapshot!("removed_array", result["warnings"].to_string());
+}

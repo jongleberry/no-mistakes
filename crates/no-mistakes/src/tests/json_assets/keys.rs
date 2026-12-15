@@ -72,6 +72,10 @@ fn compare(
                 changed.push(object_key(path, before.is_none()));
             }
         }
+        // Without the array, even a lookup for an unrelated ID can throw.
+        (Some(Value::Array(_)), None) | (None, Some(Value::Array(_))) => {
+            bail!("JSON array {:?} was added or removed", path.join("."))
+        }
         _ if record_array(before) || record_array(after) => {
             let old = records(before, record_key)?;
             let new = records(after, record_key)?;

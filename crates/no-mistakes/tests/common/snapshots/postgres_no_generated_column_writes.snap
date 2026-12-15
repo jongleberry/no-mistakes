@@ -1633,6 +1633,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "rename-guard.sql",
+          "import": "pg_temp.early_item.g",
+          "line": 132,
+          "message": "rename-guard.sql:132: do not write generated column `pg_temp.early_item.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.early_item SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "rename-guard.sql",
           "import": "public.dest.computed",
           "line": 77,
           "message": "rename-guard.sql:77: do not write generated column `public.dest.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

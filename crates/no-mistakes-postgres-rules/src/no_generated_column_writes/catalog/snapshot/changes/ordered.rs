@@ -43,24 +43,29 @@ impl MigrationChanges<'_> {
         namespace: Option<&str>,
     ) {
         let bare = relation_suffix_key(key);
+        let owner = namespace.unwrap_or("public");
+        let qualified = if key == bare {
+            format!("{owner}.{key}")
+        } else {
+            key.to_owned()
+        };
+        // A separate guarded creation could have supplied the dropped
+        // relation after the original CREATE chose a later schema.
+        let separate = self.guarded_creates.contains(&qualified);
         if let Some(paths) = self.placements.get_mut(bare) {
-            let reached = |schema: &String| {
-                if key == bare {
-                    schema == namespace.unwrap_or("public")
-                } else {
-                    key == format!("{schema}.{bare}")
-                }
-            };
+            let reached = |schema: &String| qualified == format!("{schema}.{bare}");
             for path in paths.iter_mut() {
-                if matches!(
-                    event,
-                    SqlTableSchemaEvent::Drop {
-                        if_exists: false,
-                        ..
-                    }
-                ) {
-                    // A successful DROP proves the schema exists. A CREATE
-                    // could have chosen an earlier namespace, never a later one.
+                if !separate
+                    && matches!(
+                        event,
+                        SqlTableSchemaEvent::Drop {
+                            if_exists: false,
+                            ..
+                        }
+                    )
+                {
+                    // Without a later creation, successful lookup excludes
+                    // placements after the reached namespace.
                     if let Some(index) = path.iter().position(reached) {
                         path.truncate(index);
                     }

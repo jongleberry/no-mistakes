@@ -447,6 +447,14 @@
           "generatedExpression": "id+1"
         }
       }
+    },
+    "public.renamed_early": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
     }
   },
   "views": {

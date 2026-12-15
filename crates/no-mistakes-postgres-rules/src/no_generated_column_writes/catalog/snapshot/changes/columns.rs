@@ -18,6 +18,9 @@ pub(super) fn collect<'a>(files: &[&'a SqlSchemaFileFacts]) -> Renames<'a> {
                     mutation: SqlSchemaTableMutation::RenameColumn { .. }
                         | SqlSchemaTableMutation::RenameTable { .. },
                     ..
+                } | SqlSchemaEventKind::CreateSchema {
+                    conditional: false,
+                    ..
                 } | SqlSchemaEventKind::DiscardSession
                     | SqlSchemaEventKind::DiscardTemp { conditional: false }
             ) {
@@ -43,6 +46,14 @@ impl<'a> MigrationChanges<'a> {
         temporary: &mut BTreeMap<String, bool>,
     ) {
         while let Some((at, file, event)) = events.pop_front_if(|item| item.0 <= ordinal) {
+            if let SqlSchemaEventKind::CreateSchema { name, .. } = &event.kind {
+                // This schema did not exist for any preceding ordered CREATE.
+                let schema = no_mistakes_postgres_sql::idents::relation_part_key(name);
+                for path in self.placements.values_mut().flatten() {
+                    path.retain(|candidate| candidate != &schema);
+                }
+                continue;
+            }
             let SqlSchemaEventKind::AlterTable {
                 table, mutation, ..
             } = &event.kind

@@ -11,8 +11,6 @@ mod ownership;
 mod verdicts;
 use catalog::{ColumnIndex, Tracked};
 use messages::{sql_finding, unresolved_search_path_advisory};
-#[cfg(test)]
-use ownership::column_findings;
 use ownership::{column_checks_active, owner};
 
 pub struct Evaluation<'a> {

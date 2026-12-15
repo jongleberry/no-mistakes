@@ -3,11 +3,8 @@ use no_mistakes_postgres_engine::{EmbeddedSqlOptions, PostgresSchemaOptions, Sql
 use serde::Deserialize;
 pub mod compile;
 #[cfg(test)]
-macro_rules! predicate_sql {
-    ($case:literal) => {
-        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-generated-column-predicates/unit-fixture/predicate-replay/", $case))
-    };
-}
+#[macro_use]
+mod tests;
 mod scan;
 mod validate;
 pub use scan::Evaluation;

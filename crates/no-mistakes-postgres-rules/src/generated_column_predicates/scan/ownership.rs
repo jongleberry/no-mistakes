@@ -25,17 +25,6 @@ enum OwnerLookup {
     Missing,
 }
 
-#[cfg(test)]
-pub(super) fn column_findings(
-    file: &str,
-    uses: &[SqlColumnUseFact],
-    opts: &CompiledOptions,
-    tracked: &[Tracked],
-    columns: &ColumnIndex,
-) -> Vec<RuleFinding> {
-    column_checks_active(file, uses, opts, tracked, columns, None, None).findings
-}
-
 pub(super) fn column_checks_active(
     file: &str,
     uses: &[SqlColumnUseFact],

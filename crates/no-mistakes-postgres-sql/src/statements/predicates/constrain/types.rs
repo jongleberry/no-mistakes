@@ -38,6 +38,7 @@ pub(in super::super) struct Instance<'a> {
     pub outer_join_members: Vec<usize>,
     pub outer_join_all_base: bool,
     pub outer_join_has_column_aliases: bool,
+    pub null_join_columns: Option<(Vec<usize>, Vec<String>)>,
     pub outer_join_column_aliases: Option<(Vec<usize>, Vec<String>)>,
     pub using_merged_peers: BTreeMap<String, BTreeSet<usize>>,
 }

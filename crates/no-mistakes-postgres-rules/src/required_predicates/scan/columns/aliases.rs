@@ -25,7 +25,26 @@ impl<'a> Occurrence<'a> {
         index: usize,
         catalog: Option<&SchemaCatalog>,
     ) -> Self {
-        let join = resolve_join_prefix(relations, index, catalog);
+        let join = resolve_join_prefix(
+            relations,
+            index,
+            catalog,
+            relations[index].join_alias_columns.as_ref(),
+        );
+        Self::build(&relations[index], catalog, join)
+    }
+
+    pub(super) fn with_null_join(
+        relations: &'a [SqlRelationPredicateFact],
+        index: usize,
+        catalog: Option<&SchemaCatalog>,
+    ) -> Self {
+        let join = resolve_join_prefix(
+            relations,
+            index,
+            catalog,
+            relations[index].null_join_columns.as_ref(),
+        );
         Self::build(&relations[index], catalog, join)
     }
 

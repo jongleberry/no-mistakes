@@ -64,8 +64,9 @@ pub(super) fn resolve_join_prefix(
     relations: &[SqlRelationPredicateFact],
     index: usize,
     catalog: Option<&SchemaCatalog>,
+    layout: Option<&(Vec<usize>, Vec<String>)>,
 ) -> JoinPrefix {
-    let Some((members, alias_cols)) = &relations[index].join_alias_columns else {
+    let Some((members, alias_cols)) = layout else {
         return JoinPrefix::None;
     };
     if members.is_empty() {

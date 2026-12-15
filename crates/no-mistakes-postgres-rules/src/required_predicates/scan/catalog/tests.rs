@@ -31,6 +31,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
         unqualified_columns: Vec::new(),
         pending_comparisons: Vec::new(),
         join_scoped_columns: Vec::new(),
+        null_join_columns: None,
         join_alias_columns: None,
         inner_scope_predicates: None,
         uncertain_unqualified_columns: Vec::new(),

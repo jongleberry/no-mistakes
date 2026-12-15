@@ -144,6 +144,7 @@ fn relations_for(
             unqualified_columns: projected.unqualified,
             pending_comparisons: projected.pending_comparisons,
             join_scoped_columns: projected.join_scoped_columns,
+            null_join_columns: instance.null_join_columns.clone(),
             join_alias_columns: instance.outer_join_column_aliases.clone(),
             inner_scope_predicates: projected.inner_scope,
             uncertain_unqualified_columns: projected.uncertain_unqualified,

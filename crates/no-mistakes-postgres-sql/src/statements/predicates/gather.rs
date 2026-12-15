@@ -96,6 +96,7 @@ pub(super) fn walk_relation<'a>(
                 outer_join_members: Vec::new(),
                 outer_join_all_base: false,
                 outer_join_has_column_aliases: join_has_column_aliases,
+                null_join_columns: None,
                 outer_join_column_aliases: None,
                 using_merged_peers: std::collections::BTreeMap::new(),
             });

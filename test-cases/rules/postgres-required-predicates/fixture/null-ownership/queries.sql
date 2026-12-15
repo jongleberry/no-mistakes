@@ -34,3 +34,13 @@ SELECT * FROM (entries CROSS JOIN extras) AS j
 WHERE j.deleted_at IS NULL OR deleted_at IS NULL;
 SELECT * FROM (entries CROSS JOIN extras) AS j, public.items i
 WHERE j.deleted_at IS NULL OR deleted_at IS NULL;
+
+SELECT * FROM orders o JOIN
+  ((extras e CROSS JOIN entries i) AS h(renamed_extra_id)
+    CROSS JOIN notes n) AS j ON j.deleted_at IS NULL;
+SELECT * FROM orders o JOIN
+  ((entries i CROSS JOIN extras e) AS h(archived_at)
+    CROSS JOIN notes n) AS j ON j.archived_at IS NULL;
+SELECT * FROM orders o JOIN
+  ((entries i CROSS JOIN extras e) AS h(archived_at)
+    CROSS JOIN notes n) AS j ON j.status IS NULL;

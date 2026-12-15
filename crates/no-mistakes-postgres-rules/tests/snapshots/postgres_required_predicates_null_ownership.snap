@@ -77,6 +77,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
+          "line": 44,
+          "message": "queries.sql:44: queries against entries must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM orders o JOIN",
+          "target": "entries"
+        },
+        {
+          "file": "queries.sql",
           "line": 6,
           "message": "queries.sql:6: queries against live.items must include `deleted_at IS NULL`",
           "rule": "postgres-required-predicates",

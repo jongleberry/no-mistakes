@@ -41,7 +41,7 @@ fn occurrence<'a>(
     if test.before_join_alias {
         Occurrence::new(&select.relations[index], catalog)
     } else {
-        Occurrence::with_join(&select.relations, index, catalog)
+        Occurrence::with_null_join(&select.relations, index, catalog)
     }
 }
 

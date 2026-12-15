@@ -144,29 +144,15 @@ pub(super) fn walk_nested<'a>(
                 }
             }
         }
+        if own_has_col_aliases {
+            record_null_layout(
+                &mut gathered.instances[start..end],
+                &members,
+                &alias_cols,
+                group_all_base && inner_col_aliases.is_empty() && !inner_using_layout,
+            );
+        }
         if scope.join_alias.is_none() {
-            let any_using_or_col = gathered.instances[start..end]
-                .iter()
-                .any(|i| !i.using_merged_peers.is_empty() || !i.column_aliases.is_empty());
-            let has_col_aliases = !alias_cols.is_empty() || !inner_col_aliases.is_empty();
-            let join_col_aliases = has_col_aliases.then(|| {
-                let layout_members = if !alias_cols.is_empty()
-                    && group_all_base
-                    && !any_using_or_col
-                    && inner_col_aliases.is_empty()
-                    && !inner_using_layout
-                {
-                    members.clone()
-                } else {
-                    Vec::new()
-                };
-                let names = if alias_cols.is_empty() {
-                    inner_col_aliases
-                } else {
-                    alias_cols
-                };
-                (layout_members, names)
-            });
             for instance in &mut gathered.instances[start..end] {
                 for extra in &mut instance.extra_on {
                     if extra.join_members.is_empty()
@@ -176,11 +162,36 @@ pub(super) fn walk_nested<'a>(
                         extra.join_all_base = group_all_base;
                     }
                 }
+                // General column checks abstain on nested positional layouts.
+                instance.outer_join_column_aliases = if own_has_col_aliases {
+                    instance.null_join_columns.clone()
+                } else if !inner_col_aliases.is_empty() {
+                    Some((Vec::new(), inner_col_aliases.clone()))
+                } else {
+                    None
+                };
                 instance.outer_join_members = members.clone();
                 instance.outer_join_all_base = group_all_base;
-                instance.outer_join_has_column_aliases = has_col_aliases;
-                instance.outer_join_column_aliases = join_col_aliases.clone();
+                instance.outer_join_has_column_aliases =
+                    own_has_col_aliases || !inner_col_aliases.is_empty();
             }
         }
+    }
+}
+
+// A parent without its own column list exposes each child's layout unchanged.
+// Offsets are relative to the join that introduced the names.
+fn record_null_layout(
+    instances: &mut [super::constrain::Instance<'_>],
+    members: &[usize],
+    aliases: &[String],
+    direct: bool,
+) {
+    let plain = instances
+        .iter()
+        .all(|i| i.using_merged_peers.is_empty() && i.column_aliases.is_empty());
+    let layout = if direct && plain { members } else { &[] };
+    for instance in instances {
+        instance.null_join_columns = Some((layout.to_vec(), aliases.to_vec()));
     }
 }

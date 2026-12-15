@@ -138,6 +138,8 @@ pub struct SqlRelationPredicateFact {
     #[doc(hidden)]
     pub join_scoped_columns: Vec<(String, Vec<usize>, Vec<String>)>,
     #[doc(hidden)]
+    pub null_join_columns: Option<(Vec<usize>, Vec<String>)>,
+    #[doc(hidden)]
     pub join_alias_columns: Option<(Vec<usize>, Vec<String>)>,
     #[doc(hidden)]
     pub inner_scope_predicates: Option<Box<SqlInnerScopePredicateFact>>,

@@ -18,10 +18,8 @@ pub(super) fn collect<'a>(files: &[&'a SqlSchemaFileFacts]) -> Renames<'a> {
                     mutation: SqlSchemaTableMutation::RenameColumn { .. }
                         | SqlSchemaTableMutation::RenameTable { .. },
                     ..
-                } | SqlSchemaEventKind::CreateSchema {
-                    conditional: false,
-                    ..
-                } | SqlSchemaEventKind::DiscardSession
+                } | SqlSchemaEventKind::CreateSchema { .. }
+                    | SqlSchemaEventKind::DiscardSession
                     | SqlSchemaEventKind::DiscardTemp { conditional: false }
             ) {
                 let before = file.table_events.partition_point(|item| {
@@ -46,11 +44,17 @@ impl<'a> MigrationChanges<'a> {
         temporary: &mut BTreeMap<String, bool>,
     ) {
         while let Some((at, file, event)) = events.pop_front_if(|item| item.0 <= ordinal) {
-            if let SqlSchemaEventKind::CreateSchema { name, .. } = &event.kind {
-                // This schema did not exist for any preceding ordered CREATE.
+            if let SqlSchemaEventKind::CreateSchema { name, conditional } = &event.kind {
                 let schema = no_mistakes_postgres_sql::idents::relation_part_key(name);
-                for path in self.placements.values_mut().flatten() {
-                    path.retain(|candidate| candidate != &schema);
+                for placement in self.placements.values_mut().flatten() {
+                    if *conditional {
+                        if placement.path.contains(&schema) {
+                            placement.later_schemas.insert(schema.clone());
+                        }
+                    } else {
+                        placement.path.retain(|candidate| candidate != &schema);
+                        placement.possible_survivors.remove(&schema);
+                    }
                 }
                 continue;
             }
@@ -81,9 +85,18 @@ impl<'a> MigrationChanges<'a> {
                     let earlier = table.schema.is_none()
                         && (visible.contains(&name) || self.placements.contains_key(&name))
                         && super::super::super::live::rename::earlier_permanent(scope, |schema| {
-                            self.placements
-                                .get(&name)
-                                .is_none_or(|paths| paths.iter().flatten().any(|s| s == schema))
+                            self.placements.get(&name).is_none_or(|paths| {
+                                paths.iter().any(|p| {
+                                    p.path.iter().any(|s| s == schema)
+                                        || (p.possible_survivors.contains(schema)
+                                            && visible.contains(&format!(
+                                                "{schema}.{}",
+                                                no_mistakes_postgres_sql::idents::relation_part_key(
+                                                    new
+                                                )
+                                            )))
+                                })
+                            })
                         });
                     if table.schema.is_none() && self.placements.contains_key(&name) {
                         self.temp_renames

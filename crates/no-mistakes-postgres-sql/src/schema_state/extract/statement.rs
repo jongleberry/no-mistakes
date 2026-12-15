@@ -13,10 +13,10 @@ pub(super) fn record(
     match statement {
         Statement::CreateSchema {
             schema_name,
-            if_not_exists: false,
+            if_not_exists,
             or_replace: false,
             ..
-        } => names::record_schema_creation(schema_name, line, source_order, out),
+        } => names::record_schema_creation(schema_name, *if_not_exists, line, source_order, out),
         Statement::CreateExtension(_) | Statement::Call(_) => out.push(SqlSchemaEvent::at(
             line,
             source_order,

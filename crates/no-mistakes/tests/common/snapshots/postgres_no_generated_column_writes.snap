@@ -1642,6 +1642,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rename-guard.sql",
+          "import": "pg_temp.guarded_item.g",
+          "line": 151,
+          "message": "rename-guard.sql:151: do not write generated column `pg_temp.guarded_item.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.guarded_item SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "rename-guard.sql",
           "import": "public.dest.computed",
           "line": 77,
           "message": "rename-guard.sql:77: do not write generated column `public.dest.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -1809,6 +1818,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "rename-guard.sql:113: do not write generated column `renamed_drop.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE pg_temp.renamed_drop SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "renamed_existing.g",
+          "line": 161,
+          "message": "rename-guard.sql:161: do not write generated column `renamed_existing.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.renamed_existing SET g = 1;",
           "target": "g"
         },
         {

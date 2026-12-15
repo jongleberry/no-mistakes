@@ -132,17 +132,24 @@ impl super::MigrationChanges<'_> {
                         break;
                     }
                 }
-                self.placements
-                    .entry(key.to_owned())
-                    .or_default()
-                    .push(possible);
+                self.placements.entry(key.to_owned()).or_default().push(
+                    super::ordered::Placement {
+                        path: possible,
+                        ..Default::default()
+                    },
+                );
             }
         } else if !if_not_exists {
             let Some(paths) = self.placements.get_mut(bare) else {
                 return;
             };
-            for path in paths {
-                path.retain(|schema| key != format!("{schema}.{bare}"));
+            for placement in paths {
+                placement
+                    .possible_survivors
+                    .retain(|schema| key != format!("{schema}.{bare}"));
+                placement
+                    .path
+                    .retain(|schema| key != format!("{schema}.{bare}"));
             }
         }
     }

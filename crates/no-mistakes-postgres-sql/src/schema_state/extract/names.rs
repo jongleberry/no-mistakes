@@ -4,6 +4,7 @@ use sqlparser::ast::{ObjectName, SchemaName};
 
 pub(super) fn record_schema_creation(
     schema: &SchemaName,
+    conditional: bool,
     line: usize,
     source_order: Vec<usize>,
     out: &mut Vec<SqlSchemaEvent>,
@@ -19,10 +20,7 @@ pub(super) fn record_schema_creation(
     out.push(SqlSchemaEvent::at(
         line,
         source_order,
-        SqlSchemaEventKind::CreateSchema {
-            name,
-            conditional: false,
-        },
+        SqlSchemaEventKind::CreateSchema { name, conditional },
     ));
 }
 

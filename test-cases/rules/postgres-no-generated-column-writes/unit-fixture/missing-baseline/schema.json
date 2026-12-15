@@ -455,6 +455,14 @@
           "dataType": "integer"
         }
       }
+    },
+    "public.renamed_guarded": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
     }
   },
   "views": {

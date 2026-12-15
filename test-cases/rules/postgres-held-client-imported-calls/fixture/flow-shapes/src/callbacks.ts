@@ -169,3 +169,72 @@ export async function joined() {
   await schedule();
   client.release();
 }
+
+async function other() {}
+
+export async function joinedLater() {
+  const client = await pool.connect();
+  const pending = schedule();
+  await pending;
+  client.release();
+}
+
+export async function releasedFirst() {
+  const client = await pool.connect();
+  const pending = schedule();
+  client.release();
+  await pending;
+}
+
+export async function suspendedWhilePending() {
+  const client = await pool.connect();
+  const pending = schedule();
+  await other();
+  client.release();
+  await pending;
+}
+
+export async function branchJoins(cond) {
+  const client = await pool.connect();
+  const pending = schedule();
+  if (cond) {
+    await pending;
+    client.release();
+  } else {
+    client.release();
+  }
+}
+
+export async function branchReleases(cond) {
+  const client = await pool.connect();
+  const pending = schedule();
+  if (cond) {
+    client.release();
+  } else {
+    client.release();
+  }
+  await pending;
+}
+
+export async function uncertainJoin(cond) {
+  const client = await pool.connect();
+  const pending = schedule();
+  await (cond ? pending : other());
+  client.release();
+}
+
+export async function aliasDuring() {
+  const client = await pool.connect();
+  const pending = schedule();
+  const alias = pending;
+  await alias;
+  client.release();
+}
+
+export async function aliasAfter() {
+  const client = await pool.connect();
+  const pending = schedule();
+  const alias = pending;
+  client.release();
+  await alias;
+}

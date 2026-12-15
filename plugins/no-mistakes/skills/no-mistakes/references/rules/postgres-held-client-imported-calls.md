@@ -94,6 +94,18 @@ An awaited `Promise.race` or `Promise.any` can settle before every mapper
 finishes. The rule checks eager work up to the first suspension. It follows
 joined mappers through completion for `Promise.all` and `Promise.allSettled`.
 
+A `const` binding can save a call's promise and join it later.
+`const pending = schedule(); await pending` while the client is still checked
+out reports `schedule`, as does another `await` that runs first, an await of
+an alias, or a branch that joins or suspends before `release`. The
+continuation can run on that suspension. `const pending = schedule();
+client.release(); await pending` stays quiet: `release` runs before this
+function suspends, so the continuation has not started. A call that is not
+saved and not awaited, then released with no intervening suspension, stays
+quiet too. When a checkout segment still covers a later suspension, the rule
+cannot prove the saved promise joins only after release, and the call stays
+reported.
+
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a
 loop condition can run before release, as can calls inside an inline or named
@@ -148,6 +160,8 @@ releases the shadow, so the outer checkout stays held.
 - Calls in later comma operands after an earlier operand released the client.
 - Calls to imported external helpers that are not awaited (for example `notify(id)` without
   `await`).
+- A promise saved in a `const` when every path releases the client before this function suspends
+  (`const pending = schedule(); client.release(); await pending`).
 - External modules listed in `allowModules` (as well as `pg` and
   `extraModules`).
 - Calls inside transaction helpers not listed in `transactionHelpers`.

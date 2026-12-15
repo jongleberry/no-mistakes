@@ -11,7 +11,13 @@ impl<'a> Visit<'a> for ImportCollector {
     }
 
     fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        let fresh = !self
+            .held_client_covered
+            .contains(&(statements.as_ptr() as usize));
         self.note_held_client_checkouts(statements);
+        if fresh {
+            self.note_held_client_promise_joins(statements);
+        }
         record_dead_statement_suffix(self, statements);
         self.register_scoped_handles(statements);
         visit_statements_with_receiver_region(self, statements);

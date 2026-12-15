@@ -90,6 +90,9 @@ mod extract_held_client_helpers;
 mod extract_held_client_hold;
 #[cfg(test)]
 mod extract_held_client_hold_tests;
+mod extract_held_client_promise_join;
+#[cfg(test)]
+mod extract_held_client_promise_join_tests;
 mod extract_held_client_release;
 mod extract_held_client_scope_names;
 #[cfg(test)]

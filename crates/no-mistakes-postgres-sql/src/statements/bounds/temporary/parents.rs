@@ -154,6 +154,7 @@ pub(super) fn resolve(
             Some(Presence::Absent) => continue,
             Some(_) => return key,
             // A later local namesake cannot rule out a catalog-only table here.
+            None if path.len() == 1 => return key,
             None => break,
         }
     }

@@ -13,34 +13,49 @@ impl TemporaryRelations {
             return;
         }
         let recursive = !matches!(statement, Statement::AlterTable(table) if table.only);
-        let mut record = |name, inherited: Option<String>, column, boolean| {
-            let name = crate::idents::object_name_identity(name);
-            let resolved = if inherited.is_none() && self.possible_temporary(&name).is_none() {
-                super::parents::resolve(
-                    &self.state.pending_ddl.presence,
-                    self.state.search_path.as_deref().unwrap_or_default(),
-                    name,
-                )
-            } else {
-                name
+        let mut record =
+            |name, inherited: Option<String>, column: Option<String>, boolean: Option<bool>| {
+                let name = crate::idents::object_name_identity(name);
+                let temp = self.possible_temporary(&name);
+                if temp
+                    .as_ref()
+                    .is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
+                {
+                    return Some("pg_temp".to_owned());
+                }
+                let resolved = if inherited.is_none() && temp.is_none() {
+                    super::parents::resolve(
+                        &self.state.pending_ddl.presence,
+                        self.state.search_path.as_deref().unwrap_or_default(),
+                        name,
+                    )
+                } else {
+                    name
+                };
+                let parts = crate::decoded_parts(&resolved);
+                let schema = match parts.as_slice() {
+                    [.., schema, _] => Some(schema.clone()),
+                    _ => inherited,
+                };
+                if let Some(table) = parts.last() {
+                    let pending = &mut self.state.pending_ddl;
+                    std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
+                        table: table.clone(),
+                        schema: schema.clone(),
+                        // Table identity changes cannot alter descendants' column types.
+                        recursive: (recursive && column.is_some()).then(|| pending.parents.clone()),
+                        column,
+                        first_schema: self
+                            .state
+                            .search_path
+                            .as_ref()
+                            .and_then(|p| p.first())
+                            .cloned(),
+                        boolean: boolean.filter(|_| temp.is_none()),
+                    });
+                }
+                schema
             };
-            let parts = crate::decoded_parts(&resolved);
-            let schema = match parts.as_slice() {
-                [.., schema, _] => Some(schema.clone()),
-                _ => inherited.or_else(|| self.single_schema()),
-            };
-            if let Some(table) = parts.last() {
-                let pending = &mut self.state.pending_ddl;
-                std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
-                    table: table.clone(),
-                    schema: schema.clone(),
-                    column,
-                    boolean,
-                    recursive: recursive.then(|| pending.parents.clone()),
-                });
-            }
-            schema
-        };
         match statement {
             Statement::AlterTable(table) => {
                 use sqlparser::ast::AlterColumnOperation::SetDataType;
@@ -120,13 +135,6 @@ impl TemporaryRelations {
         let mut pending = self.state.pending_ddl.clone();
         pending.restored_default = self.state.search_path.as_ref().is_some_and(Vec::is_empty);
         pending
-    }
-
-    fn single_schema(&self) -> Option<String> {
-        match self.state.search_path.as_deref()? {
-            [schema] => Some(schema.clone()),
-            _ => None,
-        }
     }
 
     pub(in crate::statements) fn count_relation(&self, name: String) -> Option<String> {

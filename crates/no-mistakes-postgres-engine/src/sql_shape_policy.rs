@@ -50,7 +50,9 @@ pub fn count_message(
         )
     };
     let change = pending::last_change(catalog, table, column, pending_ddl);
-    if let Some(boolean) = change.and_then(|change| change.boolean) {
+    if let Some(boolean) =
+        change.and_then(|change| pending::known_type(catalog, change, default_path))
+    {
         return boolean.then_some(message);
     }
     let message = if change.is_some() {

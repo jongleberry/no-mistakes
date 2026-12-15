@@ -88,3 +88,25 @@ fn pending_ancestor(
     }
     false
 }
+
+/// A bare mutation can prove a type only when its target schema is known.
+/// A catalog match in the first search-path schema rules out later namesakes.
+pub(super) fn known_type(
+    catalog: &SchemaCatalog,
+    change: &PendingChange,
+    defaults: &[String],
+) -> Option<bool> {
+    if change.schema.is_none() {
+        let first = change.first_schema.as_ref().or_else(|| defaults.first())?;
+        if catalog.declared_schema()? != first {
+            return None;
+        }
+        let key = format!(
+            "{}.{}",
+            relation_part_key(first),
+            relation_part_key(&change.table)
+        );
+        catalog.bounded_relation(&key)?;
+    }
+    change.boolean
+}

@@ -57,3 +57,28 @@ SELECT COUNT(active) FROM public.free;
 ROLLBACK TO before_change;
 SELECT COUNT(active) FROM public.free;
 ROLLBACK;
+
+CREATE TEMP TABLE base(active boolean, other integer);
+BEGIN;
+ALTER TABLE base ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE base ALTER COLUMN other TYPE boolean USING other <> 0;
+SELECT COUNT(active) FROM public.base;
+SELECT COUNT(other) FROM public.base;
+ROLLBACK;
+DROP TABLE pg_temp.base;
+
+BEGIN;
+SET LOCAL search_path TO public;
+ALTER TABLE public.free INHERIT public.base;
+ALTER TABLE free NO INHERIT base;
+ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE public.base ALTER COLUMN other TYPE boolean USING other <> 0;
+SELECT COUNT(active) FROM public.free;
+SELECT COUNT(other) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE public.base RENAME TO changed;
+SELECT COUNT(active) FROM public.inherited;
+ROLLBACK;

@@ -11,3 +11,8 @@ ALTER TABLE orders ALTER COLUMN active TYPE integer USING active::integer;
 SELECT COUNT(active) FROM public.orders;
 ROLLBACK;
 SELECT COUNT(active) FROM public.orders;
+RESET search_path;
+BEGIN;
+ALTER TABLE orders ALTER COLUMN active TYPE bigint;
+SELECT COUNT(active) FROM public.orders;
+ROLLBACK;

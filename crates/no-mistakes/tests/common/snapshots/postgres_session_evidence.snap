@@ -121,6 +121,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "session.sql",
+          "line": 107,
+          "message": "session.sql:107: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(enabled) FROM public.committed_flags;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
+          "line": 114,
+          "message": "session.sql:114: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.committed_flags;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
           "line": 20,
           "message": "session.sql:20: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -522,6 +538,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "session.sql",
+          "line": 107,
+          "message": "session.sql:107: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(enabled) FROM public.committed_flags;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
+          "line": 114,
+          "message": "session.sql:114: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.committed_flags;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
           "line": 18,
           "message": "session.sql:18: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -820,6 +852,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "session.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.child;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
+          "line": 107,
+          "message": "session.sql:107: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(enabled) FROM public.committed_flags;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "session.sql",
+          "line": 114,
+          "message": "session.sql:114: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.committed_flags;",
           "target": "count-boolean-expression"
         },
         {

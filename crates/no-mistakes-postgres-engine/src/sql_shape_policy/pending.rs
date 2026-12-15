@@ -25,6 +25,7 @@ pub(super) fn last_change<'a>(
     };
     let mut uncertain = false;
     let mut source = None;
+    let mut saved = None;
     for change in pending.changes.iter().rev() {
         if change
             .column
@@ -38,7 +39,7 @@ pub(super) fn last_change<'a>(
             pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
         });
         let Some(definite) = target else { continue };
-        if let Some(previous) = change.renamed_from.as_deref() {
+        if let Some(rename) = &change.rename {
             if !definite {
                 uncertain = true;
                 if table
@@ -49,7 +50,10 @@ pub(super) fn last_change<'a>(
                     return Some(ColumnType::PossibleBoolean);
                 }
             }
-            source = Some(previous);
+            source = Some(rename.source.as_str());
+            if !catalog.is_migration_only() || rename.committed.get().is_none() {
+                saved = source;
+            }
             continue;
         }
         // An ambiguous mutation may have missed this table. Keep looking for
@@ -62,9 +66,9 @@ pub(super) fn last_change<'a>(
         }
     }
     if uncertain {
-        Some(ColumnType::Unknown(source))
+        Some(ColumnType::Unknown(saved))
     } else {
-        source.map(ColumnType::Source)
+        saved.map(ColumnType::Source)
     }
 }
 

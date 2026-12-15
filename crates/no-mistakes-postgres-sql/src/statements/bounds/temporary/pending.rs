@@ -17,7 +17,7 @@ impl TemporaryRelations {
                           inherited: Option<String>,
                           column: Option<String>,
                           boolean: Option<bool>,
-                          renamed_from| {
+                          renamed_from: Option<String>| {
             let name = crate::idents::object_name_identity(name);
             let temp = (!creates_table)
                 .then(|| self.possible_temporary(&name))
@@ -51,7 +51,10 @@ impl TemporaryRelations {
                     // Table identity changes cannot alter descendants' column types.
                     recursive: (recursive && column.is_some()).then(|| pending.parents.clone()),
                     column,
-                    renamed_from,
+                    rename: renamed_from.map(|source| crate::statement_facts::PendingRename {
+                        source,
+                        committed: Default::default(),
+                    }),
                     path: (!self.state.unknown_path)
                         .then(|| self.state.search_path.clone().unwrap_or_default()),
                     presence: pending.presence.clone(),

@@ -9,6 +9,14 @@ pub struct SqlParentLinks {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingRename {
+    pub source: String,
+    /// Prior reads share this marker. COMMIT marks only renames that survived
+    /// rollback to a savepoint, before the completed facts leave the collector.
+    pub committed: Arc<std::sync::OnceLock<()>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
     pub creates_table: bool,
     pub table: String,
@@ -17,7 +25,7 @@ pub struct PendingChange {
     pub presence: Arc<BTreeMap<String, SqlRelationPresence>>,
     pub column: Option<String>,
     pub boolean: Option<bool>,
-    pub renamed_from: Option<String>,
+    pub rename: Option<PendingRename>,
     /// Freeze the links when ALTER runs. A later detach cannot undo a
     /// propagated type change, and a later attach cannot propagate it.
     pub recursive: Option<Arc<BTreeMap<String, SqlParentLinks>>>,

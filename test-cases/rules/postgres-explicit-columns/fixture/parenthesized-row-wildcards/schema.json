@@ -25,6 +25,13 @@
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
         "Address": { "dataType": "address_record", "ordinalPosition": 2 }
       }
+    },
+    "shadow_envelopes": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "payload": { "dataType": "address_record", "ordinalPosition": 2 },
+        "address": { "dataType": "widgets", "ordinalPosition": 3 }
+      }
     }
   },
   "views": {

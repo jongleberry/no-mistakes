@@ -149,6 +149,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 69,
+          "message": "src/queries.ts:69: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT * FROM c`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 71,
+          "message": "src/queries.ts:71: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH c AS (SELECT DISTINCT (w::widgets).* FROM widgets AS w) SELECT id FROM c`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 9,
           "message": "src/queries.ts:9: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -226,6 +242,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT (payload).* FROM contacts AS payload CROSS JOIN (SELECT id, payload FROM envelopes) AS e(renamed_id) WHERE 1 = 1`;",
           "target": "select-star"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 95,
+          "message": "src/fragments.ts:95: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT id`;",
+          "target": "select-star"
         }
       ],
       "codebase": [],
@@ -233,6 +257,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/fragments.ts",
+          "line": 102,
+          "message": "src/fragments.ts:102: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.* FROM contacts CROSS JOIN LATERAL (SELECT (address).* FROM shadow_envelopes AS s) AS p WHERE 1 = 1`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 114,
+          "message": "src/fragments.ts:114: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.* FROM (SELECT 1 AS a) AS w CROSS JOIN LATERAL (SELECT (w).* FROM widgets AS w) AS p WHERE 1 = 1`;",
+          "target": "widgets"
+        },
         {
           "file": "src/fragments.ts",
           "line": 12,

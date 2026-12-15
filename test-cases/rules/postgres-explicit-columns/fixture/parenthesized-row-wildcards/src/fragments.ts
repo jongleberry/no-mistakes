@@ -90,3 +90,28 @@ export function fragmentDerivedPartialAlias(extra?: SQLStatement) {
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function fragmentStaticCastNarrowed(extra?: SQLStatement) {
+  const q = sql`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT id`;
+  if (extra) q.append(extra);
+  q.append(sql` FROM c`);
+  return query(q);
+}
+
+export function fragmentLateralInnerTableColumnShadowsOuterNonTable(extra?: SQLStatement) {
+  const q = sql`SELECT p.* FROM contacts CROSS JOIN LATERAL (SELECT (address).* FROM shadow_envelopes AS s) AS p WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentLateralInnerNonTableColumnShadowsOuterTable(extra?: SQLStatement) {
+  const q = sql`SELECT p.* FROM envelopes CROSS JOIN LATERAL (SELECT (payload).* FROM shadow_envelopes AS s) AS p WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentLateralInnerBaseAliasShadowsOuterDerived(extra?: SQLStatement) {
+  const q = sql`SELECT p.* FROM (SELECT 1 AS a) AS w CROSS JOIN LATERAL (SELECT (w).* FROM widgets AS w) AS p WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

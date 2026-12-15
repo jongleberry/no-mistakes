@@ -1,14 +1,14 @@
 use super::super::super::{
+    fragment_ast::types::{FragmentScopeLevel, FragmentStarKind},
     fragment_ast::FragmentStar,
     fragment_parse::FragmentContext,
     resolve::{
         resolve_known_relation, resolve_parenthesized_ident, ParenthesizedIdentQuery,
-        ResolvedStarTarget,
+        ResolvedStarTarget, ScopeLevelRef,
     },
 };
 use super::super::advisory::resolved_relations;
 use super::super::{FileScanner, JoinedPieces};
-use super::FragmentStarKind;
 
 impl FileScanner<'_> {
     pub(super) fn resolve_static_cast(
@@ -45,10 +45,9 @@ impl FileScanner<'_> {
     ) {
         let FragmentStarKind::ParenthesizedIdent {
             ident,
-            scope_relations,
-            explicit_columns,
-            has_opaque_scope_relation,
+            scope_levels,
             matched_local_non_base,
+            needs_ctx_fallback,
         } = &star.kind
         else {
             return;
@@ -63,19 +62,14 @@ impl FileScanner<'_> {
             })
             .map(|(rel, _)| rel)
             .collect();
-        let (all_scope, all_explicit, has_opaque) = merge_parenthesized_context(
-            scope_relations,
-            explicit_columns,
-            *has_opaque_scope_relation,
-            star.returning,
-            ctx,
-        );
-        if candidates.is_empty()
-            && all_scope.is_empty()
-            && all_explicit.is_empty()
-            && !has_opaque
-            && !saw_local_non_base
-        {
+        let mut levels = scope_levels.clone();
+        if *needs_ctx_fallback {
+            let fallback = ctx_scope_level(star.returning, ctx);
+            if !fallback.is_empty() {
+                levels.push(fallback);
+            }
+        }
+        if candidates.is_empty() && levels.is_empty() && !saw_local_non_base {
             if star
                 .qualifier
                 .as_deref()
@@ -93,13 +87,19 @@ impl FileScanner<'_> {
             return;
         }
         let matched = (candidates.len() == 1).then(|| candidates[0].as_str());
+        let level_refs: Vec<_> = levels
+            .iter()
+            .map(|level| ScopeLevelRef {
+                relations: &level.relations,
+                explicit_columns: &level.explicit_columns,
+                has_opaque: level.has_opaque,
+            })
+            .collect();
         match resolve_parenthesized_ident(
             &ParenthesizedIdentQuery {
                 ident,
                 matched_relation: matched,
-                scope_relations: &all_scope,
-                scope_explicit_columns: &all_explicit,
-                has_opaque_scope_relation: has_opaque,
+                scope_levels: &level_refs,
                 matched_local_non_base: saw_local_non_base,
                 kind,
             },
@@ -123,41 +123,30 @@ impl FileScanner<'_> {
     }
 }
 
-fn merge_parenthesized_context(
-    scope_relations: &[String],
-    explicit_columns: &[String],
-    has_opaque_scope_relation: bool,
-    returning: bool,
-    ctx: &FragmentContext,
-) -> (Vec<String>, Vec<String>, bool) {
-    let mut all_scope = scope_relations.to_vec();
+fn ctx_scope_level(returning: bool, ctx: &FragmentContext) -> FragmentScopeLevel {
+    let mut relations = Vec::new();
+    if returning {
+        if let Some((target, _)) = &ctx.mutation_target {
+            relations.push(target.clone());
+        }
+    }
     for pair @ (rel, _) in &ctx.from_relations {
         if !ctx.ctes.iter().any(|c| c == rel)
             && !ctx.column_aliased_relations.iter().any(|c| c == pair)
-            && !all_scope.iter().any(|r| r == rel)
+            && !relations.iter().any(|r| r == rel)
         {
-            all_scope.push(rel.clone());
+            relations.push(rel.clone());
         }
     }
-    if returning {
-        if let Some((target, _)) = &ctx.mutation_target {
-            if !all_scope.iter().any(|r| r == target) {
-                all_scope.push(target.clone());
-            }
-        }
-    }
-    let mut all_explicit = explicit_columns.to_vec();
-    for col in &ctx.explicit_columns {
-        if !all_explicit.iter().any(|c| c == col) {
-            all_explicit.push(col.clone());
-        }
-    }
-    let has_opaque = has_opaque_scope_relation
-        || !ctx.derived_aliases.is_empty()
+    let has_opaque = !ctx.derived_aliases.is_empty()
         || ctx.has_derived_from
         || ctx
             .from_relations
             .iter()
             .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
-    (all_scope, all_explicit, has_opaque)
+    FragmentScopeLevel {
+        relations,
+        explicit_columns: ctx.explicit_columns.clone(),
+        has_opaque,
+    }
 }

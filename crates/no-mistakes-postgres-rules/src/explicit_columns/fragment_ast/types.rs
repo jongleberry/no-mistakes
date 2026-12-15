@@ -1,13 +1,33 @@
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(in crate::explicit_columns) struct FragmentScopeLevel {
+    pub(in crate::explicit_columns) relations: Vec<String>,
+    pub(in crate::explicit_columns) explicit_columns: Vec<String>,
+    pub(in crate::explicit_columns) has_opaque: bool,
+}
+
+impl FragmentScopeLevel {
+    pub(in crate::explicit_columns) fn is_empty(&self) -> bool {
+        self.relations.is_empty() && self.explicit_columns.is_empty() && !self.has_opaque
+    }
+
+    pub(in crate::explicit_columns) fn into_levels(self) -> Vec<Self> {
+        if self.is_empty() {
+            Vec::new()
+        } else {
+            vec![self]
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(in crate::explicit_columns) enum FragmentStarKind {
     #[default]
     Relation,
     ParenthesizedIdent {
         ident: String,
-        scope_relations: Vec<String>,
-        explicit_columns: Vec<String>,
-        has_opaque_scope_relation: bool,
+        scope_levels: Vec<FragmentScopeLevel>,
         matched_local_non_base: bool,
+        needs_ctx_fallback: bool,
     },
     StaticCast,
     UnrecognizedExpr,

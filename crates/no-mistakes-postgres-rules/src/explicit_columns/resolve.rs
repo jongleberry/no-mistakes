@@ -41,13 +41,16 @@ pub(super) fn resolve_star_target(
             matched_local_non_base,
         } => {
             let matched = (!star.relation.is_empty()).then_some(star.relation.as_str());
+            let level = [ScopeLevelRef {
+                relations: scope_relations,
+                explicit_columns: scope_explicit_columns,
+                has_opaque: *has_opaque_scope_relation,
+            }];
             resolve_parenthesized_ident(
                 &ParenthesizedIdentQuery {
                     ident,
                     matched_relation: matched,
-                    scope_relations,
-                    scope_explicit_columns,
-                    has_opaque_scope_relation: *has_opaque_scope_relation,
+                    scope_levels: &level,
                     matched_local_non_base: *matched_local_non_base,
                     kind,
                 },
@@ -58,12 +61,16 @@ pub(super) fn resolve_star_target(
     }
 }
 
+pub(super) struct ScopeLevelRef<'a> {
+    pub(super) relations: &'a [String],
+    pub(super) explicit_columns: &'a [String],
+    pub(super) has_opaque: bool,
+}
+
 pub(super) struct ParenthesizedIdentQuery<'a> {
     pub(super) ident: &'a str,
     pub(super) matched_relation: Option<&'a str>,
-    pub(super) scope_relations: &'a [String],
-    pub(super) scope_explicit_columns: &'a [String],
-    pub(super) has_opaque_scope_relation: bool,
+    pub(super) scope_levels: &'a [ScopeLevelRef<'a>],
     pub(super) matched_local_non_base: bool,
     pub(super) kind: &'a str,
 }
@@ -73,52 +80,47 @@ pub(super) fn resolve_parenthesized_ident(
     opts: &StarPolicy,
     catalog: &SchemaCatalog,
 ) -> ResolvedStarTarget {
-    let mut matched_targets: Vec<Option<String>> = Vec::new();
-    let mut any_unknown_relation = false;
-
-    for rel in query.scope_relations {
-        any_unknown_relation |=
-            collect_relation_column_matches(rel, query.ident, opts, catalog, &mut matched_targets);
-    }
-
-    if !matched_targets.is_empty() {
-        let first = &matched_targets[0];
-        if matched_targets.iter().all(|target| target == first) {
-            return match first {
-                Some(rel) => ResolvedStarTarget::Relation(rel.clone()),
-                None => ResolvedStarTarget::NonTableColumn,
-            };
+    for level in query.scope_levels {
+        let mut matched_targets: Vec<Option<String>> = Vec::new();
+        let mut any_unknown_relation = false;
+        for rel in level.relations {
+            any_unknown_relation |= collect_relation_column_matches(
+                rel,
+                query.ident,
+                opts,
+                catalog,
+                &mut matched_targets,
+            );
         }
-        return uncertain_ident(query.kind, query.ident);
-    }
-
-    if query
-        .scope_explicit_columns
-        .iter()
-        .any(|col| col == query.ident)
-    {
-        return uncertain_ident(query.kind, query.ident);
+        if !matched_targets.is_empty() {
+            let first = &matched_targets[0];
+            if matched_targets.iter().all(|target| target == first) {
+                return match first {
+                    Some(rel) => ResolvedStarTarget::Relation(rel.clone()),
+                    None => ResolvedStarTarget::NonTableColumn,
+                };
+            }
+            return uncertain_ident(query.kind, query.ident);
+        }
+        if level.explicit_columns.iter().any(|col| col == query.ident)
+            || any_unknown_relation
+            || level.has_opaque
+        {
+            return uncertain_ident(query.kind, query.ident);
+        }
     }
 
     if query.matched_local_non_base {
-        return if any_unknown_relation || query.has_opaque_scope_relation {
-            uncertain_ident(query.kind, query.ident)
-        } else {
-            ResolvedStarTarget::NonTableColumn
-        };
+        return ResolvedStarTarget::NonTableColumn;
     }
 
-    if !any_unknown_relation && !query.has_opaque_scope_relation {
-        if let Some(rel) = query.matched_relation {
-            return ResolvedStarTarget::Relation(rel.to_string());
-        }
-        return ResolvedStarTarget::Uncertain(format!(
-            "unknown-row-wildcard: {} references `({}).*`, which does not match any visible relation or known column; list explicit columns",
-            query.kind, query.ident
-        ));
+    if let Some(rel) = query.matched_relation {
+        return ResolvedStarTarget::Relation(rel.to_string());
     }
-
-    uncertain_ident(query.kind, query.ident)
+    ResolvedStarTarget::Uncertain(format!(
+        "unknown-row-wildcard: {} references `({}).*`, which does not match any visible relation or known column; list explicit columns",
+        query.kind, query.ident
+    ))
 }
 
 fn collect_relation_column_matches(

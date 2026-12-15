@@ -1,4 +1,4 @@
-use super::super::fragment_ast::types::FragmentStarKind;
+use super::super::fragment_ast::types::{FragmentScopeLevel, FragmentStarKind};
 use super::super::fragment_ast::FragmentStar;
 use super::readers::read_qualified_name_backwards;
 use super::token_scopes::{
@@ -80,10 +80,14 @@ fn push_resolved_name(
     let make_kind = |matched_local_non_base: bool| match &paren_ident {
         Some(ident) => FragmentStarKind::ParenthesizedIdent {
             ident: ident.clone(),
-            scope_relations: token_scope_relations(ctx, returning),
-            explicit_columns: ctx.explicit_columns.clone(),
-            has_opaque_scope_relation: token_scope_is_opaque(ctx),
+            scope_levels: FragmentScopeLevel {
+                relations: token_scope_relations(ctx, returning),
+                explicit_columns: ctx.explicit_columns.clone(),
+                has_opaque: token_scope_is_opaque(ctx),
+            }
+            .into_levels(),
             matched_local_non_base,
+            needs_ctx_fallback: false,
         },
         None => FragmentStarKind::Relation,
     };

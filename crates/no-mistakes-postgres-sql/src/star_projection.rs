@@ -68,6 +68,7 @@ pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &S
                     classify_qualified_wildcard(kind),
                     QualifiedWildcardTarget::ObjectName(_)
                         | QualifiedWildcardTarget::ParenthesizedIdent(_)
+                        | QualifiedWildcardTarget::StaticCast { .. }
                 ),
                 _ => false,
             }

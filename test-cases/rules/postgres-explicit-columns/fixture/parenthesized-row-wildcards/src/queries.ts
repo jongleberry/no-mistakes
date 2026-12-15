@@ -63,3 +63,11 @@ query(`SELECT *,
   (NULL::widgets).* FROM envelopes`);
 
 query(`WITH c AS (SELECT payload AS c FROM envelopes) SELECT (c).* FROM c`);
+
+query(`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT id FROM c`);
+
+query(`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT * FROM c`);
+
+query(`WITH c AS (SELECT DISTINCT (w::widgets).* FROM widgets AS w) SELECT id FROM c`);
+
+query(`SELECT id FROM (SELECT (w::widgets).* FROM widgets AS w) AS sub`);

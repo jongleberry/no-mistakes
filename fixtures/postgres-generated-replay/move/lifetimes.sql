@@ -1,0 +1,10 @@
+ALTER TABLE staging.t SET SCHEMA public;
+SET search_path TO public, app;
+UPDATE t SET g = 1;
+ALTER TABLE t SET SCHEMA archive;
+UPDATE later SET g = 1;
+ALTER TABLE IF EXISTS public.later SET SCHEMA archive;
+CREATE TABLE archive.later (id integer, g integer);
+DROP TABLE IF EXISTS public.gone;
+UPDATE gone SET g = 1;
+ALTER TABLE IF EXISTS public.gone SET SCHEMA archive;

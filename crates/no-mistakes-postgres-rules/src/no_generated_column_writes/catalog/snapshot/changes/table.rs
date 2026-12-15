@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 pub(super) struct TableChanges<'a> {
     events: Vec<(usize, &'a SqlTableSchemaEvent)>,
     pub(super) recreated: bool,
+    pub(super) moved_here: bool,
     added: BTreeMap<&'a str, Addition>,
     pub(super) table_dropped: bool,
     // Whether the first drop could remove a column that predates the migrations.

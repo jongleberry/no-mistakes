@@ -29,8 +29,8 @@ impl<'a> MigrationChanges<'a> {
         let events = ordered_schema(schema)
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
-        let possible = moves::possible_sources(events.clone().rev(), catalog, namespace);
-        let mut visible = moves::initial_names(events.clone().rev(), catalog, namespace);
+        let (mut visible, possible) =
+            moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
             if let SqlTableSchemaEvent::Create {
                 relation_key,
@@ -66,7 +66,13 @@ impl<'a> MigrationChanges<'a> {
                             .pending_sources
                             .extend(uncertain.into_iter().map(|key| (event, key)));
                     } else {
-                        changes.record_move(event, pair, *if_exists, &possible, &mut visible);
+                        changes.record_move(
+                            event,
+                            pair,
+                            *if_exists,
+                            possible[ordinal],
+                            &mut visible,
+                        );
                     }
                 } else {
                     let bare = relation_suffix_key(relation_key);

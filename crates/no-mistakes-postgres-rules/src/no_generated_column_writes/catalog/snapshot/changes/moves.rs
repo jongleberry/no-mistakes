@@ -9,9 +9,13 @@ pub(super) fn initial_names<'a>(
     reversed: impl Iterator<Item = (&'a SqlSchemaFileFacts, &'a SqlTableSchemaEvent)>,
     catalog: &LiveTables<'_>,
     namespace: Option<&str>,
-) -> BTreeSet<String> {
+) -> (BTreeSet<String>, Vec<bool>) {
     let mut names: BTreeSet<_> = catalog.keys().cloned().collect();
+    // Track possible guarded paths separately so they cannot bind later DDL.
+    let mut possible = BTreeSet::new();
+    let mut guarded = Vec::new();
     for (file, event) in reversed {
+        let mut reaches_destination = false;
         match event {
             SqlTableSchemaEvent::SetSchema {
                 relation_key,
@@ -26,6 +30,7 @@ pub(super) fn initial_names<'a>(
                 if relation_suffix_key(relation_key) == relation_key
                     && matches!(scope, Some(SqlCreationNamespace::Ordered(_)))
                 {
+                    guarded.push(false);
                     continue;
                 }
                 if let Some((source, destination)) =
@@ -35,6 +40,24 @@ pub(super) fn initial_names<'a>(
                     names.insert(source);
                 }
             }
+            SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                if_exists: true,
+                ..
+            } => {
+                let scope = event
+                    .search_path()
+                    .or_else(|| file.search_path_before(event.position()));
+                if let Some((source, destination)) =
+                    identities(relation_key, schema, scope, namespace, &names)
+                {
+                    if names.contains(&destination) || possible.contains(&destination) {
+                        possible.insert(source);
+                        reaches_destination = true;
+                    }
+                }
+            }
             SqlTableSchemaEvent::Create {
                 relation_key,
                 creation_namespace,
@@ -42,43 +65,16 @@ pub(super) fn initial_names<'a>(
                 if_not_exists: false,
                 ..
             } => {
-                names.remove(creation_key(relation_key, creation_namespace, namespace).as_ref());
+                let key = creation_key(relation_key, creation_namespace, namespace);
+                possible.remove(key.as_ref());
+                names.remove(key.as_ref());
             }
             _ => {}
         }
+        guarded.push(reaches_destination);
     }
-    names
-}
-
-// A guarded chain may end at a surviving table without proving that
-// any intermediate name ever existed. Keep that evidence out of visible.
-pub(super) fn possible_sources<'a>(
-    reversed: impl Iterator<Item = (&'a SqlSchemaFileFacts, &'a SqlTableSchemaEvent)>,
-    catalog: &LiveTables<'_>,
-    namespace: Option<&str>,
-) -> BTreeSet<String> {
-    let mut possible = BTreeSet::new();
-    for (file, event) in reversed {
-        if let SqlTableSchemaEvent::SetSchema {
-            relation_key,
-            schema,
-            if_exists: true,
-            ..
-        } = event
-        {
-            let scope = event
-                .search_path()
-                .or_else(|| file.search_path_before(event.position()));
-            if let Some((source, destination)) =
-                identities(relation_key, schema, scope, namespace, &possible)
-            {
-                if catalog.contains_key(&destination) || possible.contains(&destination) {
-                    possible.insert(source);
-                }
-            }
-        }
-    }
-    possible
+    guarded.reverse();
+    (names, guarded)
 }
 
 pub(super) fn identities(
@@ -118,10 +114,9 @@ impl<'a> MigrationChanges<'a> {
         };
         if relation_suffix_key(relation) != relation
             || !visible.contains(destination)
-            || self
-                .exact
-                .get(source)
-                .is_some_and(|history| history.recreated && !history.table_dropped)
+            || self.exact.get(source).is_some_and(|history| {
+                (history.recreated || history.moved_here) && !history.table_dropped
+            })
         {
             return None;
         }
@@ -139,24 +134,26 @@ impl<'a> MigrationChanges<'a> {
         event: &'a SqlTableSchemaEvent,
         (source, destination): (String, String),
         guarded: bool,
-        possible: &BTreeSet<String>,
+        possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
         // The final destination alone cannot prove that IF EXISTS found a source.
         if guarded
-            && !self
-                .exact
-                .get(&source)
-                .is_some_and(|history| history.recreated && !history.table_dropped)
+            && !self.exact.get(&source).is_some_and(|history| {
+                (history.recreated || history.moved_here) && !history.table_dropped
+            })
         {
             if source != destination
-                && (visible.contains(&destination) || possible.contains(&source))
+                && !self.vacated.contains(&source)
+                && !self.was_dropped(&source, None)
+                && (visible.contains(&destination) || possible)
             {
                 self.pending_sources.push((event, source));
             }
             return;
         }
-        let history = self.exact.remove(&source).unwrap_or_default();
+        let mut history = self.exact.remove(&source).unwrap_or_default();
+        history.moved_here = true;
         visible.remove(&source);
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.

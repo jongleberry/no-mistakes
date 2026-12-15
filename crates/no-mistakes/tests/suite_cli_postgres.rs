@@ -103,6 +103,7 @@ fn generated_schema_move_check_json_snapshot() {
             "review",
             "unresolved",
             "shadow",
+            "lifetimes",
             "transient",
             "dropped",
         ]

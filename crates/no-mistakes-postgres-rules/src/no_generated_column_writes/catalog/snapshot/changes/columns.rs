@@ -72,7 +72,7 @@ impl<'a> MigrationChanges<'a> {
                         && super::super::super::live::rename::earlier_permanent(scope, |schema| {
                             self.placements
                                 .get(&name)
-                                .is_none_or(|path| path.contains(schema))
+                                .is_none_or(|paths| paths.iter().flatten().any(|s| s == schema))
                         });
                     if table.schema.is_none() && self.placements.contains_key(&name) {
                         self.temp_renames

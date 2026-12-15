@@ -111,3 +111,12 @@ CREATE TEMP TABLE items_drop (id int, g int GENERATED ALWAYS AS (id + 1) STORED)
 SET search_path TO app, pg_temp;
 ALTER TABLE items_drop RENAME TO renamed_drop;
 UPDATE pg_temp.renamed_drop SET g = 1;
+DISCARD TEMP;
+SET search_path TO public, private;
+CREATE TABLE item (id int);
+RESET search_path;
+DROP TABLE item;
+CREATE TEMP TABLE item (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
+SET search_path TO private, pg_temp;
+ALTER TABLE item RENAME TO renamed_item;
+UPDATE pg_temp.renamed_item SET g = 1;

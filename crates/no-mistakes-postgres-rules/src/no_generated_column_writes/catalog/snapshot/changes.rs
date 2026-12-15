@@ -14,7 +14,7 @@ use targets::{creation_key, permanent_target};
 
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
-    placements: BTreeMap<String, BTreeSet<String>>,
+    placements: BTreeMap<String, Vec<Vec<String>>>,
     exact: BTreeMap<String, TableChanges<'a>>,
     pending_sources: Vec<PendingMove<'a>>,
     refills: BTreeMap<String, &'a SqlTableSchemaEvent>,

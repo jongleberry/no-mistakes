@@ -42,18 +42,35 @@ impl MigrationChanges<'_> {
         visible: &mut BTreeSet<String>,
         namespace: Option<&str>,
     ) {
-        // Ambient DROP can remove a public namesake while a bare ordered
-        // creation outside that path survives. Retire only the reached slot.
         let bare = relation_suffix_key(key);
-        if let Some(path) = self.placements.get_mut(bare) {
-            if key != bare {
-                path.retain(|schema| key != format!("{schema}.{bare}"));
-            } else {
-                path.remove(namespace.unwrap_or("public"));
+        if let Some(paths) = self.placements.get_mut(bare) {
+            let reached = |schema: &String| {
+                if key == bare {
+                    schema == namespace.unwrap_or("public")
+                } else {
+                    key == format!("{schema}.{bare}")
+                }
+            };
+            for path in paths.iter_mut() {
+                if matches!(
+                    event,
+                    SqlTableSchemaEvent::Drop {
+                        if_exists: false,
+                        ..
+                    }
+                ) {
+                    // A successful DROP proves the schema exists. A CREATE
+                    // could have chosen an earlier namespace, never a later one.
+                    if let Some(index) = path.iter().position(reached) {
+                        path.truncate(index);
+                    }
+                } else {
+                    path.retain(|schema| !reached(schema));
+                }
             }
-            // Keep an empty set as evidence that no bare placement can
-            // shadow a later temporary rename.
-            if path.is_empty() {
+            // Keep an empty entry to override stale live lookup.
+            paths.retain(|path| !path.is_empty());
+            if paths.is_empty() {
                 visible.remove(bare);
             }
         }

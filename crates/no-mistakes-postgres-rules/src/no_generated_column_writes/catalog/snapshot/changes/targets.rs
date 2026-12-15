@@ -120,11 +120,11 @@ impl super::MigrationChanges<'_> {
                 self.placements.remove(bare);
             }
             if let SqlCreationNamespace::Ordered(path) = creation_namespace {
-                let possible = self.placements.entry(key.to_owned()).or_default();
+                let mut possible = Vec::new();
                 for schema in path {
                     let occupied = visible.contains(&format!("{schema}.{bare}"));
                     if *if_not_exists || !occupied {
-                        possible.insert(schema.clone());
+                        possible.push(schema.clone());
                     }
                     // A guarded CREATE can stop at an existing relation.
                     // Its schema must exist, so later entries cannot win.
@@ -132,12 +132,18 @@ impl super::MigrationChanges<'_> {
                         break;
                     }
                 }
+                self.placements
+                    .entry(key.to_owned())
+                    .or_default()
+                    .push(possible);
             }
         } else if !if_not_exists {
-            let Some(path) = self.placements.get_mut(bare) else {
+            let Some(paths) = self.placements.get_mut(bare) else {
                 return;
             };
-            path.retain(|schema| key != format!("{schema}.{bare}"));
+            for path in paths {
+                path.retain(|schema| key != format!("{schema}.{bare}"));
+            }
         }
     }
 

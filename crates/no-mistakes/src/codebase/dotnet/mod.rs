@@ -151,7 +151,15 @@ fn project_index(projects: &BTreeMap<PathBuf, DotnetProjectFacts>) -> HashMap<Pa
     let mut index = HashMap::new();
     for project in projects.values() {
         for file in &project.compile_files {
-            index.insert(file.clone(), project.project_path.clone());
+            // Keep all possible owners for discovery in files_by_project,
+            // but never displace a confirmed scope for reference resolution.
+            if project.speculative_files.contains(file) {
+                index
+                    .entry(file.clone())
+                    .or_insert_with(|| project.project_path.clone());
+            } else {
+                index.insert(file.clone(), project.project_path.clone());
+            }
         }
     }
     index

@@ -25,7 +25,8 @@ out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
 possible tests eligible. Malformed project XML produces a warning while
 complete earlier item groups can still identify linked tests. A removal
-cannot rule out a test when the unreadable suffix may restore it.
+cannot rule out a test when the unreadable suffix may restore it. A possible
+owner cannot replace a confirmed project when resolving helper references.
 
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.

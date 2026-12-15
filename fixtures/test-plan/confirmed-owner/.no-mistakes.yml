@@ -1,0 +1,11 @@
+tests:
+  dotnet:
+    projects:
+      healthy:
+        project: a/Tests.csproj
+        test: true
+        include: ["a/*Tests.cs"]
+      broken:
+        project: z/Broken.csproj
+        test: true
+        include: ["z/*Tests.cs"]

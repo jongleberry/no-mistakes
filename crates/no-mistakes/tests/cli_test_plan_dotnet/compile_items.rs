@@ -145,3 +145,35 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
         );
     }
 }
+
+#[test]
+fn recovered_owner_preserves_confirmed_helper_references() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/confirmed-owner");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", &root)
+        .args(["tests", "plan", "dotnet", "--root"])
+        .arg(&root)
+        .args([
+            "--changed-file",
+            "a/Helper.cs",
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(
+        report["selected_tests"][0]["test_file"], "a/HelperTests.cs",
+        "{report}"
+    );
+    assert_eq!(report["warnings"][0]["file"], "z/Broken.csproj");
+}

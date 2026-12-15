@@ -83,7 +83,9 @@ pub(super) fn collect_with_scopes(
 ) -> Option<sql_identifier_syntax::FileFacts> {
     let profiles = profiles(root, path, plan);
     if profiles.is_empty() {
-        return None;
+        return crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan)
+            .then(|| sql_identifier_syntax::provider_literals(program))
+            .filter(|facts| !facts.member_literals.is_empty());
     }
     let typed = typed_executor_types_by_profile(root, path, plan)
         .into_iter()

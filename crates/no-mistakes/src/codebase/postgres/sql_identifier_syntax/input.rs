@@ -141,7 +141,7 @@ pub(super) fn indirect_executor_call(parts: &[String]) -> bool {
     })
 }
 
-fn literal_sql(expr: &Expression<'_>) -> Option<String> {
+pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
     let mut stack = vec![expr];
     let mut text = String::new();
     while let Some(part) = stack.pop() {

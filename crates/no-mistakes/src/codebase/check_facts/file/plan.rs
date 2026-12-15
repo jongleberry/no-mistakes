@@ -44,7 +44,7 @@ pub(super) fn ts_extract_plan(
     }
     let low_sql = crate::codebase::postgres_analysis::identifier_plan::selected(root, path, plan);
     ts_plan.module_bindings |= low_sql;
-    ts_plan.imports |= low_sql && plan.baseline_ratchet;
+    ts_plan.imports |= crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan);
     ts_plan.imports |= plan.production_import_paths.contains(path);
     if playwright.is_some_and(|plan| plan.file(path).is_some()) {
         ts_plan.include(TsFactPlan::imports());
@@ -159,4 +159,5 @@ fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
         || plan.complexity_paths.contains_key(path)
         || plan.test_body_paths.contains(path)
         || plan.test_reliability_paths.contains_key(path)
+        || crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan)
 }

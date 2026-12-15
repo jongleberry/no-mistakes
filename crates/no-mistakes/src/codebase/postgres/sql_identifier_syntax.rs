@@ -166,3 +166,32 @@ mod typed_computed_parameter_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod typed_transport_policy_tests;
+
+/// Read only module-level constants from the shared AST. The import locator
+/// decides which bindings are reachable from a selected member call.
+pub(crate) fn provider_literals(program: &Program<'_>) -> FileFacts {
+    use oxc_ast::ast::{Declaration, Statement};
+    let mut facts = FileFacts::default();
+    for statement in &program.body {
+        let declaration = match statement {
+            Statement::VariableDeclaration(vars) => vars,
+            Statement::ExportDeclaration(export) => {
+                let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                    continue;
+                };
+                vars
+            }
+            _ => continue,
+        };
+        if declaration.kind.is_const() {
+            for var in &declaration.declarations {
+                if let (BindingPattern::BindingIdentifier(id), Some(text)) =
+                    (&var.id, var.init.as_ref().and_then(input::literal_sql))
+                {
+                    facts.member_literals.insert(id.name.to_string(), text);
+                }
+            }
+        }
+    }
+    facts
+}

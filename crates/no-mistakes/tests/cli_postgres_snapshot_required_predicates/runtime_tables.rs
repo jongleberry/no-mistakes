@@ -22,3 +22,14 @@ fn postgres_required_predicates_runtime_tables_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn physical_subquery_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "physical-subquery");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_physical_subquery",
+        &[("physical", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

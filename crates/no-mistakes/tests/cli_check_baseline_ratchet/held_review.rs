@@ -192,7 +192,13 @@ fn member_evidence_check_json_snapshot() {
 
 #[test]
 fn unresolved_member_refresh_keeps_unmatched_allowances() {
-    let root = crate::saved_fixture::materialize_path(&fixture("member-evidence"));
+    for name in ["member-evidence", "member-boundary"] {
+        assert_unresolved_refresh(name);
+    }
+}
+
+fn assert_unresolved_refresh(name: &str) {
+    let root = crate::saved_fixture::materialize_path(&fixture(name));
     let (status, report) = check(root.path(), &["--write-baseline"]);
     assert_eq!(status, 1, "{report}");
     let baseline = &report["baselineRatchet"];
@@ -319,4 +325,27 @@ fn unresolved_builders_and_imports_keep_allowances_on_refresh() {
         assert_eq!(report["baselineRatchet"]["stale"], json!([]));
         assert_eq!(fs::read(path).unwrap(), before);
     }
+}
+
+#[test]
+fn member_boundary_check_json_snapshot() {
+    let root = fixture("member-boundary");
+    let cases = [
+        ("narrow", root.clone(), root.join(".no-mistakes.yml")),
+        ("wide", root.clone(), root.join("wide.yml")),
+    ];
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "baseline_member_boundary",
+        &cases,
+        &[],
+        &[],
+    );
+    let narrow = &reports["narrow"]["report"]["baselineRatchet"];
+    let wide = &reports["wide"]["report"]["baselineRatchet"];
+    assert_eq!(narrow["baselined"], wide["baselined"]);
+    assert_eq!(narrow["baselined"][0]["line"], 3);
+    assert_eq!(narrow["new"].as_array().unwrap().len(), 1);
+    assert_eq!(narrow["new"][0]["line"], 4);
+    assert_eq!(wide["new"][0], narrow["new"][0]);
+    assert_eq!(wide["new"][1]["file"], "src/shared/values.ts");
 }

@@ -7,6 +7,29 @@ unpublished rows, a required tenant column, or a partition key the planner
 must see) and every SELECT, UPDATE, DELETE, and INSERT…SELECT must constrain
 those columns.
 
+## Correlated subqueries on physical tables
+
+The rule can now report an unproven predicate on a physical table as well as
+a declared runtime table. Suppose `events(id, tenant_id)` requires a constraint
+on `tenant_id` and `accounts` has only `account_id`.
+
+```sql
+SELECT e.id FROM events AS e(id, owner)
+WHERE e.owner IN (SELECT owner FROM accounts);
+```
+
+The alias list renames `tenant_id` to `owner`. Since `accounts` has no `owner`,
+PostgreSQL resolves the inner `owner` to the outer `e.owner`. If `accounts`
+has any rows, every non-null tenant matches. The subquery supplies no
+independent constraint.
+
+The following query passes because the inner table supplies the account IDs.
+
+```sql
+SELECT e.id FROM events AS e(id, owner)
+WHERE e.owner IN (SELECT a.account_id FROM accounts AS a);
+```
+
 ## What it catches/requires
 
 A standalone `TABLE topics` reads `topics` without a predicate and is checked

@@ -102,3 +102,9 @@ pub fn selected(root: &Path, path: &Path, plan: &super::CheckFactPlan) -> bool {
         .values()
         .any(|scans| scans.iter().any(|scan| scan.includes(root, path)))
 }
+
+/// Import resolution may cross a scan boundary. Only the selected files
+/// contribute query calls, but their providers need export and literal facts.
+pub fn member_evidence(plan: &super::CheckFactPlan) -> bool {
+    plan.baseline_ratchet && !plan.sql_identifier_profiles.is_empty()
+}

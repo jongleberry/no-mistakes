@@ -74,8 +74,10 @@ impl MigrationChanges<'_> {
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.
         let history = self.exact.remove(&source).unwrap_or_default();
-        // A subsequent guarded CREATE can reuse the vacated name.
-        self.exact.entry(source.clone()).or_default().table_dropped = true;
+        // Guarded CREATE can reuse the source, but it is not a second table
+        // when matching bare column histories against the final catalog.
+        self.vacated.insert(source.clone());
+        self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);
         self.moves.push((source, destination));
     }

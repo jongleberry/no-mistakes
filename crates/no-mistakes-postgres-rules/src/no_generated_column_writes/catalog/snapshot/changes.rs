@@ -13,6 +13,7 @@ use targets::{creation_key, permanent_target};
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<String, TableChanges<'a>>,
     moves: Vec<(String, String)>,
+    vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
 }
 
@@ -58,9 +59,10 @@ impl<'a> MigrationChanges<'a> {
                 namespace,
                 &mut temporary,
                 |key| visible.contains(key),
-                |key| changes.was_dropped(key, namespace),
+                |key| changes.vacated.contains(key) || changes.was_dropped(key, namespace),
             ) {
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
+                    changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
                     visible.remove(key.as_ref());

@@ -69,7 +69,7 @@ pub fn evaluate_application<P: PolicySourceParser>(
 }
 
 pub(crate) fn resolve_path(root: &Path, path: &str) -> PathBuf {
-    no_mistakes_invocation::RepoPath::resolve_os_path(root, path)
+    no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(path))
 }
 
 fn finding(root: &Path, value: &Value, project: &str, message: String) -> RuleFinding {

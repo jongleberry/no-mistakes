@@ -38,8 +38,9 @@ impl Baselines {
         universe: &[PathBuf],
         application: &mut RoutedFindings,
     ) -> Result<()> {
-        let path = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-            root, path,
+        let path = normalize_path(&no_mistakes_invocation::RepoPath::resolve_native_path(
+            root,
+            Path::new(path),
         ));
         let loaded = match self.files.entry(path) {
             Entry::Occupied(entry) => entry.into_mut(),

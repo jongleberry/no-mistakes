@@ -131,3 +131,42 @@ added|modified:
         vec![vec!["src/**".to_string(), "lib/**".to_string()]]
     );
 }
+
+#[test]
+fn parse_filters_value_preserves_parent_segments_for_source_store() {
+    use std::sync::{Arc, Mutex};
+
+    struct RecordingSources(Mutex<Vec<PathBuf>>);
+
+    impl RuleSources for RecordingSources {
+        fn read_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            self.0.lock().unwrap().push(path.to_path_buf());
+            Ok(Arc::from("backend:\n  - src/**\n"))
+        }
+
+        fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<std::io::Error>> {
+            self.read_path(path)
+        }
+    }
+
+    let root = Path::new("/repo");
+    let sources = RecordingSources(Mutex::new(Vec::new()));
+    let mut findings = Vec::new();
+    let value = parse_filters_value_with_sources(
+        root,
+        ".github/workflows/ci.yml",
+        "job",
+        "filter",
+        "shared/../filters.yml",
+        &sources,
+        &mut findings,
+    )
+    .unwrap();
+
+    assert!(findings.is_empty());
+    assert!(value.as_mapping().unwrap().contains_key("backend"));
+    assert_eq!(
+        sources.0.lock().unwrap().as_slice(),
+        &[root.join("shared/../filters.yml")]
+    );
+}

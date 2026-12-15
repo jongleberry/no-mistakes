@@ -34,7 +34,7 @@ pub(super) fn parse_filters_value_with_sources<S: RuleSources>(
     let Some(path) = parsed.as_str() else {
         return Some(parsed);
     };
-    let source = match sources.read_path(&RepoPath::resolve_os_path(root, path)) {
+    let source = match sources.read_path(&RepoPath::resolve_native_path(root, Path::new(path))) {
         Ok(source) => source,
         Err(error) => {
             findings.push(workflow_finding(

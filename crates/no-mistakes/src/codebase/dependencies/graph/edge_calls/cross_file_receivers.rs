@@ -191,6 +191,7 @@ fn cross_file_receiver_site<'a>(
 }
 
 include!("cross_file_receivers/dynamic_bases.rs");
+include!("cross_file_receivers/dynamic_bases_callees.rs");
 include!("cross_file_receivers/dynamic_bases_helpers.rs");
 include!("cross_file_receivers/helpers.rs");
 include!("cross_file_receivers/overrides.rs");

@@ -126,3 +126,25 @@ export abstract class DerivedSubOutbox {
 export class OtherBase {
   run() { return [] }
 }
+
+export abstract class CoalesceSuppliedOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class DefaultSuppliedOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class ReassignedOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export function withMixinOwnedRun<T extends new (...args: any[]) => object>(Base: T) {
+  return class MixinOwned extends Base {
+    private items() { return ['mixin-owned'] }
+    run() { return this.items() }
+  }
+}

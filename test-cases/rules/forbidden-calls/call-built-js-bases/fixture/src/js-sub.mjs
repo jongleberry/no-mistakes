@@ -9,7 +9,9 @@ import {
   BranchBOutbox,
   ChainedOutbox,
   CoalesceOutbox,
+  CoalesceSuppliedOutbox,
   DefaultParamOutbox,
+  DefaultSuppliedOutbox,
   DerivedSubOutbox,
   FactoryOutbox,
   IgnoredArgOutbox,
@@ -19,10 +21,12 @@ import {
   OpaqueMixinOutbox,
   OtherBase,
   PassthroughOutbox,
+  ReassignedOutbox,
   RecursiveMixinOutbox,
   RegistryOutbox,
   SharedAOutbox,
   SharedBOutbox,
+  withMixinOwnedRun,
 } from './bases'
 import * as Mixins from './mixins.mjs'
 import { aliasedMixin, ExportedBuilt, makeArrowBase, makeOpenBase } from './mixins.mjs'
@@ -79,6 +83,14 @@ function pickBase(flag) {
 
 function coalesceBase(candidate) {
   return candidate ?? CoalesceOutbox
+}
+
+function coalesceSupplied(candidate) {
+  return candidate ?? CoalesceSuppliedOutbox
+}
+
+function withDefaultSupplied(Base = DefaultSuppliedOutbox) {
+  return class extends Base {}
 }
 
 function withBlockedRun(Base) {
@@ -257,6 +269,36 @@ class JsLeafStatic extends JsMidDynamic {
   }
 }
 
+class JsCoalesceSuppliedSub extends coalesceSupplied(OtherBase) {
+  items() {
+    setTimeout(() => {}, 23)
+    return ['coalesce-supplied']
+  }
+}
+
+class JsDefaultSuppliedSub extends withDefaultSupplied(Error) {
+  items() {
+    setTimeout(() => {}, 24)
+    return ['default-supplied']
+  }
+}
+
+let ReassignedBase = withLogging(ReassignedOutbox)
+ReassignedBase = OtherBase
+class JsReassignedSub extends ReassignedBase {
+  items() {
+    setTimeout(() => {}, 25)
+    return ['reassigned']
+  }
+}
+
+class JsMixinOwnedSub extends withMixinOwnedRun(OtherBase) {
+  items() {
+    setTimeout(() => {}, 26)
+    return ['mixin-owned-sub']
+  }
+}
+
 new JsFactorySub().run()
 new JsArrowSub().run()
 new JsPassthroughSub().run()
@@ -280,3 +322,7 @@ new JsIgnoredSub().run()
 new JsOpaqueSub().run()
 new JsLoopSub().run()
 new JsLeafStatic().run()
+new JsCoalesceSuppliedSub().run()
+new JsDefaultSuppliedSub().run()
+new JsReassignedSub().run()
+new JsMixinOwnedSub().run()

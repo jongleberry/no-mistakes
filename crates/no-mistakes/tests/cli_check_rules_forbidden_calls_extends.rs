@@ -202,12 +202,14 @@ fn forbidden_calls_call_built_js_bases_check_json_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     open_lines.sort_unstable();
-    // All 19 positive call-built JS subclass/open cases are reported;
-    // SharedBOutbox (98), BlockedMixinOutbox (103), IgnoredArgOutbox (108),
-    // OpaqueMixinOutbox (113), and RecursiveMixinOutbox (118) stay closed.
+    // All 21 positive call-built JS subclass/open cases (including mixin-owned
+    // run() at line 148) are reported; SharedBOutbox (98), BlockedMixinOutbox
+    // (103), IgnoredArgOutbox (108), OpaqueMixinOutbox (113), RecursiveMixinOutbox
+    // (118), CoalesceSuppliedOutbox (133), DefaultSuppliedOutbox (138), and
+    // ReassignedOutbox (143) stay closed.
     assert_eq!(
         open_lines,
-        vec![3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58, 63, 68, 73, 78, 83, 88, 93, 123]
+        vec![3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58, 63, 68, 73, 78, 83, 88, 93, 123, 148]
     );
     let mut transitive_lines: Vec<_> = reports["transitive"]["report"]["rules"]
         .as_array()
@@ -221,10 +223,9 @@ fn forbidden_calls_call_built_js_bases_check_json_snapshot() {
         })
         .collect();
     transitive_lines.sort();
-    // 18 JS override bodies in src/js-sub.mjs (BranchA/BranchB share JsBranchSub;
-    // OpenFactoryOutbox has no override; SharedBOutbox, Blocked, Ignored, Opaque,
-    // and Loop stay excluded).
-    assert_eq!(transitive_lines.len(), 18, "{transitive_lines:#?}");
+    // 19 JS override bodies in src/js-sub.mjs (BranchA/BranchB share JsBranchSub;
+    // OpenFactoryOutbox has no override; negative controls stay excluded).
+    assert_eq!(transitive_lines.len(), 19, "{transitive_lines:#?}");
     assert!(transitive_lines
         .iter()
         .all(|(file, _)| file == "src/js-sub.mjs"));

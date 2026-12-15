@@ -1,0 +1,1 @@
+INSERT INTO ordered_items DEFAULT VALUES;

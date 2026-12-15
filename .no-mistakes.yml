@@ -259,6 +259,7 @@ checks:
         - "test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity/migration.sql"
         - "test-cases/rules/postgres-no-generated-column-writes/unit-fixture/conditional-alter/schema.sql"
         - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-trigger-drop-keywords-in-comments}/sql/001.sql"
+        - "test-cases/rules/postgres-no-generated-column-writes/unit-fixture/**"
         - "crates/no-mistakes-postgres-rules/**"
         - "fixtures/performance/postgres-bounds/**"
         - "fixtures/postgres-facts/source/ddl-compat/**"
@@ -345,7 +346,9 @@ checks:
         - "test-cases/rules/postgres-generated-column-predicates/fixture/{fail,pass}/**"
         - "crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates{.rs,/**}"
         - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-do-nothing}/**"
+        - "test-cases/rules/postgres-no-generated-column-writes/fixture/**"
         - "crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert{.rs,/**}"
+        - "crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes{.rs,/**}"
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - "crates/no-mistakes/tests/postgres_rules_contract/**"
@@ -1053,6 +1056,7 @@ rules:
             - crates/no-mistakes-postgres-rules/src/json_relation_ids/fingerprint.rs
             - crates/no-mistakes-postgres-rules/src/json_relation_ids/scan.rs
             - crates/no-mistakes-postgres-rules/src/json_relation_ids/scan/columns.rs
+            - crates/no-mistakes-postgres-rules/src/no_generated_column_writes/scan/findings.rs
             - crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs
             - crates/no-mistakes-postgres-rules/src/materialized_view_shape/scan.rs
             - crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs
@@ -1126,6 +1130,7 @@ rules:
             - crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates.rs
             - crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert.rs
             - crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids.rs
+            - crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes.rs
             - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
             - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
             - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs

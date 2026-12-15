@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","tables":{"public.t":{"columns":{"id":{"dataType":"integer","ordinalPosition":1},"g":{"dataType":"integer","ordinalPosition":2,"generated":"stored","generatedExpression":"id + 1"}}}},"views":{"audit.t":{"materialized":false,"definition":"SELECT 1"}}}

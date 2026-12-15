@@ -1,0 +1,13 @@
+CREATE TABLE app.other (id int);
+CREATE TEMP TABLE seed (id int);
+CREATE TABLE public.perm_only (id int);
+CREATE VIEW pg_temp.explicit_t AS SELECT 1;
+CREATE VIEW perm_dep_v AS SELECT id FROM public.other JOIN perm_only ON true;
+SET search_path TO app, pg_temp;
+CREATE VIEW app_exists_v AS SELECT 1;
+SELECT set_config('search_path', current_user, false);
+CREATE VIEW unres_temp AS SELECT id FROM seed;
+CREATE VIEW app.dup_v AS SELECT 1;
+CREATE VIEW public.dup_v AS SELECT 1;
+SET search_path TO app, public;
+CREATE VIEW dup_v AS SELECT 1;

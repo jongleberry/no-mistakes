@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","schema":"public","tables":{"public.seed":{"columns":{"id":{"dataType":"integer","ordinalPosition":1},"g":{"dataType":"integer","ordinalPosition":2}}}},"views":{"public.v":{"materialized":false,"definition":"SELECT id, g FROM public.seed"}}}

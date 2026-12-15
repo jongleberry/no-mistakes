@@ -1,0 +1,6 @@
+SET search_path TO public;
+CREATE TEMP VIEW v AS SELECT 1;
+DROP VIEW v;
+CREATE TABLE IF NOT EXISTS public.v (id integer, g integer GENERATED ALWAYS AS (id + 1) STORED);
+UPDATE public.v SET g = 1;
+DROP TABLE public.v;

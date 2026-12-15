@@ -21,6 +21,7 @@ pub mod key_column_types;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
 pub mod no_add_column;
+pub mod no_generated_column_writes;
 pub mod object_naming;
 pub mod polymorphic_target;
 pub mod redundant_index;

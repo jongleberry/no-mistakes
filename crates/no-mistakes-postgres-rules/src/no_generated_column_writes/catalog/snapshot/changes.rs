@@ -1,0 +1,111 @@
+use super::super::live::{ordered_schema, LiveTable, LiveTables};
+use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod table;
+mod targets;
+use table::TableChanges;
+use targets::{creation_key, permanent_target};
+
+#[derive(Default)]
+pub(super) struct MigrationChanges<'a> {
+    exact: BTreeMap<String, TableChanges<'a>>,
+    guarded_creates: BTreeSet<String>,
+}
+
+impl<'a> MigrationChanges<'a> {
+    pub(super) fn collect(
+        schema: &[&'a SqlSchemaFileFacts],
+        namespace: Option<&str>,
+        catalog: &LiveTables<'_>,
+    ) -> Self {
+        let mut changes = Self::default();
+        let mut temporary = BTreeSet::new();
+        let events = ordered_schema(schema)
+            .into_iter()
+            .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
+        for (ordinal, (file, event)) in events.enumerate() {
+            if let SqlTableSchemaEvent::Create {
+                relation_key,
+                creation_namespace,
+                temporary: false,
+                if_not_exists: true,
+                ..
+            } = event
+            {
+                if !relation_key.starts_with("pg_temp.") {
+                    changes.guarded_creates.insert(
+                        creation_key(relation_key, creation_namespace, namespace).into_owned(),
+                    );
+                }
+            }
+            let scope = event
+                .search_path()
+                .or_else(|| file.search_path_before(event.position()));
+            if let Some(key) = permanent_target(
+                event,
+                scope,
+                namespace,
+                &mut temporary,
+                |key| {
+                    catalog.contains_key(key)
+                        || changes
+                            .exact
+                            .get(key)
+                            .is_some_and(|table| table.recreated && !table.table_dropped)
+                },
+                |key| changes.was_dropped(key, namespace),
+            ) {
+                changes
+                    .exact
+                    .entry(key.into_owned())
+                    .or_default()
+                    .push(ordinal, event);
+            }
+        }
+        changes
+    }
+
+    pub(super) fn was_dropped(&self, key: &str, namespace: Option<&str>) -> bool {
+        let dropped = |key| self.exact.get(key).is_some_and(|table| table.table_dropped);
+        dropped(key)
+            || namespace.is_some_and(|ns| {
+                let bare = relation_suffix_key(key);
+                bare != key && key == format!("{ns}.{bare}") && dropped(bare)
+            })
+    }
+
+    pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {
+        self.exact
+            .keys()
+            .map(String::as_str)
+            .chain(self.guarded_creates.iter().map(String::as_str))
+            .filter(|key| relation_suffix_key(key) != *key)
+    }
+
+    pub(super) fn has_guarded_create(&self, key: &str) -> bool {
+        self.guarded_creates.contains(key)
+            || self.guarded_creates.contains(relation_suffix_key(key))
+    }
+
+    pub(super) fn restore_baseline(
+        &self,
+        key: &str,
+        table: &mut LiveTable<'a>,
+        unique_suffix: bool,
+    ) -> bool {
+        let bare = relation_suffix_key(key);
+        let exact = self.exact.get(key).filter(|_| bare != key || unique_suffix);
+        let alias = self
+            .exact
+            .get(bare)
+            .filter(|_| unique_suffix && bare != key);
+        // Both names can describe the same column lifetime when the suffix is unique.
+        match (exact, alias) {
+            (Some(exact), Some(alias)) => exact.with_alias(alias).restore(table),
+            (Some(changes), None) | (None, Some(changes)) => changes.restore(table),
+            (None, None) => true,
+        }
+    }
+}

@@ -1,10 +1,15 @@
 use super::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::postgres::{
+    record_sql_policy_verdicts, EmbeddedSqlOptions, SqlPolicyVerdictContext,
+};
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
-use history::{has_history, snapshot_key, snapshots, Catalogs};
+use no_mistakes_postgres_rules::no_generated_column_writes::{
+    self as positional, extend_unanalyzable, extend_writes, judge, Catalogs, Evaluation,
+};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -33,27 +38,24 @@ pub(super) fn scan(
     let snapshot = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| prepared.postgres_ordering_catalog(&opts.schema_catalog_path))
         .transpose()?;
-    let baseline = snapshot
-        .map(|snapshot| super::catalog::before_migrations(snapshot, &schema))
-        .transpose()
-        .with_context(|| format!("schemaCatalogPath `{}`", opts.schema_catalog_path))?
-        .unwrap_or_default();
-    let tables = super::catalog::live_tables(&schema, &baseline);
-    let finals = Catalogs::build(&tables, opts);
     let mut findings = crate::codebase::rules::PostgresFindings::default();
-    findings.extend(super::catalog::stale_extra_findings_from_tables(
-        &tables,
-        &opts.extra_generated_columns,
-        anchor,
-    ));
-    findings.extend(super::catalog::stale_trigger_findings(
-        &tables,
-        &opts.trigger_maintained_columns,
-        anchor,
-    ));
+    let evaluation = Evaluation::prepare(
+        &schema,
+        snapshot,
+        &opts.policy,
+        |key, index, message, import, target| {
+            findings.push(anchor.emit(
+                super::RULE_ID,
+                anchor.option_item_line(key, index),
+                message,
+                import,
+                target,
+            ));
+        },
+    )
+    .with_context(|| format!("schemaCatalogPath `{}`", opts.schema_catalog_path))?;
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    let has_migration_history = schema.iter().any(|file| has_history(file));
-    if !finals.combined.is_empty() || has_migration_history || facts.wants_sql_verdicts() {
+    if evaluation.should_scan() || facts.wants_sql_verdicts() {
         for path in files {
             if !opts.includes_dml(root, path) {
                 continue;
@@ -66,23 +68,12 @@ pub(super) fn scan(
             let Some(statements) = prepared.postgres_readable_statements(path, profile)? else {
                 continue;
             };
-            // Migrations that define schema are matched against the catalog as of each write.
-            let history = schema
-                .iter()
-                .find(|file| file.path == *path && has_history(file));
-            let snapshots = history
-                .map(|file| snapshots(&schema, file, statements, opts, &baseline))
-                .unwrap_or_default();
-            let lookup = |line: usize, column: usize| match history {
-                Some(file) => snapshots
-                    .get(&snapshot_key(file, line, column))
-                    .unwrap_or(&finals),
-                None => &finals,
-            };
+            let catalogs = evaluation.lookup(path, statements);
+            let lookup = |line, column| catalogs.at(line, column);
             let rel = relative_slash_path(root, path);
             if let Some(profile) = profile.filter(|_| facts.wants_sql_verdicts()) {
                 let embedded = prepared.embedded_sql(path, profile)?;
-                verdicts::record(
+                record(
                     crate::codebase::postgres::SqlPolicyVerdictContext {
                         facts,
                         embedded,
@@ -91,13 +82,14 @@ pub(super) fn scan(
                     &rel,
                     profile,
                     &lookup,
-                    !opts.trigger_maintained_columns.is_empty(),
+                    opts.policy.has_trigger_columns(),
                     opts.advise_unanalyzable && !opts.delegate_sql_gaps,
                 );
             }
             let source =
                 no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
-            let uncertainty = positional_uncertainty(opts, facts);
+            let advise = |v| facts.record_sql_advisory(v);
+            let uncertainty = positional_uncertainty(opts, &advise);
             let anchors = match &uncertainty {
                 positional::PositionalUncertainty::Advise(_, _) => profile
                     .and_then(|profile| prepared.embedded_sql(path, profile).ok())
@@ -107,10 +99,9 @@ pub(super) fn scan(
                 | positional::PositionalUncertainty::Ignore => Vec::new(),
             };
             extend_writes(
-                &mut findings,
                 &rel,
                 statements,
-                &mut dedup,
+                &mut |stmt, site, src, finding| dedup.push(&mut findings, stmt, site, src, finding),
                 &lookup,
                 &positional::WriteScan {
                     source: source.as_deref(),
@@ -122,7 +113,13 @@ pub(super) fn scan(
                 .filter(|_| opts.fail_unanalyzable && !opts.delegate_sql_gaps)
                 .and_then(|profile| prepared.embedded_sql(path, profile).ok())
             {
-                extend_unanalyzable(&mut findings, &rel, embedded, statements, &lookup);
+                extend_unanalyzable(
+                    &mut |finding| findings.push(finding),
+                    &rel,
+                    embedded,
+                    statements,
+                    &lookup,
+                );
             }
         }
     }
@@ -130,14 +127,32 @@ pub(super) fn scan(
     Ok(findings)
 }
 
-mod findings;
-use findings::{extend_unanalyzable, extend_writes};
-mod history;
-mod positional;
+fn record<'a>(
+    context: SqlPolicyVerdictContext<'_>,
+    file: &str,
+    profile: &EmbeddedSqlOptions,
+    lookup: &dyn Fn(usize, usize) -> &'a Catalogs,
+    include_trigger: bool,
+    advisory: bool,
+) {
+    let mut checks = vec!["generated-write".to_string()];
+    if include_trigger {
+        checks.push("trigger-maintained-write".to_string());
+    }
+    record_sql_policy_verdicts(
+        context,
+        super::RULE_ID,
+        file,
+        profile,
+        &checks,
+        advisory,
+        |check, _, statement| judge(check, statement, lookup),
+    );
+}
 
 fn positional_uncertainty<'a>(
     opts: &'a CompiledOptions,
-    facts: &'a dyn crate::codebase::check_facts::SqlFactContext,
+    facts: &'a dyn Fn(no_mistakes_postgres_engine::SqlObligationVerdict),
 ) -> positional::PositionalUncertainty<'a> {
     if opts.fail_unanalyzable {
         positional::PositionalUncertainty::Report
@@ -147,12 +162,3 @@ fn positional_uncertainty<'a>(
         positional::PositionalUncertainty::Ignore
     }
 }
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod round2_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod round7_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod round9_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
-mod verdicts;

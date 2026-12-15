@@ -1,0 +1,1 @@
+CREATE TEMP TABLE t (id int, g int GENERATED ALWAYS AS (id + 1) STORED);

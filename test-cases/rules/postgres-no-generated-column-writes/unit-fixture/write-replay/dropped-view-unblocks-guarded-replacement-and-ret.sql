@@ -1,0 +1,11 @@
+DROP VIEW public.items;
+CREATE TABLE IF NOT EXISTS public.items (id integer, g integer GENERATED ALWAYS AS (id + 1) STORED);
+UPDATE public.items SET g = 1;
+CREATE TABLE audit.other (id integer);
+CREATE TABLE public.other (id integer);
+SET search_path TO "$user", public;
+ALTER TABLE other ADD COLUMN col integer GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE public.other DROP COLUMN IF EXISTS col;
+ALTER TABLE public.other ADD COLUMN col integer;
+UPDATE public.other SET col = 1;
+UPDATE audit.other SET col = 1;

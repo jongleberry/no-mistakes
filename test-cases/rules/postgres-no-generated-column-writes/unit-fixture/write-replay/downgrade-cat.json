@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","tables":{},"views":{"v":{"materialized":false,"definition":"SELECT 1"},"public.vq":{"materialized":false,"definition":"SELECT 1"}}}

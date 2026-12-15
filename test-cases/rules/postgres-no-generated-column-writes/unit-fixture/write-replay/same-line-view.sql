@@ -1,0 +1,1 @@
+CREATE VIEW public.v AS SELECT 1; CREATE TABLE IF NOT EXISTS public.v (id integer, g integer GENERATED ALWAYS AS (id + 1) STORED); UPDATE public.v SET g = 1;

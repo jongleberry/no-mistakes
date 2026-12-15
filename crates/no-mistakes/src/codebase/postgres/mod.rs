@@ -17,9 +17,7 @@ pub(crate) use no_mistakes_postgres_sql::function_calls;
 pub(crate) use no_mistakes_postgres_sql::idents;
 pub(crate) use no_mistakes_postgres_sql::locking;
 pub(crate) use no_mistakes_postgres_sql::migration;
-pub(crate) use no_mistakes_postgres_sql::migration_order;
 pub(crate) mod query_annotation;
-pub(crate) use migration_order::cmp_sql_rel;
 pub(crate) use no_mistakes_postgres_engine::on_conflict;
 pub(crate) use no_mistakes_postgres_sql::offset;
 pub(crate) use no_mistakes_postgres_sql::parse;
@@ -94,9 +92,7 @@ pub(crate) use embedded::{
     package_name, package_root_for_specifier, project_relative_scoped_facts, retain_unproven_spans,
     MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
-pub(crate) use embedded::{
-    recovered_sql_may_select, recovered_sql_may_write_columns, recovered_sql_needs_insert_check,
-};
+pub(crate) use embedded::{recovered_sql_may_select, recovered_sql_needs_insert_check};
 pub use executed_source::{
     extract_executed_postgres_sql, extract_executed_postgres_sql_report,
     extract_executed_postgres_sql_with_imports, ExecutedPostgresResolvedImport,

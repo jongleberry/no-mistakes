@@ -1,16 +1,16 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{fail_unanalyzable_sql, EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::{discover_files, relative_slash_path};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
+use no_mistakes_postgres_rules::no_generated_column_writes::{ExtraGeneratedColumn, Policy};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
-mod catalog;
 mod scan;
-pub const RULE_ID: &str = "postgres-no-generated-column-writes";
+pub use no_mistakes_postgres_rules::no_generated_column_writes::RULE_ID;
 const DEFAULT_DML_EXTENSIONS: &[&str] = &["ts", "mts", "tsx", "js", "sql"];
 
 #[derive(Deserialize, Default)]
@@ -32,20 +32,12 @@ pub(crate) struct Options {
     pub(crate) unanalyzable_sql: String,
 }
 
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ExtraGeneratedColumn {
-    pub(crate) table: String,
-    pub(crate) column: String,
-}
-
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
     schema: PostgresSchemaOptions,
     schema_catalog_path: String,
     embedded: EmbeddedSqlOptions,
-    extra_generated_columns: Vec<ExtraGeneratedColumn>,
-    trigger_maintained_columns: Vec<String>,
+    policy: Policy,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
     delegate_sql_gaps: bool,
@@ -113,30 +105,14 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             ),
         },
         embedded: embedded_options(opts),
-        extra_generated_columns: opts.extra_generated_columns.clone(),
-        trigger_maintained_columns: trigger_columns(&opts.trigger_maintained_columns)?,
+        policy: Policy::new(
+            &opts.extra_generated_columns,
+            &opts.trigger_maintained_columns,
+        )?,
         fail_unanalyzable: fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         delegate_sql_gaps: false,
     })
-}
-
-fn trigger_columns(values: &[String]) -> Result<Vec<String>> {
-    let mut names = Vec::new();
-    let mut seen = Vec::new();
-    for value in values {
-        let name = value.trim();
-        if name.is_empty() {
-            bail!("{RULE_ID} option triggerMaintainedColumns: empty column name");
-        }
-        let key = name.to_ascii_lowercase();
-        if seen.contains(&key) {
-            bail!("{RULE_ID} option triggerMaintainedColumns: duplicate entry {key}");
-        }
-        seen.push(key);
-        names.push(name.to_string());
-    }
-    Ok(names)
 }
 
 fn embedded_options(opts: &Options) -> EmbeddedSqlOptions {
@@ -154,47 +130,6 @@ fn is_default_dml_path(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| DEFAULT_DML_EXTENSIONS.contains(&extension))
-}
-
-fn finding(file: &str, line: usize, table: &str, column: &str) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line,
-        message: format!(
-            "{file}:{line}: do not write generated column `{table}.{column}`; \
-PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead"
-        ),
-        import: Some(format!("{table}.{column}")),
-        target: Some(column.to_string()), uncovered_lines: Vec::new()
-    }
-}
-
-fn trigger_finding(file: &str, line: usize, table: &str, column: &str) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line,
-        message: format!(
-            "{file}:{line}: do not write trigger-maintained column `{table}.{column}`; \
-it is listed in triggerMaintainedColumns, so the database sets it — remove it from the INSERT/UPDATE"
-        ),
-        import: Some(format!("{table}.{column}")),
-        target: Some(column.to_string()), uncovered_lines: Vec::new()
-    }
-}
-
-fn unanalyzable_finding(file: &str, line: usize) -> RuleFinding {
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line,
-        message: format!(
-            "{file}:{line}: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
-        ),
-        import: None,
-        target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

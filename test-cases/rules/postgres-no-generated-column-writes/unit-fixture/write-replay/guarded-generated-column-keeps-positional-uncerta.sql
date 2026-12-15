@@ -1,0 +1,1 @@
+INSERT INTO ordered_items (id) VALUES (1);

@@ -11,6 +11,8 @@ mod generated_column_predicates;
 mod idempotent_insert;
 #[path = "postgres_rules_contract/json_relation_ids.rs"]
 mod json_relation_ids;
+#[path = "postgres_rules_contract/no_generated_column_writes.rs"]
+mod no_generated_column_writes;
 #[path = "postgres_rules_contract/redundant_index_twins.rs"]
 mod redundant_index_twins;
 #[path = "postgres_rules_contract/required_comments.rs"]

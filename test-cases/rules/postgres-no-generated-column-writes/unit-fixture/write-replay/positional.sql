@@ -1,0 +1,1 @@
+INSERT INTO ordered_items VALUES (1, 2);

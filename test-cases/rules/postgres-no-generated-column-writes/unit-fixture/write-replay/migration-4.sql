@@ -1,0 +1,3 @@
+INSERT INTO ordered_items VALUES (1, 2);
+ALTER TABLE ordered_items ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
+INSERT INTO ordered_items DEFAULT VALUES;

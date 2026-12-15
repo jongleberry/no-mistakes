@@ -1,0 +1,10 @@
+CREATE TABLE items (id integer);
+SET search_path TO audit;
+RESET search_path;
+ALTER TABLE items ADD COLUMN doubled integer GENERATED ALWAYS AS (id * 2) STORED;
+UPDATE items SET doubled = 4;
+BEGIN;
+SET LOCAL search_path TO audit;
+COMMIT;
+ALTER TABLE items ADD COLUMN tripled integer GENERATED ALWAYS AS (id * 3) STORED;
+UPDATE items SET tripled = 6;

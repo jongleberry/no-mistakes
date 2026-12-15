@@ -96,18 +96,13 @@ fn empty_catalog_dynamic_sql_and_invalid_schema() {
 }
 
 #[test]
-fn default_dml_extensions_and_message_shape() {
+fn default_dml_extensions() {
     assert!(is_default_dml_path(Path::new("a.ts")));
     assert!(is_default_dml_path(Path::new("a.mts")));
     assert!(is_default_dml_path(Path::new("a.tsx")));
     assert!(is_default_dml_path(Path::new("a.js")));
     assert!(is_default_dml_path(Path::new("a.sql")));
     assert!(!is_default_dml_path(Path::new("a.rs")));
-
-    let message = finding("src/q.ts", 4, "items", "created_at").message;
-    assert!(message.contains("src/q.ts:4"));
-    assert!(message.contains("items.created_at"));
-    assert!(message.contains("source column"));
 }
 
 #[test]

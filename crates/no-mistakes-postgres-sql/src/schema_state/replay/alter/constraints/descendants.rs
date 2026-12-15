@@ -60,16 +60,21 @@ pub(in crate::schema_state::replay) fn drop_partition_indexes(
             })
             .map(|(name, _)| name.clone())
             .collect();
+        let mut synced = false;
         for name in indexes {
             let index = relation
                 .indexes
                 .remove(&name)
                 .expect("selected attached index");
+            synced = true;
             take_index_constraint(relation, &name);
             if let Some(columns) = super::super::columns::referenced_key_columns(&index) {
                 keys.push((key.clone(), columns));
             }
             dropped.insert((key.0.clone(), key.1.clone(), name));
+        }
+        if synced {
+            state.sync_relation_namespace(&key);
         }
     }
     keys

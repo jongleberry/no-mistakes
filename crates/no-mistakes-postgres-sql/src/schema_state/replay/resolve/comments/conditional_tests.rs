@@ -86,9 +86,10 @@ fn conditional_auxiliary_comments_keep_table_columns_proven() {
                     .expect("view relation");
                 assert!(!view.coverage.table_comments.is_proven(), "{stmt}");
                 assert!(view.coverage.columns.is_proven(), "{stmt}");
-                assert!(
-                    view_gaps.is_empty(),
-                    "existing view updated directly: {view_gaps:?}"
+                assert_eq!(view_gaps.len(), 1, "{view_gaps:?}");
+                assert_eq!(
+                    view_gaps[0].target,
+                    Some(("public".into(), "order_summary".into()))
                 );
             }
             Some(SchemaRelationKind::MaterializedView) => {
@@ -98,9 +99,10 @@ fn conditional_auxiliary_comments_keep_table_columns_proven() {
                     .expect("matview relation");
                 assert!(!matview.coverage.table_comments.is_proven(), "{stmt}");
                 assert!(matview.coverage.columns.is_proven(), "{stmt}");
-                assert!(
-                    view_gaps.is_empty(),
-                    "existing matview updated directly: {view_gaps:?}"
+                assert_eq!(view_gaps.len(), 1, "{view_gaps:?}");
+                assert_eq!(
+                    view_gaps[0].target,
+                    Some(("public".into(), "order_totals".into()))
                 );
             }
             _ => {
@@ -180,4 +182,46 @@ fn conditional_missing_and_unknown_path_auxiliary_comments_flag_only_views() {
             );
         }
     }
+}
+
+#[test]
+fn later_conditional_and_definitive_view_comments_update_gaps() {
+    let base = extract_migration_facts(
+        "CREATE VIEW public.v AS SELECT 1 AS id;
+         COMMENT ON VIEW public.v IS 'initial';",
+    );
+    let change = extract_migration_facts(
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN COMMENT ON VIEW public.v IS 'changed'; END IF; END $$;",
+    );
+    let clear = extract_migration_facts(
+        "DO $$ BEGIN IF pg_is_in_recovery() THEN COMMENT ON VIEW public.v IS NULL; END IF; END $$;",
+    );
+    let conditional_state = SchemaState::from_named_files(&[
+        ("01_base.sql", &base),
+        ("02_change.sql", &change),
+        ("03_clear.sql", &clear),
+    ]);
+    let files: Vec<&str> = conditional_state
+        .opaque_statements
+        .iter()
+        .filter(|gap| {
+            gap.target == Some(("public".into(), "v".into()))
+                && gap.view_kind == Some(SchemaRelationKind::View)
+        })
+        .map(|gap| gap.file.as_str())
+        .collect();
+    assert_eq!(files, vec!["02_change.sql", "03_clear.sql"]);
+
+    let settle = extract_migration_facts("COMMENT ON VIEW public.v IS 'settled';");
+    let settled = SchemaState::from_named_files(&[
+        ("01_base.sql", &base),
+        ("02_change.sql", &change),
+        ("03_clear.sql", &clear),
+        ("04_settle.sql", &settle),
+    ]);
+    assert!(settled.relations[&("public".into(), "v".into())]
+        .coverage
+        .table_comments
+        .is_proven());
+    assert!(settled.opaque_statements.is_empty());
 }

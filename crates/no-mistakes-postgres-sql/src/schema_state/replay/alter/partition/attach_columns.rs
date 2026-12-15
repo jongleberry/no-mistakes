@@ -37,6 +37,7 @@ pub(super) fn inherit(
             column.identity = identity.or(column.identity);
         }
     }
+    state.sync_relation_namespace(child);
 }
 
 pub(super) fn mark_possible_attachment(
@@ -62,6 +63,7 @@ pub(super) fn mark_possible_attachment(
         for category in categories {
             child.mark_unknown(category, reason, provenance);
         }
+        state.sync_relation_namespace(&key);
         resolve::record_query_catalog_gap(
             state,
             key,

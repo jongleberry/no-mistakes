@@ -104,10 +104,20 @@ fn mark_existing_view_comment(
     let Some(view) = state.relations.get_mut(key) else {
         return false;
     };
-    if view.kind == rel_kind && view.comment != *comment {
+    if view.kind == rel_kind
+        && (!view.coverage.table_comments.is_proven() || view.comment != *comment)
+    {
         view.mark_mutation_unknown(SchemaCoverageCategory::TableComments, reason, at);
+        record_view_comment_gap(state, Some(key.clone()), rel_kind, reason, at);
     }
     true
+}
+
+pub(super) fn retire_view_comment_gaps(state: &mut SchemaState, key: &(String, String)) {
+    state.opaque_statements.retain(|gap| {
+        !(gap.target.as_ref() == Some(key)
+            && gap.categories == [SchemaCoverageCategory::TableComments])
+    });
 }
 
 fn record_view_comment_gap(

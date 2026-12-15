@@ -48,7 +48,9 @@ pub(super) fn relocate_relation(
     );
 
     state.rename_possible_parent(&old, &new);
-    for relation in state.relations.values_mut() {
+    let mut linked_children = Vec::new();
+    for (child_key, relation) in &mut state.relations {
+        let mut relinked = false;
         relation.rename_replacement_parent(&old, &new);
         for parent in relation
             .partition_of
@@ -57,7 +59,16 @@ pub(super) fn relocate_relation(
         {
             if *parent == old {
                 parent.clone_from(&new);
+                relinked = true;
             }
+        }
+        if relinked
+            || relation
+                .possible_replacements
+                .iter()
+                .any(|repl| repl.partition_of.as_ref() == Some(&new))
+        {
+            linked_children.push(child_key.clone());
         }
         for fk in relation.foreign_keys.values_mut() {
             rename_qualified_relation(
@@ -87,6 +98,9 @@ pub(super) fn relocate_relation(
         .flat_map(|sequence| sequence.owners_mut())
     {
         rename_qualified_relation(schema, owner, &old, &new);
+    }
+    for child_key in linked_children {
+        state.sync_relation_namespace(&child_key);
     }
 }
 

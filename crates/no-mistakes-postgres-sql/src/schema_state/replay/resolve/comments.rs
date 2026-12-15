@@ -32,6 +32,8 @@ pub(in crate::schema_state::replay) fn apply_view_comment(
         view.comment.clone_from(comment);
         view.comment_provenance = Some(at.clone());
         view.coverage.table_comments = crate::schema_state::CategoryCoverage::Proven;
+        let key = (view.schema.clone(), view.name.clone());
+        conditional::retire_view_comment_gaps(state, &key);
     }
 }
 

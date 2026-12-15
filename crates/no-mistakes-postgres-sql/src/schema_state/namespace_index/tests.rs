@@ -80,3 +80,36 @@ fn namespace_index_restores_across_live_transaction_rollback() {
             .name_uncertain
     );
 }
+
+#[test]
+fn drop_column_and_foreign_partition_sync_namespace_immediately() {
+    let drop_sql = "
+        CREATE TABLE public.items (id bigint, legacy text);
+        CREATE INDEX items_legacy_idx ON public.items (legacy);
+        ALTER TABLE public.items DROP COLUMN legacy;
+        DROP INDEX IF EXISTS public.items_legacy_idx;
+    ";
+    let drop_facts = extract_migration_facts(drop_sql);
+    let drop_state = SchemaState::from_named_files(&[("001_drop.sql", &drop_facts)]);
+    assert_namespace_index_consistent(&drop_state);
+    assert!(!drop_state.schema_has_index_name("public", "items_legacy_idx"));
+
+    let attach_sql = "
+        CREATE TABLE public.events (id bigint, tenant_id bigint) PARTITION BY LIST (tenant_id);
+        CREATE FOREIGN TABLE public.events_ext (id bigint, tenant_id bigint) SERVER ext_srv;
+        ALTER TABLE public.events ATTACH PARTITION public.events_ext FOR VALUES IN (1);
+        ALTER TABLE public.events RENAME TO events_v2;
+        CREATE INDEX events_v2_idx ON ONLY public.events_v2 (id);
+    ";
+    let attach_facts = extract_migration_facts(attach_sql);
+    let attach_state = SchemaState::from_named_files(&[("002_attach.sql", &attach_facts)]);
+    assert_namespace_index_consistent(&attach_state);
+    assert!(attach_state.has_partition_children(&("public".into(), "events_v2".into())));
+    assert!(
+        attach_state
+            .relation("public", "events_v2")
+            .unwrap()
+            .indexes["events_v2_idx"]
+            .needs_explicit_validation
+    );
+}

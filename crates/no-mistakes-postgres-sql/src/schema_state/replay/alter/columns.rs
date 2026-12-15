@@ -145,6 +145,9 @@ pub(super) fn drop_column(
         });
         dropped.insert(key, removed);
     }
+    for key in dropped.keys() {
+        state.sync_relation_namespace(key);
+    }
     remove_column_dependents(state, &dropped, &unproven, column, cascade, provenance);
     for (relation, columns) in dropped_keys {
         super::constraints::drop_referencing_foreign_keys(state, &relation, &columns, provenance);

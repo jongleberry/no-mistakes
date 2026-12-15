@@ -29,6 +29,7 @@ fn index_owners_in_schema<'a>(
         .into_iter()
         .flat_map(|owners| owners.iter())
         .filter_map(move |rel_name| state.relations.get(&(schema.to_owned(), rel_name.clone())))
+        .filter(move |relation| relation.indexes.contains_key(name))
 }
 
 pub(in crate::schema_state::replay) fn feasible_index_owners(

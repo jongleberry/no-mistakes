@@ -120,6 +120,7 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         }
     }
     for (table, name) in dependencies.indexes {
+        state.sync_relation_namespace(&table);
         alter::drop_partition_indexes(state, &table, &name);
     }
     for (table, column) in dependencies.columns {

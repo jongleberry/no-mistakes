@@ -50,6 +50,7 @@ pub(super) struct FragmentContext {
     pub(super) mutation_target: Option<(String, Option<String>)>,
     pub(super) from_relations: Vec<(String, Option<String>)>,
     pub(super) outer_scopes: Vec<OuterScope>,
+    pub(super) derived_queries: Vec<Location>,
     pub(super) function_arguments: Vec<(Location, Span)>,
 }
 

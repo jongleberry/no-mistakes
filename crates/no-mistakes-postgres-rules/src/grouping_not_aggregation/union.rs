@@ -6,8 +6,8 @@ use no_mistakes_postgres_sql::star_projection::{
     classify_qualified_wildcard, QualifiedWildcardTarget,
 };
 use sqlparser::ast::{
-    Distinct, Query, Select, SelectItem, SetExpr, SetOperator, SetQuantifier, TableFactor,
-    WildcardAdditionalOptions,
+    Distinct, Expr, GroupByExpr, Query, Select, SelectItem, SetExpr, SetOperator, SetQuantifier,
+    TableFactor, WildcardAdditionalOptions,
 };
 use std::collections::BTreeMap;
 pub(super) type Columns = Vec<String>;
@@ -41,6 +41,24 @@ pub(super) fn columns(query: &Query) -> Option<Columns> {
         _ => None,
     }
 }
+// UNION only proves uniqueness before the outer SELECT. Without function
+// metadata even a nested call can return a set, and grouping sets can repeat.
+fn preserves_rows(select: &Select) -> bool {
+    use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
+    use std::ops::ControlFlow;
+
+    matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers)
+        if modifiers.is_empty() && keys.iter().all(|key| column(key).is_some()))
+        && visit_expressions(&select.projection, |expr| {
+            if matches!(expr, Expr::Function(_)) {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        })
+        .is_continue()
+}
+
 pub(super) fn outer(
     select: &Select,
     ctes: &BTreeMap<String, Columns>,
@@ -87,6 +105,9 @@ pub(super) fn outer(
         }
         _ => return false,
     };
+    if !preserves_rows(select) {
+        return false;
+    }
     if select.projection.iter().any(|item| match item {
         SelectItem::Wildcard(options) => *options == WildcardAdditionalOptions::default(),
         SelectItem::QualifiedWildcard(kind, options) => {

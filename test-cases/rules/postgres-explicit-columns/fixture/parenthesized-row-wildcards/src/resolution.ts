@@ -28,3 +28,35 @@ query(`SELECT payload FROM (WITH c(id, body) AS (SELECT * FROM envelopes) SELECT
 query(`SELECT DISTINCT (payload).* FROM (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) AS payload`);
 query(`WITH u(id, payload) AS (SELECT id, payload AS body FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);
 query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);
+
+export function independent(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM envelopes CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function beyondParent(extra: SQLStatement) {
+  const q = sql`SELECT (SELECT p.id FROM widgets CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p LIMIT 1) FROM envelopes WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function laterInput(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM widgets CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS p CROSS JOIN envelopes WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u`);
+query(`WITH u(widget_id) AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT widget_id FROM u`);
+query(`WITH u(widget_id) AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT widget_id, unnest(ARRAY[1,1]) FROM u`);
+query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT u.*, generate_series(1,2) % 1 AS n FROM u`);
+query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u GROUP BY GROUPING SETS ((id), (id))`);
+
+export function joinedInput(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM (envelopes CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p) WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u GROUP BY id`);

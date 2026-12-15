@@ -82,6 +82,7 @@ fn consume_from_factor(
                 };
                 let inner = &tokens[paren_i + 1..inner_end];
                 if super::starts_with_query(inner) {
+                    ctx.derived_queries.push(tok.span.start);
                     ctx.has_derived_from = true;
                     if let Some(name) = alias {
                         ctx.derived_aliases.push(name);
@@ -138,6 +139,7 @@ fn extract_parenthesized_join(
         .extend(sub.column_aliased_relations);
     ctx.explicit_columns.extend(sub.explicit_columns);
     ctx.has_derived_from |= sub.has_derived_from;
+    ctx.derived_queries.extend(sub.derived_queries);
     ctx.function_arguments.extend(sub.function_arguments);
 }
 

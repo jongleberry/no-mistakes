@@ -94,10 +94,19 @@ fn visible_prefix<'a>(
     child: Location,
     immediate: Location,
 ) -> Option<&'a [TokenWithSpan]> {
+    let immediate = if context.derived_queries.contains(&child) {
+        child
+    } else {
+        immediate
+    };
     let open = tokens.partition_point(|t| t.span.start < immediate);
     if let Some(i) = prev_code_index(tokens, open).filter(|&i| is_kw(&tokens[i], Keyword::LATERAL))
     {
         return Some(&tokens[..i]);
+    }
+    // Non-lateral FROM queries skip only this level, keeping farther correlations.
+    if context.derived_queries.contains(&immediate) {
+        return Some(&[]);
     }
     let (start, _) = context
         .function_arguments

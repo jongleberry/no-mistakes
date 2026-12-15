@@ -66,6 +66,61 @@
           "generated": "stored"
         }
       }
+    },
+    "app.r": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "public.r": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "app.q": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "audit.q": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "audit.r": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
     }
   }
 }

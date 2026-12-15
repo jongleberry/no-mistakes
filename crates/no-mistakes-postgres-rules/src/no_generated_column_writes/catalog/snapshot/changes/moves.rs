@@ -48,7 +48,7 @@ pub(super) fn identities(
     let source = if bare != relation {
         relation.to_owned()
     } else if let Some(SqlCreationNamespace::Ordered(path)) = scope {
-        path.iter().map(|name| format!("{}.{bare}", relation_part_key(name)))
+        path.iter().map(|name| format!("{name}.{bare}"))
             .find(|key| key != &destination && names.contains(key))?
     } else {
         let owner = scope.map_or(namespace, |path| path.schema(namespace))?;
@@ -74,6 +74,8 @@ impl MigrationChanges<'_> {
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.
         let history = self.exact.remove(&source).unwrap_or_default();
+        // A subsequent guarded CREATE can reuse the vacated name.
+        self.exact.entry(source.clone()).or_default().table_dropped = true;
         self.exact.insert(destination.clone(), history);
         self.moves.push((source, destination));
     }

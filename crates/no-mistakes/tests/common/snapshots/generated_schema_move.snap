@@ -190,6 +190,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "app.q.g",
+          "line": 43,
+          "message": "review.sql:43: do not write generated column `app.q.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.q SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "app.r.g",
+          "line": 37,
+          "message": "review.sql:37: do not write generated column `app.r.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.r SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "import": "audit.changed.g",
           "line": 21,
           "message": "review.sql:21: do not write generated column `audit.changed.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -231,6 +249,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:5: do not write generated column `outside.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.outside SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "public.r.g",
+          "line": 38,
+          "message": "review.sql:38: do not write generated column `public.r.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.r SET g = 2;",
           "target": "g"
         },
         {

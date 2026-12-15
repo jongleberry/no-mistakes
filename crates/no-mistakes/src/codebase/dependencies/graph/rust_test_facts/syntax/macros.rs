@@ -10,17 +10,21 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     }
 }
 
-fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
+pub(super) fn standard_name(invocation: &syn::Macro) -> Option<&syn::Ident> {
     let mut path = invocation.path.segments.iter();
-    let Some(first) = path.next() else {
-        return false;
-    };
-    let name = match path.next() {
-        None if invocation.path.leading_colon.is_none() => &first.ident,
+    let first = path.next()?;
+    match path.next() {
+        None if invocation.path.leading_colon.is_none() => Some(&first.ident),
         Some(last) if (first.ident == "std" || first.ident == "core") && path.next().is_none() => {
-            &last.ident
+            Some(&last.ident)
         }
-        _ => return false,
+        _ => None,
+    }
+}
+
+fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
+    let Some(name) = standard_name(invocation) else {
+        return false;
     };
     // The include visitor owns both resolution and uncertainty for these.
     if matches!(

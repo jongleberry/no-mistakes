@@ -111,12 +111,27 @@ fn mixed_modules_keep_external_siblings_at_the_entry_and_below_it() {
 
 #[test]
 fn opaque_item_can_define_the_only_library_test_and_hide_its_input() {
-    let root = cargo_workspace_fixture().with_file_name("cfg-reader");
-    let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
-    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
-    let targets = plan["execution_targets"].as_array().unwrap();
-    assert_eq!(targets.len(), 2, "{plan:#}");
-    assert_eq!(targets[0]["runner_args"][4], "--lib");
-    assert_eq!(targets[0]["runner_args"].as_array().unwrap().len(), 5);
-    assert_eq!(targets[1]["runner_args"][5], "exact");
+    for name in ["cfg-reader", "custom-include"] {
+        let root = cargo_workspace_fixture().with_file_name(name);
+        let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
+        assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+        let targets = plan["execution_targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 2, "{plan:#}");
+        assert_eq!(targets[0]["runner_args"][4], "--lib");
+        assert_eq!(targets[0]["runner_args"].as_array().unwrap().len(), 5);
+        assert_eq!(targets[1]["runner_args"][5], "exact");
+    }
+}
+
+#[test]
+fn qualified_include_keeps_the_library_target_when_only_the_fragment_is_allowed() {
+    let fragment = "src/included_part.rs";
+    let plan = plan_cargo_in(
+        &super::includes_fixture(),
+        &["--include-glob", fragment, "--changed-file", fragment],
+    );
+    assert_eq!(selected_files(&plan), [fragment], "{plan:#}");
+    let target = &plan["execution_targets"][0];
+    assert_eq!(target["project"], "inc_pkg", "{plan:#}");
+    assert_eq!(target["runner_args"][4], "--lib", "{plan:#}");
 }

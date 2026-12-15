@@ -4,6 +4,6 @@ pub fn host_fn() -> i32 {
 
 #[cfg(test)]
 mod tests {
-    include!("included_part.rs");
+    std::include!("included_part.rs");
     include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/manifest_inc.rs"));
 }

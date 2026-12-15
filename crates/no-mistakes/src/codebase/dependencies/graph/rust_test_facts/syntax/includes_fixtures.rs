@@ -1,3 +1,4 @@
+use super::macros::standard_name;
 use super::Parsed;
 use crate::codebase::ts_resolver::normalize_path;
 use std::path::Path;
@@ -17,7 +18,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
         }
         return;
     }
-    if item.mac.path.is_ident("include") {
+    if standard_name(&item.mac).is_some_and(|name| name == "include") {
         record_include(parsed, &item.mac);
         return;
     }
@@ -28,7 +29,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
 }
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
-    let last = mac.path.segments.last().map(|s| s.ident.to_string());
+    let last = standard_name(mac).map(ToString::to_string);
     match last.as_deref() {
         Some("include") => record_include(parsed, mac),
         Some("include_str") | Some("include_bytes") => {
@@ -65,7 +66,7 @@ fn extract_include_path(tokens: &proc_macro2::TokenStream) -> Option<(String, bo
         return Some((s, false));
     }
     if let Expr::Macro(concat) = expr {
-        if concat.mac.path.segments.last()?.ident == "concat" {
+        if standard_name(&concat.mac)? == "concat" {
             let parser = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
             let args = parser.parse2(concat.mac.tokens).ok()?;
             let mut iter = args.iter();
@@ -85,11 +86,7 @@ fn extract_include_path(tokens: &proc_macro2::TokenStream) -> Option<(String, bo
 
 pub(super) fn is_manifest_env(expr: &Expr) -> bool {
     let Expr::Macro(mac) = expr else { return false };
-    mac.mac
-        .path
-        .segments
-        .last()
-        .is_some_and(|s| s.ident == "env")
+    standard_name(&mac.mac).is_some_and(|name| name == "env")
         && syn::parse2::<Expr>(mac.mac.tokens.clone())
             .ok()
             .and_then(|e| expr_lit_str(&e))

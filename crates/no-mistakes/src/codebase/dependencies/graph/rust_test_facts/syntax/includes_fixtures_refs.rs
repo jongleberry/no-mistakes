@@ -51,7 +51,7 @@ fn collect_join_chain(call: &syn::ExprMethodCall) -> Option<Vec<String>> {
 }
 
 fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
-    let combined = parts.join("/");
+    let combined = super::portable_fixture_path(&parts.join("/"));
     let stripped = combined.trim_start_matches("./");
     if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
         parsed.fixture_refs.push(format!("repo:{repo_rel}"));
@@ -78,10 +78,8 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
             (ty == "PathBuf" && f == "from"));
     if directory && call.args.len() == 1 {
         if let Some(raw) = expr_lit_str(&call.args[0]) {
-            let name = raw
-                .trim_start_matches("./")
-                .trim_start_matches("../")
-                .trim_end_matches('/');
+            let portable = super::portable_fixture_path(&raw);
+            let name = portable.trim_start_matches("../");
             if matches!(name, "fixtures" | "test-cases") {
                 parsed.fixture_refs.push(format!("repo:{name}"));
             }

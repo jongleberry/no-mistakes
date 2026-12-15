@@ -288,7 +288,7 @@ fn fixture_edits_select_helper_file_and_root_readers_without_fallback() {
         assert_eq!(plan["fallback_triggered"], false, "for {changed}: {plan:#}");
         assert_eq!(
             selected_files(&plan),
-            ["src/helpers_host.rs", "tests/file_reader.rs", "tests/root_reader.rs"]
+            ["src/helpers_host.rs", "tests/file_reader.rs", "tests/portable_reader.rs", "tests/root_reader.rs"]
         );
     }
 }

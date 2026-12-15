@@ -116,6 +116,12 @@ pub(super) fn strip_dotdot_fixture(raw: &str) -> Option<String> {
     (rest.starts_with("test-cases/") || rest.starts_with("fixtures/")).then_some(rest)
 }
 
+fn portable_fixture_path(raw: &str) -> String {
+    let slash = no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(raw));
+    let normalized = normalize_path(Path::new(slash.as_ref()));
+    no_mistakes_invocation::RepoPath::slash_portable_display(&normalized)
+}
+
 pub(super) fn normalize_fixture_literal(raw: &str) -> Option<String> {
     let norm = normalize_path(Path::new(raw));
     let portable = no_mistakes_invocation::RepoPath::slash_portable_display(&norm);

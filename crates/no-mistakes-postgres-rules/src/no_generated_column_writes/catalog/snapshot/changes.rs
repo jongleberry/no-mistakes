@@ -31,17 +31,17 @@ impl<'a> MigrationChanges<'a> {
         catalog: &LiveTables<'_>,
     ) -> Self {
         let mut changes = Self::default();
-        let mut temporary = BTreeSet::new();
+        let mut temps = BTreeSet::new();
         let files = ordered_schema(schema);
         let transfers = transfers::Transfers::collect(&files);
-        let mut renames = columns::collect(&files);
+        let mut queue = columns::collect(&files);
         let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
         let (mut visible, possible) =
             moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
-            changes.renames(&mut renames, ordinal, namespace, &visible, &temporary);
+            changes.renames(&mut queue, ordinal, namespace, &visible, &mut temps);
             changes.record_guarded_create(event, namespace);
             let scope = event
                 .search_path()
@@ -91,7 +91,7 @@ impl<'a> MigrationChanges<'a> {
                 event,
                 scope,
                 namespace,
-                &mut temporary,
+                &mut temps,
                 |key| visible.contains(key) || changes.drop_candidate(event, scope, key),
                 |key| {
                     changes.possible_drops.contains(key)
@@ -155,7 +155,7 @@ impl<'a> MigrationChanges<'a> {
                     .push(ordinal, event);
             }
         }
-        changes.renames(&mut renames, usize::MAX, namespace, &visible, &temporary);
+        changes.renames(&mut queue, usize::MAX, namespace, &visible, &mut temps);
         changes
     }
 

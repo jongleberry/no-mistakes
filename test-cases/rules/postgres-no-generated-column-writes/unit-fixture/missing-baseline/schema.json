@@ -311,6 +311,34 @@
           "generatedExpression": "id+1"
         }
       }
+    },
+    "public.discarded_peer": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "computed": {
+          "ordinalPosition": 2,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "id+1"
+        }
+      }
+    },
+    "public.renamed_peer": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "computed": {
+          "ordinalPosition": 2,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "id+1"
+        }
+      }
     }
   },
   "views": {

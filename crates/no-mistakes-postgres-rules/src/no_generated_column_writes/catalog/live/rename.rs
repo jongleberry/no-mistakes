@@ -11,9 +11,7 @@ pub(in super::super) fn column<'a>(
     event: &'a SqlSchemaEvent,
 ) {
     let SqlSchemaEventKind::AlterTable {
-        table,
-        mutation: SqlSchemaTableMutation::RenameColumn { old, new },
-        ..
+        table, mutation, ..
     } = &event.kind
     else {
         return;
@@ -35,6 +33,22 @@ pub(in super::super) fn column<'a>(
     let Some(key) =
         replay::mutation_key(&tables.relations, scope, tables.namespace.as_deref(), &name)
     else {
+        return;
+    };
+    if let SqlSchemaTableMutation::RenameTable { new } = mutation {
+        if key.starts_with("pg_temp.") {
+            let dest = format!(
+                "pg_temp.{}",
+                no_mistakes_postgres_sql::idents::relation_part_key(new)
+            );
+            if let Some(mut entry) = tables.relations.remove(key.as_ref()) {
+                entry.name = new;
+                tables.relations.insert(dest, entry);
+            }
+        }
+        return;
+    }
+    let SqlSchemaTableMutation::RenameColumn { old, new } = mutation else {
         return;
     };
     if let Some(entry) = tables.get_mut(key.as_ref()) {

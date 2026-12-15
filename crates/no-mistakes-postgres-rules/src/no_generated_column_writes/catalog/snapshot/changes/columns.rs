@@ -15,9 +15,11 @@ pub(super) fn collect<'a>(files: &[&'a SqlSchemaFileFacts]) -> Renames<'a> {
             if matches!(
                 event.kind,
                 SqlSchemaEventKind::AlterTable {
-                    mutation: SqlSchemaTableMutation::RenameColumn { .. },
+                    mutation: SqlSchemaTableMutation::RenameColumn { .. }
+                        | SqlSchemaTableMutation::RenameTable { .. },
                     ..
-                }
+                } | SqlSchemaEventKind::DiscardSession
+                    | SqlSchemaEventKind::DiscardTemp { conditional: false }
             ) {
                 let before = file.table_events.partition_point(|item| {
                     (item.source_order(), item.execution_position())
@@ -38,15 +40,15 @@ impl<'a> MigrationChanges<'a> {
         ordinal: usize,
         namespace: Option<&str>,
         visible: &BTreeSet<String>,
-        temporary: &BTreeSet<&str>,
+        temporary: &mut BTreeSet<String>,
     ) {
         while let Some((at, file, event)) = events.pop_front_if(|item| item.0 <= ordinal) {
             let SqlSchemaEventKind::AlterTable {
-                table,
-                mutation: SqlSchemaTableMutation::RenameColumn { old, new },
-                ..
+                table, mutation, ..
             } = &event.kind
             else {
+                // The only other collected events are definite session or temp discards.
+                temporary.clear();
                 continue;
             };
             let name = super::super::super::live::views::view_identity(table, None, None);
@@ -54,19 +56,26 @@ impl<'a> MigrationChanges<'a> {
                 .search_path
                 .as_ref()
                 .or_else(|| file.search_path_before(event.execution_position()));
-            if table.schema.is_none()
+            let implicit_temp = table.schema.is_none()
                 && !matches!(scope, Some(SqlCreationNamespace::Ordered(_)))
-                && temporary.contains(name.as_str())
-            {
-                continue;
-            }
-            let Some(key) = SqlCreationNamespace::mutation_key(scope, &name, namespace, |key| {
+                && temporary.contains(name.as_str());
+            let key = SqlCreationNamespace::mutation_key(scope, &name, namespace, |key| {
                 key.strip_prefix("pg_temp.")
                     .map_or_else(|| visible.contains(key), |bare| temporary.contains(bare))
-            }) else {
+            });
+            if implicit_temp || key.as_deref().is_some_and(|k| k.starts_with("pg_temp.")) {
+                if let SqlSchemaTableMutation::RenameTable { new } = mutation {
+                    if temporary.remove(relation_suffix_key(&name)) {
+                        temporary.insert(no_mistakes_postgres_sql::idents::relation_part_key(new));
+                    }
+                }
+                continue;
+            }
+            let (Some(key), SqlSchemaTableMutation::RenameColumn { old, new }) = (key, mutation)
+            else {
                 continue;
             };
-            if !key.starts_with("pg_temp.") && visible.contains(key.as_ref()) {
+            if visible.contains(key.as_ref()) {
                 self.exact
                     .entry(key.into_owned())
                     .or_default()

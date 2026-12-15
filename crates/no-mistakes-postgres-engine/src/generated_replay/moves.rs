@@ -15,11 +15,12 @@ pub fn move_table<T: Relation>(
     let destination = move_destination(relation, schema);
     let target = move_target(scope, declared, relation, guarded, |key| {
         tables.contains_key(key)
-    })?;
-    let target = if target == bare {
-        mutation_key(tables, scope, declared, relation)?
-    } else {
-        target
+    });
+    // A bare CREATE on the same ordered path can be known even when no
+    // qualified key exists yet. Preserve that proof through the move.
+    let target = match target {
+        Some(key) if key != bare => key,
+        _ => mutation_key(tables, scope, declared, relation)?,
     };
     if tables.contains_key(&destination) {
         // Only bare lookup is read-only. A qualified alter_key can promote

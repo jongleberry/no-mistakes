@@ -23,7 +23,7 @@ pub(super) fn permanent_target<'a>(
     event: &'a SqlTableSchemaEvent,
     scope: Option<&SqlCreationNamespace>,
     declared: Option<&str>,
-    temporary: &mut BTreeSet<&'a str>,
+    temporary: &mut BTreeSet<String>,
     permanent_exists: impl Fn(&str) -> bool,
     was_dropped: impl Fn(&str) -> bool,
 ) -> Option<Cow<'a, str>> {
@@ -34,7 +34,7 @@ pub(super) fn permanent_target<'a>(
             temporary: true,
             ..
         } => {
-            temporary.insert(relation_suffix_key(relation_key));
+            temporary.insert(relation_suffix_key(relation_key).to_owned());
             None
         }
         SqlTableSchemaEvent::Create {

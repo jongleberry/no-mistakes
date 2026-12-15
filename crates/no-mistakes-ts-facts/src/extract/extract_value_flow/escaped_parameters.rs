@@ -116,6 +116,7 @@ impl ImportCollector {
             name: name.clone(),
             scope,
             default: ValueExpression::Unknown,
+            has_default: false,
             projection: Vec::new(),
             initialization_order: order,
             default_order: order,

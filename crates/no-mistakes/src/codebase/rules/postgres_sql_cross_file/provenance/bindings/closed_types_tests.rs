@@ -180,6 +180,7 @@ fn parameter(name: &str, type_reference: Option<ValueType>) -> ValueParameter {
         name: name.into(),
         scope: 1,
         default: ValueExpression::Undefined,
+        has_default: false,
         projection: Vec::new(),
         initialization_order: 0,
         default_order: 0,

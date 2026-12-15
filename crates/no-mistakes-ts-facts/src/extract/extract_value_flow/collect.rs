@@ -84,24 +84,21 @@ impl ImportCollector {
         };
         for (index, param) in params.items.iter().enumerate() {
             let first = self.value_flow.parameters.len();
-            let (pattern, default) = match &param.pattern {
-                BindingPattern::AssignmentPattern(assignment) => {
-                    (&assignment.left, self.value_expression(&assignment.right))
-                }
-                pattern => (
-                    pattern,
-                    param
-                        .initializer
-                        .as_ref()
-                        .map_or(ValueExpression::Unknown, |expression| {
-                            self.value_expression(expression)
-                        }),
+            let (pattern, default, has_default) = match &param.pattern {
+                BindingPattern::AssignmentPattern(assignment) => (
+                    &assignment.left,
+                    self.value_expression(&assignment.right),
+                    true,
                 ),
+                pattern => match param.initializer.as_ref() {
+                    Some(expression) => (pattern, self.value_expression(expression), true),
+                    None => (pattern, ValueExpression::Unknown, false),
+                },
             };
             self.record_parameter_pattern(
                 pattern,
                 (owner, index),
-                &default,
+                (&default, has_default),
                 self.value_flow.parameters.len(),
                 Vec::new(),
             );

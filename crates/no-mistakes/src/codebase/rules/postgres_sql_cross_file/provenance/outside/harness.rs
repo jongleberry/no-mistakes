@@ -52,6 +52,7 @@ pub(super) fn parameter(name: &str) -> ValueParameter {
         name: name.to_string(),
         scope: 0,
         default: ValueExpression::Undefined,
+        has_default: false,
         projection: Vec::new(),
         initialization_order: 0,
         default_order: 0,

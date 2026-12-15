@@ -141,7 +141,7 @@ impl HeritageResolver<'_, '_> {
                     may_be_undefined: true,
                     may_be_nullish: true,
                 });
-                if out.may_be_undefined {
+                if out.may_be_undefined && param.has_default {
                     out.extend_fallback(
                         self.resolve_bases(file, &param.default, active_callee, param_env, depth + 1),
                     );
@@ -150,7 +150,8 @@ impl HeritageResolver<'_, '_> {
             }
             if let Some(class) = scoped_name(&index.class_bindings, scope, name) {
                 if active_callee.is_some()
-                    && !self.static_derived.contains(&(file.to_path_buf(), class.class_id))
+                    && (scope != 0
+                        || !self.static_derived.contains(&(file.to_path_buf(), class.class_id)))
                 {
                     if let Some(bases) = self.resolve_class_chain(
                         file, class.class_id, active_callee, param_env, depth + 1,

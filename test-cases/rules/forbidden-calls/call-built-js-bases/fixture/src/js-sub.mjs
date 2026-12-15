@@ -3,13 +3,16 @@ import * as Bases from './bases'
 import {
   AnonExprOutbox,
   AnonOutbox,
+  BareReturnOutbox,
   BlockedMixinOutbox,
   BoundOutbox,
   BranchAOutbox,
   BranchBOutbox,
   ChainedOutbox,
+  CoalesceOmittedOutbox,
   CoalesceOutbox,
   CoalesceSuppliedOutbox,
+  CoalesceUndefinedOutbox,
   DefaultParamOutbox,
   DefaultSuppliedOutbox,
   DerivedSubOutbox,
@@ -18,6 +21,7 @@ import {
   MixinOutbox,
   MixinOwnOverrideOutbox,
   NamedMixinOutbox,
+  NestedNamedMixinOutbox,
   OpaqueMixinOutbox,
   OtherBase,
   PassthroughOutbox,
@@ -299,6 +303,48 @@ class JsMixinOwnedSub extends withMixinOwnedRun(OtherBase) {
   }
 }
 
+function coalesceOmitted(Base) {
+  return Base ?? CoalesceOmittedOutbox
+}
+class JsCoalesceOmittedSub extends coalesceOmitted() {
+  items() {
+    setTimeout(() => {}, 27)
+    return ['coalesce-omitted']
+  }
+}
+
+function coalesceUndefined(Base) {
+  return Base ?? CoalesceUndefinedOutbox
+}
+class JsCoalesceUndefinedSub extends coalesceUndefined(undefined) {
+  items() {
+    setTimeout(() => {}, 28)
+    return ['coalesce-undefined']
+  }
+}
+
+function bareReturnBase() {
+  return
+}
+class JsBareReturnSub extends (bareReturnBase() ?? BareReturnOutbox) {
+  items() {
+    setTimeout(() => {}, 29)
+    return ['bare-return']
+  }
+}
+
+function withNestedNamed(Base) {
+  class Inner extends Base {}
+  class Outer extends Inner {}
+  return Outer
+}
+class JsNestedNamedSub extends withNestedNamed(NestedNamedMixinOutbox) {
+  items() {
+    setTimeout(() => {}, 30)
+    return ['nested-named']
+  }
+}
+
 new JsFactorySub().run()
 new JsArrowSub().run()
 new JsPassthroughSub().run()
@@ -326,3 +372,7 @@ new JsCoalesceSuppliedSub().run()
 new JsDefaultSuppliedSub().run()
 new JsReassignedSub().run()
 new JsMixinOwnedSub().run()
+new JsCoalesceOmittedSub().run()
+new JsCoalesceUndefinedSub().run()
+new JsBareReturnSub().run()
+new JsNestedNamedSub().run()

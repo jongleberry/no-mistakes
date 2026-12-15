@@ -85,6 +85,7 @@ pub struct ValueParameter {
     pub name: String,
     pub scope: usize,
     pub default: ValueExpression,
+    pub has_default: bool,
     pub projection: Vec<ValueProjection>,
     pub initialization_order: usize,
     pub default_order: usize,

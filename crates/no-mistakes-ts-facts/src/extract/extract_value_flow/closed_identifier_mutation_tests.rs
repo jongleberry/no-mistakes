@@ -103,6 +103,7 @@ fn other_parameter() -> ValueParameter {
         name: "other".to_string(),
         scope: 0,
         default: ValueExpression::Unknown,
+        has_default: false,
         projection: Vec::new(),
         initialization_order: 0,
         default_order: 0,

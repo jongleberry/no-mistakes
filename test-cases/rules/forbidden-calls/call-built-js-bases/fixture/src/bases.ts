@@ -148,3 +148,23 @@ export function withMixinOwnedRun<T extends new (...args: any[]) => object>(Base
     run() { return this.items() }
   }
 }
+
+export abstract class CoalesceOmittedOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class CoalesceUndefinedOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class BareReturnOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class NestedNamedMixinOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}

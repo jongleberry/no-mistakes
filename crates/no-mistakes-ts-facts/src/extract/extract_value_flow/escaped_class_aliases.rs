@@ -77,7 +77,7 @@ impl ImportCollector {
         let value = statement
             .argument
             .as_ref()
-            .map_or(ValueExpression::Unknown, |argument| {
+            .map_or(ValueExpression::Undefined, |argument| {
                 if let Some(class_id) = class_of_new(self, argument) {
                     self.receiver_escapes.returns.insert(owner, class_id);
                 }

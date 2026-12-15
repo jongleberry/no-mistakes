@@ -5,7 +5,7 @@ impl ImportCollector {
         &mut self,
         pattern: &BindingPattern<'_>,
         slot: (CallableId, usize),
-        default: &ValueExpression,
+        (default, has_default): (&ValueExpression, bool),
         default_order: usize,
         projection: Vec<ValueProjection>,
     ) {
@@ -26,6 +26,7 @@ impl ImportCollector {
                     name,
                     scope,
                     default: default.clone(),
+                    has_default,
                     projection,
                     initialization_order: self.value_flow.parameters.len(),
                     default_order,
@@ -46,7 +47,7 @@ impl ImportCollector {
                             self.record_parameter_pattern(
                                 &property.value,
                                 slot,
-                                default,
+                                (default, has_default),
                                 default_order,
                                 steps,
                             );
@@ -59,7 +60,13 @@ impl ImportCollector {
                     if let Some(element) = element.as_binding_pattern() {
                         let mut steps = projection.clone();
                         steps.push(ValueProjection::Element(position.to_string()));
-                        self.record_parameter_pattern(element, slot, default, default_order, steps);
+                        self.record_parameter_pattern(
+                            element,
+                            slot,
+                            (default, has_default),
+                            default_order,
+                            steps,
+                        );
                     }
                 }
             }
@@ -71,7 +78,7 @@ impl ImportCollector {
                 self.record_parameter_pattern(
                     &assignment.left,
                     slot,
-                    default,
+                    (default, has_default),
                     default_order,
                     steps,
                 );

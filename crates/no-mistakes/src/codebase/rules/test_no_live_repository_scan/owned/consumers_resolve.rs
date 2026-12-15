@@ -1,10 +1,12 @@
 //! One shared resolver classifies every unsafe specifier in the run.
-use super::super::route_index::{self, specifier_line};
+use super::super::route_index;
+use super::paths::FilesOnDisk;
 use super::Consumed;
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution, VisiblePathLookup};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::PathProvenance;
-use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
+use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspaceLoadKind};
 use std::path::{Path, PathBuf};
 
 #[path = "consumer_selections.rs"]
@@ -41,34 +43,44 @@ pub(super) fn apply(
         .unwrap_or(&[]);
     let source = ts.source.as_deref().unwrap_or("");
     for specifier in &provenance.unsafe_modules {
-        match choose(gate, file, specifier) {
-            Choice::Follow(target) => {
-                let selected = gate
-                    .selection
-                    .zip(ts.module_bindings.as_deref())
-                    .map(|(context, module)| {
-                        selections::collect(
-                            context, consumed, file, module, provenance, specifier, &target,
-                        )
-                    })
-                    .unwrap_or_default();
-                if route_index::note_resolved(
-                    &mut consumed.hits,
-                    file,
-                    provenance,
-                    specifier,
-                    &target,
-                    &selected,
-                ) {
-                    consumed.insert_from(file, &target);
+        for kind in route_index::load_kinds(provenance, specifier) {
+            match choose(gate, file, specifier, kind) {
+                Choice::Follow(target) => {
+                    let selected = gate
+                        .selection
+                        .zip(ts.module_bindings.as_deref())
+                        .map(|(context, module)| {
+                            selections::collect(
+                                context,
+                                consumed,
+                                file,
+                                module,
+                                provenance,
+                                (specifier, kind, &target),
+                            )
+                        })
+                        .unwrap_or_default();
+                    if route_index::note_resolved(
+                        &mut consumed.hits,
+                        file,
+                        provenance,
+                        specifier,
+                        kind,
+                        &target,
+                        &selected,
+                    ) {
+                        consumed.insert_from(file, &target);
+                    }
                 }
-            }
-            Choice::Ignore => {}
-            Choice::Unread(reason) => {
-                let line = specifier_line(provenance, imports, source, specifier);
-                trace(specifier, file, line, gate.resolver_name, reason);
-                consumed.unknown_files.insert(file.to_path_buf());
-                consumed.unknown_sites.push((file.to_path_buf(), line));
+                Choice::Ignore => {}
+                Choice::Unread(reason) => {
+                    let line = route_index::specifier_line_for_kind(
+                        provenance, imports, source, specifier, kind,
+                    );
+                    trace(specifier, file, line, gate.resolver_name, reason);
+                    consumed.unknown_files.insert(file.to_path_buf());
+                    consumed.unknown_sites.push((file.to_path_buf(), line));
+                }
             }
         }
     }
@@ -88,34 +100,36 @@ pub(super) fn note_dropped(consumed: &mut Consumed, file: &Path, facts: &TsFileF
     }
 }
 
-fn choose(gate: &Gate<'_>, file: &Path, specifier: &str) -> Choice {
-    let class = gate
-        .resolver
-        .classify_import(
-            specifier,
-            file,
-            gate.workspace,
-            gate.visible,
-            crate::codebase::dependencies::extract::ImportKind::Static,
-        );
+fn choose(gate: &Gate<'_>, file: &Path, specifier: &str, kind: ImportKind) -> Choice {
+    let class =
+        gate.resolver
+            .classify_import(specifier, file, gate.workspace, gate.visible, kind);
     if let Some(target) = class.preferred_path() {
         return Choice::Follow(target.to_path_buf());
     }
     if class.is_unresolved_external() && bare_external(gate.resolver, specifier, file) {
         return Choice::Ignore;
     }
-    after_miss(gate, file, specifier, !class.is_unresolved_external())
+    after_miss(gate, file, specifier, kind, !class.is_unresolved_external())
 }
 
-fn after_miss(gate: &Gate<'_>, file: &Path, specifier: &str, recognized: bool) -> Choice {
+fn after_miss(
+    gate: &Gate<'_>,
+    file: &Path,
+    specifier: &str,
+    kind: ImportKind,
+    recognized: bool,
+) -> Choice {
     if let Some(target) = readable_relative(file, specifier) {
         return Choice::Follow(target);
     }
     if recognized {
-        if let Some(target) =
-            gate.workspace
-                .resolve_specifier_from_file_visible(specifier, file, &FilesOnDisk)
-        {
+        if let Some(target) = gate.workspace.resolve_specifier_from_file_visible_for_load(
+            specifier,
+            file,
+            &FilesOnDisk,
+            WorkspaceLoadKind::from(kind),
+        ) {
             if target.is_file() {
                 return Choice::Follow(target);
             }
@@ -166,23 +180,6 @@ fn trace(specifier: &str, file: &Path, line: u32, resolver: &str, reason: &str) 
 
 fn debug_enabled() -> bool {
     std::env::var_os("NO_MISTAKES_SCAN_RESOLVE_DEBUG").is_some()
-}
-
-/// Files that exist on disk, used only after the canonical resolver misses.
-struct FilesOnDisk;
-
-impl VisiblePathLookup for FilesOnDisk {
-    fn contains_visible(&self, path: &Path) -> bool {
-        path.is_file()
-    }
-
-    fn visible_len(&self) -> usize {
-        0
-    }
-
-    fn visible_cache_key(&self) -> Vec<PathBuf> {
-        Vec::new()
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

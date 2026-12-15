@@ -1,0 +1,10 @@
+{
+  "name": "@fixture/scanner",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./esm.mts",
+      "require": "./cjs.cts"
+    }
+  }
+}

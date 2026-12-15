@@ -43,3 +43,6 @@ fn conditional_import_check_json_snapshot() {
     assert!(!local.contains("only inside a conditional"), "{local}");
     assert!(!local.contains("setup.mts:"), "{local}");
 }
+
+#[path = "cli_check_rules_test_no_live_repository_scan_dual_export.rs"]
+mod dual_export;

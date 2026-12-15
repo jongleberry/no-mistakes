@@ -1,7 +1,10 @@
 use super::{after_miss, apply, note_dropped, Choice, Gate};
-use crate::codebase::ts_resolver::{ImportResolver, TsConfig, VisiblePathLookup};
+use crate::codebase::dependencies::extract::ImportKind;
+use crate::codebase::ts_resolver::{
+    normalize_path, ImportResolver, TsConfig, VisiblePathLookup,
+};
 use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::codebase::ts_source::module_facts::arguments::PathProvenance;
+use crate::codebase::ts_source::module_facts::arguments::{PathProvenance, RouteKind, RouteSite};
 use crate::codebase::ts_source::module_facts::{ModuleDiagnostic, TypeScriptModuleFacts};
 use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
 use crate::fx::PathSet;
@@ -23,15 +26,21 @@ fn a_readable_relative_is_followed_when_classify_misses() {
     };
     let importer = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
     assert!(matches!(
-        after_miss(&gate, &importer, "./Cargo.toml", false),
+        after_miss(&gate, &importer, "./Cargo.toml", ImportKind::Static, false),
         Choice::Follow(_)
     ));
     assert!(matches!(
-        after_miss(&gate, &importer, "./no-such-scan-target.mts", false),
+        after_miss(
+            &gate,
+            &importer,
+            "./no-such-scan-target.mts",
+            ImportKind::Static,
+            false
+        ),
         Choice::Unread(reason) if reason.contains("did not resolve")
     ));
     assert!(matches!(
-        after_miss(&gate, &importer, "@scope/missing", true),
+        after_miss(&gate, &importer, "@scope/missing", ImportKind::Static, true),
         Choice::Unread(reason) if reason.contains("workspace")
     ));
 }
@@ -99,7 +108,7 @@ fn a_recognized_package_entry_is_followed_when_the_file_exists() {
         selection: None,
     };
     assert!(matches!(
-        after_miss(&gate, &cargo, "@scope/pkg", true),
+        after_miss(&gate, &cargo, "@scope/pkg", ImportKind::Static, true),
         Choice::Follow(path) if path == cargo
     ));
 }
@@ -166,4 +175,126 @@ fn dropped_path_facts_trace_when_resolve_debug_is_set() {
     }
     assert!(consumed.contains(file));
     assert!(consumed.unknown_sites().is_empty());
+}
+
+fn dual_export_workspace() -> (PathBuf, PathBuf, PathBuf, IndexedWorkspaceMap) {
+    let fixture_root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/test-no-live-repository-scan/dual-export-require/both-import-and-require",
+    ));
+    let pkg_dir = fixture_root.join("packages/scanner");
+    let esm = pkg_dir.join("esm.mts");
+    let cjs = pkg_dir.join("cjs.cts");
+    let consumer = fixture_root.join("packages/app/src/consumer.mts");
+    let workspace = IndexedWorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@fixture/scanner".to_string(),
+        dir: pkg_dir,
+        entry: Some(esm.clone()),
+        exports: Some(serde_json::json!({
+            ".": {
+                "import": "./esm.mts",
+                "require": "./cjs.cts"
+            }
+        })),
+        imports: None,
+    }]);
+    (consumer, esm, cjs, workspace)
+}
+
+#[test]
+fn after_miss_and_apply_resolve_require_and_mixed_routes_by_load_kind() {
+    let (consumer, esm, cjs, workspace) = dual_export_workspace();
+    let config = TsConfig::default();
+    let resolver = ImportResolver::new(&config);
+    let visible = PathSet::from_iter([consumer.clone(), esm.clone(), cjs.clone()]);
+    let gate = Gate {
+        resolver: &resolver,
+        workspace: &workspace,
+        visible: &visible,
+        resolver_name: "private",
+        selection: None,
+    };
+    assert!(matches!(
+        after_miss(&gate, &consumer, "@fixture/scanner", ImportKind::Static, true),
+        Choice::Follow(path) if path == esm
+    ));
+    assert!(matches!(
+        after_miss(&gate, &consumer, "@fixture/scanner", ImportKind::Require, true),
+        Choice::Follow(path) if path == cjs
+    ));
+
+    let facts = TsFileFacts {
+        module_bindings: Some(Arc::new(TypeScriptModuleFacts::default())),
+        ..TsFileFacts::default()
+    };
+    let mut require_only = PathProvenance::default();
+    require_only
+        .unsafe_modules
+        .insert("@fixture/scanner".to_string());
+    require_only.route_sites.push(RouteSite {
+        start: 0,
+        line: 1,
+        kind: RouteKind::Require,
+        detail: "@fixture/scanner".to_string(),
+    });
+    let mut consumed = super::super::Consumed::default();
+    apply(&gate, &mut consumed, &consumer, &facts, &require_only);
+    assert!(consumed.contains(&cjs));
+    assert!(!consumed.contains(&esm));
+
+    let mut mixed = PathProvenance::default();
+    mixed.unsafe_modules.insert("@fixture/scanner".to_string());
+    mixed.route_sites.push(RouteSite {
+        start: 0,
+        line: 1,
+        kind: RouteKind::Namespace,
+        detail: "@fixture/scanner".to_string(),
+    });
+    mixed.route_sites.push(RouteSite {
+        start: 40,
+        line: 2,
+        kind: RouteKind::Require,
+        detail: "@fixture/scanner".to_string(),
+    });
+    let mut both_consumed = super::super::Consumed::default();
+    apply(&gate, &mut both_consumed, &consumer, &facts, &mixed);
+    assert!(both_consumed.contains(&esm));
+    assert!(both_consumed.contains(&cjs));
+}
+
+#[test]
+fn specifier_line_for_kind_prefers_matching_route_kind_and_falls_back() {
+    let mut provenance = PathProvenance::default();
+    provenance.import_lines.insert("@fixture/scanner".to_string(), 1);
+    provenance.route_sites.push(RouteSite {
+        start: 0,
+        line: 1,
+        kind: RouteKind::Namespace,
+        detail: "@fixture/scanner".to_string(),
+    });
+    provenance.route_sites.push(RouteSite {
+        start: 40,
+        line: 2,
+        kind: RouteKind::Require,
+        detail: "@fixture/scanner".to_string(),
+    });
+    assert_eq!(
+        super::super::super::route_index::specifier_line_for_kind(
+            &provenance,
+            &[],
+            "",
+            "@fixture/scanner",
+            ImportKind::Require,
+        ),
+        2
+    );
+    assert_eq!(
+        super::super::super::route_index::specifier_line_for_kind(
+            &PathProvenance::default(),
+            &[],
+            "",
+            "@fixture/scanner",
+            ImportKind::Require,
+        ),
+        1
+    );
 }

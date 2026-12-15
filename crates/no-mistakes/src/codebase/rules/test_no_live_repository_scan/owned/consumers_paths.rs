@@ -1,6 +1,6 @@
 //! Retain each resolved path form once for broad and test-scoped consumers.
 use super::Consumed;
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_resolver::{normalize_path, VisiblePathLookup};
 use std::path::{Path, PathBuf};
 
 impl Consumed {
@@ -24,5 +24,22 @@ impl Consumed {
             self.direct.push((source.to_path_buf(), target.clone()));
         }
         self.files.insert(target);
+    }
+}
+
+/// Files that exist on disk, used only after the canonical resolver misses.
+pub(super) struct FilesOnDisk;
+
+impl VisiblePathLookup for FilesOnDisk {
+    fn contains_visible(&self, path: &Path) -> bool {
+        path.is_file()
+    }
+
+    fn visible_len(&self) -> usize {
+        0
+    }
+
+    fn visible_cache_key(&self) -> Vec<PathBuf> {
+        Vec::new()
     }
 }

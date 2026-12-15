@@ -1,5 +1,6 @@
 use super::route_index::RouteHit;
 use super::Consumed;
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{PathProvenance, RouteKind};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
@@ -12,17 +13,15 @@ pub(super) fn collect(
     file: &Path,
     module: &TypeScriptModuleFacts,
     provenance: &PathProvenance,
-    specifier: &str,
-    target: &Path,
+    route: (&str, ImportKind, &Path),
 ) -> FxHashSet<u32> {
+    let (specifier, kind, target) = route;
     let mut selected = FxHashSet::default();
     let (graph, facts) = context;
     let default_export = ["default".to_owned()];
-    for site in provenance
-        .route_sites
-        .iter()
-        .filter(|site| site.detail == specifier)
-    {
+    for site in provenance.route_sites.iter().filter(|site| {
+        site.detail == specifier && super::route_index::site_import_kind(site.kind) == Some(kind)
+    }) {
         let names = match site.kind {
             RouteKind::Default if !provenance.dynamic_scope => {
                 if graph.file_export_is_node_builtin(target, "default") {

@@ -1,5 +1,53 @@
 use super::*;
 
+pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn site_import_kind(
+    kind: RouteKind,
+) -> Option<ImportKind> {
+    match kind {
+        RouteKind::Namespace | RouteKind::Default | RouteKind::Dynamic | RouteKind::ViMock => {
+            Some(ImportKind::Static)
+        }
+        RouteKind::Require => Some(ImportKind::Require),
+        RouteKind::NonDirect => None,
+    }
+}
+
+pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn load_kinds(
+    provenance: &PathProvenance,
+    specifier: &str,
+) -> Vec<ImportKind> {
+    let mut kinds = Vec::new();
+    for site in &provenance.route_sites {
+        if site.detail == specifier {
+            if let Some(kind) = site_import_kind(site.kind) {
+                if !kinds.contains(&kind) {
+                    kinds.push(kind);
+                }
+            }
+        }
+    }
+    if kinds.is_empty() {
+        kinds.push(ImportKind::Static);
+    }
+    kinds
+}
+
+pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn specifier_line_for_kind(
+    provenance: &PathProvenance,
+    imports: &[crate::codebase::ts_source::module_facts::ModuleImport],
+    source: &str,
+    specifier: &str,
+    kind: ImportKind,
+) -> u32 {
+    provenance
+        .route_sites
+        .iter()
+        .filter(|site| site.detail == specifier && site_import_kind(site.kind) == Some(kind))
+        .map(|site| site.line)
+        .min()
+        .unwrap_or_else(|| specifier_line(provenance, imports, source, specifier))
+}
+
 /// Line of the import that names `specifier`. Recorded lines survive a dropped source.
 pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn specifier_line(
     provenance: &PathProvenance,

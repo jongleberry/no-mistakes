@@ -22,13 +22,14 @@ pub(super) fn note_resolved(
     file: &Path,
     provenance: &PathProvenance,
     specifier: &str,
+    kind: ImportKind,
     target: &Path,
     selected: &crate::fx::FxHashSet<u32>,
 ) -> bool {
     let mut matching = false;
     let mut broad = false;
     for site in &provenance.route_sites {
-        if site.detail == specifier && is_import(site.kind) {
+        if site.detail == specifier && site_import_kind(site.kind) == Some(kind) {
             matching = true;
             if selected.contains(&site.start) {
                 continue;
@@ -155,20 +156,11 @@ fn forms(path: &Path) -> Vec<PathBuf> {
     forms
 }
 
-pub(super) fn is_import(kind: RouteKind) -> bool {
-    matches!(
-        kind,
-        RouteKind::Namespace
-            | RouteKind::Default
-            | RouteKind::Dynamic
-            | RouteKind::Require
-            | RouteKind::ViMock
-    )
-}
-
 #[path = "route_hit.rs"]
 mod hit;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) use hit::specifier_line;
+pub(super) use hit::{load_kinds, site_import_kind, specifier_line_for_kind};
 use hit::push;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

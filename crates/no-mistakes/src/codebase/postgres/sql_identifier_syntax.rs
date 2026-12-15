@@ -44,6 +44,7 @@ pub(crate) struct FileFacts {
     pub member_imports: Vec<(usize, String)>,
     pub member_literals: FxHashMap<String, String>,
     pub ratchet_members: Vec<(Span, u32, Option<String>)>,
+    pub initializer_members: Vec<(Span, u32)>,
     pub ratchet_call_inits: std::collections::BTreeMap<Span, Vec<Span>>,
     pub recovery: helper_recovery::FileModels,
     pub application_calls:
@@ -84,6 +85,7 @@ struct Syntax<'source> {
     member_literals: FxHashMap<Span, String>,
     ratchet_members: Option<Vec<(Span, Input)>>,
     ratchet_constant_aliases: FxHashMap<Span, Vec<Span>>,
+    initializer_sql: FxHashSet<Span>,
     ratchet_constants: FxHashMap<Span, Vec<Input>>,
     ratchet_init_spans: FxHashMap<Span, Span>,
     recover_helpers: bool,

@@ -16,11 +16,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "kind": "unproven-query",
             "line": 5,
             "sourceLine": "client.query(joined);"
+          },
+          {
+            "file": "src/static.ts",
+            "fingerprint": "30102e20b531b393f391a753b78152d2",
+            "kind": "unproven-query",
+            "line": 8,
+            "sourceLine": "client.query(both);"
           }
         ],
         "counts": {
           "unproven-query": {
-            "baselined": 1,
+            "baselined": 2,
             "exempted": 0,
             "new": 6,
             "stale": 2

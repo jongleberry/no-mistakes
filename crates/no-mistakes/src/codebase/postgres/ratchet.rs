@@ -71,26 +71,26 @@ pub(crate) fn collect(
                 }
             }
             let max_spans: BTreeSet<_> = unproven.keys().copied().collect();
-            let low_profiles: BTreeSet<_> = postgres
-                .sql_identifier_syntax
+            let syntax = &postgres.sql_identifier_syntax;
+            let low_profiles: BTreeSet<_> = syntax
                 .low_applications
                 .iter()
                 .map(|(profile, _, _)| profile_id(profile, true))
                 .collect();
-            for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
+            for &(span, line) in &syntax.initializer_members {
+                let site = record_unproven(&mut unproven, span, line, &[]);
+                site.analysis_profiles.extend(low_profiles.iter().cloned());
+            }
+            for (span, line, text) in &syntax.ratchet_members {
                 if text.is_none() {
                     uncertain.insert(*span);
                 }
-                let site = if max_spans.contains(span) {
-                    unproven
-                        .get_mut(span)
-                        .expect("max_spans holds keys present in unproven")
-                } else {
-                    record_unproven(&mut unproven, *span, *line, text.as_slice())
-                };
+                let sql = text.as_slice();
+                let sql = if max_spans.contains(span) { &[] } else { sql };
+                let site = record_unproven(&mut unproven, *span, *line, sql);
                 site.analysis_profiles.extend(low_profiles.iter().cloned());
             }
-            for (profile, rule, index) in &postgres.sql_identifier_syntax.low_applications {
+            for (profile, rule, index) in &syntax.low_applications {
                 if let Ok(projection) = super::sql_identifier_syntax::statement_policy::projection(
                     facts, path, profile, rule, *index,
                 ) {

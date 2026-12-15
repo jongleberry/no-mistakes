@@ -47,6 +47,9 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                         out.push((span, line, None));
                         continue;
                     }
+                    if syntax.initializer_sql.contains(&binding) {
+                        output.initializer_members.push((span, line));
+                    }
                     for item in syntax
                         .constants
                         .get(&binding)

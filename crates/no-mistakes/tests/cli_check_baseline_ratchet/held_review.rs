@@ -382,6 +382,7 @@ fn mixed_conditional_members_keep_only_uncertain_files_on_refresh() {
             "src/mutated.ts",
             "src/nested.ts",
             "src/parameter.ts",
+            "src/static.ts",
             "src/static.ts"
         ]
     );

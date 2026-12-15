@@ -40,6 +40,12 @@
     {
       "kind": "unproven-query",
       "file": "src/static.ts",
+      "fingerprint": "30102e20b531b393f391a753b78152d2",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/static.ts",
       "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
       "count": 1
     }

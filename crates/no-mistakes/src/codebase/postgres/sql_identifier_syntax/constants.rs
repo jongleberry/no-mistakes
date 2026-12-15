@@ -59,10 +59,13 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                                 );
                                 // Static concatenations are already in the initializer digest.
                                 // Adding a SQL prefix would invalidate existing allowances.
-                                if matches!(item, Input::Unknown)
-                                    && input::literal_sql(branch).is_some()
-                                {
-                                    return;
+                                if matches!(item, Input::Unknown) {
+                                    if let Some(text) = input::literal_sql(branch) {
+                                        if super::super::embedded::baseline_statement(&text) {
+                                            self.syntax.initializer_sql.insert(binding);
+                                        }
+                                        return;
+                                    }
                                 }
                                 alternatives.push(item);
                             });

@@ -26,35 +26,113 @@ env:
   INSTA_UPDATE: "no"
 
 jobs:
-  rust-tests:
-    name: Rust tests (${{ matrix.group }}, full workspace, ${{ matrix.partition }})
+  rust-tests-build:
+    name: Build Rust tests (lib, full workspace)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "4"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
+      MERGE_QUEUE_GROUP: lib
+      MERGE_QUEUE_FULL_WORKSPACE: "true"
+    steps: &backstop-build-steps
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        id: merge-queue-rust-toolchain
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Cache Cargo registry sources
+        timeout-minutes: 3
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Cache merge-queue workspace artifacts by source
+        id: merge-queue-workspace-cache
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          restore-keys: |-
+            merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            merge-queue-workspace-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.merge-queue-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+          path: |
+            target/merge-queue/target/debug
+            target/merge-queue/target/.rustc_info.json
+            ${{ runner.temp }}/nm-merge-queue-cargo-inputs
+      - name: Restore verified merge-queue compiler input timestamps
+        id: merge-queue-cache-inputs
+        if: ${{ steps.merge-queue-workspace-cache.outcome == 'success' && steps.merge-queue-workspace-cache.outputs.cache-matched-key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          if node .github/scripts/cargo-cache-inputs.mts restore-required "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nm-merge-queue-cargo-inputs"; then
+            printf 'verified=true\n' >> "$GITHUB_OUTPUT"
+          else
+            node .github/scripts/discard-coverage-cache.mts merge-queue
+          fi
+      - name: Discard unusable merge-queue cache restore
+        if: >-
+          ${{ !cancelled() && steps.merge-queue-workspace-cache.outcome != 'skipped' &&
+              (steps.merge-queue-workspace-cache.outcome != 'success' ||
+               !steps.merge-queue-workspace-cache.outputs.cache-matched-key ||
+               steps.merge-queue-cache-inputs.outcome == 'failure') }}
+        timeout-minutes: 2
+        run: node .github/scripts/discard-coverage-cache.mts merge-queue
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Build and archive merge-queue Rust tests
+        timeout-minutes: 25
+        run: node .github/scripts/rust-merge-queue-shards.mts archive target/merge-queue-bundle
+      - name: Upload backstop Rust tests
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rust-backstop-build-${{ env.MERGE_QUEUE_GROUP }}
+          path: target/merge-queue-bundle
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust backstop build failure" target/merge-queue/target
+
+  rust-tests-build-integration:
+    name: Build Rust tests (integration, full workspace)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "4"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
+      MERGE_QUEUE_GROUP: integration
+      MERGE_QUEUE_FULL_WORKSPACE: "true"
+    steps: *backstop-build-steps
+
+  rust-tests:
+    name: Rust tests (lib, full workspace, ${{ matrix.shard }}/3)
+    needs: rust-tests-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - group: lib
-            flags: --lib
-            partition: 1/4
-          - group: lib
-            flags: --lib
-            partition: 2/4
-          - group: lib
-            flags: --lib
-            partition: 3/4
-          - group: lib
-            flags: --lib
-            partition: 4/4
-          - group: integration
-            flags: --bins --test '*'
-            partition: 1/3
-          - group: integration
-            flags: --bins --test '*'
-            partition: 2/3
-          - group: integration
-            flags: --bins --test '*'
-            partition: 3/3
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -66,34 +144,75 @@ jobs:
         uses: ./.github/actions/install-rust
         with:
           toolchain: stable
-      - name: Cache Rust build artifacts
-        timeout-minutes: 5
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
-        with:
-          shared-key: linux-runtime-v1
-          cache-workspace-crates: false
-          save-if: "false"
       - name: Install nextest
         timeout-minutes: 5
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
+      - name: Download backstop Rust tests
+        timeout-minutes: 5
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rust-backstop-build-lib
+          path: target/merge-queue-bundle
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Run Rust tests
-        timeout-minutes: 18
+        timeout-minutes: 15
         env:
-          CARGO_BUILD_JOBS: "4"
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ format('bash {0}/.github/scripts/libtest-argv-runner.sh', github.workspace) }}
-          TEST_PARTITION: ${{ matrix.partition }}
-        run: |
-          cargo nextest run --locked --workspace --all-features ${{ matrix.flags }} \
-            --partition "hash:$TEST_PARTITION" --no-fail-fast --retries 0 --no-tests pass --ignore-default-filter
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
+          MERGE_QUEUE_GROUP: lib
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 3
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
-        run: bash .github/scripts/rust-disk-usage.sh "Rust backstop failure" target
+        run: bash .github/scripts/rust-disk-usage.sh "Rust backstop lib failure" target/merge-queue/target
+
+  rust-tests-integration:
+    name: Rust tests (integration, full workspace, ${{ matrix.shard }}/4)
+    needs: rust-tests-build-integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Install nextest
+        timeout-minutes: 5
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Download backstop Rust tests
+        timeout-minutes: 5
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rust-backstop-build-integration
+          path: target/merge-queue-bundle
+      - name: Start isolated PostgreSQL for catalog fixtures
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run Rust tests
+        timeout-minutes: 15
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
+          MERGE_QUEUE_GROUP: integration
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 4
+      - name: Diagnose Rust disk usage after failure
+        if: ${{ failure() }}
+        timeout-minutes: 2
+        run: bash .github/scripts/rust-disk-usage.sh "Rust backstop integration failure" target/merge-queue/target
 
   # Test CI no longer builds the default-feature library without a CLI; this job runs
   # those unit tests on main, split into compile shards to stay under the 16 GB runner.
@@ -155,8 +274,8 @@ jobs:
   # unseen. Open one `ci` issue, then comment on it for later failures, with the run linked.
   report-failure:
     name: Report backstop failure
-    needs: [rust-tests, library-default-features]
-    if: ${{ always() && github.event_name == 'push' && (needs.rust-tests.result == 'failure' || needs.library-default-features.result == 'failure') }}
+    needs: [rust-tests-build, rust-tests-build-integration, rust-tests, rust-tests-integration, library-default-features]
+    if: ${{ always() && github.event_name == 'push' && (needs.rust-tests-build.result == 'failure' || needs.rust-tests-build-integration.result == 'failure' || needs.rust-tests.result == 'failure' || needs.rust-tests-integration.result == 'failure' || needs.library-default-features.result == 'failure') }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

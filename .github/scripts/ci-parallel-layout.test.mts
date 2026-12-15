@@ -136,7 +136,7 @@ for (const name of ["quality", "tests-gate"]) {
             MACOS_EVENT:
               dependency === "tests"
                 ? "pull_request"
-                : dependency === "rust-tests-merge-group"
+                : dependency.startsWith("rust-tests-merge-group")
                   ? "merge_group"
                   : "push",
             RESULTS: JSON.stringify(input),

@@ -1,4 +1,10 @@
-const rustJobs = new Set(["docs-tests", "rust-tests-merge-group", "crate-tests", "napi-tests"]);
+const mergeGroupRustJobs = new Set([
+  "rust-tests-merge-group",
+  "rust-tests-merge-group-integration",
+  "rust-tests-merge-group-build",
+  "rust-tests-merge-group-build-integration",
+]);
+const rustJobs = new Set(["docs-tests", ...mergeGroupRustJobs, "crate-tests", "napi-tests"]);
 const crateJobEnv = {
   "napi-tests": "NAPI_REQUIRED",
 };
@@ -50,7 +56,7 @@ for (const [name, { result }] of Object.entries(jobs)) {
       )
     )
       continue;
-    if (name === "rust-tests-merge-group" && event === "pull_request") continue;
+    if (mergeGroupRustJobs.has(name) && event === "pull_request") continue;
     if (
       name === "tests" &&
       (process.env.PATCH_REQUIRED === "false" ||

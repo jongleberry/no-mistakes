@@ -55,15 +55,24 @@ async function stopExtractors(workspace, runnerTemp) {
     console.log(`Stopped unfinished coverage cache extraction (PID ${pid})`);
 }
 
-async function discard(env = process.env) {
+async function discard(env = process.env, kind = process.argv[2] || "coverage") {
+  const layouts = {
+    coverage: { targetSuffix: "target/coverage/target", inputs: "nm-coverage-cargo-inputs" },
+    "merge-queue": {
+      targetSuffix: "target/merge-queue/target",
+      inputs: "nm-merge-queue-cargo-inputs",
+    },
+  };
+  const layout = layouts[kind];
+  if (!layout) throw new Error(`Unknown cache discard layout: ${kind}`);
   const { GITHUB_WORKSPACE: workspace, RUNNER_TEMP: runnerTemp, CARGO_TARGET_DIR: target } = env;
-  if (!workspace || !runnerTemp || target !== join(workspace, "target/coverage/target"))
-    throw new Error("Expected the hosted Rust coverage workspace and target");
+  if (!workspace || !runnerTemp || target !== join(workspace, layout.targetSuffix))
+    throw new Error(`Expected the hosted Rust ${kind} workspace and target`);
   await stopExtractors(workspace, runnerTemp);
   for (const path of [
     join(target, "debug"),
     join(target, ".rustc_info.json"),
-    join(runnerTemp, "nm-coverage-cargo-inputs"),
+    join(runnerTemp, layout.inputs),
   ]) {
     rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
@@ -75,4 +84,4 @@ if (import.meta.main) {
     process.exitCode = 1;
   });
 }
-export { isCacheExtractor };
+export { discard, isCacheExtractor };

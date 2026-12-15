@@ -326,7 +326,10 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
     withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
   );
-  check("test-cases/rules/shell-compatibility/fixture/check.yml", withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"));
+  check(
+    "test-cases/rules/shell-compatibility/fixture/check.yml",
+    withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
+  );
   check(
     "fixtures/shell-compatibility/bash-region-coverage/declare-global-array.sh",
     withNapi("rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology"),
@@ -556,7 +559,13 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology", "rust-napi"],
-        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-rules-tsconfig-gate", "no-mistakes-workflow-topology"],
+        [
+          "no-mistakes",
+          "no-mistakes-napi",
+          "no-mistakes-rules-actions",
+          "no-mistakes-rules-tsconfig-gate",
+          "no-mistakes-workflow-topology",
+        ],
       ),
     ],
     [
@@ -574,7 +583,13 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-actions-rules", "rust-tsconfig-gate", "rust-workflow-topology", "rust-napi"],
-        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions", "no-mistakes-rules-tsconfig-gate", "no-mistakes-workflow-topology"],
+        [
+          "no-mistakes",
+          "no-mistakes-napi",
+          "no-mistakes-rules-actions",
+          "no-mistakes-rules-tsconfig-gate",
+          "no-mistakes-workflow-topology",
+        ],
       ),
     ],
     [
@@ -857,65 +872,111 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     assert.match(formatScopeOutputs(selection), /^rust=false$/m);
   });
 
-  test("the merge-queue matrix runs the selected packages and tolerates empty partitions", () => {
-    const run = step(queueCi.jobs["rust-tests-merge-group"], "Run Rust tests");
-    assert.equal(run.env.COVERAGE_PACKAGES, "${{ needs.changes.outputs.rust-coverage-packages }}");
-    assert.match(run.run, /rust-package-args\.mts/);
-    assert.match(run.run, /"\$\{package_args\[@\]\}"/);
-    assert.doesNotMatch(run.run, /--workspace/);
-    assert.match(run.run, /--no-tests pass/);
-    assert.equal(run.env.TEST_GROUP, "${{ matrix.group }}");
-    assert.match(run.run, /--integration/);
-    assert.match(run.run, /^set -euo pipefail$/m);
-    // A process substitution would turn a selector failure into an empty selection and a green exit.
-    assert.doesNotMatch(run.run, /< <\(/);
-    assert.match(run.run, /--has-test-targets/);
-    assert.match(run.run, /target_flags=\(--bins\)/);
-    assert.match(run.run, /\$\{#package_args\[@\]\} -eq 0/);
+  test("the merge-queue matrix builds selected packages once per group and runs weighted archive shards", () => {
+    const libBuild = queueCi.jobs["rust-tests-merge-group-build"];
+    const intBuild = queueCi.jobs["rust-tests-merge-group-build-integration"];
+    assert.equal(
+      libBuild.env.COVERAGE_PACKAGES,
+      "${{ needs.changes.outputs.rust-coverage-packages }}",
+    );
+    assert.equal(
+      intBuild.env.COVERAGE_PACKAGES,
+      "${{ needs.changes.outputs.rust-coverage-packages }}",
+    );
+    assert.equal(intBuild.env.MERGE_QUEUE_GROUP, "integration");
+    assert.match(
+      step(libBuild, "Build and archive merge-queue Rust tests").run,
+      /rust-merge-queue-shards\.mts archive target\/merge-queue-bundle/,
+    );
+    assert.match(
+      step(intBuild, "Build and archive merge-queue Rust tests").run,
+      /rust-merge-queue-shards\.mts archive target\/merge-queue-bundle/,
+    );
+    const libRun = step(queueCi.jobs["rust-tests-merge-group"], "Run Rust tests");
+    const intRun = step(queueCi.jobs["rust-tests-merge-group-integration"], "Run Rust tests");
+    assert.equal(libRun.env.MERGE_QUEUE_GROUP, "lib");
+    assert.equal(intRun.env.MERGE_QUEUE_GROUP, "integration");
+    assert.match(
+      libRun.run,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 3/,
+    );
+    assert.match(
+      intRun.run,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
+    );
+    const shardsScript = readFileSync(
+      path.join(import.meta.dirname, "rust-merge-queue-shards.mts"),
+      "utf8",
+    );
+    assert.match(shardsScript, /hasTestTargets/);
+    assert.match(shardsScript, /--no-tests/);
   });
 
-  test("the push backstop runs the same partitions over the whole workspace", () => {
+  test("the push backstop builds and runs the same archive shards over the whole workspace", () => {
     assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
     assert.deepEqual(backstop.on.push, { branches: ["main"] });
     assert.equal(
       backstop.concurrency.group,
       "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",
     );
-    assert.equal(
-      step(backstop.jobs["rust-tests"], "Cache Rust build artifacts").with["save-if"],
-      "false",
-      "the backstop restores caches and never saves conflicting keys",
-    );
+    for (const [buildId, shardsId, queueShardsId, total] of [
+      ["rust-tests-build", "rust-tests", "rust-tests-merge-group", 3],
+      [
+        "rust-tests-build-integration",
+        "rust-tests-integration",
+        "rust-tests-merge-group-integration",
+        4,
+      ],
+    ]) {
+      const build = backstop.jobs[buildId];
+      assert.equal(
+        step(build, "Cache Cargo registry sources").with["save-if"],
+        "false",
+        "the backstop restores caches and never saves conflicting keys",
+      );
+      assert.ok(
+        !build.steps.some((s) => s.uses?.startsWith("actions/cache/save@")),
+        "the backstop never saves workspace caches",
+      );
+      assert.equal(build.env.MERGE_QUEUE_FULL_WORKSPACE, "true");
+      assert.equal(build.env.CARGO_BUILD_JOBS, "4");
+      const queue = queueCi.jobs[queueShardsId];
+      const full = backstop.jobs[shardsId];
+      assert.equal(full.needs, buildId);
+      assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
+      assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
+      assert.deepEqual(
+        full.steps.map(({ uses }) => uses).filter(Boolean),
+        queue.steps.map(({ uses }) => uses).filter(Boolean),
+      );
+      const fullRun = step(full, "Run Rust tests");
+      assert.match(
+        fullRun.run,
+        new RegExp(
+          `rust-merge-queue-shards\\.mts shard target/merge-queue-bundle \\$\\{\\{ matrix\\.shard \\}\\} ${total}`,
+        ),
+      );
+    }
     assert.deepEqual(backstop.permissions, { contents: "read" });
     assert.equal(backstop.concurrency["cancel-in-progress"], false);
-    const queue = queueCi.jobs["rust-tests-merge-group"];
-    const full = backstop.jobs["rust-tests"];
-    assert.deepEqual(full.strategy.matrix, queue.strategy.matrix);
-    assert.equal(full["timeout-minutes"], queue["timeout-minutes"]);
-    assert.deepEqual(
-      full.steps.map(({ uses }) => uses).filter(Boolean),
-      queue.steps.map(({ uses }) => uses).filter(Boolean),
-    );
-    const queueRun = step(queue, "Run Rust tests");
-    const fullRun = step(full, "Run Rust tests");
-    assert.match(fullRun.run, /cargo nextest run --locked --workspace --all-features/);
-    assert.equal(fullRun.env.CARGO_BUILD_JOBS, queueRun.env.CARGO_BUILD_JOBS);
-    for (const flag of [
-      "--no-fail-fast",
-      "--retries 0",
-      "--no-tests pass",
-      "--ignore-default-filter",
-    ])
-      assert.ok(fullRun.run.includes(flag), flag);
   });
 
   test("a failed push backstop opens or updates a ci issue with the run linked", () => {
     const report = backstop.jobs["report-failure"];
-    assert.deepEqual(report.needs, ["rust-tests", "library-default-features"]);
+    assert.deepEqual(report.needs, [
+      "rust-tests-build",
+      "rust-tests-build-integration",
+      "rust-tests",
+      "rust-tests-integration",
+      "library-default-features",
+    ]);
     assert.deepEqual(report.permissions, { issues: "write" });
     assert.match(report.if, /github\.event_name == 'push'/);
     assert.equal(report.env.COMMIT_URL.endsWith("/commit/${{ github.sha }}"), true);
+    assert.match(report.if, /needs\.rust-tests-build\.result == 'failure'/);
+    assert.match(report.if, /needs\.rust-tests-build-integration\.result == 'failure'/);
     assert.match(report.if, /needs\.rust-tests\.result == 'failure'/);
+    assert.match(report.if, /needs\.rust-tests-integration\.result == 'failure'/);
     assert.match(report.if, /needs\.library-default-features\.result == 'failure'/);
     assert.equal(
       report.env.RUN_URL,

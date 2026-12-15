@@ -5,13 +5,17 @@ import { test } from "node:test";
 import YAML from "yaml";
 const workflow = readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8");
 const job = (name) => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
-const benchmarkWorkflow = readFileSync(path.join(import.meta.dirname, "../workflows/benchmarks.yml"), "utf8");
+const benchmarkWorkflow = readFileSync(
+  path.join(import.meta.dirname, "../workflows/benchmarks.yml"),
+  "utf8",
+);
 const steps = (body) => body.split("      - name: ").slice(1);
 const producers = [
   "linux-runtime",
   "native-api-tests",
   "native-api-tests-macos",
   "rust-coverage-build",
+  "rust-tests-merge-group-build",
 ];
 
 test("workspace caches restore on PRs and save only on main or the explicit coverage seed dispatch", () => {
@@ -38,6 +42,11 @@ test("workspace caches restore on PRs and save only on main or the explicit cove
       assert.ok(jobSteps.indexOf(trim) < jobSteps.indexOf(save));
       saveGuard = trim.if;
       expectedRef = `(${expectedRef} || (github.event_name == 'workflow_dispatch' && inputs.seed_coverage_cache))`;
+    } else if (name === "rust-tests-merge-group-build") {
+      const trim = jobSteps.find((step) => step.id === "trim-merge-queue-cache");
+      assert.equal(save.if, "${{ steps.trim-merge-queue-cache.outcome == 'success' }}");
+      assert.ok(jobSteps.indexOf(trim) < jobSteps.indexOf(save));
+      saveGuard = trim.if;
     }
     assert.ok(saveGuard.includes(expectedRef), name);
     assert.match(saveGuard, /success\(\)/);
@@ -147,7 +156,7 @@ test("dependency caches are main-only, dependency-only and shared across compati
     "native-api-tests-macos",
     "rust-coverage-build",
     "rust-coverage-build-integration",
-    ]) {
+  ]) {
     const registry = jobs[name].steps.find(({ name }) => name === "Cache Cargo registry sources");
     assert.ok(registry, name);
     assert.equal(registry.with["shared-key"], "cargo-registry-v1-${{ hashFiles('Cargo.lock') }}");

@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import YAML from "yaml";
-const ci = YAML.parse(readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
+const ci = YAML.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"),
+);
 
 test("Tests with coverage waits directly for the coverage merge and the Linux API shards", () => {
   assert.equal(ci.jobs["javascript-tests"], undefined);
@@ -13,7 +15,11 @@ test("Tests with coverage waits directly for the coverage merge and the Linux AP
 
 test("a Linux retention sweep follows the Linux producers before the native ones finish", () => {
   const sweep = ci.jobs["retain-caches-linux"];
-  assert.deepEqual(sweep.needs, ["linux-runtime", "rust-coverage-build"]);
+  assert.deepEqual(sweep.needs, [
+    "linux-runtime",
+    "rust-coverage-build",
+    "rust-tests-merge-group-build",
+  ]);
   assert.equal(sweep.uses, "./.github/workflows/cache-retention.yml");
   assert.equal(sweep.with.best_effort, true);
   assert.match(sweep.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
@@ -30,6 +36,7 @@ test("one main-only retention job waits for the cache producers without gating t
     "native-test-build",
     "native-rust-tests-macos",
     "rust-coverage-build",
+    "rust-tests-merge-group-build",
   ]);
   assert.match(retain.if, /github.event_name == 'push' && github.ref == 'refs\/heads\/main'/);
   assert.match(retain.if, /contains\(needs\.\*\.result, 'success'\)/);
@@ -83,25 +90,53 @@ test("the merge queue runs Test CI and main pushes keep running to refresh cache
 });
 
 test("the merge-queue Rust matrix runs every partition before the required gate", () => {
-  const rust = ci.jobs["rust-tests-merge-group"];
-  assert.equal(rust.needs, "changes");
-  assert.equal(rust.strategy["fail-fast"], false);
-  assert.deepEqual(
-    rust.strategy.matrix.include.map(({ group, flags, partition }) => [group, flags, partition]),
-    [
-      ["lib", "--lib", "1/4"],
-      ["lib", "--lib", "2/4"],
-      ["lib", "--lib", "3/4"],
-      ["lib", "--lib", "4/4"],
-      ["integration", "--bins --test '*'", "1/3"],
-      ["integration", "--bins --test '*'", "2/3"],
-      ["integration", "--bins --test '*'", "3/3"],
-    ],
+  const libBuild = ci.jobs["rust-tests-merge-group-build"];
+  const integrationBuild = ci.jobs["rust-tests-merge-group-build-integration"];
+  const libShards = ci.jobs["rust-tests-merge-group"];
+  const integrationShards = ci.jobs["rust-tests-merge-group-integration"];
+  assert.equal(libBuild.needs, "changes");
+  assert.equal(integrationBuild.needs, "changes");
+  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build"]);
+  assert.deepEqual(integrationShards.needs, [
+    "changes",
+    "rust-tests-merge-group-build-integration",
+  ]);
+  assert.equal(libShards.strategy["fail-fast"], false);
+  assert.equal(integrationShards.strategy["fail-fast"], false);
+  assert.deepEqual(libShards.strategy.matrix.shard, [1, 2, 3]);
+  assert.deepEqual(integrationShards.strategy.matrix.shard, [1, 2, 3, 4]);
+  for (const producer of [libBuild, integrationBuild]) {
+    const archive = producer.steps.find(
+      ({ name }) => name === "Build and archive merge-queue Rust tests",
+    );
+    assert.match(archive.run, /rust-merge-queue-shards\.mts archive target\/merge-queue-bundle/);
+  }
+  const libDownload = libShards.steps.find(
+    ({ name }) => name === "Download merge-queue Rust tests",
   );
-  const runTests = rust.steps.find(({ name }) => name === "Run Rust tests");
-  assert.equal(runTests.env.TEST_PARTITION, "${{ matrix.partition }}");
-  assert.match(runTests.run, /target_flags=\(\$\{\{ matrix\.flags \}\}\)/);
-  assert.match(runTests.run, /cargo nextest run --profile ci .*"\$\{target_flags\[@\]\}"/);
-  assert.match(runTests.run, /--partition "hash:\$TEST_PARTITION"/);
-  assert.ok(ci.jobs["tests-gate"].needs.includes("rust-tests-merge-group"));
+  const intDownload = integrationShards.steps.find(
+    ({ name }) => name === "Download merge-queue Rust tests",
+  );
+  assert.equal(libDownload.with.name, "rust-merge-queue-build-lib");
+  assert.equal(intDownload.with.name, "rust-merge-queue-build-integration");
+  const libRun = libShards.steps.find(({ name }) => name === "Run Rust tests");
+  const intRun = integrationShards.steps.find(({ name }) => name === "Run Rust tests");
+  assert.equal(libRun.env.MERGE_QUEUE_GROUP, "lib");
+  assert.equal(intRun.env.MERGE_QUEUE_GROUP, "integration");
+  assert.match(
+    libRun.run,
+    /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 3/,
+  );
+  assert.match(
+    intRun.run,
+    /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
+  );
+  for (const jobId of [
+    "rust-tests-merge-group-build",
+    "rust-tests-merge-group-build-integration",
+    "rust-tests-merge-group",
+    "rust-tests-merge-group-integration",
+  ]) {
+    assert.ok(ci.jobs["tests-gate"].needs.includes(jobId), jobId);
+  }
 });

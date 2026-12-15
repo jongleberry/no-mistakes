@@ -98,10 +98,12 @@ The current validation graph is organized as follows:
   coverage shards, the `Rust tests and coverage` report,
   the integration producer and the JavaScript coverage merge carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
   dispatches, and `release.yml` collect no coverage (release runs
-  `pnpm run test:ci --coverage.enabled=false`). Every other event runs the Rust
-  tests uninstrumented in the `rust-tests-merge-group` matrix (its name still says
-  merge queue) and `tests-gate` requires that matrix everywhere except on pull
-  requests, where it requires `Rust tests and coverage`. The one non-PR coverage
+  `pnpm run test:ci --coverage.enabled=false`). Every other event runs the
+  uninstrumented Rust tests through build-once producers
+  (`rust-tests-merge-group-build` and `rust-tests-merge-group-build-integration`)
+  and their weighted shard matrices (`rust-tests-merge-group` and
+  `rust-tests-merge-group-integration`), and `tests-gate` requires those jobs
+  everywhere except on pull requests, where it requires `Rust tests and coverage`. The one non-PR coverage
   producer is `Build instrumented Rust tests`, kept only to populate caches that
   PR builds restore (pushes to main, a dispatch with `seed_coverage_cache`) and
   to measure cold and warm builds (`ci/cold-build`, `ci/warm-build-*`). A warm
@@ -1529,7 +1531,7 @@ entries, which save no cache), `linux-runtime`, `ast-analysis` (ast-grep release
 zip), `docs-tests` (builds the workspace libraries that documentation tests reuse with `rust-validation.sh
 doc-build` and runs no documentation tests, so that cache stays fresh),
 `native-test-build`, `native-rust-tests-macos`, `native-api-tests`,
-`native-api-tests-macos`, `rust-coverage-build`, and
+`native-api-tests-macos`, `rust-coverage-build`, `rust-tests-merge-group-build`, and
 `retain-caches`; each runs only its build and cache steps.
 [`ci-push-cache-only.test.mts`](../../.github/scripts/ci-push-cache-only.test.mts)
 locks this set. Main pushes
@@ -1545,21 +1547,29 @@ Only the Rust scope uses that base; the other path scopes keep full scope on a
 merge group. The diff feeds the crate selector, so the
 `Rust tests (lib|integration, merge queue, N/M)` matrix runs `cargo nextest run`
 on the changed packages plus their reverse dependencies (`-p` arguments from
-[`rust-package-args.mts`](../../.github/scripts/rust-package-args.mts)) instead of
+[`rust-package-args.mts`](../../.github/scripts/rust-package-args.mts) and [`rust-merge-queue-shards.mts`](../../.github/scripts/rust-merge-queue-shards.mts)) instead of
 `--workspace`. A base that is missing, is not
 an ancestor of the merge-group commit, or cannot be fetched falls back to full
 scope, as does any change to `Cargo.lock`, the workspace `Cargo.toml`,
 `rust-toolchain.toml`, `.cargo/`, or `.github/` (shared CI scripts, workflows,
 and actions, except the two paths the selector maps to `no-mistakes`), and any
-path no crate owns. The merge-queue shards use the nextest `ci` profile.
-It names a slow test every minute and stops it after three minutes. The
-18-minute step timeout still covers compilation, test discovery and execution.
-Nextest runs with `--no-tests pass` because a narrow
-selection can leave a hash partition empty. Cargo rejects `--test '*'` when no
-selected package has an integration test target, so the integration group drops
-packages with neither a bin nor an integration test, runs `--bins` alone when no
-selected package has an integration test, and exits cleanly when nothing is
-left. A merge group with no Rust-relevant path skips the Rust jobs, and
+path no crate owns. Each target group (`lib` and `integration`) compiles once in
+`rust-tests-merge-group-build` or `rust-tests-merge-group-build-integration` with
+the verified `merge-queue-workspace-v1` cache (64 codegen units for
+`no-mistakes`) and uploads a `cargo-nextest` archive (`rust-tests.tar.zst`) with
+SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
+both groups sequentially (`--no-run`), trims test executables, and saves
+`merge-queue-workspace-v1` without uploading an archive. The shard runners
+(`3` `lib` shards in `rust-tests-merge-group` and `4` `integration` shards in
+`rust-tests-merge-group-integration`) download only their own group's archive
+and run weighted `cargo nextest` partitions (`ci` profile) using
+[`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
+without recompiling. The `ci` profile names a slow test every minute and stops
+it after three minutes. Cargo rejects `--test '*'` when no
+selected package has an integration test target, so the integration producer drops
+packages with neither a bin nor an integration test, archives `--bins` alone
+when no selected package has an integration test, and writes an empty verified
+bundle when nothing is left so shard jobs pass cleanly. A merge group with no Rust-relevant path skips the Rust jobs, and
 `tests-gate` accepts a skip only when the matching scope output is `false`.
 Required check names are unchanged. macOS and Windows jobs share the Rust scope,
 as they already do on pull requests. A merge-queue run on December 5, 2026
@@ -1573,9 +1583,11 @@ packages and their reverse dependencies; a full-scope group tests the whole
 workspace.
 
 The backstop for a selector miss is the
-[`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It runs
-the same seven partitions over `--workspace` on every push to main (and on
-manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
+[`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It builds
+and archives both groups once (`rust-tests-build` and
+`rust-tests-build-integration`) and runs the same three `lib` and four
+`integration` weighted partitions over `--workspace` on every push to main (and
+on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
 features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
 units, a 20-minute step timeout and no cache save. One compile of the whole target peaks at
@@ -1602,12 +1614,12 @@ pusher, often the merge queue.
 locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 
-The merge-queue Rust matrix uses nextest hash partitions within each target
-group. Every selected test belongs to one shard, and `Tests with coverage`
-waits for the complete matrix. Each shard builds independently with the
-shared Linux dependency cache, keeping an artifact producer and transfer
-off the critical path. The library group has four shards to shorten the last
-library test job, which held the required gate once the standalone build was no longer the slowest job.
+The merge-queue Rust pipeline builds one verified nextest archive per target group
+and splits execution across weighted shards (`3` for `lib` and `4` for
+`integration`). Previously each of the 7 shard runners compiled independently from
+shared caches; building once per group eliminates 5 redundant Rust compilations
+while splitting the longer integration suite across 4 balanced shards instead of 3.
+`Tests with coverage` waits for both producers and both shard matrices.
 
 Two GitHub Actions runs replayed the merge-group job conditions on the
 same source tree after #5714. They reached `Tests with coverage` in 17m29s

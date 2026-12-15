@@ -1,0 +1,292 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
+import { filterArgs, shards } from "./rust-coverage-partition.mts";
+import { parseCoveragePackages } from "./rust-crate-scope.mts";
+import { hasTestTargets, packageArgs } from "./rust-package-args.mts";
+
+const archiveName = "rust-tests.tar.zst";
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+
+function digest(file) {
+  const hash = createHash("sha256");
+  const descriptor = openSync(file, "r");
+  const buffer = Buffer.alloc(1024 * 1024);
+  try {
+    let count;
+    while ((count = readSync(descriptor, buffer)) > 0) hash.update(buffer.subarray(0, count));
+    return hash.digest("hex");
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+function scope(env) {
+  const workspace = env.GITHUB_WORKSPACE;
+  const target = env.CARGO_TARGET_DIR;
+  if (!workspace || !target || !env.GITHUB_SHA || basename(target) !== "target")
+    throw new Error("Set GITHUB_WORKSPACE, GITHUB_SHA and CARGO_TARGET_DIR ending in /target");
+  return { workspace: resolve(workspace), target: resolve(target), source: env.GITHUB_SHA };
+}
+
+const groupTargets = new Map([
+  ["all", ["--lib", "--bins", "--tests"]],
+  ["lib", ["--lib"]],
+  ["integration", ["--bins", "--test", "*"]],
+]);
+
+function mergeQueueGroup(env) {
+  const group = env.MERGE_QUEUE_GROUP || "all";
+  if (!groupTargets.has(group)) throw new Error(`Unknown merge-queue group: ${group}`);
+  return group;
+}
+
+function partitionBounds(index, total) {
+  if (!/^[1-9]\d*$/.test(String(index)) || !/^[1-9]\d*$/.test(String(total)) || +index > +total)
+    throw new Error("Expected a shard index and total with 1 <= index <= total");
+}
+
+function command(args, env) {
+  const result = spawnSync("cargo", args, { env, stdio: "inherit" });
+  if (result.error) throw result.error;
+  return result.status ?? 1;
+}
+
+function captureCargo(args, env) {
+  const result = spawnSync("cargo", args, {
+    env,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(`cargo ${args.join(" ")} exited ${result.status}: ${result.stderr || ""}`);
+  return result.stdout;
+}
+
+function checked(args, env, run) {
+  const status = run(args, env);
+  if (status !== 0) throw new Error(`cargo ${args.join(" ")} exited ${status}`);
+}
+
+function resolveSelection(group, env, loadMetadata) {
+  const fullWorkspace = env.MERGE_QUEUE_FULL_WORKSPACE === "true" || group === "all";
+  if (fullWorkspace) {
+    return { selection: ["--workspace"], targets: groupTargets.get(group), empty: false };
+  }
+  const packages = parseCoveragePackages(env.COVERAGE_PACKAGES);
+  if (!packages) {
+    return { selection: ["--workspace"], targets: groupTargets.get(group), empty: false };
+  }
+  let cached;
+  const metadata = () => (cached ??= loadMetadata());
+  const selection = packageArgs(env.COVERAGE_PACKAGES, {
+    integration: group === "integration",
+    metadata,
+  });
+  if (selection.length === 0) {
+    return { selection: [], targets: [], empty: true };
+  }
+  const targets =
+    group === "integration"
+      ? hasTestTargets(env.COVERAGE_PACKAGES, metadata)
+        ? ["--bins", "--test", "*"]
+        : ["--bins"]
+      : ["--lib"];
+  return { selection, targets, empty: false };
+}
+
+function codegenOverrides() {
+  return [
+    "--config",
+    "profile.dev.package.no-mistakes.codegen-units=64",
+    "--config",
+    "profile.test.package.no-mistakes.codegen-units=64",
+  ];
+}
+
+function archive(directory, env = process.env, run = command, runStdout = captureCargo) {
+  const identity = scope(env);
+  const group = mergeQueueGroup(env);
+  const { selection, targets, empty } = resolveSelection(group, env, () =>
+    JSON.parse(runStdout(["metadata", "--no-deps", "--format-version", "1"], env)),
+  );
+  mkdirSync(directory, { recursive: true });
+  if (env.MERGE_QUEUE_WARM_ONLY === "true") {
+    for (const warmTargets of [groupTargets.get("lib"), groupTargets.get("integration")]) {
+      checked(
+        [
+          "nextest",
+          "run",
+          "--profile",
+          "ci",
+          "--locked",
+          "--workspace",
+          "--all-features",
+          ...warmTargets,
+          "--no-run",
+          ...codegenOverrides(),
+        ],
+        env,
+        run,
+      );
+    }
+    writeJson(join(directory, "build.json"), { ...identity, group, empty: true, warmOnly: true });
+    return;
+  }
+  if (empty) {
+    writeJson(join(directory, "build.json"), { ...identity, group, empty: true });
+    return;
+  }
+  const archiveFile = join(directory, archiveName);
+  checked(
+    [
+      "nextest",
+      "archive",
+      "--profile",
+      "ci",
+      "--locked",
+      ...selection,
+      "--all-features",
+      ...targets,
+      ...codegenOverrides(),
+      "--archive-file",
+      archiveFile,
+    ],
+    env,
+    run,
+  );
+  writeJson(join(directory, "build.json"), {
+    ...identity,
+    group,
+    empty: false,
+    archiveSha256: digest(archiveFile),
+  });
+}
+
+function verify(directory, env = process.env) {
+  const identity = scope(env);
+  const build = readJson(join(directory, "build.json"));
+  for (const key of ["source", "workspace", "target"]) {
+    if (identity[key] !== build[key])
+      throw new Error(`Merge-queue archive ${key} mismatch: ${build[key]} != ${identity[key]}`);
+  }
+  if (build.group !== mergeQueueGroup(env))
+    throw new Error(
+      `Merge-queue archive group mismatch: ${build.group} != ${mergeQueueGroup(env)}`,
+    );
+  if (!build.empty && digest(join(directory, archiveName)) !== build.archiveSha256)
+    throw new Error("Merge-queue archive SHA-256 mismatch");
+  return build;
+}
+
+function weightedPartition(inventory, index, total, group) {
+  partitionBounds(index, total);
+  const activeCount = Object.values(inventory["rust-suites"] || {}).reduce(
+    (sum, suite) =>
+      sum + Object.values(suite.testcases || {}).filter((test) => !test.ignored).length,
+    0,
+  );
+  if (activeCount === 0 || +index > activeCount) {
+    return { cost: 0, cases: [] };
+  }
+  const bucketCount = Math.min(activeCount, +total);
+  const weights = timings[group] || {};
+  const fallback = group === "lib" ? 40 : 250;
+  return shards(inventory, bucketCount, weights, fallback)[+index - 1];
+}
+
+function shard(
+  directory,
+  index,
+  total,
+  env = process.env,
+  run = command,
+  runStdout = captureCargo,
+) {
+  partitionBounds(index, total);
+  const build = verify(directory, env);
+  if (build.empty) {
+    console.log("No selected package has a bin or integration test target; nothing to run.");
+    return 0;
+  }
+  mkdirSync(dirname(build.target), { recursive: true });
+  const archiveFile = join(directory, archiveName);
+  const listed = runStdout(
+    [
+      "nextest",
+      "list",
+      "--archive-file",
+      archiveFile,
+      "--extract-to",
+      dirname(build.target),
+      "--extract-overwrite",
+      "--workspace-remap",
+      build.workspace,
+      "--ignore-default-filter",
+      "--message-format",
+      "json",
+    ],
+    env,
+  );
+  const inventory = JSON.parse(listed);
+  const plan = weightedPartition(inventory, +index, +total, build.group);
+  if (plan.cases.length === 0) {
+    console.log("Merge-queue shard has no assigned tests; nothing to run.");
+    return 0;
+  }
+  console.log(`Merge-queue shard estimated ${plan.cost} ms across ${plan.cases.length} tests`);
+  return run(
+    [
+      "nextest",
+      "run",
+      "--profile",
+      "ci",
+      "--binaries-metadata",
+      join(build.target, "nextest/binaries-metadata.json"),
+      "--cargo-metadata",
+      join(build.target, "nextest/cargo-metadata.json"),
+      "--workspace-remap",
+      build.workspace,
+      "--target-dir-remap",
+      build.target,
+      "--no-fail-fast",
+      "--retries",
+      "0",
+      "--no-tests",
+      "pass",
+      "--ignore-default-filter",
+      ...filterArgs(plan.cases),
+    ],
+    {
+      ...env,
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: `bash ${join(import.meta.dirname, "libtest-argv-runner.sh")}`,
+    },
+  );
+}
+
+function main(argv = process.argv.slice(2), handlers = { archive, verify, shard }) {
+  try {
+    const [mode, ...args] = argv;
+    const arity = { archive: 1, verify: 1, shard: 3 };
+    if (args.length !== arity[mode]) {
+      throw new Error(
+        "Usage: rust-merge-queue-shards.mts archive <bundle> | verify <bundle> | shard <bundle> <index> <total>",
+      );
+    }
+    const result = handlers[mode](...args);
+    return typeof result === "number" ? result : 0;
+  } catch (error) {
+    console.error(error.message);
+    return 1;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = main();
+}
+
+export { archive, captureCargo, command, main, resolveSelection, shard, verify, weightedPartition };

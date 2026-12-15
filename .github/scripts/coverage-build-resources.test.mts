@@ -2,12 +2,20 @@ import assert from "node:assert/strict";
 import extractorsJson from "../../fixtures/ci-coverage-cache/extractors.json" with { type: "json" };
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { capture, manifestName } from "./cargo-cache-inputs.mts";
-import { isCacheExtractor } from "./discard-coverage-cache.mts";
+import { discard, isCacheExtractor } from "./discard-coverage-cache.mts";
 import { readWorkflow, workflowJob } from "./workflow-contract.mts";
 import evidence from "./fixtures/coverage-build-resources.json" with { type: "json" };
 const root = join(import.meta.dirname, "../..");
@@ -296,3 +304,36 @@ test(
     }
   },
 );
+
+test("discard supports the merge-queue workspace layout and rejects invalid inputs", async () => {
+  const scratch = mkdtempSync(join(tmpdir(), "mq-discard-"));
+  try {
+    const runnerTemp = join(scratch, "runner-temp");
+    const target = join(scratch, "target/merge-queue/target");
+    mkdirSync(join(target, "debug"), { recursive: true });
+    mkdirSync(join(runnerTemp, "nm-merge-queue-cargo-inputs"), { recursive: true });
+    writeFileSync(join(target, ".rustc_info.json"), "{}");
+    await discard(
+      {
+        GITHUB_WORKSPACE: scratch,
+        RUNNER_TEMP: runnerTemp,
+        CARGO_TARGET_DIR: target,
+      },
+      "merge-queue",
+    );
+    assert.equal(existsSync(join(target, "debug")), false);
+    assert.equal(existsSync(join(target, ".rustc_info.json")), false);
+    assert.equal(existsSync(join(runnerTemp, "nm-merge-queue-cargo-inputs")), false);
+    await assert.rejects(() => discard({}, "unknown-kind"), /Unknown cache discard layout/);
+    await assert.rejects(
+      () =>
+        discard(
+          { GITHUB_WORKSPACE: scratch, RUNNER_TEMP: runnerTemp, CARGO_TARGET_DIR: "/bad" },
+          "merge-queue",
+        ),
+      /Expected the hosted Rust merge-queue workspace and target/,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

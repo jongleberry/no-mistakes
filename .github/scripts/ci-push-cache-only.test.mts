@@ -28,6 +28,7 @@ const PUSH_JOBS = [
   "retain-caches",
   "retain-caches-linux",
   "rust-coverage-build",
+  "rust-tests-merge-group-build",
 ];
 
 const NATIVE_API_STEPS = [
@@ -143,6 +144,20 @@ const ALLOWED_STEPS = {
     "Save verified workspace artifacts",
     "Save instrumented library test executable",
     "Upload instrumented Rust tests",
+    "Diagnose Rust disk usage after failure",
+  ],
+  "rust-tests-merge-group-build": [
+    "Checkout",
+    "Install Rust",
+    "Cache Cargo registry sources",
+    "Cache merge-queue workspace artifacts by source",
+    "Restore verified merge-queue compiler input timestamps",
+    "Discard unusable merge-queue cache restore",
+    "Install nextest",
+    "Build and archive merge-queue Rust tests",
+    "Record verified merge-queue compiler inputs",
+    "Trim merge-queue cache after building",
+    "Save verified workspace artifacts",
     "Diagnose Rust disk usage after failure",
   ],
   "docs-tests": [

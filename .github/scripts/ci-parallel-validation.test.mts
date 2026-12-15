@@ -280,7 +280,7 @@ test("every required aggregate rejects failed, cancelled and skipped dependencie
           { ...successful, [dependency]: { result } },
           dependency === "tests"
             ? "pull_request"
-            : dependency === "rust-tests-merge-group"
+            : dependency.startsWith("rust-tests-merge-group")
               ? "merge_group"
               : "push",
         );

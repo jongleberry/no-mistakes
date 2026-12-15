@@ -31,6 +31,9 @@ function consumerCheckWorkspace(key) {
 function coverageWorkspaceV3(key) {
   return /^coverage-workspace-v3-Linux-X64-/.test(key);
 }
+function mergeQueueWorkspace(key) {
+  return key.startsWith("merge-queue-workspace-v1-");
+}
 function coverageLibraryExecutable(key) {
   return /^coverage-lib-executable-v[12]-coverage-workspace-v3-Linux-X64-/.test(key);
 }
@@ -43,7 +46,8 @@ function coverageExecutableWorkspace(key) {
 function evictionRank(key) {
   if (key.startsWith("linux-runtime-workspace-v2-") || consumerCheckWorkspace(key)) return 0;
   if (/-(x86_64-pc-windows-msvc|Windows_NT)-/.test(key)) return 1;
-  if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key)) return 2;
+  if (coverageWorkspaceV3(key) || coverageLibraryExecutable(key) || mergeQueueWorkspace(key))
+    return 2;
   if (/-(aarch64-apple-darwin|Darwin-arm64)-/.test(key)) return 3;
   return 4;
 }
@@ -91,6 +95,7 @@ function family(key, common = new Set()) {
     return { name: "coverage-lib-executable-Linux-X64", preferred: 1 };
   if (coverageWorkspaceV3(key) || key.startsWith("coverage-workspace-v2-Linux-X64-"))
     return { name: "coverage-workspace-Linux-X64", preferred: coverageWorkspaceV3(key) ? 2 : 1 };
+  if (mergeQueueWorkspace(key)) return { name: "merge-queue-workspace-Linux-X64", preferred: 1 };
   if (consumerCheckWorkspace(key)) return { name: "consumer-check-workspace-v1", preferred: 1 };
   let match = workspace(key, 2);
   if (match) return { name: match[1], preferred: 1 };
@@ -222,6 +227,7 @@ function isExpendableKey(key) {
     workspace(key, 2) ||
     consumerCheckWorkspace(key) ||
     coverageWorkspaceV3(key) ||
+    mergeQueueWorkspace(key) ||
     coverageLibraryExecutable(key) ||
     nativeRustDependencies(key),
   );

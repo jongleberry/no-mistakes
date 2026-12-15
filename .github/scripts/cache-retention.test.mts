@@ -791,3 +791,40 @@ test("main validates CLI flags, required env vars, and trusted event provenance"
     rmSync(eventPath, { force: true });
   }
 });
+
+test("merge-queue-workspace-v1 deduplicates versions and evicts expendable entries at rank 2", () => {
+  const gib = 1024 ** 3;
+  const mqBase = {
+    id: 500,
+    ref: "refs/heads/main",
+    created_at: "2026-01-01T00:00:00Z",
+    last_accessed_at: "2026-01-01T01:00:00Z",
+    size_in_bytes: gib,
+  };
+  const mqOlder = {
+    ...mqBase,
+    id: 501,
+    key: "merge-queue-workspace-v1-Linux-X64-old",
+    created_at: "2025-12-31T00:00:00Z",
+  };
+  const mqCurrent = {
+    ...mqBase,
+    id: 502,
+    key: "merge-queue-workspace-v1-Linux-X64-current",
+    last_accessed_at: "2026-01-02T00:00:00Z",
+  };
+  const macosWs = {
+    ...mqBase,
+    id: 503,
+    key: "native-runtime-workspace-v2-aarch64-apple-darwin-current",
+    last_accessed_at: "2026-01-01T00:00:00Z",
+  };
+  const dedup = plan([mqOlder, mqCurrent], {});
+  assert.deepEqual(
+    dedup.remove.map(({ id, reason }) => [id, reason]),
+    [[501, "superseded merge-queue-workspace-Linux-X64"]],
+  );
+  // Under budget, rank-2 merge-queue-workspace-v1 evicts before rank-3 macOS caches even with newer access.
+  const evicted = plan([mqCurrent, macosWs], {}, gib).remove.map(({ id }) => id);
+  assert.deepEqual(evicted, [502]);
+});

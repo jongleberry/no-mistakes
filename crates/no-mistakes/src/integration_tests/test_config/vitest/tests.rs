@@ -24,6 +24,7 @@ pub(in crate::integration_tests) fn parse_program(
 }
 
 mod concurrency;
+mod member_projects;
 
 fn fixture_dir(sub: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -47,6 +48,9 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
         dir.join("vitest-nested-cjs-presets.cjs"),
         dir.join("getter-presets.mts"),
         dir.join("setup.mts"),
+        dir.join("member-presets.mts"),
+        dir.join("member-reexport.mts"),
+        dir.join("member-barrel.mts"),
     ];
     let runner_configs = prepare(
         dir,

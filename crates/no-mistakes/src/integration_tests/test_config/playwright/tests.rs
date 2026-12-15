@@ -1,4 +1,6 @@
 use super::{parse_program_with_resolver, ParsedPlaywrightConfig};
+
+mod selection_spreads;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use anyhow::Result;
 use oxc_ast::ast::Program;

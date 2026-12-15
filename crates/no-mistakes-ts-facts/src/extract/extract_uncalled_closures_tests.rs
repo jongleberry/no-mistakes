@@ -48,6 +48,22 @@ fn records_proved_uncalled_non_escaping_closures() {
         export const api = {
             count: [() => 6].length,
         };
+        export function walksSafeSyntax() {
+            const checks = [() => 20];
+            let other = 0;
+            other++;
+            other += 1;
+            tag`x`;
+            class Box { m() { return 1; } }
+            function nested() { return 1; }
+            delete other.x;
+            handlers[1]();
+            handlers[1n]();
+            handlers[false]();
+            handlers[null]();
+            handlers[`run`]();
+            return checks.length;
+        }
     "#;
     let facts = extract_facts(source);
     let anon_offsets: Vec<u32> = facts
@@ -127,6 +143,33 @@ fn keeps_escaping_called_eval_with_and_reassigned_closures_conservative() {
             const checks = [() => 13];
             globalThis["eval"]("checks[0]()");
             return checks.length;
+        }
+        export function blockAfterDynamicCall() {
+            const checks = [() => 14];
+            {
+                eval("checks[0]()");
+                bar();
+                new Date();
+            }
+            return checks.length;
+        }
+        export function staticMemberDynamic() {
+            const checks = [() => 15];
+            obj.eval("checks[0]()");
+            ns.Function("return checks[0]()");
+            handlers[`eval`]();
+            handlers[`Function`]();
+            return checks.length;
+        }
+        export function callThenMember() {
+            const checks = [() => 16];
+            foo(checks, other.length);
+            return 0;
+        }
+        export function ifThenStatement() {
+            const checks = [() => 17];
+            if (checks) { other; }
+            return 0;
         }
     "#;
     let facts = extract_facts(source);

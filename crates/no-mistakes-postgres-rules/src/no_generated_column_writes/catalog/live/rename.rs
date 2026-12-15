@@ -37,6 +37,15 @@ pub(in super::super) fn column<'a>(
     };
     if let SqlSchemaTableMutation::RenameTable { new } = mutation {
         if key.starts_with("pg_temp.") {
+            if table.schema.is_none()
+                && tables.get(&name).is_some_and(|entry| {
+                    entry.identity.ordered_path().is_some_and(|path| {
+                        earlier_permanent(scope, |schema| path.iter().any(|s| s == schema))
+                    })
+                })
+            {
+                return;
+            }
             let dest = format!(
                 "pg_temp.{}",
                 no_mistakes_postgres_sql::idents::relation_part_key(new)
@@ -79,4 +88,16 @@ pub(in super::super) fn rename<'a>(entry: &mut super::LiveTable<'a>, from: &str,
             order.insert(to, index);
         }
     }
+}
+
+pub(in super::super) fn earlier_permanent(
+    scope: Option<&no_mistakes_postgres_sql::types::SqlCreationNamespace>,
+    possible: impl Fn(&str) -> bool,
+) -> bool {
+    let Some(no_mistakes_postgres_sql::types::SqlCreationNamespace::Ordered(path)) = scope else {
+        return false;
+    };
+    path.iter()
+        .position(|s| s == "pg_temp")
+        .is_some_and(|i| path[..i].iter().any(|s| possible(s)))
 }

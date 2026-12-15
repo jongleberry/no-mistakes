@@ -1642,6 +1642,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rename-guard.sql",
+          "import": "public.discarded_peer.computed",
+          "line": 29,
+          "message": "rename-guard.sql:29: do not write generated column `public.discarded_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE discarded_peer SET computed = 1;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "public.discarded_peer.computed",
+          "line": 42,
+          "message": "rename-guard.sql:42: do not write generated column `public.discarded_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE discarded_peer SET computed = 3;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
           "import": "public.discarded_peer.g",
           "line": 14,
           "message": "rename-guard.sql:14: do not write generated column `public.discarded_peer.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -1665,6 +1683,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "rename-guard.sql:21: do not write generated column `public.renamed_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.renamed_peer SET computed = 2;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "public.renamed_peer.computed",
+          "line": 35,
+          "message": "rename-guard.sql:35: do not write generated column `public.renamed_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE renamed_peer SET computed = 1;",
           "target": "computed"
         },
         {

@@ -2,7 +2,7 @@ use no_mistakes_postgres_engine::SqlTableSchemaEvent;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 pub(super) fn creation_key<'a>(
     key: &'a str,
@@ -23,18 +23,28 @@ pub(super) fn permanent_target<'a>(
     event: &'a SqlTableSchemaEvent,
     scope: Option<&SqlCreationNamespace>,
     declared: Option<&str>,
-    temporary: &mut BTreeSet<String>,
+    temporary: &mut BTreeMap<String, bool>,
     permanent_exists: impl Fn(&str) -> bool,
     was_dropped: impl Fn(&str) -> bool,
 ) -> Option<Cow<'a, str>> {
     match event {
         SqlTableSchemaEvent::SetSchema { .. } => None,
+        SqlTableSchemaEvent::Drop {
+            on_commit_only: true,
+            ..
+        } => {
+            temporary.retain(|_, drop| !*drop);
+            None
+        }
         SqlTableSchemaEvent::Create {
             relation_key,
             temporary: true,
+            on_commit_drop,
             ..
         } => {
-            temporary.insert(relation_suffix_key(relation_key).to_owned());
+            temporary
+                .entry(relation_suffix_key(relation_key).to_owned())
+                .or_insert(*on_commit_drop);
             None
         }
         SqlTableSchemaEvent::Create {
@@ -58,8 +68,10 @@ pub(super) fn permanent_target<'a>(
             if matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
                 let key =
                     SqlCreationNamespace::mutation_key(scope, relation_key, declared, |key| {
-                        key.strip_prefix("pg_temp.")
-                            .map_or_else(|| permanent_exists(key), |bare| temporary.contains(bare))
+                        key.strip_prefix("pg_temp.").map_or_else(
+                            || permanent_exists(key),
+                            |bare| temporary.contains_key(bare),
+                        )
                     })?;
                 if !key.starts_with("pg_temp.") {
                     return Some(key);
@@ -70,7 +82,7 @@ pub(super) fn permanent_target<'a>(
                 return None;
             }
             let targets_temporary = relation_key.starts_with("pg_temp.")
-                || (bare == relation_key && temporary.contains(bare));
+                || (bare == relation_key && temporary.contains_key(bare));
             if !targets_temporary {
                 return SqlCreationNamespace::mutation_key(scope, relation_key, declared, |_| {
                     false

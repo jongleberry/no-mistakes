@@ -3,7 +3,7 @@ use no_mistakes_postgres_sql::schema_state::{
     SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 type Renames<'a> = VecDeque<(usize, &'a SqlSchemaFileFacts, &'a SqlSchemaEvent)>;
 
@@ -40,7 +40,7 @@ impl<'a> MigrationChanges<'a> {
         ordinal: usize,
         namespace: Option<&str>,
         visible: &BTreeSet<String>,
-        temporary: &mut BTreeSet<String>,
+        temporary: &mut BTreeMap<String, bool>,
     ) {
         while let Some((at, file, event)) = events.pop_front_if(|item| item.0 <= ordinal) {
             let SqlSchemaEventKind::AlterTable {
@@ -58,15 +58,26 @@ impl<'a> MigrationChanges<'a> {
                 .or_else(|| file.search_path_before(event.execution_position()));
             let implicit_temp = table.schema.is_none()
                 && !matches!(scope, Some(SqlCreationNamespace::Ordered(_)))
-                && temporary.contains(name.as_str());
+                && temporary.contains_key(name.as_str());
             let key = SqlCreationNamespace::mutation_key(scope, &name, namespace, |key| {
-                key.strip_prefix("pg_temp.")
-                    .map_or_else(|| visible.contains(key), |bare| temporary.contains(bare))
+                key.strip_prefix("pg_temp.").map_or_else(
+                    || visible.contains(key),
+                    |bare| temporary.contains_key(bare),
+                )
             });
             if implicit_temp || key.as_deref().is_some_and(|k| k.starts_with("pg_temp.")) {
                 if let SqlSchemaTableMutation::RenameTable { new } = mutation {
-                    if temporary.remove(relation_suffix_key(&name)) {
-                        temporary.insert(no_mistakes_postgres_sql::idents::relation_part_key(new));
+                    if table.schema.is_none()
+                        && visible.contains(&name)
+                        && super::super::super::live::rename::earlier_permanent(scope, |_| true)
+                    {
+                        continue;
+                    }
+                    if let Some(drop) = temporary.remove(relation_suffix_key(&name)) {
+                        temporary.insert(
+                            no_mistakes_postgres_sql::idents::relation_part_key(new),
+                            drop,
+                        );
                     }
                 }
                 continue;

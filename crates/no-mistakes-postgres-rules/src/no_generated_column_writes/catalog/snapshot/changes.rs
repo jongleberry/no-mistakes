@@ -31,7 +31,7 @@ impl<'a> MigrationChanges<'a> {
         catalog: &LiveTables<'_>,
     ) -> Self {
         let mut changes = Self::default();
-        let mut temps = BTreeSet::new();
+        let mut temps = BTreeMap::new();
         let files = ordered_schema(schema);
         let transfers = transfers::Transfers::collect(&files);
         let mut queue = columns::collect(&files);

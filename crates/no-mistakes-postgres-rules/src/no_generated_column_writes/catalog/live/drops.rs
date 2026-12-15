@@ -9,6 +9,14 @@ pub(super) fn drop_table(
     on_commit_only: bool,
     guarded: bool,
 ) {
+    // The transaction projector can still name the pre-rename relation.
+    // At commit all ON COMMIT DROP identities expire together.
+    if on_commit_only {
+        tables
+            .relations
+            .retain(|_, table| !table.identity.on_commit_drop);
+        return;
+    }
     if let Some(key) = replay::mutation_key(
         &tables.relations,
         scope,
@@ -17,8 +25,7 @@ pub(super) fn drop_table(
     )
     // A bare DROP may have skipped the only known off-path peer.
     .filter(|key| {
-        on_commit_only
-            || relation_suffix_key(key) != key
+        relation_suffix_key(key) != key
             || tables.contains_key(key.as_ref())
             || tables.contains_key(&format!(
                 "{}.{key}",
@@ -27,12 +34,12 @@ pub(super) fn drop_table(
     })
     .and_then(|key| {
         tables.note_guarded_drop(&key, guarded, true);
-        replay::drop_table(&mut tables.relations, &key, on_commit_only, guarded)
+        replay::drop_table(&mut tables.relations, &key, false, guarded)
     }) {
         tables.dropped(key);
     } else if !on_commit_only && relation_suffix_key(relation_key) != relation_key {
         tables.dropped(relation_key.to_owned());
-    } else if !on_commit_only {
+    } else {
         tables.unresolved_drop(relation_key, scope);
     }
 }

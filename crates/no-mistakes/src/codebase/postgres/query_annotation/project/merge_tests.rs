@@ -1,6 +1,7 @@
-use super::*;
+use super::super::output::DEFERRED_REASON;
+use super::super::tests::prepared_fixture;
+use super::{apply, reduce_with_sources};
 use crate::codebase::postgres::query_annotation::evaluate::{ExecutionEvents, Value};
-use crate::codebase::postgres::query_annotation::project::{merge, output::DEFERRED_REASON};
 
 const ANNOTATED: &str = "/* name */ SELECT 1";
 
@@ -13,9 +14,9 @@ fn projected_call(events: Vec<Value>) -> Option<Option<String>> {
         (path.clone(), span),
         events.into_iter().map(|value| (false, value)).collect(),
     )]);
-    let projection = merge::reduce_with_sources(events, false, Default::default());
+    let projection = reduce_with_sources(events, false, Default::default());
     let originals = [(path.clone(), path.clone())].into_iter().collect();
-    merge::apply(
+    apply(
         &mut files,
         &originals,
         &profile,

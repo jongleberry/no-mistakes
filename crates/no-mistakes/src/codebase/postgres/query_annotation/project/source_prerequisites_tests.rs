@@ -1,6 +1,11 @@
-use super::*;
+use super::tests::prepared_fixture;
+use super::{prepare, project, project_executed};
 use crate::codebase::check_facts::sql_source_prerequisites::{SqlProjection, SqlSourceKey};
-use std::path::Path;
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::ts_source::FileIdMap;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 const FIXTURE: &str = "helper-tracing-source-prerequisites";
 
@@ -46,7 +51,7 @@ fn actual_root_consultations_survive_unknown_cache_and_do_not_poison_other_roots
         let (mut files, broken) = prepared_sources();
         let resolve = resolver(&files);
         if executed {
-            super::super::project_executed(&mut files, resolve);
+            project_executed(&mut files, resolve);
         } else {
             project(&mut files, resolve);
         }
@@ -99,5 +104,65 @@ fn recovered_fatal_helper_is_still_a_failed_consulted_source() {
         .any(|path| path == &origin));
 }
 
-#[path = "source_profile_scope.rs"]
-mod source_profile_scope;
+#[test]
+fn failed_reexport_provider_keeps_its_declared_profile_catalog_membership() {
+    for member in [false, true] {
+        let mut files = prepared_fixture(
+            "helper-tracing-target-reuse",
+            &["entry", "barrel", "origin"],
+        );
+        let origin = files
+            .keys()
+            .find(|path| path.ends_with("origin.mts"))
+            .unwrap()
+            .clone();
+        for (path, file) in &mut files {
+            let wanted = if path == &origin && !member {
+                "@app/other"
+            } else {
+                "@app/db"
+            };
+            let postgres = file.postgres_mut();
+            postgres
+                .query_annotation
+                .retain(|(profile, _)| profile.import_specifier == wanted);
+            postgres
+                .embedded_sql
+                .retain(|(profile, _)| profile.import_specifier == wanted);
+        }
+        Arc::make_mut(&mut files.get_mut(&origin).unwrap().ts).fatal_parse_error = true;
+        let resolve = resolver(&files);
+        project(&mut files, resolve);
+        let entry = &files[&origin.with_file_name("entry.mts")];
+        let key = SqlSourceKey::profile(
+            SqlProjection::AnnotationMax,
+            &entry.postgres().query_annotation[0].0,
+        );
+        assert_eq!(
+            entry
+                .sql_source_prerequisites
+                .failures(&key)
+                .any(|path| path == &origin),
+            member,
+            "provider membership={member}"
+        );
+    }
+}
+
+#[test]
+fn failure_free_profiles_share_the_empty_source_lookup() {
+    let files = prepared_fixture(
+        "helper-tracing-profile-lifetimes",
+        &["fast", "slow-entry", "slow"],
+    );
+    let resolve = resolver(&files);
+    let profiles = prepare::profiles(&files, &resolve);
+    assert_eq!(profiles.len(), 2);
+    assert!(profiles
+        .iter()
+        .all(|profile| profile.failed_sources.is_empty()));
+    assert!(Arc::ptr_eq(
+        &profiles[0].failed_sources,
+        &profiles[1].failed_sources
+    ));
+}

@@ -118,9 +118,8 @@ fn collect_export_targets<'a>(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "eager_deps_tests.rs"]
-mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "eager_deps_namespace_tests.rs"]
 mod namespace_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod reexport_chain_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -1,5 +1,8 @@
-use super::*;
+use super::tests::{legacy_demand_roots, prepared_fixture};
+use super::{evaluator, merge, prepare, ProjectedCalls};
 use crate::codebase::postgres::query_annotation::evaluate::ExecutionEvents;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 const NAMES: &[&str] = &[
     "executor",
@@ -26,13 +29,13 @@ const NAMES: &[&str] = &[
 fn actual_executor_seeds_preserve_every_legacy_event_and_both_public_projections() {
     let files = prepared_fixture("helper-tracing-demand-roots", NAMES);
     let candidates = files.keys().cloned().collect::<BTreeSet<_>>();
-    let resolve = |specifier: &str, from: &std::path::Path| {
+    let resolve = |specifier: &str, from: &Path| {
         let target = from.parent().unwrap().join(specifier).with_extension("mts");
         candidates.contains(&target).then_some(target)
     };
-    let profiles = super::super::prepare::profiles(&files, &resolve);
+    let profiles = prepare::profiles(&files, &resolve);
     for profile in profiles {
-        let old_roots = super::legacy_demand::roots(&profile.files, &profile.options, &resolve);
+        let old_roots = legacy_demand_roots(&profile.files, &profile.options, &resolve);
         let selected = profile
             .roots
             .iter()
@@ -47,16 +50,13 @@ fn actual_executor_seeds_preserve_every_legacy_event_and_both_public_projections
             }
             assert!(old_roots.len() > selected.len());
         }
-        let run = |roots: Vec<&std::path::Path>| {
+        let run = |roots: Vec<&Path>| {
             let mut roots = roots;
             roots.sort();
             let mut events = ExecutionEvents::new();
             for path in roots {
-                let mut evaluator = super::super::evaluator::new(
-                    &profile.files,
-                    &resolve,
-                    profile.untrusted_array_intrinsics,
-                );
+                let mut evaluator =
+                    evaluator::new(&profile.files, &resolve, profile.untrusted_array_intrinsics);
                 evaluator.run(path);
                 // A removed root must be incapable of any event, even generic
                 // events; filtering favorable findings would be unsound.
@@ -83,13 +83,13 @@ fn actual_executor_seeds_preserve_every_legacy_event_and_both_public_projections
         // preferences. Compare the complete outputs of both, not only findings.
         for collect_executed in [false, true] {
             let apply = |events| {
-                let mut output = super::super::ProjectedCalls::new();
+                let mut output = ProjectedCalls::new();
                 let mut copies = prepared_fixture("helper-tracing-demand-roots", NAMES);
-                super::super::merge::apply(
+                merge::apply(
                     &mut copies,
                     &originals,
                     &profile.options,
-                    super::super::merge::reduce(events, collect_executed),
+                    merge::reduce(events, collect_executed),
                     &mut output,
                 );
                 let calls = copies

@@ -1,5 +1,11 @@
-use std::path::PathBuf;
+use super::run_all_with_evidence;
+use crate::check_runner::CheckResults;
+use anyhow::Result;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+type EvidenceRunner =
+    fn(PathBuf, Option<PathBuf>, Option<PathBuf>, bool, bool) -> Result<CheckResults>;
 
 pub(super) fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -9,30 +15,31 @@ pub(super) fn fixture(name: &str) -> PathBuf {
         .unwrap()
 }
 
-pub(super) fn observed_check(
-    root: &std::path::Path,
-) -> (serde_json::Value, crate::diagnostics::DiagnosticsSnapshot) {
-    observed_check_with_config(root, None)
-}
-
-pub(super) fn observed_check_with_config(
-    root: &std::path::Path,
+pub(super) fn observed_check_with(
+    root: &Path,
     config: Option<PathBuf>,
-) -> (serde_json::Value, crate::diagnostics::DiagnosticsSnapshot) {
-    let observer = crate::diagnostics::InvocationObserver::new(true);
-    let report = crate::ast::with_request_parse_cache(|| {
-        let _guard = crate::diagnostics::InvocationGuard::install(Arc::clone(&observer));
-        let results = crate::check_runner::run_all_with_evidence(
-            root.to_path_buf(),
-            config,
-            None,
-            false,
-            false,
-        )
-        .unwrap_or_else(|error| panic!("check {root:?}: {error:#}"));
+    run: EvidenceRunner,
+) -> (
+    serde_json::Value,
+    no_mistakes::diagnostics::DiagnosticsSnapshot,
+) {
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let report = no_mistakes::ast::with_request_parse_cache(|| {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        let results = run(root.to_path_buf(), config, None, false, false)
+            .unwrap_or_else(|error| panic!("check {root:?}: {error:#}"));
         crate::check_runner::json_value(&results)
     });
     (report, observer.snapshot())
+}
+
+fn observed_check(
+    root: &Path,
+) -> (
+    serde_json::Value,
+    no_mistakes::diagnostics::DiagnosticsSnapshot,
+) {
+    observed_check_with(root, None, run_all_with_evidence)
 }
 
 fn annotation_finding(report: &serde_json::Value) -> &serde_json::Value {
@@ -94,4 +101,46 @@ fn parse_failed_inventory_target_does_not_keep_its_importer() {
     // query facts, so retaining that edge cannot yield SQL.
     assert_eq!(diagnostics.work["postgres.annotation.modules"], 2);
     assert_eq!(diagnostics.work["postgres.annotation.roots"], 1);
+}
+
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn source_join_skips_only_the_after_walk_when_the_before_slots_are_unannotated() {
+    let (report, diagnostics) = observed_check(&fixture("empty-before-prefix-source"));
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    let findings = report["rules"].as_array().expect("rule findings");
+    assert_eq!(
+        findings
+            .iter()
+            .map(|finding| finding["line"].as_u64().expect("finding line"))
+            .collect::<Vec<_>>(),
+        [12, 13, 17],
+        "dense and sparse callback findings plus the explicit unsafe query: {report}"
+    );
+    assert!(
+        findings.iter().all(|finding| {
+            finding["file"] == "src/query.mts"
+                && finding["message"].as_str().is_some_and(|message| {
+                    message.ends_with("query execution must start with a /* name */ annotation")
+                })
+        }),
+        "all expected calls retain the annotation violation: {report}"
+    );
+
+    let work = diagnostics.work;
+    assert!(
+        work["postgres.annotation.prefix_after_empty_skips"] > 0,
+        "{work:?}"
+    );
+    assert!(work["postgres.annotation.prefix_walks"] > 0, "{work:?}");
+    assert_eq!(
+        work["postgres.annotation.prefix_walks_completed"],
+        work["postgres.annotation.prefix_walks"],
+        "skipped after walks still count as completed comparisons: {work:?}"
+    );
+    assert!(
+        work["postgres.annotation.prefix_after_empty_skips"]
+            <= work["postgres.annotation.prefix_walks"],
+        "at most one after walk can be skipped per comparison: {work:?}"
+    );
 }

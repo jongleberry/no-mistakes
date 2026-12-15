@@ -159,3 +159,7 @@ pub(super) fn roots_before_scoping<'a>(
 ) -> Vec<&'a Path> {
     roots_for_scope::<false>(files, resolve)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "demand_tests.rs"]
+mod tests;

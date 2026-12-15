@@ -1,4 +1,8 @@
-use super::*;
+use super::tests::{prepared, prepared_fixture};
+use super::{project, project_executed};
+use crate::diagnostics::{with_observer, InvocationObserver};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
 
 #[test]
 fn imported_tag_does_not_project_an_ineligible_positional_suffix_as_a_value_bind() {
@@ -9,7 +13,7 @@ fn imported_tag_does_not_project_an_ineligible_positional_suffix_as_a_value_bind
         .unwrap()
         .clone();
     let builder = entry.with_file_name("builder.mts");
-    let projected = super::super::project_executed(&mut files, |specifier, _| {
+    let projected = project_executed(&mut files, |specifier, _| {
         (specifier == "./builder.mjs").then(|| builder.clone())
     });
     let source = files[&entry].source.as_deref().unwrap();

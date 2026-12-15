@@ -1,7 +1,11 @@
-use super::*;
+use super::tests::prepared_fixture;
+use super::{evaluator, merge, parallel, prepare, ProjectedCalls};
+use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::query_annotation::evaluate::ExecutionEvents;
+use crate::codebase::ts_source::FileIdMap;
 use rayon::prelude::*;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 const FIXTURE: &str = "helper-tracing-root-scheduling";
 const NAMES: &[&str] = &[
@@ -21,7 +25,7 @@ fn resolver(files: &FileIdMap<CheckFileFacts>) -> impl Fn(&str, &Path) -> Option
 fn demanded_roots_remain_individually_stealable_and_indexed() {
     let files = prepared_fixture(FIXTURE, NAMES);
     let resolve = resolver(&files);
-    let profiles = super::super::prepare::profiles(&files, &resolve);
+    let profiles = prepare::profiles(&files, &resolve);
     let roots = profiles
         .into_iter()
         .find(|profile| profile.options.import_specifier == "@app/db")
@@ -33,7 +37,7 @@ fn demanded_roots_remain_individually_stealable_and_indexed() {
         .build()
         .unwrap();
     pool.install(|| {
-        let tasks = || super::super::parallel::root_tasks(roots.clone());
+        let tasks = || parallel::root_tasks(roots.clone());
         assert_eq!(tasks().collect::<Vec<_>>(), roots);
         // One worker removes stealing races: fold exposes the actual leaf grain.
         let leaves = tasks().fold(|| 0, |count, _| count + 1).collect::<Vec<_>>();
@@ -71,11 +75,11 @@ fn singleton_scheduling_preserves_serial_events_and_complete_projections() {
             .build()
             .unwrap();
         for collect_executed in [false, true] {
-            let profiles = super::super::prepare::profiles(&files, &resolve);
+            let profiles = prepare::profiles(&files, &resolve);
             let mut reference = Vec::new();
             for profile in &profiles {
                 let run = |path: PathBuf| {
-                    let mut evaluator = super::super::evaluator::new(
+                    let mut evaluator = evaluator::new(
                         &profile.files,
                         &resolve,
                         profile.untrusted_array_intrinsics,
@@ -86,7 +90,7 @@ fn singleton_scheduling_preserves_serial_events_and_complete_projections() {
                 let serial = merge_events(profile.roots.iter().cloned().map(&run).collect());
                 let scheduled = pool.install(|| {
                     merge_events(
-                        super::super::parallel::root_tasks(profile.roots.clone())
+                        parallel::root_tasks(profile.roots.clone())
                             .map(run)
                             .collect(),
                     )
@@ -95,22 +99,22 @@ fn singleton_scheduling_preserves_serial_events_and_complete_projections() {
                     serial == scheduled,
                     "all event values and order, jobs={jobs}"
                 );
-                reference.push(super::super::parallel::ProfileProjection {
+                reference.push(parallel::ProfileProjection {
                     options: profile.options.clone(),
-                    projection: super::super::merge::reduce(serial, collect_executed),
+                    projection: merge::reduce(serial, collect_executed),
                 });
             }
-            let parallel = pool
-                .install(|| super::super::parallel::evaluate(profiles, &resolve, collect_executed));
-            let apply = |projections: Vec<super::super::parallel::ProfileProjection>| {
+            let parallel =
+                pool.install(|| parallel::evaluate(profiles, &resolve, collect_executed));
+            let apply = |projections: Vec<parallel::ProfileProjection>| {
                 let mut copies = prepared_fixture(FIXTURE, NAMES);
                 let originals = copies
                     .keys()
                     .map(|path| (path.clone(), path.clone()))
                     .collect();
-                let mut output = super::super::ProjectedCalls::new();
+                let mut output = ProjectedCalls::new();
                 for profile in projections {
-                    super::super::merge::apply(
+                    merge::apply(
                         &mut copies,
                         &originals,
                         &profile.options,

@@ -1,5 +1,8 @@
-use super::*;
-use crate::codebase::postgres::TrustedSqlTag;
+use super::project;
+use super::tests::prepared_fixture_with_profiles;
+use crate::codebase::postgres::{EmbeddedSqlOptions, TrustedSqlTag};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Mutex;
 
 #[test]
 fn imported_prefixes_reuse_resolved_tags_and_require_matching_origins() {

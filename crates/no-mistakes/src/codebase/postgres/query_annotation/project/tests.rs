@@ -1,17 +1,21 @@
-use super::project;
+use super::{project, File};
 use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::postgres::query_annotation;
-use crate::codebase::postgres::{extract_embedded_sql_from_program, EmbeddedSqlOptions};
+use crate::codebase::postgres::{
+    embedded::scoped_bindings::from_configured_module, extract_embedded_sql_from_program,
+    EmbeddedSqlOptions,
+};
 use crate::codebase::ts_source::{
     facts::{collect_file_facts_from_program, TsFactContext, TsFactPlan},
     FileIdMap,
 };
-use crate::diagnostics::{with_observer, InvocationObserver};
+use crate::fx::{fx_map, FxHashMap};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-fn prepared() -> FileIdMap<CheckFileFacts> {
+pub(super) fn prepared() -> FileIdMap<CheckFileFacts> {
     prepared_fixture(
         "helper-tracing-target-reuse",
         &[
@@ -31,7 +35,7 @@ fn prepared() -> FileIdMap<CheckFileFacts> {
     )
 }
 
-fn prepared_fixture(name: &str, names: &[&str]) -> FileIdMap<CheckFileFacts> {
+pub(super) fn prepared_fixture(name: &str, names: &[&str]) -> FileIdMap<CheckFileFacts> {
     prepared_fixture_with_profiles(
         name,
         names,
@@ -42,7 +46,7 @@ fn prepared_fixture(name: &str, names: &[&str]) -> FileIdMap<CheckFileFacts> {
     )
 }
 
-fn prepared_fixture_with_profiles(
+pub(super) fn prepared_fixture_with_profiles(
     name: &str,
     names: &[&str],
     profiles: &[EmbeddedSqlOptions],
@@ -102,56 +106,224 @@ fn prepared_fixture_with_profiles(
         .collect()
 }
 
-#[path = "tests/demand_followups.rs"]
-mod demand_followups;
-#[cfg(feature = "test-instrumentation")]
-#[path = "tests/empty_before_source.rs"]
-mod empty_before_source;
-#[path = "tests/excluded_roots.rs"]
-mod excluded_roots;
-#[path = "tests/external_roots.rs"]
-mod external_roots;
-#[path = "tests/profile_lifetimes.rs"]
-mod profile_lifetimes;
-#[cfg(feature = "test-instrumentation")]
-#[path = "tests/project_scope.rs"]
-mod project_scope;
-#[path = "tests/scope_work.rs"]
-mod scope_work;
-#[cfg(feature = "test-instrumentation")]
-#[path = "tests/stall_progress.rs"]
-mod stall_progress;
+// Frozen pre-pruning selector: parity tests must keep its uncertainty seeds.
+struct LegacyVisit {
+    index: usize,
+    low: usize,
+    active: bool,
+    demanded: bool,
+}
 
-#[path = "tests/demand_parity.rs"]
-mod demand_parity;
-#[path = "tests/legacy_demand.rs"]
-mod legacy_demand;
+struct LegacyFrame<'a> {
+    path: &'a Path,
+    next_import: usize,
+}
 
-#[path = "tests/demand_roots.rs"]
-mod demand_roots;
-#[path = "tests/profile_merges.rs"]
-mod profile_merges;
-#[path = "tests/target_reuse.rs"]
-mod target_reuse;
+/// Project reachability directly from the prepared module catalog. Annotation
+/// projection runs before DepGraph construction and also serves supplied-file
+/// extraction; rebuilding a codebase graph here would change resolver semantics.
+/// Iterative Tarjan traversal needs no competing forward/reverse adjacency and
+/// keeps long import chains off the native stack. Completed SCCs are bottom-up.
+pub(super) fn legacy_demand_roots<'a>(
+    files: &'a FxHashMap<PathBuf, File<'_>>,
+    options: &EmbeddedSqlOptions,
+    resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
+) -> Vec<&'a Path> {
+    let mut visits: FxHashMap<&Path, LegacyVisit> = fx_map();
+    let mut component = Vec::new();
+    let mut frames = Vec::<LegacyFrame<'_>>::new();
+    for path in files.keys() {
+        if visits.contains_key(path.as_path()) {
+            continue;
+        }
+        enter_legacy(path, files, &mut visits, &mut component, &mut frames);
+        while let Some(frame) = frames.last_mut() {
+            let path = frame.path;
+            let module = &files[path].module;
+            // A positive answer cannot change: classify the remaining targets
+            // independently later instead of resolving unused imports here.
+            let import = if visits[path].demanded {
+                None
+            } else {
+                module.ts.imports.get(frame.next_import)
+            };
+            if let Some(import) = import {
+                frame.next_import += 1;
+                if import.kind == ImportKind::Type {
+                    continue;
+                }
+                // Configured SQL sources remain demand seeds even when their
+                // implementation resolves outside this profile's fact catalog.
+                // `from_configured_module` is true for an empty specifier, which
+                // is how executor names match any module. That must not seed
+                // every non-type import when `importSpecifier` is omitted.
+                if (!options.import_specifier.is_empty()
+                    && from_configured_module(&import.specifier, &options.import_specifier))
+                    || options.trusted_sql_tags.iter().any(|tag| {
+                        !tag.module.is_empty()
+                            && !tag.name.is_empty()
+                            && from_configured_module(&import.specifier, &tag.module)
+                    })
+                {
+                    visits.get_mut(path).unwrap().demanded = true;
+                    continue;
+                }
+                // Dynamic/computed imports are never grounds for pruning,
+                // even when their currently visible literal target resolves.
+                if import.computed || import.kind == ImportKind::Dynamic {
+                    visits.get_mut(path).unwrap().demanded = true;
+                }
+                if import.computed {
+                    continue;
+                }
+                let Some(target) = module.target(&import.specifier, path, resolve) else {
+                    visits.get_mut(path).unwrap().demanded = true;
+                    continue;
+                };
+                // A successfully resolved edge outside the prepared catalog
+                // cannot lead back to a catalog executor. Parse-failed inventory
+                // files are omitted from that catalog and are the same dead end
+                // only while a parse failure yields no query facts. If recovery
+                // later emits partial facts, this edge must stay conservative.
+                // Keep unresolved edges conservative without conflating these
+                // two outcomes.
+                let Some((target, _)) = files.get_key_value(target) else {
+                    continue;
+                };
+                let target = target.as_path();
+                if let Some(child) = visits.get(target) {
+                    let low = child.active.then_some(child.index);
+                    let demanded = child.demanded;
+                    let parent = visits.get_mut(path).unwrap();
+                    if let Some(low) = low {
+                        parent.low = parent.low.min(low);
+                    }
+                    parent.demanded |= demanded;
+                } else {
+                    enter_legacy(target, files, &mut visits, &mut component, &mut frames);
+                }
+                continue;
+            }
+            let low = visits[path].low;
+            if visits[path].index == low {
+                let start = component
+                    .iter()
+                    .rposition(|member| *member == path)
+                    .unwrap();
+                let demanded = component[start..]
+                    .iter()
+                    .any(|member| visits[member].demanded);
+                for member in component.drain(start..) {
+                    let visit = visits.get_mut(member).unwrap();
+                    visit.active = false;
+                    visit.demanded = demanded;
+                }
+            }
+            frames.pop();
+            if let Some(parent) = frames.last() {
+                let demanded = visits[path].demanded;
+                let parent = visits.get_mut(parent.path).unwrap();
+                parent.low = parent.low.min(low);
+                parent.demanded |= demanded;
+            }
+        }
+    }
+    visits
+        .into_iter()
+        .filter_map(|(path, visit)| visit.demanded.then_some(path))
+        .collect()
+}
 
-#[cfg(feature = "test-instrumentation")]
-#[path = "tests/reference_binding_index.rs"]
-mod reference_binding_index;
+fn enter_legacy<'a>(
+    path: &'a Path,
+    files: &FxHashMap<PathBuf, File<'_>>,
+    visits: &mut FxHashMap<&'a Path, LegacyVisit>,
+    component: &mut Vec<&'a Path>,
+    frames: &mut Vec<LegacyFrame<'a>>,
+) {
+    let index = visits.len();
+    visits.insert(
+        path,
+        LegacyVisit {
+            index,
+            low: index,
+            active: true,
+            demanded: !files[path].executors.is_empty(),
+        },
+    );
+    component.push(path);
+    frames.push(LegacyFrame {
+        path,
+        next_import: 0,
+    });
+}
 
-#[path = "tests/root_scheduling.rs"]
-mod root_scheduling;
+#[test]
+fn profile_batch_merges_in_the_same_order_with_one_or_four_workers() {
+    let run = |threads| {
+        let mut files = prepared();
+        let candidates = files.keys().cloned().collect::<BTreeSet<_>>();
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| {
+                project(&mut files, |specifier, from| {
+                    let target = from.parent().unwrap().join(specifier).with_extension("mts");
+                    candidates.contains(&target).then_some(target)
+                });
+            });
+        files
+            .iter()
+            .flat_map(|(path, file)| {
+                file.postgres()
+                    .query_annotation
+                    .iter()
+                    .map(move |(profile, facts)| {
+                        ((path.clone(), profile.clone()), facts.calls.clone())
+                    })
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    // Contextual preference depends on root order; worker scheduling must not.
+    assert_eq!(run(1), run(4));
+}
 
-#[path = "tests/source_prerequisites.rs"]
-mod source_prerequisites;
-
-#[path = "tests/event_prerequisites.rs"]
-mod event_prerequisites;
-
-#[path = "tests/deferred_events.rs"]
-mod deferred_events;
-
-#[path = "tests/multi_root_work.rs"]
-mod multi_root_work;
-
-#[path = "tests/imported_prefixes_tests.rs"]
-mod imported_prefixes_tests;
+#[test]
+fn mixed_profile_scopes_match_separate_profile_projections() {
+    let run = |only: Option<&str>| {
+        let mut files = prepared();
+        for (path, file) in &mut files {
+            // Model distinct include scopes while retaining shared/cyclic helpers.
+            file.postgres_mut().query_annotation.retain(|(profile, _)| {
+                let selected = if path.components().any(|part| part.as_os_str() == "nested-a") {
+                    profile.import_specifier == "@app/db"
+                } else if path.components().any(|part| part.as_os_str() == "nested-b") {
+                    profile.import_specifier == "@app/other"
+                } else {
+                    true
+                };
+                selected && only.is_none_or(|name| profile.import_specifier == name)
+            });
+        }
+        let candidates = files.keys().cloned().collect::<BTreeSet<_>>();
+        project(&mut files, |specifier, from| {
+            let target = from.parent().unwrap().join(specifier).with_extension("mts");
+            candidates.contains(&target).then_some(target)
+        });
+        files
+            .iter()
+            .flat_map(|(path, file)| {
+                file.postgres()
+                    .query_annotation
+                    .iter()
+                    .map(move |(profile, facts)| {
+                        ((path.clone(), profile.clone()), facts.calls.clone())
+                    })
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let mut separate = run(Some("@app/db"));
+    separate.extend(run(Some("@app/other")));
+    assert_eq!(run(None), separate);
+}

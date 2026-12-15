@@ -1,4 +1,8 @@
-use super::*;
+use super::tests::prepared_fixture;
+use super::{demand, project, File, Module};
+use crate::diagnostics::{with_observer, InvocationObserver};
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
 
 #[test]
 fn demand_prunes_unrelated_modules_and_cycles_but_keeps_contextual_callers() {
@@ -38,8 +42,8 @@ fn demand_prunes_unrelated_modules_and_cycles_but_keeps_contextual_callers() {
         .map(|(path, file)| {
             (
                 path.clone(),
-                super::super::File {
-                    module: Arc::new(super::super::Module::new(Arc::clone(&file.ts))),
+                File {
+                    module: Arc::new(Module::new(Arc::clone(&file.ts))),
                     facts: &file.postgres().query_annotation[0].1,
                     executors: file.postgres().embedded_sql[0]
                         .1
@@ -51,7 +55,7 @@ fn demand_prunes_unrelated_modules_and_cycles_but_keeps_contextual_callers() {
             )
         })
         .collect();
-    let selected = super::super::demand::roots(&collected, &resolve)
+    let selected = demand::roots(&collected, &resolve)
         .into_iter()
         .map(|path| path.file_stem().unwrap().to_str().unwrap())
         .collect::<BTreeSet<_>>();

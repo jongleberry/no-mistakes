@@ -1,5 +1,9 @@
-use super::*;
+use super::tests::prepared_fixture;
+use super::{merge, project, project_executed};
 use crate::codebase::check_facts::sql_source_prerequisites::{SqlProjection, SqlSourceKey};
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::postgres::query_annotation::evaluate::{ExecutionEvents, Value};
+use std::collections::BTreeSet;
 
 #[test]
 fn contextual_imported_calls_retain_only_their_actual_root_prerequisites() {
@@ -26,7 +30,7 @@ fn contextual_imported_calls_retain_only_their_actual_root_prerequisites() {
             paths.contains(&target).then_some(target)
         };
         if executed {
-            super::super::project_executed(&mut files, resolve);
+            project_executed(&mut files, resolve);
         } else {
             project(&mut files, resolve);
         }
@@ -52,8 +56,6 @@ fn contextual_imported_calls_retain_only_their_actual_root_prerequisites() {
 
 #[test]
 fn discarded_generic_events_do_not_add_contextual_fact_prerequisites() {
-    use super::super::merge;
-    use crate::codebase::postgres::query_annotation::evaluate::{ExecutionEvents, Value};
     for executed in [false, true] {
         let mut files = prepared_fixture("helper-tracing-event-prerequisites", &["sink"]);
         let path = files.keys().next().unwrap().clone();

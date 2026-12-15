@@ -1,5 +1,10 @@
-use super::*;
+use super::super::tests::prepared_fixture;
+use super::super::{File, Module};
+use super::roots;
 use crate::codebase::ts_resolver::{load_tsconfig, ImportResolver};
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::Arc;
 
 const FIXTURE: &str = "helper-tracing-resolved-external-roots";
 
@@ -45,8 +50,8 @@ fn resolved_external_edges_keep_only_reachable_executor_roots() {
         .map(|(path, file)| {
             (
                 path.clone(),
-                super::super::File {
-                    module: Arc::new(super::super::Module::new(Arc::clone(&file.ts))),
+                File {
+                    module: Arc::new(Module::new(Arc::clone(&file.ts))),
                     facts: &file.postgres().query_annotation[0].1,
                     executors: file.postgres().embedded_sql[0]
                         .1
@@ -58,7 +63,7 @@ fn resolved_external_edges_keep_only_reachable_executor_roots() {
             )
         })
         .collect();
-    let selected = super::super::demand::roots(&collected, &|specifier, from| {
+    let selected = roots(&collected, &|specifier, from| {
         resolver.resolve(specifier, from)
     })
     .into_iter()

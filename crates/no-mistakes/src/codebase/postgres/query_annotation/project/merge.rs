@@ -186,3 +186,7 @@ pub(super) fn apply(
     // Later profiles replace earlier values for the same projected call.
     projected.append(&mut projection.executed);
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "merge_tests.rs"]
+mod tests;

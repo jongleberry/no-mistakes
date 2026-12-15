@@ -67,9 +67,7 @@ pub use scoped_resolver::{
 };
 
 /// Synthetic, deterministic adjacency input for measuring graph finalization.
-///
-/// This remains behind `test-instrumentation`: it deliberately exposes neither
-/// the internal edge index nor a supported programmatic API.
+/// Kept behind `test-instrumentation` so internal edge index types stay private.
 #[derive(Clone)]
 pub struct HighFanoutFinalizationFixture {
     forward: FxHashMap<u32, Vec<(u32, u8)>>,
@@ -84,11 +82,8 @@ pub struct HighFanoutFinalizationSummary {
     pub reverse_nodes: usize,
 }
 
-/// Create a large, duplicate-containing, high-fanout adjacency fixture.
-///
-/// The fixture is intentionally independent of repository files so Criterion
-/// measures finalization deterministically. Each logical edge is emitted twice
-/// in the input and must therefore survive as exactly one canonical edge.
+/// Create a deterministic, duplicate-containing high-fanout adjacency fixture
+/// independent of repository files; each logical edge is emitted twice.
 pub fn high_fanout_finalization_fixture(
     node_count: u32,
     fanout: u32,
@@ -196,5 +191,9 @@ pub fn check_json_observed(
     Ok((output, observer.snapshot()))
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod annotation_diagnostics_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod annotation_timings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

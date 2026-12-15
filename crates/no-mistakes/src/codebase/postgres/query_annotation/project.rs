@@ -74,4 +74,20 @@ fn project_impl(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod demand_parity_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod demand_roots_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod event_prerequisites_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod imported_prefixes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod profile_lifetimes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod root_scheduling_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod source_prerequisites_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod target_reuse_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

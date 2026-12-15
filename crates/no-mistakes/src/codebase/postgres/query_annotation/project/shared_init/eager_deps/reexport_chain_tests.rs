@@ -1,5 +1,13 @@
-use super::*;
-use std::path::Path;
+use super::collect_export_targets;
+use super::tests::{exp, make_file};
+use crate::codebase::postgres::query_annotation::module_ids::ModuleIds;
+use crate::codebase::postgres::query_annotation::{Expr, QueryAnnotationFileFacts};
+use crate::codebase::ts_source::facts::{
+    collect_file_facts_from_program, TsFactContext, TsFactPlan, TsFileFacts,
+};
+use crate::fx::FxHashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[test]
 fn named_export_walk_handles_a_deep_acyclic_barrel_chain() {
@@ -32,7 +40,7 @@ fn named_export_walk_handles_a_deep_acyclic_barrel_chain() {
         ),
     );
     let mut targets = Vec::new();
-    super::super::collect_export_targets(
+    collect_export_targets(
         &files,
         &ids,
         Path::new("0.mts"),
@@ -54,22 +62,12 @@ fn named_and_star_reexports_without_a_resolved_target_contribute_no_dependencies
     let files = FxHashMap::from_iter([(path.clone(), make_file(&facts, barrel, &ids))]);
     for exported in ["revisions", "from_star"] {
         let mut targets = Vec::new();
-        super::super::collect_export_targets(
-            &files,
-            &ids,
-            &path,
-            exported,
-            &|_, _| None,
-            &mut targets,
-        );
+        collect_export_targets(&files, &ids, &path, exported, &|_, _| None, &mut targets);
         assert!(targets.is_empty(), "{exported}: {targets:?}");
     }
 }
 
 fn parsed_barrel(name: &str) -> (PathBuf, TsFileFacts) {
-    use crate::codebase::ts_source::facts::{
-        collect_file_facts_from_program, TsFactContext, TsFactPlan,
-    };
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-require-query-annotation/fixture/reexport-mutation")
         .join(name);

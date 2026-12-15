@@ -1,75 +1,13 @@
+use super::{check_json, check_json_observed};
 use std::path::PathBuf;
-
-#[test]
-fn saved_shared_record_fixture_retains_report_and_omits_immutable_walks() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/performance/annotation-shared-record-dag/shared-object-dag-12");
-    let (off, disabled) = crate::benchmark_support::check_json_observed(&root, false).unwrap();
-    let (on, enabled) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
-    assert_eq!(off, on);
-    let report: serde_json::Value = serde_json::from_str(&on).unwrap();
-    for key in ["rules", "advisories", "warnings"] {
-        assert_eq!(report[key], serde_json::json!([]), "{report}");
-    }
-    assert!(disabled.work.is_empty());
-    assert_eq!(enabled.work["postgres.annotation.root"], 1);
-    assert_eq!(enabled.work["postgres.annotation.roots_completed"], 1);
-    assert_eq!(
-        enabled.work["postgres.annotation.module_initializations_completed"],
-        1
-    );
-    assert!(enabled.work["postgres.annotation.prefix_unchanged_binding_skips"] > 1);
-    assert_eq!(enabled.work["postgres.annotation.prefix_nodes"], 0);
-    assert_eq!(enabled.work["postgres.annotation.prefix_containers"], 0);
-    assert_eq!(enabled.work["postgres.annotation.prefix_walks"], 0);
-    assert_eq!(
-        enabled.work["postgres.annotation.prefix_walks"],
-        enabled.work["postgres.annotation.prefix_walks_completed"],
-    );
-}
-
-#[test]
-fn reference_free_entry_scopes_skip_prefix_walks_without_changing_the_saved_report() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/performance/annotation-shared-record-dag/reference-free-scopes");
-    let expected: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(root.join("expected-report.json")).unwrap())
-            .unwrap();
-    let (off, disabled) = crate::benchmark_support::check_json_observed(&root, false).unwrap();
-    let (on, enabled) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&off).unwrap(),
-        expected
-    );
-    assert_eq!(
-        serde_json::from_str::<serde_json::Value>(&on).unwrap(),
-        expected
-    );
-    assert!(disabled.work.is_empty());
-    assert_eq!(
-        enabled
-            .work
-            .get("postgres.annotation.prefix_walks")
-            .copied()
-            .unwrap_or_default(),
-        0,
-    );
-    assert_eq!(enabled.work["postgres.annotation.root"], 1);
-    assert!(!enabled
-        .work
-        .contains_key("postgres.annotation.prefix_compare_arm"));
-    assert!(!enabled
-        .work
-        .contains_key("postgres.annotation.prefix_observer_batches"));
-}
 
 #[test]
 fn legacy_bindings_share_arm_publications_without_changing_findings() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/performance/annotation-shared-record-dag/observer-batching");
-    let plain = crate::benchmark_support::check_json(&root).unwrap();
-    let (off, disabled) = crate::benchmark_support::check_json_observed(&root, false).unwrap();
-    let (on, enabled) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
+    let plain = check_json(&root).unwrap();
+    let (off, disabled) = check_json_observed(&root, false).unwrap();
+    let (on, enabled) = check_json_observed(&root, true).unwrap();
     assert_eq!(plain, off);
     assert_eq!(plain, on);
     assert!(disabled.work.is_empty());
@@ -111,8 +49,8 @@ fn legacy_bindings_share_arm_publications_without_changing_findings() {
 fn saved_fixture_has_opt_in_phase_timings_and_identical_findings() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/performance/annotation-timings");
-    let (off, disabled) = crate::benchmark_support::check_json_observed(&root, false).unwrap();
-    let (on, enabled) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
+    let (off, disabled) = check_json_observed(&root, false).unwrap();
+    let (on, enabled) = check_json_observed(&root, true).unwrap();
     assert_eq!(off, on);
     let report: serde_json::Value = serde_json::from_str(&on).unwrap();
     assert_eq!(report["rules"].as_array().unwrap().len(), 1);

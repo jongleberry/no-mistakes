@@ -2,8 +2,10 @@
     clippy::disallowed_methods,
     reason = "Deadline and instrumentation tests require a real monotonic clock."
 )]
-use super::*;
-use std::sync::mpsc;
+use super::tests::prepared_fixture;
+use super::{evaluator, parallel, prepare, project};
+use std::collections::BTreeSet;
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 #[test]
@@ -31,7 +33,7 @@ fn completed_profile_releases_its_unique_module_while_another_root_is_running() 
         let path = from.parent().unwrap().join(specifier).with_extension("mts");
         candidates.contains(&path).then_some(path)
     };
-    let profiles = super::super::prepare::profiles(&files, &resolve);
+    let profiles = prepare::profiles(&files, &resolve);
     assert_eq!(profiles.len(), 2);
     assert!(profiles.iter().all(|profile| profile.roots.len() == 1));
     let fast = profiles[0]
@@ -60,8 +62,8 @@ fn completed_profile_releases_its_unique_module_while_another_root_is_running() 
         .build()
         .unwrap();
     std::thread::scope(|threads| {
-        let running = threads
-            .spawn(|| pool.install(|| super::super::parallel::evaluate(profiles, &gated, false)));
+        let running =
+            threads.spawn(|| pool.install(|| parallel::evaluate(profiles, &gated, false)));
         let entered = entered_rx.recv_timeout(Duration::from_secs(10)).is_ok();
         let deadline = Instant::now() + Duration::from_secs(10);
         while entered && weak.strong_count() != 0 && Instant::now() < deadline {
@@ -84,5 +86,42 @@ fn completed_profile_releases_its_unique_module_while_another_root_is_running() 
     });
 }
 
-#[path = "module_ids.rs"]
-mod module_ids;
+#[test]
+fn prepared_profiles_and_root_evaluators_share_one_catalog_without_changing_findings() {
+    let mut files = prepared_fixture(
+        "helper-tracing-module-ids",
+        &["entry", "left/execute", "right/execute"],
+    );
+    let candidates = files.keys().cloned().collect::<BTreeSet<_>>();
+    let resolve = |specifier: &str, from: &std::path::Path| {
+        let target = from.parent().unwrap().join(specifier).with_extension("mts");
+        candidates.contains(&target).then_some(target)
+    };
+    let profiles = prepare::profiles(&files, &resolve);
+    let mut tables = Vec::new();
+    for profile in &profiles {
+        for _ in 0..2 {
+            let evaluator = evaluator::new(&profile.files, &resolve, false);
+            tables.push(Arc::clone(evaluator.shared_module_ids()));
+        }
+    }
+    assert!(tables.iter().all(|ids| Arc::ptr_eq(&tables[0], ids)));
+    drop(profiles);
+    project(&mut files, resolve);
+    for (name, expected) in [
+        ("left/execute.mts", "SELECT left_value"),
+        ("right/execute.mts", "SELECT right_value"),
+    ] {
+        let file = files
+            .iter()
+            .find(|(path, _)| path.ends_with(name))
+            .unwrap()
+            .1;
+        let calls = &file.postgres().query_annotation[0].1.calls;
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls.values().next().unwrap().as_deref(), Some(expected));
+        assert!(crate::codebase::postgres::sql_requires_query_annotation(
+            expected
+        ));
+    }
+}

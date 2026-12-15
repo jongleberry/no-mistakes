@@ -1,4 +1,5 @@
 mod batch_expr;
+mod const_scope;
 mod control_flow;
 mod expr;
 mod imports;
@@ -76,6 +77,8 @@ fn analyze_program(
         source,
         imports,
         consts,
+        const_shadow_scopes: Vec::new(),
+        in_for_left: false,
         command_var_scopes: vec![FxHashMap::default()],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,

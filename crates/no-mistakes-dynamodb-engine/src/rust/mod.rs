@@ -5,6 +5,7 @@ mod builder_setters;
 mod control_flow;
 mod receivers;
 mod scope;
+mod scope_merge;
 mod visit;
 mod visit_calls;
 
@@ -12,7 +13,7 @@ use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperatio
 use builder::apply_chain_setters;
 use receivers::RustClientContext;
 use rustc_hash::{FxHashMap, FxHashSet};
-use scope::{BuilderAccum, LocalBuilderEntry};
+use scope::{BuilderAccum, BuilderSlot};
 use syn::visit::Visit;
 use syn::Expr;
 
@@ -62,10 +63,11 @@ struct RustCollector<'a> {
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
     current_impl_type: Option<String>,
+    mod_stack: Vec<String>,
     local_vec_scopes: Vec<FxHashMap<String, Option<usize>>>,
     client_var_scopes: Vec<FxHashMap<String, bool>>,
     var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
-    local_builder_scopes: Vec<FxHashMap<String, Option<LocalBuilderEntry>>>,
+    local_builder_scopes: Vec<FxHashMap<String, BuilderSlot>>,
     direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
 }
@@ -88,6 +90,7 @@ impl<'a> RustCollector<'a> {
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
             current_impl_type: None,
+            mod_stack: Vec::new(),
             local_vec_scopes: vec![FxHashMap::default()],
             client_var_scopes: vec![FxHashMap::default()],
             var_struct_scopes: vec![FxHashMap::default()],

@@ -1,13 +1,17 @@
 mod collect;
+mod resolve;
 
+use resolve::unwrap_wrapper_type;
 use rustc_hash::{FxHashMap, FxHashSet};
-use syn::{Expr, GenericArgument, Member, Path, PathArguments, Type};
+use syn::{Expr, Member, Path, Type};
 
 #[derive(Debug, Default)]
 pub(super) struct RustClientContext {
     pub(super) client_type_names: FxHashSet<String>,
     pub(super) module_aliases: FxHashSet<String>,
     pub(super) struct_client_fields: FxHashMap<String, FxHashSet<String>>,
+    pub(super) declared_structs: FxHashSet<String>,
+    pub(super) local_type_uses: FxHashMap<(String, String), String>,
 }
 
 impl RustClientContext {
@@ -19,7 +23,7 @@ impl RustClientContext {
         ctx
     }
 
-    pub(super) fn struct_type_name(&self, mut ty: &Type) -> Option<String> {
+    pub(super) fn struct_type_name(&self, mut ty: &Type, current_mod: &[String]) -> Option<String> {
         for _ in 0..8 {
             match ty {
                 Type::Reference(r) => ty = &r.elem,
@@ -29,11 +33,7 @@ impl RustClientContext {
                     if let Some(inner) = unwrap_wrapper_type(&tp.path) {
                         ty = inner;
                     } else {
-                        let name = tp.path.segments.last()?.ident.to_string();
-                        return self
-                            .struct_client_fields
-                            .contains_key(&name)
-                            .then_some(name);
+                        return self.resolve_struct_key(&tp.path, current_mod);
                     }
                 }
                 _ => return None,
@@ -42,16 +42,28 @@ impl RustClientContext {
         None
     }
 
-    pub(super) fn struct_expr_name(&self, expr: &Expr) -> Option<String> {
-        let unwrapped = unwrap_expr(expr);
-        if let Expr::Struct(s) = unwrapped {
-            let name = s.path.segments.last()?.ident.to_string();
-            return self
-                .struct_client_fields
-                .contains_key(&name)
-                .then_some(name);
+    pub(super) fn struct_expr_name(
+        &self,
+        expr: &Expr,
+        current_mod: &[String],
+        current_impl: Option<&str>,
+        var_struct: &impl Fn(&str) -> Option<String>,
+    ) -> Option<String> {
+        match unwrap_expr(expr) {
+            Expr::Struct(s) => self.resolve_struct_key(&s.path, current_mod),
+            Expr::Path(p) => {
+                let id = p.path.get_ident()?;
+                let name = id.to_string();
+                if name == "self" {
+                    current_impl
+                        .filter(|ty| self.struct_client_fields.contains_key(*ty))
+                        .map(str::to_owned)
+                } else {
+                    var_struct(&name)
+                }
+            }
+            _ => None,
         }
-        None
     }
 
     pub(super) fn is_dynamo_client_type(&self, mut ty: &Type) -> bool {
@@ -168,22 +180,4 @@ fn unwrap_expr(mut expr: &Expr) -> &Expr {
         }
     }
     expr
-}
-
-fn unwrap_wrapper_type(path: &Path) -> Option<&Type> {
-    let seg = path.segments.last()?;
-    let name = seg.ident.to_string();
-    if !matches!(
-        name.as_str(),
-        "Box" | "Arc" | "Rc" | "Option" | "OnceLock" | "OnceCell" | "Mutex" | "RwLock"
-    ) {
-        return None;
-    }
-    let PathArguments::AngleBracketed(args) = &seg.arguments else {
-        return None;
-    };
-    args.args.iter().find_map(|arg| match arg {
-        GenericArgument::Type(ty) => Some(ty),
-        _ => None,
-    })
 }

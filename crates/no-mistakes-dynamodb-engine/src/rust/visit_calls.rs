@@ -3,7 +3,7 @@ use super::builder::{map_method_op, unwind_method_chain};
 use super::scope::BuilderAccum;
 use super::RustCollector;
 use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
-use syn::visit;
+use syn::visit::Visit;
 use syn::{Expr, Local, Pat};
 
 impl<'a> RustCollector<'a> {
@@ -99,15 +99,15 @@ impl<'a> RustCollector<'a> {
         } else {
             None
         };
-        if builder.is_none() {
-            if let Some(init) = &node.init {
-                visit::visit_expr(self, &init.expr);
-                if let Some((_, diverge)) = &init.diverge {
-                    visit::visit_expr(self, diverge);
-                }
+        if let Some(init) = &node.init {
+            if builder.is_none() {
+                self.visit_expr(&init.expr);
+            }
+            if let Some((_, diverge)) = &init.diverge {
+                self.visit_expr(diverge);
             }
         }
-        visit::visit_pat(self, &node.pat);
+        syn::visit::visit_pat(self, &node.pat);
         for name in &idents {
             let is_single = single_ident.as_ref() == Some(name);
             self.bind_client_var(name.clone(), is_single && is_client);

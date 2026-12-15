@@ -2,6 +2,7 @@ use super::literals::{capture_static_expr, StaticExpr};
 use super::visit::TsCollector;
 use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, FormalParameters};
+use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 
 pub(super) type CommandVarEntry = (DynamoOpKind, Option<StaticExpr>);
@@ -53,6 +54,7 @@ impl<'a> TsCollector<'a> {
         walk_fn: impl FnOnce(&mut Self),
     ) {
         let saved_consts = self.consts.clone();
+        let saved_shadows = std::mem::take(&mut self.const_shadow_scopes);
         self.push_command_scope();
         let patterns = params
             .items
@@ -66,6 +68,7 @@ impl<'a> TsCollector<'a> {
         }
         walk_fn(self);
         self.pop_command_scope();
+        self.const_shadow_scopes = saved_shadows;
         self.consts = saved_consts;
     }
 
@@ -126,7 +129,8 @@ impl<'a> TsCollector<'a> {
                 self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
                     this.record_op(span, op, arg, None);
                     this.for_await_paginator = false;
-                    oxc_ast_visit::walk::walk_statement(this, &stmt.body);
+                    this.walk_for_left(&stmt.left);
+                    this.visit_statement(&stmt.body);
                 });
                 return true;
             }
@@ -136,7 +140,8 @@ impl<'a> TsCollector<'a> {
                 self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
                     this.record_captured_op(call_span, op, captured, None);
                     this.for_await_paginator = false;
-                    oxc_ast_visit::walk::walk_statement(this, &stmt.body);
+                    this.walk_for_left(&stmt.left);
+                    this.visit_statement(&stmt.body);
                 });
                 return true;
             }

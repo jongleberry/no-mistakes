@@ -1,10 +1,11 @@
+use super::const_scope::unwrap_call_start;
 use super::imports::TsDynamoImports;
-use super::literals::{capture_static_expr, ConstBindings};
+use super::literals::{capture_static_expr, ConstBindings, StaticExpr};
 use super::scope::CommandVarEntry;
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BindingPattern, BlockStatement, CallExpression,
-    Expression, ForOfStatement, FunctionBody, ReturnStatement, VariableDeclarator,
+    Expression, ForInStatement, ForOfStatement, FunctionBody, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -16,6 +17,8 @@ pub(super) struct TsCollector<'a> {
     pub(super) source: &'a str,
     pub(super) imports: TsDynamoImports,
     pub(super) consts: ConstBindings,
+    pub(super) const_shadow_scopes: Vec<FxHashMap<String, Option<StaticExpr>>>,
+    pub(super) in_for_left: bool,
     pub(super) command_var_scopes: Vec<FxHashMap<String, Option<CommandVarEntry>>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
@@ -26,39 +29,6 @@ pub(super) struct TsCollector<'a> {
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
     pub(super) operations: Vec<DynamoOperationFact>,
-}
-
-fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
-    for _ in 0..8 {
-        match expr {
-            Expression::AwaitExpression(a) => expr = &a.argument,
-            Expression::ParenthesizedExpression(p) => expr = &p.expression,
-            Expression::TSAsExpression(a) => expr = &a.expression,
-            Expression::TSSatisfiesExpression(s) => expr = &s.expression,
-            Expression::TSNonNullExpression(n) => expr = &n.expression,
-            Expression::CallExpression(call) => return Some(call.span.start),
-            _ => return None,
-        }
-    }
-    None
-}
-
-impl<'a> TsCollector<'a> {
-    pub(super) fn with_loop_scope(
-        &mut self,
-        span: Span,
-        header: Option<Span>,
-        walk_fn: impl FnOnce(&mut Self),
-    ) {
-        self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = header;
-        self.scope_stack.push(span);
-        walk_fn(self);
-        self.scope_stack.pop();
-        self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
-    }
 }
 
 impl<'a> Visit<'a> for TsCollector<'a> {
@@ -92,13 +62,13 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
 
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
-        let saved_consts = self.consts.clone();
+        self.push_const_scope();
         self.push_command_scope();
         self.push_paginator_scope();
         walk::walk_block_statement(self, stmt);
         self.pop_paginator_scope();
         self.pop_command_scope();
-        self.consts = saved_consts;
+        self.pop_const_scope();
     }
 
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
@@ -121,8 +91,12 @@ impl<'a> Visit<'a> for TsCollector<'a> {
             let name = id.name.as_str().to_owned();
             let Some(init) = &decl.init else {
                 self.bind_command_var(name.clone(), None);
-                self.consts
-                    .insert(name, super::literals::StaticExpr::Undefined);
+                let val = if self.in_for_left {
+                    StaticExpr::Dynamic
+                } else {
+                    StaticExpr::Undefined
+                };
+                self.bind_local_const(name, val);
                 walk::walk_variable_declarator(self, decl);
                 return;
             };
@@ -142,8 +116,8 @@ impl<'a> Visit<'a> for TsCollector<'a> {
                 }
             }
             self.record_command_binding(&name, init);
-            self.consts
-                .insert(name.clone(), capture_static_expr(init, &self.consts));
+            let captured = capture_static_expr(init, &self.consts);
+            self.bind_local_const(name.clone(), captured);
             let prev = self.current_fn.clone();
             if matches!(
                 init,
@@ -158,8 +132,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         for id in decl.id.get_binding_identifiers() {
             let name = id.name.as_str();
             self.bind_command_var(name.to_owned(), None);
-            self.consts
-                .insert(name.to_owned(), super::literals::StaticExpr::Dynamic);
+            self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
         }
         walk::walk_variable_declarator(self, decl);
     }
@@ -170,9 +143,11 @@ impl<'a> Visit<'a> for TsCollector<'a> {
             self.for_await_paginator = prev_pag;
             return;
         }
-        self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
-            walk::walk_for_of_statement(this, stmt)
-        });
+        self.walk_for_collection(stmt.span, &stmt.left, &stmt.right, &stmt.body);
+    }
+
+    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        self.walk_for_collection(stmt.span, &stmt.left, &stmt.right, &stmt.body);
     }
 
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {

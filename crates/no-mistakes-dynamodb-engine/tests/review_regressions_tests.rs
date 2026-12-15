@@ -2,7 +2,7 @@ use no_mistakes_dynamodb_engine::evaluate::{
     evaluate_facts, DynamoWarningPolicy, DynamodbAccessSafetyOptions,
 };
 use no_mistakes_dynamodb_engine::extract_file_facts;
-use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoOpKind};
+use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoOpKind, StaticValue};
 use no_mistakes_dynamodb_engine::schema::DynamoSchema;
 use std::path::{Path, PathBuf};
 
@@ -232,4 +232,73 @@ fn key_condition_and_options_validation_cover_edge_branches() {
         assert!(bad.validate().is_err(), "{bad_yaml}");
     }
     assert!(!check_key_condition("éééééééééééé = :v", &names, "pk", Some("sk")).valid);
+}
+
+#[test]
+fn devin_review_fixes_cover_initializers_branches_loops_modules_and_aliases() {
+    let root = regressions_root();
+    let schema_path = root.join("schema.json");
+    let schema = DynamoSchema::parse_str(
+        &schema_path,
+        &std::fs::read_to_string(&schema_path).unwrap(),
+    )
+    .unwrap();
+    let facts = load_facts(&root, &[]);
+    let opts = DynamodbAccessSafetyOptions::default();
+    let out = evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &opts).unwrap();
+
+    let rs_findings = |target: &str| -> Vec<usize> {
+        out.findings
+            .iter()
+            .filter(|f| f.file == "src/rust_devin_fixes.rs" && f.target.as_deref() == Some(target))
+            .map(|f| f.line)
+            .collect()
+    };
+
+    // Bug #1 (init/diverge scans), #3 (branch builder preserves scans + attr/batch merges),
+    // #6 (orders::Repo + use + self/super, excluding billing::Repo), #7 (self/ref aliases).
+    let scans = rs_findings("scan");
+    assert_eq!(
+        scans,
+        vec![5, 9, 18, 30, 39, 44, 59, 102, 104, 109, 115, 120, 150],
+        "expected all Rust review regression scans at exact lines: {scans:?}"
+    );
+    let rs_ops = &facts
+        .iter()
+        .find(|f| f.file == "src/rust_devin_fixes.rs")
+        .unwrap()
+        .operations;
+    let op_at = |line: usize| rs_ops.iter().find(|op| op.line == line);
+    assert_eq!(op_at(30).unwrap().limit, StaticValue::Unknown);
+    assert_eq!(op_at(39).unwrap().limit, StaticValue::Known(10));
+    assert_eq!(op_at(59).unwrap().limit, StaticValue::Known(10));
+    assert!(
+        op_at(65).is_none(),
+        "mismatched branch replacement clears outer op"
+    );
+
+    // Bug #4: if-branch direct tail return of batch_get_item must not report discarded batch.
+    assert!(
+        rs_findings("discarded-batch-unprocessed").is_empty(),
+        "expected no discarded-batch-unprocessed on if/else tail return"
+    );
+
+    // Bug #2 & Bug #5 on TS side: inspect extracted operations directly.
+    let ts_ops = &facts
+        .iter()
+        .find(|f| f.file == "src/ts_devin_fixes.ts")
+        .unwrap()
+        .operations;
+    assert_eq!(ts_ops.len(), 7, "expected 7 TS ops: {ts_ops:#?}");
+    // Outer reassigned table becomes Unknown; shadowed `const` restores Known("orders").
+    assert_eq!(ts_ops[0].table, StaticValue::Unknown);
+    assert_eq!(ts_ops[1].table, StaticValue::Known("orders".to_owned()));
+    // for-of and for-in bindings become Dynamic -> index_name_specified = true & Unknown.
+    assert!(ts_ops[2].index_name_specified);
+    assert_eq!(ts_ops[2].index_name, StaticValue::Unknown);
+    assert!(ts_ops[3].index_name_specified);
+    assert_eq!(ts_ops[3].index_name, StaticValue::Unknown);
+    // Outer `const outer` preserved after loop; outer `let assigned` invalidated by `for (assigned of keys)`.
+    assert_eq!(ts_ops[4].table, StaticValue::Known("orders".to_owned()));
+    assert_eq!(ts_ops[5].table, StaticValue::Unknown);
 }

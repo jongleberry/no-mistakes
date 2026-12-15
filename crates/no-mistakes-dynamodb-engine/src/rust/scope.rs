@@ -14,6 +14,12 @@ pub(super) struct BuilderAccum {
 
 pub(super) type LocalBuilderEntry = (DynamoOperationFact, bool, BuilderAccum);
 
+#[derive(Clone, Default)]
+pub(super) struct BuilderSlot {
+    pub(super) entry: Option<LocalBuilderEntry>,
+    pub(super) declared: bool,
+}
+
 fn assign_in_scopes<T>(scopes: &mut [FxHashMap<String, Option<T>>], name: &str, value: Option<T>) {
     let last = scopes.len().saturating_sub(1);
     for (idx, scope) in scopes.iter_mut().enumerate().rev() {
@@ -84,10 +90,6 @@ impl<'a> RustCollector<'a> {
         }
     }
 
-    pub(super) fn assign_var_struct(&mut self, name: &str, ty: Option<String>) {
-        assign_in_scopes(&mut self.var_struct_scopes, name, ty);
-    }
-
     pub(super) fn lookup_var_struct(&self, name: &str) -> Option<String> {
         for scope in self.var_struct_scopes.iter().rev() {
             if let Some(entry) = scope.get(name) {
@@ -121,7 +123,7 @@ impl<'a> RustCollector<'a> {
         for arg in &sig.inputs {
             if let FnArg::Typed(pt) = arg {
                 let is_client = self.client_ctx.is_dynamo_client_type(&pt.ty);
-                let struct_ty = self.client_ctx.struct_type_name(&pt.ty);
+                let struct_ty = self.client_ctx.struct_type_name(&pt.ty, &self.mod_stack);
                 let mut idents = Vec::new();
                 collect_pat_idents(&pt.pat, &mut idents);
                 let single = idents.len() == 1;
@@ -167,8 +169,8 @@ impl<'a> RustCollector<'a> {
 
     pub(super) fn lookup_local_builder(&self, name: &str) -> Option<LocalBuilderEntry> {
         for scope in self.local_builder_scopes.iter().rev() {
-            if let Some(entry) = scope.get(name) {
-                return entry.clone();
+            if let Some(slot) = scope.get(name) {
+                return slot.entry.clone();
             }
         }
         None
@@ -176,11 +178,13 @@ impl<'a> RustCollector<'a> {
 
     pub(super) fn bind_local_builder(&mut self, name: String, entry: Option<LocalBuilderEntry>) {
         if let Some(scope) = self.local_builder_scopes.last_mut() {
-            scope.insert(name, entry);
+            scope.insert(
+                name,
+                BuilderSlot {
+                    entry,
+                    declared: true,
+                },
+            );
         }
-    }
-
-    pub(super) fn assign_local_builder(&mut self, name: &str, entry: Option<LocalBuilderEntry>) {
-        assign_in_scopes(&mut self.local_builder_scopes, name, entry);
     }
 }

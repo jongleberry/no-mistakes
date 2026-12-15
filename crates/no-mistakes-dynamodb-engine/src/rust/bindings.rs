@@ -1,5 +1,5 @@
 use super::RustCollector;
-use syn::{Expr, Pat, Type};
+use syn::{Expr, Pat};
 
 pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
     match pat {
@@ -23,15 +23,6 @@ pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
             }
         }
         _ => {}
-    }
-}
-
-pub(super) fn impl_self_type_name(ty: &Type) -> Option<String> {
-    match ty {
-        Type::Path(tp) if tp.qself.is_none() => {
-            tp.path.segments.last().map(|seg| seg.ident.to_string())
-        }
-        _ => None,
     }
 }
 
@@ -88,11 +79,18 @@ impl<'a> RustCollector<'a> {
 
     pub(super) fn pat_struct_type(&self, pat: &Pat, init: Option<&Expr>) -> Option<String> {
         if let Pat::Type(pt) = pat {
-            if let Some(ty) = self.client_ctx.struct_type_name(&pt.ty) {
+            if let Some(ty) = self.client_ctx.struct_type_name(&pt.ty, &self.mod_stack) {
                 return Some(ty);
             }
         }
-        init.and_then(|expr| self.client_ctx.struct_expr_name(expr))
+        init.and_then(|expr| {
+            self.client_ctx.struct_expr_name(
+                expr,
+                &self.mod_stack,
+                self.current_impl_type.as_deref(),
+                &|name| self.lookup_var_struct(name),
+            )
+        })
     }
 
     pub(super) fn record_assign_binding(&mut self, node: &syn::ExprAssign) {
@@ -100,7 +98,12 @@ impl<'a> RustCollector<'a> {
             if let Some(id) = p.path.get_ident() {
                 let name = id.to_string();
                 let is_client = self.is_dynamo_client_receiver(&node.right);
-                let struct_ty = self.client_ctx.struct_expr_name(&node.right);
+                let struct_ty = self.client_ctx.struct_expr_name(
+                    &node.right,
+                    &self.mod_stack,
+                    self.current_impl_type.as_deref(),
+                    &|var| self.lookup_var_struct(var),
+                );
                 self.assign_client_var(&name, is_client);
                 self.assign_var_struct(&name, struct_ty);
                 self.assign_local_vec(&name, super::builder_batch::count_vec_expr(&node.right));

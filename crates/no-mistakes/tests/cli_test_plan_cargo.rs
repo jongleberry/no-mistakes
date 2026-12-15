@@ -404,15 +404,7 @@ fn repeated_includes_keep_each_enclosing_module_path() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|target| {
-            target["runner_args"]
-                .as_array()
-                .unwrap()
-                .last()
-                .unwrap()
-                .as_str()
-                .unwrap()
-        })
+        .map(|target| target["runner_args"][6].as_str().unwrap())
         .collect();
     assert_eq!(
         filters,
@@ -491,4 +483,11 @@ fn disabled_external_entries_do_not_force_workspace_fallback() {
         assert!(plan.get("execution_targets").is_none());
         assert_eq!(plan["warnings"][0]["type"], "cargo-target-unresolved");
     }
+    let plan = plan_cargo_in(&root, &[
+        "--changed-file", "shared/tests/disabled.rs", "--changed-file", "shared/tests/smoke.rs",
+        "--limit-files", "1",
+    ]);
+    assert_eq!(selected_files(&plan), ["shared/tests/smoke.rs"]);
+    assert_eq!(plan["execution_targets"].as_array().unwrap().len(), 2);
+    assert_eq!(plan["warnings"][0]["file"], "shared/tests/disabled.rs");
 }

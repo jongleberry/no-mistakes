@@ -17,6 +17,7 @@ pub(super) struct CargoPlanView {
     pub(super) filtered_discovered: DiscoveredTests,
     pub(super) unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
+    pub(super) disabled_changes: BTreeSet<String>,
     pub(super) configured_packages: PathSet,
     pub(super) allowed_fallback_entries: PathSet,
 }
@@ -41,19 +42,21 @@ pub(super) fn build_cargo_plan_view(
     // Exclude standalone helper modules under `tests/` (`common/mod.rs`, etc.)
     // discovered by path fallback so editing them traces to tests that use them
     // instead of selecting the helper as a self-test with unresolved targets.
-    // Only suppress inference inside the declaring package. External entries
-    // keep their catalog ownership and unresolved-target diagnostics.
     let disabled: PathSet = facts
         .workspace_deps
         .packages
-        .iter()
-        .flat_map(|(dir, package)| {
-            package
-                .targets
-                .iter()
-                .filter(move |target| !target.enabled && target.entry.starts_with(dir))
-        })
+        .values()
+        .flat_map(|package| &package.targets)
+        .filter(|target| !target.enabled)
         .map(|target| target.entry.clone())
+        .collect();
+    // Disabled entries still explain a direct change. They must not take a
+    // selection slot from runnable tests, even when declared outside the package.
+    let disabled_changes = changed_files
+        .iter()
+        .filter(|path| disabled.contains(*path) && !facts.test_module_targets.contains_key(*path))
+        .filter(|path| base.targets_by_path.get(*path).is_some_and(Vec::is_empty))
+        .map(|path| relative_path(root, path))
         .collect();
     let helper_retain = |path: &PathBuf| {
         // Generic path discovery also sees excluded fixture crates. Only the
@@ -155,6 +158,7 @@ pub(super) fn build_cargo_plan_view(
         filtered_discovered,
         unfiltered_discovered,
         candidate_test_set,
+        disabled_changes,
         configured_packages,
         allowed_fallback_entries,
     })

@@ -92,6 +92,11 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
+        if let Some(view) = &cargo_view {
+            warnings.extend(view.disabled_changes.iter().map(|file| {
+                super::plan_finish::unresolved_cargo_target(file)
+            }));
+        }
         warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));
         if framework == TestFramework::Playwright {
             warnings.extend(playwright_coverage_warnings::for_plan(

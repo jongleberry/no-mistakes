@@ -5,21 +5,26 @@ use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, 
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
 
+pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
+    let message = format!("No unambiguous enabled Cargo test target could be established from visible manifests for `{}`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.", file);
+    super::Warning {
+        r#type: "cargo-target-unresolved".into(),
+        message,
+        file: file.to_owned(),
+        line: None,
+    }
+}
+
 impl TestPlan {
     pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
         for test in &self.selected_tests {
-            if test.test_file.ends_with(".rs") && test.targets.is_empty() {
-                let message = format!("No unambiguous enabled Cargo test target could be established from visible manifests for `{}`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.", test.test_file);
-                if !self.warnings.iter().any(|warning| {
+            if test.test_file.ends_with(".rs")
+                && test.targets.is_empty()
+                && !self.warnings.iter().any(|warning| {
                     warning.r#type == "cargo-target-unresolved" && warning.file == test.test_file
-                }) {
-                    self.warnings.push(super::Warning {
-                        r#type: "cargo-target-unresolved".into(),
-                        message,
-                        file: test.test_file.clone(),
-                        line: None,
-                    });
-                }
+                })
+            {
+                self.warnings.push(unresolved_cargo_target(&test.test_file));
             }
         }
         self.incomplete = dependency_baseline_incomplete(&self.warnings);

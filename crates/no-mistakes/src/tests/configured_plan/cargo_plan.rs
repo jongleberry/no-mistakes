@@ -151,6 +151,7 @@ fn collect_traced_changed_files(
     traced_changed_files: &HashSet<String>,
 ) -> HashSet<String> {
     let mut traced = traced_changed_files.clone();
+    traced.extend(view.disabled_changes.iter().cloned());
     for path in &view.candidate_test_set {
         traced.insert(relative_path(root, path));
     }

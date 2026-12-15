@@ -343,6 +343,8 @@ fn reader_scope_and_manifest_ownership() {
             &["--global-config-fallback=false"],
             "combined",
         ),
+        ("virtual-member", "nested/Cargo.toml", &[], "virtual-member"),
+        ("patched-reader", "input.txt", &[], "patched-reader"),
         ("feature", "tests/a.rs", &[], "feature"),
         ("shadow", "tests/a.rs", &[], "shadow"),
         ("opaque-cfg", "tests/a.rs", &[], "opaque-cfg"),

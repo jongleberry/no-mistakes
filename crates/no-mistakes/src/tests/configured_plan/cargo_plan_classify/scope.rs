@@ -5,7 +5,13 @@ use std::path::{Path, PathBuf};
 impl CargoTriggerContext<'_> {
     // A virtual manifest inherits a directory owner, but declares no package.
     pub(super) fn nested_workspace(&self, path: &Path, owner: Option<&Path>) -> bool {
-        !self.view.workspace_config_fallback && owner.is_some_and(|dir| path.parent() != Some(dir))
+        !self.view.workspace_config_fallback
+            && self
+                .facts
+                .workspace_deps
+                .empty_virtual_workspaces
+                .contains(path)
+            && owner.is_some_and(|dir| path.parent() != Some(dir))
     }
 
     pub(in super::super) fn uncertain_readers(
@@ -24,7 +30,8 @@ impl CargoTriggerContext<'_> {
                 changed
                     && self.facts.owner(file).is_none_or(|dir| {
                         *reachable.entry(dir).or_insert_with(|| {
-                            packages.is_empty()
+                            graph.dependency_overrides
+                                || packages.is_empty()
                                 || packages.contains(dir)
                                 || !graph.packages.contains_key(dir)
                                 || graph

@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["app", "tool"]
+
+[patch.crates-io]
+tool = { path = "tool" }

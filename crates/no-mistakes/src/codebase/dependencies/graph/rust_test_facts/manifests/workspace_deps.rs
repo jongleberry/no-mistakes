@@ -34,6 +34,8 @@ pub struct WorkspaceDepGraph {
     pub reverse_deps: FxHashMap<PathBuf, Vec<PathBuf>>,
     pub workspace_manifests: PathSet,
     pub ambiguous_dependencies: PathSet,
+    pub empty_virtual_workspaces: PathSet,
+    pub dependency_overrides: bool,
 }
 
 impl WorkspaceDepGraph {
@@ -51,7 +53,20 @@ impl WorkspaceDepGraph {
             if raw.get("patch").is_some() {
                 patches.insert(dir.clone(), parse::local_patches(dir, raw));
             }
+            // Overrides can redirect version-only dependencies to local crates
+            // without adding a path edge to the workspace graph.
+            graph.dependency_overrides |=
+                raw.get("patch").is_some() || raw.get("replace").is_some();
             if let Some(ws) = raw.get("workspace") {
+                if raw.get("package").is_none()
+                    && ws
+                        .get("members")
+                        .is_none_or(|members| members.as_array().is_some_and(Vec::is_empty))
+                {
+                    graph
+                        .empty_virtual_workspaces
+                        .insert(dir.join("Cargo.toml"));
+                }
                 graph.workspace_manifests.insert(dir.join("Cargo.toml"));
                 if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
                     let map = deps
@@ -105,6 +120,11 @@ impl WorkspaceDepGraph {
             let ws_root = find_workspace_root(dir, raw, &graph.workspace_manifests);
             let root = ws_root.as_ref().unwrap_or(dir);
             let ws_map = workspace_deps.get(root);
+            if let Some(root) = &ws_root {
+                graph
+                    .empty_virtual_workspaces
+                    .remove(&root.join("Cargo.toml"));
+            }
             let mut aliases = fx_map();
             for (alias_key, spec) in dep_entries(raw) {
                 let candidates = resolve_dep_dirs(

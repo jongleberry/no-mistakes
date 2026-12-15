@@ -5,7 +5,8 @@ use sqlparser::ast::Statement;
 impl TemporaryRelations {
     pub(in crate::statements) fn pending_ddl(&self) -> crate::statement_facts::PendingDdl {
         let mut pending = self.state.pending_ddl.clone();
-        pending.unknown_path = self.state.unknown_path;
+        pending.implicit_path =
+            !self.state.unknown_path && self.state.search_path.as_ref().is_none_or(Vec::is_empty);
         pending.restored_default = self.state.search_path.as_ref().is_some_and(Vec::is_empty);
         pending
     }

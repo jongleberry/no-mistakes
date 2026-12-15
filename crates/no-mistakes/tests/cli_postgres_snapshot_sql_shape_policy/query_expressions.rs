@@ -33,6 +33,11 @@ fn postgres_session_evidence_check_json_snapshot() {
         &[
             ("count", root.clone(), Default::default()),
             ("shadow", root.join("shadow"), Default::default()),
+            (
+                "identities",
+                root.join("shadow"),
+                root.join("shadow/identities.yml"),
+            ),
             ("bare", root.join("bare"), Default::default()),
             ("supplement", root.join("supplement"), Default::default()),
             ("pending", root.join("pending"), Default::default()),

@@ -21,7 +21,7 @@ pub(super) fn last_change<'a>(
 ) -> Option<ColumnType<'a>> {
     // A schema-less catalog can return a bare key for a qualified read.
     let bare = relation_suffix_key(read_name) == read_name;
-    let mut name: &str = if bare { &table.name } else { read_name };
+    let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
     let mut uncertain = false;
     let mut source = None;
     let mut saved = None;
@@ -39,10 +39,10 @@ pub(super) fn last_change<'a>(
         // Two bare references on the unchanged implicit path bind alike.
         // A role-dependent SET cannot provide this proof.
         let same_path = bare
-            && !pending.unknown_path
+            && pending.implicit_path
             && change.schema.is_none()
             && change.path.as_ref().is_some_and(Vec::is_empty);
-        let target = matches_relation(catalog, name, change, owner)
+        let target = matches_relation(catalog, &name, change, owner)
             .map(|known| known || same_path)
             .or_else(|| {
                 pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
@@ -53,7 +53,12 @@ pub(super) fn last_change<'a>(
                 if !definite {
                     return Some(ColumnType::Unknown(saved));
                 }
-                name = &rename.source;
+                name = match owner {
+                    Some(schema) if relation_suffix_key(&rename.source) == rename.source => {
+                        format!("{}.{}", relation_part_key(schema), rename.source).into()
+                    }
+                    _ => rename.source.as_str().into(),
+                };
                 continue;
             }
             if !definite {

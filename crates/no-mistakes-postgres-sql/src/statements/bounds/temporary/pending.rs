@@ -43,15 +43,17 @@ impl TemporaryRelations {
             {
                 return Some("pg_temp".to_owned());
             }
-            let resolved = if !creates_table && inherited.is_none() && temp.is_none() {
-                super::parents::resolve(
-                    &self.state.pending_ddl.presence,
-                    self.state.search_path.as_deref().unwrap_or_default(),
-                    name,
-                )
-            } else {
-                name
-            };
+            let destination = column.is_none() && renamed_from.is_some();
+            let resolved =
+                if !creates_table && !destination && inherited.is_none() && temp.is_none() {
+                    super::parents::resolve(
+                        &self.state.pending_ddl.presence,
+                        self.state.search_path.as_deref().unwrap_or_default(),
+                        name,
+                    )
+                } else {
+                    name
+                };
             let parts = crate::decoded_parts(&resolved);
             let schema = match parts.as_slice() {
                 [.., schema, _] => Some(schema.clone()),

@@ -25,7 +25,11 @@ pub(super) fn binding<'a>(
             .has_schema_inventory(first)
             .then_some(first.as_str());
     }
-    let name = relation_part_key(&change.table);
+    // RENAME TO never performs a second lookup for its destination.
+    let name = match (&change.rename, &change.column) {
+        (Some(rename), None) => rename.source.clone(),
+        _ => relation_part_key(&change.table),
+    };
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
         match change.presence.get(&key) {

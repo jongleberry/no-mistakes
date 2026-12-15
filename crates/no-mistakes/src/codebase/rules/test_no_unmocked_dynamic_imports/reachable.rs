@@ -1,8 +1,7 @@
 use super::ast;
-use super::checker::DynamicImportKey;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{collect_outcome, ReachableResult};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
@@ -20,16 +19,6 @@ pub(super) struct CachedFileFacts {
     pub(super) facts: ast::TestFacts,
 }
 
-pub(super) struct ReachableFinding {
-    pub(super) key: DynamicImportKey,
-    pub(super) finding: RuleFinding,
-}
-
-pub(super) struct ReachableResult {
-    pub(super) findings: Vec<ReachableFinding>,
-    pub(super) covered: HashSet<DynamicImportKey>,
-}
-
 pub(super) fn collect_with_deferred_suppression(
     ctx: ReachableContext<'_>,
     test_file: &Path,
@@ -38,22 +27,6 @@ pub(super) fn collect_with_deferred_suppression(
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
     deferred::collect(ctx, test_file, mocks, dependency_cache, defer_suppression)
-}
-
-fn collect_outcome(result: &mut ReachableResult, outcome: super::checker::DynamicImportOutcome) {
-    if outcome.covered {
-        result.covered.insert(outcome.key);
-        return;
-    }
-    result.findings.extend(
-        outcome
-            .findings
-            .into_iter()
-            .map(|finding| ReachableFinding {
-                key: outcome.key.clone(),
-                finding,
-            }),
-    );
 }
 
 pub(super) struct ReachableContext<'a> {

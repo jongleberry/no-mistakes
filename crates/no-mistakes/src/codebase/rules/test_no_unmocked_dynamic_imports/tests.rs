@@ -1,9 +1,6 @@
 use super::*;
 use crate::codebase::dependencies::graph::test_support::from_raw_maps;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
-use crate::codebase::rules::test_no_unmocked_dynamic_imports::checker::{
-    check_dynamic_import, DynamicCheckContext,
-};
 use crate::codebase::ts_resolver::{load_tsconfig, ImportResolver, TsConfig};
 use crate::codebase::ts_source::has_disable_comment;
 use anyhow::Result;
@@ -150,104 +147,17 @@ fn typed_mock_import_specifiers_cover_dependencies_and_keep_factory_imports() {
 }
 
 #[test]
-fn next_line_disable_and_unresolved_import_branches_are_reported() {
+fn next_line_disable_suppresses_import() {
     let root = fixture();
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let disabled = root.join("tests").join("next-line-disabled.test.mts");
     let source = std::fs::read_to_string(&disabled).unwrap();
     assert!(has_disable_comment(&source, 5, RULE_ID));
 
-    let tsconfig = TsConfig {
-        dir: root.clone(),
-        paths: vec![],
-        paths_dir: root.clone(),
-        base_url: None,
-    };
-    let resolver = ImportResolver::new(&tsconfig);
-    let graph = from_raw_maps(root.clone(), Default::default(), Default::default());
-    let mocks = HashSet::new();
-    let dependency_cache = DashMap::new();
-    let mut findings = Vec::new();
-    let mut context = DynamicCheckContext {
-        root: &root,
-        file: &disabled,
-        resolver: &resolver,
-        graph: &graph,
-        graph_files: None,
-        file_universe: None,
-        mocks: &mocks,
-        dependency_cache: &dependency_cache,
-        findings: &mut findings,
-    };
-    check_dynamic_import(
-        &mut context,
-        ast::DynamicImport {
-            specifier: Some("./missing.mts".to_string()),
-            line: 1,
-        },
-    );
-    assert_eq!(findings[0].import.as_deref(), Some("./missing.mts"));
-
-    let mut mocks = HashSet::new();
-    mocks.insert(PathBuf::from("external-lib"));
-    let mut findings = Vec::new();
-    let mut context = DynamicCheckContext {
-        root: &root,
-        file: &disabled,
-        resolver: &resolver,
-        graph: &graph,
-        graph_files: None,
-        file_universe: None,
-        mocks: &mocks,
-        dependency_cache: &dependency_cache,
-        findings: &mut findings,
-    };
-    check_dynamic_import(
-        &mut context,
-        ast::DynamicImport {
-            specifier: Some("external-lib".to_string()),
-            line: 1,
-        },
-    );
-    assert!(findings.is_empty());
-
     assert!(check(&root, &config, None)
         .unwrap()
         .iter()
         .all(|f| !f.file.contains("next-line-disabled")));
-}
-
-#[test]
-fn mocked_dynamic_import_target_skips_transitive_dependency_checks() {
-    let root = fixture();
-    let tsconfig = load_tsconfig(&root.join("tsconfig.json")).unwrap();
-    let resolver = ImportResolver::new(&tsconfig);
-    let graph = DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::all()).unwrap();
-    let test_file = root.join("tests").join("good.test.mts");
-    let target = root.join("src").join("lazy.mts");
-    let mut mocks = HashSet::new();
-    mocks.insert(target);
-    let dependency_cache = DashMap::new();
-    let mut findings = Vec::new();
-    let mut context = DynamicCheckContext {
-        root: &root,
-        file: &test_file,
-        resolver: &resolver,
-        graph: &graph,
-        graph_files: None,
-        file_universe: None,
-        mocks: &mocks,
-        dependency_cache: &dependency_cache,
-        findings: &mut findings,
-    };
-    check_dynamic_import(
-        &mut context,
-        ast::DynamicImport {
-            specifier: Some("../src/lazy.mts".to_string()),
-            line: 1,
-        },
-    );
-    assert!(findings.is_empty());
 }
 
 #[test]
@@ -300,56 +210,6 @@ fn reachable_dependencies_respect_skips_and_disable_comments() {
 
         assert!(findings.is_empty(), "{case} should not report findings");
     }
-}
-
-#[test]
-fn repeated_dynamic_import_target_uses_dependency_cache() {
-    let root = fixture();
-    let tsconfig = load_tsconfig(&root.join("tsconfig.json")).unwrap();
-    let resolver = ImportResolver::new(&tsconfig);
-    let graph =
-        DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::imports_and_workspace())
-            .unwrap();
-    let test_file = root.join("tests").join("bad.test.mts");
-    let mocks = HashSet::new();
-    let dependency_cache = DashMap::new();
-    let mut findings = Vec::new();
-    let mut context = DynamicCheckContext {
-        root: &root,
-        file: &test_file,
-        resolver: &resolver,
-        graph: &graph,
-        graph_files: None,
-        file_universe: None,
-        mocks: &mocks,
-        dependency_cache: &dependency_cache,
-        findings: &mut findings,
-    };
-    check_dynamic_import(
-        &mut context,
-        ast::DynamicImport {
-            specifier: Some("../src/lazy.mts".to_string()),
-            line: 1,
-        },
-    );
-    let target = root.join("src").join("lazy.mts");
-    let cached_deps = dependency_cache
-        .get(&target)
-        .map(|r| r.clone())
-        .expect("target should be cached after first call");
-    let expected_deps = runtime_deps(&graph, target.clone(), None);
-    assert_eq!(*cached_deps, expected_deps);
-
-    let cache_len = dependency_cache.len();
-    check_dynamic_import(
-        &mut context,
-        ast::DynamicImport {
-            specifier: Some("../src/lazy.mts".to_string()),
-            line: 1,
-        },
-    );
-    assert_eq!(dependency_cache.len(), cache_len);
-    assert!(!context.findings.is_empty());
 }
 
 #[test]

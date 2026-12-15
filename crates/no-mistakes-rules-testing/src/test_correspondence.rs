@@ -4,6 +4,7 @@ pub mod language_meta;
 pub mod layout;
 pub mod messages;
 pub mod options;
+pub mod subjects;
 
 pub use baseline::Baselines;
 pub use layout::{Layout, TestLocation};

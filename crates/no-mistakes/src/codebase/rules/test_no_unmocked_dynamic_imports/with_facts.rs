@@ -1,5 +1,5 @@
 use super::RuleFinding;
-use super::{config, manual_mocks, matching_test_files_with_filter, reachable};
+use super::{config, manual_mocks, matching_test_files_with_filter};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_resolver::ScopedImportResolver;
@@ -26,13 +26,7 @@ mod tsconfig_catalog;
 
 pub(crate) use graph::check_with_prepared_facts_and_session;
 
-#[derive(Default)]
-struct PerTestResult {
-    direct_findings: Vec<RuleFinding>,
-    reachable_findings: Vec<reachable::ReachableFinding>,
-    covered_reachable_imports: HashSet<super::checker::DynamicImportKey>,
-    reachable_suppression_file: Option<String>,
-}
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{assemble, PerTestResult};
 
 pub(crate) struct PreparedDynamicFindings {
     pub(crate) findings: Vec<RuleFinding>,
@@ -148,8 +142,6 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .collect::<Result<Vec<_>>>()
         })?;
 
-    let mut findings = Vec::new();
-    let mut suppression_sources = Vec::new();
     let mut shape_findings = prepared_contexts.diagnostics.findings;
     let mut advisories = prepared_contexts.diagnostics.advisories;
     if !defer_suppression {
@@ -164,41 +156,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
             sources,
         );
     }
-    // Shape diagnostics are ordinary findings. Each one needs a suppression
-    // slot so the later zip does not drop them or the imports that follow.
-    for finding in shape_findings {
-        findings.push(finding);
-        suppression_sources.push(None);
-    }
-    for result in per_test.into_iter().flatten() {
-        let reachable_suppression_file = result.reachable_suppression_file;
-        for finding in result.direct_findings {
-            findings.push(finding);
-            suppression_sources.push(None);
-        }
-        for entry in result.reachable_findings {
-            if result.covered_reachable_imports.contains(&entry.key) {
-                continue;
-            }
-            findings.push(entry.finding);
-            suppression_sources.push(reachable_suppression_file.clone());
-        }
-    }
-    // Keep the internal provenance aligned with findings after deterministic
-    // ordering. Public findings retain their helper location; only the
-    // suppression source lookup may use the originating disabled test.
-    let mut paired = findings
-        .into_iter()
-        .zip(suppression_sources)
-        .collect::<Vec<_>>();
-    paired.sort_by(|(a, source_a), (b, source_b)| {
-        (&a.file, a.line, &a.target)
-            .cmp(&(&b.file, b.line, &b.target))
-            .then_with(|| a.cmp(b))
-            .then_with(|| source_a.cmp(source_b))
-    });
-    paired.dedup();
-    let (findings, suppression_sources): (Vec<_>, Vec<_>) = paired.into_iter().unzip();
+    let (findings, suppression_sources) = assemble(shape_findings, per_test);
     advisories.sort();
     advisories.dedup();
     Ok(PreparedDynamicFindings {

@@ -159,13 +159,20 @@ test("main suite filters select whole suites for representative single-file push
       "packages/eslint-plugin-no-mistakes/src/component-functions.js",
       ["javascript-main", "quality-main"],
     ],
-    ["docs/development/ci-builds.md", ["rust-backstop", "rust-main", "quality-main"]],
+    [
+      "docs/development/ci-builds.md",
+      ["rust-backstop", "rust-main", "javascript-main", "quality-main"],
+    ],
+    ...[".jscpd.json", ".lycheeignore", ".oxlintrc.json"].map(
+      (file) => [file, ["javascript-main", "quality-main"]] as const,
+    ),
     ["tests/js/playwright-popup.test.js", suites],
     ["Cargo.lock", suites],
     [".github/scripts/rust-pr-scope.mts", suites],
     [".github/actions/install-rust/action.yml", suites],
     [".github/workflows/ci.yml", suites],
   ] as const;
+  assert.ok(triggered("docs/configuration/README.md").includes("javascript-main"));
   for (const [file, expected] of examples) assert.deepEqual(triggered(file), expected, file);
 });
 

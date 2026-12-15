@@ -252,10 +252,35 @@ jobs:
           node .github/scripts/build-native.mts
           cp "${{ matrix.addon }}" target/debug/no-mistakes.node
       - name: Run native API suite
+        id: real-napi
         timeout-minutes: 8
         env:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: ${{ github.workspace }}/target/debug/no-mistakes.node
         run: node .github/scripts/native-api-shards.mts 1 1
+      - name: Report real N-API test durations
+        if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
+        timeout-minutes: 2
+        shell: bash
+        # Hosted Windows wall time is noisy; retain warnings and all artifacts.
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target ${{ runner.os == 'Windows' && '--report-only' || '' }}
+
+      - name: Upload real N-API test durations
+        if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-api-tests-${{ runner.os }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          path: |
+            target/native-api-tests.json
+            target/native-api-inventory.json
+            target/native-api-shard.json
+            target/native-api-tests-durations.csv
+            target/native-api-tests-summary.md
+
       - name: Check CLI on a saved fixture
         timeout-minutes: 5
         run: node .github/scripts/smoke.mts ${{ matrix.platform }} cli ${{ matrix.binary }}

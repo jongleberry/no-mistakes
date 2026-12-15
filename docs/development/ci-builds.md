@@ -1668,14 +1668,14 @@ Running jobs finish. GitHub keeps the newest waiting run in each group.
 | --- | --- | --- | --- | --- | --- |
 | [Rust backstop](../../.github/workflows/rust-backstop.yml) | Yes | No | Yes | Yes | Yes |
 | [Crates, documentation and native platforms](../../.github/workflows/rust-main.yml) | Yes | No | Yes | Yes | Yes |
-| [JavaScript and Linux N-API](../../.github/workflows/javascript-main.yml) | Yes | Yes | No | Yes | Yes |
+| [JavaScript and Linux N-API](../../.github/workflows/javascript-main.yml) | Yes | Yes | Yes | Yes | Yes |
 | [Timeout policy browsers](../../.github/workflows/browser-main.yml) | No | No | No | Yes | Yes |
 | [Source, lint and AST checks](../../.github/workflows/quality-main.yml) | Yes | Yes | Yes | Yes | Yes |
 | [Benchmarks](../../.github/workflows/benchmarks.yml) | Yes | No | No | Yes | Yes |
 
 The examples use the PostgreSQL SQL library, the ESLint component functions
 module, this page, the workspace lockfile and the Rust scope script.
-Rust tests read documentation and the Linux addon is built from Rust.
+Rust and JavaScript tests read documentation. The Linux addon is built from Rust.
 [`workflow-contract.test.mts`](../../.github/scripts/workflow-contract.test.mts)
 checks the example paths and requires a suite for every tracked file except
 the explicit documentation exemptions. Shared toolchains, lockfiles and CI

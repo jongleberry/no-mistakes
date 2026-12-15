@@ -1,4 +1,4 @@
-import { workflowJob as readWorkflowJob } from "./workflow-contract.mts";
+import { readWorkflow, workflowJob as readWorkflowJob } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
 import deadlinesJson from "./fixtures/rust-build-deadlines.json" with { type: "json" };
 import { readFileSync } from "node:fs";
@@ -87,4 +87,50 @@ test("Windows API deadline includes startup and teardown for the expanded suite"
   assert.ok(jobBudgetSeconds(job) >= api + observed.postJobReserveSeconds);
   assert.ok(jobBudgetSeconds(job) <= 3900);
   assert.match(job, /report-native-api-tests\.mts target\/native-api-tests\.json target/);
+});
+
+test("main runs every crate command and both platforms without a package selector", () => {
+  const ci = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml")).jobs;
+  const rust = readWorkflow(path.join(import.meta.dirname, "../workflows/rust-main.yml")).jobs;
+  for (const id of ["crate-tests", "napi-tests", "docs-tests"]) {
+    const suite = rust[id];
+    assert.equal(suite.if, undefined);
+    for (const check of ci[id].steps.filter(
+      (s) => s.name.startsWith("Test the ") || s.name === "Run Rust doctests",
+    )) {
+      const match = suite.steps.find((s) => s.run === check.run);
+      assert.ok(match, check.name);
+      assert.equal(match.if, undefined);
+      assert.equal(match.env?.COVERAGE_PACKAGES, undefined);
+    }
+  }
+  for (const id of ["native-api", "native-tests"]) {
+    assert.deepEqual(
+      rust[id].strategy.matrix.include.map((item) => item.os),
+      ["windows-2025", "macos-15"],
+    );
+    assert.equal(rust[id].if, undefined);
+  }
+  assert.ok(
+    rust["native-api"].steps.some(
+      (s) => s.run === "node .github/scripts/native-api-shards.mts 1 1",
+    ),
+  );
+  assert.ok(
+    rust["native-tests"].steps.some(
+      (s) => s.run === "node .github/scripts/native-test-archive.mts run 1 1",
+    ),
+  );
+});
+
+test("native main enforces the macOS timing limit and reports Windows durations", () => {
+  const native = readWorkflow(path.join(root, ".github/workflows/rust-main.yml")).jobs[
+    "native-api"
+  ];
+  const report = native.steps.find((s) => s.name === "Report real N-API test durations");
+  const reference = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs[
+    "native-api-tests-macos"
+  ].steps.find((s) => s.name === report.name);
+  assert.deepEqual(report, reference);
+  assert.equal(native.steps.find((s) => s.name === "Run native API suite").id, "real-napi");
 });

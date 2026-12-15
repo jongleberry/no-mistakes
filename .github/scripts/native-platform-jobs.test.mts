@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { readWorkflow, workflowJob } from "./workflow-contract.mts";
+import { workflowJob } from "./workflow-contract.mts";
 const source = readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8");
 const job = (name) => workflowJob(source, name);
 const stepNames = (body) => [...body.matchAll(/^      - name: (.+)$/gm)].map((match) => match[1]);
@@ -102,39 +102,5 @@ test("Tests with coverage requires the Windows phases and both macOS build-and-t
   assert.match(
     body,
     /^    if: \$\{\{ !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && !cancelled\(\) \}\}$/m,
-  );
-});
-
-test("main runs every crate command and both platforms without a package selector", () => {
-  const ci = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml")).jobs;
-  const rust = readWorkflow(path.join(import.meta.dirname, "../workflows/rust-main.yml")).jobs;
-  for (const id of ["crate-tests", "napi-tests", "docs-tests"]) {
-    const suite = rust[id];
-    assert.equal(suite.if, undefined);
-    for (const check of ci[id].steps.filter(
-      (s) => s.name.startsWith("Test the ") || s.name === "Run Rust doctests",
-    )) {
-      const match = suite.steps.find((s) => s.run === check.run);
-      assert.ok(match, check.name);
-      assert.equal(match.if, undefined);
-      assert.equal(match.env?.COVERAGE_PACKAGES, undefined);
-    }
-  }
-  for (const id of ["native-api", "native-tests"]) {
-    assert.deepEqual(
-      rust[id].strategy.matrix.include.map((item) => item.os),
-      ["windows-2025", "macos-15"],
-    );
-    assert.equal(rust[id].if, undefined);
-  }
-  assert.ok(
-    rust["native-api"].steps.some(
-      (s) => s.run === "node .github/scripts/native-api-shards.mts 1 1",
-    ),
-  );
-  assert.ok(
-    rust["native-tests"].steps.some(
-      (s) => s.run === "node .github/scripts/native-test-archive.mts run 1 1",
-    ),
   );
 });

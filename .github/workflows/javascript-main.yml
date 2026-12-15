@@ -23,17 +23,11 @@ on:
       - AGENTS.md
       - .ast-grep/**
       - evals/**
-      # Vitest reads these pages and checks the skill's bundled copies.
-      - docs/*.md
-      - docs/cli/**
-      - docs/development/heap-profiling.md
-      - docs/development/hosted-check-calibration.json
-      - docs/eslint-rules/**
-      - docs/migrations/**
-      - docs/node-api/**
-      - docs/postgres-facts/**
-      - docs/postgres-query-annotation/**
-      - docs/rules/**
+      - .jscpd.json
+      - .lycheeignore
+      - .oxlintrc.json
+      # Bundled-copy tests read documentation across the tree.
+      - docs/**
       - .no-mistakes.yml
 
 permissions:

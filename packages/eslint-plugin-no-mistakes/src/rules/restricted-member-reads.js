@@ -49,6 +49,8 @@ function effective(context, node, rule, seen) {
   const obj = constant(context, node);
   if (obj?.type !== "ObjectExpression" || seen.has(obj) || !stableOptions(context, node))
     return false;
+  // Spreading an accessor can change later properties through this.
+  if (obj.properties.some((prop) => prop.kind === "get")) return false;
   seen.add(obj);
   for (let i = obj.properties.length - 1; i >= 0; i--) {
     const prop = obj.properties[i];

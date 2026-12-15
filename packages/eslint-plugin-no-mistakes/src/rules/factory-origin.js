@@ -2,6 +2,8 @@
 
 const { binding, key, imported, globalName, unwrap } = require("./local-policy");
 
+const { reachingWrites } = require("./factory-writes");
+
 function projection(id, context) {
   const path = [];
   for (let cur = id; cur.parent; cur = cur.parent) {
@@ -32,31 +34,6 @@ function loader(context, callee) {
   return origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source);
 }
 
-// A direct synchronous invocation runs in the enclosing evaluation. Creating
-// a generator only returns an iterator, so its body remains deferred.
-function executionScope(scope) {
-  let current = scope.variableScope;
-  while (
-    current.block.parent?.type === "CallExpression" &&
-    current.block.parent.callee === current.block &&
-    !current.block.generator &&
-    !current.block.async
-  )
-    current = current.upper.variableScope;
-  return current;
-}
-
-function afterInitializer(variable, ref, id) {
-  return !variable.defs.some(
-    (def) =>
-      def.type === "Variable" &&
-      def.node.init &&
-      def.name.range[0] <= id.range[0] &&
-      def.name.range[0] > ref.identifier.range[0] &&
-      ["Program", "BlockStatement", "ExportNamedDeclaration"].includes(def.parent.parent.type),
-  );
-}
-
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
 const CALL = Symbol("call");
@@ -66,39 +43,24 @@ function traceFactory(context, target, returns, node, exporting, writes) {
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
-    // A definite later assignment in the same statement list kills older
-    // candidates. Conditional writes remain possible on just one branch.
-    if (!writes.has(variable)) {
-      writes.set(
-        variable,
-        variable.references.filter((ref) => !ref.init && ref.writeExpr).reverse(),
-      );
-    }
-    for (const ref of writes.get(variable)) {
-      if (ref.identifier.range[0] >= id.range[0] || !afterInitializer(variable, ref, id)) continue;
-      const writeScope = executionScope(context.sourceCode.getScope(ref.identifier));
-      let scope = context.sourceCode.getScope(id);
-      while (scope && scope !== writeScope) scope = scope.upper;
-      if (!scope) continue;
-      if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
-      const assignment = ref.identifier.parent;
+    for (const def of variable.defs) {
       if (
-        assignment.operator === "=" &&
-        assignment.parent.type === "ExpressionStatement" &&
-        context.sourceCode.getAncestors(id).includes(assignment.parent.parent) &&
-        ["BlockStatement", "Program"].includes(assignment.parent.parent.type)
-      )
-        return false;
+        def.type === "Variable" &&
+        (def.name === id ||
+          (def.parent.kind === "const" &&
+            (id.parent.type === "ExportSpecifier" ||
+              context.sourceCode.getScope(id).variableScope !== variable.scope.variableScope)))
+      ) {
+        return trace(def.node.init, [...projection(def.name, context), ...path]);
+      }
+    }
+    for (const ref of reachingWrites(context, variable, id, writes)) {
+      if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
     }
     for (const def of variable.defs) {
       const origin = imported(def);
       if (origin && moduleMatch(target, origin.source, origin.name, path, exporting)) return true;
       if (def.type === "FunctionName" && trace(def.node, path)) return true;
-      if (
-        def.type === "Variable" &&
-        trace(def.node.init, [...projection(def.name, context), ...path])
-      )
-        return true;
     }
     return false;
   }

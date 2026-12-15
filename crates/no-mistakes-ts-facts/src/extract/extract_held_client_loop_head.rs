@@ -26,7 +26,7 @@ fn target<'a>(stmt: &'a Statement<'a>) -> Option<&'a ForStatementLeft<'a>> {
     }
 }
 
-pub(super) fn names<'a>(stmt: &'a Statement<'a>) -> Vec<&'a str> {
+pub(in crate::extract) fn names<'a>(stmt: &'a Statement<'a>) -> Vec<&'a str> {
     let decl = match target(stmt) {
         Some(ForStatementLeft::VariableDeclaration(decl)) => Some(decl.as_ref()),
         _ => initializer(stmt),

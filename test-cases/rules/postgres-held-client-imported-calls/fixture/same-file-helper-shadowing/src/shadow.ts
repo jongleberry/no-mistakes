@@ -14,3 +14,35 @@ export async function shadow(otherClient: any) {
     client.release();
   }
 }
+
+export async function caught(other: any) {
+  {
+    const client = await pool.connect();
+    const alias = client;
+    async function finish() {
+      try {
+        throw other;
+      } catch (alias) {
+        alias.release();
+        await pool.query("select 1");
+      }
+    }
+    await finish();
+    client.release();
+  }
+}
+
+export async function loop(others: any[]) {
+  {
+    const client = await pool.connect();
+    const alias = client;
+    async function finish() {
+      for (const alias of others) {
+        alias.release();
+        await pool.query("select 1");
+      }
+    }
+    await finish();
+    client.release();
+  }
+}

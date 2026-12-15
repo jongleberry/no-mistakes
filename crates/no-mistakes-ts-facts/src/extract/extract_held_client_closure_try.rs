@@ -19,7 +19,13 @@ pub(super) fn walk_statement(stmt: &TryStatement<'_>, guard: &Guard<'_>, state: 
         {
             catch_state.pending.push(Exit::Throw);
         }
-        walk_statements(&handler.body.body, guard, &mut catch_state);
+        let mut caught = guard.clone();
+        if let Some(param) = &handler.param {
+            for id in param.pattern.get_binding_identifiers() {
+                caught.blocked.push(id.name.to_string());
+            }
+        }
+        walk_statements(&handler.body.body, &caught, &mut catch_state);
         body.merge(catch_state);
     }
     if let Some(finalizer) = &stmt.finalizer {

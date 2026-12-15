@@ -141,7 +141,7 @@ fn note_loop(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState) {
         return;
     };
     let mut body_state = state.branch();
-    let _ = walk_statement(body, guard, &mut body_state);
+    let _ = walk_statement(body, &guard.for_loop(stmt), &mut body_state);
     if let Statement::DoWhileStatement(loop_stmt) = stmt {
         state.released = body_state.released
             && !body_state

@@ -304,7 +304,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let shadowing = &reports["same_file_helper_shadowing"];
     assert_eq!(shadowing["exitCode"], 1);
     let shadowing_rules = shadowing["report"]["rules"].as_array().unwrap();
-    assert_eq!(shadowing_rules.len(), 5);
+    assert_eq!(shadowing_rules.len(), 7);
     assert!(shadowing_rules
         .iter()
         .all(|finding| finding["target"] == "held-pool-query"));

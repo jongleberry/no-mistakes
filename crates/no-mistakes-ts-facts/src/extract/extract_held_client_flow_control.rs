@@ -6,7 +6,7 @@ use oxc_ast::ast::Statement;
 use oxc_span::GetSpan;
 
 #[path = "extract_held_client_loop_head.rs"]
-mod loop_head;
+pub(super) mod loop_head;
 #[path = "extract_held_client_switch.rs"]
 mod switch_flow;
 

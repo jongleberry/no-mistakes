@@ -63,6 +63,13 @@ pub(super) struct Guard<'a> {
 }
 
 impl Guard<'_> {
+    pub(super) fn for_loop(&self, stmt: &Statement<'_>) -> Self {
+        let mut scoped = self.clone();
+        let names = super::extract_held_client_flow_control::loop_head::names(stmt);
+        scoped.blocked.extend(names.into_iter().map(str::to_owned));
+        scoped
+    }
+
     pub(super) fn releases_capture(&self, target: &str) -> bool {
         target == self.name
             && !self.locals.iter().any(|local| local.name == target)

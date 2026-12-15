@@ -1,5 +1,6 @@
 use super::cargo_plan_classify::{
-    classify_cargo_trigger, owner_pkg_dir, tests_or_entries_in_packages, CargoTriggerContext,
+    classify_cargo_trigger, test_belongs_to_packages, tests_or_entries_in_packages,
+    CargoTriggerContext,
 };
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
@@ -131,7 +132,7 @@ pub(super) fn cargo_upgrade_fallback_targets(
     for (path, test) in selected_map.iter_mut() {
         let in_scope = match affected_packages {
             None => true,
-            Some(pkgs) => owner_pkg_dir(facts, view, path).is_some_and(|dir| pkgs.contains(&dir)),
+            Some(pkgs) => test_belongs_to_packages(facts, view, path, pkgs),
         };
         if !in_scope {
             continue;

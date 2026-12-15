@@ -77,9 +77,9 @@ pub(super) fn classify_cargo_trigger(
             format!("`{rel}` could not be parsed statically"),
             true,
         ))
-    } else if path
-        .components()
-        .any(|c| matches!(c.as_os_str().to_str(), Some("test-cases" | "fixtures")))
+    } else if rel
+        .split('/')
+        .any(|segment| matches!(segment, "test-cases" | "fixtures"))
         && !traced.contains(&rel)
     {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
@@ -144,6 +144,19 @@ pub(super) fn owner_pkg_dir(
     (view.configured_packages.is_empty() || view.configured_packages.contains(&dir)).then_some(dir)
 }
 
+pub(super) fn test_belongs_to_packages(
+    facts: &RustTestFacts,
+    view: &CargoPlanView,
+    path: &Path,
+    packages: &PathSet,
+) -> bool {
+    owner_pkg_dir(facts, view, path).is_some_and(|dir| packages.contains(&dir))
+        || facts
+            .test_module_targets
+            .get(path)
+            .is_some_and(|targets| targets.iter().any(|t| packages.contains(&t.package_dir)))
+}
+
 pub(super) fn tests_or_entries_in_packages(
     facts: &RustTestFacts,
     view: &CargoPlanView,
@@ -152,17 +165,18 @@ pub(super) fn tests_or_entries_in_packages(
     let mut seen = fx_set();
     let mut out = Vec::new();
     for path in &view.unfiltered_discovered.tests {
-        if owner_pkg_dir(facts, view, path).is_some_and(|dir| packages.contains(&dir))
-            && seen.insert(path.clone())
-        {
+        if test_belongs_to_packages(facts, view, path, packages) && seen.insert(path.clone()) {
             out.push(path.clone());
         }
     }
     for dir in packages {
-        if out
-            .iter()
-            .any(|p| owner_pkg_dir(facts, view, p).as_ref() == Some(dir))
-        {
+        if out.iter().any(|p| {
+            owner_pkg_dir(facts, view, p).as_ref() == Some(dir)
+                || facts
+                    .test_module_targets
+                    .get(p)
+                    .is_some_and(|targets| targets.iter().any(|t| &t.package_dir == dir))
+        }) {
             continue;
         }
         if let Some(meta) = facts.workspace_deps.packages.get(dir) {

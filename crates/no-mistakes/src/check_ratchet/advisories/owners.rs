@@ -30,6 +30,12 @@ impl SqlFingerprints {
         } else {
             fingerprint([statement.as_str(), target.as_ref(), import])
         };
+        if rule == "postgres-table-shape"
+            && target.is_empty()
+            && (import.starts_with("view:") || import.starts_with("materialized-view:"))
+        {
+            self.3.record(file, &statement, &current);
+        }
         let legacy = vec![legacy::statement_fingerprint(
             &statement,
             file,

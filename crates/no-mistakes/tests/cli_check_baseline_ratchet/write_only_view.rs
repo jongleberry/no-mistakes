@@ -78,3 +78,35 @@ fn quoted_view_gap_check_json_snapshot() {
         .iter()
         .all(|gap| gap["target"].is_null()));
 }
+
+#[test]
+fn native_view_baseline_migrates_only_unambiguous_statement_entries() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-table-shape",
+        "fixture",
+        "system-view-recovery",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "native_view_gap_baseline",
+        &["native", "shared"].map(|case| {
+            (
+                case,
+                root.clone(),
+                root.join(format!("{case}-baseline.yml")),
+            )
+        }),
+        &[],
+        &[],
+    );
+    let single = &reports["native"]["report"]["baselineRatchet"];
+    assert_eq!(single["new"], json!([]));
+    assert_eq!(
+        single["baselined"][0]["fingerprint"],
+        "eb061ad18e5f7a2f3c32d33e71e0ee65"
+    );
+    let shared = &reports["shared"]["report"]["baselineRatchet"];
+    assert_eq!(shared["baselined"], json!([]));
+    let pending = shared["new"].as_array().unwrap();
+    assert_eq!(pending.len(), 2);
+    assert_ne!(pending[0]["fingerprint"], pending[1]["fingerprint"]);
+}

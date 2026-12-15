@@ -1,0 +1,115 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.sql",
+          "import": "view:setting_names",
+          "line": 3,
+          "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "native-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "schema.sql",
+            "fingerprint": "eb061ad18e5f7a2f3c32d33e71e0ee65",
+            "kind": "advisory:postgres-table-shape",
+            "line": 3,
+            "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+            "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
+          }
+        ],
+        "counts": {
+          "advisory:postgres-table-shape": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "shared.sql",
+          "import": "view:other_names",
+          "line": 3,
+          "message": "shared.sql: view:other_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings; CREATE VIEW public.other_names AS SELECT name FROM pg_settings;"
+        },
+        {
+          "file": "shared.sql",
+          "import": "view:setting_names",
+          "line": 3,
+          "message": "shared.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings; CREATE VIEW public.other_names AS SELECT name FROM pg_settings;"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "shared-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:postgres-table-shape": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "shared.sql",
+            "fingerprint": "172475164475a752bd6768bec33561e2",
+            "kind": "advisory:postgres-table-shape",
+            "line": 3,
+            "message": "shared.sql: view:other_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+            "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings; CREATE VIEW public.other_names AS SELECT name FROM pg_settings;"
+          },
+          {
+            "file": "shared.sql",
+            "fingerprint": "76cc49278f2055bdea08b902d0c440aa",
+            "kind": "advisory:postgres-table-shape",
+            "line": 3,
+            "message": "shared.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+            "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings; CREATE VIEW public.other_names AS SELECT name FROM pg_settings;"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.other_names (presence), shared.sql:3: migration value true, catalog value false"
+      ]
+    }
+  }
+}

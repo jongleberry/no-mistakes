@@ -19,6 +19,7 @@ mod native;
 pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
+mod view_aliases;
 use detail::{site, SiteInput};
 use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_directive};
 use source::{line_at, without_line_directive};
@@ -31,6 +32,7 @@ pub struct SqlFingerprints(
     BTreeMap<FindingKey, VecDeque<Option<SqlDigest>>>,
     BTreeMap<FindingKey, Vec<OwnerDigest>>,
     BTreeMap<FindingKey, VecDeque<FindingMeta>>,
+    view_aliases::ViewAliases,
 );
 pub fn sites(
     root: &Path,
@@ -178,6 +180,7 @@ pub fn sites_with_failures(
             sql: sql_digest,
         }));
     }
+    sql.3.attach(&mut sites);
     let expanded =
         native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)));
     (expanded, failures)

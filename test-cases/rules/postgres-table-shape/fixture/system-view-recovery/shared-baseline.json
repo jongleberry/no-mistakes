@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-table-shape",
+      "file": "shared.sql",
+      "fingerprint": "c92861d996c009107d7efbbba5b8be84",
+      "count": 2
+    }
+  ]
+}

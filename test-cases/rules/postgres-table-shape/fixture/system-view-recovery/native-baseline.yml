@@ -1,0 +1,18 @@
+version: 2
+baselineRatchet: native-baseline.json
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      schemaCatalogPath: without-inventory.json
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      sqlInclude: [schema.sql]
+      executorNames: []

@@ -41,6 +41,7 @@ impl MigrationChanges<'_> {
         event: &SqlTableSchemaEvent,
         visible: &BTreeSet<String>,
     ) {
+        self.placements.remove(key);
         self.possible_drops.remove(key);
         if self.refills.remove(key).is_none() {
             return;

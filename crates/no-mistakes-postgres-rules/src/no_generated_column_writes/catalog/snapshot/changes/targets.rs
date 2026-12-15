@@ -108,7 +108,7 @@ impl super::MigrationChanges<'_> {
     ) {
         let SqlTableSchemaEvent::Create {
             creation_namespace,
-            if_not_exists: false,
+            if_not_exists,
             ..
         } = event
         else {
@@ -120,12 +120,17 @@ impl super::MigrationChanges<'_> {
             if let SqlCreationNamespace::Ordered(path) = creation_namespace {
                 let possible = path
                     .iter()
-                    .filter(|schema| !visible.contains(&format!("{schema}.{bare}")))
+                    .filter(|schema| {
+                        *if_not_exists || !visible.contains(&format!("{schema}.{bare}"))
+                    })
                     .cloned()
                     .collect();
                 self.placements.insert(key.to_owned(), possible);
             }
-        } else if let Some(path) = self.placements.get_mut(bare) {
+        } else if !if_not_exists {
+            let Some(path) = self.placements.get_mut(bare) else {
+                return;
+            };
             path.retain(|schema| key != format!("{schema}.{bare}"));
         }
     }

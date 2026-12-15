@@ -154,7 +154,13 @@ pub(super) fn mark_conditional(query: &Query, output: &mut [SqlSelectFact], name
     {
         return;
     }
-    if let Some(last) = output.last_mut() {
+    // A CTE-only SELECT can emit no fact, leaving a nested definition last.
+    let start = select.select_token.0.span.start;
+    let position = (start.line as usize, start.column as usize);
+    if let Some(last) = output
+        .last_mut()
+        .filter(|fact| fact.sql_position == position && fact.tables.len() == 1)
+    {
         if let [star] = last.star_projections.as_mut_slice() {
             if matches!(star.target_kind, SqlStarTargetKind::Relation) {
                 star.target_kind = SqlStarTargetKind::RelationUnlessColumns(names);

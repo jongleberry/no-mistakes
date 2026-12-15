@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-grouping-not-aggregation",
           "sourceLine": "query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION SELECT id FROM widgets) AS u`);",
           "target": "distinct-over-union"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 30,
+          "message": "src/resolution.ts:30: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 104)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
+          "target": "distinct-over-union"
         }
       ],
       "codebase": [],
@@ -106,6 +114,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/resolution.ts:26: unknown-row-wildcard: SELECT * on `(u).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION ALL SELECT id FROM widgets) AS u`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 27,
+          "message": "src/resolution.ts:27: SELECT * reads every column of envelopes, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT payload FROM (WITH c(id, body) AS (SELECT * FROM envelopes) SELECT * FROM c) AS payload`);",
+          "target": "envelopes"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 28,
+          "message": "src/resolution.ts:28: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT DISTINCT (payload).* FROM (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) AS payload`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 29,
+          "message": "src/resolution.ts:29: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH u(id, payload) AS (SELECT id, payload AS body FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 30,
+          "message": "src/resolution.ts:30: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
           "target": "unanalyzable"
         },
         {

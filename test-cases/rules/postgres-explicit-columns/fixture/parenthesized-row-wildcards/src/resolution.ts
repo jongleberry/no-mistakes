@@ -24,3 +24,7 @@ query(`SELECT id FROM (SELECT (payload::widgets).* FROM (SELECT * FROM envelopes
 query(`WITH payload AS (SELECT * FROM envelopes) SELECT (payload::widgets).id, row_to_json(payload.*) FROM payload`);
 query(`WITH payload AS (SELECT * FROM envelopes) SELECT (payload::widgets).id FROM payload UNION ALL SELECT id FROM payload`);
 query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION ALL SELECT id FROM widgets) AS u`);
+query(`SELECT payload FROM (WITH c(id, body) AS (SELECT * FROM envelopes) SELECT * FROM c) AS payload`);
+query(`SELECT DISTINCT (payload).* FROM (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) AS payload`);
+query(`WITH u(id, payload) AS (SELECT id, payload AS body FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);
+query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);

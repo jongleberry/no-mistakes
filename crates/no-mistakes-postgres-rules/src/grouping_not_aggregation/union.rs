@@ -97,7 +97,10 @@ pub(super) fn outer(
                         QualifiedWildcardTarget::ObjectName(name) => {
                             no_mistakes_postgres_sql::idents::object_name_key(name) == *alias
                         }
-                        QualifiedWildcardTarget::ParenthesizedIdent(name) => ident(name) == *alias,
+                        QualifiedWildcardTarget::ParenthesizedIdent(name) => {
+                            // A same-named composite column expands only part of the UNION row.
+                            ident(name) == *alias && !columns.is_empty() && !columns.contains(alias)
+                        }
                         _ => false,
                     })
         }

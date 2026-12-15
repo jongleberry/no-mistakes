@@ -38,9 +38,12 @@ pub(super) fn projections(
                     .get(&definitions::key(&cte.query))
                     .expect("CTE definition has a lexical scope"),
             };
-            if let Some(columns) = union::columns(&cte.query)
+            if let Some(mut columns) = union::columns(&cte.query)
                 .filter(|_| evidence::catalogued(cte.query.as_ref(), &definition_scope))
             {
+                for (column, rename) in columns.iter_mut().zip(&cte.alias.columns) {
+                    *column = ident(&rename.name);
+                }
                 visible.insert(name, columns);
             }
         }

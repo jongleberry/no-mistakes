@@ -5,7 +5,7 @@ use super::cargo_plan_classify::{
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
-use crate::tests::plan::relative_path;
+mod traces;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes::codebase::dependencies::graph::DepGraph;
@@ -14,6 +14,7 @@ use no_mistakes::config::v2::schema::CargoTestRunner;
 use no_mistakes::fx::PathSet;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
+use traces::collect_traced_changed_files;
 
 pub(super) struct CargoFallbackInputs<'a> {
     pub(super) root: &'a Path,
@@ -47,7 +48,7 @@ pub(super) fn cargo_fallback_selection(
     } = inputs;
     let facts = graph.rust_test_facts();
     let traced =
-        collect_traced_changed_files(root, view, selected_map, traced_changed_files, facts);
+        collect_traced_changed_files(root, view, selected_map, traced_changed_files, graph);
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
 
@@ -143,39 +144,6 @@ pub(super) fn cargo_upgrade_fallback_targets(
             test.targets = targets.clone();
         }
     }
-}
-
-fn collect_traced_changed_files(
-    root: &Path,
-    view: &CargoPlanView,
-    selected_map: &BTreeMap<PathBuf, SelectedTest>,
-    traced_changed_files: &HashSet<String>,
-    facts: &RustTestFacts,
-) -> HashSet<String> {
-    let mut traced = traced_changed_files.clone();
-    // A computed edge selects a candidate. Only a confirmed path to a
-    // runnable test can suppress fallback for the same changed fixture.
-    let possible = &facts.computed_fixture_readers;
-    let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
-    traced.retain(|file| !possible.contains_key(&resolve(file)));
-    traced.extend(view.disabled_changes.iter().cloned());
-    let tests = &view.candidate_test_set;
-    traced.extend(tests.iter().map(|p| relative_path(root, p)));
-    let targets = &view.filtered_discovered.targets_by_path;
-    for (test_path, test) in selected_map {
-        for reason in &test.reasons {
-            if let Some(readers) = possible.get(&resolve(&reason.changed_file)) {
-                let reader = reason.path.get(1).map(resolve);
-                if reader.is_none_or(|file| readers.contains(&file))
-                    || targets.get(test_path).is_none_or(Vec::is_empty)
-                {
-                    continue;
-                }
-            }
-            traced.insert(reason.changed_file.clone());
-        }
-    }
-    traced
 }
 
 fn fallback_candidates_for_tests(

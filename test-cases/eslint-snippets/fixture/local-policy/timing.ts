@@ -227,3 +227,45 @@ for (const _item of [1, 2]) {
   assignShared = () => { saved = shared; return saved; };
   shared = spin;
 }
+
+let coalesce = () => local;
+let or = () => local;
+let empty = () => local;
+let changed = () => local;
+let resetCapture = () => local;
+let unknownCapture = () => local;
+for (const item of [1, 2]) {
+  coalesce()();
+  or()();
+  empty()();
+  changed()();
+  resetCapture()();
+  unknownCapture()();
+  let first = local;
+  let second = local;
+  let third = null;
+  let mutable = local;
+  mutable = null;
+  let fourth = mutable;
+  let fifth = local;
+  let sixth = choose(item);
+  coalesce = () => { first ??= spin; return first; };
+  or = () => { second ||= spin; return second; };
+  empty = () => { third ??= spin; return third; };
+  changed = () => { fourth ||= spin; return fourth; };
+  resetCapture = () => { fifth = null; fifth ??= spin; return fifth; };
+  unknownCapture = () => { sixth ||= spin; return sixth; };
+}
+
+function localDeclaration() {}
+let keepDeclared = () => local;
+let clearIndirectly = () => local;
+for (const _item of [1, 2]) {
+  keepDeclared()();
+  clearIndirectly()();
+  let declared = localDeclaration;
+  let captured = local;
+  const clearSaved = () => { captured = null; };
+  keepDeclared = () => { declared ||= spin; return declared; };
+  clearIndirectly = () => { clearSaved(); local(); captured ??= spin; return captured; };
+}

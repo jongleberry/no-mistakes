@@ -1,5 +1,6 @@
 "use strict";
 
+const { binding } = require("./local-policy");
 const { reachesExit, resetBefore } = require("./factory-paths");
 
 const { immediate, position, compare, atInvocation, replayedWrites } = require("./factory-timing");
@@ -73,6 +74,27 @@ function protectedFallback(context, assignment, previous) {
   }
 }
 
+// Resolve the incoming value where it was copied, before projecting the
+// closure onto a later invocation. A subsequent initialization cannot prove it.
+function immutableFunction(context, value) {
+  const source = binding(context, value);
+  if (
+    !source ||
+    source.defs.length !== 1 ||
+    source.references.some((ref) => ref.isWrite() && !ref.init)
+  )
+    return false;
+  const def = source.defs[0];
+  if (def.type === "FunctionName") return def.node.type === "FunctionDeclaration";
+  return (
+    def.type === "Variable" &&
+    def.parent.kind === "const" &&
+    def.node.id.type === "Identifier" &&
+    def.node.range[1] <= value.range[0] &&
+    ["ArrowFunctionExpression", "FunctionExpression"].includes(def.node.init?.type)
+  );
+}
+
 function skippedFallback(entries, index, context, variable) {
   const { ref, scope } = entries[index];
   const assignment = ref.writeExpr.parent;
@@ -86,6 +108,16 @@ function skippedFallback(entries, index, context, variable) {
     return false;
   const value = prior.ref.writeExpr;
   if (resetBefore(context, assignment, variable)) return false;
+  if (value.type === "Identifier")
+    return (
+      prior.status === "reached" &&
+      // A write in another closure may be absent from this invocation's entries.
+      variable.references.every(
+        (write) => !write.isWrite() || write === ref || write === prior.ref,
+      ) &&
+      immutableFunction(context, value) &&
+      definite(prior.ref, context.sourceCode.getAncestors(assignment))
+    );
   if (
     value.type === "Literal" &&
     (assignment.operator === "??=" ? value.value != null : Boolean(value.value))

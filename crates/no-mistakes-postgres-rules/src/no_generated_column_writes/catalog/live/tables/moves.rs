@@ -2,25 +2,42 @@ use super::{relation_suffix_key, LiveTables, SqlCreationNamespace};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 
 use super::SqlTableSchemaEvent;
+use no_mistakes_postgres_sql::schema_state::SqlSchemaEvent;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Boundary<'a> {
+    Move(&'a SqlTableSchemaEvent),
+    Rename(&'a SqlSchemaEvent),
+}
 
 #[derive(Clone)]
 pub(crate) struct PendingMove<'a> {
     pub(crate) start: Option<&'a SqlTableSchemaEvent>,
-    pub(crate) end: &'a SqlTableSchemaEvent,
+    pub(crate) end: Boundary<'a>,
     pub(crate) source: String,
     pub(crate) restore: Option<Box<super::LiveTable<'a>>>,
 }
 
 impl LiveTables<'_> {
-    pub(in super::super) fn advance_moves(&mut self, event: &SqlTableSchemaEvent) {
+    pub(in super::super) fn has_rename(&self, event: &SqlSchemaEvent) -> bool {
+        self.pending_sources
+            .iter()
+            .any(|pending| matches!(pending.end,Boundary::Rename(e) if std::ptr::eq(e,event)))
+    }
+    pub(in super::super) fn advance_moves(&mut self, event: Boundary<'_>) {
         self.pending_sources.retain_mut(|pending| {
             if pending
                 .start
-                .is_some_and(|start| std::ptr::eq(start, event))
+                .is_some_and(|start| matches!(event,Boundary::Move(e) if std::ptr::eq(start,e)))
             {
                 pending.start = None;
             }
-            if !std::ptr::eq(pending.end, event) {
+            let reached = match (pending.end, event) {
+                (Boundary::Move(a), Boundary::Move(b)) => std::ptr::eq(a, b),
+                (Boundary::Rename(a), Boundary::Rename(b)) => std::ptr::eq(a, b),
+                _ => false,
+            };
+            if !reached {
                 return true;
             }
             if let Some(table) = pending.restore.take() {

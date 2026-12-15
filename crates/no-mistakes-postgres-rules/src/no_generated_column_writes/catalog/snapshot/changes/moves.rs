@@ -109,7 +109,7 @@ impl<'a> MigrationChanges<'a> {
         let start = self.refills.get(&source).copied();
         self.pending_sources.push(super::PendingMove {
             start,
-            end,
+            end: super::super::super::live::Boundary::Move(end),
             source,
             restore: None,
         });
@@ -119,7 +119,10 @@ impl<'a> MigrationChanges<'a> {
         &mut self,
         (ordinal, event): (usize, &'a SqlTableSchemaEvent),
         (source, destination): (String, String),
-        (guarded, renamed): (bool, bool),
+        (guarded, renamed): (
+            bool,
+            Option<&'a no_mistakes_postgres_sql::schema_state::SqlSchemaEvent>,
+        ),
         possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
@@ -161,8 +164,7 @@ impl<'a> MigrationChanges<'a> {
         }
         self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);
-        self.moves
-            .push((source, destination, renamed.then_some(event)));
+        self.moves.push((source, destination, renamed));
     }
 
     pub(in super::super) fn rewind_moves(&self, tables: &mut LiveTables<'a>) {
@@ -173,10 +175,10 @@ impl<'a> MigrationChanges<'a> {
             if let Some(table) = tables.relations.remove(destination) {
                 if let Some(end) = delayed {
                     // A rename can reuse an ordinary table's name. Expose the
-                    // final columns only at the proven transfer boundary.
+                    // final columns when the new lifetime begins.
                     tables.pending_sources.push(super::PendingMove {
                         start: None,
-                        end,
+                        end: super::super::super::live::Boundary::Rename(end),
                         source: source.clone(),
                         restore: Some(Box::new(table)),
                     });
@@ -187,3 +189,9 @@ impl<'a> MigrationChanges<'a> {
         }
     }
 }
+
+pub(super) type Transfer<'a> = (
+    String,
+    String,
+    Option<&'a no_mistakes_postgres_sql::schema_state::SqlSchemaEvent>,
+);

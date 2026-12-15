@@ -1,18 +1,20 @@
 use super::{LiveTables, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
-use no_mistakes_postgres_sql::schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation};
+use no_mistakes_postgres_sql::schema_state::{
+    SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
+};
 use std::collections::BTreeMap;
 
-pub(super) struct Transfers {
+pub(super) struct Transfers<'a> {
     departures: BTreeMap<String, usize>,
-    rename_arrivals: BTreeMap<String, (usize, usize)>,
+    rename_arrivals: BTreeMap<String, Vec<(usize, &'a SqlSchemaEvent)>>,
     arrivals: BTreeMap<String, usize>,
 }
 
-impl Transfers {
-    pub(super) fn collect(files: &[&super::SqlSchemaFileFacts]) -> Self {
-        let mut rename_arrivals = BTreeMap::<String, (usize, usize)>::new();
+impl<'a> Transfers<'a> {
+    pub(super) fn collect(files: &[&'a super::SqlSchemaFileFacts]) -> Self {
+        let mut rename_arrivals = BTreeMap::<String, Vec<_>>::new();
         let mut arrivals = BTreeMap::new();
         let mut last = BTreeMap::new();
         let mut offset = 0;
@@ -68,9 +70,10 @@ impl Transfers {
                 let at = offset + before;
                 // Only the new name can receive a replacement. A guarded
                 // rename away from an already empty name cannot refill it.
-                let span = rename_arrivals.entry(qualify(new)).or_insert((at, at));
-                span.0 = span.0.min(at);
-                span.1 = span.1.max(at);
+                rename_arrivals
+                    .entry(qualify(new))
+                    .or_default()
+                    .push((at, event));
                 let entry = last.entry(key).or_default();
                 *entry = (*entry).max(offset + before);
             }
@@ -83,12 +86,22 @@ impl Transfers {
         }
     }
 
-    pub(super) fn renamed(&self, source: &str, ordinal: usize) -> bool {
-        [source, relation_suffix_key(source)].iter().any(|name| {
-            self.rename_arrivals
-                .get(*name)
-                .is_some_and(|(first, _)| *first <= ordinal)
-        })
+    pub(super) fn renamed(
+        &self,
+        source: &str,
+        ordinal: usize,
+        changes: &super::MigrationChanges<'_>,
+    ) -> Option<&'a SqlSchemaEvent> {
+        [source, relation_suffix_key(source)]
+            .iter()
+            .filter_map(|name| {
+                let events = self.rename_arrivals.get(*name)?;
+                let end = events.partition_point(|(at, _)| *at <= ordinal);
+                events[..end].last()
+            })
+            .max_by_key(|(at, _)| *at)
+            .filter(|(at, _)| changes.cleared.get(source).is_none_or(|clear| clear < at))
+            .map(|(_, event)| *event)
     }
 
     // A final table at a cleared destination proves a guarded move ran
@@ -107,9 +120,12 @@ impl Transfers {
             && changes.absent(key)
             && catalog.contains_key(key)
             && [key.as_str(), relation_suffix_key(key)].iter().all(|name| {
-                self.rename_arrivals.get(*name).is_none_or(|(_, at)| {
-                    cleared.is_some_and(|clear| at <= clear && *clear < ordinal)
-                })
+                self.rename_arrivals
+                    .get(*name)
+                    .and_then(|events| events.last())
+                    .is_none_or(|(at, _)| {
+                        cleared.is_some_and(|clear| at <= clear && *clear < ordinal)
+                    })
             })
             && [key, relation_suffix_key(key)]
                 .iter()

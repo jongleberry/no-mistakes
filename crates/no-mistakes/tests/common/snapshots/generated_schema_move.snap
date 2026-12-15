@@ -145,6 +145,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "lifetimes.sql",
+          "import": "archive.added.g",
+          "line": 103,
+          "message": "lifetimes.sql:103: do not write generated column `archive.added.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.added SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "lifetimes.sql",
           "import": "archive.bare_seed.g",
           "line": 77,
           "message": "lifetimes.sql:77: do not write generated column `archive.bare_seed.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -204,6 +213,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "lifetimes.sql:3: do not write generated column `archive.t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE t SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "lifetimes.sql",
+          "import": "backup.looped.g",
+          "line": 106,
+          "message": "lifetimes.sql:106: do not write generated column `backup.looped.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.looped SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "lifetimes.sql",
+          "import": "backup.looped.g",
+          "line": 109,
+          "message": "lifetimes.sql:109: do not write generated column `backup.looped.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE backup.looped SET g = 1;",
           "target": "g"
         },
         {

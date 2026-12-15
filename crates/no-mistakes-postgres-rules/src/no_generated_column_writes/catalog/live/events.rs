@@ -53,7 +53,7 @@ pub(super) fn apply_file<'a>(
         .schema_events
         .iter()
         .filter(|event| {
-            views::is_view_event(event)
+            (views::is_view_event(event) || tables.has_rename(event))
                 && limit.is_none_or(|(line, column)| event.precedes_write(line, column))
         })
         .collect();
@@ -82,6 +82,7 @@ pub(super) fn apply_file<'a>(
         } else {
             let event = view_events[v_idx];
             v_idx += 1;
+            tables.advance_moves(super::Boundary::Rename(event));
             views::apply_event(tables, file, event, &mut temp_active);
         }
     }
@@ -125,7 +126,7 @@ fn apply_event<'a>(
             if_exists,
             ..
         } => {
-            tables.advance_moves(event);
+            tables.advance_moves(super::Boundary::Move(event));
             if replay::move_table(
                 &mut tables.relations,
                 scope,

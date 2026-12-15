@@ -1,6 +1,6 @@
 mod moves;
 use super::LiveTable;
-pub(crate) use moves::PendingMove;
+pub(crate) use moves::{Boundary, PendingMove};
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;

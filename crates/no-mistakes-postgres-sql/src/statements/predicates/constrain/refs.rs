@@ -1,7 +1,7 @@
 use super::Ctx;
 use crate::erased_visit::VisitErased;
 use crate::idents::{unwrap_expr, visit_child_exprs};
-use sqlparser::ast::{Expr, Ident, Query, Visitor};
+use sqlparser::ast::{Expr, Ident, Query};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -40,30 +40,13 @@ fn row_dependent_scan(
         row_dependent_node(expr, ctx)
             || (matches!(expr, Expr::CompoundIdentifier(_)) && node_references(expr, ctx))
     };
-    let mut scan = RowDependentScan {
-        check: &check,
-        found: false,
-    };
+    let mut scan = RowDependentScan::new(&check);
     let _: ControlFlow<()> = node.visit_erased(&mut scan);
     scan.found
 }
 
-struct RowDependentScan<'a> {
-    check: &'a dyn Fn(&Expr) -> bool,
-    found: bool,
-}
-
-impl Visitor for RowDependentScan<'_> {
-    type Break = ();
-
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
-        if (self.check)(expr) {
-            self.found = true;
-            return ControlFlow::Break(());
-        }
-        ControlFlow::Continue(())
-    }
-}
+mod scope;
+use scope::RowDependentScan;
 
 fn row_dependent_node(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     match expr {

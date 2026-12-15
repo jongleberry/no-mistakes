@@ -2,8 +2,8 @@ use super::scoped_bindings::ScopedExecutors;
 use super::EmbeddedSqlOptions;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier, ImportOrExportKind,
-    ModuleExportName, Program, Statement,
+    Argument, CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier,
+    ImportOrExportKind, ModuleExportName, Program, Statement,
 };
 use std::collections::HashSet;
 
@@ -164,3 +164,13 @@ fn static_query_key(expr: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+pub(crate) fn first_call_argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+    match call.arguments.first()? {
+        Argument::SpreadElement(_) => None,
+        other => other.as_expression(),
+    }
+}
+
+#[cfg(test)]
+mod tests;

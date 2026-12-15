@@ -1,10 +1,10 @@
-use super::super::TrustedSqlTag;
-use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
-use std::path::PathBuf;
+use super::{
+    extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlOptions, TrustedSqlTag,
+};
 
-fn calls(case: &str, options: &EmbeddedSqlOptions) -> super::super::EmbeddedSqlFileFacts {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-no-offset/fixture/issue-3351")
+fn calls(case: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
+    let path = crate::test_support::rule_fixture_root("postgres-no-offset")
+        .join("issue-3351")
         .join(case)
         .join("index.ts");
     extract_embedded_sql_from_source(&path, &std::fs::read_to_string(&path).unwrap(), options)

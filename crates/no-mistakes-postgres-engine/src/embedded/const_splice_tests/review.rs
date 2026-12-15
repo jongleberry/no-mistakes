@@ -76,3 +76,37 @@ fn hoisted_var_and_function_shadows_stay_unknown() {
     assert_unknown("const-splice-shadow-var-hoisted.ts");
     assert_unknown("const-splice-shadow-fn-decl.ts");
 }
+
+#[test]
+fn nested_sql_const_splice_keeps_calls_and_aligned_origins() {
+    let calls = read_calls("const-splice-origins-nested-sql.ts");
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    let mut sqls = Vec::new();
+    for call in &calls {
+        assert!(
+            !call.is_unanalyzable(),
+            "call dropped or left unanalyzable: {call:?}"
+        );
+        assert!(
+            !call.variants.is_empty(),
+            "analyzable call has no variant: {call:?}"
+        );
+        for variant in &call.variants {
+            assert_eq!(
+                variant.sql_source_offsets.len(),
+                variant.sql_text.len(),
+                "{}",
+                variant.sql_text
+            );
+            sqls.push(variant.sql_text.clone());
+        }
+    }
+    sqls.sort();
+    assert_eq!(
+        sqls,
+        vec![
+            "SELECT id, name, created_at FROM t WHERE id = sql_placeholder_1".to_string(),
+            "SELECT id, name, created_at, updated_at, status, owner_id FROM t WHERE id = sql_placeholder_1 AND other = sql_placeholder_2".to_string(),
+        ]
+    );
+}

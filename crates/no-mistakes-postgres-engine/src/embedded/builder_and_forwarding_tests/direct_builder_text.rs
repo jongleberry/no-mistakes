@@ -1,5 +1,6 @@
-use super::*;
-use crate::embedded::{EmbeddedSqlFileFacts, EmbeddedSqlKind};
+use super::{
+    extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions,
+};
 use crate::statements::extract_sql_statement_facts_for_embedded_call;
 
 fn extract_view(name: &str) -> EmbeddedSqlFileFacts {

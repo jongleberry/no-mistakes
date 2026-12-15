@@ -1,8 +1,12 @@
+use super::scoped_bindings::{collect, from_configured_module, matched_names};
 use super::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use oxc_allocator::Allocator;
+use oxc_span::SourceType;
 use std::path::PathBuf;
 
 mod commonjs;
 mod delayed;
+mod factory;
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -24,60 +28,6 @@ fn scan(name: &str, options: &EmbeddedSqlOptions) -> Vec<String> {
 fn scoped(specifier: &str) -> EmbeddedSqlOptions {
     EmbeddedSqlOptions::configured(specifier, &[])
         .with_scoped_executors(&["openTransaction".into()], &["TxExecutor".into()])
-}
-
-#[test]
-fn factory_results_are_scanned_for_every_declaration_kind() {
-    assert_eq!(
-        scan("scoped-factory-decls.ts", &scoped("@example/db")),
-        [
-            "const_awaited",
-            "const_plain",
-            "let_awaited",
-            "using_plain",
-            "await_using_awaited",
-            "wrapped"
-        ]
-    );
-}
-
-#[test]
-fn factory_member_query_follows_member_query_option() {
-    assert_eq!(
-        scan("scoped-factory-member-query.ts", &scoped("@example/db")),
-        ["member_query", "computed_query"]
-    );
-    // No importSpecifier and no `query` executor name: member queries stay off.
-    let options = EmbeddedSqlOptions::configured("", &["other".into()])
-        .with_scoped_executors(&["openTransaction".into()], &[]);
-    assert!(scan("scoped-factory-member-query.ts", &options).is_empty());
-}
-
-#[test]
-fn member_query_requires_executor_receiver_provenance() {
-    let path = fixture("executor-provenance.ts");
-    let source = std::fs::read_to_string(&path).expect("fixture");
-    let options = EmbeddedSqlOptions::configured("@example/db", &["connection".into()])
-        .with_scoped_executors(&["openTransaction".into()], &["TxExecutor".into()]);
-    let facts = extract_embedded_sql_from_source(&path, &source, &options);
-    assert_eq!(facts.calls.len(), 4);
-    assert!(facts
-        .calls
-        .iter()
-        .all(super::EmbeddedSqlCall::is_unanalyzable));
-    assert_eq!(
-        facts.calls.iter().map(|call| call.line).collect::<Vec<_>>(),
-        [5, 10, 14, 19]
-    );
-
-    // An unscoped explicit query selector deliberately scans all member calls.
-    let broad = EmbeddedSqlOptions::configured("", &["query".into()]);
-    assert_eq!(
-        extract_embedded_sql_from_source(&path, &source, &broad)
-            .calls
-            .len(),
-        9
-    );
 }
 
 #[test]
@@ -196,4 +146,34 @@ fn matched_names_ignore_lookalike_modules() {
         matched("scoped-lookalike-modules.ts", &scoped("@example/db")),
         (Vec::new(), Vec::new())
     );
+}
+
+#[test]
+fn from_configured_module_matches_exact_subpaths_and_rejects_sibling_prefixes() {
+    assert!(from_configured_module("@example/db", "@example/db"));
+    assert!(from_configured_module("@example/db/types", "@example/db"));
+    assert!(!from_configured_module("@example/dbx", "@example/db"));
+    assert!(from_configured_module("anything", ""));
+}
+
+#[test]
+fn collect_and_matched_names_bind_scoped_spans_from_saved_fixtures() {
+    let path = fixture("scoped-subpath-imports.ts");
+    let source = std::fs::read_to_string(&path).expect("fixture");
+    let options = scoped("@example/db");
+    let allocator = Allocator::default();
+    let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, SourceType::ts());
+    assert_eq!(
+        matched_names(&parsed.program, &options),
+        (
+            vec!["openTransaction".to_string()],
+            vec!["TxExecutor".to_string()]
+        )
+    );
+    let collected = collect(&parsed.program, &options);
+    assert!(!collected.executors.delayed_reference(0));
+    let query_offset = source
+        .find("subpath_factory")
+        .expect("factory call in fixture") as u32;
+    assert!(collected.executors.contains("tx", query_offset));
 }

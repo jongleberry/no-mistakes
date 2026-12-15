@@ -123,3 +123,6 @@ fn template_sql_text(
     }
     out
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    assert_sites, extract_embedded_sql_from_source, fixture, read_fixture, scoped_options,
+    EmbeddedSqlKind, Site,
+};
+use std::path::{Path, PathBuf};
 
 #[test]
 fn same_commonjs_module_aliases_share_invalidation_but_subpath_does_not() {
@@ -93,8 +97,6 @@ fn unproven_sql_looking_member_is_counted_without_a_verbose_observer() {
 
 #[test]
 fn relative_member_counter_waits_for_resolution_even_after_escape() {
-    use crate::embedded::relative::project_relative_scoped_facts;
-    use std::path::Path;
     let options = scoped_options();
     for (resolved, expected) in [
         ("/virtual/db/transaction.ts", 0usize),
@@ -110,9 +112,12 @@ fn relative_member_counter_waits_for_resolution_even_after_escape() {
             facts.unproven_member_queries.is_empty(),
             "a pending relative member is not unproven until projection"
         );
-        project_relative_scoped_facts(&mut facts, &source, Some(Path::new("/virtual/db")), |_| {
-            Some(PathBuf::from(resolved))
-        });
+        crate::embedded::relative::project_relative_scoped_facts(
+            &mut facts,
+            &source,
+            Some(Path::new("/virtual/db")),
+            |_| Some(PathBuf::from(resolved)),
+        );
         assert_eq!(
             facts.unproven_member_queries.len(),
             expected,

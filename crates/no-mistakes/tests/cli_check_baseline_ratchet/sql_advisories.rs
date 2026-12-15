@@ -462,9 +462,10 @@ fn baseline_ratchet_preserves_conditional_alternatives_and_declaration_order() {
     .unwrap();
     let (status, changed_report) = check(changed.path(), &[]);
     assert_eq!(status, 1, "{changed_report}");
+    // The changed builder is new, but its unresolved output can still match the old allowance.
     assert_eq!(
         changed_report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 1}),
+        json!({"new": 1, "baselined": 0, "exempted": 0, "stale": 0}),
         "{changed_report}"
     );
 }

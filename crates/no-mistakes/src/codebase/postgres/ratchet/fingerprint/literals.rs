@@ -1,11 +1,11 @@
 use super::Span;
 use crate::codebase::postgres::embedded::{
-    is_string_raw_tag_spelling, member_query_text, query_text_alternatives,
+    is_string_raw_tag_spelling, member_query_receiver, query_text_alternatives,
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    CallExpression, Expression, Program, StringLiteral, TaggedTemplateExpression, TemplateElement,
-    TemplateLiteral,
+    CallExpression, Expression, ObjectPropertyKind, Program, StringLiteral,
+    TaggedTemplateExpression, TemplateElement, TemplateLiteral,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -105,7 +105,7 @@ impl<'a> Literals<'a, '_> {
 impl<'a> Visit<'a> for Literals<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.calls.contains(&(call.span.start, call.span.end)) {
-            let text = member_query_text(call)
+            let text = fingerprint_text(call)
                 .or_else(|| call.arguments.first().and_then(|arg| arg.as_expression()));
             if let Some(text) = text {
                 query_text_alternatives(text, |alternative| self.sql_input(alternative));
@@ -150,6 +150,37 @@ fn template_fingerprint(parts: &[&str]) -> String {
     }
     let sql = super::sql_fingerprint(&parts.join(&marker));
     crate::check_ratchet::fingerprint([marker, sql])
+}
+
+// Baseline keys must keep the original token selection even when evidence
+// recovery learns to handle additional object shapes.
+fn fingerprint_text<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+    member_query_receiver(call)?;
+    let Expression::ObjectExpression(object) =
+        unwrap_ts_wrappers(call.arguments.first()?.as_expression()?)
+    else {
+        return None;
+    };
+    let mut text = None;
+    for property in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            return None;
+        };
+        if property.key.is_computed() {
+            return None;
+        }
+        if property
+            .key
+            .static_name()
+            .is_some_and(|name| name == "text")
+        {
+            if text.is_some() {
+                return None;
+            }
+            text = Some(&property.value);
+        }
+    }
+    text
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

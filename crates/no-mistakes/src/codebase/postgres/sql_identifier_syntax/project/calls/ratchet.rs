@@ -32,6 +32,16 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                         push(text);
                         continue;
                     }
+                    // Alias targets are expanded separately. An opaque initializer
+                    // must keep the file's existing allowances during refresh.
+                    if syntax.ratchet_init_spans.contains_key(&binding)
+                        && !syntax.ratchet_constant_aliases.contains_key(&binding)
+                        && !syntax.constants.contains_key(&binding)
+                        && !syntax.ratchet_constants.contains_key(&binding)
+                    {
+                        out.push((span, line, None));
+                        continue;
+                    }
                     for item in syntax
                         .constants
                         .get(&binding)

@@ -216,3 +216,49 @@ fn unresolved_member_refresh_keeps_unmatched_allowances() {
         2
     );
 }
+
+#[test]
+fn opaque_member_arguments_keep_existing_allowances_on_refresh() {
+    let root = crate::saved_fixture::materialize_path(&fixture("opaque-member"));
+    let path = root.path().join(".no-mistakes-baseline.json");
+    let before: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 1, "{report}");
+    let baseline = &report["baselineRatchet"];
+    let lines: Vec<_> = baseline["new"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| site["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [2, 3, 4, 6, 7], "{report}");
+    assert_eq!(baseline["stale"], json!([]));
+    let after: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(after, before);
+}
+
+#[test]
+fn member_allowances_survive_refresh_and_retention_warnings_are_advisory() {
+    for name in ["legacy-member", "allowed-opaque"] {
+        let root = crate::saved_fixture::materialize_path(&fixture(name));
+        let path = root.path().join(".no-mistakes-baseline.json");
+        let before: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        for args in [&[][..], &["--write-baseline"][..]] {
+            let (status, report) = check(root.path(), args);
+            assert_eq!(status, 0, "{name}: {report}");
+            let baseline = &report["baselineRatchet"];
+            assert_eq!(
+                baseline["baselined"].as_array().unwrap().len(),
+                1,
+                "{report}"
+            );
+            assert_eq!(baseline["new"], json!([]));
+            assert_eq!(baseline["stale"], json!([]));
+            if name == "allowed-opaque" {
+                assert!(report["warnings"][0].as_str().unwrap().contains("retained"));
+            }
+        }
+        let after: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert_eq!(after, before, "{name}");
+    }
+}

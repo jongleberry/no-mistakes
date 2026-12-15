@@ -36,11 +36,12 @@ impl Syntax<'_> {
         }
         let record = |argument| {
             let value = if let Expression::CallExpression(builder) = unwrap_ts_wrappers(argument) {
-                let Expression::Identifier(id) = unwrap_ts_wrappers(&builder.callee) else {
-                    return;
-                };
-                self.member_builders.insert(span(id.span));
-                Input::Reference(span(id.span))
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(&builder.callee) {
+                    self.member_builders.insert(span(id.span));
+                    Input::Reference(span(id.span))
+                } else {
+                    Input::Unknown
+                }
             } else if super::super::embedded::uncertain_text(call) {
                 Input::Unknown
             } else if let Some(text) = literal_sql(argument) {
@@ -52,11 +53,7 @@ impl Syntax<'_> {
                     positions: vec![],
                 }
             } else {
-                let value = input(argument, &mut self.env_references, &self.template_binds);
-                if matches!(value, Input::Unknown) {
-                    return;
-                }
-                value
+                input(argument, &mut self.env_references, &self.template_binds)
             };
             outputs.push((span(call.span), value));
         };

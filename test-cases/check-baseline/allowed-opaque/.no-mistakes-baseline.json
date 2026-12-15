@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unproven-query",
+      "file": "src/use.ts",
+      "fingerprint": "de4c72b377d7ffef327150274cb23057",
+      "count": 1,
+      "analysisProfiles": [
+        "11e5b8142d41f11b60b509387b024c4c"
+      ]
+    }
+  ]
+}

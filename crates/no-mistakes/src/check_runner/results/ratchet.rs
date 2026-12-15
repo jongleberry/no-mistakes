@@ -91,6 +91,7 @@ impl CheckResults {
                             site.file,
                             site.line.unwrap_or_default()
                         ));
+                        self.analysis_warning_count += 1;
                     }
                 }
             }

@@ -44,10 +44,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "2725c68871fe583a791d35ae913d3cec",
+            "fingerprint": "3523bf20a425a326cf735df26e7617be",
             "kind": "unproven-query",
-            "line": 6,
-            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
+            "line": 7,
+            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
           },
           {
             "file": "src/use.ts",
@@ -82,10 +82,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "eb27c3676b2edb63cac93ee8d2d8533e",
+            "fingerprint": "f9ec41dae07290deb0d2691a0fa605a5",
             "kind": "unproven-query",
-            "line": 7,
-            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
+            "line": 6,
+            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
           }
         ],
         "stale": []
@@ -129,10 +129,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "2725c68871fe583a791d35ae913d3cec",
+            "fingerprint": "3523bf20a425a326cf735df26e7617be",
             "kind": "unproven-query",
-            "line": 6,
-            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
+            "line": 7,
+            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
           },
           {
             "file": "src/use.ts",
@@ -158,10 +158,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/use.ts",
-            "fingerprint": "eb27c3676b2edb63cac93ee8d2d8533e",
+            "fingerprint": "f9ec41dae07290deb0d2691a0fa605a5",
             "kind": "unproven-query",
-            "line": 7,
-            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
+            "line": 6,
+            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
           }
         ],
         "stale": []

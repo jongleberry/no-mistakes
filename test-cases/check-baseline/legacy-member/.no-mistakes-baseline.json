@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/use.ts",
+      "fingerprint": "e65f7d23d06cb006c1307de79cf5d250",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    }
+  ]
+}

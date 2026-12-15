@@ -324,18 +324,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.rs",
           "line": 1,
-          "message": "duplicated code also appears at src/original.rs:1–8 (59 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/original.rs:1–8 (60 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
-          "target": "src/original.rs#7dcab316680fc20b:7dcab316680fc20b"
+          "target": "src/original.rs#8e9a1bd7c3a12af1:8e9a1bd7c3a12af1"
         },
         {
           "file": "src/clone.rs",
           "line": 1,
-          "message": "duplicated code also appears at src/renamed.rs:1–7 (54 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/renamed.rs:1–7 (55 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
-          "target": "src/renamed.rs#d3b1b52fc290275f:1d6969dec174f225"
+          "target": "src/renamed.rs#ddb299e9627c719d:122f0d5ac6170789"
         }
       ],
       "warnings": []
@@ -361,18 +361,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.rs",
           "line": 1,
-          "message": "duplicated code also appears at src/original.rs:1–8 (59 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/original.rs:1–8 (60 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
-          "target": "src/original.rs#7dcab316680fc20b:7dcab316680fc20b"
+          "target": "src/original.rs#8e9a1bd7c3a12af1:8e9a1bd7c3a12af1"
         },
         {
           "file": "src/clone.rs",
           "line": 1,
-          "message": "duplicated code also appears at src/renamed.rs:1–7 (54 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/renamed.rs:1–7 (55 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "pub fn send_order(order: &Order) -> Result<Summary, &'static str> {",
-          "target": "src/renamed.rs#d3b1b52fc290275f:1d6969dec174f225"
+          "target": "src/renamed.rs#ddb299e9627c719d:122f0d5ac6170789"
         }
       ],
       "warnings": []

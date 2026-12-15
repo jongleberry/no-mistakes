@@ -169,10 +169,9 @@ fn is_fixed_member_context(node: Node<'_>) -> bool {
     if parent_kind == "literal_element"
         && parent
             .parent()
-            .is_some_and(|gp| gp.kind() == "keyed_element")
-        && parent
-            .next_sibling()
-            .is_some_and(|next| next.kind() == ":")
+            .is_some_and(|gp| {
+                gp.kind() == "keyed_element" && gp.child_by_field_name("key") == Some(parent)
+            })
     {
         return true;
     }

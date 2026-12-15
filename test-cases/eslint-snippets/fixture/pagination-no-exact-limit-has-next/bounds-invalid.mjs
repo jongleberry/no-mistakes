@@ -28,3 +28,13 @@ async function trimmedRows(pageLimit) {
   page.rows = page.rows.slice(0, pageLimit);
   return { hasNext: page.rows.length === pageLimit };
 }
+async function literalTrimmedOverfetch() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(0, 25);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalTrimmedExactFetch() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 25);
+  return { hasNext: page.rows.length >= 25 };
+}

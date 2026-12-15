@@ -36,7 +36,11 @@ Page bounds beyond `limit` are opt-in:
   object, for example `["rows"]` so `page.rows.length === pageLimit` matches a
   `page` initialized by the fetch call.
 - `literalFetchSizes` (boolean) also matches a positive integer such as `25`, but
-  only when the fetch call asks for exactly that many rows (`limit: 25`).
+  only when the fetch call asks for exactly that many rows (`limit: 25`). A
+  `rowProperties` list reassigned to a slice after the fetch (`page.rows =
+  page.rows.slice(0, 25)`) is also reported when the fetch asked for 26 rows,
+  since the trimmed length is 25 with or without an extra row. A list sliced
+  directly at its declaration is not judged.
 
 Example: `["error", { "bounds": ["pageSize"], "rowProperties": ["rows"] }]`.
 

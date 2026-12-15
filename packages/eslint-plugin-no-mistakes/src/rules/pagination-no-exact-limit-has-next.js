@@ -148,7 +148,13 @@ module.exports = rule(
       if (!fetched) return;
       const { call, trimmed } = fetched;
       if (!trimmed && overfetches(call, comparison.limit, context)) return;
-      if (comparison.limit.kind === "literal" && !fetchesExactly(call, comparison.limit, context)) {
+      // A trimmed list is exactly the page size whether or not an extra row existed, so a
+      // literal fetch of limit + 1 trimmed back to limit is as wrong as an exact fetch.
+      if (
+        comparison.limit.kind === "literal" &&
+        !fetchesExactly(call, comparison.limit, context) &&
+        !(trimmed && overfetches(call, comparison.limit, context))
+      ) {
         return;
       }
       context.report({ node, messageId: "exactLimit" });

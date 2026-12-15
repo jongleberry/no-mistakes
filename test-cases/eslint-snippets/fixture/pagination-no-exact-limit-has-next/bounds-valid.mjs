@@ -58,3 +58,26 @@ async function templateKeyRows(pageLimit) {
   page.rows = dedupe(page.rows);
   return { hasNext: page[`rows`].length === pageLimit };
 }
+async function literalTrimmedUnrelatedFetch() {
+  const page = await read({ limit: 30 });
+  page.rows = page.rows.slice(0, 25);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalTrimmedUnrelatedBound() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(0, 25);
+  return { hasNext: page.rows.length === 10 };
+}
+async function literalTrimmedUnknownRewrite() {
+  const page = await read({ limit: 26 });
+  page.rows = dedupe(page.rows);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalUntrimmedOverfetch() {
+  const page = await read({ limit: 26 });
+  return { hasNext: page.rows.length >= 25 };
+}
+async function literalDirectSliceStaysSilent() {
+  const rows = (await read({ limit: 26 })).slice(0, 25);
+  return { hasNext: rows.length >= 25 };
+}

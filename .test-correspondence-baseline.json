@@ -1336,7 +1336,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_ordering/tests/options.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_ordering/tests/patch_coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_ordering/tests/variants.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_reason/tests/edge_cases.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_written_rows_only/tests/binding_control_flow.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_written_rows_only/tests/catalog_errors.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_lock_written_rows_only/tests/catalog_reconciliation.rs","check":"test-location","target":null},

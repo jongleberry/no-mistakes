@@ -116,16 +116,7 @@ pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
         null_columns: match (left.never_true, right.never_true) {
             (true, _) => right.null_columns,
             (_, true) => left.null_columns,
-            _ => left
-                .null_columns
-                .into_iter()
-                .filter_map(|(name, proven)| {
-                    right
-                        .null_columns
-                        .get(&name)
-                        .map(|other| (name, proven && *other))
-                })
-                .collect(),
+            _ => super::nulls::both(left.null_columns, right.null_columns),
         },
         proven,
         pending,

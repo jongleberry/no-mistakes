@@ -2,6 +2,7 @@ use super::{hits, Cols, Ctx};
 use crate::idents::{ident_key, unwrap_expr};
 use crate::SqlNullColumn;
 use sqlparser::ast::{Expr, Value};
+use std::collections::BTreeMap;
 
 pub(super) fn test(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Cols {
     let mut cols = Cols::default();
@@ -39,4 +40,27 @@ pub(super) fn literal(value: &Value) -> Cols {
         never_true: matches!(value, Value::Boolean(false) | Value::Null),
         ..Cols::default()
     }
+}
+
+type NullTests = BTreeMap<SqlNullColumn, bool>;
+
+// Each occurrence has at most one visible join qualifier within a predicate.
+// If one arm uses the bare name, ownership must hold across the full FROM.
+pub(super) fn both(left: NullTests, right: NullTests) -> NullTests {
+    let mut common = NullTests::new();
+    for (test, proven) in &left {
+        if let Some(other) = right.get(test) {
+            common.insert(test.clone(), *proven && *other);
+        }
+    }
+    for (qualified, bare) in [(&left, &right), (&right, &left)] {
+        for test in qualified.keys().filter(|test| test.join_peers.is_some()) {
+            let mut unqualified = test.clone();
+            unqualified.join_peers = None;
+            if bare.contains_key(&unqualified) {
+                common.entry(unqualified).or_insert(false);
+            }
+        }
+    }
+    common
 }

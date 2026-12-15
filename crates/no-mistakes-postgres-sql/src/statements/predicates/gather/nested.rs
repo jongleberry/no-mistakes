@@ -138,7 +138,8 @@ pub(super) fn walk_nested<'a>(
                         join_alias: Some(own_name.clone()),
                         join_members: members.clone(),
                         join_all_base: group_all_base,
-                        join_has_column_aliases: own_has_col_aliases,
+                        join_has_column_aliases: own_has_col_aliases
+                            || !inner_col_aliases.is_empty(),
                     });
                 }
             }

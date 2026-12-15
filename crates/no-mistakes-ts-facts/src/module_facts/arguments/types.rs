@@ -55,6 +55,8 @@ pub struct PathOrigin {
     pub dynamic: bool,
     /// Proven trailing components after an unknown prefix.
     pub known_join_suffix: usize,
+    /// Leading parent steps of a module-rooted glob whose array boundedness proof was lost.
+    pub module_glob_parents: Option<usize>,
     /// Literal cwd prefix length. Even an empty prefix can carry an environment or parameter anchor.
     pub glob_cwd_len: Option<usize>,
     /// Component boundaries depend on the path separator.

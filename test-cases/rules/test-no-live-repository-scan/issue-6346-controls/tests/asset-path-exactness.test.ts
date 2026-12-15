@@ -1,4 +1,4 @@
-import { globSync, readdirSync } from "node:fs";
+import { globSync, readdirSync, realpathSync } from "node:fs";
 import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { fileURLToPath, pathToFileURL, URL as NodeURL } from "node:url";
@@ -173,4 +173,8 @@ test("a literal parent can remove the known fixture suffix", () => {
 test("a glob can walk outside a proven fixture suffix", () => {
   const area = process.argv[2] ?? "**";
   globSync(nativePath.join("crates", area, "fixtures", "*.json"));
+});
+
+test("an inexact glob prefix cannot establish a fixture suffix", () => {
+  globSync(nativePath.join(realpathSync("assets"), "fixtures/*.json"));
 });

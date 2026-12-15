@@ -1,4 +1,5 @@
 use super::*;
+use crate::module_facts::arguments::PathAnchor;
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -36,4 +37,71 @@ function scan(cwd: string) {
     assert_eq!(forwarded.segments, ["local", "!data", "*.txt"]);
     assert!(!forwarded.unsafe_node_glob_segments, "{forwarded:?}");
     assert!(!forwarded.unsafe_glob_segments, "{forwarded:?}");
+}
+
+#[test]
+fn module_glob_cwd_and_arrays_keep_literal_suffix_evidence() {
+    let source = r#"import { globSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+globSync("*.json", { cwd: join(fileURLToPath(dirname(import.meta.url)), "fixtures") });
+globSync([join(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json")]);
+globSync(resolve(join(fileURLToPath(dirname(import.meta.url)), "fixtures"), "asset.txt"));
+for (const name of ["a", "b"]) {
+  globSync(resolve(join(fileURLToPath(dirname(import.meta.url)), "fixtures"), name));
+}
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let facts = extract_with_arguments(&parsed.program, true);
+    let calls = facts.call_arguments.unwrap();
+    let cwd = source.find("globSync(\"*.json\"").unwrap() as u32;
+    let cwd = calls[&cwd].path.as_ref().unwrap();
+    assert_eq!(cwd.segments, ["fixtures", "*.json"]);
+    assert_eq!(cwd.fixed_components(true).collect::<Vec<_>>(), ["fixtures"]);
+    assert!(!cwd.unsafe_node_glob_segments, "{cwd:?}");
+    assert!(!cwd.unsafe_glob_segments, "{cwd:?}");
+    let array = source.find("globSync([join").unwrap() as u32;
+    let array = calls[&array].path.as_ref().unwrap();
+    assert_eq!(array.module_glob_parents, Some(0));
+    assert_eq!(array.anchor, PathAnchor::Unknown);
+    let resolved = source.find("globSync(resolve(join").unwrap() as u32;
+    let resolved = calls[&resolved].path.as_ref().unwrap();
+    assert_eq!(
+        resolved.fixed_components(false).collect::<Vec<_>>(),
+        ["fixtures", "asset.txt"],
+        "{resolved:?}"
+    );
+    let alternative = source.rfind("globSync(resolve(join").unwrap() as u32;
+    let alternative = calls[&alternative].path.as_ref().unwrap();
+    assert_eq!(alternative.alternatives.len(), 2, "{alternative:?}");
+    assert!(
+        alternative.alternatives.iter().all(|atom| atom
+            .fixed_components(false)
+            .next()
+            .map(String::as_str)
+            == Some("fixtures")),
+        "{alternative:?}"
+    );
+}
+
+#[test]
+fn opaque_non_module_join_prefixes_do_not_keep_fixture_suffixes() {
+    let source = r#"import { realpathSync } from "node:fs";
+import { globSync } from "node:fs";
+import { join } from "node:path";
+globSync(join(realpathSync("assets"), "fixtures/*.json"));
+"#;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let facts = extract_with_arguments(&parsed.program, true);
+    let calls = facts.call_arguments.unwrap();
+    let offset = source.find("globSync(join").unwrap() as u32;
+    let origin = calls[&offset].path.as_ref().unwrap();
+    assert!(origin.inexact_components);
+    assert!(origin.unsafe_node_glob_segments, "{origin:?}");
+    assert!(origin.unsafe_glob_segments, "{origin:?}");
+    assert!(origin.fixed_components(true).next().is_none(), "{origin:?}");
 }

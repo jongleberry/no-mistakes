@@ -95,7 +95,7 @@ impl PathOrigin {
     pub(super) fn resolve_append(self, tail: Self) -> Self {
         if self.alternatives.is_empty() && tail.alternatives.is_empty() {
             return if tail.anchor == PathAnchor::Relative {
-                self.append(tail)
+                self.join_append(tail)
             } else if tail.param.is_some() && tail.param_member.is_some() {
                 Self::alternatives(vec![
                     self,
@@ -114,7 +114,7 @@ impl PathOrigin {
             .flat_map(|base| {
                 tail.atoms().iter().map(|tail| {
                     if tail.anchor == PathAnchor::Relative {
-                        base.clone().append(tail.clone())
+                        base.clone().join_append(tail.clone())
                     } else if tail.param.is_some() && tail.param_member.is_some() {
                         Self::alternatives(vec![
                             base.clone(),

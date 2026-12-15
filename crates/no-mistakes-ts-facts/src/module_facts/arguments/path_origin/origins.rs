@@ -17,6 +17,7 @@ impl PathOrigin {
             segments: Vec::new(),
             dynamic: true,
             known_join_suffix: 0,
+            module_glob_parents: None,
             glob_cwd_len: None,
             ambiguous_segments: false,
             raw_parent_steps: false,

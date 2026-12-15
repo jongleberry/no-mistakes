@@ -51,10 +51,14 @@ impl PathOrigin {
     }
 
     pub(super) fn join_append(self, tail: Self) -> Self {
-        self.append_using(tail, Self::append_joined)
+        self.append_using(tail, |base, tail| base.append_joined(tail, true))
     }
 
-    fn append_joined(self, tail: Self) -> Self {
+    pub(super) fn glob_cwd_append(self, tail: Self) -> Self {
+        self.append_using(tail, |base, tail| base.append_joined(tail, false))
+    }
+
+    fn append_joined(self, tail: Self, opaque_glob_syntax: bool) -> Self {
         let suffix = if tail.dynamic {
             tail.known_join_suffix
         } else if tail.inexact_components
@@ -75,7 +79,9 @@ impl PathOrigin {
         if joined.dynamic || joined.inexact_components || joined.ambiguous_segments {
             joined.known_join_suffix = suffix;
         }
-        if joined.dynamic {
+        let opaque_prefix =
+            joined.dynamic || (joined.anchor != PathAnchor::Module && joined.inexact_components);
+        if opaque_glob_syntax && opaque_prefix {
             // A glob can walk the unknown prefix before it reaches the known suffix.
             joined.unsafe_glob_segments |= suffix != 0;
             joined.unsafe_node_glob_segments |= suffix != 0;

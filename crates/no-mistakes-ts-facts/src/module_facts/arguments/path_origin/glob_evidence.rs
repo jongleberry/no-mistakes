@@ -74,7 +74,17 @@ fn literal_glob_role(pattern: &str) -> GlobArrayPattern {
 fn array_pattern_atom(mut pattern: PathOrigin) -> PathOrigin {
     // An inexact expression or a runtime suffix needs its own glob syntax proof.
     if pattern.inexact_components || !pattern.root_tails.is_empty() {
-        return PathOrigin::unknown();
+        let module_parents = (pattern.anchor == PathAnchor::Module).then(|| {
+            pattern
+                .segments
+                .iter()
+                .take_while(|part| *part == "..")
+                .count()
+        });
+        return PathOrigin {
+            module_glob_parents: module_parents,
+            ..PathOrigin::unknown()
+        };
     }
     if pattern.param.is_some() {
         if !pattern.segments.is_empty() || pattern.parameter_parent {
@@ -166,7 +176,7 @@ pub(super) fn apply_glob_cwd(
         return pattern;
     }
     match cwd {
-        Ok(Some(cwd)) => cwd.append(pattern),
+        Ok(Some(cwd)) => cwd.glob_cwd_append(pattern),
         Err(CwdError::Inexact) => {
             pattern.mark_inexact();
             pattern

@@ -61,12 +61,14 @@ pub(super) fn classify_scan(
         return Verdict::Live("a path under the Vite project root");
     }
     let unsafe_pattern = unsafe_glob_pattern(origin, site, root);
+    let module_glob = scan_directory(origin, site, root).is_some();
     let verdict = classify_path(
         origin,
         fixture_dirs,
         !unsafe_pattern && super::enumerators::is_glob(site),
     );
-    if verdict == Verdict::Allowed && unsafe_pattern {
+    let module_escape = module_glob && matches!(verdict, Verdict::Unresolved(_));
+    if unsafe_pattern && (verdict == Verdict::Allowed || module_escape) {
         return Verdict::Live(
             "a glob pattern whose traversal cannot be proven to stay within its base",
         );

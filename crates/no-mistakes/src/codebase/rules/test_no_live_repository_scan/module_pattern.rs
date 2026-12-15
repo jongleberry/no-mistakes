@@ -10,14 +10,17 @@ pub(in super::super) fn module_pattern(
     node: bool,
     root: &Path,
 ) -> Option<String> {
-    if atom.anchor != PathAnchor::Module || atom.glob_cwd_len.is_some() {
+    if atom.glob_cwd_len.is_some() {
         return None;
     }
-    let parents = atom
-        .segments
-        .iter()
-        .take_while(|part| *part == "..")
-        .count();
+    let parents = if atom.anchor == PathAnchor::Module {
+        atom.segments
+            .iter()
+            .take_while(|part| *part == "..")
+            .count()
+    } else {
+        atom.module_glob_parents?
+    };
     let dir = file
         .parent()?
         .ancestors()

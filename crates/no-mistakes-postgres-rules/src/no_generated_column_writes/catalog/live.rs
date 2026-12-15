@@ -26,7 +26,7 @@ pub(super) struct Creation<'a> {
 #[cfg(test)]
 mod tests;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct LiveColumn<'a> {
     pub(super) name: &'a str,
     pub(super) generated: bool,
@@ -52,7 +52,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
     pub(super) columns: Vec<LiveColumn<'a>>,
     pub(in super::super) guarded_drop: bool,
-    pub(super) placements: BTreeMap<String, Vec<LiveColumn<'a>>>,
+    pub(super) placements: BTreeMap<placements::Placement, Vec<LiveColumn<'a>>>,
     pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,
@@ -120,7 +120,7 @@ impl LiveTable<'_> {
 
     pub(super) fn has_known_order(&self) -> bool {
         !self.creation_uncertain
-            && (!self.guarded_drop || self.placements.is_empty())
+            && (!self.guarded_drop || self.placements.is_empty() || self.moved_layouts())
             && self.ordered
             && self.guards_applied()
             && self.unreplayed_drops.is_empty()

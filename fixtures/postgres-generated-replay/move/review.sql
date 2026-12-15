@@ -141,3 +141,18 @@ ALTER TABLE IF EXISTS staging.restored_order ADD COLUMN g int GENERATED ALWAYS A
 ALTER TABLE staging.restored_order SET SCHEMA archive;
 INSERT INTO archive.restored_order VALUES (1);
 INSERT INTO archive.restored_order VALUES (1,2);
+CREATE TABLE both_drop (id int, g int GENERATED ALWAYS AS (id+1) STORED);
+ALTER TABLE IF EXISTS staging.both_drop DROP COLUMN g;
+ALTER TABLE IF EXISTS public.both_drop DROP COLUMN g;
+ALTER TABLE both_drop SET SCHEMA public;
+ALTER TABLE public.both_drop ADD COLUMN IF NOT EXISTS g int;
+UPDATE public.both_drop SET g = 7;
+CREATE TABLE shared_prefix (id int, g int GENERATED ALWAYS AS (id+1) STORED);
+ALTER TABLE IF EXISTS staging.shared_prefix ADD COLUMN extra int;
+ALTER TABLE shared_prefix SET SCHEMA archive;
+INSERT INTO archive.shared_prefix VALUES (1,2);
+INSERT INTO archive.shared_prefix VALUES (1);
+ALTER TABLE archive.shared_prefix ADD COLUMN tail int GENERATED ALWAYS AS (id+2) STORED;
+INSERT INTO archive.shared_prefix VALUES (1,DEFAULT,3);
+ALTER TABLE archive.shared_prefix DROP COLUMN IF EXISTS extra;
+INSERT INTO archive.shared_prefix VALUES (1,DEFAULT,3);

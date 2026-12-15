@@ -97,6 +97,21 @@ impl Catalogs {
         catalog: &GeneratedTableColumns,
         write: &SqlWriteFact,
     ) -> bool {
+        if let no_mistakes_postgres_engine::SqlWriteColumns::Positional(Some(width)) = write.columns
+        {
+            if !self.uncertain_positions.is_empty()
+                && self
+                    .relation_key(&write.table)
+                    .and_then(|key| self.uncertain_positions.get(&key))
+                    .is_some_and(|slots| {
+                        slots
+                            .iter()
+                            .any(|&i| i < width && write.positional_defaults.get(i) != Some(&true))
+                    })
+            {
+                return true;
+            }
+        }
         if !self.guarded_drops.is_empty()
             && self
                 .relation_key(&write.table)

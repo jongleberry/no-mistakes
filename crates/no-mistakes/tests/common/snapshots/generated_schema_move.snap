@@ -613,6 +613,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "shared_prefix.g",
+          "line": 153,
+          "message": "review.sql:153: do not write generated column `shared_prefix.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO archive.shared_prefix VALUES (1,2);",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "shared_prefix.tail",
+          "line": 158,
+          "message": "review.sql:158: do not write generated column `shared_prefix.tail`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO archive.shared_prefix VALUES (1,DEFAULT,3);",
+          "target": "tail"
+        },
+        {
+          "file": "review.sql",
           "import": "slots.g",
           "line": 64,
           "message": "review.sql:64: do not write generated column `slots.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -674,6 +692,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:131: write to `public.bare_proof` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.bare_proof SET g = 7;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 156,
+          "message": "review.sql:156: write to `archive.shared_prefix` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO archive.shared_prefix VALUES (1,DEFAULT,3);",
           "target": "unanalyzable"
         },
         {

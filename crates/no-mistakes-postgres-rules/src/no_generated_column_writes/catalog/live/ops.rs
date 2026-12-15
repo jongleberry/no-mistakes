@@ -165,4 +165,5 @@ pub(super) fn add<'a>(
         }
         entry.columns.push(column);
     }
+    entry.reconcile_move();
 }

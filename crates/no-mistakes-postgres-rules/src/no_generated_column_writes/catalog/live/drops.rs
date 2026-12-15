@@ -75,6 +75,7 @@ pub(super) fn drop_columns(
         entry
             .columns
             .retain(|column| !removed.contains(column.name));
+        entry.reconcile_move();
         for name in &removed {
             entry.unreplayed_drops.remove(name.as_str());
             if let Some(order) = entry.catalog_order.as_mut() {

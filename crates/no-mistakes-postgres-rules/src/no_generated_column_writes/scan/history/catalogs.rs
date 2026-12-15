@@ -19,6 +19,7 @@ pub struct CatalogBase {
     pub(in super::super) possibly_dropped: BTreeSet<String>,
     pub(in super::super) pending_sources: BTreeSet<String>,
     pub(in super::super) uncertain_tables: BTreeSet<String>,
+    pub(in super::super) uncertain_positions: BTreeMap<String, Vec<usize>>,
     pub(in super::super) guarded_drops: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
     pub(in super::super) unresolved_adds: Vec<UnresolvedAdd>,
@@ -97,6 +98,10 @@ impl CatalogBase {
                 .map(|pending| pending.source.clone())
                 .collect(),
             uncertain_tables,
+            uncertain_positions: tables
+                .iter()
+                .filter_map(|(key, t)| t.uncertain_positions().map(|v| (key.clone(), v)))
+                .collect(),
             guarded_drops: tables
                 .iter()
                 .filter(|(_, table)| table.guarded_drop)

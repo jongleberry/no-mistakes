@@ -59,9 +59,10 @@ impl<'a> Projector<'a, '_> {
                 if !dirname_name || !self.node_path_helper(callee, "dirname", &call.arguments) {
                     return false;
                 }
-                argument
-                    .as_expression()
-                    .is_some_and(|argument| self.dirname_directory_reference(argument, depth + 1))
+                argument.as_expression().is_some_and(|argument| {
+                    self.module_file_reference(argument, depth + 1)
+                        || self.dirname_directory_reference(argument, depth + 1)
+                })
             }
             _ => false,
         }

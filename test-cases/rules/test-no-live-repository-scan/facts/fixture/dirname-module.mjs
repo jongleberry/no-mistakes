@@ -9,6 +9,8 @@ readdirSync(dirname(base));
 readdirSync(path.dirname(path.dirname(import.meta.dirname)));
 readdirSync(dirname(dirname(import.meta.dirname)));
 readdirSync(dirname(__filename));
+readdirSync(dirname(dirname(import.meta.filename)));
+readdirSync(dirname(dirname(__filename)));
 readdirSync(dirname());
 readdirSync(dirname("fixtures/."));
 readdirSync(dirname("fixtures/file.txt"));

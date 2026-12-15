@@ -22,6 +22,14 @@ fn dirname_parent_steps_require_a_direct_module_directory_reference() {
     assert_eq!(file.anchor, PathAnchor::Module);
     assert!(file.segments.is_empty());
     assert!(!file.inexact_components);
+    for needle in [
+        "readdirSync(dirname(dirname(import.meta.filename)))",
+        "readdirSync(dirname(dirname(__filename)))",
+    ] {
+        let origin = read.origin(needle);
+        assert_eq!(origin.segments, [".."], "{needle}");
+        assert!(!origin.inexact_components, "{needle}");
+    }
     assert_eq!(
         read.origin("readdirSync(dirname())").anchor,
         PathAnchor::Unknown

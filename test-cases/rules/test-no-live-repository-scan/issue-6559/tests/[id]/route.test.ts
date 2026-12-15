@@ -23,6 +23,7 @@ it("reads fixtures", () => fromEnvironment());
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 globSync(join(dirname(import.meta.dirname), "fixtures/*.json"));
+globSync(join(dirname(dirname(import.meta.filename)), "fixtures/*.json"));
 globSync(join(dirname(`${import.meta.dirname}/.`), "fixtures/*.json"));
 const dot = ".";
 const alias = `${import.meta.dirname}/${dot}`;

@@ -11,7 +11,9 @@ pub(super) fn valid(data_type: &DataType) -> bool {
             length,
             None | Some(CharacterLength::IntegerLength { unit: None, .. })
         ),
-        DataType::DecimalUnsigned(_)
+        // TABLE(...) describes a return row, never an argument type.
+        DataType::Table(_)
+        | DataType::DecimalUnsigned(_)
         | DataType::DecUnsigned(_)
         | DataType::FloatUnsigned(_)
         | DataType::TinyIntUnsigned(_)

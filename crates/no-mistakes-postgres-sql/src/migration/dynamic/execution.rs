@@ -117,6 +117,10 @@ impl Scope {
             if self.stop_at_transfer(&code[at..], skipped) {
                 break;
             }
+            if !skipped && unquoted_word(token, "CALL") {
+                self.txn_at = Some(at);
+                self.mark_loop_commit();
+            }
             if starts_sql(token) {
                 if !skipped {
                     self.mark_begin_executable();

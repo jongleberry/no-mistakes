@@ -24,7 +24,14 @@ impl RollbackableBlocks {
     }
 
     pub(in crate::migration) fn contains(&self, statement: usize) -> bool {
-        let at = self.0.partition_point(|&(_, end)| end <= statement);
+        self.contains_counted(statement, || {})
+    }
+
+    fn contains_counted(&self, statement: usize, mut visit: impl FnMut()) -> bool {
+        let at = self.0.partition_point(|&(_, end)| {
+            visit();
+            end <= statement
+        });
         self.0.get(at).is_some_and(|&(start, _)| start <= statement)
     }
 }
@@ -40,3 +47,6 @@ pub(in crate::migration::dynamic) fn mark_rollbackable(sources: &mut [DynamicSql
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

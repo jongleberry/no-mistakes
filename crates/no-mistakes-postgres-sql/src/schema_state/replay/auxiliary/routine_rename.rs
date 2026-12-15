@@ -89,6 +89,13 @@ fn inherit_inventory_gaps(
             .flat_map(|schema| inventory_gaps(state, schema, visit))
             .collect()
     } else {
+        let imported: BTreeSet<_> = state
+            .routine_inventory_imports
+            .values()
+            .flatten()
+            .inspect(|_| visit())
+            .copied()
+            .collect();
         state
             .opaque_routine_statements
             .iter()
@@ -96,6 +103,7 @@ fn inherit_inventory_gaps(
                 let OpaqueRoutineScope::InventoryDrop { order, schemas, .. } = scope else {
                     return None;
                 };
+                visit();
                 schemas
                     .as_ref()
                     .is_none_or(|schemas| {
@@ -106,10 +114,7 @@ fn inherit_inventory_gaps(
                                 .routine_schema_start
                                 .get(schema)
                                 .is_none_or(|start| order > start)
-                        }) || state
-                            .routine_inventory_imports
-                            .values()
-                            .any(|gaps| gaps.contains(&index))
+                        }) || imported.contains(&index)
                     })
                     .then_some(index)
             })

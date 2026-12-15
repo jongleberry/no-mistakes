@@ -34,7 +34,7 @@ fn matches_grammar(code: &[TokenWithSpan], f: fn(&mut Cursor<'_>) -> bool) -> bo
 
 pub(super) fn routine_drop(
     tokens: &[TokenWithSpan],
-) -> Option<Option<catalog::drop::RoutineScope>> {
+) -> Option<(Option<catalog::drop::RoutineScope>, bool)> {
     let mut prefix = tokens
         .iter()
         .filter(|token| !matches!(token.token, Token::Whitespace(_)));
@@ -48,7 +48,7 @@ pub(super) fn routine_drop(
         Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(strip_tokens(tokens)));
     cursor.words(&["DROP", "ROUTINE"]);
     let schemas = catalog::drop::routine_schemas(&mut cursor)?;
-    (cursor.0.peek_token().token == Token::EOF).then_some(schemas)
+    (cursor.0.peek_token().token == Token::EOF).then_some((schemas.scope, schemas.cascade))
 }
 
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {

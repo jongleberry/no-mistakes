@@ -80,6 +80,7 @@ pub fn finish_evaluation(
         .allow
         .clone()
         .bind_catalog_columns(catalog)
+        .with_unused_audit(catalog.can_audit_column_allowances())
         .apply_objects(path, findings);
     findings.extend(stale_exempt(catalog, compiled, path));
     sort_findings(&mut findings);

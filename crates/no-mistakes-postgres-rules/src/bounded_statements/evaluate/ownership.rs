@@ -1,4 +1,4 @@
-//! Resolve bare pin candidates only when the complete catalog identifies one visible owner.
+//! Resolve bare pin candidates only when complete relation evidence identifies a single visible owner.
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind, SqlBoundQuery};
 use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog};
 use std::collections::{BTreeMap, BTreeSet};

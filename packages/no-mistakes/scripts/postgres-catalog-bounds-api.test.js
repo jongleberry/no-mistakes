@@ -301,3 +301,18 @@ for (const [directory, config, expected] of cases) {
     },
   );
 }
+
+test(
+  "routine reports preserve workflow markers in paths and names",
+  { skip: !compiled },
+  async () => {
+    const root = join(
+      __dirname,
+      "../../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/workflow-marker",
+    );
+    const report = await require("../index.js").check({ root, config: "check.yml" });
+    assert.equal(report.rules[0].file, "replay##[path].sql");
+    assert.equal(report.rules[0].target, 'function:"copy##[routine]"()');
+    assert.ok(report.warnings.some((warning) => warning.includes("replay##[path].sql")));
+  },
+);

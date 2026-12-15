@@ -36,3 +36,36 @@ fn qualified_moves_skip_old_global_and_local_gaps_but_keep_imports() {
         );
     }
 }
+
+#[test]
+fn unknown_source_indexes_imported_gaps_once() {
+    for size in [64, 1024] {
+        let mut state = SchemaState {
+            last_routine_inventory_drop: Some(size),
+            ..SchemaState::default()
+        };
+        state.routine_schema_start.insert("fresh".into(), size);
+        for index in 0..size {
+            state.opaque_routine_statements.insert(
+                index,
+                super::OpaqueRoutineScope::InventoryDrop {
+                    order: index + 1,
+                    database: None,
+                    schemas: Some(BTreeSet::from(["fresh".into()])),
+                },
+            );
+            state
+                .routine_inventory_imports
+                .insert(format!("schema_{index}"), BTreeSet::from([index / 2]));
+        }
+        let visits = Cell::new(0);
+        inherit_inventory_gaps(&mut state, None, None, false, "dest", || {
+            visits.set(visits.get() + 1)
+        });
+        assert_eq!(
+            state.routine_inventory_imports["dest"],
+            (0..size / 2).collect()
+        );
+        assert_eq!(visits.get(), size * 2);
+    }
+}

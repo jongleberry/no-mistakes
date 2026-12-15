@@ -1,7 +1,9 @@
 unanalyzable: report
 postgresCatalog:
-  sqlInclude: [replay.sql]
+  sqlInclude: ['replay##[[]path].sql']
   schema: app
 rules:
   - rule: postgres-duplicate-function-body
     scope: repository
+    options:
+      minTokens: 1

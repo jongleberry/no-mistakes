@@ -184,3 +184,32 @@ Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
+
+## Committed routine drop
+
+RESTRICT leaves the columns intact. A gap in routine inventory does not hide the array on line 2.
+
+The saved migration uses the app-scoped check with `unanalyzable: ignore`.
+
+```sql
+CREATE SCHEMA app;
+CREATE TABLE app.items (tags text[]);
+DROP ROUTINE IF EXISTS app.retired(IN integer) RESTRICT;
+```
+
+Before #6353 (9577a3515)
+
+```console
+$ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/restrict-array --config check.yml --format json
+postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":["postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"]}
+exit 0
+```
+
+After #6353
+
+```console
+$ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/restrict-array --config check.yml --format json
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"replay.sql","line":2,"message":"replay.sql: column:items.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason","rule":"postgres-array-columns","target":"column:items.tags"}],"warnings":[]}
+exit 1
+```

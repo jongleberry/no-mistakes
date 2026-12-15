@@ -45,6 +45,19 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("exit-skips-rollback", "exit-skips-rollback", "check.yml"),
         ("if-equality-exit", "if-equality-exit", "check.yml"),
         ("if-select-exit", "if-select-exit", "check.yml"),
+        ("query-loop", "query-loop", "check.yml"),
+        ("labeled-commit", "labeled-commit", "check.yml"),
+        ("caught-rollback", "caught-rollback", "check.yml"),
+        ("call-commit", "call-commit", "check.yml"),
+        ("plain-rollback", "plain-rollback", "check.yml"),
+        ("commit-suffix", "commit-suffix", "check.yml"),
+        ("invalid-table", "invalid-table", "check.yml"),
+        ("restrict-array", "restrict-array", "check.yml"),
+        ("cascade-name", "cascade-name", "check.yml"),
+        ("quoted-cascade", "quoted-cascade", "check.yml"),
+        ("real-cascade", "real-cascade", "check.yml"),
+        ("column-audit", "column-audit", "check.yml"),
+        ("rollback-stale", "rollback-relation", "stale.yml"),
         ("if-commit", "if-commit", "check.yml"),
         ("if-definite-rollback", "if-definite-rollback", "check.yml"),
         ("workflow-marker", "workflow-marker", "check.yml"),
@@ -104,9 +117,7 @@ fn postgres_routine_drop_never_prints_control_character_names() {
 }
 
 #[test]
-fn postgres_routine_drop_never_prints_workflow_marker_names() {
-    // As above: the workflow markers embedded in this routine name must never
-    // reach the output, since statement text no longer appears in findings.
+fn postgres_routine_drop_preserves_decoded_names_and_escapes_logs() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/workflow-marker",
     );
@@ -119,15 +130,20 @@ fn postgres_routine_drop_never_prints_workflow_marker_names() {
     assert_eq!(output.status.code(), Some(1));
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    for text in [
-        "##[review-fixture]",
-        r"legacy\u{23}#[review-fixture]",
-        "legacy",
-    ] {
-        assert!(
-            !stdout.contains(text) && !stderr.contains(text),
-            "output leaked {text:?}:\n{stdout}\n{stderr}"
-        );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["rules"][0]["file"], "replay##[path].sql");
+    assert_eq!(
+        report["rules"][0]["target"],
+        r#"function:"copy##[routine]"()"#
+    );
+    assert!(report["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("replay##[path].sql"));
+    assert!(stderr.contains(r"replay\u{23}#[path].sql"));
+    for stream in [stdout, stderr] {
+        assert!(!stream.contains("##["));
+        assert!(!stream.contains("legacy"));
     }
 }
 

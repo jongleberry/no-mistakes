@@ -1,0 +1,17 @@
+unanalyzable: ignore
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      allow:
+        - object: column:items.label
+          reason: former name
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allow:
+        - object: column:items.label
+          reason: former array

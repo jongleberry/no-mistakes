@@ -170,4 +170,10 @@ table. The rule reports a `traversal-limit` cause. When checking this producer
 alone, `unanalyzable: advise` puts an advisory in `advisories` (exit 0), while
 `unanalyzable: report` puts a finding in `rules` (exit 1).
 
+At the default traversal budget the rule reaches the table. With only
+`boundedNestedTable` selected and `unanalyzable: advise`, it reports a missing
+assertion owner for `review-regressions.mts#noop` and exits 1 without an
+advisory. The direct `equal` call cannot establish ownership for each selectable
+runner, so increasing the budget alone cannot make the producer pass.
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-producer-assertion-owner.md).

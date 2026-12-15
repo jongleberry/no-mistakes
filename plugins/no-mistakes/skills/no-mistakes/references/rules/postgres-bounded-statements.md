@@ -670,7 +670,7 @@ lookup on `t.id`. The parameter array sizes the driver, while the target key
 limits its fan-out. Using a non-unique target column still reports.
 
 A bare column such as `WHERE aside_type = $1` can pin a key in a multi-table
-query when the complete catalog identifies exactly one visible owner.
+query when complete relation evidence identifies a single visible owner.
 An ambiguous bare column supplies no proof; qualify it with the intended
 relation alias. Catalog indexes include plain unique keys such as
 `receipt_id`, partial unique keys whose predicates the query establishes

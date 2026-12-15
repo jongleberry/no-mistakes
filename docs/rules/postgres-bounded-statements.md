@@ -21,7 +21,8 @@ prove a primary key lookup is bounded. A lookup on a column without a unique key
 still produce a finding. The report names the missing file in a warning.
 
 A subquery's row cap can bound an outer key lookup when its bare column reads
-resolve locally. A partial column alias list preserves the remaining names
+resolve locally. A bare key requires complete relation evidence and a single
+visible owner. Gaps confined to routines do not obscure that owner. A partial column alias list preserves the remaining names
 from a table or view. Qualify the relation with its schema when the proof
 depends on the catalog layout.
 When the catalog cannot establish the layout of an aliased source, a possibly

@@ -89,7 +89,12 @@ fn identifier(c: &Cursor<'_>, offset: usize) -> Option<String> {
     ))
 }
 
-pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<RoutineScope>> {
+pub(in super::super) struct RoutineDrop {
+    pub(in super::super) scope: Option<RoutineScope>,
+    pub(in super::super) cascade: bool,
+}
+
+pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<RoutineDrop> {
     c.words(&["IF", "EXISTS"]);
     let mut qualified = true;
     let mut schemas = BTreeSet::new();
@@ -115,11 +120,14 @@ pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<Rou
             break;
         }
     }
-    if c.word("CASCADE") {
-        return Some(None);
+    let cascade = c.word("CASCADE");
+    if !cascade {
+        c.word("RESTRICT");
     }
-    c.word("RESTRICT");
-    Some(qualified.then_some((database, schemas)))
+    Some(RoutineDrop {
+        scope: (qualified && !cascade).then_some((database, schemas)),
+        cascade,
+    })
 }
 
 fn list<'a>(c: &mut Cursor<'a>, item: fn(&mut Cursor<'a>) -> bool) -> bool {

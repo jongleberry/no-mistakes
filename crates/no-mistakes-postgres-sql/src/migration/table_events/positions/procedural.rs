@@ -26,6 +26,7 @@ impl Positions {
                 self.8.insert(ordinal);
             }
             let mut scope = Scope::default();
+            let marker_start = self.2.len();
             let mut possible_commit = false;
             let guards_allowed = matches!(code, [_, body] if matches!(body.token, Token::DollarQuotedString(_)))
                 // Bare catalog columns may resolve to PL/pgSQL variables in a declaration block.
@@ -53,11 +54,21 @@ impl Positions {
                     self.4
                         .record_body(&inner_code, &order, token, prefix_len, execution);
                 }
+                let txn = scope.txn_at().map(|at| &inner_code[at..]);
+                // A called procedure may end the transaction before returning.
+                if txn.is_some_and(|code| word(code[0], "CALL")) {
+                    possible_commit = true;
+                    self.2.push(transactions::Marker {
+                        order: order.clone(),
+                        command: transactions::Command::PossibleCommit,
+                    });
+                }
                 match execution {
                     ExecutionState::Definite => {
-                        if let Some(marker) =
-                            transactions::parse_do_command(&inner_code, order.clone())
-                        {
+                        if let Some(marker) = transactions::parse_do_command(
+                            txn.unwrap_or(&inner_code),
+                            order.clone(),
+                        ) {
                             possible_commit &= marker.is_rollback();
                             if possible_commit {
                                 // The order-based pass removes the events this rollback can
@@ -121,6 +132,17 @@ impl Positions {
             }
             let blocks = scope.rollbackable_blocks();
             if !blocks.is_empty() {
+                // PostgreSQL rejects transaction control inside a subtransaction.
+                // The EXCEPTION clause becomes known only after its protected body.
+                let mut markers = self.2.split_off(marker_start);
+                markers.retain(|marker| {
+                    if blocks.contains(marker.order[1]) {
+                        self.1.insert(marker.order.clone(), false);
+                        return false;
+                    }
+                    true
+                });
+                self.2.extend(markers);
                 self.5.insert(ordinal, blocks);
             }
         }

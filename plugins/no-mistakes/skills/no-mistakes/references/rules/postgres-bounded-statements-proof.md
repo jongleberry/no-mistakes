@@ -459,7 +459,7 @@ alternatives retain only unconditional pins.
 
 ### Unqualified key columns
 
-With a complete catalog and several known base tables, an unqualified key
+With complete relation evidence and several known base tables, an unqualified key
 column is assigned when exactly one visible relation has it. The same ownership
 proof applies to equality, null-safe equality, finite `IN`/`ANY` pins and boolean
 key predicates. Ambiguous names, unknown or opaque competitors, derived sources,

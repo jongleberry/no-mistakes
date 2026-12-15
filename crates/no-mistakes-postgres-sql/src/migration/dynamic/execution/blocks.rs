@@ -156,19 +156,26 @@ pub(super) fn has_closing_label(code: &[&TokenWithSpan]) -> bool {
 }
 
 pub(super) fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
-    ["IF", "ELSIF", "ELSEIF", "WHEN"]
+    let boundary = if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|head| unquoted_word(code[at], head))
-        .then(|| {
-            crate::parse::procedural_boundary::find(
-                code.iter()
-                    .enumerate()
-                    .skip(at + 1)
-                    .map(|(at, token)| (at, &token.token)),
-                "THEN",
-            )
-        })
-        .flatten()
+    {
+        "LOOP"
+    } else if ["IF", "ELSIF", "ELSEIF", "WHEN"]
+        .iter()
+        .any(|head| unquoted_word(code[at], head))
+    {
+        "THEN"
+    } else {
+        return None;
+    };
+    crate::parse::procedural_boundary::find(
+        code.iter()
+            .enumerate()
+            .skip(at + 1)
+            .map(|(at, token)| (at, &token.token)),
+        boundary,
+    )
 }
 
 pub(super) fn control(token: &TokenWithSpan) -> Option<&'static str> {

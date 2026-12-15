@@ -278,3 +278,37 @@ policy violations. Stale entries use the shared `unused-allow-entry` diagnostic
 and point to the configuration entry; only a successfully checked complete
 catalog can establish that an entry is stale. An excluded, unreadable, malformed,
 or partial catalog cannot establish staleness.
+
+## Stale allowances after rollback
+
+Rollback to the savepoint undoes the cascading drop. Complete column evidence exposes the unused foreign-key exemption and both opaque-column entries.
+
+The saved migration uses `stale.yml`, which applies the settings from `stale-allowances/check.yml` with `unanalyzable: ignore`.
+
+```sql
+CREATE SCHEMA app;
+CREATE TABLE app.items (item_id integer);
+BEGIN;
+SAVEPOINT keep_columns;
+DROP ROUTINE IF EXISTS app.retired() CASCADE;
+ROLLBACK TO SAVEPOINT keep_columns;
+COMMIT;
+```
+
+Before #6353 (9577a3515)
+
+```console
+$ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/rollback-relation --config stale.yml --format json
+postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts
+postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":["postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts","postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"]}
+exit 0
+```
+
+After #6353
+
+```console
+$ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/rollback-relation --config stale.yml --format json
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"warnings":[]}
+exit 1
+```

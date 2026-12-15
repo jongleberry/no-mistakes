@@ -21,7 +21,8 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
             .collect::<BTreeSet<_>>()
     });
     let allow = compiled.allow.clone().bind_catalog_columns(catalog);
-    let audit = catalog.can_audit_shape_inventory_allowances();
+    let audit =
+        catalog.can_audit_shape_inventory_allowances() || catalog.can_audit_column_allowances();
     let audit_targets = audit && allow.entry_objects().next().is_some();
     let mut deferred = Vec::new();
     let mut ordinary = Vec::new();

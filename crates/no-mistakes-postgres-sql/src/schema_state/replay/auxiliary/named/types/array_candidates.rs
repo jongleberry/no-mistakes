@@ -132,6 +132,7 @@ fn withhold_partition_trees(
         for category in Cat::ALL {
             relation.coverage.mark_unknown(category, REASON, at);
         }
+        state.sync_relation_namespace(key);
     }
     dependencies::invalidate_possible_relation_dependencies(state, &partitions, at);
     super::super::super::views::invalidate_possible_removals_in(

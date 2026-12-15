@@ -30,7 +30,7 @@ impl DroppedNames {
         rel: &mut SchemaRelation,
         reason: &str,
         at: &SchemaProvenance,
-    ) {
+    ) -> bool {
         if rel.columns.iter().any(|col| {
             col.default_ast
                 .as_ref()
@@ -59,7 +59,9 @@ impl DroppedNames {
             })
         }) {
             rel.mark_unknown(Cat::Indexes, reason, at);
+            return true;
         }
+        false
     }
 
     pub(super) fn affects(&self, expr: &Expr) -> bool {

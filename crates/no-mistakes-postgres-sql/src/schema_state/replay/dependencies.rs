@@ -62,7 +62,8 @@ pub(super) fn invalidate_dropped_relation_expressions(
 ) {
     let names: expressions::DroppedNames = names.into_iter().collect();
     let reason = "DDL cascade may remove expressions referencing a dropped relation";
-    for rel in state.relations.values_mut() {
+    let mut index_keys = Vec::new();
+    for (key, rel) in &mut state.relations {
         for col in &mut rel.columns {
             if col
                 .default_sequence
@@ -76,8 +77,11 @@ pub(super) fn invalidate_dropped_relation_expressions(
                 col.default_sequence = None;
             }
         }
-        names.invalidate_relation(rel, reason, at);
+        if names.invalidate_relation(rel, reason, at) {
+            index_keys.push(key.clone());
+        }
     }
+    sync_index_namespaces(state, index_keys);
 }
 
 pub(in crate::schema_state::replay) fn invalidate_renamed_relation_expressions(
@@ -86,13 +90,17 @@ pub(in crate::schema_state::replay) fn invalidate_renamed_relation_expressions(
     at: &SchemaProvenance,
 ) {
     let names: expressions::DroppedNames = std::iter::once(name).collect();
-    for relation in state.relations.values_mut() {
-        names.invalidate_relation(
+    let mut index_keys = Vec::new();
+    for (key, relation) in &mut state.relations {
+        if names.invalidate_relation(
             relation,
             "relation rename may change stored expressions",
             at,
-        );
+        ) {
+            index_keys.push(key.clone());
+        }
     }
+    sync_index_namespaces(state, index_keys);
 }
 
 pub(super) fn invalidate_expression_dependencies(
@@ -101,7 +109,8 @@ pub(super) fn invalidate_expression_dependencies(
     provenance: &SchemaProvenance,
 ) {
     use SchemaCoverageCategory as Cat;
-    for rel in state.relations.values_mut() {
+    let mut index_keys = Vec::new();
+    for (key, rel) in &mut state.relations {
         if rel
             .columns
             .iter()
@@ -117,7 +126,15 @@ pub(super) fn invalidate_expression_dependencies(
             index.predicate.is_some() || index.keys.iter().any(|key| key.column.is_none())
         }) {
             rel.mark_unknown(Cat::Indexes, reason, provenance);
+            index_keys.push(key.clone());
         }
+    }
+    sync_index_namespaces(state, index_keys);
+}
+
+fn sync_index_namespaces(state: &mut SchemaState, keys: Vec<(String, String)>) {
+    for key in keys {
+        state.sync_relation_namespace(&key);
     }
 }
 

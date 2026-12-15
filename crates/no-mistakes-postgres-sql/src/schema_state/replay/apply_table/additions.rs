@@ -54,6 +54,7 @@ pub(in crate::schema_state::replay) fn add_column(
             }) {
                 rel.coverage
                     .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+                state.sync_relation_namespace(&key);
             }
             return false;
         }

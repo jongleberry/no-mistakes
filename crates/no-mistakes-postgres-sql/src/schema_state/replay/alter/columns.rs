@@ -76,12 +76,13 @@ pub(super) fn drop_column(
                 let categories = if only && key != *root {
                     &[Cat::Indexes, Cat::Constraints][..]
                 } else {
-                    unproven.insert(key);
+                    unproven.insert(key.clone());
                     &[Cat::Indexes, Cat::Constraints, Cat::Triggers, Cat::Rls][..]
                 };
                 for &category in categories {
                     relation.mark_unknown(category, "DROP COLUMN target is unproven", provenance);
                 }
+                state.sync_relation_namespace(&key);
             }
             continue;
         };

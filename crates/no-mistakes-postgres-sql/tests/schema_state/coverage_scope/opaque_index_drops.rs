@@ -39,3 +39,20 @@ fn opaque_index_facts_ambiguous_cascade_withholds_dependent_constraint_evidence(
     assert!(!subscriptions.coverage.constraints.is_proven());
     assert!(subscriptions.coverage.columns.is_proven());
 }
+
+#[test]
+fn expression_dependency_invalidation_keeps_competing_index_drop_uncertain() {
+    let state = replay("expression_dependency_index_drop_cascade.sql");
+    let staging = state.relation("staging", "items").expect("staging table");
+    assert!(!staging.coverage.indexes.is_proven());
+    let public_items = state.relation("public", "items").expect("public table");
+    assert!(!public_items.coverage.indexes.is_proven());
+    let orders = state.relation("public", "orders").expect("dependent table");
+    assert!(!orders.coverage.constraints.is_proven());
+    let gap = state
+        .opaque_statements
+        .last()
+        .expect("competing index drop gap");
+    assert_eq!(gap.target, None);
+    assert_eq!(gap.categories, [Cat::Indexes, Cat::Constraints]);
+}

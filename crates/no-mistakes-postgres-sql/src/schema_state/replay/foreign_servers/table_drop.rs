@@ -47,6 +47,7 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
         if !foreign {
             resolve::record_query_catalog_gap(state, key.clone(), &Cat::ALL, reason, provenance);
         }
+        state.sync_relation_namespace(key);
     }
     if cascade {
         let peers: Vec<_> = possible

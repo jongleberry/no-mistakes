@@ -81,3 +81,8 @@ ALTER TABLE public.cycles DROP COLUMN scratch;
 ALTER TABLE IF EXISTS cycles ADD COLUMN scratch int;
 ALTER TABLE public.cycles DROP COLUMN scratch;
 INSERT INTO public.cycles VALUES (1, 2);
+INSERT INTO audit.survivor VALUES (1, 2);
+ALTER TABLE survivor ADD COLUMN scratch int;
+ALTER TABLE audit.survivor DROP COLUMN scratch;
+ALTER TABLE audit.survivor DROP COLUMN IF EXISTS scratch;
+DROP TABLE survivor;

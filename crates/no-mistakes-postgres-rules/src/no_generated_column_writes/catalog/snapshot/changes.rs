@@ -120,10 +120,11 @@ impl<'a> MigrationChanges<'a> {
     ) -> bool {
         let bare = relation_suffix_key(key);
         let exact = self.exact.get(key).filter(|_| bare != key || unique_suffix);
-        let alias = self
-            .exact
-            .get(bare)
-            .filter(|_| (unique_suffix || exact.is_some()) && bare != key);
+        // A bare table that ended in DROP cannot be the surviving catalog
+        // relation, even when only one qualified name remains.
+        let alias = self.exact.get(bare).filter(|history| {
+            !history.table_dropped && (unique_suffix || exact.is_some()) && bare != key
+        });
         // Both names can describe the same column lifetime when the suffix is unique.
         match (exact, alias) {
             (Some(exact), Some(alias)) => exact.with_alias(alias, unique_suffix).restore(table),

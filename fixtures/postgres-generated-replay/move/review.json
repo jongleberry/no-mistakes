@@ -223,6 +223,19 @@
           "ordinalPosition": 1
         }
       }
+    },
+    "audit.survivor": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
     }
   }
 }

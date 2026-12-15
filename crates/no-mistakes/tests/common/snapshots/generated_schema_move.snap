@@ -398,6 +398,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "line": 84,
+          "message": "review.sql:84: columnless insert into `audit.survivor` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.survivor VALUES (1, 2);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
           "line": 9,
           "message": "review.sql:9: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
           "rule": "postgres-generated-column-predicates",

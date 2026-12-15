@@ -26,6 +26,12 @@ reports a star when the table has more than
 `maxColumns` columns, or when the relation is listed in `relations`.
 `maxColumns: 0` reports every catalog table, whatever its width.
 
+A view that uses `count(*) FILTER (WHERE active)` can share a migration
+with `public.events(id, active)`. Once replay proves the view output,
+the rule can check the base table even when the query never reads the view.
+With `maxColumns: 0`, `SELECT * FROM public.events` produces a finding
+and `SELECT id FROM public.events` passes.
+
 It does not report `EXISTS (SELECT *)`, `NOT EXISTS (SELECT *)`, `COUNT(*)`, a
 star inside `allowWholeRowFunctions`. When the consuming query selects only
 named columns from a CTE or derived table (including a `LATERAL` subquery),

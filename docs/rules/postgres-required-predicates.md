@@ -64,6 +64,10 @@ whose only direct child is known to be a `DEFAULT` leaf. With one leaf there
 are no sibling partitions to prune. Migration replay derives this
 from declared partitions, and a saved catalog supplies it as
 `physicalPartition.defaultLeafOnly`. Explicit `relations` requirements still apply.
+If a conditional commit or rollback can leave a range child in place, replay
+cannot prove the exemption. The check warns about the uncertain layout and
+still reports reads that omit a known partition key.
+
 After upgrading, remove any `allow` entry that covered only an expression
 partition key on a now-exempt table. The rule reports that allowance as stale.
 After regenerating a catalog, run `check` with

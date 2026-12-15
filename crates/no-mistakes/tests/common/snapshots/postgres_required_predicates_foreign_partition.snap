@@ -257,7 +257,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "subcheck": "partition-key"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
+      ]
     }
   },
   "replay": {
@@ -469,7 +471,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "subcheck": "partition-key"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
+      ]
     }
   },
   "table-rollback-catalog": {
@@ -819,7 +823,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "subcheck": "partition-key"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
+      ]
     }
   }
 }

@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-explicit-columns
+    severity: error
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      sqlInclude: [explicit.sql]
+      maxColumns: 0

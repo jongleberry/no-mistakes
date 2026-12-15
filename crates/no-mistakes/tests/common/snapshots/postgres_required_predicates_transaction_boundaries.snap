@@ -1,0 +1,65 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "transaction-predicates.sql",
+          "import": "cond_rb_chunk_parent.id",
+          "line": 4,
+          "message": "transaction-predicates.sql:4: SELECT reads partitioned table cond_rb_chunk_parent without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM cond_rb_chunk_parent;",
+          "target": "cond_rb_chunk_parent"
+        },
+        {
+          "file": "transaction-predicates.sql",
+          "import": "cond_rb_inline_parent.id",
+          "line": 5,
+          "message": "transaction-predicates.sql:5: SELECT reads partitioned table cond_rb_inline_parent without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM cond_rb_inline_parent;",
+          "target": "cond_rb_inline_parent"
+        },
+        {
+          "file": "transaction-predicates.sql",
+          "import": "drop_before_commit_parent.id",
+          "line": 3,
+          "message": "transaction-predicates.sql:3: SELECT reads partitioned table drop_before_commit_parent without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM drop_before_commit_parent;",
+          "target": "drop_before_commit_parent"
+        },
+        {
+          "file": "transaction-predicates.sql",
+          "import": "loop_cond_parent.id",
+          "line": 2,
+          "message": "transaction-predicates.sql:2: SELECT reads partitioned table loop_cond_parent without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM loop_cond_parent;",
+          "target": "loop_cond_parent"
+        },
+        {
+          "file": "transaction-predicates.sql",
+          "import": "loop_parent.id",
+          "line": 1,
+          "message": "transaction-predicates.sql:1: SELECT reads partitioned table loop_parent without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM loop_parent;",
+          "target": "loop_parent"
+        }
+      ],
+      "warnings": [
+        "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
+      ]
+    }
+  }
+}

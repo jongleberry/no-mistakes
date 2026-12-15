@@ -1,7 +1,5 @@
 use super::{project::project, state::migration_state, uncertainty::ReplayGap, *};
-use crate::codebase::rules::catalog_rule::{
-    catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
-};
+use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 use std::collections::btree_map::Entry;
 mod optional;
 #[derive(Default)]
@@ -78,15 +76,8 @@ impl Projections {
     }
 
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
-        let spec = catalog_rule_spec(&rule.rule);
-        can_bind(
-            &self.primary[key],
-            self.evidence[key],
-            key,
-            rule,
-            spec,
-            &mut self.partial,
-        )
+        let catalog = &self.primary[key];
+        can_bind(catalog, self.evidence[key], key, rule, &mut self.partial)
     }
 
     pub(super) fn can_bind_fallback(&mut self, key: &str, rule: &RuleDef) -> Option<String> {
@@ -100,7 +91,7 @@ impl Projections {
             super::scope::report_incomplete(catalog, rule, reports);
         } else {
             super::report::report_partial_for_evidence(self.evidence[key], rule, reports);
-            super::report::schema_evidence(catalog, rule, reports);
+            super::report::schema_evidence(catalog, self.evidence[key], rule, reports);
         }
     }
 
@@ -110,8 +101,9 @@ impl Projections {
         rule: &RuleDef,
         reports: &mut Reports,
     ) {
-        super::report::report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
-        super::report::schema_evidence(&self.alternate[key], rule, reports);
+        let evidence = self.alternate_evidence[key];
+        super::report::report_partial_for_evidence(evidence, rule, reports);
+        super::report::schema_evidence(&self.alternate[key], evidence, rule, reports);
     }
 
     pub(super) fn has_alternate(&self, key: &str) -> bool {
@@ -119,14 +111,12 @@ impl Projections {
     }
 
     pub(super) fn can_bind_alternate(&mut self, key: &str, rule: &RuleDef) -> bool {
-        let spec = catalog_rule_spec(&rule.rule);
         self.alternate.get(key).is_some_and(|catalog| {
             can_bind(
                 catalog,
                 self.alternate_evidence[key],
                 key,
                 rule,
-                spec,
                 &mut self.alternate_partial,
             )
         })
@@ -138,9 +128,9 @@ fn can_bind(
     evidence: Evidence,
     key: &str,
     rule: &RuleDef,
-    spec: CatalogRuleSpec,
     partial: &mut BTreeSet<String>,
 ) -> bool {
+    let spec = catalog_rule_spec(&rule.rule);
     if catalog.migration_anchor().is_some() {
         partial.insert(key.to_owned());
         return true;
@@ -184,7 +174,14 @@ fn can_bind(
         }
         CatalogCoverageRequirement::SupplementalKeys => evidence.supplemental_keys_complete,
         CatalogCoverageRequirement::CompleteColumns => evidence.query_columns_complete,
-        CatalogCoverageRequirement::CompletePartitions => evidence.partitions_complete,
+        CatalogCoverageRequirement::CompletePartitions => {
+            // An uncertain sibling can invalidate the exemption without erasing the key.
+            evidence.partitions_complete
+                || (catalog.is_migration_only()
+                    && catalog
+                        .logical_tables()
+                        .any(|table| table.partition_key.is_some()))
+        }
         CatalogCoverageRequirement::QuerySchema => evidence.query_schema_complete,
         CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs => {
             true

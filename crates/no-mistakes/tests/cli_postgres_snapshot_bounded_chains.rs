@@ -132,3 +132,16 @@ fn postgres_bounded_statements_chains_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_bounded_statements_chains", &cases);
 }
+
+#[test]
+fn postgres_explicit_filtered_count_view_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-bounded-statements",
+        "fixture",
+        "filtered-count-view",
+    );
+    assert_saved_fixture(
+        "postgres_explicit_filtered_count_view",
+        &[("star", root.clone(), root.join("explicit.yml"))],
+    );
+}

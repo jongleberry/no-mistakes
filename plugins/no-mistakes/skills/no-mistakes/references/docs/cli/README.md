@@ -171,6 +171,10 @@ Most commands accept `--format json|yml|md|paths|human` plus `--json`.
 `human` is for reading, `json` is compact JSON for agents, and `paths` is for follow-up test
 or lint commands.
 
+In Markdown check reports, findings and advisories render paths as literal
+code spans, including paths containing backticks. Diagnostic text is escaped
+so Markdown syntax in a message displays literally.
+
 ## Examples And Counterexamples
 
 Good agent inputs are rooted, structured, and scoped:

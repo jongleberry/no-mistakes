@@ -36,9 +36,26 @@ fn view_evidence(
 
 pub(in crate::codebase::postgres::catalog_checks) fn schema_evidence(
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    evidence: Evidence,
     rule: &crate::config::v2::schema::RuleDef,
     reports: &mut Reports,
 ) {
+    if rule.rule == "postgres-required-predicates"
+        && catalog.is_migration_only()
+        && rule
+            .options
+            .get("partitionKeys")
+            .is_some_and(|value| value == "require")
+        && (!evidence.partitions_complete
+            || catalog.logical_tables().any(|table| {
+                table.partition_key.as_ref().is_some_and(|key| {
+                    key.strategy == no_mistakes_postgres_engine::PartitionStrategy::Range
+                        && key.default_leaf_only.is_none()
+                })
+            }))
+    {
+        reports.warnings.insert("postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty.".into());
+    }
     view_evidence(reports, catalog, rule);
     lock_evidence(catalog, rule, reports);
 }

@@ -12,9 +12,8 @@ Run configured repository checks from `.no-mistakes.yml`.
 JSON and YAML check reports escape GitHub Actions and Azure Pipelines (`##vso[`)
 CI command delimiters and preserve the original values when parsed. YAML uses
 flow syntax when delimiters require escaping. Human and Markdown rule findings
-and advisories display the delimiters as visible escapes; Markdown also renders
-finding paths as literal code spans and escapes diagnostic text so it renders
-literally.
+and advisories display the delimiters as visible escapes. See the
+[shared output formats](README.md#shared-output-formats) for Markdown rendering.
 
 Set [`baselineRatchet`](../configuration/baseline-ratchet.md) to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.

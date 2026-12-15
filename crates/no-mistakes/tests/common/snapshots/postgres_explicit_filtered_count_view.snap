@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "star": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "explicit.sql",
+          "line": 1,
+          "message": "explicit.sql:1: SELECT * reads every column of public.events, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM public.events;",
+          "target": "public.events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

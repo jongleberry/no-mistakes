@@ -1,5 +1,5 @@
-use super::{rules_path, RULE};
 use super::super::check_json_snapshot::assert_saved_fixture_report;
+use super::{rules_path, RULE};
 
 #[test]
 fn postgres_required_predicates_partition_review_check_json_snapshot() {
@@ -18,7 +18,18 @@ fn postgres_required_predicates_partition_review_check_json_snapshot() {
         .map(|rule| rule["target"].as_str().unwrap())
         .collect();
     targets.sort_unstable();
-    assert_eq!(targets, ["escape_moved", "handled", "maybe_moved", "moved", "renamed", "replaced", "unrelated"]);
+    assert_eq!(
+        targets,
+        [
+            "escape_moved",
+            "handled",
+            "maybe_moved",
+            "moved",
+            "renamed",
+            "replaced",
+            "unrelated"
+        ]
+    );
 }
 
 #[test]
@@ -69,4 +80,20 @@ fn postgres_required_predicates_reachable_rollback_check_json_snapshot() {
         .collect();
     targets.sort_unstable();
     assert_eq!(targets, ["commit_events", "loop_events"]);
+}
+
+#[test]
+fn postgres_required_predicates_transaction_boundaries_check_json_snapshot() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-state/edge-cases");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_transaction_boundaries",
+        &[(
+            "replay",
+            root.clone(),
+            root.join("transaction-predicates.yml"),
+        )],
+        &[],
+        &[],
+    );
 }

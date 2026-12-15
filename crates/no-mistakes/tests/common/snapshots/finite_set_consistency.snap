@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aborted_comparison": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "finite-set-consistency",
+          "file": "missing.yml",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "finite-set-consistency `missing.yml`: <io-error>"
+      ]
+    }
+  },
   "advise": {
     "exitCode": 0,
     "report": {

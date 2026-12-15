@@ -27,7 +27,11 @@ impl AnalysisGaps {
             if session.check_failure_has_analysis_gaps(&failure) {
                 continue;
             }
-            if failure.property.is_none() {
+            // A failed finite-set input aborts all comparisons, including
+            // findings on the readable sides of those comparisons.
+            if failure.property.is_none()
+                && failure.consumer != crate::codebase::rules::finite_set_consistency::RULE_ID
+            {
                 if let Some(file) = &failure.file {
                     gaps.rule_files
                         .entry(failure.consumer.clone())

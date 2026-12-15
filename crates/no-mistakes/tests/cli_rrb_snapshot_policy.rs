@@ -211,6 +211,11 @@ fn finite_set_consistency_json_matches_snapshot() {
             rule("report", "finite-set-consistency/effort", "report.yml"),
             rule("advise", "finite-set-consistency/effort", "advise.yml"),
             rule("ignore", "finite-set-consistency/effort", "ignore.yml"),
+            rule(
+                "aborted_comparison",
+                "finite-set-consistency/aborted-comparison",
+                "report.yml",
+            ),
             rule("missing_yaml", errors, "missing-config.yml"),
             rule("invalid_yaml", errors, "invalid-config.yml"),
         ],

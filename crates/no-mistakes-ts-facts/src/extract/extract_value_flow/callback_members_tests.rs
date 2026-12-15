@@ -1,5 +1,7 @@
 use super::super::*;
 use super::has_dynamic_member;
+use crate::extract::extract_import_facts_from_program_with_source_and_demands;
+use crate::extract::ImportKind;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{Expression, Statement};
 use oxc_parser::Parser;

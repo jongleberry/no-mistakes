@@ -17,9 +17,9 @@ use super::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
     BlockStatement, CallExpression, CallableId, ExportDefaultDeclaration, ExportedBinding,
     Expression, ForStatementLeft, FormalParameters, FxHashMap, FxHashSet, GetSpan,
-    IdentifierReference, ImportCollector, ImportedBinding, NewExpression, ObjectExpression,
-    ObjectMethodKind, ObjectPropertyKind, Statement, TaggedTemplateExpression, VariableDeclaration,
-    VariableDeclarationKind, VariableDeclarator, Visit,
+    IdentifierReference, ImportCollector, ImportKind, ImportedBinding, NewExpression,
+    ObjectExpression, ObjectMethodKind, ObjectPropertyKind, Statement, TaggedTemplateExpression,
+    VariableDeclaration, VariableDeclarationKind, VariableDeclarator, Visit,
 };
 #[path = "extract_value_flow/literal_catalogs.rs"]
 pub(super) mod literal_catalogs;

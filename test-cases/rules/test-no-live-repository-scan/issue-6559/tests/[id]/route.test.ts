@@ -41,3 +41,4 @@ readdirSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures"));
 globSync("*.json", { cwd: join(fileURLToPath(dirname(import.meta.url)), "fixtures") });
 globSync([join(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json")]);
 globSync([join(fileURLToPath(new URL("../fixtures/%64ata/", import.meta.url)), "*.json")]);
+globSync(resolve(dirname(fileURLToPath(new URL(".?v=1", import.meta.url))), "fixtures/*.json"));

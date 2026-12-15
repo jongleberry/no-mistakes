@@ -24,17 +24,39 @@ impl<'a> Projector<'a, '_> {
         if !native || self.dirname_has_lexical_dot(inner, depth) {
             origin.mark_inexact();
         }
+        let converted_directory =
+            origin.trailing_path_separator && self.exact_file_url_conversion(inner, depth + 1);
         if native
             && origin.anchor == PathAnchor::Module
             && !origin.inexact_components
             && !origin.dynamic
             && origin.segments.iter().all(|part| part == "..")
-            && self.dirname_directory_reference(inner, depth + 1)
+            && (converted_directory || self.dirname_directory_reference(inner, depth + 1))
         {
             origin.segments.push("..".into());
             return origin.with_value_kind(PathValueKind::Scalar);
         }
         origin.parent(native).with_value_kind(PathValueKind::Scalar)
+    }
+
+    fn exact_file_url_conversion(&mut self, expression: &Expression<'a>, depth: usize) -> bool {
+        if depth >= 16 {
+            return false;
+        }
+        match expression.get_inner_expression() {
+            Expression::Identifier(id) => self
+                .const_init(id)
+                .is_some_and(|init| self.exact_file_url_conversion(init, depth + 1)),
+            Expression::CallExpression(call) => {
+                let [argument] = call.arguments.as_slice() else {
+                    return false;
+                };
+                argument
+                    .as_expression()
+                    .is_some_and(|input| self.exact_url_conversion(call, "fileURLToPath", input))
+            }
+            _ => false,
+        }
     }
 
     fn dirname_directory_reference(&mut self, expression: &Expression<'a>, depth: usize) -> bool {

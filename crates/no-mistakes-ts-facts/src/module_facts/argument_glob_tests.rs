@@ -114,6 +114,7 @@ import { fileURLToPath } from "node:url";
 globSync(resolve(fileURLToPath(new URL("./%5Bab%5D/", import.meta.url)), "fixtures/*.json"));
 globSync(resolve(fileURLToPath(new URL("./data/?v=1", import.meta.url)), "fixtures/*.json"));
 globSync(resolve(fileURLToPath(new URL("?v=1", import.meta.url)), "fixtures/*.json"));
+globSync(resolve(dirname(fileURLToPath(new URL(".?v=1", import.meta.url))), "fixtures/*.json"));
 globSync(resolve(dirname(new URL("./data/?v=1", import.meta.url)), "fixtures/*.json"));
 globSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
 "#;
@@ -150,6 +151,17 @@ globSync(resolve(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
             .all(|component| component != "fixtures"),
         "{query_only:?}"
     );
+    let directory = source
+        .find("globSync(resolve(dirname(fileURLToPath(new URL(\".?v=1\"")
+        .unwrap() as u32;
+    let directory = calls[&directory].path.as_ref().unwrap();
+    assert!(
+        directory
+            .fixed_components(true)
+            .any(|component| component == "fixtures"),
+        "{directory:?}"
+    );
+    assert!(!directory.inexact_components, "{directory:?}");
     let unconverted = source
         .find("globSync(resolve(dirname(new URL(\"./data/")
         .unwrap() as u32;

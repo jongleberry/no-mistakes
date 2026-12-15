@@ -37,7 +37,12 @@ impl<'a> Projector<'a, '_> {
             .unwrap_or(text.len());
         let pathname = &text[..suffix_start];
         if simple_url_path(pathname) && !(pathname.is_empty() && suffix_start < text.len()) {
+            let directory = pathname
+                .rsplit('/')
+                .next()
+                .is_some_and(|part| matches!(part, "." | ".."));
             path = path.append(PathOrigin::literal(pathname));
+            path.trailing_path_separator |= directory;
             path.normalized_parent_steps();
             path.url_query_or_fragment = suffix_start < text.len();
         } else if text.starts_with("./") || text.starts_with("../") {

@@ -96,6 +96,7 @@ impl MigrationChanges<'_> {
         event: &SqlTableSchemaEvent,
         visible: &BTreeSet<String>,
     ) {
+        self.possible_drops.remove(key);
         if self.refills.remove(key).is_none() {
             return;
         }

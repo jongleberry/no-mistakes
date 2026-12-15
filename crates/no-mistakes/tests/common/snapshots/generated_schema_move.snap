@@ -136,6 +136,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "lifetimes.sql",
+          "import": "app.fresh.g",
+          "line": 49,
+          "message": "lifetimes.sql:49: do not write generated column `app.fresh.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.fresh SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "lifetimes.sql",
           "import": "archive.t.g",
           "line": 3,
           "message": "lifetimes.sql:3: do not write generated column `archive.t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

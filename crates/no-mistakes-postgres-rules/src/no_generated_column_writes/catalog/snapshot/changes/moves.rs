@@ -136,6 +136,8 @@ impl<'a> MigrationChanges<'a> {
             }
             return;
         }
+        self.possible_drops.remove(&source);
+        self.possible_drops.remove(&destination);
         self.refills.remove(&source);
         self.refills.remove(&destination);
         let mut history = self.exact.remove(&source).unwrap_or_default();

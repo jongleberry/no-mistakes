@@ -54,7 +54,7 @@ fn parenthesized_ident_resolves_outer_scopes_in_evaluate_and_verdict() {
     );
     assert_eq!(
         eval_targets(
-            "UPDATE envelopes AS e SET id = e.id RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1);",
+            "UPDATE envelopes AS e SET id = e.id RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload);",
         ),
         vec!["widgets"]
     );

@@ -85,7 +85,10 @@ checks, even when another consumer selects named columns. A relation row project
 such as `(w).*` resolves column names across visible inner and outer
 lateral/correlated scopes before falling back to table aliases (reporting
 table-typed columns against their table, keeping non-table composite columns
-clean, and preserving uncertainty when catalog coverage is incomplete). A static cast such as `(w::widgets).*` resolves against the cast
+clean, and preserving uncertainty when catalog coverage is incomplete).
+Even when one column matches, another relation in the same scope could
+expose that name. If its columns are unknown, the rule reports the statement
+as unanalyzable. A static cast such as `(w::widgets).*` resolves against the cast
 type, an explicit row constructor such as `(ROW(...)).*` or `(a, b).*` has
 fixed width and keeps a sibling `UNION ALL` arm's stars visible to the rule,
 and unrecognized `(expr).*` projections are reported as unanalyzable (`unknown-row-wildcard`)

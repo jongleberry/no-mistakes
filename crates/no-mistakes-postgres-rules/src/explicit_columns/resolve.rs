@@ -93,6 +93,12 @@ pub(super) fn resolve_parenthesized_ident(
                 &mut matched_targets,
             );
         }
+        if level.explicit_columns.iter().any(|col| col == query.ident)
+            || any_unknown_relation
+            || level.has_opaque
+        {
+            return uncertain_ident(query.kind, query.ident);
+        }
         if !matched_targets.is_empty() {
             let first = &matched_targets[0];
             if matched_targets.iter().all(|target| target == first) {
@@ -101,12 +107,6 @@ pub(super) fn resolve_parenthesized_ident(
                     None => ResolvedStarTarget::NonTableColumn,
                 };
             }
-            return uncertain_ident(query.kind, query.ident);
-        }
-        if level.explicit_columns.iter().any(|col| col == query.ident)
-            || any_unknown_relation
-            || level.has_opaque
-        {
             return uncertain_ident(query.kind, query.ident);
         }
     }

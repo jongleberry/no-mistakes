@@ -413,7 +413,7 @@ fn qualified_relations_config_and_multiline_wildcard_locations() {
         compile("schemaCatalogPath: schema.json\nmaxColumns: 10\nrelations: [public.widgets]\n");
     for sql in [
         "SELECT (NULL::public.widgets).*;",
-        "SELECT (p).* FROM (SELECT 1) AS x, pub_holder;",
+        "SELECT (p).* FROM widgets AS x, pub_holder;",
     ] {
         let cat = SchemaCatalog::from_json(
             r#"{"formatVersion":2,"coverage":"complete","tables":{"widgets":{"columns":{"id":{"dataType":"uuid","ordinalPosition":1},"label":{"dataType":"text","ordinalPosition":2}}},"pub_holder":{"columns":{"p":{"dataType":"public.widgets","ordinalPosition":1}}}}}"#,
@@ -474,7 +474,7 @@ fn qualified_relations_config_and_multiline_wildcard_locations() {
         vec![(3, Some("envelopes")), (4, Some("widgets"))]
     );
 
-    let self_join_src = "import { query } from \"@example/db\";\nimport sql, { SQLStatement } from \"sql-template-strings\";\nexport function selfJoinAlias(extra?: SQLStatement) {\n  const q = sql`SELECT (payload).* FROM envelopes AS e, envelopes AS r(other_id, other_payload) WHERE `;\n  if (extra) q.append(extra);\n  return query(q);\n}\n";
+    let self_join_src = "import { query } from \"@example/db\";\nimport sql, { SQLStatement } from \"sql-template-strings\";\nexport function selfJoinAlias(extra?: SQLStatement) {\n  const q = sql`SELECT (payload).* FROM envelopes AS e, envelopes AS r(other_id, other_payload) WHERE true`;\n  if (extra) q.append(extra);\n  return query(q);\n}\n";
     let sj_opts =
         compile("importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\n");
     let sj_facts = extract_embedded_sql_from_source(
@@ -489,6 +489,7 @@ fn qualified_relations_config_and_multiline_wildcard_locations() {
         &sj_opts.policy,
         &catalog,
     );
-    assert_eq!(sj_eval.findings.len(), 1);
-    assert_eq!(sj_eval.findings[0].target.as_deref(), Some("widgets"));
+    // The aliased sibling is opaque, so the fragment cannot prove a table target.
+    assert!(sj_eval.findings.is_empty());
+    assert_eq!(sj_eval.advisories.len(), 1);
 }

@@ -98,15 +98,15 @@ query(`SELECT l.* FROM envelopes AS e CROSS JOIN (SELECT (payload).* FROM contac
 
 query(`SELECT l.* FROM widgets AS w CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l CROSS JOIN envelopes AS e`);
 
-query(`SELECT e.id FROM envelopes AS e WHERE (SELECT (payload).* FROM contacts AS payload LIMIT 1) IS NOT NULL`);
+query(`SELECT e.id FROM envelopes AS e WHERE (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);
 
-query(`SELECT (SELECT (address).* FROM widgets AS address LIMIT 1) FROM contacts AS c`);
+query(`SELECT (NULL::text, NULL::text) IN (SELECT (address).* FROM widgets AS address) FROM contacts AS c`);
 
-query(`UPDATE envelopes AS e SET id = e.id RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+query(`UPDATE envelopes AS e SET id = e.id RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);
 
-query(`INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+query(`INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);
 
-query(`DELETE FROM envelopes AS e RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+query(`DELETE FROM envelopes AS e RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);
 
 query(`UPDATE contacts AS payload SET id = payload.id FROM envelopes AS e RETURNING (payload).*`);
 

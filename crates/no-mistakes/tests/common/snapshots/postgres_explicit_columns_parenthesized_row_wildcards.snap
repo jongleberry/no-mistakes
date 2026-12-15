@@ -16,7 +16,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 101,
           "message": "src/queries.ts:101: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "query(`SELECT e.id FROM envelopes AS e WHERE (SELECT (payload).* FROM contacts AS payload LIMIT 1) IS NOT NULL`);",
+          "sourceLine": "query(`SELECT e.id FROM envelopes AS e WHERE (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
           "target": "widgets"
         },
         {
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 105,
           "message": "src/queries.ts:105: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "query(`UPDATE envelopes AS e SET id = e.id RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);",
+          "sourceLine": "query(`UPDATE envelopes AS e SET id = e.id RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
           "target": "widgets"
         },
         {
@@ -32,7 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 107,
           "message": "src/queries.ts:107: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "query(`INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);",
+          "sourceLine": "query(`INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
           "target": "widgets"
         },
         {
@@ -40,7 +40,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 109,
           "message": "src/queries.ts:109: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
-          "sourceLine": "query(`DELETE FROM envelopes AS e RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);",
+          "sourceLine": "query(`DELETE FROM envelopes AS e RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
           "target": "widgets"
         },
         {

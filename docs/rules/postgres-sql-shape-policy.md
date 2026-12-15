@@ -46,6 +46,15 @@ With `defaultSearchPath: [analyst, public]`, an inventory can establish that
 `SELECT COUNT(active) FROM items` reports an uncertain type. A later
 `public.items` cannot supply that type. Qualify the intended table or provide
 its column metadata. A proven integer column passes.
+
+With the default search path, replay now reports a definite finding when
+a table created or renamed before the query supplies a boolean column,
+even if a later view takes the same name. For example, `COUNT(active)`
+on `replaced_flags` counts both true and false values before the table is
+dropped. A replacement view that exposes `1 AS active` leaves the earlier
+finding intact. Counting that integer after the replacement passes.
+
+
 Recursive changes follow inheritance and partition links visible at the
 read. A later attachment or an `ALTER TABLE ONLY` on a parent leaves an
 independent child’s boolean evidence intact.

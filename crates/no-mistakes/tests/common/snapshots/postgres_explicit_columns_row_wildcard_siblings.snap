@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "same_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/siblings.ts",
+          "line": 19,
+          "message": "src/siblings.ts:19: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (payload).* FROM envelopes AS e CROSS JOIN uncataloged AS u WHERE true`;",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/siblings.ts",
+          "line": 10,
+          "message": "src/siblings.ts:10: unknown-row-wildcard: SELECT * on `(address).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT l.* FROM contacts AS c CROSS JOIN uncataloged AS u CROSS JOIN LATERAL (SELECT (address).*) AS l`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/siblings.ts",
+          "line": 14,
+          "message": "src/siblings.ts:14: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM envelopes AS e CROSS JOIN widgets AS w`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/siblings.ts",
+          "line": 21,
+          "message": "src/siblings.ts:21: executed SQL is not statically recoverable for explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/siblings.ts",
+          "line": 4,
+          "message": "src/siblings.ts:4: unknown-row-wildcard: SELECT * on `(address).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (address).* FROM contacts AS c CROSS JOIN uncataloged AS u`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/siblings.ts",
+          "line": 6,
+          "message": "src/siblings.ts:6: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM uncataloged AS u CROSS JOIN envelopes AS e`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/siblings.ts",
+          "line": 8,
+          "message": "src/siblings.ts:8: unknown-row-wildcard: SELECT * on `(address).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH u AS (SELECT 1 AS n) SELECT (address).* FROM contacts AS c CROSS JOIN u`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

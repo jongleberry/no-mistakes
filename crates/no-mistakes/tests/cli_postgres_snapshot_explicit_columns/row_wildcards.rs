@@ -19,3 +19,16 @@ fn postgres_explicit_columns_parenthesized_row_wildcards_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_explicit_columns_row_wildcard_siblings_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_row_wildcard_siblings",
+        &[(
+            "same_scope",
+            rules_path(rule, "fixture", "parenthesized-row-wildcards"),
+            rules_path(rule, "configs", "row-wildcard-siblings.yml"),
+        )],
+    );
+}

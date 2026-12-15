@@ -43,7 +43,10 @@ such as `(w).*` resolves column names across visible inner and outer
 lateral/correlated scopes before falling back to table aliases (so a composite
 column sharing an alias name does not produce a false whole-table finding, a
 column typed as a catalog table reports that table, and incomplete catalog
-coverage preserves uncertainty). A static custom cast such as
+coverage preserves uncertainty).
+Even when one column matches, another relation in the same scope could
+expose that name. If its columns are unknown, the rule reports the statement
+as unanalyzable. A static custom cast such as
 `(w::widgets).*` resolves to the cast relation when known, whereas an explicit
 row constructor such as `(ROW(...)).*` or `(a, b).*` has fixed width and keeps a
 sibling `UNION ALL` arm's stars visible to the rule; other parenthesized row

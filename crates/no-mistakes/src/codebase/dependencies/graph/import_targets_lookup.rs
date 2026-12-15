@@ -32,11 +32,20 @@ impl DepGraph {
         specifier: &str,
         asset: &Path,
     ) -> Option<bool> {
-        let target = self
-            .import_target_for_kind(importer, specifier, ImportKind::RequireResolve)
-            .or_else(|| self.import_target(importer, specifier))?;
+        let targets = self.import_targets.get(importer)?;
+        let record = targets.record_for_kind(specifier, ImportKind::RequireResolve);
+        let target = record
+            .map(|r| &r.target)
+            .or_else(|| targets.get(specifier))?;
         match target {
-            ImportTarget::File(path) => Some(path == asset),
+            ImportTarget::File(path) if path == asset => Some(true),
+            ImportTarget::File(_)
+                if specifier.starts_with("./")
+                    || specifier.starts_with("../")
+                    || record.is_some_and(|r| r.literal_require_export) =>
+            {
+                Some(false)
+            }
             ImportTarget::External
                 if specifier.starts_with("node:")
                     || (!specifier.contains('/')

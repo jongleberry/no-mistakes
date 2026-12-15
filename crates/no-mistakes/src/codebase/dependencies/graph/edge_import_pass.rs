@@ -57,6 +57,8 @@ fn import_file_pass(
                 imp.kind,
                 !(imp.kind == ImportKind::Type && imp.mixed_type_and_value),
                 ImportTargetRecord {
+                    literal_require_export: imp.kind == ImportKind::RequireResolve
+                        && literal_require_export(workspace, &imp.specifier, &recorded),
                     target: recorded,
                     workspace_entry: classification
                         .workspace_path()
@@ -117,6 +119,7 @@ fn import_file_pass(
             ImportTargetRecord {
                 target: recorded,
                 workspace_entry: None,
+                literal_require_export: false,
                 dependency_eligible: import_scope_is_reachable(
                     call.site.caller.as_deref(),
                     call.site.caller_id,
@@ -130,3 +133,37 @@ fn import_file_pass(
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);
+
+// Graph targets may include fallback conditions or aliases. Only a matching
+// literal root export proves a package path for JSON reader exclusion.
+fn literal_require_export(
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    specifier: &str,
+    target: &ImportTarget,
+) -> bool {
+    let ImportTarget::File(path) = target else {
+        return false;
+    };
+    let Some(package) = workspace.package_by_name(specifier) else {
+        return false;
+    };
+    let Some(exports) = package.exports.as_ref() else {
+        return false;
+    };
+    let root = exports.get(".").unwrap_or(exports);
+    let entry = match root.as_object() {
+        Some(map)
+            if map
+                .keys()
+                .all(|key| matches!(key.as_str(), "import" | "require")) =>
+        {
+            root.get("require").and_then(serde_json::Value::as_str)
+        }
+        _ => root.as_str(),
+    };
+    entry
+        .and_then(|s| s.strip_prefix("./"))
+        .is_some_and(|relative| {
+            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
+        })
+}

@@ -282,12 +282,24 @@ fn json_asset_node_condition_keeps_the_raw_catalog_reader() {
         gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
     let root = fixture.path();
     assert_node_catalog_reader(root);
-    std::fs::copy(
-        root.join("catalog/array-manifest.txt"),
-        root.join("catalog/package.json"),
-    )
-    .unwrap();
+    std::fs::copy(root.join("alias-manifest.txt"), root.join("package.json")).unwrap();
+    std::fs::copy(root.join("alias-reader.txt"), root.join("reader.test.ts")).unwrap();
     assert_node_catalog_reader(root);
+    for manifest in [
+        "array-manifest.txt",
+        "blocked-manifest.txt",
+        "encoded-manifest.txt",
+    ] {
+        let fixture =
+            gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
+        let root = fixture.path();
+        std::fs::copy(
+            root.join("catalog").join(manifest),
+            root.join("catalog/package.json"),
+        )
+        .unwrap();
+        assert_node_catalog_reader(root);
+    }
 }
 
 fn assert_node_catalog_reader(root: &std::path::Path) {

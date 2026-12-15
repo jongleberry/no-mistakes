@@ -27,6 +27,7 @@ pub(crate) struct ImportTargetRecord {
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
     dependency_eligible: bool,
+    literal_require_export: bool,
 }
 
 impl FileImportTargets {
@@ -37,11 +38,7 @@ impl FileImportTargets {
             .map(|record| &record.target)
     }
 
-    pub(crate) fn get_for_kind(
-        &self,
-        specifier: &str,
-        kind: ImportKind,
-    ) -> Option<&ImportTarget> {
+    pub(crate) fn get_for_kind(&self, specifier: &str, kind: ImportKind) -> Option<&ImportTarget> {
         self.record_for_kind(specifier, kind)
             .map(|record| &record.target)
     }
@@ -82,6 +79,7 @@ impl FileImportTargets {
 }
 
 fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
+    current.literal_require_export &= next.literal_require_export;
     current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
     if current.target == next.target {
         current.dependency_eligible |= next.dependency_eligible;
@@ -118,6 +116,7 @@ impl From<ImportTarget> for ImportTargetRecord {
             target,
             workspace_entry: None,
             dependency_eligible: true,
+            literal_require_export: false,
         }
     }
 }
@@ -130,7 +129,10 @@ pub(crate) fn merge_import_target_for_kind(
     next: impl Into<ImportTargetRecord>,
     include_in_aggregate: bool,
 ) {
-    map.entry(importer.to_path_buf())
-        .or_default()
-        .merge(specifier.into(), kind, next.into(), include_in_aggregate);
+    map.entry(importer.to_path_buf()).or_default().merge(
+        specifier.into(),
+        kind,
+        next.into(),
+        include_in_aggregate,
+    );
 }

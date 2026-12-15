@@ -52,7 +52,7 @@ pub(super) fn mark_tree(
     name: &str,
     cascade: bool,
     at: &SchemaProvenance,
-    competitors: crate::schema_state::CompetingIndexes,
+    competitors: super::drop::Competitors,
 ) -> Option<()> {
     let index = &state.relations[&owner].indexes[name];
     let indexes = attached_indexes(state, owner, index)?;
@@ -125,37 +125,39 @@ fn known_attachments(relation: &crate::schema_state::SchemaRelation) -> bool {
 pub(super) fn referencing_constraints(
     state: &SchemaState,
     indexes: &[IndexTarget<'_>],
-    competitors: crate::schema_state::CompetingIndexes,
+    competitors: super::drop::Competitors,
 ) -> Option<Vec<RelationKey>> {
     let mut referenced = BTreeMap::<_, Vec<_>>::new();
-    for (owner, columns) in &competitors {
+    for (owner, columns) in &competitors.keys {
         if !columns.is_empty() {
-            referenced.insert((&owner.0, &owner.1), columns.clone());
+            referenced.insert(owner.clone(), columns.clone());
         }
     }
     for (owner, index) in indexes {
         if let Some(columns) = alter::referenced_key_columns(index) {
-            referenced
-                .entry((&owner.0, &owner.1))
-                .or_default()
-                .push(columns);
+            referenced.entry(owner.clone()).or_default().push(columns);
         }
     }
-    if referenced.is_empty() {
+    if referenced.is_empty() && competitors.unknown.is_empty() {
         return Some(Vec::new());
     }
     let mut affected = Vec::new();
     for (key, relation) in &state.relations {
         if !relation.coverage.constraints.is_proven() {
-            if !competitors.is_empty() {
+            if competitors.keys.is_empty() {
+                return None;
+            }
+            if !relation.coverage.non_primary_constraints_proven() {
                 continue;
             }
-            return None;
         }
         if relation.foreign_keys.values().any(|fk| {
-            referenced
-                .get(&(&fk.referenced_schema, &fk.referenced_table))
-                .is_some_and(|keys| {
+            if fk.implicit_primary && !competitors.keys.is_empty() {
+                return false;
+            }
+            let owner = (fk.referenced_schema.clone(), fk.referenced_table.clone());
+            competitors.unknown.contains(&owner)
+                || referenced.get(&owner).is_some_and(|keys| {
                     keys.iter().any(|columns| {
                         columns.len() == fk.referenced_columns.len()
                             && columns

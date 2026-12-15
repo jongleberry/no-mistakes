@@ -116,15 +116,17 @@ pub(super) fn merge_guarded_creation(
     key: (String, String),
     owner: Option<(String, String, String)>,
 ) {
-    let competing = state.competing_sequence_indexes.contains_key(&key);
+    // A retained sequence and the index created on the vacant branch
+    // already cover both outcomes of this guard.
+    if state.competing_sequence_indexes.contains_key(&key) {
+        return;
+    }
     let Some(sequence) = state.sequences.get_mut(&key) else {
         return;
     };
     if sequence.name_uncertain {
-        if !competing {
-            sequence.name_uncertain = false;
-            state.uncertain_sequence_names.remove(&key);
-        }
+        sequence.name_uncertain = false;
+        state.uncertain_sequence_names.remove(&key);
         sequence.comment = None;
         sequence.comment_provenance = None;
         if sequence.possible_owners.is_empty() && sequence.owned_by != owner {

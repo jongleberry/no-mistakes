@@ -94,6 +94,8 @@ pub struct SchemaForeignKey {
     pub referenced_schema: String,
     pub referenced_table: String,
     pub referenced_columns: Vec<String>,
+    #[serde(skip)]
+    pub(crate) implicit_primary: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) match_kind: Option<sqlparser::ast::ConstraintReferenceMatchKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

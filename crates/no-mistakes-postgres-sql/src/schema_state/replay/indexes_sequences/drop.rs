@@ -17,10 +17,10 @@ pub(in crate::schema_state::replay) fn drop_index(
     if let Some(schema) = &name.schema {
         state.clear_moved_index(schema, &name.name);
     }
-    let competitors = competing_targets(state, &schemas, &owners, &name.name);
+    let competitors = competing_targets(state, &schemas, &owners, &name.name, cascade);
     if name.schema.is_none() && owners.len() == 1 {
         let owner = &owners[0];
-        if !competitors.is_empty()
+        if !competitors.keys.is_empty()
             || schemas
                 .iter()
                 .take_while(|schema| *schema != &owner.0)
@@ -42,7 +42,7 @@ pub(in crate::schema_state::replay) fn drop_index(
             return;
         }
     }
-    if cascade && owners.is_empty() && !competitors.is_empty() {
+    if cascade && owners.is_empty() && !competitors.keys.is_empty() {
         if let Some(affected) =
             super::conditional_drop::referencing_constraints(state, &[], competitors)
         {
@@ -96,6 +96,14 @@ pub(in crate::schema_state::replay) fn drop_index(
     }
 }
 
+type RelationKey = (String, String);
+
+#[derive(Default)]
+pub(super) struct Competitors {
+    pub(super) keys: crate::schema_state::CompetingIndexes,
+    pub(super) unknown: std::collections::BTreeSet<RelationKey>,
+}
+
 // Only the first reachable binding is definitely removed when it exists.
 // Later candidates can still lose dependents on paths where it was absent.
 fn competing_targets(
@@ -103,17 +111,20 @@ fn competing_targets(
     schemas: &[String],
     owners: &[(String, String)],
     name: &str,
-) -> crate::schema_state::CompetingIndexes {
-    let mut targets = crate::schema_state::CompetingIndexes::new();
+    cascade: bool,
+) -> Competitors {
+    let mut targets = Competitors::default();
+    let mut reachable = 0;
     let mut shadowed = false;
-    for schema in schemas {
+    'path: for schema in schemas {
+        reachable += 1;
         let key = (schema.clone(), name.to_owned());
         shadowed |= state.possibly_moved_index(schema, name);
         if let Some(candidates) = state.competing_sequence_indexes.get(&key) {
             if shadowed {
-                targets.extend(candidates.clone());
+                targets.keys.extend(candidates.clone());
             } else {
-                targets.extend(
+                targets.keys.extend(
                     state
                         .competing_sequence_indexes
                         .remove(&key)
@@ -126,10 +137,48 @@ fn competing_targets(
             let rel = &state.relations[owner];
             let index = &rel.indexes[name];
             if index.proven && !index.name_uncertain && !rel.may_be_absent() {
-                return targets;
+                break 'path;
             }
             shadowed = true;
         }
     }
+    if cascade && !targets.keys.is_empty() {
+        targets.expand(state, &schemas[..reachable]);
+    }
     targets
+}
+
+impl Competitors {
+    fn expand(&mut self, state: &SchemaState, schemas: &[String]) {
+        for schema in schemas {
+            for relation in resolve::schema_relations(state, schema) {
+                if !relation.coverage.indexes.is_proven()
+                    && !relation.coverage.index_removals_only()
+                {
+                    self.unknown.insert((schema.clone(), relation.name.clone()));
+                }
+            }
+        }
+        let parents: Vec<_> = self
+            .keys
+            .iter()
+            .filter(|(key, columns)| {
+                !columns.is_empty()
+                    && state.relations.get(*key).is_some_and(|relation| {
+                        relation.kind == super::SchemaRelationKind::PartitionedTable
+                    })
+            })
+            .map(|(key, columns)| (key.clone(), columns.clone()))
+            .collect();
+        for (parent, columns) in parents {
+            for child in super::super::dependencies::possible_partition_descendants(
+                state,
+                vec![parent.clone()],
+            ) {
+                if child != parent {
+                    self.keys.entry(child).or_default().extend(columns.clone());
+                }
+            }
+        }
+    }
 }

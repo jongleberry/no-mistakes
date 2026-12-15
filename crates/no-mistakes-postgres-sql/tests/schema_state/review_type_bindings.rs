@@ -190,7 +190,12 @@ fn proof_relocated_array_can_lose_its_collision_digits() {
 #[test]
 fn proof_conditional_domain_exposes_fallback_enum_to_cascade() {
     let state = replay("proof_enum_fallback.sql");
-    let view = state.relation("public", "report").unwrap().view.as_ref().unwrap();
+    let view = state
+        .relation("public", "report")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
     assert!(!view.has_proven_presence());
 }
 
@@ -207,15 +212,54 @@ fn proof_sequence_recreation_does_not_prove_old_metadata() {
 fn proof_sequence_both_owners_dropped() {
     let state = replay("proof_sequence_owners.sql");
     let lookup = state.relation("public", "lookup").unwrap();
-    assert!(!state.sequences.contains_key(&("public".into(), "owned_seq".into())));
+    assert!(!state
+        .sequences
+        .contains_key(&("public".into(), "owned_seq".into())));
     assert!(lookup.indexes["owned_seq"].proven);
 }
 
 #[test]
 fn proof_sequence_competition_preserves_feasible_dependents() {
     let state = replay("proof_sequence_competition.sql");
-    assert!(!state.relation("public", "single_child").unwrap().coverage.constraints.is_proven());
-    assert!(state.sequences.contains_key(&("app".into(), "view_name".into())));
-    assert!(!state.relation("public", "child").unwrap().coverage.constraints.is_proven());
-    assert!(state.relation("public", "other_child").unwrap().coverage.constraints.is_proven());
+    assert!(!state
+        .relation("public", "single_child")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .sequences
+        .contains_key(&("app".into(), "view_name".into())));
+    assert!(!state
+        .relation("public", "child")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "other_child")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+}
+
+#[test]
+fn proof_sequence_cascade_follows_only_feasible_keys() {
+    let state = replay("proof_sequence_cascade.sql");
+    let child = state.relation("archive", "tasks_child").unwrap();
+    assert!(!child.coverage.non_primary_constraints_proven());
+    assert!(state.relation("public", "replacement").is_some());
+    for (name, proven) in [
+        ("uses_primary", true),
+        ("uses_leaf", false),
+        ("uses_untracked", false),
+    ] {
+        let relation = state.relation("public", name).unwrap();
+        assert_eq!(
+            relation.coverage.non_primary_constraints_proven(),
+            proven,
+            "{name}"
+        );
+    }
 }

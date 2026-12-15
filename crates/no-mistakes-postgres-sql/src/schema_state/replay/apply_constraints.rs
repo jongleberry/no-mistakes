@@ -109,6 +109,7 @@ pub(super) fn apply_to_key(
                     referenced_schema: ref_schema,
                     referenced_table: ref_table,
                     referenced_columns: ref_cols,
+                    implicit_primary: referenced_columns.is_empty(),
                     match_kind: (*match_kind != MatchKind::Simple).then_some(*match_kind),
                     partition_of: None,
                     on_delete: on_delete.clone(),

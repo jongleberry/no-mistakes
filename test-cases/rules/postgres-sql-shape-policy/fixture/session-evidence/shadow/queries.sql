@@ -1,3 +1,17 @@
 SELECT COUNT(active) FROM items;
 SELECT COUNT(active) FROM public.items;
 SELECT COUNT(active) FROM orders;
+BEGIN;
+DROP TABLE analyst.items;
+SELECT COUNT(active) FROM items;
+ROLLBACK;
+SELECT COUNT(active) FROM items;
+BEGIN;
+SAVEPOINT saved;
+ALTER TABLE analyst.items RENAME TO previous_items;
+SELECT COUNT(active) FROM items;
+ROLLBACK TO saved;
+SELECT COUNT(active) FROM items;
+COMMIT;
+DROP TABLE analyst.items;
+SELECT COUNT(active) FROM items;

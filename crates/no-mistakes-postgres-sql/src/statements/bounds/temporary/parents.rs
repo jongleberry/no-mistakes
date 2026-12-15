@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 impl TemporaryRelations {
     pub(super) fn track_parents(&mut self, statement: &Statement) {
+        let temporary = matches!(statement, Statement::AlterTable(table)
+            if self.possible_temporary(&object_name_identity(&table.name)).is_some());
         let pending = &mut self.state.pending_ddl;
         let parents = &mut pending.parents;
         let path = self.state.search_path.as_deref().unwrap_or_default();
@@ -19,7 +21,12 @@ impl TemporaryRelations {
                     .chain(&table.partition_of)
                     .map(|name| resolve(parents, path, object_name_identity(name)))
                     .collect();
-                Arc::make_mut(parents).insert(object_name_identity(&table.name), links);
+                let mut name = object_name_identity(&table.name);
+                if let Some(schema) = path.first().filter(|_| relation_suffix_key(&name) == name) {
+                    name = format!("{}.{name}", relation_part_key(schema));
+                }
+                Arc::make_mut(&mut pending.removed).remove(&name);
+                Arc::make_mut(parents).insert(name, links);
             }
             Statement::Drop {
                 names,
@@ -27,10 +34,17 @@ impl TemporaryRelations {
                 ..
             } => {
                 for name in names {
-                    Arc::make_mut(parents).remove(&object_name_identity(name));
+                    let name = object_name_identity(name);
+                    if relation_suffix_key(&name) != name
+                        || !self.state.relations.contains_key(&super::state::key(&name))
+                    {
+                        let name = resolve(parents, path, name);
+                        Arc::make_mut(parents).remove(&name);
+                        Arc::make_mut(&mut pending.removed).insert(name);
+                    }
                 }
             }
-            Statement::AlterTable(table) => {
+            Statement::AlterTable(table) if !temporary => {
                 let name = object_name_identity(&table.name);
                 let name = resolve(parents, path, name);
                 for op in &table.operations {
@@ -38,7 +52,11 @@ impl TemporaryRelations {
                         Op::RenameTable { table_name } => {
                             use sqlparser::ast::RenameTableNameKind::{As, To};
                             let (To(new) | As(new)) = table_name;
-                            rename(Arc::make_mut(parents), &name, object_name_identity(new));
+                            let new =
+                                rename(Arc::make_mut(parents), &name, object_name_identity(new));
+                            let removed = Arc::make_mut(&mut pending.removed);
+                            removed.insert(name.clone());
+                            removed.remove(&new);
                             continue;
                         }
                         Op::Inherit { parent } | Op::NoInherit { parent } => (
@@ -129,6 +147,9 @@ fn resolve(parents: &Parents, path: &[String], name: String) -> String {
             return key;
         }
     }
+    if !path.is_empty() {
+        return name;
+    }
     // With no explicit path, use only an unambiguous local identity.
     let mut candidates = parents
         .keys()
@@ -139,7 +160,7 @@ fn resolve(parents: &Parents, path: &[String], name: String) -> String {
     }
 }
 
-fn rename(parents: &mut Parents, old: &str, new: String) {
+fn rename(parents: &mut Parents, old: &str, new: String) -> String {
     let new = match relation_key(old).1 {
         Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
         None => new,
@@ -152,4 +173,5 @@ fn rename(parents: &mut Parents, old: &str, new: String) {
             link.clone_from(&new);
         }
     }
+    new
 }

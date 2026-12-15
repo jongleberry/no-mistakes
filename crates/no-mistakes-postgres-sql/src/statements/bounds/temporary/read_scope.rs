@@ -65,36 +65,18 @@ impl TemporaryRelations {
     }
 
     pub(in crate::statements) fn count_relation(&self, name: String) -> Option<String> {
-        let parts = crate::decoded_parts(&name);
-        let table = parts.last()?;
-        let (qualified, schema) = match parts.as_slice() {
-            [.., schema, _] => (name, Some(schema)),
-            _ => match &self.state.search_path {
-                Some(path) if !path.is_empty() => {
-                    let schema = path.first()?;
-                    (
-                        format!("{}.{name}", crate::idents::relation_part_key(schema)),
-                        Some(schema),
-                    )
-                }
-                _ if self.state.temp_first => (name, None),
-                _ => return None,
-            },
-        };
-        // An unknown namespace can overlap any schema of the same relation.
-        let pending = self
-            .state
-            .pending_ddl
-            .direct
-            .iter()
-            .any(|(relation, owner)| {
-                relation == table
-                    && owner
-                        .as_ref()
-                        .zip(schema)
-                        .is_none_or(|(left, right)| left == right)
-            });
-        (!pending).then_some(qualified)
+        if crate::decoded_parts(&name).len() >= 2 {
+            return Some(name);
+        }
+        // Direct pending mutations are checked after default-path resolution.
+        match self.state.search_path.as_deref() {
+            Some([schema, ..]) => Some(format!(
+                "{}.{name}",
+                crate::idents::relation_part_key(schema)
+            )),
+            _ if self.state.temp_first => Some(name),
+            _ => None,
+        }
     }
 
     pub(in crate::statements) fn for_catalog_reads() -> Self {

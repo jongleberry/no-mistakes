@@ -3,7 +3,7 @@ mod scalar_types;
 pub mod union;
 use crate::{CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
-use no_mistakes_postgres_sql::statement_facts::{SqlPossibleTemporary, SqlQueryShape};
+use no_mistakes_postgres_sql::statement_facts::{PendingDdl, SqlPossibleTemporary, SqlQueryShape};
 use no_mistakes_postgres_sql::SearchPathResolution;
 use no_mistakes_postgres_sql::{idents::unwrap_expr, parse_postgres_expression};
 pub use scalar_types::non_row_type;
@@ -46,6 +46,20 @@ pub fn count_message(
             BOOLEAN,
         )
     };
+    if !pending_ddl.direct.is_empty() {
+        let parts = no_mistakes_postgres_sql::decoded_parts(&table.name);
+        let schema = parts
+            .iter()
+            .rev()
+            .nth(1)
+            .map(String::as_str)
+            .or(catalog.declared_schema());
+        if pending_ddl.direct.iter().any(|(name, owner)| {
+            parts.last() == Some(name) && owner.as_deref().zip(schema).is_none_or(|(a, b)| a == b)
+        }) {
+            return None;
+        }
+    }
     if pending_ancestor(catalog, table, pending_ddl) {
         return None;
     }
@@ -65,10 +79,13 @@ fn default_input<'a>(
     catalog: &'a SchemaCatalog,
     table: &str,
     path: &[String],
-    pending: &no_mistakes_postgres_sql::statement_facts::PendingDdl,
+    pending: &PendingDdl,
 ) -> Option<(&'a CatalogTable, &'static str)> {
     for schema in path {
         let name = format!("{}.{table}", relation_part_key(schema));
+        if pending.removed.contains(&name) {
+            continue;
+        }
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((input, BOOLEAN));
         }
@@ -82,7 +99,15 @@ fn default_input<'a>(
             SearchPathResolution::Unknown => break,
         }
     }
-    Some((catalog.bounded_relation(table)?, UNCERTAIN))
+    let fallback = catalog.bounded_relation(table)?;
+    if catalog.declared_schema().is_some_and(|owner| {
+        pending
+            .removed
+            .contains(&format!("{}.{table}", relation_part_key(owner)))
+    }) {
+        return None;
+    }
+    Some((fallback, UNCERTAIN))
 }
 
 fn count_input<'a>(
@@ -109,11 +134,7 @@ fn count_input<'a>(
 
 /// Recursive ALTER can reach a differently named or cross-schema child.
 /// Visit each catalog relation at most once, including diamond inheritance.
-fn pending_ancestor(
-    catalog: &SchemaCatalog,
-    table: &CatalogTable,
-    pending: &no_mistakes_postgres_sql::statement_facts::PendingDdl,
-) -> bool {
+fn pending_ancestor(catalog: &SchemaCatalog, table: &CatalogTable, pending: &PendingDdl) -> bool {
     if pending.recursive.is_empty() {
         return false;
     }

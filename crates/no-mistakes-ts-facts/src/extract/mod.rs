@@ -78,6 +78,9 @@ mod extract_held_client_closure;
 mod extract_held_client_closure_scan;
 #[path = "extract_held_client_destructure.rs"]
 mod extract_held_client_destructure;
+#[cfg(test)]
+#[path = "extract_held_client_destructure_tests.rs"]
+mod extract_held_client_destructure_tests;
 #[path = "extract_held_client_flow.rs"]
 mod extract_held_client_flow;
 #[path = "extract_held_client_flow_control.rs"]

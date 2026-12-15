@@ -388,6 +388,6 @@ fn postgres_held_client_release_matching_json_matches_snapshot() {
         .collect();
     assert_eq!(
         helpers,
-        ["finish", "finishShadow", "queryOnly", "finishAudit"]
+        ["finish", "finishAudit", "finishShadow", "queryOnly"]
     );
 }

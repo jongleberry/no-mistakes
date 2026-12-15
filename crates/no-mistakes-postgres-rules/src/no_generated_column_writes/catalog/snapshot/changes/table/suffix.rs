@@ -1,6 +1,7 @@
 use super::{LiveTable, SqlTableSchemaEvent};
+use no_mistakes_postgres_engine::generated_replay::removed_columns;
 use no_mistakes_postgres_engine::SqlColumnMetadata;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Default)]
 pub(super) struct Suffix<'a>(Vec<(&'a SqlColumnMetadata, bool)>);
@@ -8,6 +9,7 @@ pub(super) struct Suffix<'a>(Vec<(&'a SqlColumnMetadata, bool)>);
 impl<'a> Suffix<'a> {
     pub(super) fn collect(events: &[(usize, &'a SqlTableSchemaEvent)]) -> Self {
         let mut active = BTreeMap::new();
+        let mut absent = BTreeSet::new();
         for &(ordinal, event) in events {
             match event {
                 SqlTableSchemaEvent::AddColumn {
@@ -15,13 +17,24 @@ impl<'a> Suffix<'a> {
                     if_not_exists,
                     ..
                 } => {
+                    let guarded = !absent.remove(&column.name) && *if_not_exists;
                     active
-                        .entry(&column.name)
-                        .or_insert((ordinal, column, *if_not_exists));
+                        .entry(column.name.as_str())
+                        .or_insert((ordinal, column, guarded));
                 }
-                SqlTableSchemaEvent::DropColumn { columns, .. } => {
-                    for name in columns {
-                        active.remove(name);
+                SqlTableSchemaEvent::DropColumn {
+                    columns, cascade, ..
+                } => {
+                    let removed = removed_columns(
+                        columns,
+                        *cascade,
+                        active.values().map(|(_, col, _)| {
+                            (col.name.as_str(), col.generated_source_columns.as_slice())
+                        }),
+                    );
+                    for name in removed {
+                        active.remove(name.as_str());
+                        absent.insert(name);
                     }
                 }
                 _ => {}
@@ -37,21 +50,28 @@ impl<'a> Suffix<'a> {
         )
     }
 
+    pub(super) fn required(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.0
+            .iter()
+            .filter(|(_, guarded)| !*guarded)
+            .map(|(column, _)| column.name.as_str())
+    }
+
     pub(super) fn restore(&self, table: &mut LiveTable<'a>) {
-        // Only required additions prove that a column belongs at the end.
-        // A guarded addition may have found an existing ordinary column.
-        for &(column, guarded) in &self.0 {
-            if guarded {
-                if !table.columns.iter().any(|c| c.name == column.name) {
-                    let mut possible = super::super::super::LiveColumn::from(column);
-                    possible.generated_after_guard = Some(std::mem::take(&mut possible.generated));
-                    table.columns.push(possible);
-                    table.ordered = false;
-                }
-            } else {
-                table.columns.retain(|c| c.name != column.name);
-                table.columns.push(column.into());
+        // Surviving catalog columns already have the correct relative order.
+        // Restore only missing additions, before their next surviving sibling.
+        let mut next = table.columns.len();
+        for &(column, guarded) in self.0.iter().rev() {
+            if let Some(slot) = table.columns.iter().position(|c| c.name == column.name) {
+                next = slot;
+                continue;
             }
+            let mut restored = super::super::super::LiveColumn::from(column);
+            if guarded {
+                restored.generated_after_guard = Some(std::mem::take(&mut restored.generated));
+                table.ordered = false;
+            }
+            table.columns.insert(next, restored);
         }
     }
 }

@@ -116,6 +116,43 @@
           "dataType": "integer"
         }
       }
+    },
+    "archive.surviving": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "scratch": {
+          "ordinalPosition": 2,
+          "dataType": "integer"
+        },
+        "g": {
+          "ordinalPosition": 3,
+          "dataType": "integer",
+          "generated": "stored"
+        }
+      }
+    },
+    "archive.readded": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
+    },
+    "archive.cascaded": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "g": {
+          "ordinalPosition": 2,
+          "dataType": "integer"
+        }
+      }
     }
   }
 }

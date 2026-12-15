@@ -104,13 +104,11 @@ impl<'a> TableChanges<'a> {
         self.suffix = suffix::Suffix::collect(&self.events);
         self.events.clear();
         self.first_drop.clear();
-        self.added.retain(|_, kind| {
-            if *kind != Addition::Required {
-                return false;
-            }
-            *kind = Addition::Appended;
-            true
-        });
+        self.added = self
+            .suffix
+            .required()
+            .map(|name| (name, Addition::Appended))
+            .collect();
     }
 
     pub(super) fn restore(&self, table: &mut LiveTable<'a>) -> bool {

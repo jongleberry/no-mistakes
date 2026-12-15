@@ -42,3 +42,17 @@ export function select(ids: number[]) {
   for (const id of ids) pair({ cached: null })
   for (const id of ids) tuple([])
 }
+
+function omitted({ page = loadBinding(write) }: { page?: unknown } = {}) { return page }
+function explicit({ page = loadBinding(write) }: { page?: unknown } = {}) { return page }
+function inner({ opts: { page = loadBinding(write) } = {} }: { opts?: { page?: unknown } }) {
+  return page
+}
+function cached({ page = loadBinding(write) }: { page?: unknown } = { page: null }) { return page }
+
+export function fallbacks(ids: number[]) {
+  for (const id of ids) omitted()
+  for (const id of ids) explicit(undefined)
+  for (const id of ids) inner({})
+  for (const id of ids) cached()
+}

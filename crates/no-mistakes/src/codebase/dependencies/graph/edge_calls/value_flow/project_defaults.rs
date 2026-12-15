@@ -77,8 +77,15 @@ pub(in super::super) fn project_defaults(
             let argument = if path.is_empty() {
                 argument
             } else {
-                let Some(mut value) = argument else { continue };
-                for key in path {
+                let mut value = argument.unwrap_or(FlowValue::Undefined);
+                for (key, fallback) in path {
+                    if value.is_undefined() {
+                        let Some(expr) = fallback else {
+                            value = FlowValue::Unknown;
+                            break;
+                        };
+                        value = flow.value(file, expr);
+                    }
                     value = flow.member(value, key);
                 }
                 Some(value)

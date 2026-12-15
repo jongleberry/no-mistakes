@@ -39,6 +39,7 @@ struct ChunkBinding {
     aliases: FxHashSet<u32>,
     contained: FxHashSet<u32>,
     value: ChunkValue,
+    scalar_elements: bool,
     counter_snapshot: bool,
 }
 
@@ -50,6 +51,7 @@ impl ChunkBinding {
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value: ChunkValue::PerItem,
+            scalar_elements: false,
             counter_snapshot: false,
         }
     }
@@ -115,6 +117,12 @@ impl ChunkCalls<'_, '_> {
                     ChunkValue::Batch => ChunkValue::ContainsBatch,
                     value => value,
                 }).max().unwrap_or(ChunkValue::Independent);
+            }
+            Expression::StaticMemberExpression(member)
+                if self.alias_binding(&member.object).is_some()
+                    && self.argument(&member.object) == ChunkValue::Independent =>
+            {
+                return ChunkValue::Independent;
             }
             Expression::StaticMemberExpression(member)
                 if member.property.name == "length"

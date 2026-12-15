@@ -195,3 +195,12 @@ export async function destructuredWrite(ids: number[]) {
     await read(chunk);
   }
 }
+
+export async function nestedMutation(ids: number[][]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const [first] = chunk;
+    first.splice(1);
+    await read(chunk);
+  }
+}

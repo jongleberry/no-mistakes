@@ -4,7 +4,7 @@ enum BoundedValue {
     Unknown,
     Number(f64),
     Clamped(f64),
-    Array,
+    Array { scalar_elements: bool },
     FreshArray,
     MutableArray(u32),
     Tuple,
@@ -104,7 +104,7 @@ impl ImportCollector {
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
                             } else if array_alias || bounded_array_literal(init) || self.bounded_array_copy(init) {
-                                Some(if array_alias { BoundedValue::Array } else { BoundedValue::FreshArray })
+                                Some(if array_alias { BoundedValue::Array { scalar_elements: false } } else { BoundedValue::FreshArray })
                             } else {
                                 None
                             }

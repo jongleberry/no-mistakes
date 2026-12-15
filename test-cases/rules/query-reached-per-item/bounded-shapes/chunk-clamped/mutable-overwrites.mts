@@ -71,3 +71,32 @@ export async function escapeReset(ids: string[], mutate: (obj: unknown) => void)
     await read(chunk, filter);
   }
 }
+
+export async function destructureReset(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { id: ids[i] };
+    filter = { id: 'all' };
+    [filter.id] = [ids[i]];
+    await read(chunk, filter);
+  }
+}
+
+export async function fieldReset(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { status: 'open' };
+    filter = { status: 'closed' };
+    await read(chunk, filter.status);
+  }
+}
+
+export async function fieldWrite(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { status: 'open' };
+    filter = { status: 'closed' };
+    filter.status = ids[i];
+    await read(chunk, filter.status);
+  }
+}

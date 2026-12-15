@@ -46,6 +46,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         statement_block: Option<oxc_span::Span>,
     ) {
         let Some((root, member_write)) = chunk_assignment_root(&assignment.left) else {
+            self.invalidate_member_targets(&assignment.left);
             if matches!(
                 assignment.left,
                 AssignmentTarget::ArrayAssignmentTarget(_) | AssignmentTarget::ObjectAssignmentTarget(_)
@@ -171,6 +172,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         let elements = matches!(&declaration.id, BindingPattern::ArrayPattern(array)
             if array.rest.is_none() && array.elements.iter().all(|element|
                 matches!(element.as_binding_pattern(), Some(BindingPattern::BindingIdentifier(_)))))
+            && self.alias_binding(init).is_some_and(|binding| binding.scalar_elements)
             && self.argument(init) == ChunkValue::Batch;
         self.retained_origins(init, elements, &mut contained);
         for identifier in identifiers {
@@ -186,6 +188,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                     aliases: FxHashSet::default(),
                     contained: contained.clone(),
                     value: ChunkValue::PerItem,
+                    scalar_elements: false,
                     counter_snapshot: false,
                 },
             );

@@ -1,3 +1,15 @@
+impl ChunkCalls<'_, '_> {
+    fn invalidate_member_targets(&mut self, target: &AssignmentTarget<'_>) {
+        for (name, _, _) in extract_value_flow::write_targets::targets(target) {
+            if let Some((root, _)) = name.split_once('.') {
+                if let Some(binding) = self.values.get(root) {
+                    self.invalidated.extend(binding.retained_origins(false));
+                }
+            }
+        }
+    }
+}
+
 fn scalar_overwrite(expression: &Expression<'_>) -> bool {
     let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
     (expression.is_literal() && !matches!(expression, Expression::RegExpLiteral(_)))

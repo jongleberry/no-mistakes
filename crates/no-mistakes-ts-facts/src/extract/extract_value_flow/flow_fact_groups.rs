@@ -10,7 +10,7 @@ pub struct WrittenMemberValue {
 pub struct DefaultRange {
     pub span: std::ops::Range<u32>,
     pub slot: usize,
-    pub path: Vec<String>,
+    pub path: Vec<(String, Option<ValueExpression>)>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

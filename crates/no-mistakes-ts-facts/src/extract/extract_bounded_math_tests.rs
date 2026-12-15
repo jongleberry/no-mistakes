@@ -106,7 +106,7 @@ fn chunk_item_provenance_requires_a_stable_replacement() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
     );
-    assert_eq!(unbounded_read_lines(source), [22, 31, 41, 61, 71]);
+    assert_eq!(unbounded_read_lines(source), [22, 31, 41, 61, 71, 81, 100]);
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn chunk_projections_retain_nested_aliases_and_item_provenance() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195]
+        [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195, 204]
     );
 }
 

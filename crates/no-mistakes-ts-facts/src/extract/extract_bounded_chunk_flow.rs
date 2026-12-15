@@ -57,6 +57,11 @@ impl<'a> ChunkCalls<'_, 'a> {
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value,
+            scalar_elements: matches!(self.collector.bounded_value(self.array),
+                Some(BoundedValue::Array { scalar_elements: true }))
+                && matches!(init.get_inner_expression(), Expression::CallExpression(call)
+                    if matches!(&call.callee, Expression::StaticMemberExpression(member)
+                        if self.is_slice(call, member))),
             counter_snapshot: matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
                 Expression::Identifier(id) if id.name == self.counter),
         });

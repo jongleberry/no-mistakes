@@ -99,6 +99,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "readers.mts",
           "import": "loadBinding",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via omitted → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function omitted({ page = loadBinding(write) }: { page?: unknown } = {}) { return page }",
+          "target": "storage: omitted → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 47,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via explicit → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function explicit({ page = loadBinding(write) }: { page?: unknown } = {}) { return page }",
+          "target": "storage: explicit → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 48,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via inner → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function inner({ opts: { page = loadBinding(write) } = {} }: { opts?: { page?: unknown } }) {",
+          "target": "storage: inner → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
           "line": 5,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via fetchPage → loadBinding → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",

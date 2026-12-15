@@ -854,6 +854,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mutable-overwrites.mts",
           "import": "read",
+          "line": 100,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via fieldWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter.status);",
+          "target": "postgres: fieldWrite → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
           "line": 22,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via conditionalOverwrite → read",
           "rule": "query-reached-per-item",
@@ -895,6 +904,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, filter);",
           "target": "postgres: escapeReset → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 81,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via destructureReset → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter);",
+          "target": "postgres: destructureReset → read"
         },
         {
           "file": "projection.mts",
@@ -958,6 +976,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk);",
           "target": "postgres: destructuredWrite → read"
+        },
+        {
+          "file": "projection.mts",
+          "import": "read",
+          "line": 204,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via nestedMutation → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: nestedMutation → read"
         },
         {
           "file": "projection.mts",

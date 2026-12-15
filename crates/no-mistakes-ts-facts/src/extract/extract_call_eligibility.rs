@@ -151,7 +151,7 @@ fn record_callable_eligibility(
             if collector.collect_per_item_calls {
                 let mut ranges = Vec::new();
                 for (index, param) in params.items.iter().enumerate() {
-                    binding_defaults(&param.pattern, index, &mut Vec::new(), &mut ranges);
+                    binding_defaults(collector, &param.pattern, index, param.initializer.as_deref(), &mut Vec::new(), &mut ranges);
                     if let Some(initializer) = &param.initializer {
                         let span = initializer.span();
                         ranges.push(extract_value_flow::DefaultRange { span: span.start..span.end, slot: index, path: Vec::new() });

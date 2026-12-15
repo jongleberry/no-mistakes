@@ -21,8 +21,13 @@ impl ImportCollector {
         if parameter.type_annotation.as_ref().is_some_and(|annotation| self.bounded_array_type(&annotation.type_annotation))
             && parameter.initializer.as_deref().is_none_or(bounded_array_literal)
         {
+            use oxc_ast::ast::TSType;
+            let scalar_elements = parameter.type_annotation.as_ref().is_some_and(|annotation|
+                matches!(array_type_inner(&annotation.type_annotation), TSType::TSArrayType(array)
+                    if matches!(array.element_type, TSType::TSNumberKeyword(_) | TSType::TSStringKeyword(_)
+                        | TSType::TSBooleanKeyword(_) | TSType::TSBigIntKeyword(_))));
             self.bounded_domains.values.entry(self.current_lexical_scope_id())
-                .or_default().insert(name.to_string(), BoundedValue::Array);
+                .or_default().insert(name.to_string(), BoundedValue::Array { scalar_elements });
         }
     }
 

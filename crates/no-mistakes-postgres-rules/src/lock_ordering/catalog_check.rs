@@ -136,3 +136,6 @@ fn locks_only_unknown_relations(lock: &LockingSelectMetadata, catalog: &SchemaCa
         !tables.is_empty() && tables.iter().all(|table| catalog.relation(table).is_none())
     })
 }
+
+#[cfg(test)]
+mod tests;

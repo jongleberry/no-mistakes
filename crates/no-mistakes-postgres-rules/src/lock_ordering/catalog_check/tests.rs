@@ -1,4 +1,4 @@
-use super::super::catalog_check::orders_by_catalog_key;
+use super::orders_by_catalog_key;
 use no_mistakes_postgres_engine::{CanonicalOrderKey, SchemaCatalog};
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::collections::BTreeMap;

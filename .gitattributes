@@ -1,5 +1,34 @@
-# Native diagnostics parse the workflow by line and synthesize CRLF from the LF listing.
-.github/workflows/ci.yml text eol=lf
+# CI contract tests match raw job boundaries and multi-line configuration.
+.github/workflows/*.yml text eol=lf
+.github/workflows/*.yaml text eol=lf
+.github/actions/**/action.yml text eol=lf
+.github/actions/**/action.yaml text eol=lf
+.no-mistakes.yml text eol=lf
+crates/no-mistakes-invocation/Cargo.toml text eol=lf
+
+# Script tests execute these files directly, including saved stand-ins for tools.
+.github/scripts/**/*.sh text eol=lf
+.github/actions/**/*.sh text eol=lf
+.github/scripts/fixtures/coverage-patch-gate/runtime/no-mistakes text eol=lf
+.github/scripts/fixtures/native-runtime-download/curl text eol=lf
+.husky/pre-push text eol=lf
+fixtures/ci-coverage-cache/blocked-extractor.sh text eol=lf
+# The saved "archive" is a blocking shell script passed to bash -xf.
+fixtures/ci-native-cache/discard/runner-temp/*/cache.tzst text eol=lf
+fixtures/rust-disk-usage/*-bin/* text eol=lf
+test-cases/ci/lychee-gateway/fake-lychee.sh text eol=lf
+test-cases/libtest-argv-runner/harness.cjs text eol=lf
+test-cases/native-*/fixture/bin/cargo text eol=lf
+test-cases/native-test-artifacts/fixture/harness.cjs text eol=lf
+test-cases/npm-publish/publish-wrapper/fixture/node text eol=lf
+test-cases/rust-validation/fixture/**/bin/* text eol=lf
+test-cases/rust-validation/fixture/**/*.sh text eol=lf
+test-cases/rust-validation/fixture/split/references.txt text eol=lf
+
+# The link checker verifies the recorded hashes of these notes.
+docs/performance/2238/39488578982/*.md text eol=lf
+
+# Native diagnostics synthesize CRLF from the LF listing.
 test-cases/native-test-artifacts/listings/*.txt text eol=lf
 *.snap text eol=lf
 test-cases/rules/postgres-lock-ordering/cross-module-claim/src/** text eol=lf

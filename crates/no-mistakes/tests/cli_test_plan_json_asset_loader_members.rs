@@ -275,3 +275,31 @@ fn json_asset_loader_member_cases_match_across_vitest_jest_and_playwright() {
         }
     }
 }
+
+#[test]
+fn json_asset_node_condition_keeps_the_raw_catalog_reader() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
+    let root = fixture.path();
+    let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+    let disabled = plan(
+        root,
+        Some("vitest"),
+        &[
+            "--config",
+            "disabled.no-mistakes.yml",
+            "--diff",
+            "phrases.diff",
+        ],
+    );
+    assert_eq!(
+        selected(&disabled),
+        json!(["display.test.ts", "reader.test.ts"])
+    );
+    assert_eq!(selected(&enabled), selected(&disabled), "{enabled:#}");
+    assert_fallback(
+        &enabled,
+        "catalog/phrases.json",
+        "untraceable catalog namespace in reader.test.ts",
+    );
+}

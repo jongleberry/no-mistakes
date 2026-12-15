@@ -67,6 +67,14 @@ fn module_url_dirname_requires_a_filesystem_conversion() {
     assert_eq!(native.anchor, PathAnchor::Module);
     assert!(!native.inexact_components);
 
+    let directory = read.origin("readdirSync(fileURLToPath(directoryUrl))");
+    assert_eq!(directory.anchor, PathAnchor::Module);
+    assert!(!directory.inexact_components);
+    assert_eq!(
+        read.origin("readdirSync(directoryUrl)").anchor,
+        PathAnchor::Unknown
+    );
+
     let parent = read.origin("readdirSync(dirname(import.meta.dirname))");
     assert_eq!(parent.anchor, PathAnchor::Module);
     assert_eq!(parent.segments, [".."]);

@@ -20,7 +20,7 @@ fn runtime_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) ->
                 let applies = key == "default"
                     || match load {
                         WorkspaceLoadKind::Import => key == "import",
-                        WorkspaceLoadKind::Require => key == "require",
+                        WorkspaceLoadKind::Require => matches!(key.as_str(), "require" | "node"),
                         WorkspaceLoadKind::Type => key == "types" || key == "import",
                     };
                 if applies {
@@ -42,11 +42,10 @@ fn fallback_export_entry(exports: &serde_json::Value, load: WorkspaceLoadKind) -
             if let Some(dot) = map.get(".") {
                 return fallback_export_entry(dot, load);
             }
-            condition_order(load)
-                .iter()
-                .find_map(|key| map.get(*key).and_then(|value| {
-                    fallback_export_entry(value, load)
-                }))
+            condition_order(load).iter().find_map(|key| {
+                map.get(*key)
+                    .and_then(|value| fallback_export_entry(value, load))
+            })
         }
         _ => None,
     }

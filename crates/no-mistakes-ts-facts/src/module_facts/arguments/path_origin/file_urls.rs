@@ -108,16 +108,21 @@ impl<'a> Projector<'a, '_> {
         }
     }
 
-    fn module_url(&mut self, expr: &Expression<'a>, depth: usize) -> bool {
+    fn path_input<'b>(
+        &mut self,
+        expr: &'b Expression<'a>,
+        depth: usize,
+    ) -> Option<&'b Expression<'a>> {
         if depth >= 16 {
-            return false;
+            return None;
         }
-        match expr.get_inner_expression() {
-            Expression::Identifier(id) => self
-                .const_init(id)
-                .is_some_and(|init| self.module_url(init, depth + 1)),
-            _ => meta_property(expr, "url") && self.module_meta_paths_stable(),
+        let inner = expr.get_inner_expression();
+        if let Expression::Identifier(id) = inner {
+            if let Some(init) = self.const_init(id) {
+                return self.path_input(init, depth + 1);
+            }
         }
+        Some(inner)
     }
 
     // Node dirname preserves the file: scheme. Only conversion makes that
@@ -129,13 +134,17 @@ impl<'a> Projector<'a, '_> {
         inner: &Expression<'a>,
         depth: usize,
     ) -> Option<PathOrigin> {
-        if name == "dirname" && self.module_url(inner, depth) {
+        if !matches!(name, "dirname" | "fileURLToPath") {
+            return None;
+        }
+        let input = self.path_input(inner, depth)?;
+        if name == "dirname" && meta_property(input, "url") {
             return Some(PathOrigin::unknown());
         }
         if name != "fileURLToPath" || !self.node_url_conversion(call, name) {
             return None;
         }
-        let Expression::CallExpression(dir) = inner.get_inner_expression() else {
+        let Expression::CallExpression(dir) = input else {
             return None;
         };
         let callee = dir.callee.get_inner_expression();
@@ -146,7 +155,8 @@ impl<'a> Projector<'a, '_> {
             || matches!(callee, Expression::StaticMemberExpression(m) if m.property.name == "dirname");
         (dirname
             && self.node_path_helper(callee, "dirname", &dir.arguments)
-            && self.module_url(arg.as_expression()?, depth + 1))
+            && meta_property(self.path_input(arg.as_expression()?, depth + 1)?, "url")
+            && self.module_meta_paths_stable())
         .then(|| PathOrigin::anchored(PathAnchor::Module))
     }
 
@@ -155,30 +165,20 @@ impl<'a> Projector<'a, '_> {
         expression: &Expression<'a>,
         depth: usize,
     ) -> bool {
-        if depth >= 16 {
-            return false;
-        }
-        let direct_file = meta_property(expression, "filename");
-        match expression.get_inner_expression() {
-            Expression::Identifier(id) => {
-                (id.name == "__filename"
+        match self.path_input(expression, depth) {
+            None => false,
+            Some(Expression::Identifier(id)) => {
+                id.name == "__filename"
                     && self.binding_symbol(id).is_none()
-                    && self.commonjs_paths_stable())
-                    || self
-                        .const_init(id)
-                        .is_some_and(|init| self.module_file_reference(init, depth + 1))
+                    && self.commonjs_paths_stable()
             }
-            Expression::CallExpression(call) => {
-                let [arg] = call.arguments.as_slice() else {
-                    return false;
-                };
+            Some(Expression::CallExpression(call)) => {
                 self.node_url_conversion(call, "fileURLToPath")
-                    && arg
-                        .as_expression()
-                        .is_some_and(|arg| meta_property(arg, "url"))
+                    && matches!(call.arguments.first().and_then(Argument::as_expression),
+                        Some(arg) if meta_property(arg, "url"))
                     && self.module_meta_paths_stable()
             }
-            _ => direct_file && self.module_meta_paths_stable(),
+            Some(input) => meta_property(input, "filename") && self.module_meta_paths_stable(),
         }
     }
 }

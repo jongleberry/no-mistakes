@@ -17,6 +17,8 @@ pub struct DefaultRange {
 pub struct CallbackFacts {
     /// Callback projections keyed by call span and normalized argument index.
     pub arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
+    /// Normalized spread slots: `true` for expandable parameter spreads, `false` for opaque `Function.prototype.call` spreads.
+    pub spread_arguments: FxHashMap<(u32, u32, usize), bool>,
     pub defined_literals: FxHashSet<(u32, u32, usize)>,
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
     /// The module writes to the global Promise constructor or its resolve method.

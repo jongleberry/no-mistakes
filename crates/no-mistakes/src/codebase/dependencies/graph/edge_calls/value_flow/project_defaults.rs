@@ -32,30 +32,34 @@ pub(in super::super) fn project_defaults(
         false,
     );
     // One physical call may enter multiple method bodies. Each target owns
-    // its initializer slots, even when the argument layout is shared.
-    for (site, target) in pass.sites.iter().flat_map(|site| {
-        site.target_nodes().map(move |node| (site, node))
-    }) {
+    // its initializer slots and argument layout, even when choices share a site.
+    for site in &pass.sites {
         if !matches!(
             site.invocation,
             InvocationKind::Call | InvocationKind::Construct
         ) {
             continue;
         }
-        let NodeId::Symbol {
-            file,
-            callable_id: Some(owner),
-            ..
-        } = target
-        else {
+        let targets: Vec<_> = site
+            .target_nodes()
+            .filter_map(|target| {
+                let NodeId::Symbol {
+                    file,
+                    callable_id: Some(owner),
+                    ..
+                } = target
+                else {
+                    return None;
+                };
+                let ranges = facts
+                    .get_ts_facts(file)
+                    .and_then(|ts| ts.value_flow.callbacks.initializer_ranges.get(owner))?;
+                (!ranges.is_empty()).then_some((file, *owner, ranges))
+            })
+            .collect();
+        if targets.is_empty() {
             continue;
-        };
-        let Some(ranges) = facts
-            .get_ts_facts(file)
-            .and_then(|ts| ts.value_flow.callbacks.initializer_ranges.get(owner))
-        else {
-            continue;
-        };
+        }
         let Some(index) = indexes.file(facts, &site.file) else {
             continue;
         };
@@ -69,44 +73,39 @@ pub(in super::super) fn project_defaults(
         else {
             continue;
         };
-        // Two defaults can select different fields of the same argument.
-        for (index_in_owner, range) in ranges.iter().enumerate() {
-            let slot = range.slot;
-            let path = &range.path;
-            let argument = flow.invocation_argument(&site.file, call, slot);
-            let argument = if path.is_empty() {
-                argument
-            } else {
-                let mut value = argument.unwrap_or(FlowValue::Undefined);
-                for (key, fallback) in path {
-                    if value.is_undefined() {
-                        let Some(expr) = fallback else {
-                            value = FlowValue::Unknown;
-                            break;
-                        };
-                        value = flow.value(file, expr);
-                    }
-                    value = flow.member(value, key);
+        let origins = flow.default_origins.take();
+        let callee = flow.value(&site.file, &call.callee);
+        flow.default_origins = origins;
+        for (file, owner, ranges) in targets {
+            // Two defaults can select different fields of the same argument.
+            for (index_in_owner, range) in ranges.iter().enumerate() {
+                if target_executes_default(
+                    &mut flow,
+                    &index,
+                    site,
+                    call,
+                    &callee,
+                    (file.as_ref(), owner),
+                    range,
+                ) {
+                    pass.call_execution
+                        .entry(site.file.clone())
+                        .or_default()
+                        .defaults
+                        .entry((site.offset, site.invocation))
+                        .or_default()
+                        .entry(site.source_callee.clone())
+                        .or_default()
+                        .entry(file.to_path_buf())
+                        .or_default()
+                        .insert((owner, index_in_owner));
                 }
-                Some(value)
-            };
-            if argument.as_ref().is_none_or(FlowValue::is_undefined)
-                || (path.is_empty() && matches!(argument, Some(FlowValue::Unknown))
-                    && file.as_ref() == site.file.as_path()
-                    && direct_method_default(&index, site, call, *owner, slot))
-            {
-                pass.call_execution
-                    .entry(site.file.clone())
-                    .or_default()
-                    .defaults
-                    .entry((site.offset, site.invocation)).or_default()
-                    .entry(site.source_callee.clone()).or_default()
-                    .entry(file.to_path_buf()).or_default()
-                    .insert((*owner, index_in_owner));
             }
         }
     }
 }
+
+include!("target_defaults.rs");
 
 // A local object method can have an exact lexical target even when value
 // flow cannot model the object. Do not apply written offsets to an alias.

@@ -100,31 +100,15 @@ impl ImportCollector {
                 .is_some_and(|origin| self.array_origin(root) == Some(origin))
     }
 
-    fn slice_source_written(&self, guards: &CursorGuards<'_>, array: &str) -> bool {
-        let same_array = |root: &str| {
-            guards.source_aliases.contains(root) || self.same_chunk_source(array, root)
-        };
-        guards.writes.keys().any(|target| {
-            let (root, property) = target
-                .split_once('.')
-                .map_or((target.as_str(), None), |(root, property)| {
-                    (root, Some(property))
-                });
-            !property.is_some_and(array_index_property) && same_array(root)
-        }) || guards.escaped.iter().any(|root| same_array(root))
+    fn slice_source_written(&self, guards: &CursorGuards<'_>) -> bool {
+        guards.source_written || guards.source_escaped
     }
 }
 
 impl CursorGuards<'_> {
-    fn is_source(&self, name: &str) -> bool {
-        self.source_aliases.contains(name)
-            || self
-                .chunk_source
-                .is_some_and(|(collector, source)| collector.same_chunk_source(source, name))
-    }
-
     fn record_chunk_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'_>) {
         let Some(init) = declaration.init.as_ref().map(Expression::get_inner_expression) else {
+            self.shadow_lexical_pattern(&declaration.id);
             return;
         };
         let Expression::Identifier(id) = init else {
@@ -134,20 +118,24 @@ impl CursorGuards<'_> {
             {
                 self.record_escape(init);
             }
+            self.shadow_lexical_pattern(&declaration.id);
             return;
         };
         if self.is_source(id.name.as_str()) {
             // Array destructuring takes elements. A local alias still exposes
             // the original array if it is later passed to a helper or written.
             if matches!(&declaration.id, BindingPattern::ArrayPattern(_)) {
+                self.shadow_lexical_pattern(&declaration.id);
                 return;
             }
             if let Some(name) = binding_identifier_name(&declaration.id) {
-                self.source_aliases.insert(name.to_owned());
+                self.bind_source_alias(name.to_owned(), true);
                 return;
             }
+            self.source_escaped = true;
         }
         self.escaped.insert(id.name.to_string());
+        self.shadow_lexical_pattern(&declaration.id);
     }
 
     // Return whether the callback can be walked under its own parameter bindings.
@@ -172,3 +160,5 @@ impl CursorGuards<'_> {
         method == Some("map")
     }
 }
+
+include!("extract_bounded_source_scopes.rs");

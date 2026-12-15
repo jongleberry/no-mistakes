@@ -123,10 +123,14 @@ callback arms of a conditional passed inline or through a `const` binding,
 including when another arm calls a factory whose result is opaque. When no arm proves a sink,
 a reachable factory arm yields an `unresolved-dispatch` advisory. A known
 function in `clean || save` rules out the fallback to `save`. A binding
-that can be reassigned cannot use its initializer as proof. Merely passing,
-retaining, or storing a callback does not execute it. Unknown or dynamically
-computed callback arguments remain unresolved. Keep callback invocation
-statically visible, or call the query helper directly in the loop.
+that can be reassigned cannot use its initializer as proof. Merely passing, retaining, or storing a callback does not execute it. Known
+literal tuples and immutable, unescaped local tuples passed via a spread (such
+as `run(...[write])`, `run(...args)`, or an empty spread `run(...[])` falling
+back to a parameter default) resolve the expanded slot; callbacks preceding a
+spread resolve directly. Unknown, mutated, or `.call(...)` spreads covering a
+callback slot produce an `unresolved-dispatch` advisory instead of passing
+silently. Keep callback invocation statically visible, or call the query helper
+directly in the loop.
 
 A direct call can supply an executor that a downstream helper invokes repeatedly.
 The trace names each forwarding helper and gives the file and line where the
@@ -146,8 +150,9 @@ in a loop, a local closure invoked per item, and a named iterator callback.
 For direct calls, a parameter default runs when the argument is omitted or
 proven `undefined`. Arguments supplied through `.bind()` count before the
 arguments at the call site. An unknown argument layout cannot prove a default runs.
-The graph checks each resolved target separately. If an override and fallback can
-receive different arguments, call the fallback directly in its own branch.
+The graph checks each resolved target separately, preserving each branch's own
+bound prefix and argument layout across nullish or fallback choices without
+leaking proofs across sibling targets.
 A custom `map` method that directly invokes its first parameter inherits
 repetition from a loop around the method call. Returning the callback alone
 does not run it. A synchronous generator runs when its result is spread into
@@ -403,7 +408,9 @@ spread `...ids` passes only the elements. A mapper parameter named `ids`
 also refers to its own value, so passing that parameter preserves the proof.
 Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
 on an element, and mapping a fresh slice inline preserve the batch.
-A local alias and array destructuring alone keep the proof. Passing the
+A local alias and array destructuring alone keep the proof, and lexical block
+or `switch` shadowing of an outer alias name preserves the outer batch when only
+the inner binding escapes or is written. Passing the
 alias to a helper or storing it in a container loses it.
 Passing `options[key]` or `{ ...options }` to a helper can expose a nested limit such as
 `options.batch.limit` and invalidate the proof. Logging `options[key].limit` only reads the number.

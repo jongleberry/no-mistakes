@@ -140,6 +140,10 @@ impl ImportCollector {
                 &ValueExpression::Unknown,
                 true,
             );
+            self.value_flow
+                .callbacks
+                .spread_arguments
+                .insert((call.span.start, call.span.end, 0), false);
             self.note_callback_arguments_at(call.span, 1, rest_args, &shifted);
             let mut combined = Vec::with_capacity(shifted.len() + 1);
             combined.push(ValueExpression::Unknown);

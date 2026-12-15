@@ -73,21 +73,14 @@ impl EffectParamIndex<'_> {
     ) -> ArgOutcome {
         let mut out = ArgOutcome::default();
 
-        if call.spread_at.is_some_and(|spread| idx >= spread) {
-            return out;
-        }
-        let callbacks = &ctx.ts.value_flow.callbacks;
-        let key = (call.offset, call.end, idx);
-        let arg = callbacks
-            .invocation_arguments
-            .get(&key)
-            .or_else(|| callbacks.arguments.get(&key))
-            .or_else(|| call.arguments.get(idx));
-        match arg {
-            Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
+        match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
+            super::spreads::ExpandedArg::Exact(arg) if !matches!(arg, ValueExpression::Undefined) => {
                 resolve::resolve_arg(ctx, arg, &mut out);
             }
-            _ => {
+            super::spreads::ExpandedArg::UnknownSpread => {
+                out.unresolved = true;
+            }
+            super::spreads::ExpandedArg::Exact(_) | super::spreads::ExpandedArg::Omitted => {
                 let Some(default_expr) =
                     self.shared
                         .param_defaults

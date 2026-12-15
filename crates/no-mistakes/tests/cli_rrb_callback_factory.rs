@@ -199,3 +199,31 @@ fn query_reached_per_item_capped_routes_check_json_snapshot() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn query_reached_per_item_fallback_default_targets_check_json_snapshot() {
+    let dir = "query-reached-per-item/fallback-default-targets";
+    let reports = super::super::super::check_json_snapshot::assert_saved_fixture_report(
+        "query_reached_per_item_fallback_default_targets",
+        &[rule("fallback", dir, ".no-mistakes.yml")],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &reports["fallback"]["report"];
+    let mut lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [14, 27, 44, 57, 74, 82]);
+    let mut suppressed = report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    suppressed.sort_unstable();
+    assert_eq!(suppressed, [23, 40, 61, 78, 86]);
+}

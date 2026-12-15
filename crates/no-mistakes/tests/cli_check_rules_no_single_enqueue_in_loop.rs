@@ -230,3 +230,27 @@ fn chunk_tag_and_mapper_check_json_snapshot() {
         &[("enabled", root, config)],
     );
 }
+
+#[test]
+fn chunk_shadow_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "query-reached-per-item",
+        "bounded-shapes",
+        "chunk-shadow",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "chunk_shadow",
+        &[("default", root, config)],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["default"]["exitCode"], 1);
+    let lines: Vec<_> = reports["default"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [32, 44, 67, 78, 88]);
+}

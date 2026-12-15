@@ -1,0 +1,182 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "spreads": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 56,
+              "sourceLine": "await run(...unknown);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 56,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:10)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...unknown);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 61,
+              "sourceLine": "await run(...mutated);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 61,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:10)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...mutated);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 63,
+              "sourceLine": "await run.call(...(unknownCall as [unknown, Callback]));"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 63,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:10)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run.call(...(unknownCall as [unknown, Callback]));"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runAt1",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 57,
+              "sourceLine": "await runAt1(...unknownPair);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runAt1",
+          "line": 57,
+          "message": "per-item callback argument to `runAt1` has an unresolved target via runAt1 → cb (src/entry.mts:22)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runAt1(...unknownPair);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "forwardViaSpread",
+          "line": 68,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardViaSpread` reaches `postgres` via cases → forwardViaSpread → run → cb (src/entry.mts:10) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forwardViaSpread(write);",
+          "target": "postgres: cases → forwardViaSpread → run → cb (src/entry.mts:10) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `run` reaches `postgres` via cases → run → cb (src/entry.mts:10) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...[write]);",
+          "target": "postgres: cases → run → cb (src/entry.mts:10) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "run",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `run` reaches `postgres` via cases → run → cb (src/entry.mts:10) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...args);",
+          "target": "postgres: cases → run → cb (src/entry.mts:10) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runFirst",
+          "line": 65,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runFirst` reaches `postgres` via cases → runFirst → cb (src/entry.mts:28) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runFirst(write, ...unknownRest);",
+          "target": "postgres: cases → runFirst → cb (src/entry.mts:28) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runWithDefault",
+          "line": 50,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runWithDefault` reaches `postgres` via cases → runWithDefault → cb (src/entry.mts:16) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runWithDefault(...[]);",
+          "target": "postgres: cases → runWithDefault → cb (src/entry.mts:16) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runWithDefault",
+          "line": 52,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runWithDefault` reaches `postgres` via cases → runWithDefault → cb (src/entry.mts:16) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runWithDefault(...empty);",
+          "target": "postgres: cases → runWithDefault → cb (src/entry.mts:16) → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runWithDefault",
+          "line": 54,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runWithDefault` reaches `postgres` via cases → runWithDefault → cb (src/entry.mts:16) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runWithDefault(...[undefined]);",
+          "target": "postgres: cases → runWithDefault → cb (src/entry.mts:16) → write"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 13
+          },
+          "domain": "rules",
+          "file": "src/suppressed.mts",
+          "line": 14,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `run` reaches `postgres` via suppressedCases → run → cb (src/suppressed.mts:8) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "src/suppressed.mts",
+          "sourceLine": "await run(...[write]);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 15
+          },
+          "domain": "advisories",
+          "file": "src/suppressed.mts",
+          "line": 16,
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (src/suppressed.mts:8)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "src/suppressed.mts",
+          "sourceLine": "await run(...unknown);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

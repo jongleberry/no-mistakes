@@ -85,14 +85,11 @@ fn propagate_sites<'a>(
                 .collect()
         };
         for (idx, mut route, mut path) in forwarded {
-            if call.spread_at.is_some_and(|spread| idx >= spread) {
-                continue;
-            }
-            let Some(ValueExpression::Named {
+            let super::spreads::ExpandedArg::Exact(ValueExpression::Named {
                 name,
                 scope: Some(scope),
                 ..
-            }) = call.arguments.get(idx)
+            }) = super::spreads::expanded_argument_at(ts, call, idx)
             else {
                 continue;
             };

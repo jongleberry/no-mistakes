@@ -8,6 +8,7 @@ impl ImportCollector {
         };
         let mut guards = CursorGuards {
             chunk_source: Some((self, array)),
+            source_alias_scopes: vec![FxHashMap::default()],
             ..CursorGuards::default()
         };
         guards.visit_statement(&statement.body);
@@ -20,7 +21,7 @@ impl ImportCollector {
             || !self.chunk_tags_trusted(&statement.body, &guards, &written_roots)
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
-            || self.slice_source_written(&guards, array)
+            || self.slice_source_written(&guards)
             || guards.bindings.contains(array)
             || self.chunk_parent_escaped(step, &guards.escaped)
             || self.chunk_step_roots(step).iter().any(|root| {

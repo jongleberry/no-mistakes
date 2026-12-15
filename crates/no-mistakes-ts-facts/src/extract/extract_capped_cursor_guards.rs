@@ -7,37 +7,39 @@ struct CursorGuards<'c> {
     opaque: bool,
     chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
-    source_aliases: FxHashSet<String>,
+    source_alias_scopes: Vec<FxHashMap<String, bool>>,
+    lexical_declaration: bool,
+    source_written: bool,
+    source_escaped: bool,
     chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
 
-impl CursorGuards<'_> {
-    fn visit_mapper(
-        &mut self,
-        callee: &Expression<'_>,
-        params: &oxc_ast::ast::FormalParameters<'_>,
-        visit_body: impl FnOnce(&mut Self),
-    ) {
-        self.visit_expression(callee);
-        // Only captures can expose an outer array. Preserve escapes before this call.
-        let outer = std::mem::take(&mut self.escaped);
-        visit_body(self);
-        restore_outer_escapes(&mut self.escaped, params, outer);
-    }
-
-    fn record_escape(&mut self, expression: &Expression<'_>) {
-        // A chunk source read through ids[i] exposes the element alone.
-        let names = if self.chunk_source.is_some() {
-            exposed_bindings(expression, true)
-        } else {
-            cursor_plain_references(expression, false)
-        };
-        self.escaped.extend(names);
-    }
-}
-
 impl<'a> Visit<'a> for CursorGuards<'_> {
+    fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
+        self.with_source_scope(|guards| walk::walk_block_statement(guards, block));
+    }
+
+    fn visit_switch_statement(&mut self, switch: &oxc_ast::ast::SwitchStatement<'a>) {
+        if self.chunk_source.is_some() {
+            self.visit_expression(&switch.discriminant);
+            self.with_source_scope(|guards| {
+                for case in &switch.cases {
+                    guards.visit_switch_case(case);
+                }
+            });
+        } else {
+            walk::walk_switch_statement(self, switch);
+        }
+    }
+
+    fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
+        let previous = self.lexical_declaration;
+        self.lexical_declaration = declaration.kind != VariableDeclarationKind::Var;
+        walk::walk_variable_declaration(self, declaration);
+        self.lexical_declaration = previous;
+    }
+
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if self.chunk_source.is_some() {
             self.record_chunk_declaration(declaration);
@@ -63,6 +65,9 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
             self.ordered_member_writes.insert(assignment.span.start);
         }
         for (name, _, _) in extract_value_flow::write_targets::targets(&assignment.left) {
+            if self.chunk_source.is_some() {
+                self.note_source_write(&name);
+            }
             self.writes
                 .entry(name)
                 .or_default()
@@ -76,6 +81,9 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
             &update.argument
         {
+            if self.chunk_source.is_some() && self.is_source(id.name.as_str()) {
+                self.source_written = true;
+            }
             self.writes
                 .entry(id.name.to_string())
                 .or_default()
@@ -91,7 +99,9 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         let inline_callback = match (self.chunk_source, call.callee.as_member_expression()) {
             (Some(_), Some(member)) => self.record_chunk_receiver(member, call),
             _ => {
-                self.escaped.extend(cursor_plain_references(&call.callee, true));
+                let names = cursor_plain_references(&call.callee, true);
+                self.note_escaped_names(&names);
+                self.escaped.extend(names);
                 false
             }
         };

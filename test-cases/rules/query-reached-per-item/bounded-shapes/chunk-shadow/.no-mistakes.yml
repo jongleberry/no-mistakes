@@ -1,0 +1,9 @@
+effects:
+  postgres:
+    targets:
+      - { module: ./rows.mjs, export: readRows }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

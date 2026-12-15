@@ -31,6 +31,56 @@ fn query_reached_per_item_awaited_branches_check_json_snapshot() {
     );
 }
 
+#[test]
+fn query_reached_per_item_callback_spreads_check_json_snapshot() {
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_callback_spreads",
+        &[rule(
+            "spreads",
+            "query-reached-per-item/callback-spreads",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &result["spreads"]["report"];
+    let mut lines: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [42, 46, 50, 52, 54, 65, 68]);
+    let mut advisories: Vec<_> = report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|advisory| {
+            assert_eq!(advisory["causes"][0]["kind"], "unresolved-dispatch");
+            advisory["line"].as_u64().unwrap()
+        })
+        .collect();
+    advisories.sort_unstable();
+    assert_eq!(advisories, [56, 57, 61, 63]);
+    let mut suppressed: Vec<_> = report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            (
+                item["domain"].as_str().unwrap().to_owned(),
+                item["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    suppressed.sort();
+    assert_eq!(
+        suppressed,
+        vec![("advisories".to_owned(), 16), ("rules".to_owned(), 14),]
+    );
+}
+
 fn check_selection(dir: &str, name: &str, expected: &[u64], unresolved: &[u64]) {
     let result = assert_saved_fixture_report(
         name,

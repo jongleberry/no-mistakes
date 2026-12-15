@@ -11,7 +11,7 @@ mod cache;
 mod inputs;
 mod ownership;
 
-use no_mistakes_postgres_rules::no_offset::low::{unknown, Outcome};
+use no_mistakes_postgres_rules::no_offset::low::unknown;
 
 pub(super) fn scan(
     root: &Path,

@@ -2,6 +2,25 @@ use super::{replay, Identity};
 use super::{Creation, LiveColumn, LiveTable, LiveTables};
 use no_mistakes_postgres_engine::SqlColumnMetadata;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
+use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+
+// A fresh CREATE in the first known schema starts a new lifetime after
+// a qualified DROP. A guarded ADD can rely on the recreated table.
+fn recreated_namespace(
+    tables: &LiveTables<'_>,
+    key: &str,
+    creation: &Creation<'_>,
+) -> Option<SqlCreationNamespace> {
+    let SqlCreationNamespace::Ordered(path) = creation.namespace else {
+        return None;
+    };
+    let first = path.first()?;
+    (!creation.if_not_exists
+        && key == relation_suffix_key(key)
+        && tables.absent.contains(&format!("{first}.{key}"))
+        && super::views::temp_deps::schema_exists(tables, first))
+    .then(|| SqlCreationNamespace::Single(first.clone()))
+}
 
 pub(super) fn create<'a>(
     tables: &mut LiveTables<'a>,
@@ -13,25 +32,11 @@ pub(super) fn create<'a>(
     let if_not_exists = creation.if_not_exists;
     let complete = creation.complete;
     let bare = relation_suffix_key(key);
-    // After a qualified DROP, a fresh CREATE in the first known schema
-    // starts a new lifetime. A guarded ADD can rely on that table.
-    let mut namespace = creation.namespace;
-    let resolved;
-    if let no_mistakes_postgres_sql::types::SqlCreationNamespace::Ordered(path) = namespace {
-        if let Some(first) = path.first().filter(|schema| {
-            !if_not_exists
-                && key == bare
-                && tables.absent.contains(&format!("{schema}.{bare}"))
-                && super::views::temp_deps::schema_exists(tables, schema)
-        }) {
-            resolved = no_mistakes_postgres_sql::types::SqlCreationNamespace::Single(first.clone());
-            namespace = &resolved;
-        }
-    }
+    let resolved = recreated_namespace(tables, key, &creation);
     let plan = replay::creation(
         &mut tables.relations,
         key,
-        namespace,
+        resolved.as_ref().unwrap_or(creation.namespace),
         tables.namespace.as_deref(),
         creation.temporary,
         creation.on_commit_drop,

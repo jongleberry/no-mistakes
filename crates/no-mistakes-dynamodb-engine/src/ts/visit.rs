@@ -6,7 +6,7 @@ use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BindingPattern, BlockStatement, CallExpression,
     Expression, ForInStatement, ForOfStatement, FunctionBody, IfStatement, ReturnStatement,
-    VariableDeclarator,
+    UnaryExpression, UnaryOperator, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -94,6 +94,13 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         walk::walk_assignment_expression(self, assign);
         self.record_assignment_binding(assign);
+    }
+
+    fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
+        if expr.operator == UnaryOperator::Delete {
+            self.invalidate_member_const(&expr.argument);
+        }
+        walk::walk_unary_expression(self, expr);
     }
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {

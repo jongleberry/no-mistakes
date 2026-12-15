@@ -37,7 +37,9 @@ pub(super) fn check_schema_constraints(
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
     ) {
         if let StaticValue::Known(kce) = &fact.key_condition_expression {
-            let index_arg = if !fact.index_name_specified {
+            let index_arg = if fact.index_name_uncertain {
+                None
+            } else if !fact.index_name_specified {
                 Some(None)
             } else {
                 fact.index_name.known().map(|s| Some(s.as_str()))

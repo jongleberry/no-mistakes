@@ -296,3 +296,127 @@ pub async fn rust_discarded_async_block(
     }
     .await;
 }
+
+pub use aws_sdk_dynamodb as ddb;
+
+pub mod nested_parent_client {
+    pub async fn parent_qualified_scan(client: &super::ddb::Client) {
+        let _ = client.scan().table_name("orders").send().await;
+    }
+}
+
+pub async fn nested_fn_inherits_block_use_scope() {
+    use aws_sdk_dynamodb::Client;
+    async fn nested_inner_scan(client: &Client) {
+        let _ = client.scan().table_name("orders").send().await;
+    }
+    let _ = nested_inner_scan;
+}
+
+pub async fn rust_tx_over_16_branches_with_clean_tail(
+    client: &aws_sdk_dynamodb::Client,
+    flags: [bool; 5],
+) {
+    let mut tx2 = client
+        .transact_write_items()
+        .transact_items(
+            TransactWriteItem::builder()
+                .put(
+                    Put::builder()
+                        .table_name("orders")
+                        .item("pk", AttributeValue::S("DUP".into()))
+                        .item("sk", AttributeValue::S("S1".into()))
+                        .build(),
+                )
+                .build(),
+        )
+        .transact_items(
+            TransactWriteItem::builder()
+                .update(
+                    Update::builder()
+                        .table_name("orders")
+                        .key("pk", AttributeValue::S("DUP".into()))
+                        .key("sk", AttributeValue::S("S1".into()))
+                        .build(),
+                )
+                .build(),
+        );
+    for (flag, (a, b)) in [
+        (flags[0], ("A0", "B0")),
+        (flags[1], ("A1", "B1")),
+        (flags[2], ("A2", "B2")),
+        (flags[3], ("A3", "B3")),
+    ] {
+        let _ = (flag, a, b);
+    }
+    if flags[0] {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A0".into())).build())
+                .build(),
+        );
+    } else {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B0".into())).build())
+                .build(),
+        );
+    }
+    if flags[1] {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A1".into())).build())
+                .build(),
+        );
+    } else {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B1".into())).build())
+                .build(),
+        );
+    }
+    if flags[2] {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A2".into())).build())
+                .build(),
+        );
+    } else {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B2".into())).build())
+                .build(),
+        );
+    }
+    if flags[3] {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A3".into())).build())
+                .build(),
+        );
+    } else {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B3".into())).build())
+                .build(),
+        );
+    }
+    if flags[4] {
+        tx2 = tx2.transact_items(
+            TransactWriteItem::builder()
+                .put(Put::builder().table_name("orders").item("pk", AttributeValue::S("C4".into())).build())
+                .build(),
+        );
+    } else {
+        tx2 = tx2.set_transact_items(Some(vec![TransactWriteItem::builder()
+            .put(
+                Put::builder()
+                    .table_name("orders")
+                    .item("pk", AttributeValue::S("CLEAN".into()))
+                    .item("sk", AttributeValue::S("S1".into()))
+                    .build(),
+            )
+            .build()]));
+    }
+    let _ = tx2.send().await;
+}

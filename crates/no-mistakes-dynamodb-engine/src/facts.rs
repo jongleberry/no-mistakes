@@ -34,6 +34,8 @@ pub struct DynamoOperationFact {
     pub index_name: StaticValue<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub index_name_specified: bool,
+    #[serde(skip)]
+    pub index_name_uncertain: bool,
     pub consistent_read: StaticValue<bool>,
     pub key_condition_expression: StaticValue<String>,
     pub filter_expression: StaticValue<String>,
@@ -45,6 +47,8 @@ pub struct DynamoOperationFact {
     pub transaction_targets: Vec<DynamoTransactionTarget>,
     #[serde(skip)]
     pub transaction_target_branches: Vec<Vec<DynamoTransactionTarget>>,
+    #[serde(skip)]
+    pub transaction_branches_truncated: bool,
     pub written_attributes: StaticValue<BTreeSet<String>>,
     pub written_string_attributes: BTreeMap<String, String>,
     pub partition_key_literal: Option<String>,

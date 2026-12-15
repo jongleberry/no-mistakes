@@ -46,20 +46,23 @@ fn branch_lists(fact: &DynamoOperationFact) -> Vec<Vec<DynamoTransactionTarget>>
 fn merge_tx_branches(
     ex_fact: &DynamoOperationFact,
     new_fact: &DynamoOperationFact,
-) -> Vec<Vec<DynamoTransactionTarget>> {
+) -> (Vec<Vec<DynamoTransactionTarget>>, bool) {
     let mut combined = Vec::new();
+    let mut truncated =
+        ex_fact.transaction_branches_truncated || new_fact.transaction_branches_truncated;
     for list in branch_lists(ex_fact)
         .into_iter()
         .chain(branch_lists(new_fact))
     {
         if !combined.contains(&list) {
-            combined.push(list);
             if combined.len() >= 16 {
+                truncated = true;
                 break;
             }
+            combined.push(list);
         }
     }
-    combined
+    (combined, truncated)
 }
 
 fn merge_tx_targets(targets: &mut Vec<DynamoTransactionTarget>, other: &[DynamoTransactionTarget]) {
@@ -88,6 +91,8 @@ pub(super) fn merge_local_builder(
     merge_tables(&mut fact, new_fact);
     keep_if_eq(&mut fact.index_name, &new_fact.index_name);
     fact.index_name_specified &= new_fact.index_name_specified;
+    fact.index_name_uncertain |= new_fact.index_name_uncertain
+        || (ex_fact.index_name_specified != new_fact.index_name_specified);
     keep_if_eq(&mut fact.consistent_read, &new_fact.consistent_read);
     keep_if_eq(
         &mut fact.key_condition_expression,
@@ -97,7 +102,9 @@ pub(super) fn merge_local_builder(
     fact.expression_attribute_names
         .retain(|k, v| new_fact.expression_attribute_names.get(k) == Some(v));
     merge_tx_targets(&mut fact.transaction_targets, &new_fact.transaction_targets);
-    fact.transaction_target_branches = merge_tx_branches(ex_fact, new_fact);
+    let (branches, truncated) = merge_tx_branches(ex_fact, new_fact);
+    fact.transaction_target_branches = branches;
+    fact.transaction_branches_truncated = truncated;
     keep_if_eq(&mut fact.limit, &new_fact.limit);
     keep_if_eq(&mut fact.batch_size, &new_fact.batch_size);
     fact.batch_min_size = match (fact.batch_min_size, new_fact.batch_min_size) {

@@ -58,6 +58,7 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     fact.possible_tables.clear();
     fact.index_name = StaticValue::Unknown;
     fact.index_name_specified = false;
+    fact.index_name_uncertain = true;
     fact.consistent_read = StaticValue::Unknown;
     fact.key_condition_expression = StaticValue::Unknown;
     fact.filter_expression = StaticValue::Unknown;
@@ -79,6 +80,7 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
             set_known_str(val, &mut fact.table, &mut fact.unresolved_builder);
         }
         "IndexName" => {
+            fact.index_name_uncertain = false;
             if matches!(val, StaticExpr::Undefined) {
                 fact.index_name_specified = false;
                 fact.index_name = StaticValue::Unknown;

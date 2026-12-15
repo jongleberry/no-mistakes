@@ -3,7 +3,7 @@ mod expr;
 mod resolve;
 
 use expr::unwrap_expr;
-use resolve::unwrap_wrapper_type;
+use resolve::{resolve_relative_segments, unwrap_wrapper_type};
 use rustc_hash::{FxHashMap, FxHashSet};
 use syn::{Expr, Path, Type};
 
@@ -151,6 +151,41 @@ impl RustClientContext {
         false
     }
 
+    pub(super) fn is_client_segments(
+        &self,
+        segs: &[String],
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> bool {
+        let [single] = segs else {
+            let Some((last, prefix)) = segs.split_last() else {
+                return false;
+            };
+            if last == "Client" {
+                if self.is_module_alias(&prefix[0], current_mod, block_uses) {
+                    return true;
+                }
+                if let Some((alias, mod_prefix)) = prefix.split_last() {
+                    if let Some(target_mod) = resolve_relative_segments(current_mod, mod_prefix) {
+                        if self
+                            .mod_scopes
+                            .get(&target_mod)
+                            .and_then(|s| s.module_aliases.get(alias))
+                            == Some(&true)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return resolve_relative_segments(current_mod, prefix)
+                .and_then(|target| self.mod_scopes.get(&target))
+                .and_then(|s| s.client_types.get(last))
+                == Some(&true);
+        };
+        self.is_client_type_name(single, current_mod, block_uses)
+    }
+
     fn is_client_path(
         &self,
         path: &Path,
@@ -158,10 +193,6 @@ impl RustClientContext {
         block_uses: &[ImportScope],
     ) -> bool {
         let segs: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
-        if segs.len() == 1 {
-            return self.is_client_type_name(&segs[0], current_mod, block_uses);
-        }
-        segs.last().is_some_and(|last| last == "Client")
-            && self.is_module_alias(&segs[0], current_mod, block_uses)
+        self.is_client_segments(&segs, current_mod, block_uses)
     }
 }

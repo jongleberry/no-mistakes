@@ -59,6 +59,9 @@ pub(super) fn check_tx_duplicates(
         }
         return;
     }
+    if fact.transaction_branches_truncated {
+        return;
+    }
 
     let branch_dups: Vec<_> = fact
         .transaction_target_branches

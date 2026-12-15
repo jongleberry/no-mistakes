@@ -37,6 +37,24 @@ fn static_expr_to_json(val: &StaticExpr) -> Option<serde_json::Value> {
     }
 }
 
+fn extract_table_batch_count(entries: &[ObjectEntry]) -> Option<usize> {
+    for entry in entries.iter().rev() {
+        match entry {
+            ObjectEntry::DynamicSpread => return None,
+            ObjectEntry::Prop(
+                k,
+                StaticExpr::Array {
+                    items,
+                    has_spread: false,
+                },
+            ) if k == "Keys" => return Some(items.len()),
+            ObjectEntry::Prop(k, _) if k == "Keys" => return None,
+            ObjectEntry::Prop(_, _) => {}
+        }
+    }
+    None
+}
+
 pub(super) fn extract_request_items(val: &StaticExpr, fact: &mut DynamoOperationFact) {
     let StaticExpr::Object {
         entries,
@@ -62,20 +80,7 @@ pub(super) fn extract_request_items(val: &StaticExpr, fact: &mut DynamoOperation
                 items,
                 has_spread: false,
             } => Some(items.len()),
-            StaticExpr::Object {
-                entries: inner,
-                has_spread: false,
-                ..
-            } => inner.iter().rev().find_map(|e| match e {
-                ObjectEntry::Prop(
-                    k,
-                    StaticExpr::Array {
-                        items,
-                        has_spread: false,
-                    },
-                ) if k == "Keys" => Some(items.len()),
-                _ => None,
-            }),
+            StaticExpr::Object { entries: inner, .. } => extract_table_batch_count(inner),
             _ => None,
         };
         let Some(count) = count else {

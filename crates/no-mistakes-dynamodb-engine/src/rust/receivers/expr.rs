@@ -49,19 +49,16 @@ impl RustClientContext {
                         .iter()
                         .map(|s| s.ident.to_string())
                         .collect();
-                    if segs
-                        .last()
-                        .is_some_and(|m| matches!(m.as_str(), "new" | "from_conf" | "from_env"))
+                    if segs.len() >= 2
+                        && segs
+                            .last()
+                            .is_some_and(|m| matches!(m.as_str(), "new" | "from_conf" | "from_env"))
                     {
-                        let prefix = &segs[..segs.len() - 1];
-                        return match prefix {
-                            [single] => self.is_client_type_name(single, current_mod, block_uses),
-                            [first, .., last] => {
-                                last == "Client"
-                                    && self.is_module_alias(first, current_mod, block_uses)
-                            }
-                            [] => false,
-                        };
+                        return self.is_client_segments(
+                            &segs[..segs.len() - 1],
+                            current_mod,
+                            block_uses,
+                        );
                     }
                 }
                 false

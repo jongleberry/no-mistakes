@@ -1,4 +1,5 @@
 import {
+  BatchGetItemCommand,
   DynamoDB,
   DynamoDBClient,
   QueryCommand,
@@ -61,7 +62,12 @@ export async function txPutAndUpdateSamePk(dynName: string) {
   await client.send(
     new TransactWriteItemsCommand({
       TransactItems: [
-        { Put: { TableName: "orders", Item: { pk: { S: "TX#1" }, sk: { S: "V1" }, name: { S: "Alice" } } } },
+        {
+          Put: {
+            TableName: "orders",
+            Item: { pk: { S: "TX#1" }, sk: { S: "V1" }, name: { S: "Alice" } },
+          },
+        },
         { Update: { TableName: "orders", Key: { pk: { S: "TX#1" }, sk: { S: "V1" } } } },
       ],
     }),
@@ -79,7 +85,12 @@ export async function txPutAndUpdateSamePk(dynName: string) {
   await client.send(
     new TransactWriteItemsCommand({
       TransactItems: [
-        { Put: { TableName: "orders", Item: { pk: { S: "TX#2" }, sk: { S: "V1" }, name: { S: dynName } } } },
+        {
+          Put: {
+            TableName: "orders",
+            Item: { pk: { S: "TX#2" }, sk: { S: "V1" }, name: { S: dynName } },
+          },
+        },
         { Delete: { TableName: "orders", Key: { pk: { S: "TX#2" }, sk: { S: "V1" } } } },
       ],
     }),
@@ -135,7 +146,7 @@ export async function blockCommandReassignments() {
 
 export async function forLoopCommandScoping(keepGoing: () => boolean, items: string[]) {
   let cmd: unknown = new QueryCommand({ TableName: "orders", Limit: 1 });
-  for (cmd = new ScanCommand({ TableName: "orders" }); keepGoing(); ) {
+  for (cmd = new ScanCommand({ TableName: "orders" }); keepGoing();) {
     await Promise.resolve();
   }
   await client.send(cmd as never);
@@ -156,6 +167,63 @@ export async function nestedScanInInput() {
       })(),
       KeyConditionExpression: "pk = :p",
       Limit: 1,
+    }),
+  );
+}
+
+export async function uncalledHelperReassignsOuterCommand() {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  function neverCalled() {
+    cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :p", Limit: 1 });
+  }
+  void neverCalled;
+  await client.send(cmd as never);
+}
+
+export async function mutatedDefaultsObjectClearsStaleFields() {
+  const defaults: { TableName: string; ConsistentRead?: boolean; IndexName?: string } = {
+    TableName: "orders",
+    IndexName: "by-customer",
+    ConsistentRead: true,
+  };
+  defaults.ConsistentRead = false;
+  await client.send(
+    new QueryCommand({
+      ...defaults,
+      KeyConditionExpression: "customerId = :c",
+      Limit: 1,
+    }),
+  );
+}
+
+export async function unknownIndexSpreadBeforeTableAndKeyCond(opts: Record<string, unknown>) {
+  return client.send(
+    new QueryCommand({
+      ...opts,
+      TableName: "orders",
+      KeyConditionExpression: "customerId = :c",
+      Limit: 1,
+    }),
+  );
+}
+
+export async function branchReassignsDifferentScanInputs(flag: boolean) {
+  let cmd = new ScanCommand({ TableName: "orders", Limit: 10 });
+  if (flag) {
+    cmd = new ScanCommand({ TableName: "orders", Limit: 1 });
+  }
+  await client.send(cmd);
+}
+
+export async function batchGetSpreadBeforeKeys(readOpts: Record<string, unknown>) {
+  return client.send(
+    new BatchGetItemCommand({
+      RequestItems: {
+        orders: {
+          ...readOpts,
+          Keys: [{ pk: { S: "1" } }, { pk: { S: "2" } }],
+        },
+      },
     }),
   );
 }

@@ -152,17 +152,14 @@ impl<'a> RustCollector<'a> {
             std::mem::replace(&mut self.client_var_scopes, vec![FxHashMap::default()]);
         let prev_structs =
             std::mem::replace(&mut self.var_struct_scopes, vec![FxHashMap::default()]);
-        let prev_block_uses = std::mem::replace(
-            &mut self.block_use_scopes,
-            vec![super::ImportScope::default()],
-        );
+        self.block_use_scopes.push(super::ImportScope::default());
         self.current_fn = Some(sig.ident.to_string());
         self.bind_fn_params(sig);
         self.fn_bodies
             .push((block_span.start().line, block_span.end().line));
         walk_fn(self);
         self.fn_bodies.pop();
-        self.block_use_scopes = prev_block_uses;
+        self.block_use_scopes.pop();
         self.local_builder_scopes = prev_builders;
         self.local_vec_scopes = prev_vecs;
         self.client_var_scopes = prev_clients;

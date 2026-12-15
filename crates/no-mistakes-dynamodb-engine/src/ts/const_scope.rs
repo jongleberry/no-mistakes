@@ -25,6 +25,24 @@ pub(super) fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
 }
 
 impl<'a> TsCollector<'a> {
+    pub(super) fn invalidate_member_const(&mut self, mut expr: &Expression<'_>) {
+        for _ in 0..8 {
+            match expr {
+                Expression::Identifier(id) => {
+                    self.consts.remove(id.name.as_str());
+                    return;
+                }
+                Expression::StaticMemberExpression(m) => expr = &m.object,
+                Expression::ComputedMemberExpression(m) => expr = &m.object,
+                Expression::ParenthesizedExpression(p) => expr = &p.expression,
+                Expression::TSAsExpression(a) => expr = &a.expression,
+                Expression::TSSatisfiesExpression(s) => expr = &s.expression,
+                Expression::TSNonNullExpression(n) => expr = &n.expression,
+                _ => return,
+            }
+        }
+    }
+
     pub(super) fn push_const_scope(&mut self) {
         self.const_shadow_scopes.push(FxHashMap::default());
     }

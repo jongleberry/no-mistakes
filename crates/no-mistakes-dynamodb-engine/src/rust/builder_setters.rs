@@ -79,6 +79,7 @@ pub(super) fn apply_structured_setter(
         "set_transact_items" => {
             fact.transaction_targets.clear();
             fact.transaction_target_branches.clear();
+            fact.transaction_branches_truncated = false;
             if let Some(targets) = args.first().and_then(|e| extract_transact_vec(e)) {
                 accum.dynamic_transact_items = false;
                 fact.batch_size = StaticValue::Known(targets.len());

@@ -1,7 +1,39 @@
-use super::literals::StaticExpr;
+use super::literals::{ObjectEntry, StaticExpr};
 use super::scope::CommandVarEntry;
 use super::visit::TsCollector;
 use rustc_hash::FxHashMap;
+
+fn join_table_name(expr: &StaticExpr) -> Option<String> {
+    let StaticExpr::Object { entries, .. } = expr else {
+        return None;
+    };
+    for entry in entries.iter().rev() {
+        match entry {
+            ObjectEntry::DynamicSpread => return None,
+            ObjectEntry::Prop(k, StaticExpr::Str(s)) if k == "TableName" => return Some(s.clone()),
+            ObjectEntry::Prop(k, _) if k == "TableName" => return None,
+            ObjectEntry::Prop(_, _) => {}
+        }
+    }
+    None
+}
+
+fn merge_command_input(a: Option<&StaticExpr>, b: Option<&StaticExpr>) -> Option<StaticExpr> {
+    let mut entries = vec![ObjectEntry::DynamicSpread];
+    if let (Some(ta), Some(tb)) = (a.and_then(join_table_name), b.and_then(join_table_name)) {
+        if ta == tb {
+            entries.push(ObjectEntry::Prop(
+                "TableName".to_owned(),
+                StaticExpr::Str(ta),
+            ));
+        }
+    }
+    Some(StaticExpr::Object {
+        entries,
+        has_spread: true,
+        pk_literal: None,
+    })
+}
 
 pub(super) fn join_command_scopes(
     curr: &mut [FxHashMap<String, Option<CommandVarEntry>>],
@@ -9,8 +41,12 @@ pub(super) fn join_command_scopes(
 ) {
     for (scope, other_scope) in curr.iter_mut().zip(other.iter()) {
         for (name, slot) in scope.iter_mut() {
-            if other_scope.get(name) != Some(slot) {
-                *slot = None;
+            match (&*slot, other_scope.get(name).and_then(|o| o.as_ref())) {
+                (Some(a), Some(b)) if a == b => {}
+                (Some((op_a, in_a)), Some((op_b, in_b))) if op_a == op_b => {
+                    *slot = Some((*op_a, merge_command_input(in_a.as_ref(), in_b.as_ref())));
+                }
+                _ => *slot = None,
             }
         }
     }

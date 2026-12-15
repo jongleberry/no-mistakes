@@ -2,7 +2,7 @@ use no_mistakes_dynamodb_engine::evaluate::{
     evaluate_facts, DynamoScanAllowEntry, DynamoWarningPolicy, DynamodbAccessSafetyOptions,
 };
 use no_mistakes_dynamodb_engine::extract_file_facts;
-use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, StaticValue};
+use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoOpKind, StaticValue};
 use no_mistakes_dynamodb_engine::schema::DynamoSchema;
 use std::path::PathBuf;
 
@@ -61,22 +61,42 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
             .collect()
     };
 
-    // Spread & dynamic scalar override regressions: only resolved spread (line 28) & post-spread (line 37) fire.
+    // Spread & dynamic scalar override regressions: only resolved spread (line 29) & post-spread (line 38) fire.
     let gsi_lines = ts_findings("gsi-strong-read");
-    assert_eq!(gsi_lines, vec![28, 37], "TS gsi-strong-read: {gsi_lines:?}");
+    assert_eq!(gsi_lines, vec![29, 38], "TS gsi-strong-read: {gsi_lines:?}");
+    assert!(
+        ts_findings("invalid-key-condition").is_empty(),
+        "uncertain IndexName after spread must not fire invalid-key-condition: {:?}",
+        ts_findings("invalid-key-condition")
+    );
 
-    // TS transaction primary-key identity: Put+Update (line 61) and dynamic extra attr + Delete (line 79) fire;
-    // undeclared table Put+Put (lines 70-76) does not.
+    // TS transaction primary-key identity: Put+Update (line 62) and dynamic extra attr + Delete (line 85) fire;
+    // undeclared table Put+Put does not.
     let ts_dups = ts_findings("duplicate-transaction-target");
-    assert_eq!(ts_dups, vec![61, 79], "TS tx dups: {ts_dups:?}");
+    assert_eq!(ts_dups, vec![62, 85], "TS tx dups: {ts_dups:?}");
 
-    // TS lexical client scope, block reassignments, for-init assignment, for-of shadow, and nested scan.
+    // TS lexical client scope, block reassignments, for-init assignment, for-of shadow, nested scan,
+    // uncalled helper isolation (180), and differing-input Scan branch join (215).
     let ts_scans = ts_findings("scan");
     assert_eq!(
         ts_scans,
-        vec![125, 132, 141, 147, 154],
+        vec![136, 143, 152, 158, 165, 180, 215],
         "TS scans: {ts_scans:?}"
     );
+
+    let ts_ops = &facts
+        .iter()
+        .find(|f| f.file == "src/ts_round3_fixes.ts")
+        .unwrap()
+        .operations;
+    let joined_scan = ts_ops.iter().find(|op| op.line == 215).unwrap();
+    assert_eq!(joined_scan.table, StaticValue::Known("orders".into()));
+    let spread_batch = ts_ops
+        .iter()
+        .find(|op| op.operation == DynamoOpKind::BatchGetItem)
+        .unwrap();
+    assert_eq!(spread_batch.batch_size, StaticValue::Known(2));
+    assert_eq!(spread_batch.table, StaticValue::Known("orders".into()));
 
     // Rust regressions evaluated WITHOUT allow_scans so scans from sibling_real_repo_scan, nested calls,
     // match guards, and branch-override scans are all directly observed.
@@ -120,17 +140,26 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     );
 
     // Without allow_scans, unrelated non_sdk_mod::fake_scan and block-shadowed helper stay silent,
-    // while dynamic override (56), sibling_real_repo_scan (232), 3 nested scans (241, 250, 256), and match guard (265) fire.
+    // while dynamic override (56), sibling_real_repo_scan (232), 3 nested scans (241, 250, 256),
+    // match guard (265), super-qualified client (304), and nested fn block-use client (311) fire.
     let all_rs_scans = rs_findings(&raw_out, "scan");
     assert_eq!(
         all_rs_scans,
-        vec![56, 232, 241, 250, 256, 265],
+        vec![56, 232, 241, 250, 256, 265, 304, 311],
         "Rust scans: {all_rs_scans:?}"
     );
 
-    // Transaction duplicates: Put+Update (78) and two-branch dup (105); mutually exclusive clean_tx does not.
+    // Transaction duplicates: Put+Update (78) and two-branch dup (105); mutually exclusive clean_tx
+    // and >16-branch truncated tx2 (clean 17th branch) do not fire.
     let rs_dups = rs_findings(&raw_out, "duplicate-transaction-target");
     assert_eq!(rs_dups, vec![78, 105], "Rust tx dups: {rs_dups:?}");
+    assert!(
+        rs_ops
+            .iter()
+            .filter(|op| op.operation == DynamoOpKind::TransactWriteItems)
+            .any(|op| op.transaction_branches_truncated),
+        "expected truncated transaction branch flag on over-16-branch tx"
+    );
 
     // Awaited async block tail return does not fire discarded-unprocessed-items; discarded async block (292) does.
     let rs_discarded = rs_findings(&raw_out, "discarded-unprocessed-items");

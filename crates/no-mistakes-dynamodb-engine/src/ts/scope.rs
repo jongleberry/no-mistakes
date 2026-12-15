@@ -61,14 +61,23 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn record_assignment_binding(&mut self, assign: &AssignmentExpression<'_>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-            let name = id.name.as_str();
-            self.consts.remove(name);
-            let entry = self.eval_command_binding(&assign.right);
-            self.assign_command_var(name, entry);
-            let is_client = super::is_client_init(&assign.right, &self.imports)
-                || matches!(&assign.right, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
-            self.assign_client_var(name, is_client);
+        match &assign.left {
+            AssignmentTarget::AssignmentTargetIdentifier(id) => {
+                let name = id.name.as_str();
+                self.consts.remove(name);
+                let entry = self.eval_command_binding(&assign.right);
+                self.assign_command_var(name, entry);
+                let is_client = super::is_client_init(&assign.right, &self.imports)
+                    || matches!(&assign.right, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
+                self.assign_client_var(name, is_client);
+            }
+            AssignmentTarget::StaticMemberExpression(m) => {
+                self.invalidate_member_const(&m.object);
+            }
+            AssignmentTarget::ComputedMemberExpression(m) => {
+                self.invalidate_member_const(&m.object);
+            }
+            _ => {}
         }
     }
 
@@ -79,6 +88,8 @@ impl<'a> TsCollector<'a> {
     ) {
         let saved_consts = self.consts.clone();
         let saved_shadows = std::mem::take(&mut self.const_shadow_scopes);
+        let saved_cmds = self.command_var_scopes.clone();
+        let saved_clients = self.client_var_scopes.clone();
         self.push_command_scope();
         self.push_client_scope();
         let patterns = params
@@ -93,8 +104,8 @@ impl<'a> TsCollector<'a> {
             self.bind_client_var(name, false);
         }
         walk_fn(self);
-        self.pop_client_scope();
-        self.pop_command_scope();
+        self.client_var_scopes = saved_clients;
+        self.command_var_scopes = saved_cmds;
         self.const_shadow_scopes = saved_shadows;
         self.consts = saved_consts;
     }

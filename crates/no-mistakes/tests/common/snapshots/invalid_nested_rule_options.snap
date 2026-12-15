@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4534": {
     "exitCode": 2,
-    "stderr": "error: 4534.yml:10: invalid options for rule `finite-set-consistency` at options.sets[0].minSiz: unknown field `minSiz`, expected one of `name`, `file`, `kind`, `target`, `property`, `pattern`, `key`, `minSize`, `stripPrefix`, `excludePrefix`\n"
+    "stderr": "error: 4534.yml:10: invalid options for rule `finite-set-consistency` at options.sets[0].minSiz: unknown field `minSiz`, expected one of `name`, `file`, `kind`, `target`, `property`, `pattern`, `key`, `minSize`, `stripPrefix`, `excludeValues`, `excludePrefix`\n"
   },
   "4535": {
     "exitCode": 2,

@@ -290,3 +290,16 @@ fn ordinary_operator_dependencies_share_cascade_uncertainty() {
         .partitions
         .is_proven());
 }
+
+#[test]
+fn arithmetic_uses_the_check_declaration_search_path() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/operator_binding_path.sql"
+    ));
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    for (table, expected) in [("builtin_math", true), ("shadow_math", false)] {
+        let relation = state.relation("public", table).unwrap();
+        let check = relation.check_constraints.values().next().unwrap();
+        assert_eq!(check.is_proven(&relation.coverage), expected, "{table}");
+    }
+}

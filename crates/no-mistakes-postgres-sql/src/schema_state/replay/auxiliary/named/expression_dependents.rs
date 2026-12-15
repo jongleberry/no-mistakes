@@ -12,35 +12,7 @@ use arguments::DroppedObject;
 mod inspection;
 use inspection::Inspection;
 
-// PostgreSQL resolves symbolic tokens through the search path. Only boolean
-// connectives and proven integer comparisons are independent of user operators.
-fn possible_operator(
-    expr: &sqlparser::ast::Expr,
-    columns: &std::collections::BTreeMap<String, String>,
-) -> bool {
-    use sqlparser::ast::{BinaryOperator as Op, Expr, UnaryOperator, Value};
-    let integer = |operand: &Expr| match crate::idents::unwrap_expr(operand) {
-        Expr::Identifier(id) => columns
-            .get(&crate::idents::ident_key(id))
-            .is_some_and(|ty| ty == "integer"),
-        Expr::Value(v) => matches!(&v.value, Value::Number(n, _) if n.parse::<i32>().is_ok()),
-        _ => false,
-    };
-    match expr {
-        Expr::BinaryOp {
-            op: Op::And | Op::Or,
-            ..
-        } => false,
-        Expr::BinaryOp {
-            left,
-            op: Op::Eq | Op::NotEq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq,
-            right,
-        } => !(integer(left) && integer(right)),
-        Expr::BinaryOp { .. } => true,
-        Expr::UnaryOp { op, .. } => !matches!(op, UnaryOperator::Not),
-        _ => false,
-    }
-}
+mod operators;
 
 #[derive(Default)]
 struct Dependencies {

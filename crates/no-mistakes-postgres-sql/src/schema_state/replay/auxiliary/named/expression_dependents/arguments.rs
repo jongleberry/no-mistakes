@@ -72,7 +72,7 @@ impl DroppedObject<'_> {
                 matches_name(&cast.name, cast.schema.as_deref(), target)
                     .then_some(Reference::Unresolved)
             }
-            Self::UntrackedFunction(_, true) if super::possible_operator(expression, columns) => {
+            Self::UntrackedFunction(_, true) if super::operators::overloadable(expression) => {
                 Some(Reference::Unresolved)
             }
             Self::UntrackedFunction(target, _) => {

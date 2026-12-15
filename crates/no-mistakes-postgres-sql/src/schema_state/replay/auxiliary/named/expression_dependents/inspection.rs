@@ -59,6 +59,17 @@ impl Inspection<'_> {
         });
         let mut uncertain_check = false;
         relation.check_constraints.retain(|_, check| {
+            // Operator lookup happened when the CHECK was bound, before the drop.
+            if matches!(self.object, DroppedObject::UntrackedFunction(_, true))
+                && check.catalog_first
+                && relation.coverage.columns.is_proven()
+                && check
+                    .expression
+                    .as_deref()
+                    .is_some_and(|expr| super::operators::builtin_check(expr, &relation.columns))
+            {
+                return true;
+            }
             let bound = self.depends_with_routine_casts(
                 check.expression.iter().map(Box::as_ref),
                 &[Cat::Constraints],

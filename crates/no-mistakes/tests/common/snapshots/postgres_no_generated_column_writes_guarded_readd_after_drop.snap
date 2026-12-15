@@ -41,7 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration.sql",
           "line": 1,
-          "message": "migration.sql:1: write to `public.samples` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "message": "migration.sql:1: write to `public.samples` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.samples SET derived = 2;",
           "target": "unanalyzable"
@@ -49,7 +49,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration.sql",
           "line": 19,
-          "message": "migration.sql:19: write to `public.counters` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "message": "migration.sql:19: write to `public.counters` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.counters SET derived = 2;",
           "target": "unanalyzable"

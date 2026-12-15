@@ -83,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "migration.sql",
           "line": 9,
-          "message": "migration.sql:9: write to `public.guarded_col` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "message": "migration.sql:9: write to `public.guarded_col` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO public.guarded_col (id, g) VALUES (1, 2);",
           "target": "unanalyzable"

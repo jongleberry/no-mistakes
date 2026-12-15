@@ -70,3 +70,8 @@ UPDATE public.replaced SET g = 1;
 ALTER TABLE public.replaced DROP COLUMN g;
 ALTER TABLE IF EXISTS replaced ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE public.replaced SET g = 2;
+CREATE TABLE audit.uncertain_drop (id int, g int);
+CREATE TABLE public.uncertain_drop (id int, g int);
+ALTER TABLE uncertain_drop DROP COLUMN g;
+ALTER TABLE IF EXISTS uncertain_drop ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.uncertain_drop SET g = 1;

@@ -89,7 +89,7 @@ trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
             "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
         ),
         UnprovenWrite::GuardedColumn => format!(
-            "{file}:{line}: write to `{table}` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore"
+            "{file}:{line}: write to `{table}` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore"
         ),
     };
     RuleFinding {
@@ -149,7 +149,7 @@ fn advisory(
                 format!("search_path leaves the schema of write target `{table}` unresolved")
             }
             UnprovenWrite::GuardedColumn => format!(
-                "a later ADD COLUMN IF NOT EXISTS leaves generated status uncertain for `{table}`"
+                "a later guarded ADD COLUMN leaves generated status uncertain for `{table}`"
             ),
         }],
     }

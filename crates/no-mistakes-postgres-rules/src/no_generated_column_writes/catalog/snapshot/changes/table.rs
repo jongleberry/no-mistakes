@@ -23,7 +23,7 @@ enum Addition {
 impl<'a> TableChanges<'a> {
     pub(super) fn push(&mut self, ordinal: usize, event: &'a SqlTableSchemaEvent) {
         self.events.push((ordinal, event));
-        self.record(event);
+        self.record(event, false);
     }
 
     pub(super) fn with_alias(&self, alias: &Self, unique: bool) -> Self {
@@ -35,17 +35,22 @@ impl<'a> TableChanges<'a> {
         for (_, event, qualified) in events {
             // A qualified drop ends the old lifetime even if a later bare
             // addition could refer to several schemas.
-            if qualified || unique || matches!(event,
-                SqlTableSchemaEvent::AddColumn { column, table_if_exists: true, .. }
-                    if changes.first_drop.contains_key(column.name.as_str()))
-            {
-                changes.record(event);
+            if qualified || unique {
+                changes.record(event, false);
+            } else if let SqlTableSchemaEvent::AddColumn {
+                column, table_if_exists: true, ..
+            } = event {
+                if changes.first_drop.contains_key(column.name.as_str()) {
+                    // The final definition can belong to the new lifetime.
+                    // A possible replacement cannot prove the old definition.
+                    changes.record(event, true);
+                }
             }
         }
         changes
     }
 
-    fn record(&mut self, event: &'a SqlTableSchemaEvent) {
+    fn record(&mut self, event: &'a SqlTableSchemaEvent, ambiguous_add: bool) {
         if self.table_dropped && !matches!(event, SqlTableSchemaEvent::Create { .. }) {
             return;
         }
@@ -56,7 +61,7 @@ impl<'a> TableChanges<'a> {
                 if_not_exists,
                 ..
             } => {
-                if *if_not_exists {
+                if *if_not_exists || ambiguous_add {
                     let addition = if column.is_generated {
                         Addition::GuardedGenerated
                     } else {

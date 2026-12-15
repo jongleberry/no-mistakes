@@ -82,11 +82,11 @@ impl LiveTables<'_> {
     ) -> Option<std::borrow::Cow<'a, str>> {
         let target =
             super::replay::mutation_key(&self.relations, scope, self.namespace.as_deref(), key);
-        // A sole off-path peer could be the role schema. Preserve uncertainty
-        // for guarded additions instead of binding or silently skipping it.
+        // Only a surviving peer could be the ambient role schema.
         let target = target.filter(|name| {
             !table_guarded || name != key || relation_suffix_key(key) != key
                 || self.contains_key(key)
+                || !self.relations.keys().any(|peer| relation_suffix_key(peer) == key)
                 || self.contains_key(&format!("{}.{key}", self.namespace.as_deref().unwrap_or("public")))
         });
         if target.is_some() || relation_suffix_key(key) != key {
@@ -125,7 +125,7 @@ impl LiveTables<'_> {
                     .any(|schema| key == &format!("{schema}.{bare}"))
             });
             if matches_schema {
-                if guarded && key != bare && add.is_some_and(|(name, _)| {
+                if guarded && key != bare && table.is_complete() && add.is_some_and(|(name, _)| {
                     table.columns.iter().any(|col| col.name == name && col.generated_after_guard.is_none())
                 }) {
                     retired_schemas.insert(key[..key.len() - bare.len() - 1].to_owned());

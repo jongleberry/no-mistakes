@@ -44,6 +44,7 @@ fn test_no_live_repository_scan_escape_check_json_snapshot() {
         ("symlink_targets", "issue-6881"),
         ("macro_context", "issue-7114"),
         ("shared_suffix", "issue-7097"),
+        ("selection_and_command_scope", "issue-7130"),
     ] {
         let root = crate::check_json_snapshot::rules_path(RULE, fixture, "");
         crate::check_json_snapshot::assert_saved_fixture_report(

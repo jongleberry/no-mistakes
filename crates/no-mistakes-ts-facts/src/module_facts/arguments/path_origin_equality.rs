@@ -7,7 +7,8 @@ struct Proof<'a> {
     require_scalar: &'a bool,
     relative: &'a bool,
     nullish: &'a bool,
-    temp_identity: (&'a [u32], &'a [u32], &'a [u32]),
+    temp_identity: (&'a [u32], &'a [u32]),
+    suffix_choice: &'a [u32],
     anchor: &'a PathAnchor,
     segments: &'a Vec<String>,
     dynamic: &'a bool,
@@ -34,6 +35,16 @@ struct Proof<'a> {
 }
 
 impl PathOrigin {
+    // A shared suffix can narrow a later link, but it does not make
+    // otherwise identical paths consume separate alternative slots.
+    pub(super) fn same_path(&self, other: &Self) -> bool {
+        let mut left = self.proof();
+        let mut right = other.proof();
+        left.suffix_choice = &[];
+        right.suffix_choice = &[];
+        left == right
+    }
+
     fn proof(&self) -> Proof<'_> {
         let Self {
             value_kind,
@@ -74,7 +85,8 @@ impl PathOrigin {
             require_scalar,
             relative,
             nullish,
-            temp_identity: (temp_sites, temp_choice, suffix_choice),
+            temp_identity: (temp_sites, temp_choice),
+            suffix_choice,
             anchor,
             segments,
             dynamic,

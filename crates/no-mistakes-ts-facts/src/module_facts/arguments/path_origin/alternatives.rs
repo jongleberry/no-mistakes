@@ -15,8 +15,13 @@ impl PathOrigin {
         let mut alternatives: Vec<Self> = Vec::new();
         for origin in origins {
             for atom in origin.atoms() {
-                if let Some(existing) = alternatives.iter_mut().find(|existing| &**existing == atom)
+                if let Some(existing) = alternatives
+                    .iter_mut()
+                    .find(|existing| existing.same_path(atom))
                 {
+                    if existing.suffix_choice != atom.suffix_choice {
+                        existing.suffix_choice.clear();
+                    }
                     if existing.env_diagnostic != atom.env_diagnostic
                         || existing.captured_getter != atom.captured_getter
                     {

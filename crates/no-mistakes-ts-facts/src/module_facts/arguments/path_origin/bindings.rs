@@ -82,6 +82,7 @@ impl<'a> Projector<'a, '_> {
             }
             origins.push(origin);
         }
+        forget_suffix_choices(&mut origins);
         (writes > 0).then(|| PathOrigin::alternatives(origins))
     }
 
@@ -172,4 +173,14 @@ fn owned(origin: &PathOrigin) -> bool {
             && atom.root_tails.is_empty()
             && !atom.segments.iter().any(|part| part == "..")
     })
+}
+
+fn forget_suffix_choices(origins: &mut [PathOrigin]) {
+    // A mutable read can observe a value from a previous iteration.
+    for origin in origins {
+        origin.suffix_choice.clear();
+        for atom in &mut origin.alternatives {
+            atom.suffix_choice.clear();
+        }
+    }
 }

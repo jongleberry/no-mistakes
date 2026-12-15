@@ -24,9 +24,21 @@ impl Scanner<'_> {
         }
     }
 
+    pub(super) fn with_function_scope(&mut self, visit_body: impl FnOnce(&mut Self)) {
+        let prev_locals = std::mem::take(&mut self.locals);
+        let prev_cmds = std::mem::take(&mut self.commands);
+        visit_body(self);
+        for track in std::mem::take(&mut self.commands).into_values() {
+            self.emit_analyzer(&track);
+        }
+        self.locals = prev_locals;
+        self.commands = prev_cmds;
+    }
+
     fn visit_groups(&mut self, tokens: TokenStream) {
         let outer = self.in_test;
         let mut hash = None;
+        let mut attributed = false;
         for token in tokens {
             let preceding = hash.take();
             match token {
@@ -38,17 +50,26 @@ impl Scanner<'_> {
                             .chain([TokenTree::Group(group.clone())])
                             .collect();
                         if let Ok(attrs) = syn::Attribute::parse_outer.parse2(attr) {
-                            self.in_test |= has_test_attr(&attrs) || has_cfg_test(&attrs);
+                            attributed |= has_test_attr(&attrs) || has_cfg_test(&attrs);
+                            self.in_test |= attributed;
                         }
                     }
-                    self.visit_tokens(group.stream());
+                    if attributed && group.delimiter() == Delimiter::Brace {
+                        self.with_function_scope(|scanner| scanner.visit_tokens(group.stream()));
+                    } else {
+                        self.visit_tokens(group.stream());
+                    }
                     // Strategy parameters precede the body. Keep the attribute
                     // through them, but never carry it into a sibling item.
                     if group.delimiter() == Delimiter::Brace {
+                        attributed = false;
                         self.in_test = outer;
                     }
                 }
-                TokenTree::Punct(p) if p.as_char() == ';' => self.in_test = outer,
+                TokenTree::Punct(p) if p.as_char() == ';' => {
+                    attributed = false;
+                    self.in_test = outer;
+                }
                 _ => {}
             }
         }

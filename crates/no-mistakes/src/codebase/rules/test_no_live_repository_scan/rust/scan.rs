@@ -86,14 +86,7 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
             self.in_test = true;
         }
         if let Item::Fn(_) = item {
-            let prev_locals = std::mem::take(&mut self.locals);
-            let prev_cmds = std::mem::take(&mut self.commands);
-            visit::visit_item(self, item);
-            for track in std::mem::take(&mut self.commands).into_values() {
-                self.emit_analyzer(&track);
-            }
-            self.locals = prev_locals;
-            self.commands = prev_cmds;
+            self.with_function_scope(|scanner| visit::visit_item(scanner, item));
         } else {
             visit::visit_item(self, item);
         }

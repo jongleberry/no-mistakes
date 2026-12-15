@@ -80,6 +80,7 @@ struct Syntax<'source> {
     loose_query: bool,
     scoped_member_advisory: bool,
     member_builders: FxHashSet<Span>,
+    non_query_objects: FxHashSet<Span>,
     member_literals: FxHashMap<Span, String>,
     ratchet_members: Option<Vec<(Span, Input)>>,
     ratchet_constant_aliases: FxHashMap<Span, Vec<Span>>,

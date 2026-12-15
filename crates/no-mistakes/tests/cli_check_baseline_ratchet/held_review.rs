@@ -231,7 +231,7 @@ fn opaque_member_arguments_keep_existing_allowances_on_refresh() {
         .iter()
         .map(|site| site["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(lines, [2, 3, 4, 6, 7], "{report}");
+    assert_eq!(lines, [2, 3, 4, 6, 7, 11, 13], "{report}");
     assert_eq!(baseline["stale"], json!([]));
     let after: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(after, before);

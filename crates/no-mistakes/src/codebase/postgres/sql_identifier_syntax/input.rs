@@ -11,6 +11,10 @@ impl Syntax<'_> {
             else {
                 continue;
             };
+            if non_query_object(init) {
+                self.non_query_objects.insert(span(binding.span));
+                continue;
+            }
             if let Some(text) = literal_sql(init) {
                 self.member_literals.insert(span(binding.span), text);
             }
@@ -35,6 +39,9 @@ impl Syntax<'_> {
             return;
         }
         let record = |argument| {
+            if non_query_object(argument) {
+                return;
+            }
             let value = if let Expression::CallExpression(builder) = unwrap_ts_wrappers(argument) {
                 if let Expression::Identifier(id) = unwrap_ts_wrappers(&builder.callee) {
                     self.member_builders.insert(span(id.span));
@@ -155,4 +162,21 @@ fn literal_sql(expr: &Expression<'_>) -> Option<String> {
         }
     }
     Some(text)
+}
+
+// A spread, dynamic key or explicit prototype can still supply query text.
+fn non_query_object(expression: &Expression<'_>) -> bool {
+    use oxc_ast::ast::ObjectPropertyKind;
+    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expression) else {
+        return false;
+    };
+    object.properties.iter().all(|property| {
+        let key = match property {
+            ObjectPropertyKind::ObjectProperty(value) => &value.key,
+            ObjectPropertyKind::MethodProperty(method) => &method.key,
+            ObjectPropertyKind::SpreadProperty(_) => return false,
+        };
+        key.static_name()
+            .is_some_and(|name| name != "text" && name != "__proto__")
+    })
 }

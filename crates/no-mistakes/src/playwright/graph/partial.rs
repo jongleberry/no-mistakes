@@ -79,7 +79,7 @@ pub(crate) fn fact_plan_partial(
             return false;
         }
         let mut plan = PlaywrightFactPlan::default();
-        let outcome = crate::playwright::playwright_config::select_loaded(
+        let outcome = crate::playwright::playwright_config::select_loaded_for_rules(
             root,
             &settings.playwright_configs,
             settings.project.as_deref(),
@@ -117,3 +117,7 @@ pub(crate) fn fact_plan_partial(
     });
     (merged, failures)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "partial_tests.rs"]
+mod tests;

@@ -150,6 +150,25 @@ fn computed_accessors_preserve_uncertainty_for_root_and_project_directories() {
             )
         });
         assert!(first.get().is_none(), "{file}: {:?}", first.get());
+        assert!(!projects.is_empty(), "{file}: expected non-empty projects");
+        for project in projects.iter().filter(|project| project.scope.is_none()) {
+            assert!(project.include.is_empty(), "{file}: {:?}", project.include);
+            assert!(project.exclude.is_empty(), "{file}: {:?}", project.exclude);
+            assert!(
+                project.matcher_warnings.is_empty(),
+                "{file}: {:?}",
+                project.matcher_warnings
+            );
+            assert_eq!(project.config.as_deref(), Some(file));
+        }
+        if file == "project-computed.config.ts" {
+            let unknown = projects
+                .iter()
+                .find(|project| project.scope.is_none())
+                .expect("unknown project shell");
+            assert_eq!(unknown.policy_name.as_deref(), Some("computed"));
+            assert_eq!(unknown.runner_project_arg.as_deref(), Some("computed"));
+        }
         let scopes: Vec<_> = projects
             .iter()
             .filter_map(|project| project.scope.as_deref())

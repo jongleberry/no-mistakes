@@ -1,5 +1,6 @@
 use super::patterns::materialize_patterns;
 use super::{ParsedPlaywrightConfig, Patterns};
+use crate::integration_tests::project_config::DirectoryPolicy;
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
 
@@ -10,43 +11,48 @@ impl ParsedPlaywrightConfig {
         config: &str,
         visible: Option<&crate::fx::PathSet>,
     ) -> anyhow::Result<Vec<ConfigProject>> {
-        anyhow::ensure!(visible.is_some() || self.projects.iter().all(|project| project.test_match.regexes.is_empty() && project.test_ignore.regexes.is_empty()), "{config}: Playwright RegExp matchers require the caller-owned visible file inventory; pass the prepared inventory to project projection");
+        anyhow::ensure!(
+            visible.is_some()
+                || self.projects.iter().all(|project| {
+                    project.directory_unknown
+                        || (project.test_match.regexes.is_empty()
+                            && project.test_ignore.regexes.is_empty())
+                }),
+            "{config}: Playwright RegExp matchers require the caller-owned visible file inventory; pass the prepared inventory to project projection"
+        );
         let empty = crate::fx::PathSet::default();
         let visible = visible.unwrap_or(&empty);
         Ok(self
             .projects
             .into_iter()
             .map(|project| {
-                let test_dir = project.test_dir(root);
-                let matcher_warnings = project
-                    .test_match
-                    .warnings
-                    .iter()
-                    .chain(project.test_ignore.warnings.iter())
-                    .cloned()
-                    .collect();
+                let (scope, include, exclude, matcher_warnings) = if project.directory_unknown {
+                    (None, Vec::new(), Vec::new(), Vec::new())
+                } else {
+                    let test_dir = project.test_dir(root);
+                    let matcher_warnings = project
+                        .test_match
+                        .warnings
+                        .iter()
+                        .chain(project.test_ignore.warnings.iter())
+                        .cloned()
+                        .collect();
+                    let scope = crate::codebase::ts_source::relative_slash_path(root, &test_dir);
+                    (
+                        Some(scope),
+                        materialize_patterns(root, &test_dir, &project.test_match, visible, true),
+                        materialize_patterns(root, &test_dir, &project.test_ignore, visible, false),
+                        matcher_warnings,
+                    )
+                };
                 ConfigProject {
                     config: Some(config.to_string()),
                     workspace: false,
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,
-                    scope: Some(crate::codebase::ts_source::relative_slash_path(
-                        root, &test_dir,
-                    )),
-                    include: materialize_patterns(
-                        root,
-                        &test_dir,
-                        &project.test_match,
-                        visible,
-                        true,
-                    ),
-                    exclude: materialize_patterns(
-                        root,
-                        &test_dir,
-                        &project.test_ignore,
-                        visible,
-                        false,
-                    ),
+                    scope,
+                    include,
+                    exclude,
                     declared_deadlines: project.deadlines,
                     matcher_warnings,
                     vitest_concurrent: false,
@@ -120,11 +126,7 @@ pub(super) fn source_line(source: &str, start: u32) -> u32 {
 }
 
 impl super::Options {
-    pub(super) fn directory_known(
-        &self,
-        policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
-    ) -> anyhow::Result<bool> {
-        use crate::integration_tests::project_config::DirectoryPolicy;
+    pub(super) fn directory_known(&self, policy: DirectoryPolicy<'_>) -> anyhow::Result<bool> {
         match (self.validate_directory(), policy) {
             (Ok(()), _) => Ok(true),
             (Err(error), DirectoryPolicy::Strict) => Err(error),
@@ -161,13 +163,10 @@ impl super::PlaywrightProject {
 pub(super) fn effective_directory_known(
     project: &super::Options,
     root: &super::Options,
-    policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
+    policy: DirectoryPolicy<'_>,
     any_unknown: &mut bool,
 ) -> anyhow::Result<bool> {
-    let known_only = matches!(
-        policy,
-        crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(_)
-    );
+    let known_only = matches!(policy, DirectoryPolicy::KnownOnly(_));
     let mut is_unknown = |flag| {
         *any_unknown |= flag;
         flag && known_only

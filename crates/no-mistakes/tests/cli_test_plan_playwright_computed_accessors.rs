@@ -120,4 +120,79 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
             "{config}: {plan}"
         );
     }
+
+    for config in [".root-computed-empty.yml", ".project-computed-only.yml"] {
+        let unrelated = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root_str,
+            "--config",
+            config,
+            "--changed-file",
+            "tests/e2e/unrelated.spec.ts",
+            "--format",
+            "json",
+        ]);
+        assert_eq!(unrelated["fallback_triggered"], true, "{config}: {unrelated}");
+        assert!(
+            unrelated["selected_tests"].as_array().unwrap().is_empty(),
+            "{config}: {unrelated}"
+        );
+    }
+
+    let explicit = run_plan(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root_str,
+        "--config",
+        ".explicit-policy-multi-config.yml",
+        "--changed-file",
+        "settled/ok.spec.ts",
+        "--format",
+        "json",
+    ]);
+    let selected = explicit["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{explicit}");
+    assert_eq!(selected[0]["test_file"], "settled/ok.spec.ts", "{explicit}");
+    assert_eq!(
+        explicit["execution_targets"][0]["config"], "project-computed-only.config.ts",
+        "{explicit}"
+    );
+    assert_eq!(
+        explicit["execution_targets"][0]["project"], "desktop",
+        "{explicit}"
+    );
+    let runner_args = explicit["execution_targets"][0]["runner_args"]
+        .as_array()
+        .unwrap();
+    assert!(
+        runner_args
+            .windows(2)
+            .any(|pair| pair == ["--config", "project-computed-only.config.ts"]),
+        "{explicit}"
+    );
+
+    for changed in ["root/leak.spec.ts", "tests/e2e/unrelated.spec.ts"] {
+        let unmatched = run_plan(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root_str,
+            "--config",
+            ".explicit-policy-multi-config.yml",
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        assert!(
+            unmatched["selected_tests"].as_array().unwrap().is_empty(),
+            "{changed}: {unmatched}"
+        );
+    }
 }

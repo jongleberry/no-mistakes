@@ -24,6 +24,7 @@ pub(in crate::integration_tests) struct PlaywrightProject {
     test_dir: String,
     test_match: Patterns,
     test_ignore: Patterns,
+    directory_unknown: bool,
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
 }
 
@@ -87,22 +88,17 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             projects::record_unknown_directory(path, root_object, source);
         }
         return Ok(ParsedPlaywrightConfig {
-            projects: known
-                .then(|| merge_project(config_dir, &root_options, None))
-                .into_iter()
-                .collect(),
+            projects: vec![merge_project(config_dir, &root_options, None, !known)],
         });
     }
     let mut projects = Vec::new();
     for mut project_options in project_options {
-        if !projects::effective_directory_known(
+        let known = projects::effective_directory_known(
             &project_options,
             &root_options,
             policy,
             &mut any_unknown_dir,
-        )? {
-            continue;
-        }
+        )?;
         if unproved_binding {
             super::deadlines::unproved_case(
                 &mut project_options.deadlines,
@@ -114,6 +110,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             config_dir,
             &root_options,
             Some(project_options),
+            !known,
         ));
     }
     if any_unknown_dir && unresolved.is_none() {
@@ -122,7 +119,12 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     Ok(ParsedPlaywrightConfig { projects })
 }
 
-fn merge_project(config_dir: &Path, root: &Options, project: Option<Options>) -> PlaywrightProject {
+fn merge_project(
+    config_dir: &Path,
+    root: &Options,
+    project: Option<Options>,
+    directory_unknown: bool,
+) -> PlaywrightProject {
     let has_project = project.is_some();
     let project = project.unwrap_or_default();
     let runner_project_arg = project.name.clone();
@@ -160,6 +162,7 @@ fn merge_project(config_dir: &Path, root: &Options, project: Option<Options>) ->
             .or_else(|| root.test_match.clone())
             .unwrap_or_else(projects::default_test_match),
         test_ignore: projects::combine(root.test_ignore.clone(), project.test_ignore),
+        directory_unknown,
     }
 }
 

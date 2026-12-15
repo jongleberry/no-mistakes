@@ -1,0 +1,9 @@
+tests:
+  playwright:
+    configs:
+      - project-computed-only.config.ts
+      - mobile.config.ts
+    projects:
+      desktop:
+        include:
+          - settled/ok.spec.ts

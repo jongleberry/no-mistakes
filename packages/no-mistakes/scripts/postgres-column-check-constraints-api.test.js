@@ -88,7 +88,20 @@ test(
     assert.deepEqual(prepared.reports[0].result, report);
 
     const partial = await api.check({ root: join(fixtures, "domain-cast-shadowing") });
-    assert.deepEqual(partial.rules, []);
+    assert.deepEqual(
+      partial.rules.map((finding) => finding.target),
+      ["column:public.items.item_count"],
+    );
     assert.match(partial.warnings.join("\n"), /incomplete migration evidence/);
+
+    const deferredRoot = join(fixtures, "deferred-cascade");
+    const deferred = await api.check({ root: deferredRoot });
+    assert.deepEqual(
+      deferred.rules.map((finding) => finding.target),
+      ["column:via_op_items.item_count", "column:via_cast_items.item_count"],
+    );
+    assert.match(deferred.warnings.join("\n"), /incomplete migration evidence/);
+    const batch = await api.analyzeProject({ root: deferredRoot, reports: [{ type: "check" }] });
+    assert.deepEqual(batch.reports[0].result, deferred);
   },
 );

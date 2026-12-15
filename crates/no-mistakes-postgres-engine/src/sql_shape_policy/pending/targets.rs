@@ -43,12 +43,12 @@ fn pending_ancestor(
     change: &PendingChange,
     links: &BTreeMap<String, SqlParentLinks>,
     owner: Option<&str>,
-    use_catalog_edges: bool,
+    trust_catalog_edges: bool,
 ) -> Option<bool> {
     let mut matched = None;
-    let mut work = vec![table];
+    let mut work = vec![(table, true)];
     let mut visited = BTreeSet::new();
-    while let Some(child) = work.pop() {
+    while let Some((child, proven)) = work.pop() {
         let local = links
             .get(&qualified(catalog, &child.name))
             .or_else(|| links.get(&child.name));
@@ -57,29 +57,32 @@ fn pending_ancestor(
             .iter()
             .chain(&child.inherited_from)
             .filter(|name| {
-                use_catalog_edges
-                    && local.is_none_or(|links| {
-                        !links.local
-                            && !links.edges.contains_key(*name)
-                            && !links.edges.contains_key(&qualified(catalog, name))
-                    })
+                local.is_none_or(|links| {
+                    !links.local
+                        && !links.edges.contains_key(*name)
+                        && !links.edges.contains_key(&qualified(catalog, name))
+                })
             });
         let attached = local
             .into_iter()
             .flat_map(|links| &links.edges)
             .filter_map(|(parent, attached)| attached.then_some(parent));
-        for name in existing.chain(attached) {
-            if !visited.insert(name) {
+        // A final-only edge can support a possible conversion but cannot
+        // disprove a finding. Local edges reflect the ALTER snapshot.
+        let existing = existing.map(|name| (name, proven && trust_catalog_edges));
+        let attached = attached.map(|name| (name, proven));
+        for (name, certain) in existing.chain(attached) {
+            if !visited.insert((name, certain)) {
                 continue;
             }
             if let Some(definite) = matches_relation(catalog, name, change, owner) {
-                if definite {
+                if definite && certain {
                     return Some(true);
                 }
                 matched = Some(false);
             }
             if let Some(parent) = catalog.bounded_relation(name) {
-                work.push(parent);
+                work.push((parent, certain));
             }
         }
     }

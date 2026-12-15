@@ -156,12 +156,13 @@ impl GuardedAdd {
         unknown_type: bool,
     ) -> Option<ColumnType<'static>> {
         let possible = self.possible_boolean?;
+        // A final catalog cannot settle a guarded read across a rollback
+        // or a later type change. This also applies to a renamed column
+        // whose declaration predates the current migration.
+        if self.replayed {
+            return Some(ColumnType::PossibleBoolean);
+        }
         if self.followed {
-            // A replayed source describes the final schema, which can change
-            // after the copy. Only statement-time writes can settle its type.
-            if self.replayed {
-                return Some(ColumnType::PossibleBoolean);
-            }
             let Some(origin) = catalog.bounded_relation(name) else {
                 return Some(ColumnType::PossibleBoolean);
             };

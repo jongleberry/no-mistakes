@@ -28,3 +28,16 @@ SELECT COUNT(active) FROM public.copied;
 ALTER TABLE public.base ALTER COLUMN active TYPE boolean USING active <> 0;
 ALTER TABLE public.src INHERIT public.base;
 COMMIT;
+
+BEGIN;
+ALTER TABLE public.parent ALTER COLUMN flag TYPE boolean USING flag <> 0;
+ALTER TABLE public.child ADD COLUMN IF NOT EXISTS flag integer;
+SELECT COUNT(flag) FROM public.child;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.items RENAME COLUMN old_flag TO flag;
+ALTER TABLE public.items ADD COLUMN IF NOT EXISTS flag boolean;
+SELECT COUNT(flag) FROM public.items;
+ALTER TABLE public.items ALTER COLUMN flag TYPE integer USING flag::integer;
+COMMIT;

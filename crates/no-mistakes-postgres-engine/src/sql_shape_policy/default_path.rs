@@ -12,19 +12,6 @@ pub(super) fn default_input<'a>(
     path: &[String],
     pending: &PendingDdl,
 ) -> Option<(Cow<'a, CatalogTable>, &'static str)> {
-    // A catalog-only source can precede every locally tracked candidate.
-    // A proven bare rename fills only the schema that owned its source.
-    let renamed = pending
-        .changes
-        .iter()
-        .rev()
-        .find(|change| {
-            change.column.is_none()
-                && change.schema.is_none()
-                && relation_part_key(&change.table) == table
-        })
-        .filter(|change| change.rename.is_some())
-        .and_then(|change| super::binding::binding(catalog, change, path));
     for schema in path {
         let name = format!("{}.{table}", relation_part_key(schema));
         if pending.presence.get(&name) == Some(&Presence::Absent) {
@@ -48,11 +35,12 @@ pub(super) fn default_input<'a>(
         {
             return Some(shadow(name));
         }
-        if renamed == Some(schema.as_str()) {
+        let renamed = rename_at(catalog, pending, path, table, schema, &name);
+        if renamed == Some(true) {
             return Some(shadow(name));
         }
         match pending.presence.get(&name) {
-            Some(Presence::RenameCandidate) if renamed.is_some() => continue,
+            Some(Presence::RenameCandidate) if renamed == Some(false) => continue,
             Some(Presence::Present | Presence::Occupied) => return Some(shadow(name)),
             Some(Presence::Possible | Presence::RenameCandidate) => break,
             Some(Presence::IfPresent(source)) => {
@@ -69,14 +57,12 @@ pub(super) fn default_input<'a>(
     let Some(fallback) = catalog.bounded_relation(table) else {
         // A non-unique bare catalog key cannot disprove a local replacement.
         // Retain its identity for the statement-time type walk.
-        return path
-            .iter()
-            .filter(|schema| renamed.is_none_or(|owner| owner == schema.as_str()))
-            .find_map(|schema| {
-                let name = format!("{}.{table}", relation_part_key(schema));
-                (pending.presence.get(&name) == Some(&Presence::RenameCandidate))
-                    .then(|| (shadow(name).0, UNCERTAIN))
-            });
+        return path.iter().find_map(|schema| {
+            let name = format!("{}.{table}", relation_part_key(schema));
+            (pending.presence.get(&name) == Some(&Presence::RenameCandidate)
+                && rename_at(catalog, pending, path, table, schema, &name) != Some(false))
+            .then(|| (shadow(name).0, UNCERTAIN))
+        });
     };
     if catalog.declared_schema().is_some_and(|owner| {
         pending
@@ -109,4 +95,32 @@ fn shadow(name: String) -> (Cow<'static, CatalogTable>, &'static str) {
         partition_key: None,
     };
     (Cow::Owned(table), BOOLEAN)
+}
+
+// Resolve each destination independently. A later rename to a namesake
+// under SET LOCAL cannot invalidate an earlier rename on the default path.
+fn rename_at(
+    catalog: &SchemaCatalog,
+    pending: &PendingDdl,
+    path: &[String],
+    table: &str,
+    schema: &str,
+    name: &str,
+) -> Option<bool> {
+    for change in pending.changes.iter().rev().filter(|change| {
+        change.column.is_none()
+            && change.schema.is_none()
+            && relation_part_key(&change.table) == table
+    }) {
+        if change.rename.is_none() {
+            break;
+        }
+        match super::binding::binding(catalog, change, path) {
+            Some(owner) if owner == schema => return Some(true),
+            Some(_) if change.presence.get(name) == Some(&Presence::Absent) => return Some(false),
+            None if change.presence.contains_key(name) => return None,
+            _ => {}
+        }
+    }
+    None
 }

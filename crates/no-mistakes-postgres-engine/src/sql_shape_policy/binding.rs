@@ -42,11 +42,13 @@ pub(super) fn lookup<'a>(
     };
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
+        if local == Some(schema.as_str()) {
+            return Some(schema);
+        }
         match change.presence.get(&key) {
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
             Some(_) => return None,
-            None if local == Some(schema.as_str()) => {}
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}
             None => match catalog.resolve_before_temp(std::slice::from_ref(schema), name) {

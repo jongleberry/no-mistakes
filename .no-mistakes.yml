@@ -253,6 +253,7 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-validation
       include:
+        - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-trigger-drop-keywords-in-comments}/sql/001.sql"
         - "crates/no-mistakes-postgres-rules/**"
         - "fixtures/performance/postgres-bounds/**"
         - "fixtures/postgres-facts/source/ddl-compat/**"
@@ -330,6 +331,8 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-contract
       include:
+        - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-do-nothing}/**"
+        - "crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert{.rs,/**}"
         - "crates/no-mistakes-postgres-rules/**"
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - "crates/no-mistakes/tests/postgres_rules_contract/**"
@@ -1025,6 +1028,7 @@ rules:
             - crates/no-mistakes-postgres-rules/src/explicit_columns/options.rs
             - crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs
             - crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs
+            - crates/no-mistakes-postgres-rules/src/idempotent_insert/policy.rs
             - crates/no-mistakes-postgres-rules/src/key_column_types/scan.rs
             - crates/no-mistakes-postgres-rules/src/materialized_view_shape/scan.rs
             - crates/no-mistakes-postgres-rules/src/object_naming/pattern.rs
@@ -1094,6 +1098,7 @@ rules:
             - crates/no-mistakes/src/codebase/rules/postgres_column_check_constraints.rs
             - crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs
             - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
+            - crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert.rs
             - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs
             - crates/no-mistakes/src/codebase/rules/postgres_materialized_view_shape.rs
             - crates/no-mistakes/src/codebase/rules/postgres_polymorphic_target.rs

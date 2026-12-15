@@ -179,8 +179,6 @@ pub(crate) use collect::{
     matches_sql_include_relative,
 };
 pub use embedded::undeclared::summarize_unresolved_executor_receivers;
-pub(crate) use on_conflict::judge_subcheck as judge_idempotent_subcheck;
-pub(crate) use on_conflict::{judge_file_with_prepared_triggers, InstalledTriggers};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_table_scope_tests;

@@ -1323,7 +1323,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_constraint_validate/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_executor_options_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/mod.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates/tests/prepared_and_suppression.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert/options_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert/options.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_identifier_length/tests/followups.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/embedded_tests.rs","check":"foreign-subject","target":"crates/no-mistakes-rule-kernel/src/finding.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_key_column_types/tests/entrypoint.rs","check":"test-location","target":null},

@@ -1,0 +1,126 @@
+//! Replay safety over the statements and trigger history of one rule application.
+use no_mistakes_postgres_engine::{
+    on_conflict::{judge_file_with_prepared_triggers, InstalledTriggers},
+    statements::SqlFactSite,
+    EmbeddedSqlFileFacts, IdempotentCatalog, SqlSchemaFileFacts, SqlStatementFileFacts,
+    SqlTriggerFact,
+};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+mod options;
+mod policy;
+#[cfg(test)]
+mod tests;
+
+pub use no_mistakes_postgres_engine::on_conflict::judge_subcheck;
+pub use options::Options;
+pub use policy::Policy;
+
+pub const RULE_ID: &str = "postgres-idempotent-insert";
+
+pub struct Evaluation<'a> {
+    catalog: IdempotentCatalog<'a>,
+    installed: Option<InstalledTriggers<'a>>,
+    fail_unanalyzable: bool,
+}
+
+impl<'a> Evaluation<'a> {
+    pub fn new(
+        policy: &'a Policy,
+        schema: &'a [SqlSchemaFileFacts],
+        triggers: &'a [SqlTriggerFact],
+        fail_unanalyzable: bool,
+    ) -> Self {
+        let catalog = IdempotentCatalog {
+            schema,
+            triggers,
+            replay_safe: &policy.replay_safe,
+            check_convergence: policy.check_convergence,
+            check_volatility: policy.check_volatility,
+            check_arbiter: policy.check_arbiter,
+            check_triggers: policy.check_triggers,
+            check_generated: policy.check_generated,
+            trigger_writes: &policy.trigger_writes,
+        };
+        let installed = catalog
+            .check_triggers
+            .then(|| InstalledTriggers::new(catalog.triggers));
+
+        Self {
+            catalog,
+            installed,
+            fail_unanalyzable,
+        }
+    }
+    /// Embedded verdicts see the final installation state, unlike statements in migrations.
+    pub fn final_triggers(&self) -> Vec<SqlTriggerFact> {
+        let mut final_triggers: Vec<_> = self
+            .installed
+            .as_ref()
+            .into_iter()
+            .flat_map(|prepared| prepared.final_state().cloned())
+            .collect();
+        final_triggers.sort_by(|left, right| {
+            left.source_path
+                .cmp(&right.source_path)
+                .then(left.line.cmp(&right.line))
+                .then(left.name.cmp(&right.name))
+        });
+
+        final_triggers
+    }
+    pub fn verdict_catalog<'b>(&'b self, triggers: &'b [SqlTriggerFact]) -> IdempotentCatalog<'b> {
+        IdempotentCatalog {
+            triggers,
+            ..self.catalog
+        }
+    }
+    pub fn unrecoverable(
+        &self,
+        rel: &str,
+        file: &EmbeddedSqlFileFacts,
+        mut emit: impl FnMut(RuleFinding),
+    ) {
+        if self.fail_unanalyzable {
+            for call in &file.calls {
+                if call.is_unanalyzable() {
+                    emit(finding(
+                        rel,
+                        call.line.max(1) as usize,
+                        "executed INSERT SQL is not statically recoverable",
+                    ));
+                }
+            }
+        }
+    }
+    pub fn evaluate(
+        &self,
+        rel: &str,
+        file: &SqlStatementFileFacts,
+        mut emit: impl FnMut(SqlFactSite, RuleFinding),
+    ) {
+        let judged = if file.parse_failed && !self.fail_unanalyzable {
+            let mut recoverable = file.clone();
+            recoverable.parse_failed = false;
+            judge_file_with_prepared_triggers(&recoverable, &self.catalog, self.installed.as_ref())
+        } else {
+            judge_file_with_prepared_triggers(file, &self.catalog, self.installed.as_ref())
+        };
+
+        for (site, line, message) in judged {
+            emit(site, finding(rel, line, &message));
+        }
+    }
+}
+fn finding(file: &str, line: usize, message: &str) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: format!("{file}:{line}: {message}"),
+        import: None,
+        target: Some("insert".to_string()),
+    }
+}

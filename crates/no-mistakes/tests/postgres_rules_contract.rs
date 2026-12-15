@@ -5,6 +5,8 @@ use std::path::Path;
 mod column_requires_trigger;
 #[path = "postgres_rules_contract/explicit_columns.rs"]
 mod explicit_columns;
+#[path = "postgres_rules_contract/idempotent_insert.rs"]
+mod idempotent_insert;
 #[path = "postgres_rules_contract/redundant_index_twins.rs"]
 mod redundant_index_twins;
 #[path = "postgres_rules_contract/required_comments.rs"]

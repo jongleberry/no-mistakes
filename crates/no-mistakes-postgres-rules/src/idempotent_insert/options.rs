@@ -7,34 +7,34 @@ fn default_true() -> bool {
 
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
-    pub(crate) sql_include: Vec<String>,
+pub struct Options {
+    pub include: Vec<String>,
+    pub exclude: Vec<String>,
+    pub sql_include: Vec<String>,
     #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-    pub(crate) import_specifier: String,
-    pub(crate) executor_names: Vec<String>,
-    pub(crate) extra_executor_names: Option<Vec<String>>,
-    pub(crate) exclude_executor_names: Vec<String>,
-    pub(crate) executor_factory_names: Vec<String>,
-    pub(crate) executor_type_names: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    pub(crate) unanalyzable_sql: String,
+    pub sql_include_locked: bool,
+    pub import_specifier: String,
+    pub executor_names: Vec<String>,
+    pub extra_executor_names: Option<Vec<String>>,
+    pub exclude_executor_names: Vec<String>,
+    pub executor_factory_names: Vec<String>,
+    pub executor_type_names: Vec<String>,
+    pub trusted_sql_tags: Vec<no_mistakes_postgres_engine::TrustedSqlTag>,
+    pub unanalyzable_sql: String,
     #[serde(default = "default_true")]
-    pub(crate) scan_embedded: bool,
+    pub scan_embedded: bool,
     #[serde(default = "default_true")]
-    pub(crate) check_convergence: bool,
+    pub check_convergence: bool,
     #[serde(default = "default_true")]
-    pub(crate) check_volatility: bool,
+    pub check_volatility: bool,
     #[serde(default = "default_true")]
-    pub(crate) check_arbiter: bool,
+    pub check_arbiter: bool,
     #[serde(default = "default_true")]
-    pub(crate) check_triggers: bool,
+    pub check_triggers: bool,
     #[serde(default = "default_true")]
-    pub(crate) check_generated: bool,
-    pub(crate) replay_safe_trigger_functions: Vec<String>,
-    pub(crate) trigger_written_columns: HashMap<String, Vec<String>>,
+    pub check_generated: bool,
+    pub replay_safe_trigger_functions: Vec<String>,
+    pub trigger_written_columns: HashMap<String, Vec<String>>,
 }
 
 impl Default for Options {

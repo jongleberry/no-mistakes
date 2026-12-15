@@ -1,12 +1,11 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::postgres::{
-    collect_postgres_facts, judge_file_with_prepared_triggers, EmbeddedSqlFileFacts,
-    IdempotentCatalog, InstalledTriggers, SqlStatementFileFacts, SqlTriggerFact,
+    collect_postgres_facts, EmbeddedSqlFileFacts, SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
+use no_mistakes_postgres_rules::idempotent_insert::Evaluation;
 use std::path::{Path, PathBuf};
 mod prepared;
 pub(super) use prepared::scan as prepared;
@@ -31,33 +30,20 @@ pub(super) fn scan(
         &opts.embedded,
     )
     .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let triggers = if opts.check_triggers {
-        with_trigger_paths(facts.statements.iter())
-    } else {
-        Vec::new()
-    };
-    let catalog = IdempotentCatalog {
-        schema: &facts.schema,
-        triggers: &triggers,
-        replay_safe: &opts.replay_safe,
-        check_convergence: opts.check_convergence,
-        check_volatility: opts.check_volatility,
-        check_arbiter: opts.check_arbiter,
-        check_triggers: opts.check_triggers,
-        check_generated: opts.check_generated,
-        trigger_writes: &opts.trigger_writes,
-    };
-    let installed = catalog
-        .check_triggers
-        .then(|| InstalledTriggers::new(catalog.triggers));
+    let triggers = opts.policy.triggers(&facts.statements);
+    let evaluation = Evaluation::new(
+        &opts.policy,
+        &facts.schema,
+        &triggers,
+        opts.fail_unanalyzable,
+    );
     Ok(collect_findings(
         root,
         opts,
         facts.embedded.iter(),
         facts.statements.iter(),
         sources,
-        &catalog,
-        installed.as_ref(),
+        &evaluation,
     ))
 }
 
@@ -67,66 +53,29 @@ fn collect_findings<'a>(
     embedded: impl IntoIterator<Item = &'a EmbeddedSqlFileFacts>,
     statements: impl IntoIterator<Item = &'a SqlStatementFileFacts>,
     sources: &crate::codebase::ts_source::SourceStore,
-    catalog: &IdempotentCatalog<'_>,
-    installed: Option<&InstalledTriggers<'_>>,
+    evaluation: &Evaluation<'_>,
 ) -> crate::codebase::rules::PostgresFindings {
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    if opts.scan_embedded {
+    if opts.policy.scans_embedded() {
         for file in embedded {
             let rel = relative_slash_path(root, &file.path);
-            for call in &file.calls {
-                if opts.fail_unanalyzable && call.is_unanalyzable() {
-                    findings.push(finding(
-                        &rel,
-                        call.line.max(1) as usize,
-                        "executed INSERT SQL is not statically recoverable",
-                    ));
-                }
-            }
+            evaluation.unrecoverable(&rel, file, |finding| findings.push(finding));
         }
     }
     for file in statements {
-        if !opts.scan_embedded && is_embedded_source(&file.path) {
+        if !opts.policy.scans_embedded() && is_embedded_source(&file.path) {
             continue;
         }
         let rel = relative_slash_path(root, &file.path);
-        let judged = if file.parse_failed && !opts.fail_unanalyzable {
-            let mut recoverable = file.clone();
-            recoverable.parse_failed = false;
-            judge_file_with_prepared_triggers(&recoverable, catalog, installed)
-        } else {
-            judge_file_with_prepared_triggers(file, catalog, installed)
-        };
-        let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
-        for (site, line, message) in judged {
-            dedup.push(
-                &mut findings,
-                file,
-                site,
-                source.as_deref(),
-                finding(&rel, line, &message),
-            );
-        }
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
+        evaluation.evaluate(&rel, file, |site, finding| {
+            dedup.push(&mut findings, file, site, source.as_deref(), finding);
+        });
     }
     findings.sort();
     findings
-}
-
-pub(super) fn with_trigger_paths<'a>(
-    files: impl IntoIterator<Item = &'a SqlStatementFileFacts>,
-) -> Vec<SqlTriggerFact> {
-    files
-        .into_iter()
-        .flat_map(|file| {
-            file.triggers.iter().cloned().map(|mut trigger| {
-                if trigger.source_path.as_os_str().is_empty() {
-                    trigger.source_path.clone_from(&file.path);
-                }
-                trigger
-            })
-        })
-        .collect()
 }
 
 fn is_embedded_source(path: &Path) -> bool {
@@ -134,17 +83,4 @@ fn is_embedded_source(path: &Path) -> bool {
         path.extension().and_then(|extension| extension.to_str()),
         Some("js" | "ts" | "mjs" | "mts" | "cjs" | "cts" | "tsx" | "jsx")
     )
-}
-
-fn finding(file: &str, line: usize, message: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line,
-        message: format!("{file}:{line}: {message}"),
-        import: None,
-        target: Some("insert".to_string()),
-    }
 }

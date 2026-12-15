@@ -30,18 +30,6 @@ fn default_config() -> NoMistakesConfig {
 }
 
 #[test]
-fn compile_options_default_checks_on() {
-    let compiled = compile_options(&Options::default()).unwrap();
-    assert!(compiled.check_convergence);
-    assert!(compiled.check_volatility);
-    assert!(compiled.check_arbiter);
-    assert!(compiled.check_triggers);
-    assert!(compiled.check_generated);
-    assert!(compiled.scan_embedded);
-    assert!(compiled.replay_safe.is_empty());
-}
-
-#[test]
 fn prepared_embedded_facts_missing_errors() {
     let root = fixture("fail");
     let file = root.join("src/query.ts");
@@ -132,10 +120,38 @@ fn embedded_queries_build_one_trigger_timeline_on_both_fact_paths() {
 }
 
 #[test]
-fn drop_position_ignores_comments_strings_and_quoted_keyword_names() {
-    let root = fixture("pass-trigger-drop-keywords-in-comments");
-    let sql = std::fs::read_to_string(root.join("sql/001.sql")).unwrap();
-    let facts = crate::codebase::postgres::statements::extract_sql_statement_facts(&sql);
-    assert_eq!(facts.triggers[0].line, 1);
-    assert_eq!(facts.triggers[1].line, 4);
+fn include_exclude_and_option_overrides() {
+    let root = fixture("fail");
+    let sql = root.join("sql/001.sql");
+    let error = check_with_files(&root, &config_yaml("exclude: ['[']"), &[sql]).expect_err("glob");
+    assert!(error.to_string().contains("invalid glob"), "{error}");
+    let compiled = compile_options(&Options {
+        sql_include: vec!["migrations/**/*.sql".into()],
+        import_specifier: "@other/db".into(),
+        executor_names: vec!["run".into()],
+        unanalyzable_sql: "ignore".into(),
+        scan_embedded: false,
+        check_convergence: false,
+        check_volatility: false,
+        check_arbiter: false,
+        check_triggers: false,
+        check_generated: false,
+        replay_safe_trigger_functions: vec!["audit".into()],
+        trigger_written_columns: [("audit".into(), vec!["id".into()])].into(),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!compiled.fail_unanalyzable);
+    assert!(!compiled.policy.scans_embedded());
+    assert_eq!(compiled.schema.sql_include, ["migrations/**/*.sql"]);
+    assert_eq!(compiled.embedded.import_specifier, "@other/db");
+    assert_eq!(compiled.embedded.executor_names, ["run"]);
+    assert!(
+        compile_options(&Options {
+            unanalyzable_sql: "fail".into(),
+            ..Default::default()
+        })
+        .unwrap()
+        .fail_unanalyzable
+    );
 }

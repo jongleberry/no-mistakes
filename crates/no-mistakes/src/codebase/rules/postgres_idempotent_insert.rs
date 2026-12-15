@@ -1,15 +1,15 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub(crate) use no_mistakes_postgres_rules::idempotent_insert::Options;
+use no_mistakes_postgres_rules::idempotent_insert::Policy;
+pub use no_mistakes_postgres_rules::idempotent_insert::RULE_ID;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
-pub(in crate::codebase::rules) mod options;
-pub(crate) use options::Options;
 mod scan;
-pub const RULE_ID: &str = "postgres-idempotent-insert";
 pub(crate) struct CompiledOptions {
     include: GlobMatcher,
     exclude: GlobMatcher,
@@ -17,14 +17,7 @@ pub(crate) struct CompiledOptions {
     embedded: EmbeddedSqlOptions,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
-    scan_embedded: bool,
-    check_convergence: bool,
-    check_volatility: bool,
-    check_arbiter: bool,
-    check_triggers: bool,
-    check_generated: bool,
-    replay_safe: Vec<String>,
-    trigger_writes: Vec<(String, Vec<String>)>,
+    policy: Policy,
 }
 
 impl CompiledOptions {
@@ -141,22 +134,9 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
             &opts.unanalyzable_sql,
         )?,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
-        scan_embedded: opts.scan_embedded,
-        check_convergence: opts.check_convergence,
-        check_volatility: opts.check_volatility,
-        check_arbiter: opts.check_arbiter,
-        check_triggers: opts.check_triggers,
-        check_generated: opts.check_generated,
-        replay_safe: opts.replay_safe_trigger_functions.clone(),
-        trigger_writes: opts
-            .trigger_written_columns
-            .iter()
-            .map(|(name, columns)| (name.clone(), columns.clone()))
-            .collect(),
+        policy: Policy::from(opts),
     })
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod options_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

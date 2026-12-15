@@ -1,0 +1,348 @@
+{
+  "3304-crossfile-closed-types/src/catalog.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-closed-types/src/query.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/ambiguous-consumer.ts": {
+    "calls": [],
+    "edges": [["import", "ambiguous.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/ambiguous.ts": {
+    "calls": [],
+    "edges": [
+      ["import", "catalog.ts", false],
+      ["import", "other.ts", false]
+    ],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/barrel.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/catalog.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/consumer.ts": {
+    "calls": [],
+    "edges": [
+      ["import", "barrel.ts", false],
+      ["import", "catalog.ts", false]
+    ],
+    "types": [],
+    "unique": []
+  },
+  "3304-crossfile-resolve/src/other.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/alias.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/barrel.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/catalog.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/cjs-direct.cjs": {
+    "calls": [],
+    "edges": [["require", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/cjs-nested.cjs": {
+    "calls": [],
+    "edges": [["require", "barrel.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/common.cjs": {
+    "calls": [],
+    "edges": [
+      ["require", "barrel.ts", false],
+      ["require", "catalog.ts", false]
+    ],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/consumer.ts": {
+    "calls": [],
+    "edges": [
+      ["import", "alias.ts", false],
+      ["import", "barrel.ts", false],
+      ["import", "catalog.ts", false]
+    ],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-absent.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-alias.ts": {
+    "calls": [],
+    "edges": [["import", "alias.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-direct.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-named.ts": {
+    "calls": [],
+    "edges": [["import", "barrel.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-nested.ts": {
+    "calls": [],
+    "edges": [["import", "barrel.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "3304-registry-routes/src/esm-not-namespace.ts": {
+    "calls": [],
+    "edges": [["import", "catalog.ts", false]],
+    "types": [],
+    "unique": []
+  },
+  "issue-3073-fragments/src/text-callers.ts": {
+    "calls": [
+      [249, null, 125],
+      [490, null, 297],
+      [654, 630, 509],
+      [699, 674, 630],
+      [715, null, 674],
+      [893, null, 765],
+      [1165, 1086, 959],
+      [1187, null, 1086],
+      [1369, 1336, 74],
+      [1391, 1336, 1206],
+      [1414, null, 1336],
+      [1615, null, 1434],
+      [1680, 1646, 1434],
+      [1866, null, 1704],
+      [2106, 2083, 1910],
+      [2152, 2128, 1910],
+      [2214, 2181, 2083],
+      [2227, 2181, 2128],
+      [2243, null, 2181],
+      [2478, null, 2272],
+      [2589, 2501, 2611],
+      [2744, null, 2501],
+      [2941, 2906, 2773],
+      [2963, 2906, 2906],
+      [2990, null, 2906],
+      [3184, null, 3054],
+      [3449, 3396, 3250],
+      [3619, null, 3484],
+      [3911, 3860, 3695]
+    ],
+    "edges": [
+      ["import", "@example/db", true],
+      ["import", "@example/sql", true]
+    ],
+    "types": [],
+    "unique": [
+      [249, 125],
+      [490, 297],
+      [654, 509],
+      [699, 630],
+      [715, 674],
+      [893, 765],
+      [1165, 959],
+      [1187, 1086],
+      [1369, 74],
+      [1391, 1206],
+      [1414, 1336],
+      [1615, 1434],
+      [1680, 1434],
+      [1866, 1704],
+      [2106, 1910],
+      [2152, 1910],
+      [2214, 2083],
+      [2227, 2128],
+      [2243, 2181],
+      [2478, 2272],
+      [2589, 2611],
+      [2744, 2501],
+      [2941, 2773],
+      [2963, 2906],
+      [2990, 2906],
+      [3184, 3054],
+      [3449, 3250],
+      [3619, 3484],
+      [3911, 3695]
+    ]
+  },
+  "issue-3073-fragments/src/text-opaque-callers.ts": {
+    "calls": [
+      [284, null, 154],
+      [472, null, 345],
+      [484, null, 74],
+      [711, null, 504],
+      [930, null, 730],
+      [1072, null, 951],
+      [1102, null, 74],
+      [1259, null, 1122],
+      [1301, null, 74],
+      [1472, null, 1323],
+      [1497, null, 1323],
+      [1737, null, 1515],
+      [1941, null, 1770],
+      [2150, null, 1984],
+      [2365, null, 2183],
+      [2563, null, 2417],
+      [2613, null, 74],
+      [2816, null, 2637],
+      [2863, null, 74],
+      [3022, null, 2885],
+      [3256, null, 3102]
+    ],
+    "edges": [
+      ["import", "@example/db", true],
+      ["import", "@example/sql", true]
+    ],
+    "types": [],
+    "unique": [
+      [284, 154],
+      [472, 345],
+      [484, 74],
+      [711, 504],
+      [930, 730],
+      [1072, 951],
+      [1102, 74],
+      [1259, 1122],
+      [1301, 74],
+      [1472, 1323],
+      [1497, 1323],
+      [1737, 1515],
+      [1941, 1770],
+      [2150, 1984],
+      [2365, 2183],
+      [2563, 2417],
+      [2613, 74],
+      [2816, 2637],
+      [2863, 74],
+      [3022, 2885],
+      [3256, 3102]
+    ]
+  },
+  "issue-3073-guards/src/metadata-helpers.ts": {
+    "calls": [
+      [401, 331, 140],
+      [507, 439, 140],
+      [663, 581, 140],
+      [889, 826, 692],
+      [1183, 1117, 950],
+      [1562, 1498, 1313],
+      [1876, 1811, 1618],
+      [2255, 2186, 1997],
+      [2856, 2789, 2592],
+      [3306, 3243, 3054]
+    ],
+    "edges": [["import", "@example/db", true]],
+    "types": [],
+    "unique": [
+      [401, 140],
+      [507, 140],
+      [663, 140],
+      [889, 692],
+      [1183, 950],
+      [1562, 1313],
+      [1876, 1618],
+      [2255, 1997],
+      [2856, 2592],
+      [3306, 3054]
+    ]
+  },
+  "issue-3073-guards/src/metadata-row-helpers.ts": {
+    "calls": [
+      [403, 354, 173],
+      [565, 505, 173],
+      [705, 645, 173],
+      [797, 747, 173],
+      [929, 877, 173]
+    ],
+    "edges": [["import", "@example/db", true]],
+    "types": [],
+    "unique": [
+      [403, 173],
+      [565, 173],
+      [705, 173],
+      [797, 173],
+      [929, 173]
+    ]
+  },
+  "issue-3073-guards/src/metadata-row-shadow.ts": {
+    "calls": [],
+    "edges": [["import", "@example/db", true]],
+    "types": [],
+    "unique": []
+  },
+  "issue-3073-text-origins/src/callers.ts": {
+    "calls": [
+      [201, null, 102],
+      [221, null, 102],
+      [344, null, 247],
+      [473, null, 376],
+      [601, null, 506],
+      [748, null, 643],
+      [884, null, 783],
+      [1317, null, 1176]
+    ],
+    "edges": [
+      ["import", "external.ts", false],
+      ["import", "@example/sql", true]
+    ],
+    "types": [],
+    "unique": [
+      [201, 102],
+      [221, 102],
+      [344, 247],
+      [473, 376],
+      [601, 506],
+      [748, 643],
+      [884, 783],
+      [1317, 1176]
+    ]
+  },
+  "issue-3073-text-origins/src/external.ts": {
+    "calls": [],
+    "edges": [],
+    "types": [],
+    "unique": []
+  }
+}

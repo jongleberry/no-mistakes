@@ -1,9 +1,9 @@
 //! Conservative syntax tier shared by SQL identifier policy adopters.
-use super::{compile, finding, Options};
+use super::{compile, Options};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+
 use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -11,8 +11,6 @@ use std::path::Path;
 
 mod recovered;
 use recovered::classify;
-
-const REWRITE: &str = "pass a literal SQL string or template directly to the imported executor, or through one local const; keep relation names literal and pass external data as bind values";
 
 pub(crate) fn check(
     root: &Path,
@@ -77,62 +75,24 @@ pub(crate) fn check(
                 }
                 let (sources, unknown) =
                     classify(&call.input, rule_id, file, &application_key, call.span);
-                for source in &sources {
-                    findings.push(finding(
-                        root,
-                        rule_id,
-                        path,
-                        call.line,
-                        super::super::postgres_no_unbounded_sql_identifier::diagnostic_message(
-                            source,
-                        ),
-                        Some(source.clone()),
-                        Some(source.clone()),
-                    ));
-                }
+                let proof = super::LowProof {
+                    sources: &sources,
+                    unknown,
+                    rule_id,
+                    policy: policy.unanalyzable,
+                };
+                proof.append_findings(
+                    &mut findings,
+                    root,
+                    path,
+                    call.line,
+                    super::super::postgres_no_unbounded_sql_identifier::diagnostic_message,
+                );
                 if unknown && config.baseline_ratchet.is_some() {
                     facts.record_low_sql_gap(path, call, &options.embedded);
                 }
-                if unknown && policy.unanalyzable == Unanalyzable::Report {
-                    findings.push(finding(
-                        root,
-                        rule_id,
-                        path,
-                        call.line,
-                        format!(
-                            "SQL identifier provenance is unanalyzable at effort low; {REWRITE}"
-                        ),
-                        None,
-                        None,
-                    ));
-                }
                 if let Some(context) = &context {
-                    context.record_sql_verdict(SqlObligationVerdict {
-                        profile: options.embedded.clone(),
-                        rule: rule_id.into(),
-                        application: None,
-                        subcheck: "identifier-provenance".into(),
-                        file: rel.clone(),
-                        span: call.span,
-                        status: if !sources.is_empty() {
-                            SqlVerdictStatus::Violation
-                        } else if unknown {
-                            SqlVerdictStatus::Abstain
-                        } else {
-                            SqlVerdictStatus::ProvenClear
-                        },
-                        advisory: unknown && policy.unanalyzable == Unanalyzable::Advise,
-                        evidence: None,
-                        known_prefix: None,
-                        helper_lines: Vec::new(),
-                        residual_reasons: if unknown {
-                            vec![format!(
-                                "SQL identifier provenance is unanalyzable at effort low; {REWRITE}"
-                            )]
-                        } else {
-                            Vec::new()
-                        },
-                    });
+                    context.record_sql_verdict(proof.verdict(&options.embedded, &rel, call.span));
                 }
             }
             Ok(findings)

@@ -1,6 +1,6 @@
-use super::{recovered::Relations, *};
+use super::*;
 use crate::codebase::check_facts::CheckFileFacts;
-use sqlparser::ast::{Ident, ObjectName, ObjectNamePart, ObjectNamePartFunction, Visitor};
+
 use std::{path::PathBuf, sync::Arc};
 
 #[test]
@@ -36,17 +36,6 @@ fn low_missing_prepared_facts_fail_but_unselected_parser_recovery_has_no_sql_pro
     assert!(check(&root, &config, application, 0, &facts, rule_id)
         .unwrap()
         .is_empty());
-}
-
-#[test]
-fn identifier_proof_ignores_dialect_function_object_names() {
-    let mut relations = Relations::default();
-    let name = ObjectName(vec![ObjectNamePart::Function(ObjectNamePartFunction {
-        name: Ident::new("identifier"),
-        args: Vec::new(),
-    })]);
-    assert!(relations.pre_visit_relation(&name).is_continue());
-    assert!(relations.names.is_empty());
 }
 
 #[test]

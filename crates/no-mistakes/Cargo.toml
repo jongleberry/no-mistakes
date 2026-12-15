@@ -48,6 +48,7 @@ test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
   "no-mistakes-playwright/test-instrumentation",
   "no-mistakes-postgres-engine/test-instrumentation",
+  "no-mistakes-postgres-rules/test-instrumentation",
   "no-mistakes-postgres-sql/test-instrumentation",
   "no-mistakes-rule-kernel/test-instrumentation",
   "no-mistakes-rules-queues/test-instrumentation",

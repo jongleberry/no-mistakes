@@ -1,16 +1,6 @@
 use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::config::v2::NoMistakesConfig;
 
-mod resolve;
-mod route_index;
-mod route_targets;
-mod routes;
-pub(crate) use resolve::{
-    possible_exports, unique_export, unique_namespace_member, unique_type_export, UniqueExport,
-};
-pub(crate) use route_index::RegistryRoutes;
-pub(crate) use routes::registry_route;
-
 pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     super::needs_deep_analysis(config).then(|| {
         let identifier_provenance = needs_identifier_provenance(config);
@@ -62,26 +52,4 @@ fn needs_module_validators(config: &NoMistakesConfig) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "graph/resolve_fixture_tests.rs"]
-mod resolve_fixture_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "graph/value_import_demand_tests.rs"]
-mod value_import_demand_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "graph/coverage_harness.rs"]
-mod coverage_harness;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "graph/coverage_resolve_tests.rs"]
-mod coverage_resolve_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "graph/coverage_routes_tests.rs"]
-mod coverage_routes_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "graph/coverage_targets_tests.rs"]
-mod coverage_targets_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "graph/routes_fixture_tests.rs"]
-mod routes_fixture_tests;

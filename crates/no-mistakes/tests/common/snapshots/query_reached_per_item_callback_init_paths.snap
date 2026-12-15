@@ -85,6 +85,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/deferred-entry.mts",
+          "import": "runBatch",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/deferred-entry.mts:9) → run/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await (Promise.resolve(clean) ?? ((id: string) => write(id))));",
+          "target": "postgres: run → runBatch → callback (src/deferred-entry.mts:9) → run/<anonymous:1> → write"
+        },
+        {
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 12,

@@ -128,3 +128,64 @@ fn eval_imported_receiver(
         ExportLookup::Missing | ExportLookup::Ambiguous => CallbackValue::UNKNOWN,
     }
 }
+
+#[derive(Clone, Copy)]
+enum ReceiverFilter {
+    NonNullish,
+    Truthy,
+}
+
+fn union_opt(a: Option<CallbackValue>, b: Option<CallbackValue>) -> Option<CallbackValue> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(x.union(y)),
+        (Some(x), None) | (None, Some(x)) => Some(x),
+        (None, None) => None,
+    }
+}
+
+fn resolve_member_filtered(
+    ctx: &ResolveContext<'_>,
+    receiver: &ValueExpression,
+    members: &[&str],
+    filter: ReceiverFilter,
+    out: &mut ArgOutcome,
+) -> Option<CallbackValue> {
+    match receiver {
+        ValueExpression::Null | ValueExpression::Undefined => None,
+        ValueExpression::Scalar(false) if matches!(filter, ReceiverFilter::Truthy) => None,
+        ValueExpression::Either(a, b) | ValueExpression::Default(a, b) => union_opt(
+            resolve_member_filtered(ctx, a, members, filter, out),
+            resolve_member_filtered(ctx, b, members, filter, out),
+        ),
+        ValueExpression::Nullish(a, b) => {
+            let lv = eval_receiver_value(ctx, a);
+            let left = resolve_member_filtered(ctx, a, members, filter, out);
+            if lv.nullish {
+                union_opt(left, resolve_member_filtered(ctx, b, members, filter, out))
+            } else {
+                left
+            }
+        }
+        ValueExpression::ShortCircuit(ShortCircuitOperator::Or, a, b) => {
+            let lv = eval_receiver_value(ctx, a);
+            let left = resolve_member_filtered(ctx, a, members, ReceiverFilter::Truthy, out);
+            if lv.nullish || lv.falsy_non_nullish {
+                union_opt(left, resolve_member_filtered(ctx, b, members, filter, out))
+            } else {
+                left
+            }
+        }
+        ValueExpression::Named { name, scope: Some(s), .. }
+            if (s != &0 || find_import_binding(ctx.ts, name).is_none())
+                && ctx.depth < 4
+                && exact_local_callable(ctx.ts, name, *s).is_none()
+                && !is_reassigned_local(ctx.ts, name, *s)
+                && !has_receiver_mutation(ctx.ts, name, Some(*s)) =>
+        {
+            let expr = local_binding_expr(ctx.ts, name, *s)?;
+            let next_ctx = ResolveContext { depth: ctx.depth + 1, ..*ctx };
+            resolve_member_filtered(&next_ctx, expr, members, filter, out)
+        }
+        _ => Some(resolve_member_on_expr(ctx, receiver, members, out)),
+    }
+}

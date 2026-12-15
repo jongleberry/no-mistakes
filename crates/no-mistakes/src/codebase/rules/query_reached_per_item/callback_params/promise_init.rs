@@ -129,7 +129,13 @@ impl PromiseOverrideIndex {
         Self { writers, runs }
     }
 
-    pub(super) fn is_overridden(&self, entry: &Path, file: &Path, call_offset: u32) -> bool {
+    pub(super) fn is_overridden(
+        &self,
+        entry: &Path,
+        file: &Path,
+        call_offset: u32,
+        in_function: bool,
+    ) -> bool {
         self.writers.contains(file)
             || self.runs.iter().any(|run| {
                 (!run.is_test || run.root == entry)
@@ -137,7 +143,7 @@ impl PromiseOverrideIndex {
                     && run
                         .override_at
                         .get(file)
-                        .is_some_and(|&at| call_offset >= at)
+                        .is_some_and(|&at| in_function || call_offset >= at)
             })
     }
 }

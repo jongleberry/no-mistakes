@@ -9,7 +9,15 @@ pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, en
     let Some(call) = ctx.calls.call_at(ctx.file, ctx.ts, start, "Promise.resolve") else {
         return false;
     };
-    !ctx.calls.promise_overrides.is_overridden(ctx.entry, ctx.file, start)
+    let in_function = call.context.is_some_and(|id| {
+        ctx.ts
+            .callable_scope_ids
+            .iter()
+            .any(|(cid, scope)| *cid == id && ctx.ts.callable_scopes.contains(scope))
+    });
+    !ctx.calls
+        .promise_overrides
+        .is_overridden(ctx.entry, ctx.file, start, in_function)
         && call.end == end
         && matches!(&call.callee, ValueExpression::Member(base, method)
             if method == "resolve" && matches!(base.as_ref(),
@@ -46,14 +54,9 @@ pub(super) fn is_plain_awaited_binding(ts: &TsFileFacts, name: &str, scope: usiz
 pub(super) fn object_is_thenable(expr: &ValueExpression) -> bool {
     match expr {
         ValueExpression::Object(props, _) => {
-            props
-                .get("__proto__")
-                .is_some_and(|v| !matches!(v, ValueExpression::Null))
+            props.get("__proto__").is_some_and(|v| !matches!(v, ValueExpression::Null))
                 || props.get("then").is_some_and(|v| {
-                    !matches!(
-                        v,
-                        ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_)
-                    )
+                    !matches!(v, ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_))
                 })
         }
         ValueExpression::OpenObject(..) => true,
@@ -62,22 +65,25 @@ pub(super) fn object_is_thenable(expr: &ValueExpression) -> bool {
     }
 }
 
+pub(super) fn has_builtin_mutator_call(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+    ts.value_flow.calls.iter().any(|call| {
+        let ValueExpression::Member(base, method) = &call.callee else {
+            return false;
+        };
+        let target_call = matches!(base.as_ref(), ValueExpression::Named { name: obj, scope: None, .. }
+            if (obj == "Object" && matches!(method.as_str(), "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"))
+                || (obj == "Reflect" && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf")));
+        target_call
+            && matches!(
+                call.arguments.first(),
+                Some(ValueExpression::Named { name: target, scope: Some(target_scope), .. })
+                    if target == name && *target_scope == scope
+            )
+    })
+}
+
 pub(super) fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
     has_receiver_mutation(ts, name, Some(scope))
-        || ts.value_flow.calls.iter().any(|call| {
-            let ValueExpression::Member(base, method) = &call.callee else {
-                return false;
-            };
-            let target_call = matches!(base.as_ref(), ValueExpression::Named { name: obj, scope: None, .. }
-                if (obj == "Object" && matches!(method.as_str(), "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"))
-                    || (obj == "Reflect" && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf")));
-            target_call
-                && matches!(
-                    call.arguments.first(),
-                    Some(ValueExpression::Named { name: target, scope: Some(target_scope), .. })
-                        if target == name && *target_scope == scope
-                )
-        })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

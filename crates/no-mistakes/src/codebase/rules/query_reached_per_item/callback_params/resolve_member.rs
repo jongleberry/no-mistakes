@@ -27,6 +27,7 @@ pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<
             .replacements
             .as_ref()
             .is_some_and(|r| r.writes.iter().any(|w| w.receiver == name))
+        || scope.is_some_and(|s| super::value_proof::has_builtin_mutator_call(ts, name, s))
 }
 
 pub(super) fn static_import_file<'a>(
@@ -76,6 +77,7 @@ pub(super) fn collect_mutated_exported_objects(
         if vf.receiver_mutations.is_none()
             && vf.possible_receiver_mutations.is_none()
             && vf.replacements.is_none()
+            && vf.calls.is_empty()
         {
             continue;
         }

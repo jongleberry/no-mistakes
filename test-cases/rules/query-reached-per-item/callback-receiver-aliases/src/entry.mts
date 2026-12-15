@@ -42,4 +42,8 @@ export async function run(rows: string[]) {
   let reassigned = make();
   reassigned = { cb: clean, nested: { cb: clean } };
   await runBatch(rows, reassigned.cb);
+
+  const reflectMutated = { cb: (id: string) => write(id) };
+  Reflect.set(reflectMutated, "cb", clean);
+  await runBatch(rows, reflectMutated.cb);
 }

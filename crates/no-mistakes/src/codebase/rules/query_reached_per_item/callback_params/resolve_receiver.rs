@@ -135,12 +135,22 @@ fn resolve_member_conditional(
     match receiver {
         ValueExpression::Nullish(left, right) => {
             let lv = eval_receiver_value(ctx, left);
-            let left_val = resolve_member_on_expr(ctx, left, members, out);
-            if lv.nullish {
-                left_val.non_nullish().union(resolve_member_on_expr(ctx, right, members, out))
+            let left_val = resolve_member_filtered(
+                ctx,
+                left,
+                members,
+                ReceiverFilter::NonNullish,
+                out,
+            );
+            let combined = if lv.nullish {
+                union_opt(
+                    left_val,
+                    Some(resolve_member_on_expr(ctx, right, members, out)),
+                )
             } else {
                 left_val
-            }
+            };
+            combined.unwrap_or(CallbackValue::UNKNOWN)
         }
         ValueExpression::Either(left, right) | ValueExpression::Default(left, right) => {
             resolve_member_on_expr(ctx, left, members, out)
@@ -148,12 +158,22 @@ fn resolve_member_conditional(
         }
         ValueExpression::ShortCircuit(ShortCircuitOperator::Or, left, right) => {
             let lv = eval_receiver_value(ctx, left);
-            let left_val = resolve_member_on_expr(ctx, left, members, out);
-            if lv.nullish || lv.falsy_non_nullish {
-                left_val.only_truthy().union(resolve_member_on_expr(ctx, right, members, out))
+            let left_val = resolve_member_filtered(
+                ctx,
+                left,
+                members,
+                ReceiverFilter::Truthy,
+                out,
+            );
+            let combined = if lv.nullish || lv.falsy_non_nullish {
+                union_opt(
+                    left_val,
+                    Some(resolve_member_on_expr(ctx, right, members, out)),
+                )
             } else {
                 left_val
-            }
+            };
+            combined.unwrap_or(CallbackValue::UNKNOWN)
         }
         ValueExpression::ShortCircuit(ShortCircuitOperator::And, left, right) => {
             let lv = eval_receiver_value(ctx, left);

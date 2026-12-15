@@ -3,7 +3,7 @@ use super::super::super::CheckFactMap;
 use super::super::resolve::ResolveContext;
 use super::super::value_proof::CallbackValue;
 use super::super::{ArgOutcome, CallbackSinks, PerItemParamIndex};
-use super::{eval_receiver_value, resolve_member_on_expr};
+use super::{eval_receiver_value, resolve_member_filtered, resolve_member_on_expr, union_opt, ReceiverFilter};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::dependencies::extract::{
     CallableId, ImportedBinding, ImportedBindingKind, ShortCircuitOperator, ValueBinding,
@@ -136,4 +136,22 @@ fn eval_receiver_and_member_paths_cover_branches_and_bounds() {
     let _ = resolve_member_on_expr(&ctx, &and_truthy, &["x"], &mut out);
     let and_falsy = ValueExpression::ShortCircuit(ShortCircuitOperator::And, Arc::new(ValueExpression::Scalar(false)), Arc::new(ValueExpression::Null));
     assert_eq!(resolve_member_on_expr(&ctx, &and_falsy, &["x"], &mut out), CallbackValue::scalar(false));
+
+    let clean_obj = ValueExpression::Object(Arc::new(FxHashMap::from_iter([("x".into(), ValueExpression::Scalar(true))])), false);
+    assert_eq!(union_opt(None, None), None);
+    assert_eq!(union_opt(Some(CallbackValue::NULLISH), None), Some(CallbackValue::NULLISH));
+    assert_eq!(union_opt(None, Some(CallbackValue::NULLISH)), Some(CallbackValue::NULLISH));
+    assert_eq!(union_opt(Some(CallbackValue::NULLISH), Some(CallbackValue::scalar(true))), Some(CallbackValue::NULLISH.union(CallbackValue::scalar(true))));
+    assert_eq!(resolve_member_filtered(&ctx, &ValueExpression::Undefined, &["x"], ReceiverFilter::NonNullish, &mut out), None);
+    assert_eq!(resolve_member_filtered(&ctx, &ValueExpression::Scalar(false), &["x"], ReceiverFilter::Truthy, &mut out), None);
+    assert_eq!(resolve_member_filtered(&ctx, &ValueExpression::Named { name: "bnd".into(), scope: Some(1), offset: 0, context: None }, &["x"], ReceiverFilter::NonNullish, &mut out), None);
+    for (expr, filter) in [
+        (ValueExpression::Nullish(Arc::new(ValueExpression::Null), Arc::new(clean_obj.clone())), ReceiverFilter::NonNullish),
+        (ValueExpression::Nullish(Arc::new(clean_obj.clone()), Arc::new(ValueExpression::Null)), ReceiverFilter::NonNullish),
+        (ValueExpression::ShortCircuit(ShortCircuitOperator::Or, Arc::new(ValueExpression::Scalar(false)), Arc::new(clean_obj.clone())), ReceiverFilter::Truthy),
+        (ValueExpression::ShortCircuit(ShortCircuitOperator::Or, Arc::new(clean_obj.clone()), Arc::new(ValueExpression::Null)), ReceiverFilter::Truthy),
+        (ValueExpression::Either(Arc::new(ValueExpression::Null), Arc::new(clean_obj)), ReceiverFilter::NonNullish),
+    ] {
+        assert_eq!(resolve_member_filtered(&ctx, &expr, &["x"], filter, &mut out), Some(CallbackValue::scalar(true)));
+    }
 }

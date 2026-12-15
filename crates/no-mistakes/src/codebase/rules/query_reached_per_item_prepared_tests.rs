@@ -37,7 +37,7 @@ fn per_item_alone_resolves_callback_initialization_imports() {
             "src/registry.mts",
             "./override.mjs",
             "src/override.mjs",
-            5,
+            6,
         ),
         (
             "callback-init-sibling",

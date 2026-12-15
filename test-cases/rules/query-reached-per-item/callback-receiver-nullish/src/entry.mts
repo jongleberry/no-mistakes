@@ -27,4 +27,14 @@ export async function run(rows: string[], flag: boolean, maybeRegistry?: Registr
   await runBatch(rows, chosen.cb);
   const provenChosen = safeLocal ?? make();
   await runBatch(rows, provenChosen.cb);
+  await runBatch(
+    rows,
+    ((flag ? { cb: undefined as unknown as Callback } : null) ?? { cb: clean }).cb ??
+      ((id: string) => write(id)),
+  );
+  await runBatch(
+    rows,
+    ((flag ? { cb: 0 as unknown as Callback } : null) || { cb: clean }).cb ||
+      ((id: string) => write(id)),
+  );
 }

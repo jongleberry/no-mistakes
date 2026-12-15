@@ -7,20 +7,22 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod audit;
+pub(crate) use no_mistakes_postgres_rules::sql_shape_policy::{
+    catalog_shapes_configured, configure_embedded_profile, uses_schema_evidence,
+};
 mod catalog_predicates;
-mod functions;
-mod iteration;
-mod query_expressions;
-mod lookup_inserts;
+mod lookup;
 mod scan;
-mod statement_shapes;
 mod union_per_item;
 
-pub const RULE_ID: &str = "postgres-sql-shape-policy";
+use crate::config::v2::schema::RuleDef;
+pub use no_mistakes_postgres_rules::sql_shape_policy::RULE_ID;
+use no_mistakes_postgres_rules::sql_shape_policy::*;
 
-mod shapes;
-pub(crate) use shapes::requires_schema_catalog;
-use shapes::*;
+pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
+    let options: Options = rule.try_rule_options()?;
+    Ok(banned_shapes(&options.banned_shapes)?.uses_configured_catalog())
+}
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -55,6 +57,7 @@ pub(crate) struct CompiledOptions {
     fail_standalone_unanalyzable: bool,
     advise_unanalyzable: bool,
     shapes: BannedShapes,
+    audit: Option<audit::SweepAudit>,
     iteration: iteration::IterationOptions,
     banned_functions: Vec<functions::CompiledFunction>,
     upsert_overwrite_reasons: std::collections::BTreeMap<String, String>,
@@ -62,6 +65,15 @@ pub(crate) struct CompiledOptions {
 }
 
 impl CompiledOptions {
+    fn evaluator(&self) -> Evaluator<'_> {
+        Evaluator {
+            shapes: &self.shapes,
+            iteration: &self.iteration,
+            usage: self.audit.as_ref().map(|a| &a.audit.usage),
+            banned_functions: &self.banned_functions,
+        }
+    }
+
     fn includes(&self, rel: &str) -> bool {
         (self.include.is_empty() || self.include.is_match(rel))
             && (self.exclude.is_empty() || !self.exclude.is_match(rel))
@@ -94,7 +106,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                     .ignore_tables
                     .is_empty()
             {
-                compiled.iteration.audit = Some(audit::SweepAudit::new(
+                compiled.audit = Some(audit::SweepAudit::new(
                     root, config, rule, all_files, sources, &options, &compiled,
                 )?);
             }
@@ -103,7 +115,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         |compiled, rel| compiled.includes(rel),
         |root, compiled, files, sources, facts| {
             let mut findings = scan::scan(root, compiled, files, sources, facts)?;
-            if let Some(audit) = &compiled.iteration.audit {
+            if let Some(audit) = &compiled.audit {
                 findings.extend(audit.finish());
             }
             Ok(findings)
@@ -111,48 +123,29 @@ pub(crate) fn check_with_files_sources_and_facts(
     )
 }
 
-pub(crate) fn configure_embedded_profile(
-    profile: &mut EmbeddedSqlOptions,
-    banned_shapes: &[String],
-) {
-    profile.track_runtime_loop_appends = banned_shapes
-        .iter()
-        .any(|shape| shape.eq_ignore_ascii_case(UNION_ARM_PER_ITEM));
-    profile.track_lookup_key_bindings = banned_shapes
-        .iter()
-        .any(|shape| shape.eq_ignore_ascii_case(LOOKUP_INSERT_BEFORE_READ));
-}
-
-pub(crate) fn uses_schema_evidence(shapes: &[String]) -> bool {
-    banned_shapes(shapes).is_ok_and(|shapes| shapes.uses_configured_catalog())
-}
-
-pub(crate) fn catalog_shapes_configured(shapes: &[String]) -> bool {
-    shapes.iter().any(|shape| {
-        [UPDATED_AT_SWEEP, DISJOINT_TARGET_OR, VACUOUS_NOT_NULL_OR, UPSERT_OVERWRITES_ALL]
-            .iter()
-            .any(|name| shape.eq_ignore_ascii_case(name))
-    })
-}
-
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     let shapes = banned_shapes(&opts.banned_shapes)?;
-    let lookup_tables = lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
+    let lookup_tables =
+        lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
     let mut embedded = EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
         .with_extra_executor_names(opts.extra_executor_names.as_deref())
         .with_exclude_executor_names(&opts.exclude_executor_names)
         .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
         .with_trusted_sql_tags(&opts.trusted_sql_tags);
     configure_embedded_profile(&mut embedded, &opts.banned_shapes);
-    let fail_unanalyzable = crate::codebase::postgres::fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?;
+    let fail_unanalyzable =
+        crate::codebase::postgres::fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?;
     Ok(CompiledOptions {
         include,
         exclude,
         schema_catalog_path: opts.schema_catalog_path.clone(),
         schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(&opts.sql_include, opts.sql_include_locked),
+            sql_include: crate::codebase::postgres::effective_sql_include(
+                &opts.sql_include,
+                opts.sql_include_locked,
+            ),
         },
         embedded,
         lookup_tables,
@@ -161,35 +154,38 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         shapes,
         upsert_overwrite_reasons: opts.upsert_overwrite_reasons.clone(),
-        banned_functions: functions::compile(&opts.shape_options.banned_function_call, shapes.banned_function_call)?,
+        banned_functions: functions::compile(
+            &opts.shape_options.banned_function_call,
+            shapes.banned_function_call,
+        )?,
+        audit: None,
         iteration: iteration::compile(&opts.shape_options)?,
     })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod select_all_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod shape_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;
+mod clause_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod followup_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod implicit_fetch_tests;
+mod function_projection_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod review_fix_tests;
+mod function_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod implicit_fetch_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod merge_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prepared_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod review_fix_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod select_all_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod shape_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod table_sweep_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod updated_at_sweep_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod function_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod function_projection_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod clause_tests;
-mod select_findings;

@@ -1,22 +1,22 @@
 //! The bounded-iteration shapes: `literal-limit` and `keyset-only-sweep`.
-use super::scan::finding;
+use super::finding;
 use super::{BannedShapes, RULE_ID};
-use crate::codebase::postgres::idents::unwrap_expr;
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{
-    parse_postgres_expression, SqlConjunctFact, SqlCursorBound, SqlLimitValue,
-    SqlStatementFileFacts,
-};
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::sql_shape_policy::normalized_predicate;
+use no_mistakes_postgres_engine::{
+    SqlConjunctFact, SqlCursorBound, SqlLimitValue, SqlStatementFileFacts,
+};
+use no_mistakes_postgres_sql::statement_facts::SqlFactSite;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ShapeOptions {
-    pub(super) banned_function_call: super::functions::BannedFunctionCall,
+pub struct ShapeOptions {
+    pub banned_function_call: super::functions::BannedFunctionCall,
     literal_limit: LiteralLimit,
-    pub(super) keyset_only_sweep: KeysetOnlySweep,
+    pub keyset_only_sweep: KeysetOnlySweep,
     updated_at_sweep: UpdatedAtSweep,
 }
 
@@ -34,23 +34,22 @@ struct LiteralLimit {
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct KeysetOnlySweep {
+pub struct KeysetOnlySweep {
     non_selective_predicates: Vec<String>,
-    pub(super) ignore_tables: Vec<String>,
+    pub ignore_tables: Vec<String>,
 }
 
-pub(crate) struct IterationOptions {
-    pub(super) audit: Option<super::audit::SweepAudit>,
+pub struct IterationOptions {
     allowed_limits: Vec<u64>,
     /// Normalized conjuncts that do not narrow a walk.
     non_selective: Vec<String>,
     /// Decoded SQL name parts of tables that may be walked whole.
     ignore_tables: Vec<Vec<String>>,
     /// Column names treated as trigger-maintained sweep keys (default: `updated_at`).
-    pub(super) updated_at_columns: Vec<String>,
+    pub updated_at_columns: Vec<String>,
 }
 
-pub(super) fn compile(options: &ShapeOptions) -> Result<IterationOptions> {
+pub fn compile(options: &ShapeOptions) -> Result<IterationOptions> {
     let mut allowed_limits = Vec::new();
     for value in options
         .literal_limit
@@ -73,25 +72,16 @@ pub(super) fn compile(options: &ShapeOptions) -> Result<IterationOptions> {
     )?;
     let ignore_tables = names(&sweep.ignore_tables, "ignoreTables", str::to_string)?
         .iter()
-        .map(|name| crate::codebase::postgres::decoded_parts(name))
+        .map(|name| no_mistakes_postgres_sql::decoded_parts(name))
         .collect();
     let updated_at_columns =
-        super::catalog_predicates::compile_updated_at_columns(&options.updated_at_sweep.columns)?;
+        super::columns::compile_updated_at_columns(&options.updated_at_sweep.columns)?;
     Ok(IterationOptions {
-        audit: None,
         allowed_limits,
         non_selective,
         ignore_tables,
         updated_at_columns,
     })
-}
-
-/// A conjunct as the statement pass renders it, so `a=1` and `a = 1` compare equal.
-fn normalized_predicate(text: &str) -> String {
-    let rendered = parse_postgres_expression(text)
-        .map(|expression| unwrap_expr(&expression).to_string())
-        .unwrap_or_else(|| text.to_string());
-    crate::codebase::postgres::predicate_normalization::normalize(&rendered)
 }
 
 fn names(values: &[String], option: &str, shape: impl Fn(&str) -> String) -> Result<Vec<String>> {
@@ -109,13 +99,13 @@ fn names(values: &[String], option: &str, shape: impl Fn(&str) -> String) -> Res
 impl IterationOptions {
     /// An entry names the table as `schema.table` or by its last name part alone. A dot inside a
     /// quoted name belongs to that part: `items` does not match `"work.items"`.
-    fn ignored(&self, parts: &[String]) -> bool {
+    fn ignored(&self, parts: &[String], usage: Option<&AllowUsage>) -> bool {
         let matches = self
             .ignore_tables
             .iter()
             .map(|entry| entry == parts || (entry.len() == 1 && entry.last() == parts.last()));
-        if let Some(audit) = &self.audit {
-            audit.audit.usage.suppress(matches)
+        if let Some(usage) = usage {
+            usage.suppress(matches)
         } else {
             matches.into_iter().any(|matched| matched)
         }
@@ -131,11 +121,12 @@ fn is_cursor(conjunct: &SqlConjunctFact, order_columns: &[String]) -> bool {
             .all(|column| order_columns.contains(column))
 }
 
-pub(super) fn located_findings(
+pub fn located_findings(
     file: &str,
     facts: &SqlStatementFileFacts,
     shapes: &BannedShapes,
     options: &IterationOptions,
+    usage: Option<&AllowUsage>,
     line_at: impl Fn(usize) -> usize,
 ) -> Vec<(SqlFactSite, RuleFinding)> {
     let mut findings = Vec::new();
@@ -174,7 +165,7 @@ pub(super) fn located_findings(
                         && !conjunct.bind_guard
                         && !options.non_selective.contains(&conjunct.text)
                 });
-            if !selective && !options.ignored(&sweep.table_parts) {
+            if !selective && !options.ignored(&sweep.table_parts, usage) {
                 let table_spelling = sweep
                     .table_parts
                     .iter()

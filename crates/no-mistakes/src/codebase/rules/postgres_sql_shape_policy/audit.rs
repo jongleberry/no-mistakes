@@ -100,7 +100,7 @@ pub(super) fn observe_embedded(
 }
 
 fn incomplete(opts: &CompiledOptions) {
-    if let Some(audit) = &opts.iteration.audit {
+    if let Some(audit) = &opts.audit {
         audit.complete.store(false, Ordering::Relaxed);
     }
 }

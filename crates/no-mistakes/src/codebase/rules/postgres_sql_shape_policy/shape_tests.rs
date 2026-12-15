@@ -36,39 +36,6 @@ bannedShapes:
 "#;
 
 #[test]
-fn new_shapes_are_off_by_default() {
-    let compiled = compile_options(&Options::default()).unwrap();
-    assert!(compiled.shapes.correlated_exists_set_operation);
-    assert!(!compiled.shapes.not_in_subquery);
-    assert!(!compiled.shapes.count_for_existence);
-}
-
-#[test]
-fn unknown_shape_is_still_a_config_error() {
-    let Err(error) = compile_options(&Options {
-        banned_shapes: vec!["not-in-subquery".into(), "sideways".into()],
-        ..Default::default()
-    }) else {
-        panic!("compiled");
-    };
-    assert!(
-        error
-            .to_string()
-            .contains("unknown bannedShapes value `sideways`"),
-        "{error}"
-    );
-    assert!(
-        compile_options(&Options {
-            banned_shapes: vec!["not-in-subquery".into(), "count-for-existence".into()],
-            ..Default::default()
-        })
-        .unwrap()
-        .shapes
-        .not_in_subquery
-    );
-}
-
-#[test]
 fn suppression_directives_hide_the_new_shapes() {
     let root = fixture("suppress-shapes");
     let config = config_yaml(BANNED);

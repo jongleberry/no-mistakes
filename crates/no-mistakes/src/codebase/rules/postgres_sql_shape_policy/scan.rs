@@ -11,7 +11,7 @@ mod diagnostic;
 mod fragments;
 mod unknown;
 mod verdicts;
-pub(super) use diagnostic::finding;
+pub(super) use no_mistakes_postgres_rules::sql_shape_policy::finding;
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -38,7 +38,7 @@ pub(super) fn scan(
         unknown::record(&rel, &mut findings, file, opts);
         let text = read_language_source(sources, path);
         let source = text.as_deref();
-        super::lookup_inserts::record(opts, prepared, file, &rel, &mut findings)?;
+        super::lookup::record(opts, prepared, file, &rel, &mut findings)?;
         super::audit::observe_source(opts, source);
         if opts.shapes.union_arm_per_item {
             super::union_per_item::record(&rel, file, opts, facts, source, &mut findings);
@@ -95,8 +95,13 @@ pub(super) fn scan(
             let catalog = catalog_checks
                 .iter()
                 .flat_map(|checks| checks.check(&rel, source, statements, Some(fragment)));
-            let shapes =
-                statement_shapes::located_findings(&rel, statements, opts, schema, line_at);
+            let shapes = statement_shapes::located_findings(
+                &rel,
+                statements,
+                &opts.evaluator(),
+                schema,
+                line_at,
+            );
             for (site, finding) in shapes.into_iter().chain(catalog) {
                 fragment_findings.push(fragment, site, source, finding);
             }
@@ -171,9 +176,11 @@ pub(super) fn scan(
                 .iter()
                 .flat_map(|checks| checks.check(&rel, source.as_deref(), file, None));
             for (site, finding) in
-                statement_shapes::located_findings(&rel, file, opts, schema, |line| line.max(1))
-                    .into_iter()
-                    .chain(catalog)
+                statement_shapes::located_findings(&rel, file, &opts.evaluator(), schema, |line| {
+                    line.max(1)
+                })
+                .into_iter()
+                .chain(catalog)
             {
                 fragment_findings.push_complete(
                     &mut findings,

@@ -3,7 +3,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::embedded::CallSqlFragment;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus};
 use crate::codebase::rules::PostgresFindings;
-use sqlparser::ast::{SetExpr, SetOperator, SetQuantifier, Statement};
+use no_mistakes_postgres_engine::sql_shape_policy::union::{executor_lines, union_all_arm};
 use std::collections::{BTreeMap, BTreeSet};
 
 const MESSAGE: &str = "A loop adds one UNION ALL arm per item. Use = ANY($1) when duplicates do not matter, or preserve duplicate inputs with unnest($1) and CROSS JOIN LATERAL.";
@@ -116,54 +116,4 @@ fn record_unknown(
 
 fn suppressed(source: &str, line: u32) -> bool {
     crate::codebase::ts_source::matching_disable_directive(source, Some(line), RULE_ID).is_some()
-}
-
-fn executor_lines(facts: &EmbeddedSqlFileFacts) -> BTreeMap<u32, Vec<u32>> {
-    let mut sites: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
-    for (span, fragments) in &facts.call_fragments {
-        let Some(index) = facts.call_spans.iter().position(|call| call == span) else {
-            continue;
-        };
-        for site in fragments.iter().filter_map(|fragment| fragment.append_site) {
-            sites.entry(site).or_default().push(facts.calls[index].line);
-        }
-    }
-    for call in &facts.calls {
-        for site in call
-            .variants
-            .iter()
-            .flat_map(|variant| &variant.append_sites)
-        {
-            sites.entry(*site).or_default().push(call.line);
-        }
-    }
-    sites
-}
-
-fn union_all_arm(fragment: &str) -> Option<bool> {
-    if fragment.trim().is_empty() {
-        return None;
-    }
-    let Ok(statements) =
-        no_mistakes_postgres_sql::parse_postgres_sql(&format!("SELECT NULL {fragment}"))
-    else {
-        return None;
-    };
-    let [Statement::Query(query)] = statements.as_slice() else {
-        return None;
-    };
-    let mut body = query.body.as_ref();
-    while let SetExpr::SetOperation {
-        op,
-        set_quantifier,
-        left,
-        ..
-    } = body
-    {
-        if *op == SetOperator::Union && *set_quantifier == SetQuantifier::All {
-            return Some(true);
-        }
-        body = left;
-    }
-    Some(false)
 }

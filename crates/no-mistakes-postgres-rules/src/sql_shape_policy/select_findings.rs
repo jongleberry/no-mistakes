@@ -1,10 +1,10 @@
-use super::scan::finding;
+use super::finding;
 use super::BannedShapes;
-use crate::codebase::postgres::statements::SqlFactSite;
+use no_mistakes_postgres_sql::statement_facts::SqlFactSite;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(super) fn located_findings(
+pub fn located_findings(
     file: &str,
-    select: &crate::codebase::postgres::SqlSelectFact,
+    select: &no_mistakes_postgres_engine::SqlSelectFact,
     shapes: &BannedShapes,
     select_index: usize,
     line_at: impl Fn(usize) -> usize,
@@ -12,9 +12,9 @@ pub(super) fn located_findings(
     located_findings_with_count_scope(file, select, shapes, select_index, line_at, true)
 }
 
-pub(super) fn located_findings_with_count_scope(
+pub fn located_findings_with_count_scope(
     file: &str,
-    select: &crate::codebase::postgres::SqlSelectFact,
+    select: &no_mistakes_postgres_engine::SqlSelectFact,
     shapes: &BannedShapes,
     select_index: usize,
     line_at: impl Fn(usize) -> usize,

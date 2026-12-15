@@ -1,13 +1,10 @@
 use super::{BannedFunctionCall, CompiledFunction, FunctionEntry};
-use crate::codebase::postgres::{decoded_parts, SqlFunctionClause};
-use crate::codebase::rules::postgres_sql_shape_policy::RULE_ID;
+use crate::sql_shape_policy::RULE_ID;
 use anyhow::{bail, Result};
+use no_mistakes_postgres_sql::{decoded_parts, SqlFunctionClause};
 use std::collections::BTreeSet;
 
-pub(in crate::codebase::rules::postgres_sql_shape_policy) fn compile(
-    options: &BannedFunctionCall,
-    enabled: bool,
-) -> Result<Vec<CompiledFunction>> {
+pub fn compile(options: &BannedFunctionCall, enabled: bool) -> Result<Vec<CompiledFunction>> {
     if !enabled {
         return Ok(Vec::new());
     }

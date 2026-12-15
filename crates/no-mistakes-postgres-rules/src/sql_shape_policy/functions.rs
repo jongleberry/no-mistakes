@@ -1,14 +1,15 @@
-use super::{scan::finding, BannedShapes, BANNED_FUNCTION_CALL};
-use crate::codebase::postgres::{SqlFunctionCallFact, SqlFunctionClause, SqlStatementFileFacts};
+use super::{finding, BannedShapes, BANNED_FUNCTION_CALL};
+use no_mistakes_postgres_engine::SqlStatementFileFacts;
+use no_mistakes_postgres_sql::{SqlFunctionCallFact, SqlFunctionClause};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 
 mod compile;
-pub(super) use compile::compile;
+pub use compile::compile;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct BannedFunctionCall {
+pub struct BannedFunctionCall {
     functions: Vec<FunctionEntry>,
 }
 
@@ -27,7 +28,7 @@ struct FunctionOptions {
     hint: Option<String>,
 }
 
-pub(super) struct CompiledFunction {
+pub struct CompiledFunction {
     name: Vec<String>,
     clauses: Option<Vec<SqlFunctionClause>>,
     hint: Option<String>,
@@ -48,7 +49,7 @@ impl CompiledFunction {
     }
 }
 
-pub(super) fn located_findings(
+pub fn located_findings(
     file: &str,
     facts: &SqlStatementFileFacts,
     shapes: &BannedShapes,

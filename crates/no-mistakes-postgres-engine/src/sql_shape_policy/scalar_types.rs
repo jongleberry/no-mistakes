@@ -1,4 +1,4 @@
-pub(super) fn non_row_type(name: &str) -> bool {
+pub fn non_row_type(name: &str) -> bool {
     name.ends_with("[]")
         || matches!(
             name,

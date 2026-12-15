@@ -31,3 +31,27 @@ fn prepared_lookups_report_each_repeated_relation_once() {
     let safe = run_filesystem_rules(&root.join("fixture/pass"), Some(&config)).unwrap();
     assert!(safe.is_empty(), "{safe:?}");
 }
+
+#[test]
+fn prepared_shape_policy_keeps_the_public_rule_id_and_function_locations() {
+    use no_mistakes::codebase::rules::postgres_sql_shape_policy::RULE_ID;
+    assert_eq!(
+        RULE_ID,
+        no_mistakes_postgres_rules::sql_shape_policy::RULE_ID
+    );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-sql-shape-policy");
+    let config = root.join("configs/banned_name_pg_sleep.yml");
+    let findings =
+        run_filesystem_rules(&root.join("fixture/banned-functions"), Some(&config)).unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.rule, RULE_ID);
+            assert_eq!(finding.file, "names.sql");
+            assert_eq!(finding.target.as_deref(), Some("banned-function-call"));
+            finding.line
+        })
+        .collect();
+    assert_eq!(lines, [1, 2, 3]);
+}

@@ -1,62 +1,56 @@
-use super::{Options, RULE_ID};
-use crate::config::v2::schema::RuleDef;
+use super::RULE_ID;
 use anyhow::Result;
 
-pub(super) const CORRELATED_EXISTS_SET_OP: &str = "correlated-exists-set-operation";
-pub(super) const NOT_IN_SUBQUERY: &str = "not-in-subquery";
-pub(super) const COUNT_FOR_EXISTENCE: &str = "count-for-existence";
-pub(super) const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
-pub(super) const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
-pub(super) const LITERAL_LIMIT: &str = "literal-limit";
-pub(super) const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
-pub(super) const UPDATED_AT_SWEEP: &str = "updated-at-sweep";
-pub(super) const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
-pub(super) const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
-pub(super) const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
-pub(super) const UNION_ARM_PER_ITEM: &str = "union-arm-per-item";
-pub(super) const LOOKUP_INSERT_BEFORE_READ: &str = "lookup-insert-before-read";
-pub(super) const BANNED_FUNCTION_CALL: &str = "banned-function-call";
-pub(super) const NOOP_UPSERT: &str = "noop-upsert";
-pub(super) const SELF_ASSIGNMENT_UPDATE: &str = "self-assignment-update";
+pub const CORRELATED_EXISTS_SET_OP: &str = "correlated-exists-set-operation";
+pub const NOT_IN_SUBQUERY: &str = "not-in-subquery";
+pub const COUNT_FOR_EXISTENCE: &str = "count-for-existence";
+pub const CONSTANT_MATERIALIZED_CTE: &str = "constant-materialized-cte";
+pub const COUNT_BOOLEAN_EXPRESSION: &str = "count-boolean-expression";
+pub const LITERAL_LIMIT: &str = "literal-limit";
+pub const KEYSET_ONLY_SWEEP: &str = "keyset-only-sweep";
+pub const UPDATED_AT_SWEEP: &str = "updated-at-sweep";
+pub const DISJOINT_TARGET_OR: &str = "disjoint-target-or";
+pub const VACUOUS_NOT_NULL_OR: &str = "vacuous-not-null-or";
+pub const UPSERT_OVERWRITES_ALL: &str = "upsert-overwrites-all";
+pub const UNION_ARM_PER_ITEM: &str = "union-arm-per-item";
+pub const LOOKUP_INSERT_BEFORE_READ: &str = "lookup-insert-before-read";
+pub const BANNED_FUNCTION_CALL: &str = "banned-function-call";
+pub const NOOP_UPSERT: &str = "noop-upsert";
+pub const SELF_ASSIGNMENT_UPDATE: &str = "self-assignment-update";
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct BannedShapes {
-    pub(super) correlated_exists_set_operation: bool,
-    pub(super) not_in_subquery: bool,
-    pub(super) count_for_existence: bool,
-    pub(super) constant_materialized_cte: bool,
-    pub(super) count_boolean_expression: bool,
-    pub(super) literal_limit: bool,
-    pub(super) keyset_only_sweep: bool,
-    pub(super) updated_at_sweep: bool,
-    pub(super) banned_function_call: bool,
-    pub(super) noop_upsert: bool,
-    pub(super) self_assignment_update: bool,
-    pub(super) disjoint_target_or: bool,
-    pub(super) vacuous_not_null_or: bool,
-    pub(super) upsert_overwrites_all: bool,
-    pub(super) union_arm_per_item: bool,
-    pub(super) lookup_insert_before_read: bool,
-}
-
-pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
-    let options: Options = rule.try_rule_options()?;
-    Ok(banned_shapes(&options.banned_shapes)?.uses_configured_catalog())
+pub struct BannedShapes {
+    pub correlated_exists_set_operation: bool,
+    pub not_in_subquery: bool,
+    pub count_for_existence: bool,
+    pub constant_materialized_cte: bool,
+    pub count_boolean_expression: bool,
+    pub literal_limit: bool,
+    pub keyset_only_sweep: bool,
+    pub updated_at_sweep: bool,
+    pub banned_function_call: bool,
+    pub noop_upsert: bool,
+    pub self_assignment_update: bool,
+    pub disjoint_target_or: bool,
+    pub vacuous_not_null_or: bool,
+    pub upsert_overwrites_all: bool,
+    pub union_arm_per_item: bool,
+    pub lookup_insert_before_read: bool,
 }
 
 impl BannedShapes {
-    pub(super) fn uses_configured_catalog(&self) -> bool {
+    pub fn uses_configured_catalog(&self) -> bool {
         self.requires_schema_catalog() || self.count_boolean_expression
     }
 
-    pub(super) fn requires_schema_catalog(&self) -> bool {
+    pub fn requires_schema_catalog(&self) -> bool {
         self.updated_at_sweep
             || self.disjoint_target_or
             || self.vacuous_not_null_or
             || self.upsert_overwrites_all
     }
 
-    pub(super) fn unanalyzable_target(&self) -> &'static str {
+    pub fn unanalyzable_target(&self) -> &'static str {
         if self.correlated_exists_set_operation {
             CORRELATED_EXISTS_SET_OP
         } else if self.not_in_subquery {
@@ -93,7 +87,7 @@ impl BannedShapes {
     }
 }
 
-pub(super) fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
+pub fn banned_shapes(values: &[String]) -> Result<BannedShapes> {
     let mut shapes = BannedShapes::default();
     let values = if values.is_empty() {
         vec![CORRELATED_EXISTS_SET_OP.to_string()]

@@ -20,7 +20,6 @@ pub(crate) mod query_annotation;
 pub(crate) use no_mistakes_postgres_engine::on_conflict;
 pub(crate) use no_mistakes_postgres_sql::offset;
 pub(crate) use no_mistakes_postgres_sql::parse;
-pub(crate) use no_mistakes_postgres_sql::predicate_normalization;
 pub(crate) use offset::sql_offset_facts;
 pub(crate) mod prepared;
 mod profiles;

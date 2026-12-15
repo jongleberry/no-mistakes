@@ -1,36 +1,21 @@
-use super::{scan::finding, BannedShapes, CONSTANT_MATERIALIZED_CTE, COUNT_BOOLEAN_EXPRESSION};
-use crate::codebase::postgres::{
-    statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlStatementFileFacts,
-};
+//! Catalog and syntax evidence for prepared SQL shapes.
+mod scalar_types;
+pub mod union;
+use crate::{CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::statement_facts::{SqlPossibleTemporary, SqlQueryShape};
 use no_mistakes_postgres_sql::SearchPathResolution;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-
-pub(super) fn located_findings<'a>(
-    file: &'a str,
-    facts: &'a SqlStatementFileFacts,
-    shapes: &'a BannedShapes,
-    catalog: Option<&'a SchemaCatalog>,
-    line_at: impl Fn(usize) -> usize + 'a,
-) -> impl Iterator<Item = (SqlFactSite, RuleFinding)> + 'a {
-    facts.query_shapes.iter().enumerate().filter_map(move |(index, fact)| {
-        let (target, message) = match &fact.shape {
-            SqlQueryShape::ConstantMaterializedCte if shapes.constant_materialized_cte => (
-                CONSTANT_MATERIALIZED_CTE,
-                "A MATERIALIZED CTE wraps only bind parameters or constants. Use those expressions directly.",
-            ),
-            shape if shapes.count_boolean_expression && boolean_count(shape, catalog, file, fact.line) => (
-                COUNT_BOOLEAN_EXPRESSION,
-                "COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
-            ),
-            _ => return None,
-        };
-        Some((SqlFactSite::QueryShape(index), finding(file, line_at(fact.line), message, target)))
-    })
+use no_mistakes_postgres_sql::{idents::unwrap_expr, parse_postgres_expression};
+pub use scalar_types::non_row_type;
+/// A conjunct as the statement pass renders it, so `a=1` and `a = 1` compare equal.
+pub fn normalized_predicate(text: &str) -> String {
+    let rendered = parse_postgres_expression(text)
+        .map(|expression| unwrap_expr(&expression).to_string())
+        .unwrap_or_else(|| text.to_string());
+    no_mistakes_postgres_sql::predicate_normalization::normalize(&rendered)
 }
 
-fn boolean_count(
+pub fn boolean_count(
     shape: &SqlQueryShape,
     catalog: Option<&SchemaCatalog>,
     file: &str,

@@ -2,31 +2,9 @@ use super::locations::CatalogSite;
 use super::{Checks, PreparedSqlFragment, ShapeAdvice, SqlFactSite, SqlStatementFileFacts};
 use crate::codebase::postgres::{SqlVerdictStatus, TriggerColumnWrite};
 use crate::codebase::rules::postgres_sql_shape_policy::scan::finding;
-use crate::codebase::rules::postgres_sql_shape_policy::{RULE_ID, UPDATED_AT_SWEEP};
-use anyhow::{bail, Result};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::rules::postgres_sql_shape_policy::UPDATED_AT_SWEEP;
 
-pub(in crate::codebase::rules::postgres_sql_shape_policy) fn compile_updated_at_columns(
-    raw: &[String],
-) -> Result<Vec<String>> {
-    if raw.is_empty() {
-        return Ok(vec!["updated_at".to_string()]);
-    }
-    let mut columns = Vec::new();
-    for value in raw {
-        let trimmed = value.trim();
-        if trimmed.is_empty() {
-            bail!("{RULE_ID} option shapeOptions.updatedAtSweep.columns: empty string");
-        }
-        let col = crate::codebase::postgres::decoded_parts(trimmed)
-            .pop()
-            .unwrap_or_else(|| trimmed.to_ascii_lowercase());
-        if !columns.contains(&col) {
-            columns.push(col);
-        }
-    }
-    Ok(columns)
-}
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 impl Checks<'_> {
     pub(super) fn check_updated_at_sweeps(
@@ -49,10 +27,7 @@ impl Checks<'_> {
                         || sweep.range_columns.iter().any(|c| c == col)
                         || sweep.order_columns.iter().any(|c| c == col)
                         || sweep.unqualified_columns.iter().any(|c| c == col)
-                        || sweep
-                            .schema_qualified_columns
-                            .iter()
-                            .any(|(_, c)| c == col)
+                        || sweep.schema_qualified_columns.iter().any(|(_, c)| c == col)
                 })
                 .collect();
             if matching.is_empty() {

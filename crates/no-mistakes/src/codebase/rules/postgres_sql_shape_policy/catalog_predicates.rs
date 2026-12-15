@@ -6,17 +6,15 @@ use crate::codebase::postgres::{
 };
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 mod advisory;
 use advisory::ShapeAdvice;
 mod locations;
-mod scalar_types;
 mod updated_at_sweep;
 mod upsert_overwrites;
-use scalar_types::non_row_type;
-pub(super) use updated_at_sweep::compile_updated_at_columns;
+use no_mistakes_postgres_engine::sql_shape_policy::non_row_type;
+use no_mistakes_postgres_rules::sql_shape_policy::catalog::different_foreign_targets;
 
 pub(super) struct Checks<'a> {
     catalog: &'a SchemaCatalog,
@@ -163,22 +161,4 @@ impl<'a> Checks<'a> {
         }
         findings
     }
-}
-
-fn different_foreign_targets(table: &CatalogTable, columns: &[String]) -> bool {
-    let mut targets = BTreeSet::new();
-    for column in columns {
-        let mut matching = table.foreign_keys.iter().filter(|key| {
-            key.validated && matches!(key.columns.as_slice(), [name] if name == column)
-        });
-        let Some(key) = matching.next() else {
-            return false;
-        };
-        if matching.any(|other| other.referenced_table != key.referenced_table)
-            || !targets.insert(&key.referenced_table)
-        {
-            return false;
-        }
-    }
-    true
 }

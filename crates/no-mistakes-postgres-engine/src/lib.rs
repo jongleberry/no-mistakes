@@ -19,6 +19,7 @@ pub mod lock_reason;
 pub mod on_conflict;
 pub mod options;
 pub mod rule_options;
+pub mod sql_shape_policy;
 pub mod statements;
 #[cfg(test)]
 pub(crate) mod test_support;

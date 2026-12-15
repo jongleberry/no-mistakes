@@ -1,12 +1,11 @@
-use super::{scan::finding, CompiledOptions, LOOKUP_INSERT_BEFORE_READ, RULE_ID};
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
-use crate::codebase::rules::PostgresFindings;
+use super::{finding, LOOKUP_INSERT_BEFORE_READ, RULE_ID};
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_postgres_sql::statements::lock_writes::RowAccess;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn compile(tables: &[String], enabled: bool) -> anyhow::Result<BTreeSet<String>> {
+pub fn compile(tables: &[String], enabled: bool) -> anyhow::Result<BTreeSet<String>> {
     anyhow::ensure!(
         !enabled || !tables.is_empty(),
         "{RULE_ID}: {LOOKUP_INSERT_BEFORE_READ} requires lookupTables"
@@ -20,18 +19,15 @@ pub(super) fn compile(tables: &[String], enabled: bool) -> anyhow::Result<BTreeS
         .collect()
 }
 
-pub(super) fn record(
-    opts: &CompiledOptions,
-    prepared: &CheckFactMap,
+pub fn findings(
+    tables: &BTreeSet<String>,
+    statements: &[SqlStatementFileFacts],
     embedded: &EmbeddedSqlFileFacts,
     file: &str,
-    findings: &mut PostgresFindings,
-) -> anyhow::Result<()> {
-    if !opts.shapes.lookup_insert_before_read {
-        return Ok(());
-    }
+) -> Vec<RuleFinding> {
+    let mut findings = Vec::new();
     let mut steps = BTreeMap::new();
-    for fact in prepared.postgres_statements(&embedded.path, Some(&opts.embedded))? {
+    for fact in statements {
         if let Some(location) = &fact.variant_locations {
             steps
                 .entry(location.call_index)
@@ -51,7 +47,7 @@ pub(super) fn record(
             continue;
         };
         let relation = step.row.relation.as_deref().unwrap_or_default();
-        if !opts.lookup_tables.contains(relation) || !call.execution_awaited {
+        if !tables.contains(relation) || !call.execution_awaited {
             continue;
         }
         let Some(key) = stable_key(&step.row, call) else {
@@ -83,7 +79,7 @@ pub(super) fn record(
             LOOKUP_INSERT_BEFORE_READ,
         ));
     }
-    Ok(())
+    findings
 }
 
 fn stable_key<'a>(row: &'a RowAccess, call: &EmbeddedSqlCall) -> Option<(&'a str, String)> {

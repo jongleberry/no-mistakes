@@ -1,13 +1,10 @@
 use super::super::{
-    functions, select_findings, statement_shapes, CompiledOptions, NOOP_UPSERT,
-    SELF_ASSIGNMENT_UPDATE,
+    verdicts::{enabled_shapes, judge},
+    CompiledOptions,
 };
 use super::RULE_ID;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{
-    record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlBranchJudgment,
-    SqlStatementFileFacts,
-};
+use crate::codebase::postgres::{record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog};
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
 
@@ -19,7 +16,7 @@ pub(super) fn record(
     catalog: Option<&SchemaCatalog>,
 ) -> anyhow::Result<()> {
     let prepared = facts.prepared();
-    let checks = enabled_shapes(opts);
+    let checks = enabled_shapes(&opts.shapes);
     record_sql_policy_verdicts(
         crate::codebase::postgres::SqlPolicyVerdictContext {
             facts,
@@ -31,71 +28,7 @@ pub(super) fn record(
         &opts.embedded,
         &checks,
         opts.advise_unanalyzable,
-        |check, _, statement| judge(check, statement, opts, catalog),
+        |check, _, statement| judge(check, statement, &opts.evaluator(), catalog),
     );
     Ok(())
-}
-
-fn enabled_shapes(opts: &CompiledOptions) -> Vec<String> {
-    let shapes = &opts.shapes;
-    [
-        (
-            shapes.constant_materialized_cte,
-            super::super::CONSTANT_MATERIALIZED_CTE,
-        ),
-        (
-            shapes.count_boolean_expression,
-            super::super::COUNT_BOOLEAN_EXPRESSION,
-        ),
-        (
-            shapes.correlated_exists_set_operation,
-            "correlated-exists-set-operation",
-        ),
-        (shapes.not_in_subquery, "not-in-subquery"),
-        (shapes.count_for_existence, "count-for-existence"),
-        (shapes.literal_limit, "literal-limit"),
-        (shapes.keyset_only_sweep, "keyset-only-sweep"),
-        (shapes.banned_function_call, "banned-function-call"),
-        (shapes.noop_upsert, NOOP_UPSERT),
-        (shapes.self_assignment_update, SELF_ASSIGNMENT_UPDATE),
-    ]
-    .into_iter()
-    .filter(|(enabled, _)| *enabled)
-    .map(|(_, name)| name.to_string())
-    .collect()
-}
-
-fn judge(
-    check: &str,
-    statement: &SqlStatementFileFacts,
-    opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
-) -> SqlBranchJudgment {
-    let file = "";
-    let hit = match check {
-        "banned-function-call" => functions::located_findings(
-            file,
-            statement,
-            &opts.shapes,
-            &opts.banned_functions,
-            |line| line,
-        )
-        .into_iter()
-        .any(|(_, finding)| finding.target.as_deref() == Some(check)),
-        "correlated-exists-set-operation" | "not-in-subquery" | "count-for-existence" => {
-            statement.selects.iter().enumerate().any(|(index, select)| {
-                select_findings::located_findings(file, select, &opts.shapes, index, |line| line)
-                    .into_iter()
-                    .any(|(_, finding)| finding.target.as_deref() == Some(check))
-            })
-        }
-        _ => statement_shapes::located_findings(file, statement, opts, catalog, |line| line)
-            .into_iter()
-            .any(|(_, finding)| finding.target.as_deref() == Some(check)),
-    };
-    if hit {
-        SqlBranchJudgment::violation(check != "keyset-only-sweep")
-    } else {
-        SqlBranchJudgment::clear()
-    }
 }

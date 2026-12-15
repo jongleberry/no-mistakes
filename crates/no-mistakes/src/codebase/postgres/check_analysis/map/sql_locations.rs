@@ -1,12 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SqlObligationVerdict;
-use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
-/// Resolve `verdict.file` against `root` by file identity: prefer the exact
-/// host-native path when prepared facts exist for it (preserving literal `\`
-/// characters in POSIX filenames), and fall back to portable `RepoPath`
-/// normalization only when no prepared file exists at the native path.
 pub(crate) fn resolve_verdict_path(
     facts: &CheckFactMap,
     root: &Path,
@@ -20,22 +15,7 @@ pub(crate) fn resolve_verdict_path(
                     .non_ts_embedded
                     .contains_key(&(path.to_path_buf(), verdict.profile.clone())))
     };
-    let native = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(
-        root,
-        Path::new(&verdict.file),
-    ));
-    if has_file(&native) {
-        return native;
-    }
-    let portable = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
-        root,
-        &verdict.file,
-    ));
-    if portable != native && has_file(&portable) {
-        portable
-    } else {
-        native
-    }
+    no_mistakes_postgres_engine::check_analysis::resolve_verdict_path(root, &verdict.file, has_file)
 }
 
 impl CheckFactMap {

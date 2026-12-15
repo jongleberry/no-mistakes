@@ -4,6 +4,8 @@
 pub const TEST_INSTRUMENTATION_ENABLED: bool = cfg!(feature = "test-instrumentation");
 
 pub mod catalog;
+pub mod catalog_checks;
+pub mod check_analysis;
 pub mod collect;
 pub mod embedded;
 pub mod embedded_dml;
@@ -25,6 +27,7 @@ pub mod no_test_state_mutation;
 pub mod on_conflict;
 pub mod options;
 pub mod prepared;
+pub mod profiles;
 pub mod query_annotation;
 pub mod rule_options;
 pub mod sql_shape_policy;

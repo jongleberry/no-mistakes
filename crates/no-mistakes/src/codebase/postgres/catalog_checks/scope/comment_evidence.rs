@@ -21,18 +21,10 @@ pub(super) fn checks_views(rule: &RuleDef) -> bool {
         && (checks(rule, "view") || checks(rule, "materialized-view"))
 }
 
-// LIKE copies column evidence, never a table comment. Ordering rows may
-// complete column inventory but they cannot establish either comment.
 pub(super) fn categories(rule: &RuleDef) -> &'static [Category] {
-    use Category::{ColumnComments, Columns, Partitions, TableComments};
-    match (checks(rule, "table"), checks_column_comments(rule)) {
-        (true, true) => &[Partitions, Columns, TableComments, ColumnComments],
-        (false, true) => &[Partitions, Columns, ColumnComments],
-        // Conditional view creation and moves are recorded against the
-        // projected output inventory. Keep those gaps for view consumers.
-        (true, false) if checks_views(rule) => &[Partitions, Columns, TableComments],
-
-        (true, false) => &[Partitions, TableComments],
-        (false, false) => &[Partitions, Columns],
-    }
+    no_mistakes_postgres_engine::catalog_checks::comment_categories(
+        checks(rule, "table"),
+        checks_column_comments(rule),
+        checks_views(rule),
+    )
 }

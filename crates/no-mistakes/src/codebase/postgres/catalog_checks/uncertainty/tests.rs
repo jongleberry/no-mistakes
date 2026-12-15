@@ -112,26 +112,6 @@ fn finding_maps_rule_coverage_requirements_to_replay_categories() {
 }
 
 #[test]
-fn shape_rules_ignore_gaps_in_categories_their_scan_never_consumes() {
-    for (rule_id, category, expected) in [
-        ("postgres-array-columns", Category::Indexes, false),
-        ("postgres-array-columns", Category::Columns, true),
-        ("postgres-array-columns", Category::Triggers, false),
-        ("postgres-required-comments", Category::Constraints, false),
-        ("postgres-object-naming", Category::Constraints, false),
-        ("postgres-object-naming", Category::Indexes, true),
-        ("postgres-table-shape", Category::Indexes, true),
-        ("postgres-finite-text-columns", Category::Triggers, false),
-    ] {
-        assert_eq!(
-            finding(&rule(rule_id), &gap(category)).is_some(),
-            expected,
-            "{rule_id} {category:?}"
-        );
-    }
-}
-
-#[test]
 fn finding_uses_the_configured_message() {
     let mut rule = rule("postgres-column-naming");
     rule.message = Some("custom replay instructions".into());

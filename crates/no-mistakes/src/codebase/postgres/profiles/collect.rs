@@ -2,6 +2,7 @@ use super::{
     scans, AnnotatedSqlProfiles, EmbeddedSqlOptions, EmbeddedSqlRuleOptions, NoMistakesConfig,
     Path, Result,
 };
+pub(super) use no_mistakes_postgres_engine::profiles::with_identifier_options;
 
 pub(super) fn configured_embedded_sql_options_with_annotation(
     config: &NoMistakesConfig,
@@ -68,19 +69,7 @@ pub(super) fn embedded_profile(
     rule_id: &str,
     options: &EmbeddedSqlRuleOptions,
 ) -> EmbeddedSqlOptions {
-    let mut profile = EmbeddedSqlOptions::configured(
-        options.import_specifier.as_deref().unwrap_or_default(),
-        &options.executor_names,
-    )
-    .with_extra_executor_names(options.extra_executor_names.as_deref())
-    .with_exclude_executor_names(&options.exclude_executor_names)
-    .with_scoped_executors(
-        &options.executor_factory_names,
-        &options.executor_type_names,
-    )
-    .with_executor_option_properties(&options.executor_option_properties)
-    .with_executor_options(&options.executor_options)
-    .with_trusted_sql_tags(&options.trusted_sql_tags);
+    let mut profile = no_mistakes_postgres_engine::profiles::base_profile(options);
     if rule_id == "postgres-sql-shape-policy" {
         crate::codebase::rules::postgres_sql_shape_policy::configure_embedded_profile(
             &mut profile,
@@ -118,23 +107,4 @@ pub(super) fn embedded_profile(
         profile = profile.with_transaction_executor_types(&options.transaction_executor_type_names);
     }
     profile
-}
-
-pub(super) fn with_identifier_options(
-    profile: EmbeddedSqlOptions,
-    rule_id: &str,
-    options: &EmbeddedSqlRuleOptions,
-) -> EmbeddedSqlOptions {
-    if [
-        "postgres-no-test-state-mutation",
-        "postgres-bounded-statements",
-    ]
-    .contains(&rule_id)
-    {
-        profile
-            .with_sql_identifier_assertions(&options.sql_identifier_assertions)
-            .with_raw_sql_tags(&options.raw_sql_tags)
-    } else {
-        profile
-    }
 }

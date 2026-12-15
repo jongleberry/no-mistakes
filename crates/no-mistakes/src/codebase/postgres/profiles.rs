@@ -1,4 +1,4 @@
-use super::{EmbeddedSqlOptions, SqlIdentifierAssertion, TrustedSqlTag};
+use super::EmbeddedSqlOptions;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
@@ -7,65 +7,9 @@ use std::sync::Arc;
 
 pub use crate::config::v2::schema::postgres_executors::PREPARED_EMBEDDED_SQL_RULE_IDS;
 
-/// Rules whose `schemaCatalogPath` is loaded for the request.
-///
-/// Schema-only rules append their ids here. This is not an alias of
-/// [`PREPARED_EMBEDDED_SQL_RULE_IDS`].
-#[doc(hidden)]
-pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
-    "postgres-lock-written-rows-only",
-    "postgres-column-check-constraints",
-    "postgres-polymorphic-target",
-    "postgres-relational-storage",
-    "postgres-catalog-counts",
-    "postgres-column-requires-trigger",
-    "postgres-conflict-ordering",
-    "postgres-lock-ordering",
-    "postgres-required-comments",
-    "postgres-materialized-view-shape",
-    "postgres-redundant-index",
-    "postgres-duplicate-function-body",
-    "postgres-table-shape",
-    "postgres-status-with-lifecycle-timestamps",
-    "postgres-object-naming",
-    "postgres-column-naming",
-    "postgres-finite-text-columns",
-    "postgres-sql-shape-policy",
-    "postgres-array-columns",
-    "postgres-key-column-types",
-    "postgres-no-transformed-uuid-predicates",
-    "postgres-required-predicates",
-    "postgres-explicit-columns",
-    "postgres-no-generated-column-writes",
-    "postgres-bounded-statements",
-    "postgres-json-relation-ids",
-    "postgres-grouping-not-aggregation",
-    "postgres-no-duplicate-keyed-lookups",
-];
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-struct EmbeddedSqlRuleOptions {
-    import_specifier: Option<String>,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    transaction_executor_type_names: Vec<String>,
-    executor_option_properties: Vec<String>,
-    executor_options: Vec<crate::codebase::postgres::embedded::ExecutorOption>,
-    trusted_sql_tags: Vec<TrustedSqlTag>,
-    sql_literal_helpers: Vec<String>,
-    raw_sql_tags: Vec<TrustedSqlTag>,
-    sql_identifier_assertions: Vec<SqlIdentifierAssertion>,
-    include: Vec<String>,
-    test_globs: Vec<String>,
-    helper_roots: Vec<String>,
-    checks: serde_json::Value,
-    banned_shapes: Vec<String>,
-    exclude: Vec<String>,
-}
+pub(crate) use no_mistakes_postgres_engine::profiles::load_schema_catalogs;
+use no_mistakes_postgres_engine::profiles::EmbeddedSqlRuleOptions;
+pub use no_mistakes_postgres_engine::profiles::SCHEMA_CATALOG_RULE_IDS;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -157,22 +101,6 @@ pub(crate) fn prepare_embedded_sql_facts(
         None,
         sources,
     )
-}
-
-pub(crate) fn load_schema_catalogs(
-    root: &Path,
-    sources: &crate::codebase::ts_source::SourceStore,
-    paths: &[String],
-) -> std::collections::BTreeMap<String, Result<Arc<super::SchemaCatalog>, Arc<anyhow::Error>>> {
-    paths
-        .iter()
-        .map(|path| {
-            let catalog = super::SchemaCatalog::load(root, path, sources)
-                .map(Arc::new)
-                .map_err(Arc::new);
-            (path.clone(), catalog)
-        })
-        .collect()
 }
 
 mod lock_inventory;

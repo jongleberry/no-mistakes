@@ -32,28 +32,7 @@ pub(super) fn record(
     Ok(())
 }
 
-pub(super) fn supports_non_ts(rule_id: &str) -> bool {
-    matches!(
-        rule_id,
-        "postgres-bounded-statements"
-            | "postgres-explicit-columns"
-            | "postgres-no-offset"
-            | "postgres-no-transformed-uuid-predicates"
-    )
-}
-
-pub(super) fn include(rule_id: &str, options: &super::EmbeddedSqlRuleOptions) -> Vec<String> {
-    if rule_id == "postgres-no-test-state-mutation" {
-        options
-            .test_globs
-            .iter()
-            .chain(&options.helper_roots)
-            .cloned()
-            .collect()
-    } else {
-        options.include.clone()
-    }
-}
+pub(super) use no_mistakes_postgres_engine::profiles::{include, supports_non_ts};
 
 pub(super) fn configure_suppression_audit(scans: &mut EmbeddedSqlRuleScans, active: bool) {
     if active {

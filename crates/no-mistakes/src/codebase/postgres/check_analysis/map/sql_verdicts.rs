@@ -24,36 +24,7 @@ impl CheckFactMap {
         if let Some(sink) = self.sql_advisories.get() {
             verdicts.extend(sink.lock().unwrap().iter().cloned());
         }
-        verdicts.sort_by(|left, right| {
-            (
-                &left.profile,
-                &left.rule,
-                &left.application,
-                &left.file,
-                left.span,
-                &left.subcheck,
-                left.status,
-                left.advisory,
-                left.evidence,
-                &left.known_prefix,
-                &left.helper_lines,
-                &left.residual_reasons,
-            )
-                .cmp(&(
-                    &right.profile,
-                    &right.rule,
-                    &right.application,
-                    &right.file,
-                    right.span,
-                    &right.subcheck,
-                    right.status,
-                    right.advisory,
-                    right.evidence,
-                    &right.known_prefix,
-                    &right.helper_lines,
-                    &right.residual_reasons,
-                ))
-        });
+        no_mistakes_postgres_engine::check_analysis::sort_verdicts(&mut verdicts);
         verdicts
     }
 

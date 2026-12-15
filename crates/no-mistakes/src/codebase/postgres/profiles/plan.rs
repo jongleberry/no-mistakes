@@ -30,19 +30,7 @@ pub fn configure_prepared_postgres_plan(
     }) {
         if config.effective_rule_analysis(rule)?.effort == crate::config::v2::Effort::Low {
             let options: EmbeddedSqlRuleOptions = rule.try_rule_options()?;
-            let profile = EmbeddedSqlOptions::configured(
-                options.import_specifier.as_deref().unwrap_or_default(),
-                &options.executor_names,
-            )
-            .with_extra_executor_names(options.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&options.exclude_executor_names)
-            .with_scoped_executors(
-                &options.executor_factory_names,
-                &options.executor_type_names,
-            )
-            .with_executor_option_properties(&options.executor_option_properties)
-            .with_executor_options(&options.executor_options)
-            .with_trusted_sql_tags(&options.trusted_sql_tags);
+            let profile = no_mistakes_postgres_engine::profiles::base_profile(&options);
             let profile = super::collect::with_identifier_options(profile, &rule.rule, &options);
             let postgres_effects = config.effects.get("postgres");
             let typed_executor_types = postgres_effects

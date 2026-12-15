@@ -1,59 +1,14 @@
-pub(crate) fn is_shape_rule(rule: &str) -> bool {
-    matches!(
-        rule,
-        "postgres-array-columns"
-            | "postgres-catalog-counts"
-            | "postgres-column-check-constraints"
-            | "postgres-column-naming"
-            | "postgres-finite-text-columns"
-            | "postgres-key-column-types"
-            | "postgres-object-naming"
-            | "postgres-polymorphic-target"
-            | "postgres-relational-storage"
-            | "postgres-required-comments"
-            | "postgres-status-with-lifecycle-timestamps"
-            | "postgres-table-shape"
-    )
-}
-
 use super::comment_evidence::{categories, checks_column_comments};
+pub(crate) use no_mistakes_postgres_engine::catalog_checks::is_shape_rule;
 
-/// The coverage categories each shape rule's scan actually consumes. Strict
-/// replay gap selection and the incomplete-evidence warning share this mapping
-/// so a gap in evidence the rule never reads cannot fail or skip it.
 pub(in crate::codebase::postgres::catalog_checks) fn consumed_categories(
     rule: &crate::config::v2::schema::RuleDef,
 ) -> &'static [no_mistakes_postgres_engine::SchemaCoverageCategory] {
-    use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
-    match rule.rule.as_str() {
-        "postgres-array-columns" => &[Category::Columns, Category::Partitions],
-        "postgres-column-naming" if rule.options.get("foreignKeys").is_none() => {
-            &[Category::Columns, Category::Partitions]
-        }
-        "postgres-key-column-types" => {
-            &[Category::Columns, Category::Constraints, Category::Indexes]
-        }
-        "postgres-required-comments" => categories(rule),
-        "postgres-status-with-lifecycle-timestamps" => &[Category::Columns, Category::Partitions],
-        "postgres-object-naming" => &[
-            Category::Columns,
-            Category::Partitions,
-            Category::Indexes,
-            Category::Triggers,
-        ],
-        "postgres-table-shape" | "postgres-catalog-counts" => &[
-            Category::Columns,
-            Category::Constraints,
-            Category::Partitions,
-            Category::Indexes,
-            Category::Triggers,
-        ],
-        _ => &[
-            Category::Columns,
-            Category::Constraints,
-            Category::Partitions,
-        ],
-    }
+    no_mistakes_postgres_engine::catalog_checks::consumed_categories(
+        &rule.rule,
+        rule.options.get("foreignKeys").is_some(),
+        || categories(rule),
+    )
 }
 
 pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(

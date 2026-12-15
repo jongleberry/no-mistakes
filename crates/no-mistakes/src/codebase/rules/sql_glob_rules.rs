@@ -40,18 +40,9 @@ pub(crate) fn run_sql_rule_with_glob_filters<O: DeserializeOwned + Default, C>(
                 let compiled = compile(&opts)?;
                 let files = super::selected_rule_files(root, config, rule, all_files)?;
                 let (include, exclude) = patterns(&opts);
-                let include =
-                    super::path_filter::GlobMatcher::new(include, &format!("{rule_id} include"))?;
-                let exclude =
-                    super::path_filter::GlobMatcher::new(exclude, &format!("{rule_id} exclude"))?;
-                let files: Vec<PathBuf> = files
-                    .into_iter()
-                    .filter(|path| {
-                        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-                        (include.is_empty() || include.is_match(&rel))
-                            && (exclude.is_empty() || !exclude.is_match(&rel))
-                    })
-                    .collect();
+                let files = no_mistakes_postgres_rules::sql_glob_rules::filter_files(
+                    root, rule_id, files, include, exclude,
+                )?;
                 let view =
                     if crate::codebase::postgres::sql_identifier_syntax::statement_policy::supports(
                         rule_id,

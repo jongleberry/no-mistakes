@@ -738,7 +738,7 @@ test("CRATE_JOBS matches ci.yml step package flags and covers all non-core works
   assert.deepEqual([...coveredCrates].sort(), nonCore);
 });
 
-test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
+test("main and measurement pushes select all Rust jobs", (t) => {
   const runnerTemp = mkdtempSync(path.join(tmpdir(), "rust-measurement-scope-"));
   t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
   const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
@@ -776,10 +776,9 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
     readFileSync(artifactOutput, "utf8"),
     `run_id=${artifactFixture.environment.REUSE_BUILD_RUN_ID}\nreuse=true\n`,
   );
-  const empty = runScopeCli().stdout;
   for (const [ref, expected, sameCommit] of [
-    ["main", scoped, false],
-    ["main", empty, true],
+    ["main", full, false],
+    ["main", full, true],
     ["ci/cold-build", full, false],
     [warmRef, full, false],
     [warmRef, full, true],
@@ -914,7 +913,8 @@ test("repeat cold and warm measurement pushes select all Rust jobs", (t) => {
 
   test("the push backstop builds and runs the same archive shards over the whole workspace", () => {
     assert.deepEqual(Object.keys(backstop.on).sort(), ["push", "workflow_dispatch"]);
-    assert.deepEqual(backstop.on.push, { branches: ["main"] });
+    assert.deepEqual(backstop.on.push.branches, ["main"]);
+    assert.ok(backstop.on.push.paths.includes("crates/**"));
     assert.equal(
       backstop.concurrency.group,
       "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",

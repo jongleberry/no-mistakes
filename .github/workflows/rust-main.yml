@@ -1,0 +1,266 @@
+name: Rust platform and crate tests
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - packages/no-mistakes-*/**
+      - packages/eslint-plugin-no-mistakes/src/index.js
+      - packages/eslint-plugin-no-mistakes/src/index.d.ts
+      - .crap-baseline.json
+      - .complexity-baseline.json
+      - clippy.toml
+      - .ast-grep/**
+      - .cargo/**
+      - .config/**
+      - .github/**
+      - .no-mistakes.yml
+      - Cargo.lock
+      - Cargo.toml
+      - crates/**
+      - docs/**
+      - evals/**
+      - fixtures/**
+      - package.json
+      - packages/no-mistakes/**
+      - plugins/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - rust-toolchain.toml
+      - scripts/**
+      - sgconfig.yml
+      - test-cases/**
+      - tests/**
+      - vitest.config.js
+permissions:
+  contents: read
+concurrency:
+  group: rust-main-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+  CARGO_INCREMENTAL: "0"
+  INSTA_UPDATE: "no"
+jobs:
+  crate-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Test the TS facts crate
+        timeout-minutes: 7
+        run: |
+          cargo test --locked -p no-mistakes-ts-facts
+          cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
+      - name: Test the rule kernel crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rule-kernel
+      - name: Test the invocation crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
+      - name: Test the coverage crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-coverage
+      - name: Test the lockfile crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-lockfile
+      - name: Test the metrics and quality crates
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
+      - name: Test the GitHub Actions rules crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-actions
+      - name: Test the PostgreSQL and TS analysis crates
+        timeout-minutes: 10
+        run: cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules
+      - name: Test the queue rules crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-queues
+      - name: Test the impacted-checks planning crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-impacted-checks
+      - name: Test the workflow topology crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-workflow-topology
+      - name: Test the tsconfig gate rules crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
+  napi-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Start isolated PostgreSQL
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Test the N-API crate
+        timeout-minutes: 12
+        run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
+  docs-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/doctests
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: rust-doctests-v1
+          workspaces: . -> target/doctests
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Start isolated PostgreSQL
+        timeout-minutes: 5
+        uses: ./.github/actions/start-test-postgres
+      - name: Run workspace documentation tests
+        timeout-minutes: 20
+        run: bash .github/scripts/rust-validation.sh doc
+  native-tests:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Install Node.js and dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: native-rust-tests-v1-${{ matrix.target }}
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Compile platform tests
+        timeout-minutes: 15
+        run: node .github/scripts/native-test-archive.mts build
+      - name: Run all platform cases
+        timeout-minutes: 8
+        run: node .github/scripts/native-test-archive.mts run 1 1
+      - name: Test native build diagnostics
+        timeout-minutes: 2
+        run: node .github/scripts/node-test-lcov.mts run native-diagnostics --tag windows-native --no-lcov -- '.github/scripts/**/*.test.mts'
+  native-api:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            binary: ./target/debug/no-mistakes.exe
+            addon: target/debug/no_mistakes_napi.dll
+            platform: windows
+          - os: macos-15
+            binary: ./target/debug/no-mistakes
+            addon: target/debug/libno_mistakes_napi.dylib
+            platform: macos
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Install Node.js and dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
+          add-rust-environment-hash-key: false
+          cache-targets: false
+          cache-bin: false
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Build native CLI and addon
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          node .github/scripts/build-native.mts
+          cp "${{ matrix.addon }}" target/debug/no-mistakes.node
+      - name: Run native API suite
+        timeout-minutes: 8
+        env:
+          NO_MISTAKES_TEST_NAPI_ADDON_PATH: ${{ github.workspace }}/target/debug/no-mistakes.node
+        run: node .github/scripts/native-api-shards.mts 1 1
+      - name: Check CLI on a saved fixture
+        timeout-minutes: 5
+        run: node .github/scripts/smoke.mts ${{ matrix.platform }} cli ${{ matrix.binary }}
+      - name: Run CLI invocation tests
+        timeout-minutes: 5
+        env:
+          NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/${{ matrix.binary }}
+        run: node .github/scripts/smoke.mts ${{ matrix.platform }} cli-rust

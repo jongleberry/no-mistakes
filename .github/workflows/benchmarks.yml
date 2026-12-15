@@ -5,6 +5,26 @@ on:
   push:
     branches:
       - main
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
+      - rust-toolchain
+      - ".cargo/**"
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - ".github/workflows/benchmarks.yml"
+      - ".github/scripts/**"
+      - ".github/actions/**"
+      - ".github/frontend-lifecycle*.yml"
+      - "crates/**"
+      - "fixtures/performance/**"
+      - "fixtures/tsconfig/workspace-resolution/**"
+      - "fixtures/lang-frontends/**"
+      - "test-cases/codebase-analysis/swift-test-plan/fixture/**"
+      - "test-cases/codebase-analysis/dotnet-test-plan/fixture/**"
+      - tests/js/benchmark-change-scope.test.js
 
 permissions:
   contents: read
@@ -27,7 +47,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
     outputs:
       benchmarks: ${{ steps.benchmark-paths.outputs.changed }}
       benchmark-scope: ${{ steps.benchmark-paths.outputs.scope }}
@@ -45,18 +64,11 @@ jobs:
         shell: bash
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           BASE_SHA=$(node .github/scripts/push-diff-base.mts \
             --event "$GITHUB_EVENT_NAME" \
-            --workflow benchmarks.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --branch "$GITHUB_REF_NAME" \
-            --head "$HEAD_SHA" \
-            --pr-base "$PR_BASE_SHA" \
-            --current-run-id "$GITHUB_RUN_ID")
+            --pr-base "$PR_BASE_SHA")
           echo "base-sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Check benchmark paths

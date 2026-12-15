@@ -1,0 +1,327 @@
+name: Source and quality checks
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - AGENTS.md
+      - README.md
+      - .ast-grep/**
+      - .cargo/**
+      - .codacy.yml
+      - .complexity-baseline.json
+      - .config/**
+      - .crap-baseline.json
+      - .gitattributes
+      - .github/**
+      - .gitignore
+      - .husky/**
+      - .jscpd.json
+      - .lycheeignore
+      - .no-mistakes.yml
+      - .oxfmtrc.json
+      - .oxlintrc.json
+      - .pr-shepherdrc.yml
+      - .test-correspondence-baseline.json
+      - Cargo.lock
+      - Cargo.toml
+      - clippy.toml
+      - crates/**
+      - cspell.config.yaml
+      - docs/**
+      - evals/**
+      - fixtures/**
+      - package.json
+      - packages/**
+      - plugins/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - rust-toolchain.toml
+      - scripts/**
+      - sgconfig.yml
+      - test-cases/**
+      - tests/**
+      - vitest.config.js
+permissions:
+  contents: read
+concurrency:
+  group: quality-main-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+  CARGO_INCREMENTAL: "0"
+  INSTA_UPDATE: "no"
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check committed binary files
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          escape_workflow_command_property() {
+            local value="$1"
+            value="${value//'%'/'%25'}"
+            value="${value//$'\r'/'%0D'}"
+            value="${value//$'\n'/'%0A'}"
+            value="${value//':'/'%3A'}"
+            value="${value//','/'%2C'}"
+            printf '%s' "$value"
+          }
+
+          matches="$(mktemp)"
+          trap 'rm -f "$matches"' EXIT
+
+          if git grep --cached -z -l -a -P '[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]' -- . > "$matches"; then
+            :
+          else
+            status=$?
+            if [[ "$status" -eq 1 ]]; then
+              exit 0
+            fi
+            exit "$status"
+          fi
+
+          fail=0
+          while IFS= read -r -d '' path; do
+            metadata="$(git ls-files -s -- "$path")"
+            mode="${metadata%% *}"
+
+            if [[ "$mode" != 100644 && "$mode" != 100755 ]]; then
+              continue
+            fi
+
+            # Preserve the exact binary input used by the source-decoding regression.
+            if [[ "$path" == fixtures/symbols/signature-impact-encoding/tolerated/binary.mts &&
+                  "$(git rev-parse --verify ":$path")" == e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 ]]; then
+              continue
+            fi
+
+            escaped_path="$(escape_workflow_command_property "$path")"
+            printf '::error file=%s::Committed binary file detected; remove it from Git or replace it with a text placeholder.\n' "$escaped_path"
+            fail=1
+          done < "$matches"
+          exit "$fail"
+      - name: Install Node.js and dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+      - name: Install ast-grep
+        timeout-minutes: 3
+        uses: ./.github/actions/install-ast-grep
+      - name: Test GitHub scripts
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
+      - name: Test Cargo archive guard
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s .github/scripts -p test_check_cargo_package_contents.py
+      - name: Test PostgreSQL setup policy
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s .github/actions/start-test-postgres -p 'test_*.py'
+      - name: Test Codex rules eval runner
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s evals
+      - name: Test frontend memory accounting
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/frontend-memory-accounting/install-wheels.sh \
+            .github/scripts/frontend-memory-accounting/requirements.txt \
+            "$RUNNER_TEMP/frontend-memory-accounting-wheels" \
+            "$RUNNER_TEMP/frontend-memory-accounting-venv"
+          PYTHONDONTWRITEBYTECODE=1 \
+            "$RUNNER_TEMP/frontend-memory-accounting-venv/bin/python" \
+              .github/scripts/frontend-memory-accounting/test_accounting.py
+      - name: Install Rust for coverage tooling tests
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - name: Test Rust coverage sharding
+        timeout-minutes: 2
+        run: node .github/scripts/node-test-lcov.mts run rust-coverage-sharding --suite rust-coverage -- '.github/scripts/**/*.test.mts'
+      - name: Test bounded native runtime download
+        timeout-minutes: 2
+        run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
+  javascript-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js and dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+      - name: Check JavaScript formatting
+        timeout-minutes: 2
+        run: pnpm run fmt:js:check
+      - name: Run JavaScript lint
+        timeout-minutes: 2
+        run: pnpm run lint:js
+      - name: Check JavaScript duplication
+        timeout-minutes: 3
+        run: pnpm run lint:duplicates
+      - name: Check spelling
+        timeout-minutes: 3
+        run: pnpm run lint:spell
+  links:
+    name: Documentation links
+    runs-on: ubuntu-slim
+    timeout-minutes: 11
+    env:
+      LYCHEE_REPORT: lychee/out.md
+      LYCHEE_GATEWAY_WAIT: 10,20
+      LYCHEE_ARGS: --no-progress --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/' --exclude-path ^fixtures/ --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$' --files-from "$RUNNER_TEMP/lychee-inputs.txt"
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select link sources
+        id: link-inputs
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          node .github/scripts/lychee-inputs.mts > "$RUNNER_TEMP/lychee-inputs.txt"
+          node .github/scripts/lychee-inputs.mts --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          if [[ -s "$RUNNER_TEMP/lychee-inputs.txt" ]]; then
+            echo "has-inputs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changed documentation link sources."
+          fi
+          if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
+            echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run Lychee (internal links)
+        id: internal-links
+        if: ${{ steps.link-inputs.outputs.has-offline-inputs == 'true' }}
+        timeout-minutes: 2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/' --exclude-path ^fixtures/ --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$' --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          fail: true
+          failIfEmpty: true
+          output: lychee/internal-out.md
+      - name: Run Lychee
+        id: links
+        if: ${{ steps.link-inputs.outputs.has-inputs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: ${{ env.LYCHEE_ARGS }}
+          fail: true
+          failIfEmpty: ${{ github.event_name != 'pull_request' }}
+          token: ${{ github.token }}
+          output: lychee/out.md
+      - name: Retry transient gateway errors
+        if: ${{ steps.links.outcome == 'failure' }}
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/lychee-gateway.mts
+      - name: Preserve final documentation link report
+        if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          if [ -f "$LYCHEE_REPORT" ]; then
+            cat "$LYCHEE_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          fi
+  rust-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Install nextest
+        timeout-minutes: 3
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Check formatting
+        timeout-minutes: 5
+        run: cargo fmt --all -- --check
+      - name: Check default features
+        timeout-minutes: 15
+        run: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
+      - name: Test PostgreSQL source identities
+        timeout-minutes: 20
+        run: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts
+  ast-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A single push may contain several commits before the new head.
+          fetch-depth: 0
+      - name: Install Rust
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+      - name: Restore Rust dependencies
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          shared-key: linux-runtime-v1
+          cache-workspace-crates: false
+          save-if: "false"
+      - name: Install ast-grep
+        timeout-minutes: 5
+        uses: ./.github/actions/install-ast-grep
+      - name: Build checkout CLI
+        timeout-minutes: 18
+        run: cargo build --locked -p no-mistakes --bin no-mistakes
+      - name: Check repository
+        timeout-minutes: 5
+        run: target/debug/no-mistakes check --timeout 90
+      - name: Test and scan AST rules
+        timeout-minutes: 5
+        run: |
+          ast-grep test --skip-snapshot-tests
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
+      - name: Compare violation baselines
+        timeout-minutes: 5
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          python3 .ast-grep/check-inline-fixture-writes.py --base "$BASE_SHA"
+          python3 .ast-grep/check-raw-path-strings.py --base "$BASE_SHA"
+          node .github/scripts/test-correspondence-baseline.mts "$BASE_SHA"

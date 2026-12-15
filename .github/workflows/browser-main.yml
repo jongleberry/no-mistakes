@@ -1,0 +1,81 @@
+name: Timeout-policy browsers on main
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/**
+      - Cargo.lock
+      - Cargo.toml
+      - rust-toolchain.toml
+      - .cargo/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - packages/no-mistakes/test-timeout-policy/**
+      - packages/no-mistakes/package.json
+      - vitest.config.js
+      - fixtures/playwright-popup/**
+      - fixtures/test-timeout-policy/**
+      - tests/js/setup.js
+      - tests/js/playwright-popup.test.js
+      - tests/js/timeout-policy-browser-scope.test.js
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-main-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  timeout-policy-browser-tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Timeout-policy browser tests
+            runtime: node@24
+            artifact: timeout-policy-browser-lifecycle
+          - name: Timeout-policy browser tests (Node 24.22.2)
+            runtime: node@24.22.2
+            artifact: timeout-policy-browser-lifecycle-node-24.22.2
+    steps:
+      - name: Checkout
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        timeout-minutes: 12
+        uses: ./.github/actions/setup-main-node
+        with:
+          runtime: ${{ matrix.runtime }}
+      - name: Install Chromium for timeout-policy browser tests
+        timeout-minutes: 5
+        # The runner image already ships Chromium's shared libraries; --with-deps
+        # only added optional CJK/X fonts from apt, whose mirror stalls this step.
+        run: pnpm exec playwright install chromium
+
+      - name: Run timeout-policy browser tests
+        timeout-minutes: 5
+        env:
+          SDK_CHILD_RECEIPT_FILE: ${{ runner.temp }}/timeout-policy-browser/receipts.jsonl
+          SDK_CHILD_HEAD_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/timeout-policy-browser"
+          pnpm run test:timeout-policy-browser
+
+      - name: Upload timeout-policy browser lifecycle
+        if: ${{ always() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/timeout-policy-browser
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7

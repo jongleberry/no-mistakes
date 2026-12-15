@@ -181,7 +181,7 @@ test("readRenames detects git renames and run accepts renamed baseline entries",
   }
 });
 
-test("AST analysis compares the correspondence baseline to the PR, merge group, or previous successful push base", () => {
+test("AST analysis compares the correspondence baseline to the PR, merge group, or pre-push commit", () => {
   const workflow = readWorkflow(resolve(import.meta.dirname, "../workflows/ci.yml"));
   const step = workflow.jobs["ast-analysis"].steps.find(
     ({ name }) => name === "Verify test correspondence baseline",
@@ -191,7 +191,10 @@ test("AST analysis compares the correspondence baseline to the PR, merge group, 
   assert.match(step.env.BASE_SHA, /github\.event\.merge_group\.base_sha/);
   assert.match(step.env.BASE_SHA, /steps\.fixture-baseline\.outputs\.base-sha/);
   const resolver = workflow.jobs["ast-analysis"].steps.find(({ id }) => id === "fixture-baseline");
-  assert.match(resolver.run, /push-diff-base\.mts/);
+  assert.equal(
+    resolver.env.BASE_SHA,
+    "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}",
+  );
   assert.match(resolver.run, /printf 'base-sha=%s\\n' "\$BASE_SHA" >> "\$GITHUB_OUTPUT"/);
   assert.match(step.run, /node \.github\/scripts\/test-correspondence-baseline\.mts "\$BASE_SHA"/);
 });

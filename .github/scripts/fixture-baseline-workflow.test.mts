@@ -12,7 +12,6 @@ test("AST analysis requires an empty fixture baseline without a distinct base", 
   const commands = [
     'GITHUB_OUTPUT="$(mktemp)"',
     `trap 'rm -f "$GITHUB_OUTPUT"' EXIT`,
-    'node() { printf "%s\\n" "$TEST_BASE"; }',
     'git() { if [[ "$1" != cat-file ]]; then printf "%s\\n" "$*"; fi; }',
     "ast-grep() { :; }",
     'python3() { printf "%s\\n" "$*"; }',
@@ -31,13 +30,8 @@ test("AST analysis requires an empty fixture baseline without a distinct base", 
       encoding: "utf8",
       env: {
         ...process.env,
-        GITHUB_EVENT_NAME: "push",
-        GITHUB_REPOSITORY: "sample/widgets",
-        GITHUB_REF_NAME: "main",
-        GITHUB_RUN_ID: "400",
         HEAD_SHA: head,
-        PR_BASE_SHA: "",
-        TEST_BASE: resolvedBase,
+        BASE_SHA: resolvedBase,
       },
     });
     assert.equal(child.status, 0, child.stderr);

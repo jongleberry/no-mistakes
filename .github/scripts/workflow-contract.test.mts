@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { readWorkflow } from "./workflow-contract.mts";
 
@@ -96,4 +97,109 @@ test("a recovered install forwards components and preserves the cache key", () =
   assert.equal((run.stdout + run.stderr).split("--component clippy,rustfmt").length - 1, 2);
   assert.ok(run.stdout.includes("CARGO_HOME=C:\\Users\\runner\\.cargo"));
   assert.match(run.stdout, /cachekey=20260102abcd/);
+});
+
+const root = path.resolve(import.meta.dirname, "../..");
+const suites = ["rust-backstop", "rust-main", "javascript-main", "browser-main", "quality-main"];
+const workflows = new Map(
+  suites.map((name) => [name, readWorkflow(path.join(root, ".github/workflows", name + ".yml"))]),
+);
+
+// Actions wildcards include dotfiles. Node's globber skips leading dots, so
+// encode dots in both operands with a character Git paths cannot contain.
+const encodeDots = (value: string) => value.replaceAll(".", "\0");
+const filters = new Map(
+  suites.map((name) => [name, workflows.get(name).on.push.paths.map(encodeDots)]),
+);
+
+function matches(name: string, file: string) {
+  const encoded = encodeDots(file);
+  return filters.get(name).some((pattern: string) => path.posix.matchesGlob(encoded, pattern));
+}
+
+function triggered(file: string) {
+  return suites.filter((name) => matches(name, file));
+}
+
+test("each main suite has independent concurrency and includes its build and CI inputs", () => {
+  for (const [name, workflow] of workflows) {
+    assert.deepEqual(workflow.on.push.branches, ["main"], name);
+    assert.equal(workflow.concurrency["cancel-in-progress"], false, name);
+    // The backstop has a separate contract for its manual dispatch group.
+    if (name !== "rust-backstop") {
+      assert.equal(workflow.concurrency.group, name + "-${{ github.ref }}");
+    }
+    const patterns = workflow.on.push.paths;
+    assert.ok(
+      patterns.every((pattern: string) => !pattern.startsWith("!")),
+      name,
+    );
+    for (const input of [
+      ".github/**",
+      ".cargo/**",
+      "Cargo.lock",
+      "Cargo.toml",
+      "rust-toolchain.toml",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+    ]) {
+      assert.ok(patterns.includes(input), `${name} must include ${input}`);
+    }
+  }
+});
+
+test("main suite filters select whole suites for representative single-file pushes", () => {
+  const examples = [
+    [
+      "crates/no-mistakes-postgres-sql/src/lib.rs",
+      ["rust-backstop", "rust-main", "javascript-main", "quality-main"],
+    ],
+    [
+      "packages/eslint-plugin-no-mistakes/src/component-functions.js",
+      ["javascript-main", "quality-main"],
+    ],
+    ["docs/development/ci-builds.md", ["rust-backstop", "rust-main", "quality-main"]],
+    ["tests/js/playwright-popup.test.js", suites],
+    ["Cargo.lock", suites],
+    [".github/scripts/rust-pr-scope.mts", suites],
+    [".github/actions/install-rust/action.yml", suites],
+    [".github/workflows/ci.yml", suites],
+  ] as const;
+  for (const [file, expected] of examples) assert.deepEqual(triggered(file), expected, file);
+});
+
+test("every tracked path has a main suite or an explicit documentation exemption", () => {
+  const tracked = execFileSync("git", ["ls-files", "-z"], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter(Boolean);
+  assert.ok(tracked.includes("Cargo.toml"));
+  const docsOnly = new Set(["CONTRIBUTING.md", "LICENSE", "REVIEW.md"]);
+  const unowned = tracked.filter(
+    (file) => !docsOnly.has(file) && !suites.some((name) => matches(name, file)),
+  );
+  assert.deepEqual(unowned, [], "add each new input to the paths of the suite that reads it");
+});
+
+test("source and quality suites include the checks that main cache warming skips", () => {
+  const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs;
+  const jobs = workflows.get("quality-main").jobs;
+  for (const [job, source] of [
+    ["source", "quality-source"],
+    ["javascript-quality", "quality-js"],
+  ]) {
+    for (const check of ci[source].steps.filter(
+      (s) => s.run && /^(Test |Check |Run JavaScript)/.test(s.name),
+    )) {
+      const selected = jobs[job].steps.find((item) => item.name === check.name);
+      assert.equal(selected.if, undefined);
+      assert.doesNotMatch(selected.run, /refs\/heads\/main/);
+    }
+  }
+  for (const job of ["rust-quality", "links", "ast-analysis"])
+    assert.equal(jobs[job].if, undefined);
 });

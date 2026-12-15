@@ -1,3 +1,4 @@
+import { readWorkflow } from "./workflow-contract.mts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -141,4 +142,96 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   ]) {
     assert.ok(ci.jobs["tests-gate"].needs.includes(jobId), jobId);
   }
+});
+
+const js = readWorkflow(path.join(import.meta.dirname, "../workflows/javascript-main.yml")).jobs;
+const browser = readWorkflow(path.join(import.meta.dirname, "../workflows/browser-main.yml")).jobs[
+  "timeout-policy-browser-tests"
+];
+const setup = "./.github/actions/setup-main-node";
+
+function step(job, name) {
+  const found = job.steps.find((item) => item.name === name);
+  assert.ok(found, name);
+  return found;
+}
+
+test("main runs the complete JavaScript and Linux API shard matrices without a change selector", () => {
+  for (const id of ["javascript-shards", "linux-api-tests"]) {
+    const job = js[id];
+    assert.equal(job.if, undefined);
+    assert.deepEqual(job.strategy, ci.jobs[id].strategy);
+    assert.equal(step(job, "Install dependencies").uses, setup);
+  }
+  const shards = js["javascript-shards"];
+  assert.equal(shards.needs, undefined);
+  assert.equal(step(shards, "Install ast-grep").uses, "./.github/actions/install-ast-grep");
+  const run = step(shards, "Run plain JavaScript tests");
+  assert.equal(run.if, undefined);
+  assert.equal(run.run, step(ci.jobs["javascript-shards"], run.name).run);
+});
+
+test("Linux API shards consume both binaries built in the same run and keep the CLI contracts", () => {
+  const build = js["linux-runtime"];
+  assert.equal(build.if, undefined);
+  assert.deepEqual(build.strategy, ci.jobs["linux-runtime"].strategy);
+  for (const name of ["Build Linux CLI", "Build Linux N-API addon"]) {
+    assert.equal(step(build, name).run, step(ci.jobs["linux-runtime"], name).run);
+  }
+  const upload = step(build, "Upload Linux runtime");
+  assert.equal(upload.with.name, "linux-runtime-${{ matrix.role }}");
+  assert.equal(upload.with.path, "${{ matrix.binary }}");
+  const api = js["linux-api-tests"];
+  assert.equal(api.needs, "linux-runtime");
+  assert.equal(api.permissions.actions, "read");
+  assert.equal(api.env.NATIVE_API_SHARD, "${{ matrix.shard }}");
+  const download = step(api, "Download Linux runtime");
+  assert.equal(download.env.NATIVE_RUNTIME_RUN_ID, "${{ github.run_id }}");
+  assert.equal(download.run, step(ci.jobs["linux-api-tests"], download.name).run);
+  const contracts = (job) => job.steps.filter(({ run }) => run?.startsWith("node --test "));
+  assert.deepEqual(contracts(api), contracts(ci.jobs["linux-api-tests"]));
+  for (const name of ["Run real N-API API test", "Report real N-API test durations"]) {
+    assert.deepEqual(step(api, name), step(ci.jobs["linux-api-tests"], name));
+  }
+});
+
+test("main runs every timeout-policy browser runtime and records receipts for the push SHA", () => {
+  const reference = ci.jobs["timeout-policy-browser-tests"];
+  assert.equal(browser.if, undefined);
+  assert.equal(browser.needs, undefined);
+  assert.deepEqual(browser.strategy, reference.strategy);
+  const install = step(browser, "Install dependencies");
+  assert.equal(install.uses, setup);
+  assert.equal(install.with.runtime, "${{ matrix.runtime }}");
+  for (const name of [
+    "Install Chromium for timeout-policy browser tests",
+    "Run timeout-policy browser tests",
+  ]) {
+    assert.equal(step(browser, name).if, undefined);
+    assert.equal(step(browser, name).run, step(reference, name).run);
+  }
+  const run = step(browser, "Run timeout-policy browser tests");
+  assert.equal(run.env.SDK_CHILD_HEAD_SHA, "${{ github.sha }}");
+  const upload = step(browser, "Upload timeout-policy browser lifecycle");
+  assert.equal(upload.if, "${{ always() }}");
+  assert.equal(upload.with.name, "${{ matrix.artifact }}");
+  assert.equal(run.env.SDK_CHILD_RECEIPT_FILE, upload.with.path + "/receipts.jsonl");
+});
+
+test("main Node setup uses the selected runtime on retry and leaves cache saves to Test CI", () => {
+  const action = readWorkflow(
+    path.join(import.meta.dirname, "../actions/setup-main-node/action.yml"),
+  );
+  const [first, discard, retry, install] = action.runs.steps;
+  assert.equal(action.inputs.runtime.default, "node@24");
+  assert.equal(first.with.runtime, "${{ inputs.runtime }}");
+  assert.equal(first.with["save-cache"], false);
+  assert.equal(first["continue-on-error"], true);
+  assert.match(discard.run, /setup-pnpm\/store/);
+  assert.equal(discard.if, retry.if);
+  assert.equal(retry.if, "${{ !cancelled() && steps.setup.outcome == 'failure' }}");
+  assert.equal(retry.with.runtime, first.with.runtime);
+  assert.equal(retry.with.cache, false);
+  assert.equal(retry["continue-on-error"] ?? false, false);
+  assert.equal(install.run, "pnpm install --frozen-lockfile --ignore-scripts");
 });

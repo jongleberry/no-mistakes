@@ -1,12 +1,39 @@
 name: Rust backstop
 
 # The merge queue runs only the Rust packages a merge group changes, plus their
-# reverse dependencies. This run tests the whole workspace on every push to main with
+# reverse dependencies. A push touching Rust inputs tests the whole workspace with
 # the same uninstrumented nextest partitions, so a selector miss shows up right after
 # it lands. See docs/development/ci-builds.md.
 on:
   push:
     branches: [main]
+    paths:
+      - .github/**
+      - Cargo.lock
+      - Cargo.toml
+      - rust-toolchain.toml
+      - .cargo/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      # Rust tests also read repository fixtures, docs and package contracts.
+      - crates/**
+      - fixtures/**
+      - test-cases/**
+      - docs/**
+      - plugins/no-mistakes/skills/**
+      - plugins/no-mistakes-rules/skills/github-actions-rules/**
+      - packages/no-mistakes/**
+      - packages/no-mistakes-*/**
+      - packages/eslint-plugin-no-mistakes/src/index.js
+      - packages/eslint-plugin-no-mistakes/src/index.d.ts
+      - scripts/skill-references.json
+      - tests/js/**
+      - .config/**
+      - .no-mistakes.yml
+      - .crap-baseline.json
+      - .complexity-baseline.json
+      - clippy.toml
   workflow_dispatch:
 
 permissions:

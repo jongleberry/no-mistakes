@@ -136,8 +136,8 @@ The current validation graph is organized as follows:
   outside `FULL_TEST_PREFIXES` and `FULL_TEST_FILES` also skip Linux runtime
   builds, JavaScript shards, and package checks. Main pushes select native
   jobs for any Rust change. Pull requests compare against their merge
-  base; pushes compare against the last successful CI ancestor; and manual
-  dispatch runs the full suites because it has no diff base. Missing or empty
+  base. Main uses workflow path filters for entire suites and keeps Test CI
+  cache-only. Manual dispatches have no diff base. Missing or empty
   diffs select all outputs (`rust=true`, `native=true`). Renames contribute
   both old and new paths.
 - Each native Rust lane builds only `no-mistakes-invocation`. Windows publishes
@@ -973,7 +973,7 @@ guarantee moved:
   `cargo test -p no-mistakes --lib`. The instrumented suites still run the same
   tests with every feature. The `Rust backstop` workflow
   ([#5791](https://github.com/jongleberry/no-mistakes/pull/5791)) runs the
-  default-feature library tests after each push to main in three
+  default-feature library tests on matching pushes to main in three
   `Library tests (default features, no CLI)` compile shards.
 
 The old retention generations (`standalone-lib-workspace-v*` and
@@ -1593,7 +1593,7 @@ The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It builds
 and archives both groups once (`rust-tests-build` and
 `rust-tests-build-integration`) and runs the same three `lib` and four
-`integration` weighted partitions over `--workspace` on every push to main (and
+`integration` weighted partitions over `--workspace` on matching pushes to main (and
 on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
 features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
@@ -1656,13 +1656,30 @@ merge-queue workspace `--lib` partitions of `rust-tests-merge-group` already
 run the `no-mistakes-rules-actions` unit suite (the crate has no feature
 variants), so `tests-gate` ignores `ACTIONS_RULES_REQUIRED` on `merge_group` when checking whether `crate-tests` may skip. A skip on any
 other event that selected the crate still fails the gate.
-On push branches,
-because middle push commits can be skipped, path-scoping steps resolve
-their diff base through
-[`push-diff-base.mts`](../../.github/scripts/push-diff-base.mts) from the most
-recent successful Test CI push run on the branch (a cache-only run, so success
-no longer implies passing tests), falling back to full scope
-when no prior ancestor run is available.
+## Whole suites on main
+
+Test CI warms caches on main. Each test workflow uses its own push paths
+and concurrency group. A new JavaScript push cannot displace a waiting Rust
+run unless it also selects Rust. When two matching pushes compete, the
+newer run checks its entire suite on a tree containing both changes.
+Running jobs finish. GitHub keeps the newest waiting run in each group.
+
+| Workflow | Rust source | JS rule | CI build docs | Cargo.lock | CI script |
+| --- | --- | --- | --- | --- | --- |
+| [Rust backstop](../../.github/workflows/rust-backstop.yml) | Yes | No | Yes | Yes | Yes |
+| [Crates, documentation and native platforms](../../.github/workflows/rust-main.yml) | Yes | No | Yes | Yes | Yes |
+| [JavaScript and Linux N-API](../../.github/workflows/javascript-main.yml) | Yes | Yes | No | Yes | Yes |
+| [Timeout policy browsers](../../.github/workflows/browser-main.yml) | No | No | No | Yes | Yes |
+| [Source, lint and AST checks](../../.github/workflows/quality-main.yml) | Yes | Yes | Yes | Yes | Yes |
+| [Benchmarks](../../.github/workflows/benchmarks.yml) | Yes | No | No | Yes | Yes |
+
+The examples use the PostgreSQL SQL library, the ESLint component functions
+module, this page, the workspace lockfile and the Rust scope script.
+Rust tests read documentation and the Linux addon is built from Rust.
+[`workflow-contract.test.mts`](../../.github/scripts/workflow-contract.test.mts)
+checks the example paths and requires a suite for every tracked file except
+the explicit documentation exemptions. Shared toolchains, lockfiles and CI
+scripts trigger all suites.
 
 Benchmarks run in the dedicated
 [Benchmarks workflow](../../.github/workflows/benchmarks.yml), which triggers on
@@ -1670,11 +1687,8 @@ Benchmarks run in the dedicated
 with [`push-diff-base.mts`](../../.github/scripts/push-diff-base.mts) and
 selects shards with
 [`benchmark-change-scope.mts`](../../.github/scripts/benchmark-change-scope.mts),
-supporting pull-request opt-in markers. On pushes to `main`, `push-diff-base.mts`
-diffs from the head SHA of the most recent successful
-`Benchmarks` push run on the same branch (`conclusion: success`, falling back to
-all shards when no prior ancestor run is available) so commits skipped by
-ref-keyed concurrency remain covered. The `bench` producer builds the benchmark binaries on
+supporting pull-request opt-in markers. On main the workflow's path filters
+select all shards together. The `bench` producer builds the benchmark binaries on
 `ubuntu-24.04-arm`, followed by the `benchmark-shards` matrix (one job per
 shard), `frontend-lifecycle-smoke`, and the `Benchmarks` gate (`benchmark-gate`),
 with per-job `id-token: write` on the shard and smoke jobs. Concurrency is

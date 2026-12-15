@@ -43,6 +43,7 @@ fn pending_ancestor(
     change: &PendingChange,
     links: &BTreeMap<String, SqlParentLinks>,
     owner: Option<&str>,
+    use_catalog_edges: bool,
 ) -> Option<bool> {
     let mut matched = None;
     let mut work = vec![table];
@@ -56,11 +57,12 @@ fn pending_ancestor(
             .iter()
             .chain(&child.inherited_from)
             .filter(|name| {
-                local.is_none_or(|links| {
-                    !links.local
-                        && !links.edges.contains_key(*name)
-                        && !links.edges.contains_key(&qualified(catalog, name))
-                })
+                use_catalog_edges
+                    && local.is_none_or(|links| {
+                        !links.local
+                            && !links.edges.contains_key(*name)
+                            && !links.edges.contains_key(&qualified(catalog, name))
+                    })
             });
         let attached = local
             .into_iter()
@@ -91,6 +93,7 @@ pub(super) fn target(
     change: &PendingChange,
     owner: Option<&str>,
     implicit: bool,
+    use_catalog_edges: bool,
 ) -> Option<bool> {
     // Two bare references on the unchanged implicit path bind alike.
     // A role-dependent SET cannot provide this proof.
@@ -99,8 +102,14 @@ pub(super) fn target(
     matches_relation(catalog, name, change, owner)
         .map(|known| known || same_path)
         .or_else(|| {
-            let ancestor =
-                pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)?;
+            let ancestor = pending_ancestor(
+                catalog,
+                table,
+                change,
+                change.recursive.as_ref()?,
+                owner,
+                use_catalog_edges,
+            )?;
             // Local and multiply inherited columns can survive a parent DROP.
             Some(ancestor && change.action != ColumnAction::Drop)
         })

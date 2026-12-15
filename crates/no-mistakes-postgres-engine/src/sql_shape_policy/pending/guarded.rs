@@ -9,9 +9,14 @@ pub(super) struct GuardedAdd {
     dropped_parent: Option<String>,
     followed: bool,
     replayed: bool,
+    renamed: bool,
 }
 
 impl GuardedAdd {
+    pub(super) fn active(&self) -> bool {
+        self.possible_boolean.is_some()
+    }
+
     pub(super) fn new(replayed: bool) -> Self {
         Self {
             replayed,
@@ -130,8 +135,14 @@ impl GuardedAdd {
         {
             return Some(added_type(possible || !definite || unknown_type));
         }
-        if definite && change.column.is_some() && change.rename.is_none() {
-            self.possible_boolean = None;
+        if definite && change.column.is_some() {
+            if change.rename.is_some() {
+                // The rename proves existence. Retain the lookup only to
+                // trace earlier declarations, including a copied source.
+                self.renamed = true;
+            } else {
+                self.possible_boolean = None;
+            }
         }
         None
     }
@@ -164,6 +175,9 @@ impl GuardedAdd {
                 }
                 None => ColumnType::PossibleBoolean,
             });
+        }
+        if self.renamed {
+            return None;
         }
         (!table.columns.iter().any(|c| c.name == wanted))
             .then(|| added_type(possible || unknown_type || !catalog.observed_columns(&table.name)))

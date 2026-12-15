@@ -30,8 +30,11 @@ pub(super) fn last_change<'a>(
     let replayed = catalog.replayed_file(file);
     let mut guarded = GuardedAdd::new(replayed);
     let start = if replayed { pending.committed_len } else { 0 };
-    let mut changes = pending.changes[start..].iter().rev().peekable();
-    while let Some(change) = changes.next() {
+    // A guarded read can need an earlier committed declaration. Stop at
+    // the transaction boundary for ordinary reads, as before.
+    let mut changes = pending.changes.iter().rev().peekable();
+    while changes.len() > start || guarded.active() {
+        let Some(change) = changes.next() else { break };
         let wanted = source.unwrap_or(column);
         if !guarded.relevant(change, wanted) {
             continue;
@@ -44,6 +47,7 @@ pub(super) fn last_change<'a>(
             change,
             owner,
             bare && pending.implicit_path,
+            !(replayed && guarded.active()),
         ) else {
             continue;
         };

@@ -28,9 +28,12 @@ impl<'a> Suffix<'a> {
                     let removed = removed_columns(
                         columns,
                         *cascade,
-                        active.values().map(|(_, col, _)| {
-                            (col.name.as_str(), col.generated_source_columns.as_slice())
-                        }),
+                        active
+                            .values()
+                            .filter(|(_, _, guarded)| !guarded)
+                            .map(|(_, col, _)| {
+                                (col.name.as_str(), col.generated_source_columns.as_slice())
+                            }),
                     );
                     for name in removed {
                         active.remove(name.as_str());
@@ -50,11 +53,15 @@ impl<'a> Suffix<'a> {
         )
     }
 
-    pub(super) fn required(&self) -> impl Iterator<Item = &'a str> + '_ {
+    pub(super) fn definitions(&self) -> impl Iterator<Item = &'a SqlColumnMetadata> + Clone + '_ {
         self.0
             .iter()
             .filter(|(_, guarded)| !*guarded)
-            .map(|(column, _)| column.name.as_str())
+            .map(|(column, _)| *column)
+    }
+
+    pub(super) fn required(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.definitions().map(|column| column.name.as_str())
     }
 
     pub(super) fn restore(&self, table: &mut LiveTable<'a>) {

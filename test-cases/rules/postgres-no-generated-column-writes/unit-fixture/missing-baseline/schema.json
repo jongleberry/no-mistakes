@@ -153,6 +153,26 @@
           "dataType": "integer"
         }
       }
+    },
+    "archive.replaced": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "g": {
+          "ordinalPosition": 2,
+          "dataType": "integer"
+        }
+      }
+    },
+    "archive.skipped": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
     }
   }
 }

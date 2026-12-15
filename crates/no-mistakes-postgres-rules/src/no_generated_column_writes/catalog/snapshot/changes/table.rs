@@ -81,8 +81,27 @@ impl<'a> TableChanges<'a> {
                     self.added.insert(&column.name, Addition::Required);
                 }
             }
-            SqlTableSchemaEvent::DropColumn { columns, .. } => {
-                for name in columns.iter().map(String::as_str) {
+            SqlTableSchemaEvent::DropColumn {
+                columns, cascade, ..
+            } => {
+                // Only the still-active, proven additions can establish a cascade.
+                let live = self
+                    .suffix
+                    .definitions()
+                    .filter(|col| self.added.get(col.name.as_str()) == Some(&Addition::Appended));
+                let removed = no_mistakes_postgres_engine::generated_replay::removed_columns(
+                    columns,
+                    *cascade,
+                    live.map(|col| (col.name.as_str(), col.generated_source_columns.as_slice())),
+                );
+                let names =
+                    columns
+                        .iter()
+                        .map(String::as_str)
+                        .chain(self.suffix.required().filter(|name| {
+                            removed.contains(*name) && !columns.iter().any(|c| c == name)
+                        }));
+                for name in names {
                     let may_predate = !matches!(
                         self.added.remove(name),
                         Some(Addition::Required | Addition::Appended)

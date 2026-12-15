@@ -93,7 +93,7 @@ pub use sql_names::decoded_parts;
 pub use statement_facts::SqlLifecycleFacts;
 #[doc(hidden)]
 pub use statement_facts::{
-    SqlInnerScopePredicateFact, SqlLifecycleBatch, SqlLifecycleStep, SqlViewReads,
+    SqlInnerScopePredicateFact, SqlLifecycleBatch, SqlLifecycleStep, SqlNullColumn, SqlViewReads,
 };
 pub use statements::{
     extract_sql_statement_facts, has_top_level_not_exists_in, insert_keyword_count,

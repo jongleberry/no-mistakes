@@ -126,7 +126,7 @@ pub struct SqlInnerScopePredicateFact {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
     /// Visible IS NULL columns and whether ownership is proven without a catalog.
-    pub null_columns: Vec<(String, bool)>,
+    pub null_columns: Vec<(SqlNullColumn, bool)>,
     pub table: String,
     pub alias: Option<String>,
     /// Positional names declared at this relation occurrence.
@@ -169,4 +169,14 @@ pub struct SqlCountExistenceFact {
     pub negated: bool,
     /// The COUNT belongs to an intact scalar subquery.
     pub scalar_subquery: bool,
+}
+
+/// A NULL test binds in the scope where the predicate runs, before any enclosing
+/// positional join aliases rename its output.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SqlNullColumn {
+    pub name: String,
+    pub before_join_alias: bool,
+    /// A qualified join output can only refer to members of that join.
+    pub join_peers: Option<Vec<usize>>,
 }

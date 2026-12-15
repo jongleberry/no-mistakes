@@ -39,8 +39,8 @@ pub use locations::SqlLocationDemand;
 pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};
 pub use select::{
     SqlCatalogPredicate, SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact,
-    SqlExistsSetOpFact, SqlInnerScopePredicateFact, SqlRelationPredicateFact, SqlSelectFact,
-    SqlStarProjectionFact, SqlStarScopeLevel, SqlStarTargetKind,
+    SqlExistsSetOpFact, SqlInnerScopePredicateFact, SqlNullColumn, SqlRelationPredicateFact,
+    SqlSelectFact, SqlStarProjectionFact, SqlStarScopeLevel, SqlStarTargetKind,
 };
 use std::path::PathBuf;
 pub use transformed::{

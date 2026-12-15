@@ -53,18 +53,16 @@ pub(super) fn constrain_projected(
                 ..inner_ctx
             };
             let mut cols = Cols::default();
-            let inner_scope = if instance.outer_join_column_aliases.is_some() && instance.joined {
-                instance
-                    .on
-                    .and_then(|on| build_inner_scope(columns_from_expr(on, &inner_ctx)))
-            } else {
-                if instance.joined {
-                    if let Some(on) = instance.on {
-                        cols = sets::union(cols, columns_from_expr(on, &inner_ctx));
-                    }
+            let mut inner_scope = None;
+            if let Some(on) = instance.on.filter(|_| instance.joined) {
+                let mut on_cols = columns_from_expr(on, &inner_ctx);
+                if instance.outer_join_column_aliases.is_some() {
+                    cols.null_columns = std::mem::take(&mut on_cols.null_columns);
+                    inner_scope = build_inner_scope(on_cols);
+                } else {
+                    cols = on_cols;
                 }
-                None
-            };
+            }
             for extra in &instance.extra_on {
                 let extra_ctx = Ctx {
                     outer_scope: true,

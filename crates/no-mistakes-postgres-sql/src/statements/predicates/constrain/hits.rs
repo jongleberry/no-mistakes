@@ -74,10 +74,10 @@ fn record_hit(
 }
 
 pub(super) struct Hit {
-    column: String,
-    proven: bool,
-    all_base: bool,
-    join_peers: Option<Vec<usize>>,
+    pub(super) column: String,
+    pub(super) proven: bool,
+    pub(super) all_base: bool,
+    pub(super) join_peers: Option<Vec<usize>>,
     pub(super) row_dependent: bool,
 }
 
@@ -190,8 +190,4 @@ fn project_hit(
         join_peers: hit.join_peers,
         row_dependent: hit.row_dependent,
     })
-}
-
-pub(super) fn null_column(hit: Hit) -> Option<(String, bool)> {
-    hit.all_base.then_some((hit.column, hit.proven))
 }

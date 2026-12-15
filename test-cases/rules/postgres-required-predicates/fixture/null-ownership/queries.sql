@@ -18,3 +18,10 @@ SELECT * FROM public.items i JOIN orders o ON o.id = i.id
 WHERE i.deleted_at IS NULL OR deleted_at IS NULL;
 SELECT * FROM public.items i JOIN orders o ON o.id = i.id
 WHERE i.deleted_at IS NULL AND deleted_at IS NULL;
+
+SELECT * FROM (orders o JOIN (entries i CROSS JOIN extras e) AS j
+  ON j.status IS NULL) AS k(id, status, item_status, extra_id);
+SELECT * FROM (orders o JOIN (entries i CROSS JOIN extras e) AS j
+  ON j.deleted_at IS NULL) AS k(id, status, item_status, extra_id);
+SELECT * FROM (orders o JOIN entries i ON i.deleted_at IS NULL)
+  AS k(id, status, item_status);

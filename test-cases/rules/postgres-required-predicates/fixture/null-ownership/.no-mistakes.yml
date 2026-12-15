@@ -12,3 +12,5 @@ rules:
           require: ["deleted_at IS NULL"]
         - table: live.items
           require: ["deleted_at IS NULL"]
+        - table: entries
+          require: ["deleted_at IS NULL"]

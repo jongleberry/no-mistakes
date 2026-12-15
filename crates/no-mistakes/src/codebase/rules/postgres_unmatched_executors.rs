@@ -1,12 +1,13 @@
 use super::path_filter::GlobMatcher;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{embedded_profile_for_rule, EmbeddedSqlFileFacts};
+use crate::codebase::postgres::embedded_profile_for_rule;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_postgres_engine::unmatched_executors::ExecutorMatches;
+use no_mistakes_postgres_rules::unmatched_executors;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 #[derive(Deserialize, Default)]
@@ -84,8 +85,7 @@ pub(crate) fn check(
             .collect();
         let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
         let profile = embedded_profile_for_rule(rule)?;
-        let mut matched = (BTreeSet::new(), BTreeSet::new());
-        let mut scanned = 0usize;
+        let mut matched = ExecutorMatches::default();
         for path in files.iter().filter(|path| {
             let rel = relative_slash_path(root, path);
             crate::codebase::dependencies::extract::is_indexable(path)
@@ -96,82 +96,18 @@ pub(crate) fn check(
             let Ok(file) = facts.embedded_sql(path, &profile) else {
                 continue;
             };
-            scanned += 1;
-            record(file, &mut matched);
+            matched.record(file);
         }
-        let ctx = Context {
+        findings.extend(unmatched_executors::check(
             rule_id,
-            config_file: &config_file,
-            specifier: opts.import_specifier.as_deref().unwrap_or_default(),
-            scanned,
-        };
-        findings.extend(unmatched(
-            &ctx,
-            "executorFactoryNames",
-            &profile.executor_factory_names,
-            &matched.0,
-        ));
-        findings.extend(unmatched(
-            &ctx,
-            "executorTypeNames",
-            &profile.executor_type_names,
-            &matched.1,
+            &config_file,
+            opts.import_specifier.as_deref().unwrap_or_default(),
+            &profile,
+            &matched,
         ));
     }
     super::sort_findings(&mut findings);
     Ok(findings)
 }
-fn record(file: &EmbeddedSqlFileFacts, matched: &mut (BTreeSet<String>, BTreeSet<String>)) {
-    matched.0.extend(file.matched_factory_names.iter().cloned());
-    matched.1.extend(file.matched_type_names.iter().cloned());
-}
-struct Context<'a> {
-    rule_id: &'a str,
-    config_file: &'a str,
-    specifier: &'a str,
-    scanned: usize,
-}
-
-fn unmatched(
-    ctx: &Context<'_>,
-    option: &str,
-    configured: &[String],
-    matched: &BTreeSet<String>,
-) -> Vec<RuleFinding> {
-    configured
-        .iter()
-        .filter(|name| !matched.contains(*name))
-        .map(|name| RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: ctx.rule_id.to_string(),
-            file: ctx.config_file.to_string(),
-            line: 1,
-            message: message(ctx, option, name),
-            import: None,
-            target: Some("unmatched-executor-name".to_string()),
-        })
-        .collect()
-}
-
-fn message(ctx: &Context<'_>, option: &str, name: &str) -> String {
-    let module = if ctx.specifier.is_empty() {
-        "any module".to_string()
-    } else {
-        format!("`{}` or its subpaths", ctx.specifier)
-    };
-    format!(
-        "{rule}: {option} entry `{name}` was not imported from {module} in any of the {scanned} \
-         file(s) this rule scanned, so queries run through it are not checked. Fix: correct the \
-         spelling to match the exported name; set `importSpecifier` to the module that exports \
-         it (a re-export from another path does not match; a relative import matches only when \
-         it resolves into that package); or remove the entry if it is unused. This check exists because a \
-         typo here silently disables the rule for that executor; set \
-         `reportUnmatchedExecutorNames: false` to turn it off.",
-        rule = ctx.rule_id,
-        scanned = ctx.scanned,
-    )
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

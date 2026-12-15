@@ -1,8 +1,8 @@
 use super::extract_binding_names::assignment_target_names;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, Function,
-    UpdateExpression,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
+    CallExpression, Expression, Function, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -17,6 +17,30 @@ pub(super) fn undefined_expression(expr: &Expression<'_>) -> bool {
 pub(super) fn written_identifiers(expression: &Expression<'_>) -> Vec<String> {
     let mut visitor = WriteVisitor::default();
     visitor.visit_expression(expression);
+    visitor.names
+}
+
+// A default initializer runs while later targets bind, so writes inside any
+// default can change what another default reads. Collect writes from the
+// initializer and the whole pattern conservatively, regardless of position
+// or whether each default runs.
+pub(super) fn bound_write_names(
+    init: &Expression<'_>,
+    pattern: &BindingPattern<'_>,
+) -> Vec<String> {
+    let mut visitor = WriteVisitor::default();
+    visitor.visit_expression(init);
+    visitor.visit_binding_pattern(pattern);
+    visitor.names
+}
+
+pub(super) fn assigned_write_names(
+    init: &Expression<'_>,
+    target: &AssignmentTarget<'_>,
+) -> Vec<String> {
+    let mut visitor = WriteVisitor::default();
+    visitor.visit_expression(init);
+    visitor.visit_assignment_target(target);
     visitor.names
 }
 

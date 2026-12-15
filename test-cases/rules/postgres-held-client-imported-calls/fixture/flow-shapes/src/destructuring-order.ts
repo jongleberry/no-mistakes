@@ -37,6 +37,13 @@ export async function uncertainSkippedSlot() {
   client.release();
 }
 
+export async function earlierDefaultWrite(replacement) {
+  let client = await pool.connect();
+  const [unused = (client = replacement), alias = client] = [void 0, void 0];
+  alias.release();
+  await pool.query("select 'earlier-default-write'");
+}
+
 export async function explicitUndefinedDeclaration() {
   const client = await pool.connect();
   const [alias = client] = [void 0];

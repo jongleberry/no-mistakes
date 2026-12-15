@@ -118,6 +118,20 @@ async function skippedUncertainValue(pool) {
   await pool.query("SKIPPED_UNCERTAIN_VALUE");
   client.release();
 }
+async function earlierDefaultWrite(pool, replacement) {
+  let client = await pool.connect();
+  const [unused = (client = replacement), alias = client] = [void 0, void 0];
+  alias.release();
+  await pool.query("EARLIER_DEFAULT_WRITE");
+}
+async function assignedEarlierDefaultWrite(pool, replacement) {
+  let client = await pool.connect();
+  let unused;
+  let alias;
+  [unused = (client = replacement), alias = client] = [void 0, void 0];
+  alias.release();
+  await pool.query("ASSIGNED_EARLIER_DEFAULT_WRITE");
+}
 "#;
     let facts = extract_held_client(source);
     let covers = |marker| {
@@ -132,6 +146,12 @@ async function skippedUncertainValue(pool) {
     assert!(covers("DEFAULT_RHS_WRITE"), "{:?}", facts.checkouts);
     assert!(covers("CAPTURED_OLD_VALUE"), "{:?}", facts.checkouts);
     assert!(covers("SKIPPED_UNCERTAIN_VALUE"), "{:?}", facts.checkouts);
+    assert!(covers("EARLIER_DEFAULT_WRITE"), "{:?}", facts.checkouts);
+    assert!(
+        covers("ASSIGNED_EARLIER_DEFAULT_WRITE"),
+        "{:?}",
+        facts.checkouts
+    );
 }
 
 #[test]

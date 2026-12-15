@@ -18,7 +18,7 @@ impl<'a> ProjectedBinding<'a> {
     fn new(name: String, source: Source<'a>) -> Self {
         let init = match source {
             Source::Expression(expr) => Some(expr),
-            Source::Undefined | Source::Unknown | Source::UnknownPosition => None,
+            _ => None,
         };
         Self { name, init }
     }
@@ -28,7 +28,7 @@ impl<'a> ProjectedBinding<'a> {
 mod assignment;
 
 use super::extract_held_client_destructure_writes::{
-    identifier_written_before, undefined_expression, written_identifiers,
+    bound_write_names, identifier_written_before, undefined_expression, written_identifiers,
 };
 pub(super) use assignment::{assignment_projections, unknown_assignment_projections};
 
@@ -48,7 +48,7 @@ pub(super) fn binding_projections<'a>(
             .iter()
             .map(|id| id.name.to_string())
             .collect();
-        mutated.extend(written_identifiers(init));
+        mutated.extend(bound_write_names(init, pattern));
         binding_pattern(pattern, Source::Expression(init), &mutated, &mut out);
     }
     out

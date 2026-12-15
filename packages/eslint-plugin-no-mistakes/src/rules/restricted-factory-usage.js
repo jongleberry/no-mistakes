@@ -63,7 +63,14 @@ module.exports = policy(
         use(node, node.declaration, true);
       },
       ExportAllDeclaration(node) {
-        if (node.exportKind !== "type" && targets.some((item) => item.source === node.source.value))
+        if (
+          node.exportKind !== "type" &&
+          targets.some(
+            (item) =>
+              item.source === node.source.value &&
+              (node.exported || item.factories.some((name) => name !== "default")),
+          )
+        )
           report(node);
       },
       ExportNamedDeclaration(node) {

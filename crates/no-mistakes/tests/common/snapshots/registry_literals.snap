@@ -12,7 +12,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`Pigment` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
           "rule": "finite-set-consistency",
           "sourceLine": "export type Pigment = ('ochre' | 42) | Extra",
-          "target": "unanalyzable"
+          "target": "Pigment"
         },
         {
           "file": "unsupported.ts",
@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`colors` is unanalyzable: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "export const colors = makePalette()",
-          "target": "unanalyzable"
+          "target": "colors"
         }
       ],
       "codebase": [],
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`missing` is unanalyzable: declaration not found. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "const other = { b: 'indigo' }",
-          "target": "unanalyzable"
+          "target": "missing"
         }
       ],
       "warnings": []
@@ -120,7 +120,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`colors` is unanalyzable: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "a: choose(),",
-          "target": "unanalyzable"
+          "target": "colors"
         },
         {
           "file": "computed.ts",
@@ -128,7 +128,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`colors` is unanalyzable: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "[key]: 'indigo',",
-          "target": "unanalyzable"
+          "target": "colors"
         },
         {
           "file": "computed.ts",
@@ -136,7 +136,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`colors` is unanalyzable: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "...extras,",
-          "target": "unanalyzable"
+          "target": "colors"
         }
       ],
       "warnings": []
@@ -157,7 +157,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`Pigment` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
           "rule": "finite-set-consistency",
           "sourceLine": "export type Pigment = ('ochre' | 42) | Extra",
-          "target": "unanalyzable"
+          "target": "Pigment"
         },
         {
           "file": "unsupported.ts",
@@ -165,7 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`colors` is unanalyzable: unsupported computed or non-literal member. Provide a top-level const object with static keys and string literal values.",
           "rule": "finite-set-consistency",
           "sourceLine": "export const colors = makePalette()",
-          "target": "unanalyzable"
+          "target": "colors"
         }
       ],
       "warnings": []

@@ -23,7 +23,7 @@ pub(super) fn extract(
             message: format!(
                 "`{target}` is unanalyzable: {reason}. Provide a top-level {expected}."
             ),
-            target: Some("unanalyzable".into()),
+            target: Some(target.clone()),
         })
     };
     let Some(file) = facts.and_then(|map| map.get_ts_facts(path)) else {

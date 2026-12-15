@@ -61,3 +61,27 @@ fn registry_literals_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn registry_literals_missing_file_stays_incomplete_under_advise() {
+    let root = rules_path("finite-set-consistency", "registry", ".");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("absent.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(!output.status.success(), "{report}");
+    assert!(
+        report["incomplete"].as_array().is_some_and(|failures| {
+            failures.iter().any(|failure| {
+                failure["consumer"] == "finite-set-consistency"
+                    && failure.to_string().contains("absent.ts")
+            })
+        }),
+        "{report}"
+    );
+}

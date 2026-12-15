@@ -90,3 +90,31 @@ pub(super) fn report_embedded_parse_failures(
     }
     Ok(())
 }
+
+impl PreparedFilesystemRuleInputs<'_> {
+    /// The advisory path runs outside the findings-only dispatcher. Register
+    /// the same source dependencies before it consumes prepared declarations.
+    #[doc(hidden)]
+    pub fn register_finite_set_demand(
+        &self,
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        facts: Option<&crate::codebase::check_facts::CheckFactMap>,
+    ) -> Result<()> {
+        if let Some(session) = self.session {
+            session.capture_check_result(
+                FINITE_SET_CONSISTENCY,
+                register_demand(
+                    root,
+                    config,
+                    FINITE_SET_CONSISTENCY,
+                    &[],
+                    facts,
+                    &self.sources,
+                    session,
+                ),
+            )?;
+        }
+        Ok(())
+    }
+}

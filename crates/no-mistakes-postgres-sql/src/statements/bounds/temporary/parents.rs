@@ -90,8 +90,12 @@ impl TemporaryRelations {
                                 (true, Some(status)) => status.clone(),
                                 _ => Presence::Present,
                             };
-                            let new =
-                                rename(Arc::make_mut(parents), &name, object_name_identity(new));
+                            let new = destination(&name, object_name_identity(new));
+                            // A successful rename cannot overwrite a live destination.
+                            if presence.get(&new) == Some(&Presence::Present) {
+                                continue;
+                            }
+                            rename(Arc::make_mut(parents), &name, &new);
                             presence.insert(name.clone(), Presence::Absent);
                             presence.insert(new, status);
                             continue;
@@ -155,36 +159,30 @@ pub(super) fn resolve(
     }
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
-        if presence.get(&key).is_some_and(|p| *p != Presence::Absent) {
-            return key;
+        match presence.get(&key) {
+            Some(Presence::Absent) => continue,
+            Some(_) => return key,
+            // A later local namesake cannot rule out a catalog-only table here.
+            None => break,
         }
     }
-    if !path.is_empty() {
-        return name;
-    }
-    // With no explicit path, use only an unambiguous local identity.
-    let mut candidates = presence
-        .iter()
-        .filter_map(|(key, status)| (*status != Presence::Absent).then_some(key))
-        .filter(|key| relation_suffix_key(key) == name);
-    match (candidates.next(), candidates.next()) {
-        (Some(key), None) => key.clone(),
-        _ => name,
+    name
+}
+
+fn destination(old: &str, new: String) -> String {
+    match relation_key(old).1 {
+        Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
+        None => new,
     }
 }
 
-fn rename(parents: &mut Parents, old: &str, new: String) -> String {
-    let new = match relation_key(old).1 {
-        Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
-        None => new,
-    };
+fn rename(parents: &mut Parents, old: &str, new: &str) {
     if let Some(links) = parents.remove(old) {
-        parents.insert(new.clone(), links);
+        parents.insert(new.to_owned(), links);
     }
     for link in parents.values_mut().flatten() {
         if link == old {
-            link.clone_from(&new);
+            new.clone_into(link);
         }
     }
-    new
 }

@@ -18,7 +18,14 @@ pub(super) fn default_input<'a>(
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((input, BOOLEAN));
         }
-        // A known relation outside the selected catalog still stops lookup.
+        // A guard cannot remove an existing shadow. Check the destination
+        // before considering whether the guarded statement could create it.
+        let inventory = catalog.resolve_before_temp(std::slice::from_ref(schema), table);
+        if catalog.has_exact_relation(&name)
+            || matches!(inventory, SearchPathResolution::Physical(_))
+        {
+            return None;
+        }
         match pending.presence.get(&name) {
             Some(Presence::Present) => return None,
             Some(Presence::Possible) => break,
@@ -29,15 +36,8 @@ pub(super) fn default_input<'a>(
                     SearchPathResolution::Temporary => {}
                 }
             }
+            _ if matches!(inventory, SearchPathResolution::Unknown) => break,
             _ => {}
-        }
-        if catalog.has_exact_relation(&name) {
-            return None;
-        }
-        match catalog.resolve_before_temp(std::slice::from_ref(schema), table) {
-            SearchPathResolution::Temporary => continue,
-            SearchPathResolution::Physical(_) => return None,
-            SearchPathResolution::Unknown => break,
         }
     }
     let fallback = catalog.bounded_relation(table)?;

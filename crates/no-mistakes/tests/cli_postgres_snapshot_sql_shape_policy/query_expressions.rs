@@ -34,6 +34,11 @@ fn postgres_session_evidence_check_json_snapshot() {
             ("count", root.clone(), Default::default()),
             ("shadow", root.join("shadow"), Default::default()),
             (
+                "guards",
+                root.join("shadow"),
+                root.join("shadow/guards.yml"),
+            ),
+            (
                 "retired",
                 root.join("shadow"),
                 root.join("shadow/retired.yml"),

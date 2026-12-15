@@ -74,6 +74,8 @@ pub enum ReturnExpr {
 pub struct HeldCheckout {
     pub owner: Option<u32>,
     pub client_names: Vec<String>,
+    /// Declaring lexical scope of each entry in `client_names`, in the same order.
+    pub client_scopes: Vec<Option<usize>>,
     pub connect_offset: u32,
     pub hold_start: u32,
     pub hold_end: u32,
@@ -85,6 +87,8 @@ pub struct ClosureGuard {
     pub properties: Vec<String>,
     pub owner: u32,
     pub name: String,
+    /// Declaring lexical scope of the released binding, resolved from the helper.
+    pub name_scope: Option<usize>,
     pub immediate_call: Option<u32>,
     pub after_release: Vec<u32>,
 }

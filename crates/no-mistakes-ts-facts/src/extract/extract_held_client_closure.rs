@@ -34,12 +34,15 @@ pub(super) fn record_closure_guards(
             },
             &mut state,
         );
+        let name_scope = collector.callee_binding_scope(&name);
+        let immediate_call = call_before_release(statements, &name);
         let guards = &mut collector.value_flow.held_client.closure_guards;
         guards.push(HeldClosureGuard {
             owner,
-            immediate_call: call_before_release(statements, &name),
             name,
+            name_scope,
             last_release: state.last_release,
+            immediate_call,
             after_release: state.calls,
             released_regions: state.regions,
         });

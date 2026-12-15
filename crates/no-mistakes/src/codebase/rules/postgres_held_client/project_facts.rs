@@ -69,6 +69,7 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
         .map(|c| HeldCheckout {
             owner: c.owner.map(|id| id.0),
             client_names: c.client_names.clone(),
+            client_scopes: c.client_scopes.clone(),
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,
@@ -126,6 +127,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 parameter: param.map(|p| p.index),
                 owner: guard.owner.0,
                 name: guard.name.clone(),
+                name_scope: guard.name_scope,
                 immediate_call: guard.immediate_call,
                 after_release: guard.after_release.clone(),
             })

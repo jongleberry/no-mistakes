@@ -8,6 +8,7 @@ mod external;
 mod helpers;
 mod holds;
 mod local_sites;
+mod local_sites_guards;
 mod pool_ctor;
 mod pool_exports;
 mod pool_factory;

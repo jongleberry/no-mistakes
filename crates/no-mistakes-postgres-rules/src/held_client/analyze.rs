@@ -55,7 +55,7 @@ pub(super) fn collect_findings(
             };
             let same_file = callee.file == file_id;
             let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
-            let names = active_client_names(site, &held_checkouts);
+            let all_names = active_client_names(site, &held_checkouts, None);
             let summary = summaries.summarize(*callee, site.awaited);
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
@@ -74,14 +74,17 @@ pub(super) fn collect_findings(
                 } else if summary.queried_pools.contains(&held_pool)
                     && !(same_file
                         && callback_pools.is_none_or(|pools| !pools.contains(&held_pool))
-                        && guard_suppresses(
-                            file,
-                            site,
-                            *callee,
-                            &names,
-                            summaries,
-                            Some(held_pool),
-                        ))
+                        && {
+                            let names = active_client_names(site, &held_checkouts, Some(held_pool));
+                            guard_suppresses(
+                                file,
+                                site,
+                                *callee,
+                                &names,
+                                summaries,
+                                Some(held_pool),
+                            )
+                        })
                 {
                     Some(if same_file {
                         MSG_SAME_FILE_POOL
@@ -110,7 +113,7 @@ pub(super) fn collect_findings(
             };
             let suppress_external = same_file
                 && callback_pools.is_none()
-                && guard_suppresses(file, site, *callee, &names, summaries, None);
+                && guard_suppresses(file, site, *callee, &all_names, summaries, None);
             if site.awaited
                 && summary.has_external_call
                 && !suppress_external

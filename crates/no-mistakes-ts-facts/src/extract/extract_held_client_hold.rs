@@ -89,6 +89,7 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
     out.push(HeldClientCheckout {
         owner,
         client_names: hold.names.clone(),
+        client_scopes: Vec::new(),
         connect_call_start: hold.connect_call_start,
         connect_call_end: hold.connect_call_end,
         hold_start: hold.start,

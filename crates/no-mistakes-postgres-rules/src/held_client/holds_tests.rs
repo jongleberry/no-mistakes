@@ -51,6 +51,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                 HeldCheckout {
                     owner: None,
                     client_names: vec!["c1".to_owned()],
+                    client_scopes: vec![None],
                     connect_offset: 1,
                     hold_start: 2,
                     hold_end: 10,
@@ -58,6 +59,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                 HeldCheckout {
                     owner: None,
                     client_names: vec!["c2".to_owned()],
+                    client_scopes: vec![None],
                     connect_offset: 2,
                     hold_start: 3,
                     hold_end: 10,
@@ -65,6 +67,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                 HeldCheckout {
                     owner: None,
                     client_names: vec!["c3".to_owned()],
+                    client_scopes: vec![None],
                     connect_offset: 3,
                     hold_start: 4,
                     hold_end: 10,

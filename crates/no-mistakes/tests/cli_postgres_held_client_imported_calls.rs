@@ -12,6 +12,8 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let extra_modules = rules_path(RULE, "fixture", "extra-modules");
     let suppression = rules_path(RULE, "fixture", "suppression");
     let same_file = rules_path(RULE, "fixture", "same-file-helper");
+    let same_file_pools = rules_path(RULE, "fixture", "same-file-helper-pools");
+    let shadowing = rules_path(RULE, "fixture", "same-file-helper-shadowing");
     let different_pool = rules_path(RULE, "fixture", "different-pool");
     let uses_client = rules_path(RULE, "fixture", "helper-uses-client");
     let after_tx = rules_path(RULE, "fixture", "after-transaction");
@@ -78,6 +80,16 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 "same_file_helper",
                 same_file.clone(),
                 same_file.join(".no-mistakes.yml"),
+            ),
+            (
+                "same_file_helper_pools",
+                same_file_pools.clone(),
+                same_file_pools.join(".no-mistakes.yml"),
+            ),
+            (
+                "same_file_helper_shadowing",
+                shadowing.clone(),
+                shadowing.join(".no-mistakes.yml"),
             ),
             (
                 "different_pool",
@@ -247,6 +259,33 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     assert_eq!(same_file_ext_rules.len(), 1);
     assert_eq!(same_file_ext_rules[0]["rule"], RULE);
     assert_eq!(same_file_ext_rules[0]["target"], "external-call");
+
+    let helper_pools = &reports["same_file_helper_pools"];
+    assert_eq!(helper_pools["exitCode"], 1);
+    let helper_pool_rules = helper_pools["report"]["rules"].as_array().unwrap();
+    assert_eq!(helper_pool_rules.len(), 4);
+    assert_eq!(
+        helper_pool_rules
+            .iter()
+            .filter(|finding| finding["target"] == "held-pool-query")
+            .count(),
+        3
+    );
+    assert_eq!(
+        helper_pool_rules
+            .iter()
+            .filter(|finding| finding["target"] == "external-call")
+            .count(),
+        1
+    );
+
+    let shadowing = &reports["same_file_helper_shadowing"];
+    assert_eq!(shadowing["exitCode"], 1);
+    let shadowing_rules = shadowing["report"]["rules"].as_array().unwrap();
+    assert_eq!(shadowing_rules.len(), 3);
+    assert!(shadowing_rules
+        .iter()
+        .all(|finding| finding["target"] == "held-pool-query"));
 
     let suppressed = &reports["suppression"];
     assert_eq!(suppressed["exitCode"], 0);

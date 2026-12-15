@@ -19,7 +19,6 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
 include!("extract_types.rs");
-#[path = "extract_value_flow.rs"]
 mod extract_value_flow;
 include!("extract_per_item.rs");
 include!("extract_capped_cursor.rs");
@@ -68,60 +67,42 @@ include!("extract_collector.rs");
 include!("extract_visit_effects.rs");
 include!("extract_visit_tail.rs");
 include!("extract_visit_type_and_expression_methods.rs");
-#[path = "extract_held_client.rs"]
 mod extract_held_client;
-#[path = "extract_held_client_binding.rs"]
 mod extract_held_client_binding;
-#[path = "extract_held_client_class.rs"]
 mod extract_held_client_class;
 #[cfg(test)]
-#[path = "extract_held_client_class_tests.rs"]
 mod extract_held_client_class_tests;
-#[path = "extract_held_client_closure.rs"]
 mod extract_held_client_closure;
-#[path = "extract_held_client_closure_scan.rs"]
 mod extract_held_client_closure_scan;
 #[cfg(test)]
-#[path = "extract_held_client_closure_scan_tests.rs"]
 mod extract_held_client_closure_scan_tests;
-#[path = "extract_held_client_destructure.rs"]
 mod extract_held_client_destructure;
 #[cfg(test)]
-#[path = "extract_held_client_destructure_tests.rs"]
 mod extract_held_client_destructure_tests;
-#[path = "extract_held_client_destructure_writes.rs"]
 mod extract_held_client_destructure_writes;
 #[cfg(test)]
-#[path = "extract_held_client_destructure_writes_tests.rs"]
 mod extract_held_client_destructure_writes_tests;
-#[path = "extract_held_client_flow.rs"]
 mod extract_held_client_flow;
-#[path = "extract_held_client_flow_control.rs"]
 mod extract_held_client_flow_control;
 mod extract_held_client_flow_exits;
-#[path = "extract_held_client_helpers.rs"]
 mod extract_held_client_helpers;
-#[path = "extract_held_client_hold.rs"]
 mod extract_held_client_hold;
 #[cfg(test)]
-#[path = "extract_held_client_hold_tests.rs"]
 mod extract_held_client_hold_tests;
-#[path = "extract_held_client_release.rs"]
 mod extract_held_client_release;
+mod extract_held_client_scope_names;
 #[cfg(test)]
-#[path = "extract_held_client_tests.rs"]
+mod extract_held_client_scope_names_tests;
+#[cfg(test)]
 mod extract_held_client_tests;
 pub use extract_held_client::{HeldClientCheckout, HeldClientFacts, HeldClosureGuard};
-#[path = "extract_scoped_handles.rs"]
 mod extract_scoped_handles;
 pub use extract_scoped_handles::{ScopedHandle, ScopedHandles};
 include!("extract_visit.rs");
 include!("extract_visit_callables.rs");
 include!("extract_visit_modules.rs");
 include!("extract_visit_exports.rs");
-#[path = "extract_collector_import_push.rs"]
 mod extract_collector_import_push;
-#[path = "extract_collector_resource_roots.rs"]
 mod extract_collector_resource_roots;
 include!("extract_collector_scopes.rs");
 include!("extract_anonymous_scope.rs");
@@ -141,7 +122,6 @@ include!("extract_class_static_decorators.rs");
 include!("extract_class_callable_helpers.rs");
 include!("extract_visit_object_references.rs");
 include!("extract_collector_aliases.rs");
-#[path = "extract_collector_aggregate_aliases.rs"]
 mod extract_collector_aggregate_aliases;
 include!("extract_collector_deferred_aliases.rs");
 include!("extract_visit_helpers.rs");
@@ -168,7 +148,6 @@ include!("extract_visit_types.rs");
 include!("extract_binding_helpers.rs");
 include!("extract_commonjs_bindings.rs");
 include!("extract_syntax_helpers.rs");
-#[path = "extract_module_kind_helpers.rs"]
 mod extract_module_kind_helpers;
 use extract_module_kind_helpers::{
     export_named_declaration_kind_and_mix, import_declaration_kind_and_mix,
@@ -196,7 +175,6 @@ mod import_metadata_tests;
 mod tests;
 
 #[cfg(all(test, feature = "test-instrumentation"))]
-#[path = "ordinary_demand_tests.rs"]
 mod ordinary_demand_tests;
 #[cfg(all(test, feature = "test-instrumentation"))]
 #[path = "extract_statement_legacy_tests.rs"]

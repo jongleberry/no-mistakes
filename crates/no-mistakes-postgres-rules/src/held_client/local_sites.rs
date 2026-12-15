@@ -6,6 +6,8 @@ use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 
+pub(super) use super::local_sites_guards::guard_suppresses;
+
 pub(super) const MSG_DIRECT_POOL: &str = "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.";
 pub(super) const MSG_DIRECT_EXTERNAL: &str = "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.";
 pub(super) const MSG_SAME_FILE_POOL: &str = "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.";
@@ -45,56 +47,6 @@ fn direct_pool(
         return false;
     };
     held_pools.contains(&pool_id)
-}
-
-pub(super) fn guard_suppresses(
-    file: &FileProjection,
-    site: &CallSite,
-    callee: CallableKey,
-    names: &[Vec<String>],
-    summaries: &mut super::summaries::SummaryIndex<'_>,
-    pool: Option<PoolId>,
-) -> bool {
-    !names.is_empty()
-        && names.iter().all(|aliases| {
-            file.closure_guards.iter().any(|guard| {
-                if guard.owner != callee.callable_id {
-                    return guard.parameter.is_none()
-                        && aliases.contains(&guard.name)
-                        && summaries.continuation_releases(callee, guard, pool);
-                }
-                let released = match guard.parameter {
-                    Some(index) => {
-                        if index < site.bound_count
-                            || site.spread_at.is_some_and(|spread| spread <= index)
-                        {
-                            return false;
-                        }
-                        let arg =
-                            guard
-                                .properties
-                                .iter()
-                                .fold(site.arguments.get(index), |arg, key| match arg {
-                                    Some(ArgExpr::Object(fields)) => fields.get(key),
-                                    _ => None,
-                                });
-                        let Some(ArgExpr::Local { name, .. }) = arg else {
-                            return false;
-                        };
-                        name
-                    }
-                    None => &guard.name,
-                };
-                if !aliases.contains(released) {
-                    return false;
-                }
-                let before = summaries.before_release(callee, guard);
-                match pool {
-                    Some(id) => !before.queried_pools.contains(&id),
-                    None => !before.has_external_call,
-                }
-            })
-        })
 }
 
 fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a ArgExpr {

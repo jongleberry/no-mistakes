@@ -13,6 +13,9 @@ use oxc_ast::ast::{AwaitExpression, BindingPattern, Expression, Statement};
 pub struct HeldClientCheckout {
     pub owner: Option<CallableId>,
     pub client_names: Vec<String>,
+    /// Declaring lexical scope of each entry in `client_names`, in the same order.
+    /// `None` when the name does not resolve to a local lexical binding.
+    pub client_scopes: Vec<Option<usize>>,
     pub connect_call_start: u32,
     pub connect_call_end: u32,
     pub hold_start: u32,
@@ -24,6 +27,9 @@ pub struct HeldClientCheckout {
 pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
+    /// Declaring lexical scope of the released binding, resolved from the helper.
+    /// `None` when the name does not resolve to a local lexical binding.
+    pub name_scope: Option<usize>,
     pub last_release: u32,
     pub immediate_call: Option<u32>,
     pub after_release: Vec<u32>,
@@ -163,6 +169,7 @@ impl ImportCollector {
             }
         }
         let owner = self.current_function_id();
+        let before = self.value_flow.held_client.checkouts.len();
         Flow {
             owner,
             out: &mut self.value_flow.held_client.checkouts,
@@ -172,5 +179,20 @@ impl ImportCollector {
             replaying_loop: false,
         }
         .list(statements, &mut Vec::new(), &mut Exits::default());
+        let mut resolved: FxHashMap<String, Option<usize>> = FxHashMap::default();
+        for name in self.value_flow.held_client.checkouts[before..]
+            .iter()
+            .flat_map(|checkout| checkout.client_names.iter())
+        {
+            if !resolved.contains_key(name) {
+                resolved.insert(name.clone(), self.callee_binding_scope(name));
+            }
+        }
+        super::extract_held_client_scope_names::apply_checkout_scopes(
+            &mut self.value_flow.held_client.checkouts,
+            statements,
+            before,
+            &resolved,
+        );
     }
 }

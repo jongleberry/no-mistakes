@@ -6,6 +6,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(super) struct ResolvedCheckout {
     pub(super) owner: Option<u32>,
     pub(super) client_names: Vec<String>,
+    pub(super) client_scopes: Vec<Option<usize>>,
     pub(super) hold_start: u32,
     pub(super) hold_end: u32,
     pub(super) pool_id: PoolId,
@@ -34,15 +35,30 @@ pub(super) fn active_held_pools(
 pub(super) fn active_client_names(
     site: &CallSite,
     held_checkouts: &[ResolvedCheckout],
-) -> Vec<Vec<String>> {
-    let mut names = Vec::new();
+    pool: Option<PoolId>,
+) -> Vec<Vec<(String, Option<usize>)>> {
+    let mut names: Vec<Vec<(String, Option<usize>)>> = Vec::new();
     for checkout in held_checkouts {
         if checkout.owner == site.caller_id
             && site.offset >= checkout.hold_start
             && site.offset < checkout.hold_end
-            && !names.iter().any(|name| name == &checkout.client_names)
+            && pool.is_none_or(|pool| pool == checkout.pool_id)
         {
-            names.push(checkout.client_names.clone());
+            let scoped: Vec<(String, Option<usize>)> = checkout
+                .client_names
+                .iter()
+                .cloned()
+                .zip(
+                    checkout
+                        .client_scopes
+                        .iter()
+                        .copied()
+                        .chain(std::iter::repeat(None)),
+                )
+                .collect();
+            if !names.iter().any(|name| name == &scoped) {
+                names.push(scoped);
+            }
         }
     }
     names
@@ -75,6 +91,7 @@ pub(super) fn collect_held_checkouts(
             Some(ResolvedCheckout {
                 owner: checkout.owner,
                 client_names: checkout.client_names.clone(),
+                client_scopes: checkout.client_scopes.clone(),
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
                 pool_id,

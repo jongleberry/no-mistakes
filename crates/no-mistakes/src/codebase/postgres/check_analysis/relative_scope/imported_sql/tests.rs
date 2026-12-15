@@ -1,5 +1,6 @@
 use super::locate::{Located, Locator, MAX_REEXPORT_HOPS};
 use super::{has_candidates, project};
+use crate::codebase::check_facts::sql_source_prerequisites::{SqlProjection, SqlSourceKey};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::{
     extract_embedded_sql_from_program, EmbeddedSqlKind, EmbeddedSqlOptions,
@@ -15,22 +16,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-#[path = "tests/prerequisites.rs"]
-mod prerequisites;
-
-#[path = "tests/plain_clause.rs"]
-mod plain_clause;
-
-#[path = "tests/hasown.rs"]
-mod hasown;
-
-#[path = "tests/scalar_records.rs"]
-mod scalar_records;
-
-#[path = "tests/reopen_shapes.rs"]
-mod reopen_shapes;
-
-fn variant_root(name: &str) -> PathBuf {
+pub(super) fn variant_root(name: &str) -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/postgres-required-predicates/variants")
@@ -39,11 +25,18 @@ fn variant_root(name: &str) -> PathBuf {
 }
 
 /// Per-file facts exactly as the request pass would collect them, one parse per file.
-fn prepared(name: &str) -> FileIdMap<CheckFileFacts> {
-    let mut paths = discover_visible_paths(&variant_root(name).join("src"));
-    paths.retain(|path| path.extension().is_some_and(|extension| extension == "mts"));
+pub(super) fn prepared_in(
+    root: &Path,
+    extensions: &[&str],
+    options: EmbeddedSqlOptions,
+) -> FileIdMap<CheckFileFacts> {
+    let mut paths = discover_visible_paths(&root.join("src"));
+    paths.retain(|path| {
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| extensions.contains(&extension))
+    });
     paths.sort();
-    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
     paths
         .into_iter()
         .map(|path| {
@@ -78,8 +71,16 @@ fn prepared(name: &str) -> FileIdMap<CheckFileFacts> {
         .collect()
 }
 
+pub(super) fn prepared(name: &str) -> FileIdMap<CheckFileFacts> {
+    prepared_in(
+        &variant_root(name),
+        &["mts"],
+        EmbeddedSqlOptions::configured("@example/db", &[]),
+    )
+}
+
 /// Resolves relative specifiers against the fixture's own files.
-fn resolver<'a>(
+pub(super) fn resolver<'a>(
     files: &FileIdMap<CheckFileFacts>,
     calls: &'a Mutex<BTreeMap<(PathBuf, String), u32>>,
 ) -> impl FnMut(&str, &Path) -> Option<PathBuf> + 'a {
@@ -95,7 +96,7 @@ fn resolver<'a>(
     }
 }
 
-fn run(name: &str) -> FileIdMap<CheckFileFacts> {
+pub(super) fn run(name: &str) -> FileIdMap<CheckFileFacts> {
     let mut files = prepared(name);
     let calls = Mutex::new(BTreeMap::new());
     let resolve = resolver(&files, &calls);
@@ -103,7 +104,7 @@ fn run(name: &str) -> FileIdMap<CheckFileFacts> {
     files
 }
 
-fn caller_calls(
+pub(super) fn caller_calls(
     files: &FileIdMap<CheckFileFacts>,
 ) -> Vec<crate::codebase::postgres::EmbeddedSqlCall> {
     let (_, caller) = files
@@ -113,8 +114,39 @@ fn caller_calls(
     caller.postgres().embedded_sql[0].1.calls.clone()
 }
 
-#[path = "namespace_tests.rs"]
-mod namespace_tests;
+#[test]
+fn failed_reexport_source_survives_cached_lookup_and_completion() {
+    let mut files = prepared("imported-barrel");
+    let barrel = files
+        .keys()
+        .find(|path| path.ends_with("src/helpers/index.mts"))
+        .cloned()
+        .unwrap();
+    Arc::make_mut(&mut files.get_mut(&barrel).unwrap().ts).fatal_parse_error = true;
+    let calls = Mutex::new(BTreeMap::new());
+    let mut locator = Locator::new(&files, resolver(&files, &calls));
+    let first = locator.locate(&barrel, "ownerVisibleSql");
+    assert!(locator.failures.contains(&barrel));
+    locator.failures.clear();
+    assert_eq!(locator.locate(&barrel, "ownerVisibleSql"), first);
+    assert!(locator.failures.contains(&barrel));
+    drop(locator);
+    let resolve = resolver(&files, &calls);
+    project(&mut files, resolve);
+    let caller = (&files)
+        .into_iter()
+        .find(|(path, _)| path.ends_with("src/caller.mts"))
+        .unwrap()
+        .1;
+    let key = SqlSourceKey::profile(
+        SqlProjection::Embedded,
+        &caller.postgres().embedded_sql[0].0,
+    );
+    assert!(caller
+        .sql_source_prerequisites
+        .failures(&key)
+        .any(|path| path == &barrel));
+}
 
 include!("tests_part1.rs");
 

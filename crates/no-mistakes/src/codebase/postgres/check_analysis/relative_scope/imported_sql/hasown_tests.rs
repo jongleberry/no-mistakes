@@ -1,5 +1,12 @@
-use super::*;
-use crate::codebase::postgres::TrustedSqlTag;
+use super::project;
+use super::tests::{caller_calls, prepared_in, resolver};
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlOptions, TrustedSqlTag};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::FileIdMap;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Mutex;
 
 fn root() -> PathBuf {
     normalize_path(
@@ -9,49 +16,15 @@ fn root() -> PathBuf {
 }
 
 fn prepared_hasown() -> FileIdMap<CheckFileFacts> {
-    let mut paths = discover_visible_paths(&root().join("src"));
-    paths.retain(|path| path.extension().is_some_and(|extension| extension == "mts"));
-    paths.sort();
     let options =
         EmbeddedSqlOptions::configured("@example/db", &[]).with_raw_sql_tags(&[TrustedSqlTag {
             module: "@example/raw-sql".into(),
             name: "sql".into(),
         }]);
-    paths
-        .into_iter()
-        .map(|path| {
-            let source = std::fs::read_to_string(&path).expect("fixture source");
-            let file = crate::ast::with_program(&path, &source, |program, _| CheckFileFacts {
-                ts: Arc::new(collect_file_facts_from_program(
-                    &path,
-                    TsFactPlan {
-                        imports: true,
-                        module_bindings: true,
-                        ..Default::default()
-                    },
-                    &TsFactContext::default(),
-                    &source,
-                    program,
-                    None,
-                    None,
-                )),
-                postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
-                    embedded_sql: vec![(
-                        options.clone(),
-                        extract_embedded_sql_from_program(&path, program, &source, &options),
-                    )],
-                    ..Default::default()
-                }
-                .into_payload(),
-                ..Default::default()
-            })
-            .expect("parse");
-            (path, file)
-        })
-        .collect()
+    prepared_in(&root(), &["mts"], options)
 }
 
-fn sqls(calls: &[crate::codebase::postgres::EmbeddedSqlCall], marker: &str) -> Vec<String> {
+fn sqls(calls: &[EmbeddedSqlCall], marker: &str) -> Vec<String> {
     let call = calls
         .iter()
         .find(|call| {

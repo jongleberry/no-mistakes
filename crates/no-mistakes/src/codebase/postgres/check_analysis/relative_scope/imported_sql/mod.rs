@@ -25,7 +25,17 @@ mod locate;
 mod lock_helpers;
 mod program;
 
-#[cfg(test)]
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod hasown_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod namespace_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod plain_clause_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod reopen_shapes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod scalar_records_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {

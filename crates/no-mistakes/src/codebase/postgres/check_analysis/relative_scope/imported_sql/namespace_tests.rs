@@ -1,4 +1,11 @@
-use super::*;
+use super::locate::Locator;
+use super::program::Shared;
+use super::project;
+use super::tests::{caller_calls, prepared, resolver, run, variant_root};
+use crate::codebase::postgres::EmbeddedSqlOptions;
+use crate::codebase::ts_resolver::normalize_path;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 #[test]
 fn namespace_constants_follow_prepared_exports_and_preserve_unknown_reads() {
@@ -113,7 +120,6 @@ fn namespace_constant_projection_reuses_the_request_parse_pass() {
 
 #[test]
 fn namespace_constant_fill_preserves_one_origin_per_sql_byte() {
-    use super::super::program::Shared;
     let files = prepared("namespace-const-sql");
     let (caller, file) = files
         .iter()

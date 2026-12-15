@@ -1,3 +1,80 @@
+//! Saved shapes whose check SQL must stay complete after helper appends.
+
+use super::project;
+use super::tests::prepared_in;
+use crate::codebase::check_facts::CheckFileFacts;
+use crate::codebase::postgres::{EmbeddedSqlKind, EmbeddedSqlOptions};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::FileIdMap;
+use crate::fx::FxHashSet;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+fn case_root(rule: &str, name: &str) -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules")
+            .join(rule)
+            .join(name),
+    )
+}
+
+fn project_case(rule: &str, name: &str) -> FileIdMap<CheckFileFacts> {
+    let mut files = prepared_in(
+        &case_root(rule, name),
+        &["ts", "mts"],
+        EmbeddedSqlOptions::configured("@example/db", &[]),
+    );
+    let known = files.keys().cloned().collect::<FxHashSet<_>>();
+    project(&mut files, move |specifier, from| {
+        let base = from.parent()?.join(specifier);
+        for candidate in [
+            base.clone(),
+            base.with_extension("ts"),
+            base.with_extension("mts"),
+            base.with_extension("tsx"),
+            base.with_extension("js"),
+        ] {
+            let target = normalize_path(&candidate);
+            if known.contains(&target) {
+                return Some(target);
+            }
+        }
+        None
+    });
+    files
+}
+
+fn sql_by_file(files: &FileIdMap<CheckFileFacts>) -> BTreeMap<String, Vec<String>> {
+    let mut out = BTreeMap::new();
+    for (path, file) in files {
+        let mut texts = Vec::new();
+        for call in &file.postgres().embedded_sql[0].1.calls {
+            assert!(!call.is_unanalyzable(), "{path:?} {call:?}");
+            if let Some(sql) = &call.sql_text {
+                texts.push(sql.clone());
+            }
+            for variant in &call.variants {
+                if !texts.contains(&variant.sql_text) {
+                    texts.push(variant.sql_text.clone());
+                }
+            }
+            assert!(
+                call.sql_text.is_some() || !call.variants.is_empty(),
+                "{path:?} line {}",
+                call.line
+            );
+        }
+        if !texts.is_empty() {
+            out.insert(
+                path.file_name().unwrap().to_string_lossy().into_owned(),
+                texts,
+            );
+        }
+    }
+    out
+}
+
 #[test]
 fn cross_module_append_keeps_for_update_parseable() {
     let sql = sql_by_file(&project_case(

@@ -24,12 +24,20 @@ impl ValueFlowResolution<'_, '_> {
             FlowValue::Possible(value) => {
                 FlowValue::Possible(Box::new(self.member_value(*value, member)))
             }
-            FlowValue::Choice(values) => FlowValue::Choice(
-                values
+            FlowValue::Choice(values) => {
+                let projected: Vec<_> = values
                     .into_iter()
                     .map(|value| self.member_value(value, member))
-                    .collect(),
-            ),
+                    .collect();
+                if projected
+                    .iter()
+                    .all(|value| matches!(value, FlowValue::Unknown))
+                {
+                    FlowValue::Unknown
+                } else {
+                    FlowValue::Choice(projected)
+                }
+            }
             FlowValue::TypedObject {
                 executor,
                 mut properties,
@@ -132,21 +140,12 @@ impl ValueFlowResolution<'_, '_> {
 }
 
 fn inherited_object_member(member: &str) -> bool {
-    matches!(
-        member,
-        "constructor"
-            | "toString"
-            | "toLocaleString"
-            | "valueOf"
-            | "hasOwnProperty"
-            | "isPrototypeOf"
-            | "propertyIsEnumerable"
-            | "__proto__"
-            | "__defineGetter__"
-            | "__defineSetter__"
-            | "__lookupGetter__"
-            | "__lookupSetter__"
-    )
+    [
+        "constructor", "toString", "toLocaleString", "valueOf", "hasOwnProperty",
+        "isPrototypeOf", "propertyIsEnumerable", "__proto__", "__defineGetter__",
+        "__defineSetter__", "__lookupGetter__", "__lookupSetter__",
+    ]
+    .contains(&member)
 }
 
 fn member_path(export_path: &str, member: &str) -> String {

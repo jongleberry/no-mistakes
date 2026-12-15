@@ -1,0 +1,254 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{run, stdout};
+use serde_json::Value;
+use std::path::PathBuf;
+
+fn cargo_workspace_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/test-plan/cargo-workspace-plan/fixture"),
+    )
+}
+
+fn plan_cargo(args: &[&str]) -> Value {
+    let root = cargo_workspace_fixture();
+    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    full.extend_from_slice(args);
+    full.extend(["--format", "json"]);
+    let output = run(&full);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn commands_cargo(args: &[&str]) -> Vec<String> {
+    let root = cargo_workspace_fixture();
+    let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
+    full.extend_from_slice(args);
+    full.extend(["--format", "commands"]);
+    let output = run(&full);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    stdout(&output).lines().map(str::to_string).collect()
+}
+
+fn selected_files(plan: &Value) -> Vec<&str> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn alpha_edit_selects_inline_and_cross_crate_module_without_siblings() {
+    let plan = plan_cargo(&["--changed-file", "crates/core/src/alpha.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        vec!["crates/app/tests/sub_a.rs", "crates/core/src/alpha.rs"]
+    );
+    let commands = commands_cargo(&["--changed-file", "crates/core/src/alpha.rs"]);
+    assert_eq!(
+        commands,
+        vec![
+            "cargo nextest run --manifest-path crates/app/Cargo.toml -p app --test suite -E 'test(/^sub_a::/)'",
+            "cargo nextest run --manifest-path crates/core/Cargo.toml -p core --lib -E 'test(/^alpha::tests::/)'",
+        ]
+    );
+}
+
+#[test]
+fn beta_edit_selects_separate_test_module_and_dependent() {
+    let plan = plan_cargo(&["--changed-file", "crates/core/src/beta.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        vec!["crates/app/tests/sub_b.rs", "crates/core/src/beta/tests.rs"]
+    );
+}
+
+#[test]
+fn multi_module_edits_merge_filtersets_per_cargo_target() {
+    let args = [
+        "--changed-file",
+        "crates/core/src/alpha.rs",
+        "--changed-file",
+        "crates/core/src/beta.rs",
+    ];
+    let plan = plan_cargo(&args);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(plan["execution_targets"].as_array().unwrap().len(), 2);
+    let commands = commands_cargo(&args);
+    assert_eq!(
+        commands,
+        vec![
+            "cargo nextest run --manifest-path crates/app/Cargo.toml -p app --test suite -E 'test(/^(?:sub_a|sub_b)::/)'",
+            "cargo nextest run --manifest-path crates/core/Cargo.toml -p core --lib -E 'test(/^(?:alpha::tests|beta::tests)::/)'",
+        ]
+    );
+}
+
+#[test]
+fn cargo_test_runner_option_emits_cargo_test_module_filters() {
+    let root = cargo_workspace_fixture();
+    let cfg = root.join(".no-mistakes-cargo-test.yml");
+    let commands = commands_cargo(&[
+        "--config",
+        cfg.to_str().unwrap(),
+        "--changed-file",
+        "crates/core/src/alpha.rs",
+        "--changed-file",
+        "crates/core/src/beta.rs",
+    ]);
+    assert_eq!(
+        commands,
+        vec![
+            "cargo test --manifest-path crates/app/Cargo.toml -p app --test suite -- sub_a:: sub_b::",
+            "cargo test --manifest-path crates/core/Cargo.toml -p core --lib -- alpha::tests:: beta::tests::",
+        ]
+    );
+}
+
+#[test]
+fn common_test_helper_traces_to_using_modules_without_unresolved_warning() {
+    let plan = plan_cargo(&["--changed-file", "crates/app/tests/common/mod.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert!(plan["warnings"].as_array().unwrap().is_empty(), "{plan:#}");
+    assert_eq!(selected_files(&plan), vec!["crates/app/tests/sub_a.rs"]);
+}
+
+#[test]
+fn fixture_edits_select_referencing_test_and_fallback_when_unmatched() {
+    let matched = plan_cargo(&["--changed-file", "crates/app/fixtures/sample/input.txt"]);
+    assert_eq!(matched["fallback_triggered"], false, "{matched:#}");
+    assert_eq!(
+        selected_files(&matched),
+        vec!["crates/app/tests/sub_fixture.rs"]
+    );
+
+    let unmatched = plan_cargo(&["--changed-file", "crates/app/fixtures/unmatched/orphan.txt"]);
+    assert_eq!(unmatched["fallback_triggered"], true, "{unmatched:#}");
+    assert!(unmatched["fallback_reason"].as_str().is_some());
+    let cmds = commands_cargo(&["--changed-file", "crates/app/fixtures/unmatched/orphan.txt"]);
+    assert!(
+        cmds.iter()
+            .any(|c| c == "cargo nextest run --manifest-path crates/app/Cargo.toml -p app --test suite"),
+        "{cmds:#?}"
+    );
+    assert!(
+        !cmds.iter().any(|c| c.contains(" -E ")),
+        "fallback must run unfiltered targets: {cmds:#?}"
+    );
+}
+
+#[test]
+fn fallbacks_handle_manifests_lockfile_build_macros_proc_macro_include_and_parse_errors() {
+    for (changed, expect_core, expect_app) in [
+        ("Cargo.toml", true, true),
+        ("Cargo.lock", true, true),
+        ("crates/core/Cargo.toml", true, true),
+        ("crates/app/build.rs", false, true),
+        ("crates/core/src/macros.rs", true, false),
+        ("crates/core/src/exported_macros.rs", true, true),
+        ("crates/proc_ext/src/lib.rs", false, true),
+        ("crates/core/src/dyn_include.rs", true, false),
+        ("crates/core/src/broken.rs", true, false),
+    ] {
+        let plan = plan_cargo(&["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], true, "for {changed}: {plan:#}");
+        assert!(
+            plan["fallback_reason"].as_str().is_some_and(|s| !s.is_empty()),
+            "missing fallback_reason for {changed}: {plan:#}"
+        );
+        let cmds = commands_cargo(&["--changed-file", changed]);
+        assert!(
+            !cmds.iter().any(|c| c.contains(" -E ")),
+            "fallback for {changed} must not stay filtered: {cmds:#?}"
+        );
+        assert_eq!(
+            cmds.iter().any(|c| c.contains(" -p core ")),
+            expect_core,
+            "core expectation for {changed}: {cmds:#?}"
+        );
+        assert_eq!(
+            cmds.iter().any(|c| c.contains(" -p app ")),
+            expect_app,
+            "app expectation for {changed}: {cmds:#?}"
+        );
+    }
+}
+
+#[test]
+fn impacted_checks_integrates_cargo_test_plan_commands() {
+    let root = cargo_workspace_fixture();
+    let output = run(&[
+        "impacted-checks",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "crates/core/src/alpha.rs",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let cargo_commands: Vec<Vec<&str>> = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|entry| entry["kind"] == "test")
+        .map(|entry| {
+            entry["command"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|arg| arg.as_str().unwrap())
+                .collect()
+        })
+        .collect();
+    assert!(
+        cargo_commands.iter().any(|c| c.as_slice()
+            == [
+                "cargo",
+                "nextest",
+                "run",
+                "--manifest-path",
+                "crates/core/Cargo.toml",
+                "-p",
+                "core",
+                "--lib",
+                "-E",
+                "test(/^alpha::tests::/)",
+            ]),
+        "{cargo_commands:#?}"
+    );
+    assert!(
+        cargo_commands.iter().any(|c| c.as_slice()
+            == [
+                "cargo",
+                "nextest",
+                "run",
+                "--manifest-path",
+                "crates/app/Cargo.toml",
+                "-p",
+                "app",
+                "--test",
+                "suite",
+                "-E",
+                "test(/^sub_a::/)",
+            ]),
+        "{cargo_commands:#?}"
+    );
+}

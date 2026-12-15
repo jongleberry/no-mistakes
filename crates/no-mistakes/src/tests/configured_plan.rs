@@ -14,6 +14,9 @@ use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+mod cargo_plan;
+mod cargo_plan_classify;
+mod cargo_plan_targets;
 mod coverage_support;
 pub(super) mod dep_triggers;
 mod direct_test_owner;
@@ -37,6 +40,10 @@ mod targeted_triggers;
 mod tests;
 pub(super) mod vitest_setup_fallback;
 mod vitest_setup_groups;
+use cargo_plan::{
+    cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
+};
+use cargo_plan_targets::build_cargo_plan_view;
 use dep_triggers::dependency_triggers;
 pub(crate) use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
 pub(crate) use discovery::{compile_globset, discover_framework_tests_from_prepared};

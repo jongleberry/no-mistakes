@@ -1,0 +1,179 @@
+use super::cargo_plan_classify::{
+    classify_cargo_trigger, entry_targets_for_path, owner_pkg_dir, tests_or_entries_in_packages,
+};
+use super::cargo_plan_targets::CargoPlanView;
+use crate::tests::configured_plan_candidates::selected_from_paths;
+use crate::tests::plan::relative_path;
+use crate::tests::SelectedTest;
+use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes::codebase::dependencies::graph::DepGraph;
+use no_mistakes::codebase::test_discovery::DiscoveredTests;
+use no_mistakes::config::v2::schema::CargoTestRunner;
+use no_mistakes::fx::PathSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::path::{Path, PathBuf};
+
+pub(super) struct CargoFallbackInputs<'a> {
+    pub(super) root: &'a Path,
+    pub(super) runner: CargoTestRunner,
+    pub(super) graph: &'a DepGraph,
+    pub(super) view: &'a CargoPlanView,
+    pub(super) changed_files: &'a [PathBuf],
+    pub(super) deleted_files: &'a [PathBuf],
+    pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
+    pub(super) traced_changed_files: &'a HashSet<String>,
+}
+
+pub(super) struct CargoFallbackPlan {
+    pub(super) reason: String,
+    pub(super) candidates: Vec<SelectedTest>,
+    pub(super) affected_packages: Option<PathSet>,
+}
+
+pub(super) fn cargo_fallback_selection(
+    inputs: CargoFallbackInputs<'_>,
+) -> Option<CargoFallbackPlan> {
+    let CargoFallbackInputs {
+        root,
+        runner,
+        graph,
+        view,
+        changed_files,
+        deleted_files,
+        selected_map,
+        traced_changed_files,
+    } = inputs;
+    let facts = graph.rust_test_facts();
+    let traced = collect_traced_changed_files(root, view, selected_map, traced_changed_files);
+    let mut full_suite_reasons = Vec::new();
+    let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
+
+    if !facts.failed_manifests.is_empty() {
+        full_suite_reasons.push("Cargo manifest could not be parsed".to_string());
+    }
+
+    for path in changed_files.iter().chain(deleted_files.iter()) {
+        let deleted = deleted_files.contains(path);
+        classify_cargo_trigger(
+            root,
+            facts,
+            view,
+            path,
+            deleted,
+            &traced,
+            &mut full_suite_reasons,
+            &mut pkg_triggers,
+        );
+    }
+
+    if let Some(reason) = full_suite_reasons.first() {
+        let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
+        let candidates = fallback_candidates_for_tests(
+            root,
+            runner,
+            facts,
+            &all_fallback,
+            &view.unfiltered_discovered,
+            "cargo fallback",
+            changed_files.first().or(deleted_files.first()),
+        );
+        return Some(CargoFallbackPlan {
+            reason: reason.clone(),
+            candidates,
+            affected_packages: None,
+        });
+    }
+
+    if pkg_triggers.is_empty() {
+        return None;
+    }
+
+    let mut affected_packages = PathSet::default();
+    let mut candidates = BTreeMap::new();
+    let mut reasons = BTreeSet::new();
+    for (pkg_dir, (reason, pkg_list)) in pkg_triggers {
+        reasons.insert(reason);
+        let scope_set: PathSet = pkg_list.iter().cloned().collect();
+        affected_packages.extend(scope_set.iter().cloned());
+        let tests = tests_or_entries_in_packages(facts, view, &scope_set);
+        let fallback = fallback_candidates_for_tests(
+            root,
+            runner,
+            facts,
+            &tests,
+            &view.unfiltered_discovered,
+            "cargo package fallback",
+            Some(&pkg_dir),
+        );
+        for item in fallback {
+            candidates.entry(item.test_file.clone()).or_insert(item);
+        }
+    }
+
+    Some(CargoFallbackPlan {
+        reason: reasons.into_iter().collect::<Vec<_>>().join("; "),
+        candidates: candidates.into_values().collect(),
+        affected_packages: Some(affected_packages),
+    })
+}
+
+pub(super) fn cargo_upgrade_fallback_targets(
+    root: &Path,
+    facts: &RustTestFacts,
+    view: &CargoPlanView,
+    affected_packages: Option<&PathSet>,
+    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
+) {
+    for (path, test) in selected_map.iter_mut() {
+        let in_scope = match affected_packages {
+            None => true,
+            Some(pkgs) => owner_pkg_dir(facts, view, path).is_some_and(|dir| pkgs.contains(&dir)),
+        };
+        if !in_scope {
+            continue;
+        }
+        let resolved = crate::config::resolve(root, Path::new(&test.test_file));
+        if let Some(targets) = view.unfiltered_discovered.targets_by_path.get(&resolved) {
+            test.targets = targets.clone();
+        }
+    }
+}
+
+fn collect_traced_changed_files(
+    root: &Path,
+    view: &CargoPlanView,
+    selected_map: &BTreeMap<PathBuf, SelectedTest>,
+    traced_changed_files: &HashSet<String>,
+) -> HashSet<String> {
+    let mut traced = traced_changed_files.clone();
+    for path in &view.candidate_test_set {
+        traced.insert(relative_path(root, path));
+    }
+    for test in selected_map.values() {
+        for reason in &test.reasons {
+            traced.insert(reason.changed_file.clone());
+        }
+    }
+    traced
+}
+
+fn fallback_candidates_for_tests(
+    root: &Path,
+    runner: CargoTestRunner,
+    facts: &RustTestFacts,
+    tests: &[PathBuf],
+    unfiltered: &DiscoveredTests,
+    via: &str,
+    changed_file: Option<&PathBuf>,
+) -> Vec<SelectedTest> {
+    let mut items = selected_from_paths(root, tests, via, changed_file);
+    for item in &mut items {
+        let resolved = crate::config::resolve(root, Path::new(&item.test_file));
+        if let Some(targets) = unfiltered.targets_by_path.get(&resolved) {
+            item.targets = targets.clone();
+        } else {
+            item.targets = entry_targets_for_path(root, runner, facts, &resolved);
+        }
+    }
+    items
+}

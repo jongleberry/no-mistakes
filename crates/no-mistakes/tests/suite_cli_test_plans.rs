@@ -18,6 +18,8 @@ mod cli_test_plan_fallback;
 mod cli_test_plan_json_assets;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
+#[path = "cli_test_plan_cargo.rs"]
+mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]
 mod cli_test_plan_project_discovery;
 #[path = "cli_test_plan_resources.rs"]

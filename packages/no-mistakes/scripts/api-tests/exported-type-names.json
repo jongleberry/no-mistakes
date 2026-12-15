@@ -35,6 +35,7 @@
   "CallSite",
   "CallSitesOptions",
   "CallSitesResult",
+  "CargoTestRunner",
   "CatalogConflictTreatment",
   "CatalogConflicts",
   "ChangeCategory",

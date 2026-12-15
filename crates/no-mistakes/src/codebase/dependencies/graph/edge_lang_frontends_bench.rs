@@ -43,6 +43,7 @@ pub(crate) fn collect_language_frontend_edges_for_bench(
         &interner,
         &session,
         false,
+        false,
     )
 }
 

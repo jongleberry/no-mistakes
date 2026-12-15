@@ -39,9 +39,10 @@ pub(super) fn owned_files<'a>(
     inventory: &'a PathSet,
     roots: &PathSet,
     external: &[(PathBuf, PathBuf)],
-    packages: &FxHashMap<PathBuf, Package>,
-    owners: &'a mut FxHashMap<PathBuf, Option<PathBuf>>,
+    packages: &'a FxHashMap<PathBuf, Package>,
+    owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
     sources: &SourceStore,
+    plan_mode: bool,
 ) -> Vec<ParsedFile<'a>> {
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
@@ -75,13 +76,40 @@ pub(super) fn owned_files<'a>(
                     pending.push((child, roots.contains(child) || declaration.path.is_some()));
                 }
             }
+            if !plan_mode {
+                continue;
+            }
+            let effective_dir_owned = directory_owned
+                || roots.contains(file)
+                || file.file_name().is_some_and(|name| name == "mod.rs");
+            let inc_mod_dir = if effective_dir_owned {
+                file.parent().unwrap_or(file).to_path_buf()
+            } else {
+                file.parent()
+                    .unwrap_or(file)
+                    .join(file.file_stem().unwrap_or_default())
+            };
+            for inc in &source.includes {
+                let base = if inc.manifest_relative {
+                    owner.to_path_buf()
+                } else {
+                    file.parent().unwrap_or(file).to_path_buf()
+                };
+                if let Some(child) = inventory
+                    .get(&crate::codebase::ts_resolver::normalize_path(&base.join(&inc.path)))
+                    .map(PathBuf::as_path)
+                {
+                    pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
+                }
+            }
         }
     }
     files
         .iter()
         .filter_map(|file| {
             let parsed = parsed.remove(file.as_path())?;
-            let owner = find_owner(file, owners, packages)?;
+            let owner_dir = find_owner(file, owners, packages)?;
+            let owner = packages.get_key_value(owner_dir)?.0.as_path();
             Some((file, owner, parsed))
         })
         .collect()

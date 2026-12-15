@@ -1,0 +1,6 @@
+tests:
+  rust:
+    packages:
+      - crates/core
+      - crates/proc_ext
+      - crates/app

@@ -10,6 +10,7 @@ include!("tests_planning/target_scoped_triggers.rs");
 include!("tests_planning/unresolved_config.rs");
 include!("tests_planning/plan_scope.rs");
 include!("tests_planning/vitest_barrel.rs");
+include!("tests_planning/cargo_workspace.rs");
 
 #[test]
 fn tests_plan_json_union_applies_vitest_setup_fallback() {

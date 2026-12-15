@@ -69,7 +69,7 @@
         let rust_test_facts = if plan.rust_test_facts {
             let sources = graph_edge_sources(&session, &edge_inputs);
             let (facts, edges) = rust_test_facts::collect(
-                graph_files.all(), &sources, &edge_inputs.interner,
+                root, graph_files.all(), &sources, &edge_inputs.interner, plan.rust_test_plan,
             );
             merge_edges(&mut forward, &mut reverse, edges);
             facts

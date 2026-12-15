@@ -34,6 +34,10 @@ pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) 
         graph_plan.barrel_reexport_selectors = true;
         graph_plan.vitest_barrel_runtime = true;
     }
+    if args.framework.is_none() && !config.tests.rust.packages.is_empty() {
+        graph_plan.rust_test_facts = true;
+        graph_plan.rust_test_plan = true;
+    }
     if no_mistakes::playwright::integration_routes::configured(config)
         && matches!(args.framework, None | Some(TestFramework::Vitest))
     {

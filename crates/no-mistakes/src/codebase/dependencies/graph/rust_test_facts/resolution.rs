@@ -12,6 +12,8 @@ pub(super) struct Resolver<'a, 'facts> {
     pub(super) modules: &'facts Modules<'a>,
     pub(super) packages: &'facts FxHashMap<PathBuf, Package>,
     pub(super) crate_names: &'facts FxHashMap<&'a str, Vec<&'a Path>>,
+    pub(super) dep_aliases: &'facts FxHashMap<(&'a Path, &'a str), &'a Path>,
+    pub(super) plan_mode: bool,
 }
 
 impl<'a> Resolver<'a, '_> {
@@ -76,6 +78,12 @@ impl<'a> Resolver<'a, '_> {
         rest: &[String],
         aliases_left: usize,
     ) -> Option<Module<'a>> {
+        if let Some(owner) = self.modules.owner(file) {
+            if let Some(&target) = self.dep_aliases.get(&(owner, head)) {
+                let entry = self.modules.files.get(target)?;
+                return self.resolve_in(Module::root(entry), rest, aliases_left);
+            }
+        }
         let targets = self.crate_names.get(head)?;
         let target = match targets.as_slice() {
             [target] => *target,
@@ -120,7 +128,17 @@ impl<'a> Resolver<'a, '_> {
                 (module, suffix)
             }
             "self" => (current, rest),
-            "crate" => (self.modules.crate_root(current.file)?, rest),
+            "crate" => {
+                let root = self.modules.crate_root(current.file).or_else(|| {
+                    if !self.plan_mode {
+                        return None;
+                    }
+                    let lib = self.modules.owner(current.file)
+                        .and_then(|owner| self.packages.get(owner)?.library.as_deref())?;
+                    Some(Module::root(self.modules.files.get(lib)?.as_path()))
+                })?;
+                (root, rest)
+            }
             _ => (current, segments),
         };
         Some((module, suffix))

@@ -1,0 +1,7 @@
+tests:
+  rust:
+    runner: cargo-test
+    packages:
+      - crates/core
+      - crates/proc_ext
+      - crates/app

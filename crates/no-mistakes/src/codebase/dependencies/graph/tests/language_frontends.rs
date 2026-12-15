@@ -16,7 +16,7 @@ fn collect_language_frontend_edges_for_test(
         &sources,
         &crate::codebase::analysis_session::PathInterner::new(),
         &session,
-        false,
+        false, false,
     )
 }
 fn lang_fixture(name: &str) -> PathBuf {

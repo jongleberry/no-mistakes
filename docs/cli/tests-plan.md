@@ -53,4 +53,13 @@ Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
 plan needs a directory to assign tests to the right project.
 
+Cargo planning (`tests plan cargo`) narrows workspace test runs inside large
+crates without splitting crate architecture. Because changing one library
+module or fixture file rarely exercises unrelated integration suites, the
+planner follows `Cargo.toml` workspace dependencies, `mod`/`use`/`include!`
+trees, and static fixture paths to select only affected test targets and test
+modules, merging module filters per target command and failing closed to
+unfiltered crate or workspace runs whenever static soundness breaks (macros,
+build scripts, manifests, unparseable files, or unmatched fixtures).
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

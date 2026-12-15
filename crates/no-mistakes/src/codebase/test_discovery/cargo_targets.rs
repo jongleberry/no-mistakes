@@ -17,8 +17,20 @@ pub(super) struct CargoTargets {
     manifests: BTreeSet<PathBuf>,
     external_entries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     scopes: BTreeSet<PathBuf>,
+    runner: crate::config::v2::schema::CargoTestRunner,
     #[cfg(any(test, feature = "test-instrumentation"))]
     membership_index_builds: usize,
+}
+
+pub fn cargo_base_command(runner: crate::config::v2::schema::CargoTestRunner) -> Vec<String> {
+    match runner {
+        crate::config::v2::schema::CargoTestRunner::Nextest => {
+            vec!["cargo".into(), "nextest".into(), "run".into()]
+        }
+        crate::config::v2::schema::CargoTestRunner::CargoTest => {
+            vec!["cargo".into(), "test".into()]
+        }
+    }
 }
 impl CargoTargets {
     pub(super) fn prepare(
@@ -40,6 +52,7 @@ impl CargoTargets {
                     ))
                 })
                 .collect(),
+            runner: config.tests.rust.runner,
             ..Self::default()
         };
         let paths: Vec<_> = files
@@ -157,7 +170,7 @@ impl CargoTargets {
                     config: Some(scope.clone()),
                     workspace: false,
                     project: Some(package.name.clone()),
-                    base_command: vec!["cargo".into(), "test".into()],
+                    base_command: cargo_base_command(self.runner),
                     runner_args: args,
                 }
             })

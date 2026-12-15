@@ -26,7 +26,8 @@ mod barrel_bfs;
 mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
-mod rust_test_facts;
+#[doc(hidden)]
+pub mod rust_test_facts;
 pub use barrel_import_edge::is_barrel_import_edge;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
@@ -174,6 +175,13 @@ include!("filter.rs");
 include!("symbol_index.rs");
 include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
+
+impl DepGraph {
+    #[doc(hidden)]
+    pub fn rust_test_facts(&self) -> &rust_test_facts::RustTestFacts {
+        &self.rust_test_facts
+    }
+}
 
 #[cfg(test)]
 pub(crate) mod test_support;

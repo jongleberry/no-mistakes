@@ -4,19 +4,26 @@ use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 mod imports;
+mod includes_fixtures;
 mod macros;
 mod module_attributes;
 mod paths;
-use imports::collect_use;
 pub(super) use imports::Binding;
+pub(super) use includes_fixtures::IncludeDecl;
 use module_attributes::{cfg_test, module_path};
 
 #[derive(Default)]
 pub(super) struct Parsed {
     pub(super) test_only: bool,
     pub(super) has_test_functions: bool,
+    pub(super) has_macro_def: bool,
+    pub(super) has_macro_export: bool,
+    pub(super) unjudgeable_include: bool,
+    pub(super) unjudgeable_test_macro: bool,
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
+    pub(super) includes: Vec<IncludeDecl>,
+    pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
@@ -76,18 +83,15 @@ impl<'ast> Visit<'ast> for Parsed {
         let enclosing = std::mem::take(&mut self.generic_types);
         self.add_generic_types(generics::item_generics(item));
         let name = match item {
-            syn::Item::Struct(item) => Some(&item.ident),
-            syn::Item::Enum(item) => Some(&item.ident),
-            syn::Item::Union(item) => Some(&item.ident),
-            syn::Item::Trait(item) => Some(&item.ident),
-            syn::Item::Type(item) => Some(&item.ident),
+            syn::Item::Struct(i) => Some(&i.ident),
+            syn::Item::Enum(i) => Some(&i.ident),
+            syn::Item::Union(i) => Some(&i.ident),
+            syn::Item::Trait(i) => Some(&i.ident),
+            syn::Item::Type(i) => Some(&i.ident),
             _ => None,
         };
         if let Some(name) = name {
-            let types = match self.block {
-                Some(index) => &mut self.blocks[index].type_names,
-                None => &mut self.types,
-            };
+            let types = self.block.map_or(&mut self.types, |i| &mut self.blocks[i].type_names);
             types.push((self.scope.clone(), name.unraw().to_string()));
         }
         if let syn::Item::Impl(item) = item {
@@ -98,95 +102,41 @@ impl<'ast> Visit<'ast> for Parsed {
         visit::visit_item(self, item);
         self.generic_types = enclosing;
     }
-
-    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
-        self.visit_associated_generics(generics::impl_generics(item), |parsed| {
-            visit::visit_impl_item(parsed, item);
-        });
-    }
-
-    fn visit_trait_item(&mut self, item: &'ast syn::TraitItem) {
-        self.visit_associated_generics(generics::trait_generics(item), |parsed| {
-            visit::visit_trait_item(parsed, item);
-        });
-    }
-
+    fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) { self.visit_associated_generics(generics::impl_generics(i), |p| visit::visit_impl_item(p, i)); }
+    fn visit_trait_item(&mut self, i: &'ast syn::TraitItem) { self.visit_associated_generics(generics::trait_generics(i), |p| visit::visit_trait_item(p, i)); }
     fn visit_block(&mut self, block: &'ast syn::Block) {
         let parent = self.block.replace(self.blocks.len());
-        self.blocks.push(Block {
-            parent,
-            bindings: Vec::new(),
-            type_names: Vec::new(),
-        });
+        self.blocks.push(Block { parent, bindings: Vec::new(), type_names: Vec::new() });
         visit::visit_block(self, block);
         self.block = parent;
     }
-
-    fn visit_pat_struct(&mut self, pattern: &'ast syn::PatStruct) {
-        self.record_path(&pattern.path, pattern.qself.as_ref());
-        visit::visit_pat_struct(self, pattern);
-    }
-
-    fn visit_pat_tuple_struct(&mut self, pattern: &'ast syn::PatTupleStruct) {
-        self.record_path(&pattern.path, pattern.qself.as_ref());
-        visit::visit_pat_tuple_struct(self, pattern);
-    }
-
-    fn visit_expr_struct(&mut self, expression: &'ast syn::ExprStruct) {
-        self.record_path(&expression.path, expression.qself.as_ref());
-        visit::visit_expr_struct(self, expression);
-    }
-
-    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+    fn visit_pat_struct(&mut self, p: &'ast syn::PatStruct) { self.record_path(&p.path, p.qself.as_ref()); visit::visit_pat_struct(self, p); }
+    fn visit_pat_tuple_struct(&mut self, p: &'ast syn::PatTupleStruct) { self.record_path(&p.path, p.qself.as_ref()); visit::visit_pat_tuple_struct(self, p); }
+    fn visit_expr_struct(&mut self, e: &'ast syn::ExprStruct) { self.record_path(&e.path, e.qself.as_ref()); visit::visit_expr_struct(self, e); }
+    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
         if self.scope.is_empty() && self.block.is_none() {
-            self.has_test_functions |= function
+            self.has_test_functions |= f
                 .attrs
                 .iter()
-                .any(|attr| attr.path().is_ident("test"));
+                .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"));
         }
-        visit::visit_item_fn(self, function);
+        visit::visit_item_fn(self, f);
     }
-
-    fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {
-        self.record_module(module);
-    }
-
+    fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) { self.record_module(m); }
     fn visit_item_use(&mut self, usage: &'ast syn::ItemUse) {
-        for (segments, alias) in collect_use(&usage.tree) {
-            let path = ScopedPath {
-                block: self.block,
-                scope: self.scope.clone(),
-                segments,
-                absolute: usage.leading_colon.is_some(),
-                import: Some(true),
-            };
-            if let Some(name) = alias {
-                self.add_binding(name, &path);
-            }
+        for (segments, alias) in imports::collect_use(&usage.tree) {
+            let path = ScopedPath { block: self.block, scope: self.scope.clone(), segments, absolute: usage.leading_colon.is_some(), import: Some(true) };
+            if let Some(name) = alias { self.add_binding(name, &path); }
             self.paths.push(path);
         }
     }
-
-    fn visit_item_extern_crate(&mut self, item: &'ast syn::ItemExternCrate) {
-        imports::extern_crate(self, item);
-    }
-    fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
-        self.record_path(&invocation.path, None);
-        macros::visit(self, invocation);
-    }
-
-    fn visit_expr_path(&mut self, expression: &'ast syn::ExprPath) {
-        self.record_path(&expression.path, expression.qself.as_ref());
-        visit::visit_expr_path(self, expression);
-    }
-
-    fn visit_trait_bound(&mut self, bound: &'ast syn::TraitBound) {
-        self.record_path(&bound.path, None);
-        visit::visit_trait_bound(self, bound);
-    }
-
-    fn visit_type_path(&mut self, ty: &'ast syn::TypePath) {
-        self.record_path(&ty.path, ty.qself.as_ref());
-        visit::visit_type_path(self, ty);
-    }
+    fn visit_item_extern_crate(&mut self, item: &'ast syn::ItemExternCrate) { imports::extern_crate(self, item); }
+    fn visit_item_macro(&mut self, item: &'ast syn::ItemMacro) { includes_fixtures::record_item_macro(self, item); self.record_path(&item.mac.path, None); }
+    fn visit_expr_method_call(&mut self, c: &'ast syn::ExprMethodCall) { includes_fixtures::record_method_chain(self, c); visit::visit_expr_method_call(self, c); }
+    fn visit_expr_call(&mut self, c: &'ast syn::ExprCall) { includes_fixtures::record_helper_call(self, c); visit::visit_expr_call(self, c); }
+    fn visit_lit_str(&mut self, l: &'ast syn::LitStr) { includes_fixtures::record_literal(self, &l.value()); }
+    fn visit_macro(&mut self, i: &'ast syn::Macro) { includes_fixtures::record_expr_macro(self, i); self.record_path(&i.path, None); macros::visit(self, i); }
+    fn visit_expr_path(&mut self, e: &'ast syn::ExprPath) { self.record_path(&e.path, e.qself.as_ref()); visit::visit_expr_path(self, e); }
+    fn visit_trait_bound(&mut self, b: &'ast syn::TraitBound) { self.record_path(&b.path, None); visit::visit_trait_bound(self, b); }
+    fn visit_type_path(&mut self, t: &'ast syn::TypePath) { self.record_path(&t.path, t.qself.as_ref()); visit::visit_type_path(self, t); }
 }

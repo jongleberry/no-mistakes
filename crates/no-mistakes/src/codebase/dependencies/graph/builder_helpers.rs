@@ -146,6 +146,7 @@ fn merge_language_frontend_edges(
         &inputs.interner,
         session,
         inputs.plan.correspondence_frontends,
+        inputs.plan.rust_test_plan,
     );
     for (from, to, _) in &edges {
         forward.entry(from.clone()).or_default();

@@ -13,10 +13,19 @@ pub struct PythonConfig {
 pub struct GoConfig {
     pub modules: Vec<String>,
 }
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum CargoTestRunner {
+    #[default]
+    Nextest,
+    CargoTest,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct RustLangConfig {
     pub packages: Vec<String>,
+    pub runner: CargoTestRunner,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

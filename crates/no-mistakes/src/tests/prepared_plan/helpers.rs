@@ -92,6 +92,9 @@ pub(super) fn test_runner(framework: TestFramework) -> TestRunner {
 }
 
 pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
+    if framework == TestFramework::Cargo {
+        return GraphBuildPlan { rust_test_facts: true, rust_test_plan: true, ..GraphBuildPlan::default() };
+    }
     let mut plan = GraphBuildPlan::test_impact();
     plan.dotnet = framework == TestFramework::Dotnet;
     plan.swift = framework == TestFramework::Swift;

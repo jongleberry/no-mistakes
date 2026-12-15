@@ -76,6 +76,9 @@ impl DepGraph {
                 reachable.push((current.node.clone(), walk.path(current)));
             }
             for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
+                if *kind == EdgeKind::RustMod {
+                    continue;
+                }
                 let Some(reachability) =
                     self.reverse_import_reach(current.reachability, current.node, neighbor, *kind)
                 else {
@@ -137,6 +140,9 @@ impl DepGraph {
                 let barrel_node = NodeId::File(file.clone());
                 for (neighbor, kind) in self.dependents_of_node(&barrel_node).into_iter().flatten()
                 {
+                    if *kind == EdgeKind::RustMod {
+                        continue;
+                    }
                     let Some(reachability) =
                         self.reverse_import_reach(reachability, &barrel_node, neighbor, *kind)
                     else {

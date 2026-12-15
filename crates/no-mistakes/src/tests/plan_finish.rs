@@ -1,3 +1,6 @@
+mod cargo_merge;
+pub(crate) use cargo_merge::cargo_commands_or_targets;
+
 use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
@@ -99,7 +102,7 @@ fn grouped_execution_targets(
             }
         }
     }
-    groups.into_values().collect()
+    cargo_merge::merge_cargo_execution_targets(groups.into_values().collect())
 }
 
 fn prefix_name(file: &str, prefixes: &[String]) -> Option<String> {

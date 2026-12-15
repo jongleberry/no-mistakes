@@ -44,12 +44,7 @@ pub(super) fn collect_framework_scope(request: &SeedScopeRequest<'_>) -> Result<
         }
     }
     if matches!(args.framework, None | Some(TestFramework::Cargo)) {
-        extend_under_dirs(
-            root,
-            &config.tests.rust.packages,
-            discovery_files,
-            &mut scoped,
-        );
+        collect_cargo_scope(root, config, discovery_files, &mut scoped);
     }
     for (framework, dirs) in [
         (TestFramework::Python, &config.tests.python.packages),
@@ -97,6 +92,40 @@ fn collect_check_command_entrypoints(
             .cloned(),
     );
     Ok(())
+}
+
+fn collect_cargo_scope(
+    root: &Path,
+    config: &NoMistakesConfig,
+    discovery_files: &[PathBuf],
+    scoped: &mut Vec<PathBuf>,
+) {
+    extend_under_dirs(root, &config.tests.rust.packages, discovery_files, scoped);
+    let dirs: Vec<PathBuf> = config
+        .tests
+        .rust
+        .packages
+        .iter()
+        .map(|dir| normalize_path(&crate::config::resolve(root, Path::new(dir))))
+        .collect();
+    let normalized_root = normalize_path(root);
+    for path in discovery_files {
+        let name = path.file_name().and_then(|n| n.to_str());
+        let is_cargo_meta = matches!(name, Some("Cargo.toml" | "Cargo.lock"))
+            && path.parent().is_some_and(|parent| {
+                parent.starts_with(&normalized_root)
+                    && (parent == normalized_root || dirs.iter().any(|dir| dir.starts_with(parent)))
+            });
+        let is_fixture = path
+            .strip_prefix(&normalized_root)
+            .ok()
+            .and_then(|rel| rel.components().next())
+            .and_then(|comp| comp.as_os_str().to_str())
+            .is_some_and(|dir| matches!(dir, "test-cases" | "fixtures"));
+        if is_cargo_meta || (!dirs.is_empty() && is_fixture) {
+            scoped.push(path.clone());
+        }
+    }
 }
 
 fn collect_dotnet_scope(

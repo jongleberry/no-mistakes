@@ -64,7 +64,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         )))
     })?;
     let (
-        env, all_tests, vitest_setup_warnings, all_test_set, has_global_limit, global_limit,
+        env, _all_tests, vitest_setup_warnings, all_test_set, has_global_limit, global_limit,
         dependency_triggers, global_config_fallback,
     ) = match early_outcome {
         Ok(plan) => return Ok(plan),
@@ -72,6 +72,25 @@ pub(crate) fn generate_configured_plan_with_prepared(
     };
 
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
+    let cargo_view = (framework == TestFramework::Cargo)
+        .then(|| {
+            build_cargo_plan_view(
+                args,
+                root,
+                config,
+                graph,
+                discovered_tests,
+                changed_files,
+            )
+        })
+        .transpose()?;
+    let discovered_tests = cargo_view
+        .as_ref()
+        .map_or(discovered_tests, |view| &view.filtered_discovered);
+    let all_tests = discovered_tests.tests.clone();
+    let all_test_set = cargo_view
+        .as_ref()
+        .map_or_else(|| all_test_set, |view| view.candidate_test_set.clone());
     let (
         native_traceable_changed_files, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,
@@ -160,6 +179,8 @@ pub(crate) fn generate_configured_plan_with_prepared(
         changed_files,
         deleted_files,
         discovered_tests,
+        graph,
+        cargo_view: cargo_view.as_ref(),
         native_traceable_changed_files,
         native_semantic_seeds,
         root_visible_paths: prepared.root_visible_paths(),

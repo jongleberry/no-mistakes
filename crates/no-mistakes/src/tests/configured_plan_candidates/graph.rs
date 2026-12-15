@@ -23,7 +23,9 @@ fn graph_candidates(
         if all_test_set.contains(changed)
             && !matches!(
                 framework,
-                super::args::TestFramework::Dotnet | super::args::TestFramework::Swift
+                super::args::TestFramework::Dotnet
+                    | super::args::TestFramework::Swift
+                    | super::args::TestFramework::Cargo
             )
         {
             continue;

@@ -918,3 +918,26 @@ edit.
 
 This works with the configured Vitest, Playwright, and Jest plans and the
 combined plan. See [JSON asset configuration](../configuration/test-plan.md#json-assets).
+
+## Cargo and Rust workspace plans
+
+```sh
+no-mistakes tests plan cargo --root . --changed-file crates/core/src/alpha.rs --format json
+no-mistakes tests plan cargo --root . --changed-file crates/app/fixtures/sample/input.txt --format commands
+```
+
+Configure Rust workspace packages and the runner in `.no-mistakes.yml`:
+
+```yaml
+tests:
+  rust:
+    runner: nextest # default (`cargo nextest run`); set `cargo-test` for `cargo test`
+    packages:
+      - crates/core
+      - crates/app
+```
+
+- **Module-level selection:** `tests plan cargo` walks `Cargo.toml` target entrypoints, `mod`/`#[path]` declarations, `use`/`crate::` imports, `include!()` fragments, and static `fixtures/` or `test-cases/` references (`include_str!`, `include_bytes!`, `CARGO_MANIFEST_DIR`, saved-fixture helpers).
+- **Filterset merging:** Selected test modules under the same Cargo target are merged into one command per target with `-E 'test(/^(?:mod_a|mod_b)::/)'` for `nextest` (or `-- mod_a:: mod_b::` for `cargo-test`). Harness container roots (such as `tests/suite.rs` that declare `#[path]` submodules with no direct tests) stay excluded from sibling reverse-edge selection unless edited directly or included by a fallback.
+- **Fail-closed fallbacks (`fallback_triggered: true`):** Changes or parse failures in root `Cargo.toml` or `Cargo.lock` expand to all configured packages unfiltered; member `Cargo.toml`, `build.rs`/`package.build`, `#[macro_export]`, or `proc-macro = true` crates expand to the owning crate plus its transitive workspace dependents unfiltered; local `macro_rules!`, dynamic `include!`, unparseable `.rs` files, unmatched `test-cases/`/`fixtures/` files, and untraced `.rs` files expand to their owning crate unfiltered (or full workspace if unowned).
+- **Programmatic N-API parity:** `testsPlan({ framework: "cargo", ... })` returns camelCase equivalents including `CargoTestRunner` (`"nextest" | "cargo-test"`) on `TestExecutionTarget`, `executionTargets`, and `fallbackTriggered`/`fallbackReason`.

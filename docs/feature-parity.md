@@ -928,7 +928,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | Module graph     | `import`            | `mod`, `use crate::…`, `use super::…`, path attrs                                                                                            |
 | Package identity | workspace packages  | configured `Cargo.toml` packages and path deps                                                                                               |
 | Symbols          | named exports       | `pub fn` / `pub struct` / `pub enum` and `use` paths                                                                                         |
-| Tests            | `tests plan vitest` | `tests plan cargo` → `cargo test -p <pkg>` for sibling `tests.rs`; `cargo test -p <pkg> --test <name>` only for `tests/` integration targets |
+| Tests            | `tests plan vitest` | `tests plan cargo` → `cargo nextest run` (default, or `cargo test` via `tests.rust.runner`) with `-E 'test(/^mod::/)'` module filtersets, merged per target in CLI `tests plan`, async N-API `testsPlan()`, and `impacted-checks`; fails closed on macros, build scripts, manifests, or unmatched fixtures |
 | HTTP routes      | `server routes`     | configured Axum, Actix, or Rocket registrations                                                                                              |
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no Rust job facts                                                                                                                  |

@@ -1,5 +1,4 @@
 use super::syntax::Parsed;
-use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
@@ -16,6 +15,7 @@ pub(super) struct Module<'a> {
 struct Attachment<'a> {
     module: Module<'a>,
     test_only: bool,
+    include_only: bool,
 }
 
 pub(super) struct Modules<'a> {
@@ -23,7 +23,11 @@ pub(super) struct Modules<'a> {
     roots: &'a PathSet,
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
-    inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
+    children_by_file: FxHashMap<&'a Path, Vec<(Vec<String>, &'a str, &'a Path)>>,
+    include_links: Vec<(Module<'a>, &'a Path)>,
+    includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
+    includes_by_file: FxHashMap<&'a Path, Vec<&'a Path>>,
+    pub(super) inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
 }
 
 impl<'a> Module<'a> {
@@ -40,12 +44,17 @@ impl<'a> Modules<'a> {
         parsed: &'a [ParsedFile<'a>],
         files: &'a PathSet,
         roots: &'a PathSet,
+        plan_mode: bool,
     ) -> Self {
         let mut index = Self {
             files,
             roots,
             parents: fx_map(),
             children: fx_map(),
+            children_by_file: fx_map(),
+            include_links: Vec::new(),
+            includes_by_module: fx_map(),
+            includes_by_file: fx_map(),
             inventory: fx_map(),
         };
         index
@@ -53,7 +62,7 @@ impl<'a> Modules<'a> {
             .extend(parsed.iter().filter_map(|(file, owner, source)| {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
-        index.register_modules(parsed);
+        index.register_modules(parsed, plan_mode);
         for parents in index.parents.values_mut() {
             parents.dedup_by(|right, left| {
                 if right.module != left.module {
@@ -63,15 +72,39 @@ impl<'a> Modules<'a> {
                 true
             });
         }
+        for (module, map) in &index.children {
+            let links = index.children_by_file.entry(module.file).or_default();
+            for (&name, target) in map {
+                if let Some(child) = target {
+                    links.push((module.inline.clone(), name, *child));
+                }
+            }
+        }
         index
     }
 
     pub(super) fn attachments(&self) -> impl Iterator<Item = (&Path, &Path)> {
-        self.parents.iter().flat_map(|(child, parents)| {
-            parents
-                .iter()
-                .map(|parent| (parent.module.file, child.as_path()))
-        })
+        self.parents
+            .iter()
+            .flat_map(|(child, parents)| parents.iter().filter(|p| !p.include_only).map(|p| (p.module.file, child.as_path())))
+    }
+
+    pub(super) fn includes(&self) -> &[(Module<'a>, &'a Path)] {
+        &self.include_links
+    }
+
+    pub(super) fn test_only_attachments(&self) -> impl Iterator<Item = (&Path, &Path)> {
+        self.parents
+            .iter()
+            .flat_map(|(child, parents)| parents.iter().filter(|p| p.test_only && !p.include_only).map(|p| (p.module.file, child.as_path())))
+    }
+
+    pub(super) fn includes_for_file(&self, file: &Path) -> &[&'a Path] {
+        self.includes_by_file.get(file).map(Vec::as_slice).unwrap_or_default()
+    }
+
+    pub(super) fn child_file_links(&self, file: &Path) -> &[(Vec<String>, &'a str, &'a Path)] {
+        self.children_by_file.get(file).map(Vec::as_slice).unwrap_or_default()
     }
 
     pub(super) fn parent(&self, mut module: Module<'a>) -> Option<Module<'a>> {
@@ -114,6 +147,17 @@ impl<'a> Modules<'a> {
         {
             return Some(target.map(Module::root));
         }
+        if let Some(targets) = self.includes_by_module.get(module) {
+            for &included in targets {
+                if let Some(target) = self
+                    .children
+                    .get(&Module::root(included))
+                    .and_then(|children| children.get(name))
+                {
+                    return Some(target.map(Module::root));
+                }
+            }
+        }
         self.inventory.get(module.file).and_then(|(_, parsed)| {
             parsed
                 .inline_modules
@@ -128,42 +172,5 @@ impl<'a> Modules<'a> {
     }
 }
 
-pub(super) fn declared_file<'a>(
-    file: &Path,
-    declaration: &super::syntax::Module,
-    files: &'a PathSet,
-    directory_owned: bool,
-) -> Option<&'a Path> {
-    let parent = file.parent()?;
-    let base = if directory_owned
-        || declaration.source_relative
-        || file.file_name().is_some_and(|name| name == "mod.rs")
-    {
-        parent.to_path_buf()
-    } else {
-        parent.join(file.file_stem()?)
-    };
-    let base = base.join(&declaration.directory);
-    if let Some(path) = &declaration.path {
-        let directory = if declaration.scope.is_empty() {
-            parent
-        } else {
-            &base
-        };
-        return files
-            .get(&normalize_path(&directory.join(path)))
-            .map(PathBuf::as_path);
-    }
-    module_file(&normalize_path(&base.join(&declaration.name)), files)
-}
-
-fn module_file<'a>(path: &Path, files: &'a PathSet) -> Option<&'a Path> {
-    let first = files.get(&path.with_extension("rs"));
-    let second = files.get(&path.join("mod.rs"));
-    match (first, second) {
-        (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
-        _ => None,
-    }
-}
-
+pub(super) use indexing::declared_file;
 include!("test_roots.rs");

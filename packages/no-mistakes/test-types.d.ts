@@ -10,6 +10,9 @@ export interface VitestProjectPolicy {
   integration_suites?: Record<string, string[]>;
 }
 
+/** Runner binary configured under `tests.rust.runner` in `.no-mistakes.yml`. */
+export type CargoTestRunner = "nextest" | "cargo-test";
+
 /** Runner accepted by `testsPlan`, `testsTargets`, and `TestExecutionTarget`. */
 export type TestPlanFramework =
   | "vitest"
@@ -217,7 +220,7 @@ export interface TestExecutionTarget {
   project?: string | null;
   /** Path-prefix display name, such as a Swift package root. */
   name?: string;
-  /** Swift uses {@link SwiftPackageBaseCommands} or `["swift", "test"]`. */
+  /** Swift uses {@link SwiftPackageBaseCommands} or `["swift", "test"]`. Cargo uses {@link CargoTestRunner} (`["cargo", "nextest", "run"]` or `["cargo", "test"]`). */
   baseCommand: string[];
   runnerArgs: string[];
 }

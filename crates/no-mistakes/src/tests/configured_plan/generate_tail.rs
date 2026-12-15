@@ -6,6 +6,8 @@ struct FinalizeInputs<'a> {
     changed_files: &'a [PathBuf],
     deleted_files: &'a [PathBuf],
     discovered_tests: &'a DiscoveredTests,
+    graph: &'a no_mistakes::codebase::dependencies::graph::DepGraph,
+    cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
     native_traceable_changed_files: HashSet<String>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,
     root_visible_paths: &'a [PathBuf],
@@ -26,6 +28,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
         changed_files,
         deleted_files,
         discovered_tests,
+        graph,
+        cargo_view,
         native_traceable_changed_files,
         native_semantic_seeds,
         root_visible_paths,
@@ -105,7 +109,28 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 return Ok(Ok(fallback));
             }
         }
-        if !all_tests.is_empty() {
+        if let Some(view) = cargo_view {
+            if let Some(fallback) = cargo_fallback_selection(CargoFallbackInputs {
+                root,
+                runner: config.tests.rust.runner,
+                graph,
+                view,
+                changed_files,
+                deleted_files,
+                selected_map: &selected_map,
+                traced_changed_files: &native_traceable_changed_files,
+            }) {
+                append_native_fallback_picks(
+                    root, all_tests, has_global_limit.then_some(remaining_global),
+                    fallback.candidates, &mut used, &mut selected_map, &mut group_results,
+                );
+                cargo_upgrade_fallback_targets(
+                    root, graph.rust_test_facts(), view,
+                    fallback.affected_packages.as_ref(), &mut selected_map,
+                );
+                fallback_reasons.push(fallback.reason);
+            }
+        } else if !all_tests.is_empty() {
             if let Some((reason, candidates)) = native_fallback_selection(NativeFallbackSelectionInputs {
                 owners,
                 scope: NativeFallbackScope {

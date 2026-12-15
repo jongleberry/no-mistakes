@@ -10,6 +10,7 @@ fn collect_language_frontend_edges(
     interner: &PathInterner,
     session: &crate::codebase::analysis_session::AnalysisSession,
     correspondence: bool,
+    skip_rust: bool,
 ) -> Vec<Edge> {
     let Some(options) = config_options else {
         return Vec::new();
@@ -44,17 +45,19 @@ fn collect_language_frontend_edges(
             interner,
             correspondence_facts,
         );
-        emit_lang_edges(
-            &facts.rust,
-            EdgeKind::RustUse,
-            EdgeKind::RustUse,
-            &mut edges,
-            interner,
-            correspondence_facts,
-        );
-        emit_mod_edges(&facts.rust, EdgeKind::RustMod, &mut edges, interner);
-        emit_package_edges(&facts.rust, EdgeKind::RustPackage, &mut edges, interner);
-        emit_path_dep_package_edges(&facts.rust, EdgeKind::RustPackage, &mut edges, interner);
+        if !skip_rust {
+            emit_lang_edges(
+                &facts.rust,
+                EdgeKind::RustUse,
+                EdgeKind::RustUse,
+                &mut edges,
+                interner,
+                correspondence_facts,
+            );
+            emit_mod_edges(&facts.rust, EdgeKind::RustMod, &mut edges, interner);
+            emit_package_edges(&facts.rust, EdgeKind::RustPackage, &mut edges, interner);
+            emit_path_dep_package_edges(&facts.rust, EdgeKind::RustPackage, &mut edges, interner);
+        }
         emit_lang_edges(
             &facts.ruby,
             EdgeKind::RubyRequire,

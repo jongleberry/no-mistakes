@@ -45,7 +45,11 @@ fn lookup<'a>(
     use no_mistakes_postgres_sql::SearchPathResolution;
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
-        match local.get(&key).or_else(|| change.presence.get(&key)) {
+        match local
+            .get(&key)
+            .or_else(|| local.get(name))
+            .or_else(|| change.presence.get(&key))
+        {
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
             Some(Presence::IfPresent(from)) => {
@@ -112,7 +116,14 @@ fn record(
         (_, Some([])) => defaults,
         (_, Some(path)) => path,
         _ => {
-            local.retain(|name, _| super::relation_suffix_key(name) != dest);
+            // A role-dependent path may touch any namesake. A later
+            // qualified statement can override this only for its own key.
+            local.retain(|name, _| {
+                let suffix = super::relation_suffix_key(name);
+                suffix != dest && suffix != source
+            });
+            local.insert(source.to_owned(), Possible);
+            local.insert(dest, Possible);
             return;
         }
     };
@@ -133,6 +144,7 @@ fn record(
         Ok(None) => {}
         Err(()) => {
             for owner in path {
+                local.insert(key(owner, source), Possible);
                 local.insert(key(owner, &dest), Possible);
             }
         }

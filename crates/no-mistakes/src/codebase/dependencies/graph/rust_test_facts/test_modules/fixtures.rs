@@ -26,7 +26,7 @@ pub(super) fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>
 pub(super) fn emit_special_rust_edges(
     harness_containers: &PathSet,
     modules: &Modules<'_>,
-    all_files: &[PathBuf],
+    inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -51,12 +51,12 @@ pub(super) fn emit_special_rust_edges(
             EdgeKind::RustUse,
         ));
     }
-    emit_fixture_edges(modules, all_files, edges, interner);
+    emit_fixture_edges(modules, inventory, edges, interner);
 }
 
 fn emit_fixture_edges(
     modules: &Modules<'_>,
-    all_files: &[PathBuf],
+    (root, all_files): (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -67,7 +67,7 @@ fn emit_fixture_edges(
     {
         return;
     }
-    let (suffix_index, dir_index) = build_fixture_indexes(all_files);
+    let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
     let all_file_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     for (&file, (owner, parsed)) in &modules.inventory {
         if parsed.fixture_refs.is_empty() {
@@ -88,6 +88,7 @@ fn emit_fixture_edges(
 }
 
 fn build_fixture_indexes(
+    root: &Path,
     all_files: &[PathBuf],
 ) -> (
     FxHashMap<String, Vec<PathBuf>>,
@@ -96,7 +97,11 @@ fn build_fixture_indexes(
     let mut suffix_index: FxHashMap<String, Vec<PathBuf>> = fx_map();
     let mut dir_index: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
     for file in all_files {
-        let slash = no_mistakes_invocation::RepoPath::slash_portable_display(file);
+        // Checkout ancestors are outside the analyzed inventory.
+        let Ok(relative) = file.strip_prefix(root) else {
+            continue;
+        };
+        let slash = no_mistakes_invocation::RepoPath::slash_portable_display(relative);
         let suffixes = extract_fixture_suffixes(&slash);
         let Some(&outermost) = suffixes.first() else {
             continue;

@@ -119,12 +119,6 @@ pub(super) fn strip_dotdot_fixture(raw: &str) -> Option<String> {
 pub(super) fn normalize_fixture_literal(raw: &str) -> Option<String> {
     let norm = normalize_path(Path::new(raw));
     let portable = no_mistakes_invocation::RepoPath::slash_portable_display(&norm);
-    // Bare directory literals have no trailing separator after normalization.
-    // Manifest joins retain their exact directory through record_method_chain.
-    let root = portable.trim_start_matches("../");
-    if matches!(root, "fixtures" | "test-cases") {
-        return Some(root.to_string());
-    }
     strip_dotdot_fixture(&portable)
 }
 

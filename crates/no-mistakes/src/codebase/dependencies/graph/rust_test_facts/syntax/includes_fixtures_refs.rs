@@ -70,6 +70,23 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
         .iter()
         .map(|s| s.ident.to_string())
         .collect();
+    // A single component could be a field name. Only path-taking calls
+    // establish a root read, since a spurious edge disables fixture fallback.
+    let directory = matches!(segs.as_slice(), [.., f] if f == "read_dir")
+        || matches!(segs.as_slice(), [.., ty, f] if
+            (matches!(ty.as_str(), "Path" | "WalkDir") && f == "new") ||
+            (ty == "PathBuf" && f == "from"));
+    if directory && call.args.len() == 1 {
+        if let Some(raw) = expr_lit_str(&call.args[0]) {
+            let name = raw
+                .trim_start_matches("./")
+                .trim_start_matches("../")
+                .trim_end_matches('/');
+            if matches!(name, "fixtures" | "test-cases") {
+                parsed.fixture_refs.push(format!("repo:{name}"));
+            }
+        }
+    }
     match segs.as_slice() {
         [.., f] if f == "fixture" && call.args.len() == 1 => {
             if let Some(name) = expr_lit_str(&call.args[0]) {

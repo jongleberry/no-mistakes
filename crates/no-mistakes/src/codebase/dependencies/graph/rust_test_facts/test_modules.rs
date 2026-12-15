@@ -59,7 +59,7 @@ pub(super) fn populate(
     workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
-    all_files: &[PathBuf],
+    inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -69,7 +69,7 @@ pub(super) fn populate(
     fixtures::emit_special_rust_edges(
         &facts.harness_containers,
         modules,
-        all_files,
+        inventory,
         edges,
         interner,
     );

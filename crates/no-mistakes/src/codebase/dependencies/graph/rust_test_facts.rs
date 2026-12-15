@@ -188,7 +188,7 @@ pub(super) fn collect(
             workspace_deps,
             &prep.crates,
             &modules,
-            files,
+            (root, files),
             &mut edges,
             interner,
         );

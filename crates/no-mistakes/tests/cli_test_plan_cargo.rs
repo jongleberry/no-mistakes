@@ -269,6 +269,7 @@ fn included_files_trace_back_to_host_module() {
     for changed in ["src/included_part.rs", "src/manifest_inc.rs", "dep_pkg/src/lib.rs"] {
         let plan = plan_cargo_in(&root, &["--changed-file", changed]);
         assert_eq!(plan["fallback_triggered"], false, "for {changed}: {plan:#}");
+        assert!(!selected_files(&plan).contains(&"tests/root_reader.rs"), "{plan:#}");
         assert!(
             selected_files(&plan).contains(&"src/included_host.rs"),
             "for {changed}: {plan:#}"

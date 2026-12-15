@@ -17,3 +17,9 @@ fn test_fixture() {
     assert!(!SAMPLE.is_empty() && !MANIFEST_SAMPLE.is_empty());
     assert!(joined.ends_with("input.txt") && dotdot.ends_with("input.txt"));
 }
+
+#[test]
+fn fixture_field_is_not_a_path() {
+    let fields = std::collections::HashMap::from([("fixtures", 1)]);
+    let _ = fields["fixtures"];
+}

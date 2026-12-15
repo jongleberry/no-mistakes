@@ -1,4 +1,10 @@
-use super::*;
+use super::{
+    check_with_files, check_with_files_sources_and_facts,
+    tests::{config_with_options, unit_fixture, verified_schema_markers},
+    RULE_ID,
+};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::PathBuf;
 
 // Output cases moved to cli_postgres_snapshot_generated_column_writes.
 
@@ -37,11 +43,7 @@ fn dollar_sign_identifiers_do_not_absorb_later_writes_or_suppressions() {
         [2, 4, 6, 7, 8]
     );
     let sources = crate::codebase::rules::source_store_for_files(&paths);
-    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
-        &root,
-        &mut findings,
-        &sources,
-    );
+    crate::codebase::rules::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
     assert_eq!(
         findings
             .iter()
@@ -62,11 +64,7 @@ fn raw_sql_occurrences_keep_locations_and_suppress_independently() {
         [3, 6, 7, 8]
     );
     let sources = crate::codebase::rules::source_store_for_files(&paths);
-    no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
-        &root,
-        &mut findings,
-        &sources,
-    );
+    crate::codebase::rules::suppress_rule_findings_with_sources(&root, &mut findings, &sources);
     assert_eq!(
         findings
             .iter()

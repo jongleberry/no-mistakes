@@ -1,11 +1,3 @@
-// Output cases moved to cli_postgres_snapshot_generated_column_writes.
-mod followups;
-mod identities;
-mod no_op;
-mod prepared;
-mod trigger;
-mod unanalyzable;
-
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
@@ -18,11 +10,11 @@ fn fixture_root() -> PathBuf {
         .join("../../test-cases/rules/postgres-no-generated-column-writes")
 }
 
-fn unit_fixture(name: &str) -> PathBuf {
+pub(super) fn unit_fixture(name: &str) -> PathBuf {
     fixture_root().join("unit-fixture").join(name)
 }
 
-fn config_with_options(yaml: &str) -> NoMistakesConfig {
+pub(super) fn config_with_options(yaml: &str) -> NoMistakesConfig {
     let mut config = NoMistakesConfig::default();
     config.rules.push(RuleDef {
         rule: RULE_ID.to_string(),
@@ -35,7 +27,7 @@ fn config_with_options(yaml: &str) -> NoMistakesConfig {
 
 /// Keep write assertions focused while checking every new schema marker against
 /// its saved SQL source and the direct migration projection.
-fn verified_schema_markers(
+pub(super) fn verified_schema_markers(
     root: &Path,
     schema: &str,
     findings: Vec<RuleFinding>,
@@ -119,5 +111,100 @@ fn public_check_discovers_saved_schema_and_write_files() {
             finding.file == "writes.sql" && finding.message.contains("orders.created_at")
         }),
         "{findings:#?}"
+    );
+}
+
+#[test]
+fn unknown_unanalyzable_mode_is_a_config_error() {
+    let root = unit_fixture("unanalyzable");
+    let error = check_with_files(
+        &root,
+        &config_with_options("unanalyzableSql: sometimes"),
+        &[root.join("write.ts")],
+    )
+    .err()
+    .unwrap()
+    .to_string();
+    assert!(
+        error.contains(
+            "postgres-no-generated-column-writes: unanalyzableSql must be `fail`, `ignore`, or `advise`"
+        ),
+        "{error}"
+    );
+}
+
+#[test]
+fn unresolved_format_relations_remain_broad_facts_but_not_live_events() {
+    let root = unit_fixture("format-identities");
+    let sql = std::fs::read_to_string(root.join("schema.sql")).unwrap();
+    let facts = crate::codebase::postgres::extract_migration_facts(&sql);
+    assert!(facts.tables.iter().any(|table| {
+        table.table_name == "dynamic_identifier"
+            && table
+                .columns
+                .iter()
+                .any(|column| column.name == "formatted_create")
+    }));
+    assert!(facts.add_columns.iter().any(|column| {
+        column.table_name == "dynamic_value" && column.column_name == "formatted_alter"
+    }));
+    assert!(facts
+        .dropped_tables
+        .iter()
+        .any(|table| table.name == "dynamic_identifier"));
+    assert!(facts
+        .dropped_tables
+        .iter()
+        .any(|table| table.name == "dynamic_value"));
+    assert!(facts.table_events.iter().all(|event| match event {
+        crate::codebase::postgres::SqlTableSchemaEvent::Drop { .. } => false,
+        crate::codebase::postgres::SqlTableSchemaEvent::AddColumn { table, .. } => {
+            table != "dynamic_value"
+        }
+        _ => true,
+    }));
+    assert_eq!(
+        facts
+            .table_events
+            .iter()
+            .filter(|event| matches!(
+                event,
+                crate::codebase::postgres::SqlTableSchemaEvent::Create { table, .. }
+                    if table == "dynamic_identifier"
+            ))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn conditional_variable_assignments_do_not_change_definite_live_history() {
+    let root = unit_fixture("conditional-assignment");
+    let sql = std::fs::read_to_string(root.join("schema.sql")).unwrap();
+    let facts = crate::codebase::postgres::extract_migration_facts(&sql);
+    assert!(facts
+        .tables
+        .iter()
+        .any(|table| table.table_name == "dormant_fact"));
+    assert!(facts
+        .dropped_tables
+        .iter()
+        .any(|drop| drop.name == "orders"));
+    assert!(facts.table_events.iter().all(|event| !matches!(
+        event,
+        crate::codebase::postgres::SqlTableSchemaEvent::Drop { .. }
+    )));
+}
+
+#[test]
+fn collected_empty_event_stream_does_not_fall_back_to_dormant_schema_metadata() {
+    let root = unit_fixture("table-event-forms");
+    let source = std::fs::read_to_string(root.join("dormant-only.sql")).unwrap();
+    let facts = crate::codebase::postgres::extract_migration_facts(&source);
+    assert!(facts.table_events_collected);
+    assert!(facts.table_events.is_empty());
+    assert!(
+        !facts.tables.is_empty(),
+        "Policy metadata must still include dormant DDL"
     );
 }

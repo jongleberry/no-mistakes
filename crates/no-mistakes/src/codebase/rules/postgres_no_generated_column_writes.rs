@@ -133,4 +133,10 @@ fn is_default_dml_path(path: &Path) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod followups_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod prepared_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod trigger_tests;

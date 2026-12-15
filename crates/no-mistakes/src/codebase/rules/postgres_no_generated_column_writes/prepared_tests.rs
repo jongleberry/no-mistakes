@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    check_with_files, check_with_files_sources_and_facts,
+    tests::{config_with_options, unit_fixture},
+    RULE_ID,
+};
 
 // Output cases moved to cli_postgres_snapshot_generated_column_writes.
 

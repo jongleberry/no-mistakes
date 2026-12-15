@@ -2,6 +2,8 @@ use crate::common;
 use crate::saved_fixture;
 #[path = "cli_test_plan_dotnet/compile_items.rs"]
 mod compile_items;
+#[path = "cli_test_plan_dotnet/class_filters.rs"]
+mod class_filters;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]
 mod helper_files;
 #[path = "cli_test_plan_dotnet/implicit_support.rs"]
@@ -148,7 +150,7 @@ fn test_plan_dotnet_uses_projects_and_dependency_graph() {
         target["runner_args"],
         serde_json::json!([
             "dotnet-clients/tests/App.Tests/App.Tests.csproj",
-            "--no-restore"
+            "--no-restore", "--filter", "FullyQualifiedName~FeedServiceTests"
         ])
     );
     let via: Vec<&str> = plan["selected_tests"][0]["reasons"][0]["via"]
@@ -161,7 +163,7 @@ fn test_plan_dotnet_uses_projects_and_dependency_graph() {
 }
 
 #[test]
-fn test_plan_dotnet_commands_format_uses_project_level_command() {
+fn test_plan_dotnet_commands_format_uses_class_filter() {
     let root = fixture("dotnet-test-plan");
     let output = run(&[
         "test",
@@ -183,9 +185,9 @@ fn test_plan_dotnet_commands_format_uses_project_level_command() {
     let stdout = stdout(&output);
     assert_eq!(
         stdout.trim(),
-        "dotnet test dotnet-clients/tests/App.Tests/App.Tests.csproj --no-restore"
+        "dotnet test dotnet-clients/tests/App.Tests/App.Tests.csproj --no-restore --filter 'FullyQualifiedName~FeedServiceTests'"
     );
-    assert!(!stdout.contains("--filter"));
+
 }
 
 #[test]

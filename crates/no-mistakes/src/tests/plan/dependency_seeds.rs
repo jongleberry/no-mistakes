@@ -174,6 +174,7 @@ fn fallback_plan(
             let test_file = relative_path(root, test);
             SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: test_file.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),

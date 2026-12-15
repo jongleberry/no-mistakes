@@ -1,0 +1,79 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_dotnet/class_filters.rs
+expression: "serde_json::to_string_pretty(&rows).unwrap()"
+---
+[
+  [
+    "suite/Tests/OrbitChecks/Pair.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(RiseTests|SetSpecs)/"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/More.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(SetSpecs)/"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Mixed.swift",
+    true,
+    "Swift Testing declarations require the whole target",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Shared.swift",
+    true,
+    "No test class resolved in this file",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "managed/Pair.cs",
+    false,
+    null,
+    [
+      "managed/Checks.csproj",
+      "--no-restore",
+      "--filter",
+      "FullyQualifiedName~RiseTests|FullyQualifiedName~SetSpecs"
+    ]
+  ],
+  [
+    "managed/Shared.cs",
+    true,
+    "No test class resolved in this file",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Broken.cs",
+    true,
+    "Incomplete C# syntax tree",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ]
+]

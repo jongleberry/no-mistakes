@@ -1649,9 +1649,10 @@ show both selections.
 ### Native test support files
 
 `testsPlan()` marks selected Swift and .NET helpers with
-`selectedTests[].kind === "support"` (`SelectedTestKind`). Consumers building
-class filters can skip those entries without dropping the plan's reasons
-or changing its execution targets. Other entries omit the field, including
+`selectedTests[].kind === "support"` (`SelectedTestKind`). Use the class filters in
+`selectedTests[].targets[].runnerArgs` when `fullSuite` is false. When
+`fullSuite` is true, keep the wider command and inspect `fullSuiteReason`.
+Legacy plans can omit both fields. Other entries omit the field, including
 older saved plans and files that could not be classified. Classification
 only labels entries. Without explicit includes, .NET discovery keeps every
 test project compile member. Swift discovery includes helpers under both

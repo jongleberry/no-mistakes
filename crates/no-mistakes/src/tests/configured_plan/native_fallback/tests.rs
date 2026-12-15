@@ -176,6 +176,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         test.clone(),
         SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: relative_path(root, &test),
             confidence: Confidence::High,
             reasons: vec![ImpactReason {

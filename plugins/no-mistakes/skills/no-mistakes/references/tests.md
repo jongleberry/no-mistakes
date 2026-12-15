@@ -117,10 +117,12 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
-- For Swift and .NET class filters, skip `selected_tests` entries whose
-  `kind` is `"support"` (Node `selectedTests`). Use JSON because paths and
-  commands retain all selected files. Missing `kind` also covers incomplete
-  parses and legacy plans. Keep a fallback for unknown classes.
+- For Swift and .NET, use `selected_tests[].targets[].runner_args` (Node
+  `selectedTests[].targets[].runnerArgs`) as supplied. A filtered file has
+  `full_suite: false` and an XCTest regex or VSTest `FullyQualifiedName~`
+  expression. When `full_suite` is true, keep the wider command and read
+  `full_suite_reason` (Node `fullSuite`, `fullSuiteReason`). Legacy plans
+  may omit both fields. The `kind: "support"` marker describes helpers.
   Keep support files in the plan when scheduling targets. A directly changed
   helper can also select runnable tests that depend on it. Implicit .NET
   discovery includes all compile members. Use `--entrypoint` to trace a

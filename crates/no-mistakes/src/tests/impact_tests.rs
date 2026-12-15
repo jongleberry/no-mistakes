@@ -148,6 +148,7 @@ fn merge_selected_by_test_file_merges_duplicate_and_preserves_backslash_key() {
     let mut selected_map = HashMap::new();
     let make_candidate = |test_file: &str, changed_file: &str| SelectedTest {
         kind: None,
+        native_scope: Default::default(),
         test_file: test_file.to_string(),
         confidence: Confidence::High,
         reasons: vec![ImpactReason {

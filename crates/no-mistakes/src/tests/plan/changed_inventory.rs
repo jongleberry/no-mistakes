@@ -53,6 +53,7 @@ pub(crate) fn generate_plan_with_prepared(
             }
         }
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
+        prepared.apply_native_filters(&mut plan);
         Ok(())
     })?;
     Ok(plan)

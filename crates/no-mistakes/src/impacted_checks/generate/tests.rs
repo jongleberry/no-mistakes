@@ -62,6 +62,8 @@ fn groups_multi_file_checks_per_execution_target() {
                 "test".to_string(),
                 "dotnet/tests/App.Tests/App.Tests.csproj".to_string(),
                 "--no-restore".to_string(),
+                "--filter".to_string(),
+                "FullyQualifiedName~AlphaTests|FullyQualifiedName~BetaTests".to_string(),
             ],
             files: vec![
                 "dotnet/tests/App.Tests/AlphaTests.cs".to_string(),
@@ -96,7 +98,7 @@ fn groups_multi_file_checks_per_execution_target() {
                 "--package-path".to_string(),
                 "swift/App".to_string(),
                 "--filter".to_string(),
-                "AppTests".to_string(),
+                r"^AppTests\.(AlphaTests|BetaTests)/".to_string(),
             ],
             files: vec![
                 "swift/App/Tests/AppTests/AlphaTests.swift".to_string(),

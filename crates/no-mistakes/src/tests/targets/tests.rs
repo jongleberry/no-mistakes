@@ -1,4 +1,5 @@
 use super::*;
+use crate::tests::TestPlan;
 
 fn projects_fixture() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -114,6 +115,7 @@ fn cargo_targets_and_plan_warn_without_inventing_ambiguous_commands() {
             .into_iter()
             .map(|row| crate::tests::SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: row.test_file,
                 confidence: crate::tests::Confidence::High,
                 reasons: Vec::new(),

@@ -1,4 +1,4 @@
-use crate::tests::{TargetsArgs, TargetsFormat, TestFramework, TestPlan};
+use crate::tests::{TargetsArgs, TargetsFormat, TestFramework};
 use anyhow::{bail, Context, Result};
 use no_mistakes::codebase::test_discovery::{discover_tests, TestExecutionTarget, TestRunner};
 use no_mistakes::config::v2::load_v2_config;
@@ -105,30 +105,9 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     })
 }
 
-pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
-    let mut commands = Vec::new();
-    for test in &plan.selected_tests {
-        for target in &test.targets {
-            commands.push(shell_join(&target_command(target)));
-        }
-    }
-    commands.sort();
-    commands.dedup();
-    commands
-}
-
-pub fn ensure_plan_commands_available(plan: &TestPlan, command: &str) -> Result<()> {
-    if plan
-        .selected_tests
-        .iter()
-        .any(|test| test.targets.is_empty())
-    {
-        bail!(
-            "`{command} --format commands` requires selected tests to include framework execution targets.\n"
-        );
-    }
-    Ok(())
-}
+mod commands;
+use commands::target_command;
+pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
 
 fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
     Ok(match format {
@@ -166,33 +145,6 @@ fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<
             out
         }
     })
-}
-
-fn target_command(target: &TestExecutionTarget) -> Vec<String> {
-    let mut command = target.base_command.clone();
-    command.extend(target.runner_args.iter().cloned());
-    command
-}
-
-pub fn shell_join(command: &[String]) -> String {
-    command
-        .iter()
-        .map(|token| shell_quote(token))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-fn shell_quote(token: &str) -> String {
-    let safe = !token.is_empty()
-        && token.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
-        });
-    if safe {
-        token.to_string()
-    } else {
-        format!("'{}'", token.replace('\'', "'\\''"))
-    }
 }
 
 fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {

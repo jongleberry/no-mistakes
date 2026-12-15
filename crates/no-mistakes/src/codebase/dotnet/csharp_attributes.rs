@@ -55,6 +55,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                     if method {
                         let last = name.child_by_field_name("name").unwrap_or(name);
                         imports.methods.push(MethodAttribute {
+                            owner: method_owner(node, source),
                             offset: node.start_byte(),
                             name: normalized,
                             verbatim: source[last.byte_range()].starts_with('@'),
@@ -81,6 +82,18 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         is_support,
         imports,
     }
+}
+
+fn method_owner(attribute: Node<'_>, source: &str) -> Option<String> {
+    let method = attribute.parent()?.parent()?;
+    let class = method.parent()?.parent()?;
+    if class.kind() != "class_declaration" {
+        return None;
+    }
+    let name = identifier(&source[class.child_by_field_name("name")?.byte_range()]);
+    name.chars()
+        .all(|c| c.is_alphanumeric() || c == '_')
+        .then(|| name.to_owned())
 }
 
 fn identifier(name: &str) -> &str {
@@ -158,7 +171,13 @@ pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Impo
         if targets.iter().any(|target| resolve::is_test(target)) {
             file.has_test_methods = true;
             file.is_support = false;
-            break;
+        }
+        // A second class can use a custom test attribute. Once a file is
+        // runnable, include every attributed method owner in its filter.
+        if let Some(owner) = &usage.owner {
+            file.test_classes.insert(owner.clone());
+        } else {
+            file.filter_blocker = Some("Unresolved C# test method owner");
         }
     }
 }

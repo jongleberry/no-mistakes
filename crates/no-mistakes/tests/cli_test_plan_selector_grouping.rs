@@ -89,13 +89,23 @@ fn swift_execution_targets_keep_distinct_test_filters() {
     assert!(targets.iter().any(|target| {
         target["runner"] == "swift"
             && target["runner_args"]
-                == serde_json::json!(["--package-path", "swift", "--filter", "AlphaTests"])
+                == serde_json::json!([
+                    "--package-path",
+                    "swift",
+                    "--filter",
+                    r"^AlphaTests\.(Alpha)/"
+                ])
             && target["test_files"] == serde_json::json!(["swift/Tests/AlphaTests/Alpha.swift"])
     }));
     assert!(targets.iter().any(|target| {
         target["runner"] == "swift"
             && target["runner_args"]
-                == serde_json::json!(["--package-path", "swift", "--filter", "BetaTests"])
+                == serde_json::json!([
+                    "--package-path",
+                    "swift",
+                    "--filter",
+                    r"^BetaTests\.(Beta)/"
+                ])
             && target["test_files"] == serde_json::json!(["swift/Tests/BetaTests/Beta.swift"])
     }));
 }

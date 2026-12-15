@@ -118,9 +118,9 @@ fn multi_file_change_selects_all_configured_frameworks() {
     assert_eq!(
         command_strings(&report),
         vec![
-            "dotnet test dotnet/tests/App.Tests/App.Tests.csproj --no-restore".to_string(),
+            "dotnet test dotnet/tests/App.Tests/App.Tests.csproj --no-restore --filter FullyQualifiedName~ValueTests".to_string(),
             "playwright test --project e2e e2e/value\\.spec\\.ts".to_string(),
-            "swift test --package-path swift/App --filter AppTests".to_string(),
+            r"swift test --package-path swift/App --filter ^AppTests\.(ValueTests)/".to_string(),
             "vitest --project unit src/value.test.ts".to_string(),
         ]
     );

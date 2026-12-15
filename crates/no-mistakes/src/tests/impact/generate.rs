@@ -79,6 +79,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 .entry(normalized.clone())
                 .or_insert_with(|| SelectedTest {
                     kind: None,
+                    native_scope: Default::default(),
                     test_file: rel_test,
                     confidence: Confidence::High,
                     targets: Vec::new(),
@@ -160,6 +161,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {
                         kind: None,
+                        native_scope: Default::default(),
                         test_file: rel_test,
                         confidence: path_conf,
                         targets: Vec::new(),

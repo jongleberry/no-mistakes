@@ -54,6 +54,7 @@ pub(super) fn global_fallback_plan(
             let rel_test = relative_path(root, &test);
             selected_tests.push(SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: rel_test.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),

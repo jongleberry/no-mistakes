@@ -85,6 +85,7 @@ fn insert_lockfile_candidate(
         .entry(test_path.to_path_buf())
         .or_insert_with(|| SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: relative_path(root, test_path),
             confidence,
             targets: Vec::new(),

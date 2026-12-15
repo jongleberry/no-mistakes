@@ -67,6 +67,7 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
                     changed.clone(),
                     SelectedTest {
                         kind: None,
+                        native_scope: Default::default(),
                         test_file: changed_rel.clone(),
                         confidence: crate::tests::Confidence::High,
                         targets: Vec::new(),
@@ -98,6 +99,7 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
                     test_path.to_path_buf(),
                     SelectedTest {
                         kind: None,
+                        native_scope: Default::default(),
                         test_file: test_rel.clone(),
                         confidence: crate::tests::plan::path_confidence(&[*edge]),
                         targets: Vec::new(),

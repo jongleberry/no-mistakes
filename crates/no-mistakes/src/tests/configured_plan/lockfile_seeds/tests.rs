@@ -5,6 +5,7 @@ use no_mistakes::codebase::test_discovery::{discover_tests, TestRunner};
 fn candidate(test_file: &str) -> SelectedTest {
     SelectedTest {
         kind: None,
+        native_scope: Default::default(),
         test_file: test_file.to_string(),
         confidence: Confidence::Medium,
         reasons: vec![ImpactReason {
@@ -189,6 +190,7 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
         test_path,
         SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: "src/shared.test.ts".to_string(),
             confidence: Confidence::High,
             reasons: vec![self_reason.clone(), targeted_reason.clone()],
@@ -209,6 +211,7 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
         LockfileSeedResult {
             candidates: vec![SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: "src/shared.test.ts".to_string(),
                 confidence: Confidence::Medium,
                 reasons: vec![lockfile_reason.clone()],
@@ -281,6 +284,7 @@ fn apply_lockfile_seeds_inserts_unused_candidate_into_selected_map() {
         LockfileSeedResult {
             candidates: vec![SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: "src/a.test.ts".to_string(),
                 confidence: Confidence::Medium,
                 reasons: vec![lockfile_reason],
@@ -342,6 +346,7 @@ fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
         test_path.clone(),
         SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: "src/a.test.ts".to_string(),
             confidence: Confidence::High,
             reasons: vec![self_reason],
@@ -352,6 +357,7 @@ fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
     let mut candidates = Vec::new();
     let seed_for_a = SelectedTest {
         kind: None,
+        native_scope: Default::default(),
         test_file: "src/a.test.ts".to_string(),
         confidence: Confidence::Medium,
         reasons: vec![lockfile_reason],

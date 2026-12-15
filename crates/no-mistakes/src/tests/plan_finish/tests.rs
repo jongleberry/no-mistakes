@@ -89,6 +89,7 @@ fn finish_clears_a_stale_incomplete_marker_when_baselines_are_present() {
 fn selected(file: &str, targets: Vec<TestExecutionTarget>) -> SelectedTest {
     SelectedTest {
         kind: None,
+        native_scope: Default::default(),
         test_file: file.to_string(),
         confidence: Confidence::High,
         reasons: Vec::new(),

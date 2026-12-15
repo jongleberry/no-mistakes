@@ -1,0 +1,94 @@
+use super::TestExecutionTarget;
+use crate::tests::TestPlan;
+use anyhow::{bail, Result};
+use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
+
+pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
+    let mut commands = Vec::new();
+    for row in plan.execution_rows() {
+        let mut command = row.target.base_command.to_vec();
+        command.extend_from_slice(row.target.runner_args);
+        commands.push(shell_join(&command));
+    }
+    commands.sort();
+    commands.dedup();
+    commands
+}
+
+pub fn ensure_plan_commands_available(plan: &TestPlan, command: &str) -> Result<()> {
+    if plan
+        .selected_tests
+        .iter()
+        .any(|test| test.targets.is_empty())
+    {
+        bail!(
+            "`{command} --format commands` requires selected tests to include framework execution targets.\n"
+        );
+    }
+    Ok(())
+}
+
+pub(super) fn target_command(target: &TestExecutionTarget) -> Vec<String> {
+    let mut command = target.base_command.clone();
+    command.extend(target.runner_args.iter().cloned());
+    command
+}
+
+pub fn shell_join(command: &[String]) -> String {
+    command
+        .iter()
+        .map(|token| shell_quote(token))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn shell_quote(token: &str) -> String {
+    let safe = !token.is_empty()
+        && token.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, '_' | '-' | '.' | '/' | ':' | '=' | '@' | ',' | '+')
+        });
+    if safe {
+        token.to_string()
+    } else {
+        format!("'{}'", token.replace('\'', "'\\''"))
+    }
+}
+
+impl TestPlan {
+    pub(crate) fn execution_rows(&self) -> impl Iterator<Item = SelectedTestTarget<'_>> {
+        let individual = self
+            .selected_tests
+            .iter()
+            .filter(|test| test.native_scope.full_suite.is_none())
+            .flat_map(|test| {
+                test.targets.iter().map(move |target| SelectedTestTarget {
+                    test_file: &test.test_file,
+                    target: TestTarget {
+                        runner: &target.runner,
+                        config: target.config.as_deref(),
+                        project: target.project.as_deref(),
+                        base_command: &target.base_command,
+                        runner_args: &target.runner_args,
+                    },
+                })
+            });
+        let native = self
+            .execution_targets
+            .iter()
+            .filter(|group| matches!(group.runner.as_str(), "swift" | "dotnet"))
+            .flat_map(|group| {
+                group.test_files.iter().map(move |file| SelectedTestTarget {
+                    test_file: file,
+                    target: TestTarget {
+                        runner: &group.runner,
+                        config: group.config.as_deref(),
+                        project: group.project.as_deref(),
+                        base_command: &group.base_command,
+                        runner_args: &group.runner_args,
+                    },
+                })
+            });
+        individual.chain(native)
+    }
+}

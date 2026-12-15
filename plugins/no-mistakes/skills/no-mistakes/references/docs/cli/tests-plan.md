@@ -452,8 +452,11 @@ their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
 the whole plan and is intended as a debugging or compatibility override.
 
 A native test target can contain helpers alongside runnable tests. JSON marks
-a selected helper with `kind: "support"` so a consumer can skip it when
-assembling class filters. The file still counts toward selection limits and
+a selected helper with `kind: "support"`. Use each selected file's
+`targets[].runner_args` for the Swift XCTest regex or the VSTest
+`FullyQualifiedName~` filter. A mapped file reports `full_suite: false`.
+For `full_suite: true`, read `full_suite_reason` and retain the whole
+target or project even when another file has a filter. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
 For Swift, keep ambiguous extension methods in the candidate set. An imported
 base class can alias a scalar name such as `Int` to `Void`.
@@ -690,7 +693,9 @@ falls back to the framework-scoped discovered tests and reports
 unprovable-selection exception
 and stays inside the discovered Dotnet tests. It does not require
 `--global-config-fallback`. Command output uses `dotnet test
-<project.csproj> --no-restore`. When at least one Dotnet test project is
+<project.csproj> --no-restore` and appends `--filter` when all selected
+files have known classes. Grouped commands combine the classes once per
+runner target. When at least one Dotnet test project is
 configured under `tests.dotnet`, configured project ownership is authoritative:
 include every test project you want discovered, because unowned `.cs` files in
 test directories—including `[Fact]` suites in unlisted projects or

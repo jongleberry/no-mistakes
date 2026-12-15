@@ -10,6 +10,7 @@ fn sample_candidates(
             let rel = relative_path(root, test);
             (!used.contains(&rel)).then(|| SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: rel.clone(),
                 confidence: Confidence::Low,
                 targets: Vec::new(),
@@ -56,6 +57,7 @@ pub(super) fn selected_from_paths(
             let rel = relative_path(root, test);
             SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: rel.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),

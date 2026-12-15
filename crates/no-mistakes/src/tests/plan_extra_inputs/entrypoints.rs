@@ -43,6 +43,7 @@ pub(crate) fn trace_entrypoints(
                 .entry(normalized.clone())
                 .or_insert_with(|| SelectedTest {
                     kind: None,
+                    native_scope: Default::default(),
                     test_file: rel_test,
                     confidence: Confidence::High,
                     targets: Vec::new(),
@@ -95,6 +96,7 @@ pub(crate) fn trace_entrypoints(
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {
                         kind: None,
+                        native_scope: Default::default(),
                         test_file: rel_test,
                         confidence: path_conf,
                         targets: Vec::new(),

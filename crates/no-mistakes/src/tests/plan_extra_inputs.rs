@@ -96,6 +96,7 @@ fn add_deleted_direct(
         .entry(neighbor_path.to_path_buf())
         .or_insert_with(|| SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: rel_test,
             confidence: Confidence::High,
             targets: Vec::new(),
@@ -151,6 +152,7 @@ fn add_deleted_transitive(
             .entry(test_path.to_path_buf())
             .or_insert_with(|| SelectedTest {
                 kind: None,
+                native_scope: Default::default(),
                 test_file: rel_test,
                 confidence: path_conf,
                 targets: Vec::new(),

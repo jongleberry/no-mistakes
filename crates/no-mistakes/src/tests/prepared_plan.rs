@@ -30,6 +30,7 @@ mod graph_inputs;
 mod graph_inputs_finalize;
 mod helpers;
 mod inputs;
+mod native_filters;
 mod plan_inputs_guard;
 mod request;
 mod scope;

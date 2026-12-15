@@ -44,6 +44,7 @@ pub(in crate::tests::configured_plan) fn dotnet_dependency_seed_candidates(
                 path.reverse();
                 result.push(SelectedTest {
                     kind: None,
+                    native_scope: Default::default(),
                     test_file: relative_path(root, &test),
                     confidence: path_confidence(&edges),
                     targets: Vec::new(),

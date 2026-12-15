@@ -70,6 +70,7 @@ fn graph_candidates(
                 .entry(rel_test.clone())
                 .or_insert_with(|| SelectedTest {
                     kind: None,
+                    native_scope: Default::default(),
                     test_file: rel_test,
                     confidence,
                     targets: Vec::new(),

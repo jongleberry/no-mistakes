@@ -201,6 +201,9 @@ export interface SelectedTest {
   testFile: string;
   /** Labels Swift or .NET helpers without removing their reasons or targets. */
   kind?: SelectedTestKind;
+  /** True when a native plan retains the whole target or project. */
+  fullSuite?: boolean;
+  fullSuiteReason?: string;
   confidence: "low" | "medium" | "high";
   reasons: ImpactReason[];
   targets?: TestExecutionTarget[];

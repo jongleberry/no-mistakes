@@ -21,7 +21,7 @@ fn configured_swift_argv_keeps_generated_package_filter() {
             "--package-path".to_string(),
             "swift/App".to_string(),
             "--filter".to_string(),
-            "AppTests".to_string(),
+            r"^AppTests\.(ValueTests)/".to_string(),
         ]
     );
 }

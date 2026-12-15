@@ -13,6 +13,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "cases/Helper.cs",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {
@@ -44,6 +46,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "facts/Helper.cs",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {
@@ -75,6 +79,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "methods/Helper.cs",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {
@@ -106,6 +112,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "mixed/Helper.cs",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {

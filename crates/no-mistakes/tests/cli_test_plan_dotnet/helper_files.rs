@@ -123,15 +123,21 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
         "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore"
     );
 
-    for file in [
-        "dotnet-clients/tests/Core.Tests/UnusedHelper.cs",
-        "dotnet-clients/tests/Core.Tests/IndexerHelper.cs",
-        "dotnet-clients/tests/Core.Tests/CombinedTraitTests.cs",
-        "dotnet-clients/tests/Core.Tests/QualifiedAttributeTests.cs",
-        "dotnet-clients/tests/Core.Tests/SuffixedAttributeTests.cs",
-        "dotnet-clients/tests/Core.Tests/NestedBracketAttrTests.cs",
-        "dotnet-clients/tests/Core.Tests/TestAssembly.cs",
+    for (name, filtered) in [
+        ("UnusedHelper", false),
+        ("IndexerHelper", false),
+        ("CombinedTraitTests", true),
+        ("QualifiedAttributeTests", true),
+        ("SuffixedAttributeTests", true),
+        ("NestedBracketAttrTests", true),
+        ("TestAssembly", false),
     ] {
+        let file = format!("dotnet-clients/tests/Core.Tests/{name}.cs");
+        let filter = if filtered {
+            format!(" --filter 'FullyQualifiedName~{name}'")
+        } else {
+            String::new()
+        };
         let output = run(&[
             "tests",
             "plan",
@@ -139,14 +145,14 @@ fn static_helper_and_unreferenced_helper_never_emit_bare_dotnet_command() {
             "--root",
             root.to_str().unwrap(),
             "--changed-file",
-            file,
+            &file,
             "--format",
             "commands",
         ]);
         assert!(output.status.success(), "{file}");
         assert_eq!(
             stdout(&output).trim(),
-            "dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore",
+            format!("dotnet test dotnet-clients/tests/Core.Tests/Core.Tests.csproj --no-restore{filter}"),
             "{file}"
         );
     }

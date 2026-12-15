@@ -36,6 +36,8 @@ pub(crate) struct DotnetFileFacts {
     pub declaration_lines: Vec<u32>,
     pub references: Vec<String>,
     pub has_test_methods: bool,
+    pub test_classes: BTreeSet<String>,
+    pub filter_blocker: Option<&'static str>,
     pub is_support: bool,
     pub(crate) attributes: AttributeFacts,
     pub has_assembly_attribute: bool,
@@ -73,6 +75,7 @@ pub(crate) struct Import {
 
 #[derive(Debug, Clone)]
 pub(crate) struct MethodAttribute {
+    pub owner: Option<String>,
     pub offset: usize,
     pub name: String,
     pub verbatim: bool,

@@ -166,6 +166,7 @@ fn insert_lockfile_candidate(
         .entry(test_file.clone())
         .or_insert_with(|| SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file,
             confidence,
             targets: Vec::new(),

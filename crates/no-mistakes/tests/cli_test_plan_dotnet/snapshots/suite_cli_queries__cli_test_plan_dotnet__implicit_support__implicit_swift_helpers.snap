@@ -11,6 +11,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "clock/Custom/MoreChecks/Helper.swift",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {
@@ -44,6 +46,8 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "test_file": "clock/Tests/ClockChecks/Helper.swift",
       "kind": "support",
+      "full_suite": true,
+      "full_suite_reason": "No test class resolved in this file",
       "confidence": "high",
       "reasons": [
         {

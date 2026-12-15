@@ -7,6 +7,7 @@ fn plan_backed_why_preserves_resource_edge_detail() {
         changed_files: Vec::new(),
         selected_tests: vec![SelectedTest {
             kind: None,
+            native_scope: Default::default(),
             test_file: "src/load.test.ts".to_string(),
             confidence: Confidence::High,
             targets: Vec::new(),

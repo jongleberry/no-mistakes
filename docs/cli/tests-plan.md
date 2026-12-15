@@ -31,8 +31,15 @@ owner cannot replace a confirmed project when resolving helper references.
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.
 
-Swift plans keep helper files in the dependency paths while marking them as
-support so class filters can skip them. A static factory such as
+Swift and .NET plans use the classes declared in each selected file to
+limit the runner command. A file with two XCTest classes selects both,
+even if neither name ends in `Tests`. A qualified extension selects its
+owner. VSTest matches class names by substring, so similar names can
+also run. When the planner cannot safely name the classes, the file keeps
+the whole target or project and the plan explains why.
+
+Swift plans keep helper files in the dependency paths and mark them as
+support. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as
 `func testParsing() throws` can run through XCTest even when the base class
 is declared elsewhere. A method returning `Int` can also run when a SwiftPM

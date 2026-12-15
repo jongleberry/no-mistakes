@@ -1,3 +1,5 @@
+mod filters;
+
 use tree_sitter::{Node, Parser};
 
 // Only a complete parse can establish the absence of a runnable declaration.
@@ -10,6 +12,9 @@ pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts, test_targe
         return false;
     };
     let mut support = test_target && !tree.root_node().has_error();
+    if test_target && !support {
+        file.filter_blocker = Some("Incomplete Swift syntax tree");
+    }
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         if node.kind() == "typealias_declaration" {
@@ -23,7 +28,9 @@ pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts, test_targe
         if !test_target {
             continue;
         }
-        support &= !is_test_declaration(node, source, &mut file.result_names);
+        let runnable = is_test_declaration(node, source, &mut file.result_names);
+        filters::record(file, node, source, runnable);
+        support &= !runnable;
         // Unqualified helper calls have neither a leading dot nor a type's
         // capital letter. Keep walking after the first test declaration.
         if node.kind() == "call_expression" {

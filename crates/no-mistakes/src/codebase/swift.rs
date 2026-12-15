@@ -49,6 +49,8 @@ pub(crate) struct SwiftFileFacts {
     pub path: PathBuf,
     pub target: Option<String>,
     pub is_support: bool,
+    pub test_classes: BTreeSet<String>,
+    pub filter_blocker: Option<&'static str>,
     pub result_names: Vec<String>,
     pub aliases: Vec<String>,
     pub imports: Vec<String>,

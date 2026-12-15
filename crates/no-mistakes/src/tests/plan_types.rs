@@ -53,10 +53,20 @@ pub struct SelectedTest {
     pub test_file: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<SelectedTestKind>,
+    #[serde(flatten)]
+    pub native_scope: NativeScope,
     pub confidence: Confidence,
     pub reasons: Vec<ImpactReason>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TestExecutionTarget>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Default, Clone, PartialEq, Eq)]
+pub struct NativeScope {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_suite: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_suite_reason: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

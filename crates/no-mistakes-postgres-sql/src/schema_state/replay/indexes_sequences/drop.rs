@@ -17,22 +17,10 @@ pub(in crate::schema_state::replay) fn drop_index(
     if let Some(schema) = &name.schema {
         state.clear_moved_index(schema, &name.name);
     }
-    let mut earlier_competitor = false;
-    for schema in &schemas {
-        let key = (schema.clone(), name.name.clone());
-        if state.competing_sequence_indexes.remove(&key).is_some() {
-            earlier_competitor = true;
-            break;
-        }
-        if owners.iter().any(|owner| &owner.0 == schema)
-            || state.possibly_moved_index(schema, &name.name)
-        {
-            break;
-        }
-    }
+    let competitors = competing_targets(state, &schemas, &owners, &name.name);
     if name.schema.is_none() && owners.len() == 1 {
         let owner = &owners[0];
-        if earlier_competitor
+        if !competitors.is_empty()
             || schemas
                 .iter()
                 .take_while(|schema| *schema != &owner.0)
@@ -45,10 +33,27 @@ pub(in crate::schema_state::replay) fn drop_index(
                 &name.name,
                 cascade,
                 provenance,
+                competitors,
             )
             .is_none()
             {
                 index_names::mark_uncertain_drop(state, owners, cascade, provenance);
+            }
+            return;
+        }
+    }
+    if cascade && owners.is_empty() && !competitors.is_empty() {
+        if let Some(affected) =
+            super::conditional_drop::referencing_constraints(state, &[], competitors)
+        {
+            for key in affected {
+                resolve::mark_resolved_gap(
+                    state,
+                    key,
+                    &[super::SchemaCoverageCategory::Constraints],
+                    "DROP INDEX CASCADE may remove a competing foreign key",
+                    provenance,
+                );
             }
             return;
         }
@@ -89,4 +94,42 @@ pub(in crate::schema_state::replay) fn drop_index(
             provenance,
         );
     }
+}
+
+// Only the first reachable binding is definitely removed when it exists.
+// Later candidates can still lose dependents on paths where it was absent.
+fn competing_targets(
+    state: &mut SchemaState,
+    schemas: &[String],
+    owners: &[(String, String)],
+    name: &str,
+) -> crate::schema_state::CompetingIndexes {
+    let mut targets = crate::schema_state::CompetingIndexes::new();
+    let mut shadowed = false;
+    for schema in schemas {
+        let key = (schema.clone(), name.to_owned());
+        shadowed |= state.possibly_moved_index(schema, name);
+        if let Some(candidates) = state.competing_sequence_indexes.get(&key) {
+            if shadowed {
+                targets.extend(candidates.clone());
+            } else {
+                targets.extend(
+                    state
+                        .competing_sequence_indexes
+                        .remove(&key)
+                        .expect("matched competing index"),
+                );
+            }
+            shadowed = true;
+        }
+        for owner in owners.iter().filter(|owner| &owner.0 == schema) {
+            let rel = &state.relations[owner];
+            let index = &rel.indexes[name];
+            if index.proven && !index.name_uncertain && !rel.may_be_absent() {
+                return targets;
+            }
+            shadowed = true;
+        }
+    }
+    targets
 }

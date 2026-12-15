@@ -210,3 +210,12 @@ fn proof_sequence_both_owners_dropped() {
     assert!(!state.sequences.contains_key(&("public".into(), "owned_seq".into())));
     assert!(lookup.indexes["owned_seq"].proven);
 }
+
+#[test]
+fn proof_sequence_competition_preserves_feasible_dependents() {
+    let state = replay("proof_sequence_competition.sql");
+    assert!(!state.relation("public", "single_child").unwrap().coverage.constraints.is_proven());
+    assert!(state.sequences.contains_key(&("app".into(), "view_name".into())));
+    assert!(!state.relation("public", "child").unwrap().coverage.constraints.is_proven());
+    assert!(state.relation("public", "other_child").unwrap().coverage.constraints.is_proven());
+}

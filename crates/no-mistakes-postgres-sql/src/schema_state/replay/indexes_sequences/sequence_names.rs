@@ -16,11 +16,31 @@ impl SchemaState {
         &mut self,
         key: (String, String),
         owner: (String, String),
+        index: &super::SqlSchemaCreateIndex,
     ) {
-        self.competing_sequence_indexes
+        let keys = self
+            .competing_sequence_indexes
             .entry(key)
             .or_default()
-            .insert(owner);
+            .entry(owner)
+            .or_default();
+        if index.unique && index.predicate.is_none() {
+            if let Some(columns) = index
+                .keys
+                .iter()
+                .map(|key| key.column.clone())
+                .collect::<Option<Vec<_>>>()
+            {
+                if !keys.contains(&columns) {
+                    keys.push(columns);
+                }
+            }
+        }
+    }
+
+    pub(super) fn has_competing_index(&self, schema: &str, name: &str) -> bool {
+        self.competing_sequence_indexes
+            .contains_key(&(schema.to_owned(), name.to_owned()))
     }
 
     pub(in crate::schema_state::replay) fn insert_replayed_sequence(
@@ -33,7 +53,9 @@ impl SchemaState {
         } else {
             self.uncertain_sequence_names.remove(&key);
         }
-        self.competing_sequence_indexes.remove(&key);
+        if !sequence.name_uncertain {
+            self.competing_sequence_indexes.remove(&key);
+        }
         self.sequences.insert(key, sequence);
     }
 
@@ -117,13 +139,16 @@ impl SchemaState {
     ) {
         let mut moved = Vec::new();
         self.competing_sequence_indexes.retain(|(_, name), owners| {
-            if owners.remove(old) {
-                moved.push(name.clone());
+            if let Some(keys) = owners.remove(old) {
+                moved.push((name.clone(), keys));
             }
             !owners.is_empty()
         });
-        for name in moved {
-            self.record_sequence_competitor((new.0.clone(), name), new.clone());
+        for (name, keys) in moved {
+            self.competing_sequence_indexes
+                .entry((new.0.clone(), name))
+                .or_default()
+                .insert(new.clone(), keys);
         }
     }
 }

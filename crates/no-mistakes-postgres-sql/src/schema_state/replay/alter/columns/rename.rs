@@ -9,6 +9,13 @@ pub(in crate::schema_state::replay::alter) fn rename(
 ) {
     crate::schema_state::replay::auxiliary::rename_column_dependency(state, targets, old, new, at);
     let new = new.to_string();
+    for candidates in state.competing_sequence_indexes.values_mut() {
+        for target in targets {
+            for columns in candidates.get_mut(target).into_iter().flatten() {
+                rename_key_columns(columns, old, &new);
+            }
+        }
+    }
     for key in targets {
         let relation = state
             .relations

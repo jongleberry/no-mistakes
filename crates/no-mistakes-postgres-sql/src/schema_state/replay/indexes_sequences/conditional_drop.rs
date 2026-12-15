@@ -43,7 +43,7 @@ fn apply_resolved_drop(
         resolve::mark_resolved_gap(state, owner, &[Cat::Indexes], REASON, at);
         return Some(());
     }
-    mark_tree(state, owner, &name.name, cascade, at)
+    mark_tree(state, owner, &name.name, cascade, at, Default::default())
 }
 
 pub(super) fn mark_tree(
@@ -52,6 +52,7 @@ pub(super) fn mark_tree(
     name: &str,
     cascade: bool,
     at: &SchemaProvenance,
+    competitors: crate::schema_state::CompetingIndexes,
 ) -> Option<()> {
     let index = &state.relations[&owner].indexes[name];
     let indexes = attached_indexes(state, owner, index)?;
@@ -61,7 +62,7 @@ pub(super) fn mark_tree(
         .map(|(key, _)| key.clone())
         .collect();
     if cascade {
-        constraints.extend(referencing_constraints(state, &indexes)?);
+        constraints.extend(referencing_constraints(state, &indexes, competitors)?);
     }
     let targets: Vec<_> = indexes
         .into_iter()
@@ -121,11 +122,17 @@ fn known_attachments(relation: &crate::schema_state::SchemaRelation) -> bool {
     relation.coverage.indexes.is_proven() || relation.coverage.index_removals_only()
 }
 
-fn referencing_constraints(
+pub(super) fn referencing_constraints(
     state: &SchemaState,
     indexes: &[IndexTarget<'_>],
+    competitors: crate::schema_state::CompetingIndexes,
 ) -> Option<Vec<RelationKey>> {
     let mut referenced = BTreeMap::<_, Vec<_>>::new();
+    for (owner, columns) in &competitors {
+        if !columns.is_empty() {
+            referenced.insert((&owner.0, &owner.1), columns.clone());
+        }
+    }
     for (owner, index) in indexes {
         if let Some(columns) = alter::referenced_key_columns(index) {
             referenced
@@ -140,6 +147,9 @@ fn referencing_constraints(
     let mut affected = Vec::new();
     for (key, relation) in &state.relations {
         if !relation.coverage.constraints.is_proven() {
+            if !competitors.is_empty() {
+                continue;
+            }
             return None;
         }
         if relation.foreign_keys.values().any(|fk| {

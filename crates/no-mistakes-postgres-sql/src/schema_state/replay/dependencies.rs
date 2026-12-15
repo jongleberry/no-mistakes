@@ -39,7 +39,7 @@ pub(super) fn remove_owned_sequences(
     dropped_relations: &std::collections::BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
     state.competing_sequence_indexes.retain(|_, owners| {
-        owners.retain(|owner| !dropped_relations.contains(owner));
+        owners.retain(|owner, _| !dropped_relations.contains(owner));
         !owners.is_empty()
     });
     let mut dropped = Vec::new();

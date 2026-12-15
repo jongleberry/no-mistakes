@@ -21,6 +21,7 @@ mod type_identity;
 mod view_moves;
 mod view_sources;
 use routine_gaps::OpaqueRoutineScope;
+type CompetingIndexes = BTreeMap<(String, String), Vec<Vec<String>>>;
 type DomainKey = (String, String);
 pub use auxiliary::*;
 pub use events::auxiliary::*;
@@ -48,7 +49,6 @@ pub use pg_type::{
 };
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ForeignServerUncertainty {
     TentativeCreation,
@@ -152,7 +152,7 @@ pub struct SchemaState {
     #[serde(skip)]
     possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
     #[serde(skip)]
-    competing_sequence_indexes: BTreeMap<(String, String), BTreeSet<(String, String)>>,
+    competing_sequence_indexes: BTreeMap<(String, String), CompetingIndexes>,
     #[serde(skip)]
     uncertain_sequence_names: BTreeSet<(String, String)>,
 }

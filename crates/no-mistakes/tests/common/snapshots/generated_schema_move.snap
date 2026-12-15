@@ -203,6 +203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.unknown_seed SET g = 1;",
           "target": "unanalyzable"
+        },
+        {
+          "file": "lifetimes.sql",
+          "line": 86,
+          "message": "lifetimes.sql:86: a later SET SCHEMA leaves the definition of `app.exchange` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.exchange SET g = 1;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

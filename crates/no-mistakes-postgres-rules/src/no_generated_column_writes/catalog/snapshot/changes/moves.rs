@@ -1,3 +1,4 @@
+use super::super::super::live::Boundary;
 use super::{creation_key, LiveTables, MigrationChanges, SqlSchemaFileFacts, SqlTableSchemaEvent};
 mod identity;
 pub(super) use identity::identities;
@@ -140,7 +141,7 @@ impl<'a> MigrationChanges<'a> {
         self.refills.remove(&destination);
         let mut history = self.exact.remove(&source).unwrap_or_default();
         history.moved_here = true;
-        visible.remove(&source);
+        let known = visible.remove(&source);
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.
         // Guarded CREATE can reuse the source, but it is not a second table
@@ -153,7 +154,14 @@ impl<'a> MigrationChanges<'a> {
         }
         self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);
-        self.moves.push((source, destination, renamed));
+        // A final refill proves the destination but not the unknown role
+        // schema. Earlier qualified column changes may belong to its source.
+        let boundary = if relation_suffix_key(&source) == source && !known {
+            Some(Boundary::Move(event))
+        } else {
+            renamed.map(Boundary::Rename)
+        };
+        self.moves.push((source, destination, boundary));
     }
 
     pub(in super::super) fn rewind_moves(&self, tables: &mut LiveTables<'a>) {
@@ -167,7 +175,7 @@ impl<'a> MigrationChanges<'a> {
                     // final columns when the new lifetime begins.
                     tables.pending_sources.push(super::PendingMove {
                         start: None,
-                        end: super::super::super::live::Boundary::Rename(end),
+                        end: *end,
                         source: source.clone(),
                         restore: Some(Box::new(table)),
                     });
@@ -179,8 +187,4 @@ impl<'a> MigrationChanges<'a> {
     }
 }
 
-pub(super) type Transfer<'a> = (
-    String,
-    String,
-    Option<&'a no_mistakes_postgres_sql::schema_state::SqlSchemaEvent>,
-);
+pub(super) type Transfer<'a> = (String, String, Option<Boundary<'a>>);

@@ -18,8 +18,23 @@ impl LiveTables<'_> {
     }
 
     pub(in super::super) fn retire_creation(&mut self, key: &str, scope: &SqlCreationNamespace) {
-        if key == relation_suffix_key(key) && !matches!(scope, SqlCreationNamespace::Ambient) {
-            return;
+        if key == relation_suffix_key(key) {
+            // A possible creation ends proof of absence without proving
+            // which earlier ADD it superseded.
+            match scope {
+                SqlCreationNamespace::Ordered(path) => {
+                    for schema in path {
+                        self.absent.remove(&format!("{schema}.{key}"));
+                    }
+                    return;
+                }
+                SqlCreationNamespace::Unresolved => {
+                    self.absent
+                        .retain(|candidate| relation_suffix_key(candidate) != key);
+                    return;
+                }
+                _ => {}
+            }
         }
         let target = self.baseline_key(key);
         self.retire_unresolved_add(&target, None);

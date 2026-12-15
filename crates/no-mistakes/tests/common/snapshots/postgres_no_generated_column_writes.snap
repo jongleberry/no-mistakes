@@ -1365,6 +1365,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql:16: write to `public.reborn` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reborn SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "writes.sql",
           "line": 1,
           "message": "writes.sql:1: write to `public.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
@@ -1436,17 +1444,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
+          "import": "archive.before_change.g",
+          "line": 6,
+          "message": "moves.sql:6: do not write generated column `archive.before_change.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.before_change SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moves.sql",
           "import": "archive.refilled.g",
-          "line": 3,
-          "message": "moves.sql:3: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "line": 9,
+          "message": "moves.sql:9: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE archive.refilled SET g = 1;",
           "target": "g"
         },
         {
           "file": "moves.sql",
-          "line": 4,
-          "message": "moves.sql:4: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "line": 1,
+          "message": "moves.sql:1: a later SET SCHEMA leaves the definition of `before_change` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE before_change SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "moves.sql",
+          "line": 10,
+          "message": "moves.sql:10: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.role_item SET g = 1;",
           "target": "unanalyzable"

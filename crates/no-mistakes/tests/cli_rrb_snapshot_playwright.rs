@@ -202,3 +202,17 @@ fn normalize_flow_parser_diagnostics(document: &mut serde_json::Value) {
 
 #[path = "cli_rrb_snapshot_playwright/diagnostics.rs"]
 mod diagnostics;
+
+#[test]
+fn playwright_config_arguments_json_matches_snapshot() {
+    let root = "test-cases/codebase-analysis/playwright-readonly-validators/fixture";
+    assert_saved_fixture(
+        "playwright_config_arguments",
+        &[
+            case("generator", root, ".generator.yml"),
+            case("helper", root, ".helper.yml"),
+            case("alias", root, ".alias.yml"),
+            case("namespace", root, ".namespace.yml"),
+        ],
+    );
+}

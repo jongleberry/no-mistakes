@@ -70,7 +70,11 @@ fn parse_program_partial(
     let filter = super::writes::filter_writes(program, &mut bindings, false);
     let opaque_name = filter.opaque;
     let invalid = merged
-        .then_some(Cause::Merged)
+        .then_some(if opaque_name {
+            Cause::HelperArguments
+        } else {
+            Cause::Merged
+        })
         .or_else(|| filter.lost.map(Cause::from))
         .or_else(|| (opaque_name && !unfiltered_single).then_some(Cause::Wrapper));
     if let Some(cause) = invalid {

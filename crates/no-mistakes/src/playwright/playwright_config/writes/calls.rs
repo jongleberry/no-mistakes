@@ -15,10 +15,13 @@ impl<'a> Writes<'_, 'a> {
             return None;
         }
         match self.semantic.symbol_declaration(symbol).kind() {
-            AstKind::Function(function) => Some(&function.params),
+            // A generator can expose an argument through yield without writing it locally.
+            AstKind::Function(function) if !function.generator => Some(&function.params),
             AstKind::VariableDeclarator(decl) => match decl.init.as_ref()?.get_inner_expression() {
                 Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),
-                Expression::FunctionExpression(function) => Some(&function.params),
+                Expression::FunctionExpression(function) if !function.generator => {
+                    Some(&function.params)
+                }
                 _ => None,
             },
             _ => None,

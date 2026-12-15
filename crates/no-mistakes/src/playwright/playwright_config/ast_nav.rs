@@ -26,7 +26,8 @@ pub fn default_export_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<(&'a ObjectExpression<'a>, bool)> {
-    let (Expression::ObjectExpression(object), merged) = export_value(program, bindings, |_| true)?
+    let (Expression::ObjectExpression(object), merged) =
+        export_value(program, bindings, |call| call.arguments.len() == 1)?
     else {
         return None;
     };
@@ -38,7 +39,7 @@ pub fn default_export_object<'a>(
 pub(super) fn export_value<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
-    known: impl Fn(&Expression<'_>) -> bool,
+    known: impl Fn(&oxc_ast::ast::CallExpression<'_>) -> bool,
 ) -> Option<(&'a Expression<'a>, bool)> {
     let mut value = export_expression(program)?;
     let mut seen = BTreeSet::new();
@@ -53,8 +54,7 @@ pub(super) fn export_value<'a>(
                 binding
             }
             Expression::CallExpression(call) => {
-                uncertain |=
-                    call.arguments.len() != 1 || !known(call.callee.get_inner_expression());
+                uncertain |= !known(call);
                 call.arguments.first()?.as_expression()?
             }
             _ => return Some((inner, uncertain)),

@@ -22,6 +22,10 @@ when wrapped in parentheses or a TypeScript `as const` assertion. Aggregate
 When an inline project inherits an unknown directory, the standalone error
 identifies `testDir`. Separate diagnostics explain when a write, a potentially
 mutating call or a later config argument can invalidate the initializer.
+A generator may yield the config to code that changes it. Keep the config
+out of generator calls. Combine arguments only for a confirmed Playwright
+`defineConfig` merge. Preserve separate helper parameters such as a mode
+and expose static project settings when their effect is unknown.
 
 A root object spread can supply or replace the project list. For example,
 `{ projects: [{ testDir: "browser" }], ...{ projects: [{ testDir: "desktop" }] } }`

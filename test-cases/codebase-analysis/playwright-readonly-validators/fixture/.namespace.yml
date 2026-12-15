@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: namespace.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

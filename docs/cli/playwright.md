@@ -8,7 +8,11 @@ still identify a candidate for a test run.
 
 If an inline project inherits an unknown directory, the standalone report
 identifies `testDir`. Diagnostics distinguish writes, calls that may mutate
-the configuration and later arguments that may override it.
+the configuration and later arguments to Playwright’s `defineConfig` that
+may override it. A separate mode argument to a custom helper has no known
+merge semantics, so project selection remains uncertain. A generator can
+also expose the config through `yield` even when its body contains no
+writes. The report cannot rely on the original settings in that case.
 
 Named reports can exclude a config only when its name is known to differ.
 A custom wrapper can change that name or supply one at runtime.

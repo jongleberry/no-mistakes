@@ -87,9 +87,10 @@ pub(super) fn filter_bindings<'a>(
             writes.invalid.insert(symbol, Mutation::Write);
         }
     }
-    let opaque =
-        super::ast_nav::export_value(program, bindings, |callee| writes.config_wrapper(callee))
-            .is_some_and(|(_, uncertain)| uncertain);
+    let opaque = super::ast_nav::export_value(program, bindings, |call| {
+        writes.config_wrapper(call.callee.get_inner_expression())
+    })
+    .is_some_and(|(_, uncertain)| uncertain);
 
     // Remove writes before possible mutations so an unrelated call cannot
     // take credit for invalidating the exported object.

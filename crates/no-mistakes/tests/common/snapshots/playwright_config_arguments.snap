@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "alias.ts",
+          "message": "alias.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "generator": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "generator.ts",
+          "message": "generator.ts: cannot determine Playwright projects. A call may mutate the exported config. Keep the config and its project settings out of calls that can change them.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "helper.ts",
+          "message": "helper.ts: cannot determine Playwright projects. The effect of extra helper arguments is unknown. Keep helper parameters separate and expose the final project settings in a static config.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "namespace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "namespace.ts",
+          "message": "namespace.ts: cannot determine Playwright projects. Later config arguments can override project settings. Combine them into one config object with explicit final values.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

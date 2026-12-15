@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: generator.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

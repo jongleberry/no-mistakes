@@ -380,3 +380,26 @@ fn named_selection_needs_a_proven_config_identity() {
         );
     }
 }
+
+#[test]
+fn generator_arguments_can_escape_through_yield() {
+    let dir = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
+    for file in ["generator.ts", "expression.ts"] {
+        let error = load(&dir, &dir.join(file)).err().expect(file);
+        assert!(
+            error.to_string().contains("A call may mutate"),
+            "{file}: {error}"
+        );
+    }
+}
+
+#[test]
+fn helper_parameters_do_not_imply_a_config_merge() {
+    let dir = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
+    let error = load(&dir, &dir.join("helper.ts"))
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(error.contains("Keep helper parameters separate"), "{error}");
+    assert!(!error.contains("Combine"), "{error}");
+}

@@ -13,6 +13,7 @@ pub enum UnresolvedPlaywrightCause {
     MutationWrite,
     MutationCall,
     Merged,
+    HelperArguments,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -52,6 +53,9 @@ impl UnresolvedPlaywrightCause {
             }
             Self::MutationCall => {
                 "A call may mutate the exported config. Keep the config and its project settings out of calls that can change them."
+            }
+            Self::HelperArguments => {
+                "The effect of extra helper arguments is unknown. Keep helper parameters separate and expose the final project settings in a static config."
             }
             Self::Merged => {
                 "Later config arguments can override project settings. Combine them into one config object with explicit final values."

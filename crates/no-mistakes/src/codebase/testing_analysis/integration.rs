@@ -5,6 +5,7 @@ mod vitest_setup;
 pub(crate) use deadlines::{
     DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason, DeadlineValue,
     DeclaredDeadlines,
+    crate::codebase::playwright_facts::test_patterns::PatternOptions,
 };
 #[doc(hidden)]
 pub use runner_config::PreparedIntegrationRunnerConfigs;
@@ -111,4 +112,5 @@ pub(crate) type ConfigProject = no_mistakes_rules_testing::vitest_project_merge:
     crate::codebase::playwright_facts::test_patterns::PatternWarning,
     VitestSetupDependency,
     DeclaredDeadlines,
+    crate::codebase::playwright_facts::test_patterns::PatternOptions,
 >;

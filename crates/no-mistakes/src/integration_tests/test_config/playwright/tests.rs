@@ -154,7 +154,7 @@ fn computed_accessors_preserve_uncertainty_for_root_and_project_directories() {
         assert!(!projects.is_empty(), "{file}: expected non-empty projects");
         for project in &projects {
             assert_eq!(
-                project.unresolved_directory,
+                project.directory_fallback.is_some(),
                 project.scope.is_none(),
                 "{file}: {:?}",
                 project.policy_name

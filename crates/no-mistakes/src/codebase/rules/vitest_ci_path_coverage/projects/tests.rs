@@ -46,7 +46,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
         scope: None,
         include: vec!["./src/**/*.test.ts".to_string()],
         exclude: vec!["./src/generated/**".to_string()],
-        unresolved_directory: false,
+        directory_fallback: None,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

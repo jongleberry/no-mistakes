@@ -29,7 +29,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
             vec![exclude.to_string()]
         },
         matcher_warnings: Vec::new(),
-        unresolved_directory: false,
+        directory_fallback: None,
         vitest_setup: Vec::new(),
         vitest_concurrent: false,
         declared_deadlines: Default::default(),

@@ -186,7 +186,7 @@ fn to_project(
         )),
         include: prefix_globs(root, &project_root, &include),
         exclude: prefix_globs(root, &project_root, &options.exclude.unwrap_or_default()),
-        unresolved_directory: false,
+        directory_fallback: None,
         declared_deadlines: options.deadlines,
         matcher_warnings: Vec::new(),
         vitest_concurrent: options.concurrent.unwrap_or(false),

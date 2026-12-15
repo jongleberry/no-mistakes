@@ -15,6 +15,7 @@ pub(super) fn selected_match(
         config,
         TestRunner::Vitest,
         &rule.tests.vitest,
+        path,
         &rel,
         rule.tests
             .vitest
@@ -25,6 +26,7 @@ pub(super) fn selected_match(
         config,
         TestRunner::Playwright,
         &rule.tests.playwright,
+        path,
         &rel,
         rule.tests
             .playwright
@@ -38,15 +40,13 @@ fn runner_match(
     config: &NoMistakesConfig,
     runner: TestRunner,
     names: &[String],
+    path: &Path,
     rel: &str,
     allow_fallback: bool,
 ) -> bool {
     if names.is_empty() {
         return false;
     }
-    let filters = test_discovery::named_project_filters(root, config, runner, names);
-    if filters.is_empty() {
-        return allow_fallback && test_discovery::fallback_runner_match(runner, rel);
-    }
-    filters.iter().any(|filter| filter.is_match(rel))
+    let fallback = allow_fallback && test_discovery::fallback_runner_match(runner, rel);
+    test_discovery::named_project_match(root, config, runner, names, path, rel, fallback)
 }

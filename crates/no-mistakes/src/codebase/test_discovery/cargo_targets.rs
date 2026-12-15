@@ -130,7 +130,7 @@ impl CargoTargets {
                     scope: Some(scope),
                     include,
                     exclude: Vec::new(),
-                    unresolved_directory: false,
+                    directory_fallback: None,
                     declared_deadlines: Default::default(),
                     matcher_warnings: Vec::new(),
                     vitest_concurrent: false,

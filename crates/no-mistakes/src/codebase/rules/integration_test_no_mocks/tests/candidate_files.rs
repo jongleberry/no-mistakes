@@ -90,13 +90,27 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         ..Default::default()
     };
 
-    for file in ["dynamic-dir.config.ts", "computed-dir.config.ts"] {
+    for file in [
+        "dynamic-dir.config.ts",
+        "computed-dir.config.ts",
+        "mixed.config.ts",
+        "override.config.ts",
+        "sibling.config.ts",
+        "relative.config.ts",
+    ] {
         let findings = check_with_files(&root, &make_config(file), std::slice::from_ref(&spec)).unwrap();
         assert_eq!(findings.len(), 1, "{file}: {findings:#?}");
         assert_eq!(findings[0].import.as_deref(), Some("msw"), "{file}");
     }
 
-    let findings =
-        check_with_files(&root, &make_config("resolved-empty.config.ts"), &[spec]).unwrap();
-    assert!(findings.is_empty(), "{findings:#?}");
+    for file in [
+        "resolved-empty.config.ts",
+        "filtered.config.ts",
+        "ignored.config.ts",
+        "inherited.config.ts",
+        "uncertain-ignore.config.ts",
+    ] {
+        let findings = check_with_files(&root, &make_config(file), std::slice::from_ref(&spec)).unwrap();
+        assert!(findings.is_empty(), "{file}: {findings:#?}");
+    }
 }

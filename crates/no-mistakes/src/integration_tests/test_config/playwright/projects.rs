@@ -1,5 +1,6 @@
 use super::patterns::materialize_patterns;
 use super::{ParsedPlaywrightConfig, Patterns};
+use crate::codebase::playwright_facts::test_patterns::PatternOptions;
 use crate::integration_tests::project_config::DirectoryPolicy;
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
@@ -53,7 +54,12 @@ impl ParsedPlaywrightConfig {
                     scope,
                     include,
                     exclude,
-                    unresolved_directory: project.directory_unknown,
+                    directory_fallback: project.directory_unknown.then(|| {
+                        Box::new(PatternOptions {
+                            test_match: project.test_match,
+                            test_ignore: project.test_ignore,
+                        })
+                    }),
                     declared_deadlines: project.deadlines,
                     matcher_warnings,
                     vitest_concurrent: false,
@@ -72,12 +78,6 @@ pub(in super::super) fn default_test_match() -> Patterns {
             .collect(),
         ..Default::default()
     }
-}
-
-pub(in super::super) fn combine(left: Option<Patterns>, right: Option<Patterns>) -> Patterns {
-    let mut values = left.unwrap_or_default();
-    values.extend(right.unwrap_or_default());
-    values
 }
 
 const DEFAULT_TEST_MATCH: &[&str] = &[

@@ -20,19 +20,15 @@ fn correspondence(label: &'static str, scenario: &str) -> Case {
 
 #[test]
 fn integration_test_no_mocks_json_matches_snapshot() {
+    let fixture = "integration-test-no-mocks/fixture";
+    let disabled = format!("{fixture}/suppression");
+    let unknown = "integration-test-no-mocks/unit-fixture/playwright-unreadable-dir";
     let reports = assert_saved_fixture_report(
         "integration_test_no_mocks",
         &[
-            c(
-                "mocked",
-                "integration-test-no-mocks/fixture",
-                ".no-mistakes.yml",
-            ),
-            c(
-                "disable_lines",
-                "integration-test-no-mocks/fixture/suppression",
-                "../.no-mistakes.yml",
-            ),
+            c("mocked", fixture, ".no-mistakes.yml"),
+            c("unreadable_dir", unknown, ".no-mistakes.yml"),
+            c("disable_lines", &disabled, "../.no-mistakes.yml"),
         ],
         &[],
         &[],

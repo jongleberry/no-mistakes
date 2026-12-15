@@ -126,7 +126,7 @@ pub(crate) fn configured_project(
         scope: None,
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
-        unresolved_directory: false,
+        directory_fallback: None,
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: super::project_config::policy_setup_dependencies(root, policy),

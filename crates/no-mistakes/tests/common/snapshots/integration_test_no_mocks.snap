@@ -43,5 +43,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "unreadable_dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

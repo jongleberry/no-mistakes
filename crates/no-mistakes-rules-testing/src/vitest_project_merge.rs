@@ -1,6 +1,6 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 #[derive(Debug, Clone)]
-pub struct ConfigProject<W, S, D> {
+pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
     /// The Vitest runner source is a workspace/project-array file and must be
     /// passed with `--workspace` rather than `--config`.
@@ -15,7 +15,7 @@ pub struct ConfigProject<W, S, D> {
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
     /// effective test directory could not be resolved statically.
-    pub unresolved_directory: bool,
+    pub directory_fallback: Option<Box<P>>,
     /// Static runner matcher uncertainty retained for every consumer of this project.
     pub matcher_warnings: Vec<W>,
     /// Vitest setup modules statically declared for this effective project.
@@ -28,9 +28,9 @@ pub struct ConfigProject<W, S, D> {
 #[cfg(test)]
 mod tests;
 
-pub fn merge_explicit_project<W, S, D>(
-    projects: &mut Vec<ConfigProject<W, S, D>>,
-    project: ConfigProject<W, S, D>,
+pub fn merge_explicit_project<W, S, D, P>(
+    projects: &mut Vec<ConfigProject<W, S, D, P>>,
+    project: ConfigProject<W, S, D, P>,
 ) {
     let Some(existing) = projects
         .iter_mut()

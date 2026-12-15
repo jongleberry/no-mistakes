@@ -65,7 +65,7 @@ impl PreparedTestProjects {
             .flat_map(|(runner, projects)| {
                 projects
                     .iter()
-                    .filter(|project| !project.unresolved_directory)
+                    .filter(|project| project.directory_fallback.is_none())
                     .filter_map(|project| compile_project_filter(project).ok())
                     .map(move |filter| (runner, filter))
             })

@@ -147,7 +147,7 @@ pub fn project_filters_from_visible(
         .flat_map(|runner| {
             projects::runner_projects_lossy_from_visible(root, config, runner, visible_paths, tsconfig)
                 .into_iter()
-                .filter(|project| !project.unresolved_directory)
+                .filter(|project| project.directory_fallback.is_none())
                 .filter_map(|project| compile_project_filter(&project).ok())
                 .map(move |filter| (runner, filter))
         })
@@ -160,35 +160,37 @@ fn record_project_filters_call() {
     }
 }
 
-pub(crate) fn named_project_filters(
+pub(crate) fn named_project_match(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,
     names: &[String],
-) -> Vec<ProjectTestFilter> {
+    path: &Path,
+    rel: &str,
+    fallback: bool,
+) -> bool {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    let visible_paths = snapshot.paths_for(root);
-    let tsconfig = resolve_tsconfig_lossy(root, &visible_paths);
-    named_project_filters_from_visible(root, config, runner, names, &visible_paths, &tsconfig)
-}
-
-#[doc(hidden)]
-pub(crate) fn named_project_filters_from_visible(
-    root: &Path,
-    config: &NoMistakesConfig,
-    runner: TestRunner,
-    names: &[String],
-    visible_paths: &[PathBuf],
-    tsconfig: &crate::codebase::ts_resolver::TsConfig,
-) -> Vec<ProjectTestFilter> {
-    projects::runner_projects_lossy_from_visible(root, config, runner, visible_paths, tsconfig)
-        .into_iter()
-        .filter(|project| {
-            !project.unresolved_directory
-                && project.policy_name.as_ref().is_some_and(|name| names.contains(name))
-        })
-        .filter_map(|project| compile_project_filter(&project).ok())
-        .collect()
+    let visible = snapshot.paths_for(root);
+    let tsconfig = resolve_tsconfig_lossy(root, &visible);
+    let projects = projects::runner_projects_lossy_from_visible(root, config, runner, &visible, &tsconfig);
+    let mut found = false;
+    for project in projects {
+        if !project.policy_name.as_ref().is_some_and(|name| names.contains(name)) {
+            continue;
+        }
+        let matches = if let Some(patterns) = project.directory_fallback {
+            fallback && patterns.may_match(path)
+        } else if let Ok(filter) = compile_project_filter(&project) {
+            filter.is_match(rel)
+        } else {
+            continue;
+        };
+        if matches {
+            return true;
+        }
+        found = true;
+    }
+    !found && fallback
 }
 
 #[doc(hidden)]

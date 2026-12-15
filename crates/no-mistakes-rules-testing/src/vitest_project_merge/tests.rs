@@ -7,7 +7,7 @@ fn project(
     config: Option<&str>,
     runner: Option<&str>,
     scope: Option<&str>,
-) -> ConfigProject<(), (), ()> {
+) -> ConfigProject<(), (), (), ()> {
     ConfigProject {
         config: config.map(str::to_string),
         workspace: false,
@@ -16,7 +16,7 @@ fn project(
         scope: scope.map(str::to_string),
         include: include.iter().map(|item| item.to_string()).collect(),
         exclude: exclude.iter().map(|item| item.to_string()).collect(),
-        unresolved_directory: false,
+        directory_fallback: None,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

@@ -148,6 +148,7 @@ fn merge_project(
             },
         );
     }
+    let ignore = root.test_ignore.clone();
     PlaywrightProject {
         policy_name: project.name.or_else(|| root.name.clone()),
         runner_project_arg,
@@ -161,7 +162,7 @@ fn merge_project(
             .test_match
             .or_else(|| root.test_match.clone())
             .unwrap_or_else(projects::default_test_match),
-        test_ignore: projects::combine(root.test_ignore.clone(), project.test_ignore),
+        test_ignore: Patterns::project_ignore(ignore, project.test_ignore, directory_unknown),
         directory_unknown,
     }
 }

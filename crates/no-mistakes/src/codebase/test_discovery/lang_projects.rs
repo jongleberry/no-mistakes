@@ -74,7 +74,7 @@ fn project_for(
         scope: Some(slash.to_string()),
         include: prefix_globs(root, &package_root, includes),
         exclude: Vec::new(),
-        unresolved_directory: false,
+        directory_fallback: None,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

@@ -146,12 +146,13 @@ impl State {
         self.remove(removed, cascade);
     }
     pub fn commit(&mut self) {
-        for change in self.pending_ddl.changes.iter() {
+        let ddl = &mut self.pending_ddl;
+        for change in &ddl.changes[ddl.committed_len..] {
             if let Some(rename) = &change.rename {
                 rename.committed.get_or_init(|| ());
             }
         }
-        self.pending_ddl.changes = Default::default();
+        ddl.committed_len = ddl.changes.len();
         let removed = std::mem::take(&mut self.on_commit_drop);
         self.remove(removed, true);
     }

@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "schema": "analyst",
+  "coverage": "complete",
+  "tables": {
+    "flags": {
+      "columns": {
+        "active": { "dataType": "boolean", "ordinalPosition": 1, "nullable": true }
+      }
+    }
+  }
+}

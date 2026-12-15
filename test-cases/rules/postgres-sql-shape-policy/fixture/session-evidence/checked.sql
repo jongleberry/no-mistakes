@@ -4,3 +4,22 @@ ALTER TABLE public.reused RENAME COLUMN total TO amount;
 SELECT COUNT(enabled) FROM public.reused;
 SELECT COUNT(amount) FROM public.reused;
 COMMIT;
+
+BEGIN;
+ALTER TABLE public.reused ALTER COLUMN enabled TYPE integer USING enabled::integer;
+ALTER TABLE public.reused ALTER COLUMN amount TYPE boolean USING amount <> 0;
+COMMIT;
+BEGIN;
+ALTER TABLE public.reused RENAME COLUMN enabled TO visible;
+ALTER TABLE public.reused RENAME COLUMN amount TO selected;
+SELECT COUNT(visible) FROM public.reused;
+SELECT COUNT(selected) FROM public.reused;
+COMMIT;
+
+BEGIN;
+ALTER TABLE public.parent ALTER COLUMN active TYPE integer USING active::integer;
+COMMIT;
+BEGIN;
+ALTER TABLE public.parent RENAME COLUMN active TO enabled;
+SELECT COUNT(enabled) FROM public.parent;
+COMMIT;

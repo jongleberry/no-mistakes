@@ -35,6 +35,8 @@ pub struct PendingChange {
 pub struct PendingDdl {
     pub restored_default: bool,
     pub changes: Arc<Vec<PendingChange>>,
+    /// A replayed file already contributes these changes to its catalog.
+    pub committed_len: usize,
     /// Statement-time presence supersedes the initial search-path inventory.
     /// A catalog-only rename establishes a name without establishing ancestry.
     pub presence: std::sync::Arc<std::collections::BTreeMap<String, SqlRelationPresence>>,

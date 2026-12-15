@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: analyst
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: schema.json
+      defaultSearchPath: [analyst, public]
+      sqlInclude: [migration.sql]
+      bannedShapes: [count-boolean-expression]

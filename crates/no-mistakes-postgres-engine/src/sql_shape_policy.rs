@@ -1,4 +1,5 @@
 //! Catalog and syntax evidence for prepared SQL shapes.
+mod binding;
 mod scalar_types;
 pub mod union;
 use crate::{CatalogTable, SchemaCatalog};

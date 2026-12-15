@@ -89,3 +89,21 @@ export async function leakyHelper() {
   await queryOnly();
   client.release();
 }
+
+// A hidden alias is a different binding from a same-named sibling declarator, so
+// the helper's release of `audit` does not cover the held `client` (finding).
+export async function hiddenAliasOtherBinding(other) {
+  const client = await pool.connect(),
+    audit = other;
+  async function finishAudit() {
+    audit.release();
+    await pool.query("select 8");
+  }
+  {
+    const audit = client;
+    {
+      const audit = null;
+      await finishAudit();
+    }
+  }
+}

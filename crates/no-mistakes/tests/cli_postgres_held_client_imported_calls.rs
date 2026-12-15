@@ -386,5 +386,8 @@ fn postgres_held_client_release_matching_json_matches_snapshot() {
         .iter()
         .map(|finding| finding["import"].as_str().unwrap())
         .collect();
-    assert_eq!(helpers, ["finish", "finishShadow", "queryOnly"]);
+    assert_eq!(
+        helpers,
+        ["finish", "finishShadow", "queryOnly", "finishAudit"]
+    );
 }

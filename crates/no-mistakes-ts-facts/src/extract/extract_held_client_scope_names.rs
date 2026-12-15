@@ -140,20 +140,21 @@ pub(super) fn apply_checkout_scopes(
     }
 }
 
+// Only the declarator that initializes the checkout counts: a sibling declarator
+// or a later alias of the same name is a different binding.
 fn declared_at_top(statements: &[Statement<'_>], name: &str, offset: u32) -> bool {
-    use oxc_span::GetSpan;
     statements.iter().any(|stmt| {
         let Statement::VariableDeclaration(decl) = stmt else {
             return false;
         };
-        let span = decl.span();
-        span.start <= offset
-            && offset < span.end
-            && decl.declarations.iter().any(|item| {
-                item.id
+        decl.declarations.iter().any(|item| {
+            item.span.start <= offset
+                && offset < item.span.end
+                && item
+                    .id
                     .get_binding_identifiers()
                     .iter()
                     .any(|id| id.name == name)
-            })
+        })
     })
 }

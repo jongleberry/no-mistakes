@@ -114,7 +114,7 @@ fn mark_existing_view_comment(
 }
 
 pub(super) fn retire_view_comment_gaps(state: &mut SchemaState, key: &(String, String)) {
-    state.opaque_statements.retain(|gap| {
+    state.retain_opaque_statements(|gap| {
         !(gap.target.as_ref() == Some(key)
             && gap.categories == [SchemaCoverageCategory::TableComments])
     });
@@ -149,5 +149,6 @@ fn view_kind(object_type: CommentObject) -> SchemaRelationKind {
 }
 
 #[cfg(test)]
-#[path = "conditional_tests.rs"]
 mod tests;
+#[cfg(test)]
+mod view_tests;

@@ -152,11 +152,16 @@ fn competing_targets(
 impl Competitors {
     fn expand(&mut self, state: &SchemaState, schemas: &[String]) {
         for schema in schemas {
-            for relation in resolve::schema_relations(state, schema) {
-                if !relation.coverage.indexes.is_proven()
-                    && !relation.coverage.index_removals_only()
-                {
-                    self.unknown.insert((schema.clone(), relation.name.clone()));
+            if let Some(names) = state.uncertain_index_coverage_names(schema) {
+                for name in names {
+                    let key = (schema.clone(), name.clone());
+                    if state
+                        .relations
+                        .get(&key)
+                        .is_some_and(|relation| !relation.coverage.index_removals_only())
+                    {
+                        self.unknown.insert(key);
+                    }
                 }
             }
         }

@@ -1,5 +1,4 @@
-use super::{Cat, SchemaProvenance};
-use crate::schema_state::SchemaRelation;
+use super::{Cat, RelationKey, SchemaProvenance, SchemaState};
 
 #[derive(Clone, Copy)]
 pub(super) enum AttachmentGap {
@@ -8,11 +7,13 @@ pub(super) enum AttachmentGap {
 }
 
 pub(super) fn mark_attachment_unknown(
-    relation: &mut SchemaRelation,
+    state: &mut SchemaState,
+    target: &RelationKey,
     gap: AttachmentGap,
     provenance: &SchemaProvenance,
 ) {
     let reason = "partition index attachment depends on unproven index metadata";
+    let relation = state.relations.get_mut(target).expect("existing partition");
     match gap {
         AttachmentGap::UnresolvedPrimary => {
             for index in relation.indexes.values_mut().filter(|index| index.primary) {
@@ -32,4 +33,5 @@ pub(super) fn mark_attachment_unknown(
             }
         }
     }
+    state.sync_relation_namespace(target);
 }

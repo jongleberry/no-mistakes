@@ -48,6 +48,10 @@ impl SchemaState {
         )
     }
 
+    pub(crate) fn uncertain_index_coverage_names(&self, schema: &str) -> Option<&BTreeSet<String>> {
+        self.namespace_index.uncertain_index_coverage.get(schema)
+    }
+
     pub(crate) fn schema_has_uncertain_index_names(&self, schema: &str) -> bool {
         non_empty(
             &self.namespace_index.uncertain_index_names,

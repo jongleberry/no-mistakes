@@ -39,11 +39,7 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     }
     if matches!(mode, CopyMode::Partition) && propagate::has_unresolved_primary_index(state, parent)
     {
-        mark_attachment_unknown(
-            state.relations.get_mut(child).expect("existing partition"),
-            AttachmentGap::UnresolvedPrimary,
-            provenance,
-        );
+        mark_attachment_unknown(state, child, AttachmentGap::UnresolvedPrimary, provenance);
         occupied.mark_uncertain(&child.0);
     }
 }
@@ -85,7 +81,8 @@ fn copy_index(
             }
             matching::Candidate::Unknown => {
                 mark_attachment_unknown(
-                    relation,
+                    state,
+                    child,
                     AttachmentGap::UnprovenIndex {
                         constraint_backed: index.constraint_backed,
                     },

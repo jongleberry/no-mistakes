@@ -57,11 +57,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
     }
     if unresolved_primary {
         let gap = AttachmentGap::UnresolvedPrimary;
-        mark_attachment_unknown(
-            state.relations.get_mut(child).expect("existing partition"),
-            gap,
-            provenance,
-        );
+        mark_attachment_unknown(state, child, gap, provenance);
         mark_descendants_unknown(state, child, &children, gap, &mut occupied, provenance);
     }
 }
@@ -170,8 +166,7 @@ fn mark_descendants_unknown(
     while let Some(parent) = pending.pop() {
         for child in children.get(parent).into_iter().flatten() {
             if visited.insert(child) {
-                let relation = state.relations.get_mut(child).expect("existing partition");
-                mark_attachment_unknown(relation, gap, provenance);
+                mark_attachment_unknown(state, child, gap, provenance);
                 occupied.mark_uncertain(&child.0);
                 pending.push(child);
             }

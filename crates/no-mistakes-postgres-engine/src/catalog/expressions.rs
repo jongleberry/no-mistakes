@@ -68,7 +68,7 @@ pub fn normalize_expression(expression: &str) -> String {
         .map(normalize_parsed_expression)
         .unwrap_or_else(|| normalize_sql_display(&separated))
 }
-pub(crate) use literal_casts::{normalize_predicate_expression, normalize_with_membership};
+pub(crate) use literal_casts::normalize_predicate_expression;
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 
 pub(super) fn normalize_parsed_expression(expression: Expr) -> String {

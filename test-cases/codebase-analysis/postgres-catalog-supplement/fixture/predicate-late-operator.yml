@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [predicate-late-operator.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: predicate-late-operator.json

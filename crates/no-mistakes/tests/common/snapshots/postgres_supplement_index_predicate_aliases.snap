@@ -35,6 +35,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "late-operator": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.paid (definition), predicate-late-operator.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.paid_idx (structure), predicate-late-operator.sql:3: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.orders.paid (definition), predicate-late-operator.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.paid_idx (structure), predicate-late-operator.sql:3: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
   "membership": {
     "exitCode": 1,
     "report": {
@@ -43,7 +64,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
+          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.excluded (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.unchanged (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
         }
       ],
       "integration": [],
@@ -51,7 +72,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
+        "Error: PostgreSQL catalog conflict constraint:public.orders.bounded_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.excluded (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.text_drift (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.unchanged (definition), predicate-membership.sql:1: migration value [redacted], catalog value [redacted]"
       ]
     }
   },
@@ -63,7 +84,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]"
+          "message": "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.same_paid (definition), predicate-alias.sql:12: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.same_status (structure), predicate-alias.sql:11: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]"
         }
       ],
       "integration": [],
@@ -71,7 +92,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]",
+        "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.same_paid (definition), predicate-alias.sql:12: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.same_status (structure), predicate-alias.sql:11: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]",
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
     }

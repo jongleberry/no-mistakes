@@ -57,35 +57,30 @@ fn check_matches_reconciles_single_literal_in_and_keeps_token_boundaries() {
         "CHECK ((status = 'draft'::text))",
         relation,
         &table,
-        true,
     ));
     assert!(check_matches(
         "CHECK (status NOT IN ('draft'))",
         "CHECK ((status <> 'draft'::text))",
         relation,
         &table,
-        true,
     ));
     assert!(check_matches(
         "CHECK (code IN ('draft'))",
         "CHECK (((code)::text = 'draft'::text))",
         relation,
         &table,
-        true,
     ));
     assert!(!check_matches(
         "CHECK (status IN ('draft'))",
         "CHECK ((status = 'published'::text))",
         relation,
         &table,
-        true,
     ));
     assert!(!check_matches(
         "CHECK (x IS NULL)",
         "CHECK (xisnull)",
         relation,
         &table,
-        true,
     ));
 }
 
@@ -132,7 +127,7 @@ fn trigger_when_predicate_keeps_token_boundaries() {
 }
 
 #[test]
-fn varchar_reprint_requires_the_declared_operator_path() {
+fn varchar_reprint_requires_declaration_time_evidence() {
     let facts = extract_migration_facts(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture/predicate-alias.sql"
@@ -150,18 +145,5 @@ fn varchar_reprint_requires_the_declared_operator_path() {
     let (predicate, no_inherit) = super::split_check_definition(catalog);
     assert!(!no_inherit);
     assert_eq!(predicate, "((phase = 'paid'::character varying))");
-    assert!(check_matches(
-        &check.definition,
-        catalog,
-        relation,
-        table,
-        true
-    ));
-    assert!(!check_matches(
-        &check.definition,
-        catalog,
-        relation,
-        table,
-        false
-    ));
+    assert!(!check_matches(&check.definition, catalog, relation, table));
 }

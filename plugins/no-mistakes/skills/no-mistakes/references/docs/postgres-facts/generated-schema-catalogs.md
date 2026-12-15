@@ -97,8 +97,10 @@ For example, a proven `citext` binding lets replay match `email <> 'x'` with
 catalogs record `visibleVarcharComparison` on tables and views when comparing
 the selected schema with `pg_catalog` first on the search path. A visible
 comparison operator with two `varchar` arguments can change which rows match.
-Replay then keeps casts to `text` in predicates and check constraints, even
-if the overload applies to a different comparison. Older snapshots without
+The snapshot cannot show whether that operator existed when a check or
+partial index was declared. Even in an existing schema, an earlier predicate
+may have bound to text equality. Replay keeps the conflict for added casts to
+`text` or `varchar` on those comparisons, including materialized-view indexes. Older snapshots without
 this field retain the ordinary PostgreSQL reprint behavior.
 
 View columns use PostgreSQL catalog spellings for built-in types. For example,

@@ -3,9 +3,6 @@ use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaIndex {
-    /// Sole application namespace on the declaration's operator lookup path.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub operator_schema: Option<String>,
     #[serde(skip)]
     pub(crate) name_uncertain: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

@@ -20,40 +20,10 @@ pub(super) fn matches<'a>(
     left: &str,
     right: &str,
     overloaded: bool,
-    same_path: bool,
     column_type: impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
-    if overloaded && same_path {
-        // Accept the exact varchar reprint without treating a text cast as equivalent.
-        let varchar = |name: &str| {
-            column_type(name)
-                .filter(|ty| is_varchar_type(ty))
-                .map(|ty| (ty, true))
-        };
-        let normalize = |expr| {
-            crate::catalog::expressions::normalize_with_membership(
-                expr,
-                &varchar,
-                &Default::default(),
-                |node| {
-                    // Only a bare column selects the varchar overload. Preserve explicit casts.
-                    if !matches!(node, Expr::In { expr, target: InTarget::List(items), .. }
-                        if items.len() == 1 && matches!(unnest(expr), Expr::Identifier(_)))
-                    {
-                        return;
-                    }
-                    if let Some(canon) =
-                        canonicalize_membership(node, &|name| varchar(name).map(|(ty, _)| ty))
-                    {
-                        *node = canon;
-                    }
-                },
-            )
-        };
-        if normalize(left) == normalize(right) {
-            return true;
-        }
-    }
+    // A snapshot cannot date the overload. Even the same search path may
+    // have bound the original predicate to text before the operator existed.
     let column_type =
         |name: &str| column_type(name).filter(|ty| !overloaded || !is_varchar_type(ty));
     let (Some(left), Some(right)) = (

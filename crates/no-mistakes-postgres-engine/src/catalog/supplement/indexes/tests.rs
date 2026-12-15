@@ -169,7 +169,7 @@ fn attached_partition_conflict_preserves_sql_state() {
         relation,
         &mut baseline.indexes,
         &candidate.indexes,
-        |_, _| None,
+        |_| None,
         &mut context,
     );
     assert!(conflicts.iter().any(|c| c.field == "attachedPartition"
@@ -194,7 +194,7 @@ fn attached_partition_conflict_preserves_sql_state() {
         relation,
         &mut baseline.indexes,
         &omitted.indexes,
-        |_, _| None,
+        |_| None,
         &mut ok_ctx,
     );
     assert!(ok_conflicts.is_empty(), "{:?}", ok_conflicts);

@@ -15,7 +15,6 @@ pub(super) fn merge(
     relation: &SchemaRelation,
     baseline: &mut SnapshotTable,
     candidate: &SnapshotTable,
-    observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) {
     if relation.coverage.primary_key_proven() {
@@ -60,18 +59,9 @@ pub(super) fn merge(
         &relation.check_constraints,
         |key| &key.provenance,
         &relation.provenance,
-        |left, right, check| {
+        |left, right, _| {
             left.validated == right.validated
-                && check_matches(
-                    &left.definition,
-                    &right.definition,
-                    relation,
-                    candidate,
-                    check
-                        .operator_schema
-                        .as_deref()
-                        .is_some_and(|schema| Some(schema) == observed_schema),
-                )
+                && check_matches(&left.definition, &right.definition, relation, candidate)
         },
         context,
     );

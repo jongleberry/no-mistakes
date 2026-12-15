@@ -103,8 +103,6 @@ pub struct SchemaState {
     /// Exact type names removed at a known point in the replay's opacity history.
     #[serde(skip)]
     pub(crate) dropped_type_names: BTreeMap<DomainKey, usize>,
-    #[serde(skip)]
-    created_operator_schemas: BTreeSet<String>,
     /// Schema type inventories that started empty and have no later replay gaps.
     #[serde(skip)]
     pub(crate) fresh_type_schemas: BTreeMap<String, BTreeSet<String>>,

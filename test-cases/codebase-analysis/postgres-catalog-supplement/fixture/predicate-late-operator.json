@@ -1,0 +1,44 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "phase": {
+          "dataType": "character varying",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "visibleVarcharComparison": true,
+      "checkConstraints": {
+        "paid": {
+          "definition": "CHECK ((phase = 'paid'::character varying))"
+        }
+      },
+      "indexes": {
+        "paid_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX paid_idx ON public.orders USING btree (phase) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "phase",
+              "expression": "phase",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

@@ -109,9 +109,6 @@ pub struct SchemaForeignKey {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaCheckConstraint {
-    /// Sole application namespace on the declaration's operator lookup path.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub operator_schema: Option<String>,
     /// Operators bind when the CHECK is declared, even for later validation.
     #[serde(skip)]
     pub(crate) catalog_first: bool,

@@ -76,7 +76,7 @@ fn completed_partition_index_after_detach_keeps_proof_and_reports_drift() {
         p,
         &mut baseline.indexes,
         &candidate.indexes,
-        |_, _| None,
+        |_| None,
         &mut ctx,
     );
     assert!(

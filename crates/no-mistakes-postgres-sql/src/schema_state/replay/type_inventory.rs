@@ -17,7 +17,6 @@ impl SchemaState {
         if let Some(step) = step {
             self.comment_schema_start.insert(name.to_owned(), step);
         }
-        self.created_operator_schemas.insert(name.to_owned());
         self.fresh_type_schemas
             .insert(name.to_owned(), Default::default());
         if let Some(order) = self.last_routine_inventory_drop {

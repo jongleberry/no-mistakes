@@ -6,7 +6,6 @@ pub(super) fn check_matches(
     right: &str,
     relation: &SchemaRelation,
     candidate: &SnapshotTable,
-    same_path: bool,
 ) -> bool {
     let (left_expr, left_no_inherit) = split_check_definition(left);
     let (right_expr, right_no_inherit) = split_check_definition(right);
@@ -19,7 +18,6 @@ pub(super) fn check_matches(
                 left_expr,
                 right_expr,
                 candidate.visible_varchar_comparison,
-                same_path,
                 |name| {
                     let migration = relation.columns.iter().find(|column| column.name == name)?;
                     let catalog = candidate.columns.as_ref()?.get(name)?;

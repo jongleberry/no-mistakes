@@ -56,24 +56,6 @@ impl SchemaState {
                 .contains_key(&(schema.to_owned(), name.to_owned()))
     }
 
-    pub(in crate::schema_state::replay) fn operator_schema(
-        &self,
-        unknown_path: bool,
-    ) -> Option<String> {
-        // Unlike type lookup, operator lookup skips the temporary namespace.
-        let mut schemas = self
-            .search_path
-            .iter()
-            .filter(|s| !matches!(s.as_str(), "pg_temp" | "pg_catalog"));
-        let schema = schemas.next()?;
-        // A snapshot overload in a newly created namespace cannot be assumed to
-        // predate this declaration, even when the search paths agree.
-        (!unknown_path
-            && schemas.next().is_none()
-            && !self.created_operator_schemas.contains(schema))
-        .then(|| schema.clone())
-    }
-
     pub(in crate::schema_state::replay) fn catalog_alias_is_visible(&self, alias: &str) -> bool {
         let path = &self.search_path;
         let preceding = path

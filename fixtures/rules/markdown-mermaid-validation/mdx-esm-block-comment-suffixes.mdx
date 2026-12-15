@@ -113,3 +113,36 @@ export const markdownImage = value
 flowchart TD
   AfterMarkdownImage --> Broken -->
 ```
+
+export function Example() {}
+
+in JavaScript's terminology, a diagram is a graph.
+
+```mermaid
+flowchart TD
+  AfterInProse --> Broken -->
+```
+
+export const memberProse = value
+/* note */ in JavaScript's terminology, a diagram is a graph.
+
+```mermaid
+flowchart TD
+  AfterCommentInProse --> Broken -->
+```
+
+export const instanceProse = value
+/* note */ instanceof JavaScript's class hierarchy.
+
+```mermaid
+flowchart TD
+  AfterCommentInstanceofProse --> Broken -->
+```
+
+export class InheritProse
+/* note */ extends JavaScript's base class.
+
+```mermaid
+flowchart TD
+  AfterCommentExtendsProse --> Broken -->
+```

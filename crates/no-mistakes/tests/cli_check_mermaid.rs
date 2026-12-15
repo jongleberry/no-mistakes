@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 48, "{body}");
+    assert_eq!(findings.len(), 52, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",
@@ -190,7 +190,7 @@ fn reports_invalid_and_unclosed_fences() {
         .collect::<Vec<_>>();
     assert_eq!(
         comment_suffix_lines,
-        vec![4, 12, 80, 88, 96, 104, 112],
+        vec![4, 12, 80, 88, 96, 104, 112, 121, 129, 137, 145],
         "{body}"
     );
     for ignored in ["excluded.md", "ignored.md", "suppressed.md", "valid.md"] {

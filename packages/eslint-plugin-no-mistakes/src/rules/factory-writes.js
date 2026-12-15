@@ -82,6 +82,36 @@ function definite(ref, ancestors) {
   return false;
 }
 
+// An unconditional await defers a captured read past the caller's next
+// synchronous assignments. Stop before any statement that might suspend.
+function resumedOffset(fn, call, positionInBody) {
+  const declaration = call.parent.parent;
+  const block = declaration.parent;
+  const cutoff = call.range[1] - 0.5;
+  if (
+    fn.body.type !== "BlockStatement" ||
+    call.parent.init !== call ||
+    declaration.declarations?.length !== 1 ||
+    !Array.isArray(block.body) ||
+    !fn.body.body.some(
+      (stmt) => stmt.expression?.type === "AwaitExpression" && stmt.range[1] <= positionInBody,
+    )
+  )
+    return cutoff;
+  let offset = cutoff;
+  for (let i = block.body.indexOf(declaration) + 1; i < block.body.length; i++) {
+    const expr = block.body[i].expression;
+    if (
+      expr?.type !== "AssignmentExpression" ||
+      expr.left.type !== "Identifier" ||
+      !["Identifier", "Literal", "ArrowFunctionExpression"].includes(expr.right.type)
+    )
+      break;
+    offset = expr.range[1];
+  }
+  return offset;
+}
+
 // Place both reads and writes inside their active calls. Walking the
 // frames from inside out keeps repeated calls to the same wrapper distinct.
 function atInvocation(context, event, invocations) {
@@ -89,7 +119,8 @@ function atInvocation(context, event, invocations) {
   for (let i = invocations.length - 1; i >= 0; i--) {
     const { fn, call } = invocations[i];
     if (scope.block !== fn) continue;
-    const outer = position(context, call, call.range[1] - 0.5);
+    const offset = fn.async ? resumedOffset(fn, call, order[0]) : call.range[1] - 0.5;
+    const outer = position(context, call, offset);
     order = [...outer.order, ...order];
     scope = outer.scope;
   }
@@ -175,9 +206,45 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
         )
         .map((entry) => atInvocation(context, entry, invocations))
         .sort((a, b) => compare(b.order, a.order))
-    : original;
+    : original.filter((entry) => visible(use.scope, entry.scope));
+  yield* candidates(entries, read, live, context, id, returns);
+  const site = invocations[0]?.call ?? id;
+  const body = context.sourceCode.getAncestors(site).findLast(repeatedBody);
+  if (!body || variable.identifiers.some((name) => inside(body, name))) return;
+  // Replay the preceding iteration between the initializer and the current
+  // iteration. Keep the first pass too, since a reset can hide its finding.
+  const prior = entries.filter(({ ref }) => inside(body, ref.identifier));
+  if (!prior.length) return;
+  const replay = prior.map((entry) => ({ ...entry, order: [body.range[0]] }));
+  const split = entries.indexOf(prior.at(-1)) + 1;
+  yield* candidates(
+    [...entries.slice(0, split), ...replay, ...entries.slice(split)],
+    read,
+    live,
+    context,
+    site,
+    returns,
+  );
+}
+
+function inside(body, node) {
+  return body.range[0] <= node.range[0] && node.range[1] <= body.range[1];
+}
+
+// Limit replay to a known second iteration with straight-line fallthrough.
+function repeatedBody(body) {
+  const loop = body.parent;
+  return (
+    body.type === "BlockStatement" &&
+    loop.type === "ForOfStatement" &&
+    loop.right.type === "ArrayExpression" &&
+    loop.right.elements.filter((item) => item?.type !== "SpreadElement").length >= 2 &&
+    body.body.every((stmt) => ["ExpressionStatement", "VariableDeclaration"].includes(stmt.type))
+  );
+}
+
+function* candidates(entries, read, live, context, id, returns) {
   for (const [index, { ref, order, scope }] of entries.entries()) {
-    if (!invocations.length && !visible(use.scope, scope)) continue;
     // Named exports are live bindings. A deferred body may also read an
     // enclosing binding initialized after the function was defined.
     const future = compare(order, read.order) > 0;

@@ -55,3 +55,7 @@ const affected = new Oven({ ...active });
 affected.unseal();
 const direct = new Oven({ heat: 0, get size() { return 3; } });
 direct.unseal();
+const mutating = new Oven({ get size() { this.heat = 1; return 3; }, heat: 0 });
+mutating.unseal();
+const harmless = new Oven({ get size() { return 3; }, heat: 0 });
+harmless.unseal();

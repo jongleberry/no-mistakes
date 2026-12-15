@@ -44,6 +44,15 @@ function stableOptions(context, node) {
   });
 }
 
+// A constructor can copy the options, invoking getters before reading the
+// guarded key. Only a single literal return proves an inline getter inert.
+function inertGetter(prop) {
+  const body = prop.value.body.body;
+  return (
+    body.length === 1 && body[0].type === "ReturnStatement" && body[0].argument?.type === "Literal"
+  );
+}
+
 // Only a definitely absent key lets an earlier property survive a spread.
 function effective(context, node, rule, seen) {
   const obj = constant(context, node);
@@ -51,8 +60,11 @@ function effective(context, node, rule, seen) {
     return false;
   // Spreading an accessor can change later properties through this.
   if (
-    (seen.size || unwrap(node).type === "Identifier") &&
-    obj.properties.some((prop) => prop.kind === "get")
+    obj.properties.some(
+      (prop) =>
+        prop.kind === "get" &&
+        (seen.size || unwrap(node).type === "Identifier" || !inertGetter(prop)),
+    )
   )
     return false;
   seen.add(obj);

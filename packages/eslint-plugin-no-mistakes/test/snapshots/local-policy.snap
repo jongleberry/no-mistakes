@@ -1,4 +1,31 @@
 {
+  "timing.ts": [
+    [
+      16,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      22,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      29,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      32,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      69,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "bench.ts": [
     [
       9,
@@ -82,6 +109,11 @@
     ],
     [
       55,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      59,
       1,
       "Replace the member without reading its live value."
     ]

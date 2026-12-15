@@ -6,6 +6,7 @@ const cwd = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture/loca
 const config = resolve(cwd, ".oxlintrc.json");
 const { rules } = JSON.parse(fixture("local-policy/.oxlintrc.json"));
 const sources = {
+  "timing.ts": fixture("local-policy/timing.ts"),
   "bench.ts": fixture("local-policy/bench.ts"),
   "shop.ts": fixture("local-policy/shop.ts"),
   "paths.ts": fixture("local-policy/paths.ts"),

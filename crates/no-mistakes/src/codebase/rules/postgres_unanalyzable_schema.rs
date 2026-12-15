@@ -9,9 +9,9 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
-pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
 pub use no_mistakes_postgres_rules::unanalyzable_schema::RULE_IDS;
+pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
+use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -43,14 +43,7 @@ pub(crate) fn diagnostics_for_rule(
         return Ok(AnalysisDiagnostics::default());
     }
     // Standalone callers fail on unreadable SQL; prepared aggregate scans tolerate recorded errors.
-    diagnostics_for_ids(
-        root,
-        config,
-        files,
-        facts,
-        &[rule_id],
-        rule_id == "postgres-idempotent-insert",
-    )
+    diagnostics_for_ids(root, config, files, facts, &[rule_id], rule_id == "postgres-idempotent-insert")
 }
 
 fn diagnostics_for_ids(
@@ -64,12 +57,11 @@ fn diagnostics_for_ids(
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
         for rule in config.rule_applications(rule_id) {
-            let policy =
-                if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
-                    Unanalyzable::Ignore
-                } else {
-                    config.effective_rule_analysis(rule)?.unanalyzable
-                };
+            let policy = if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
+                Unanalyzable::Ignore
+            } else {
+                config.effective_rule_analysis(rule)?.unanalyzable
+            };
             if policy == Unanalyzable::Ignore && !strict_read_errors {
                 continue;
             }
@@ -78,27 +70,13 @@ fn diagnostics_for_ids(
                 *rule_id == super::postgres_redundant_index::RULE_ID && options.use_schema_catalog;
             if catalog_mode
                 && !(options.advise_narrower_partial_twins
-                    && RulePathFilter::matches_path(
-                        root,
-                        config,
-                        rule,
-                        &options.schema_catalog_path,
-                    )?)
+                    && RulePathFilter::matches_path(root, config, rule, &options.schema_catalog_path)?)
             {
                 continue;
             }
             let mut selected = selected_rule_files(root, config, rule, files)?;
-            if matches!(
-                *rule_id,
-                "postgres-idempotent-insert" | "postgres-sql-statement-policy"
-            ) {
-                retain_scoped(
-                    root,
-                    rule_id,
-                    &options.include,
-                    &options.exclude,
-                    &mut selected,
-                )?;
+            if matches!(*rule_id, "postgres-idempotent-insert" | "postgres-sql-statement-policy") {
+                retain_scoped(root, rule_id, &options.include, &options.exclude, &mut selected)?;
             }
             let schema = super::schema_options(&options.sql_include, options.sql_include_locked);
             let paths = postgres_sql_paths(root, &selected, &schema)?;
@@ -108,19 +86,8 @@ fn diagnostics_for_ids(
                 || config.unanalyzable_sql.is_some();
             let tolerate = catalog_mode
                 || (!strict_read_errors
-                    && matches!(
-                        *rule_id,
-                        "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
-                    ));
-            append_rule(
-                root,
-                rule_id,
-                (policy, explicit_policy),
-                &paths,
-                facts,
-                &mut output,
-                tolerate,
-            )?;
+                    && matches!(*rule_id, "postgres-idempotent-insert" | "postgres-no-generated-column-writes"));
+            append_rule(root, rule_id, (policy, explicit_policy), &paths, facts, &mut output, tolerate)?;
         }
     }
     output.findings.sort();
@@ -158,15 +125,7 @@ fn append_rule(
             facts.postgres_schema_file(path)?
         };
         let rel = relative_slash_path(root, path);
-        append_diagnostics(
-            file,
-            &rel,
-            rule_id,
-            policy,
-            explicit_policy,
-            output,
-            applied.get(path.as_path()),
-        );
+        append_diagnostics(file, &rel, rule_id, policy, explicit_policy, output, applied.get(path.as_path()));
     }
     Ok(())
 }

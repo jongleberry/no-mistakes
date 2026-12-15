@@ -2,7 +2,8 @@ use super::super::{root_spreads::conditional::is_static_initializer, ExprMap};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope;
 use oxc_ast::ast::{
-    ArrayExpressionElement, ChainElement, Expression, ObjectPropertyKind, UnaryOperator,
+    ArrayExpression, ArrayExpressionElement, ChainElement, Expression, ObjectExpression,
+    ObjectPropertyKind, UnaryOperator,
 };
 use std::collections::BTreeSet;
 
@@ -11,25 +12,50 @@ pub(super) fn references_local_name(
     body_bindings: &ExprMap<'_>,
     local_fns: &BTreeSet<&str>,
 ) -> bool {
-    let mut pending = vec![expression];
     let mut seen_bindings = BTreeSet::new();
-    while let Some(raw) = pending.pop() {
-        let value = unwrap_ts_wrappers(raw);
+    !walk_expression(expression, false, |value, pending| {
         if let Expression::Identifier(id) = value {
             let name = id.name.as_str();
             if local_fns.contains(name) {
-                return true;
+                return false;
             }
             if let Some(init) = body_bindings.get(name) {
                 if seen_bindings.insert(name) {
                     pending.push(init);
                 }
             }
-            continue;
+        } else {
+            push_referenced_children(value, pending);
         }
-        push_referenced_children(value, &mut pending);
+        true
+    })
+}
+
+// Both checks short-circuit. A fresh literal also requires plain containers
+// with no spreads, holes, methods or dynamic keys.
+fn walk_expression<'a>(
+    expression: &'a Expression<'a>,
+    literal: bool,
+    mut visit: impl FnMut(&'a Expression<'a>, &mut Vec<&'a Expression<'a>>) -> bool,
+) -> bool {
+    let mut pending = vec![expression];
+    while let Some(raw) = pending.pop() {
+        let value = unwrap_ts_wrappers(raw);
+        let valid = match value {
+            Expression::ArrayExpression(array) => push_array_children(array, &mut pending, literal),
+            Expression::ObjectExpression(object) => {
+                push_object_children(object, &mut pending, literal)
+            }
+            _ => visit(value, &mut pending),
+        };
+        if !valid {
+            return false;
+        }
+        if let Expression::UnaryExpression(unary) = value {
+            pending.push(&unary.argument);
+        }
     }
-    false
+    true
 }
 
 fn push_referenced_children<'a>(value: &'a Expression<'a>, pending: &mut Vec<&'a Expression<'a>>) {
@@ -42,8 +68,6 @@ fn push_referenced_children<'a>(value: &'a Expression<'a>, pending: &mut Vec<&'a
             pending.push(&expr.callee);
             pending.extend(expr.arguments.iter().filter_map(|arg| arg.as_expression()));
         }
-        Expression::ArrayExpression(array) => push_array_children(array, pending),
-        Expression::ObjectExpression(object) => push_object_children(object, pending),
         Expression::StaticMemberExpression(member) => pending.push(&member.object),
         Expression::ComputedMemberExpression(member) => {
             pending.extend([&member.object, &member.expression]);
@@ -55,7 +79,6 @@ fn push_referenced_children<'a>(value: &'a Expression<'a>, pending: &mut Vec<&'a
             pending.extend([&logical.left, &logical.right]);
         }
         Expression::BinaryExpression(binary) => pending.extend([&binary.left, &binary.right]),
-        Expression::UnaryExpression(unary) => pending.push(&unary.argument),
         Expression::TemplateLiteral(template) => pending.extend(&template.expressions),
         Expression::SequenceExpression(seq) => pending.extend(&seq.expressions),
         Expression::AwaitExpression(expr) => pending.push(&expr.argument),
@@ -69,33 +92,43 @@ fn push_referenced_children<'a>(value: &'a Expression<'a>, pending: &mut Vec<&'a
 }
 
 fn push_array_children<'a>(
-    array: &'a oxc_ast::ast::ArrayExpression<'a>,
+    array: &'a ArrayExpression<'a>,
     pending: &mut Vec<&'a Expression<'a>>,
-) {
+    literal: bool,
+) -> bool {
     for element in &array.elements {
         match element {
+            _ if literal && element.as_expression().is_none() => return false,
             ArrayExpressionElement::SpreadElement(spread) => pending.push(&spread.argument),
             other => pending.extend(other.as_expression()),
         }
     }
+    true
 }
 
 fn push_object_children<'a>(
-    object: &'a oxc_ast::ast::ObjectExpression<'a>,
+    object: &'a ObjectExpression<'a>,
     pending: &mut Vec<&'a Expression<'a>>,
-) {
+    literal: bool,
+) -> bool {
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(prop) => {
                 if prop.key.is_computed() {
-                    pending.extend(prop.key.as_expression());
+                    if !literal {
+                        pending.extend(prop.key.as_expression());
+                    } else if crate::ast::property_key_name(&prop.key).is_none() {
+                        return false;
+                    }
                 }
                 pending.push(&prop.value);
             }
+            _ if literal => return false,
             ObjectPropertyKind::SpreadProperty(spread) => pending.push(&spread.argument),
             ObjectPropertyKind::MethodProperty(_) => {}
         }
     }
+    true
 }
 
 fn push_chain_children<'a>(chain: &'a ChainElement<'a>, pending: &mut Vec<&'a Expression<'a>>) {
@@ -142,50 +175,15 @@ pub(super) fn is_fresh_literal(
     expression: &Expression<'_>,
     is_shadowed: &dyn Fn(&str) -> bool,
 ) -> bool {
-    let mut pending = vec![expression];
-    while let Some(value) = pending.pop() {
-        match unwrap_ts_wrappers(value) {
-            expr if is_primitive_literal(expr, is_shadowed) => {}
-            Expression::UnaryExpression(unary)
-                if matches!(
-                    unary.operator,
-                    UnaryOperator::Void
-                        | UnaryOperator::LogicalNot
-                        | UnaryOperator::UnaryPlus
-                        | UnaryOperator::UnaryNegation
-                        | UnaryOperator::BitwiseNot
-                ) =>
-            {
-                pending.push(&unary.argument);
-            }
-            Expression::ArrayExpression(array) => {
-                for element in &array.elements {
-                    let Some(inner) = element.as_expression() else {
-                        return false;
-                    };
-                    pending.push(inner);
-                }
-            }
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    let ObjectPropertyKind::ObjectProperty(prop) = property else {
-                        return false;
-                    };
-                    if prop.key.is_computed() && crate::ast::property_key_name(&prop.key).is_none()
-                    {
-                        return false;
-                    }
-                    pending.push(&prop.value);
-                }
-            }
-            _ => return false,
-        }
-    }
-    true
-}
-
-fn is_primitive_literal(expression: &Expression<'_>, is_shadowed: &dyn Fn(&str) -> bool) -> bool {
-    match expression {
+    walk_expression(expression, true, |value, _| match value {
+        Expression::UnaryExpression(unary) => matches!(
+            unary.operator,
+            UnaryOperator::Void
+                | UnaryOperator::LogicalNot
+                | UnaryOperator::UnaryPlus
+                | UnaryOperator::UnaryNegation
+                | UnaryOperator::BitwiseNot
+        ),
         Expression::NullLiteral(_)
         | Expression::BooleanLiteral(_)
         | Expression::NumericLiteral(_)
@@ -195,5 +193,5 @@ fn is_primitive_literal(expression: &Expression<'_>, is_shadowed: &dyn Fn(&str) 
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
         Expression::Identifier(id) => id.name == "undefined" && !is_shadowed("undefined"),
         _ => false,
-    }
+    })
 }

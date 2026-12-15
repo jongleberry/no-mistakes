@@ -102,10 +102,9 @@ fn parse_program_partial(
     }
     let (mut project_objects, lookup_info) =
         project_objects(root_object, &bindings, graph.is_some());
-    if graph.is_some() && super::ast_nav::may_override_selection(root_object) {
-        // A spread or computed key can replace even a literal project list.
-        project_objects.push(None);
-    }
+    // Ordered lookup already identifies unknown lists. Earlier spreads can
+    // still supply inherited filters, so resolve them without inventing a project.
+    let recover_selection = graph.is_some() && super::ast_nav::may_override_selection(root_object);
     let root_unknown = matches!(
         super::ast_nav::lookup(root_object, &bindings, "testDir"),
         super::ast_nav::Property::Unknown(_)
@@ -115,7 +114,7 @@ fn parse_program_partial(
         project_objects.push(None);
     }
     let target = recovery::target(graph, program, root_object, source, path, config_dir);
-    if project_objects.is_empty() {
+    if project_objects.is_empty() && !recover_selection {
         recovery::recover_root_browser(&target, &mut root_options)?;
         return Ok((
             PlaywrightConfig {
@@ -163,6 +162,7 @@ fn parse_program_partial(
         &target,
         &mut root_options,
         browser_unknown,
+        recover_selection,
         &mut projects,
         &mut failures,
     )?;

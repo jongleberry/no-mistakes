@@ -1774,6 +1774,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "mutated.config.ts",
+          "message": "mutated.config.ts: cannot determine Playwright projects. A write can change the exported config. Set the final values in its initializer and remove later writes.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "unresolved_projects": {
     "exitCode": 1,
     "report": {

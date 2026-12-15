@@ -55,10 +55,12 @@ pub(super) fn apply_or_recover(
     target: &RecoveryTarget<'_>,
     root_options: &mut ParsedOptions,
     browser_unknown: bool,
+    recover_selection: bool,
     projects: &mut Vec<TestProject>,
     failures: &mut ProjectFailures,
 ) -> Result<()> {
-    let discovery_unresolved = failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>());
+    let discovery_unresolved =
+        recover_selection || failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>());
     let Some(graph) = target
         .graph
         .filter(|_| discovery_unresolved || browser_unknown)

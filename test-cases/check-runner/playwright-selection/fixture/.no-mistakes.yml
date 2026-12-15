@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: mutated.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

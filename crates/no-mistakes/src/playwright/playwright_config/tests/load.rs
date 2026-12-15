@@ -427,3 +427,22 @@ fn generator_calls_preserve_nested_writes_and_callback_checks() {
         assert_eq!(config.projects[0].test_dir, "browser", "{file}");
     }
 }
+
+#[test]
+fn literal_projects_after_dynamic_properties_preserve_directory_diagnostics() {
+    let root = fixture_path(&["check-runner", "playwright-selection"]);
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    for resolver in [None, Some(&graph)] {
+        let load_config =
+            |file: &str| load_selected(&root, &[file.into()], None, Some(&graph.sources), resolver);
+        for file in ["spread.config.ts", "computed.config.ts"] {
+            let config = load_config(file).unwrap();
+            assert_eq!(config.projects.len(), 1);
+            assert_eq!(config.projects[0].test_dir, "browser");
+        }
+        let error = load_config("mutated.config.ts").err().unwrap();
+        assert!(error.to_string().contains("remove later writes"), "{error}");
+    }
+}

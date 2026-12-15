@@ -51,3 +51,27 @@ fn dirname_preserves_parent_escapes_and_cancels_only_known_children() {
         PathAnchor::Temp
     );
 }
+
+#[test]
+fn module_url_dirname_requires_a_filesystem_conversion() {
+    let read = read("module-url.mjs");
+    for input in ["import.meta.url", "url"] {
+        let bare = read.origin(&format!("readdirSync(dirname({input}))"));
+        assert_eq!(bare.anchor, PathAnchor::Unknown, "{input}");
+        let converted = read.origin(&format!("readdirSync(fileURLToPath(dirname({input})))"));
+        assert_eq!(converted.anchor, PathAnchor::Module);
+        assert!(converted.segments.is_empty());
+        assert!(!converted.inexact_components);
+    }
+    let native = read.origin("readdirSync(dirname(fileURLToPath(import.meta.url)))");
+    assert_eq!(native.anchor, PathAnchor::Module);
+    assert!(!native.inexact_components);
+
+    let parent = read.origin("readdirSync(dirname(import.meta.dirname))");
+    assert_eq!(parent.anchor, PathAnchor::Module);
+    assert_eq!(parent.segments, [".."]);
+    let child = read.origin("readdirSync(fileURLToPath(new URL(");
+    assert_eq!(child.anchor, PathAnchor::Module);
+    assert_eq!(child.segments, ["fixtures"]);
+    assert!(!child.inexact_components);
+}

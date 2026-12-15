@@ -1,0 +1,9 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('entrypoint checks only inspect metadata', () => {
+  if (require.main) expect(require.main === module).toBe(false);
+  if (!require.main) expect(import.meta.main).toBeFalsy();
+  expect(require.main ? require.main.filename : 'none').toBeTruthy();
+  expect(caption('glaze')).toBe('Glaze');
+});

@@ -42,6 +42,13 @@ fn json_asset_computed_loader_and_member_precision_cases() {
             "cases/create-require-resolve-value-escape.txt",
             Some("untraceable catalog namespace in reader.test.ts"),
         ),
+        ("cases/require-resolve-builtin.txt", None),
+        ("cases/require-resolve-dual.txt", None),
+        (
+            "cases/require-resolve-unknown.txt",
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        ("cases/require-main-boolean.txt", None),
         ("cases/require-main-dot.txt", None),
         ("cases/require-main-computed.txt", None),
         ("cases/require-alias-main.txt", None),
@@ -84,6 +91,9 @@ fn json_asset_computed_loader_and_member_precision_cases() {
     for &(case, fallback) in cases {
         let fixture = gitignore_fixture::materialize_saved(DYNAMIC_FIXTURE);
         let root = fixture.path();
+        if case == "cases/require-resolve-dual.txt" {
+            std::fs::copy(root.join("cases/workspaces.txt"), root.join("package.json")).unwrap();
+        }
         std::fs::copy(
             no_mistakes_invocation::RepoPath::resolve_native_path(root, std::path::Path::new(case)),
             no_mistakes_invocation::RepoPath::resolve_native_path(
@@ -116,6 +126,9 @@ fn json_asset_computed_loader_and_member_precision_cases() {
             );
             assert_eq!(enabled["groups"], disabled["groups"], "{case}");
             assert_fallback(&enabled, "phrases.json", reason);
+            if case == "cases/require-resolve-unknown.txt" {
+                insta::assert_snapshot!("unresolved_path", enabled["warnings"].to_string());
+            }
         } else {
             assert_eq!(
                 selected(&enabled),
@@ -177,7 +190,11 @@ fn json_asset_disconnected_file_loader_escapes_do_not_block_narrowing() {
         json!(["display.test.ts", "reader.test.ts"]),
         "{disabled:#}"
     );
-    assert_eq!(selected(&enabled), json!(["display.test.ts"]), "{enabled:#}");
+    assert_eq!(
+        selected(&enabled),
+        json!(["display.test.ts"]),
+        "{enabled:#}"
+    );
     assert_eq!(enabled["warnings"], disabled["warnings"], "{enabled:#}");
 }
 

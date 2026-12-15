@@ -178,6 +178,16 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         self.walk_binary(expr);
     }
 
+    fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
+        self.with_optional_main_object(true, &stmt.test, |v| walk::walk_if_statement(v, stmt));
+    }
+
+    fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
+        self.with_optional_main_object(true, &expr.test, |v| {
+            walk::walk_conditional_expression(v, expr);
+        });
+    }
+
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
         self.walk_unary(expr);
     }

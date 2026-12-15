@@ -29,12 +29,10 @@ pub(super) fn uncertain_namespace(
         }
     }
     for source in &uses.resolved_paths {
-        if let Some(target) = graph.resolved_import_file(file, source) {
-            if target == asset {
-                return true;
-            }
-        } else {
-            unresolved |= !graph.is_external_node_builtin(file, source);
+        match graph.resolved_path_matches(file, source, asset) {
+            Some(true) => return true,
+            Some(false) => {}
+            None => unresolved = true,
         }
     }
     // An injected loader or runtime alias can use a spelling missing from

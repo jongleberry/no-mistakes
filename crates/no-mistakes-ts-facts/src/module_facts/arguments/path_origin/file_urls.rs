@@ -1,6 +1,6 @@
 //! File URL projection and the subset whose components can prove containment.
 use super::super::PathValueKind;
-use super::{PathOrigin, Projector};
+use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 
 impl<'a> Projector<'a, '_> {
@@ -42,12 +42,8 @@ impl<'a> Projector<'a, '_> {
             return false;
         };
         self.binding_symbol(id).map_or(id.name == "URL", |symbol| {
-            self.node_url_import(symbol, "URL")
+            self.node_url_binding(symbol, Some("URL"))
         })
-    }
-
-    fn node_url_import(&self, symbol: oxc_semantic::SymbolId, export: &str) -> bool {
-        self.node_url_binding(symbol, Some(export))
     }
 
     fn node_url_binding(&self, symbol: oxc_semantic::SymbolId, export: Option<&str>) -> bool {
@@ -103,13 +99,55 @@ impl<'a> Projector<'a, '_> {
         match call.callee.get_inner_expression() {
             Expression::Identifier(id) => self
                 .binding_symbol(id)
-                .is_some_and(|symbol| self.node_url_import(symbol, name)),
+                .is_some_and(|symbol| self.node_url_binding(symbol, Some(name))),
             Expression::StaticMemberExpression(member) if member.property.name == name => {
                 matches!(member.object.get_inner_expression(), Expression::Identifier(id)
                     if self.binding_symbol(id).is_some_and(|symbol| self.node_url_binding(symbol, None)))
             }
             _ => false,
         }
+    }
+
+    fn module_url(&mut self, expr: &Expression<'a>, depth: usize) -> bool {
+        if depth >= 16 {
+            return false;
+        }
+        match expr.get_inner_expression() {
+            Expression::Identifier(id) => self
+                .const_init(id)
+                .is_some_and(|init| self.module_url(init, depth + 1)),
+            _ => meta_property(expr, "url") && self.module_meta_paths_stable(),
+        }
+    }
+
+    // Node dirname preserves the file: scheme. Only conversion makes that
+    // directory usable as a filesystem anchor.
+    pub(super) fn module_directory(
+        &mut self,
+        call: &CallExpression<'a>,
+        name: &str,
+        inner: &Expression<'a>,
+        depth: usize,
+    ) -> Option<PathOrigin> {
+        if name == "dirname" && self.module_url(inner, depth) {
+            return Some(PathOrigin::unknown());
+        }
+        if name != "fileURLToPath" || !self.node_url_conversion(call, name) {
+            return None;
+        }
+        let Expression::CallExpression(dir) = inner.get_inner_expression() else {
+            return None;
+        };
+        let callee = dir.callee.get_inner_expression();
+        let [arg] = dir.arguments.as_slice() else {
+            return None;
+        };
+        let dirname = matches!(callee, Expression::Identifier(id) if id.name == "dirname")
+            || matches!(callee, Expression::StaticMemberExpression(m) if m.property.name == "dirname");
+        (dirname
+            && self.node_path_helper(callee, "dirname", &dir.arguments)
+            && self.module_url(arg.as_expression()?, depth + 1))
+        .then(|| PathOrigin::anchored(PathAnchor::Module))
     }
 
     pub(super) fn module_file_reference(
@@ -120,7 +158,7 @@ impl<'a> Projector<'a, '_> {
         if depth >= 16 {
             return false;
         }
-        let direct_file = meta_property(expression, "filename") || meta_property(expression, "url");
+        let direct_file = meta_property(expression, "filename");
         match expression.get_inner_expression() {
             Expression::Identifier(id) => {
                 (id.name == "__filename"

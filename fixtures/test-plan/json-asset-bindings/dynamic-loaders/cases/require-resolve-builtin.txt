@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('builtin resolution does not read the catalog', () => {
+  expect(require.resolve('fs')).toBe('fs');
+  expect(import.meta.resolve('fs')).toBe('node:fs');
+  expect(caption('glaze')).toBe('Glaze');
+});

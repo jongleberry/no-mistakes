@@ -57,14 +57,16 @@ impl<'a> Projector<'a, '_> {
                 | super::temp_factories::TempReturn::Callback => PathOrigin::unknown(),
             };
         }
-        let mut args = call.arguments.iter().map(Argument::as_expression);
         match name {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
             "join" | "resolve" | "normalize" => self.join_call(call, name, receiver, depth),
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
-                let Some(Some(inner)) = args.next() else {
+                let Some(inner) = call.arguments.first().and_then(Argument::as_expression) else {
                     return PathOrigin::unknown();
                 };
+                if let Some(dir) = self.module_directory(call, name, inner, depth + 1) {
+                    return dir;
+                }
                 let mut origin = self.origin(inner, depth + 1);
                 let kind = if name == "pathToFileURL"
                     || (matches!(name, "realpath" | "realpathSync") && call.arguments.len() != 1)

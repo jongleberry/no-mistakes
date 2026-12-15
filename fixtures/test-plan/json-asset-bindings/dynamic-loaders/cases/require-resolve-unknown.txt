@@ -1,0 +1,7 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('an unresolved runtime alias may point at the catalog', () => {
+  expect(caption('glaze')).toBe('Glaze');
+  expect(require.resolve('fs/catalog-alias')).toBeTruthy();
+});

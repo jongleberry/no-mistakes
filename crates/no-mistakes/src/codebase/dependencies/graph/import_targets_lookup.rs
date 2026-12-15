@@ -23,6 +23,31 @@ impl DepGraph {
             .get_for_kind(specifier, kind)
     }
 
+    /// Only a proven external builtin has no file. Keep unknown paths
+    /// distinct from known non-matches so callers can retain reachable tests.
+    #[doc(hidden)]
+    pub fn resolved_path_matches(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        asset: &Path,
+    ) -> Option<bool> {
+        let target = self
+            .import_target_for_kind(importer, specifier, ImportKind::RequireResolve)
+            .or_else(|| self.import_target(importer, specifier))?;
+        match target {
+            ImportTarget::File(path) => Some(path == asset),
+            ImportTarget::External
+                if specifier.starts_with("node:")
+                    || (!specifier.contains('/')
+                        && crate::codebase::ts_resolver::is_bare_node_builtin(specifier)) =>
+            {
+                Some(false)
+            }
+            _ => None,
+        }
+    }
+
     #[doc(hidden)]
     pub fn is_external_node_builtin(&self, importer: &Path, specifier: &str) -> bool {
         // An unmatched bare package may be a runtime-only project alias.

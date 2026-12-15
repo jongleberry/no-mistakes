@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { normalize } from '@fixture/dual-catalog';
+import { caption } from './captions';
+
+test('require.resolve only names the require target', () => {
+  expect(normalize(caption('glaze'))).toBe('Glaze');
+  expect(require.resolve('@fixture/dual-catalog')).toContain('unrelated.ts');
+});

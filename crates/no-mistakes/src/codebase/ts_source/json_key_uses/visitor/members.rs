@@ -133,7 +133,7 @@ impl<'a> KeyVisitor<'a, '_> {
             && self.loaders.origin(self.bindings.semantic, object) == Some(LoaderOrigin::Loader)
     }
 
-    fn with_optional_main_object(
+    pub(super) fn with_optional_main_object(
         &mut self,
         allow: bool,
         object: &Expression<'a>,

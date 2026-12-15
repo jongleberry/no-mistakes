@@ -4,6 +4,13 @@ use anyhow::{bail, Result};
 use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
 
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
+    if plan
+        .execution_targets
+        .iter()
+        .any(|target| target.runner == "cargo")
+    {
+        return crate::tests::plan_finish::cargo_commands_or_targets(plan);
+    }
     let mut commands = Vec::new();
     for row in plan.execution_rows() {
         let mut command = row.target.base_command.to_vec();

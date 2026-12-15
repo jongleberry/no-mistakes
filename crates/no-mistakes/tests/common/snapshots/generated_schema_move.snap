@@ -49,6 +49,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moved.sql",
+          "import": "kept.g",
+          "line": 35,
+          "message": "moved.sql:35: do not write generated column `kept.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.kept SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "kept.g",
+          "line": 36,
+          "message": "moved.sql:36: do not write generated column `kept.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.kept VALUES (1, 2);",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
           "import": "public.items.g",
           "line": 10,
           "message": "moved.sql:10: do not write generated column `public.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -121,6 +139,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "moved.sql:30: do not write generated column `audit.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.items SET g = 10;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "kept.g",
+          "line": 35,
+          "message": "moved.sql:35: do not write generated column `kept.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.kept SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moved.sql",
+          "import": "kept.g",
+          "line": 36,
+          "message": "moved.sql:36: do not write generated column `kept.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO audit.kept VALUES (1, 2);",
           "target": "g"
         },
         {
@@ -204,6 +240,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:37: do not write generated column `app.r.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.r SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "archive.retired.g",
+          "line": 99,
+          "message": "review.sql:99: do not write generated column `archive.retired.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.retired SET g = 1;",
           "target": "g"
         },
         {

@@ -92,3 +92,8 @@ ALTER TABLE before_move ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 ALTER TABLE public.before_move SET SCHEMA audit;
 DROP TABLE IF EXISTS before_move;
 UPDATE audit.before_move SET g = 2;
+CREATE TABLE public.retired (id int);
+ALTER TABLE retired ADD COLUMN g int;
+DROP TABLE public.retired;
+ALTER TABLE audit.retired SET SCHEMA archive;
+UPDATE archive.retired SET g = 1;

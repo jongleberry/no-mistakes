@@ -61,6 +61,23 @@ impl<'a> MigrationChanges<'a> {
                 |key| visible.contains(key),
                 |key| changes.vacated.contains(key) || changes.was_dropped(key, namespace),
             ) {
+                // Bind ambient column changes at their statement, before a
+                // later DROP or move changes which namesakes are visible.
+                let key = if relation_suffix_key(&key) == key
+                    && matches!(event, SqlTableSchemaEvent::AddColumn { .. } | SqlTableSchemaEvent::DropColumn { .. })
+                {
+                    let owner = namespace.unwrap_or("public");
+                    let candidate = format!("{owner}.{key}");
+                    if visible.contains(&candidate) && !visible.iter().any(|peer| {
+                        peer != &candidate && relation_suffix_key(peer) == key
+                    }) {
+                        std::borrow::Cow::Owned(candidate)
+                    } else {
+                        key
+                    }
+                } else {
+                    key
+                };
                 // A guarded bare ADD may have skipped a table outside the
                 // ambient path. Never attach it by final suffix alone.
                 if matches!(event, SqlTableSchemaEvent::AddColumn { table_if_exists: true, .. })

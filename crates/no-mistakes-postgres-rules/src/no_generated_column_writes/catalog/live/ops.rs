@@ -38,6 +38,23 @@ pub(super) fn create<'a>(
         }
         return;
     }
+    if if_not_exists && !temporary {
+        if let Some(old) = tables.get_mut(&target).filter(|old| old.possibly_dropped) {
+            // The surviving and recreated definitions agree on these writes.
+            let same_order = complete && old.has_known_order()
+                && old.columns.iter().map(|c| c.name).eq(columns.iter().map(|c| c.name.as_str()));
+            let same_shape = same_order && old.columns.iter().zip(columns)
+                .all(|(old, new)| old.generated == new.is_generated);
+            if !same_shape {
+                old.columns.retain(|prior| prior.generated && columns.iter().any(|new| {
+                    new.is_generated && prior.name == new.name
+                }));
+                old.creation_uncertain = true;
+            }
+            old.possibly_dropped = false;
+            return;
+        }
+    }
     let creation_uncertain = !matches!(plan.guard, replay::Guard::Apply)
         || (if_not_exists && !temporary && tables.view_has_ambiguous_match(&target, bare));
     if !if_not_exists && !temporary {

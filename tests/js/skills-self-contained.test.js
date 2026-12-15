@@ -139,19 +139,157 @@ test("skill markdown only references documents inside its own skill directory", 
 
 const references = join(pluginsDir, "no-mistakes/skills/no-mistakes/references");
 
+// Sound CommonMark block prefilter for `emptyHeadingLines`: returns `false` only
+// when every top-level ATX heading is provably followed by a non-HTML content block
+// or a deeper subsection, and returns `true` (falling back to `fromMarkdown`) for
+// any potential empty heading or syntax that could alter block structure (Setext
+// underlines, non-comment HTML blocks, indented/unclosed fences, backticks in
+// fence info strings, or BOM).
+function mayHaveEmptyHeading(content) {
+  if (content.startsWith("\uFEFF")) {
+    return true;
+  }
+  const lines = content.split(/\r\n|\r|\n/);
+  let fence = null;
+  let pendingHeading = null;
+  let inParagraph = false;
+
+  for (const line of lines) {
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (close && close[1][0] === fence.char && close[1].length >= fence.len) {
+        fence = null;
+      }
+      continue;
+    }
+
+    if (/^[ \t]*$/.test(line)) {
+      if (inParagraph) {
+        pendingHeading = null;
+        inParagraph = false;
+      }
+      continue;
+    }
+
+    if (inParagraph && /^ {0,3}(?:=+|-+)[ \t]*$/.test(line)) {
+      return true;
+    }
+
+    // Only column-0 fences are guaranteed top-level in CommonMark; indented fences
+    // can sit inside list items that end before a closing fence, so fall back.
+    if (/^ {1,3}(?:`{3,}|~{3,})/.test(line)) {
+      return true;
+    }
+    const open = /^(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open) {
+      if (open[1][0] === "`" && open[2].includes("`")) {
+        return true;
+      }
+      fence = { char: open[1][0], len: open[1].length };
+      pendingHeading = null;
+      inParagraph = false;
+      continue;
+    }
+
+    const heading = /^ {0,3}(#{1,6})(?:[ \t]|$)/.exec(line);
+    if (heading) {
+      if (inParagraph) {
+        pendingHeading = null;
+        inParagraph = false;
+      }
+      const depth = heading[1].length;
+      if (pendingHeading !== null && depth <= pendingHeading) {
+        return true;
+      }
+      pendingHeading = depth;
+      continue;
+    }
+
+    if (/^ {0,3}</.test(line)) {
+      if (/^ {0,3}<!--(?:(?!-->).)*-->[ \t]*$/.test(line)) {
+        if (inParagraph) {
+          pendingHeading = null;
+          inParagraph = false;
+        }
+        continue;
+      }
+      return true;
+    }
+
+    if (!inParagraph && (/^(?: {4}|\t)/.test(line) || /^ {0,3}>/.test(line))) {
+      pendingHeading = null;
+      continue;
+    }
+
+    inParagraph = true;
+  }
+
+  if (fence !== null) {
+    return true;
+  }
+  if (inParagraph) {
+    pendingHeading = null;
+  }
+  return pendingHeading !== null;
+}
+
+function emptyHeadingLinesWithParser(content, fromMarkdown) {
+  const nodes = fromMarkdown(content).children.filter((node) => node.type !== "html");
+  const lines = [];
+  for (const [index, node] of nodes.entries()) {
+    if (node.type !== "heading") continue;
+    const next = nodes[index + 1];
+    if (!next || (next.type === "heading" && next.depth <= node.depth)) {
+      lines.push(node.position.start.line);
+    }
+  }
+  return lines;
+}
+
+function emptyHeadingLines(content, fromMarkdown) {
+  if (!mayHaveEmptyHeading(content)) {
+    return [];
+  }
+  return emptyHeadingLinesWithParser(content, fromMarkdown);
+}
+
+test("empty heading prefilter matches mdast-util-from-markdown on CommonMark edge cases", () => {
+  const { fromMarkdown } = require("mdast-util-from-markdown");
+  assert.equal(mayHaveEmptyHeading("# Title\n\nBody.\n"), false);
+  assert.equal(mayHaveEmptyHeading("# Title\n<!-- cspell:ignore foo -->\n\nBody.\n"), false);
+  const cases = [
+    "# Title\n\nBody.\n",
+    "# Title\n\n## Sub\n\nBody.\n",
+    "# Empty\n\n# Next\n\nBody.\n",
+    "# Title\n\n## Trailing\n",
+    "# Title\n<!-- comment -->\n# Next\n\nBody.\n",
+    "# Title\n<div>\nignored html block\n</div>\n# Next\n\nBody.\n",
+    "# Title\n\nBody.\n\nSetext empty\n---\n\n# Next\n\nBody.\n",
+    "# Title\nSub\n---\n\n# Next\n\nBody.\n",
+    "# Title\npara\n    indented continuation\n---\n",
+    "# Title\n\n```md\n# Fake empty\n# Fake next\n```\n",
+    "# Title\n```foo`bar\n# Empty\n```\n",
+    "- item\n  ```\n\n# Empty after list fence\n\n# Next\n\n  ```\n",
+    "# Title\n\n[ref]: https://example.com\n\n# Next\n\nBody.\n",
+    "\uFEFF# Empty with BOM\n",
+    "# Title\n\n<!-- a --> <!-- b\n# Inside comment\n-->\n",
+  ];
+  for (const doc of cases) {
+    assert.deepEqual(
+      emptyHeadingLines(doc, fromMarkdown),
+      emptyHeadingLinesWithParser(doc, fromMarkdown),
+      doc,
+    );
+  }
+});
+
 test("bundled references keep content or subsections under each heading", () => {
   const { fromMarkdown } = require("mdast-util-from-markdown");
   const empty = [];
   for (const file of walkMarkdown(references)) {
-    const nodes = fromMarkdown(readFileSync(file, "utf8")).children.filter(
-      (node) => node.type !== "html",
-    );
-    for (const [index, node] of nodes.entries()) {
-      if (node.type !== "heading") continue;
-      const next = nodes[index + 1];
-      if (!next || (next.type === "heading" && next.depth <= node.depth)) {
-        empty.push(`${relative(references, file)}:${node.position.start.line}`);
-      }
+    const content = readFileSync(file, "utf8");
+    for (const line of emptyHeadingLines(content, fromMarkdown)) {
+      empty.push(`${relative(references, file)}:${line}`);
     }
   }
   assert.deepEqual(empty, [], "empty reference sections");

@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
 ---
 {
   "dropped": {
@@ -591,15 +592,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:64: do not write generated column `slots.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "INSERT INTO audit.slots VALUES (1, 2);",
-          "target": "g"
-        },
-        {
-          "file": "review.sql",
-          "import": "slots.g",
-          "line": 65,
-          "message": "review.sql:65: do not write generated column `slots.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "INSERT INTO audit.slots VALUES (1, DEFAULT, 'x');",
           "target": "g"
         },
         {

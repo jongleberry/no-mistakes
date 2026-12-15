@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT i.id FROM items i FULL JOIN logs l USING (deleted_at) WHERE deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT i.id FROM items i LEFT JOIN logs l USING (deleted_at), logs other WHERE deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items WHERE archive.items.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT i.id FROM items i LEFT JOIN logs l USING (deleted_at) WHERE l.deleted_at IS NULL;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

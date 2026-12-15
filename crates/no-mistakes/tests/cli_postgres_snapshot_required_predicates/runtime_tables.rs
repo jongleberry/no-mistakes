@@ -55,3 +55,14 @@ fn null_ownership_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn null_bindings_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "null-bindings");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_null_bindings",
+        &[("sql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

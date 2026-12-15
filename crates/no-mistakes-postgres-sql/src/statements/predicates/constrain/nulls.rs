@@ -19,18 +19,38 @@ fn column(
         before_join_alias: !ctx.top_selection
             && !ctx.join_has_column_aliases
             && ctx.instances[ctx.index].outer_join_column_aliases.is_some(),
+        qualified_relation: None,
         join_peers,
     };
     if let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) {
         if let [schema, table, name] = parts.as_slice() {
             // A short qualifier is ambiguous when schemas share a table name.
             let source = &ctx.instances[ctx.index];
-            let qualified = format!("{}.{}", ident_key(schema), ident_key(table));
-            return (source.alias.is_none() && !ctx.alias_hidden && source.table == qualified)
-                .then(|| (scoped(ident_key(name), None), true));
+            if source.alias.is_some() || ctx.alias_hidden {
+                return None;
+            }
+            let table = ident_key(table);
+            let qualified = format!("{}.{}", ident_key(schema), table);
+            let mut test = scoped(ident_key(name), None);
+            if source.table == table {
+                test.qualified_relation = Some(qualified);
+                return Some((test, false));
+            }
+            return (source.table == qualified).then_some((test, true));
         }
     }
-    let hit = hits::column_hit(expr, ctx)?;
+    let mut hit = hits::column_hit(expr, ctx)?;
+    // A non-FULL USING join exposes one merged key. Other FROM items
+    // still compete for a bare name, even when the join itself is unique.
+    if ctx.top_selection && matches!(unwrap_expr(expr), Expr::Identifier(_)) {
+        if let Some(merged) = ctx.instances[ctx.index].using_merged_peers.get(&hit.column) {
+            hit.join_peers = Some(
+                (0..ctx.instances.len())
+                    .filter(|i| !merged.contains(i))
+                    .collect(),
+            );
+        }
+    }
     hit.all_base
         .then(|| (scoped(hit.column, hit.join_peers), hit.proven))
 }

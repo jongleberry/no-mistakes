@@ -51,6 +51,12 @@ fn owns_column(
     test: &SqlNullColumn,
     catalog: &SchemaCatalog,
 ) -> bool {
+    if let Some(qualified) = &test.qualified_relation {
+        return catalog
+            .relation(&select.relations[index].table)
+            .zip(catalog.relation(qualified))
+            .is_some_and(|(source, referenced)| source.name == referenced.name);
+    }
     select.relations.iter().enumerate().all(|(other, _)| {
         if other != index
             && test

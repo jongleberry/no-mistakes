@@ -179,6 +179,8 @@ pub struct SqlCountExistenceFact {
 pub struct SqlNullColumn {
     pub name: String,
     pub before_join_alias: bool,
+    /// A schema-qualified reference whose FROM item uses only the bare name.
+    pub qualified_relation: Option<String>,
     /// A qualified join output can only refer to members of that join.
     pub join_peers: Option<Vec<usize>>,
 }

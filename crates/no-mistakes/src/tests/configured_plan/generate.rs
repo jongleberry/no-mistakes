@@ -148,12 +148,12 @@ pub(crate) fn generate_configured_plan_with_prepared(
     })?;
     // A dependency group may consume a test before direct or fallback
     // selection has a chance to record its broader ownership.
-    let mut keep_all_owners = HashSet::new();
+    let mut owners = dotnet_owners::Owners::default();
     if framework == TestFramework::Dotnet {
-        keep_all_owners.extend(changed_files.iter().map(|path| relative_path(root, path)));
+        owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
-        keep_all_owners: &mut keep_all_owners,
+        owners: &mut owners,
         framework,
         root,
         config,
@@ -172,7 +172,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
     })?;
     if framework == TestFramework::Dotnet {
         if let Some(facts) = prepared.dotnet_facts() {
-            dotnet_owners::narrow_linked_targets(root, facts, &keep_all_owners, &mut plan.selected_tests);
+            dotnet_owners::narrow_linked_targets(root, facts, &owners, &mut plan.selected_tests);
         }
     }
     Ok(plan)

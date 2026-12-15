@@ -128,10 +128,10 @@ impl Items<'_> {
 
     fn import_item(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
         if let Some(value) = attribute(item, "Project") {
-            let sdk = attribute(item, "Sdk").is_some();
-            if sdk && value.eq_ignore_ascii_case("Sdk.props") {
+            let sdk = attribute(item, "Sdk").map(|_| scope::sdk_path(value));
+            if sdk.as_deref() == Some("sdk.props") {
                 self.sdk_props(uncertain);
-            } else if sdk && value.eq_ignore_ascii_case("Sdk.targets") {
+            } else if sdk.as_deref() == Some("sdk.targets") {
                 self.inherited("Directory.Build.targets", self.targets, uncertain);
             } else {
                 self.import(super::resolve_msbuild_path(base, value), uncertain);

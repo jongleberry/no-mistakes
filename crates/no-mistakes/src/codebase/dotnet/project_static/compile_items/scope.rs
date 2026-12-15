@@ -9,3 +9,8 @@ pub(super) fn uncertain_scope(item: Node<'_, '_>) -> bool {
                 .any(|tag| node.tag_name().name().eq_ignore_ascii_case(tag))
     })
 }
+
+pub(super) fn sdk_path(value: &str) -> String {
+    let path = crate::codebase::dotnet::resolve_msbuild_path(std::path::Path::new(""), value);
+    no_mistakes_invocation::RepoPath::slash_portable_display(&path).to_ascii_lowercase()
+}

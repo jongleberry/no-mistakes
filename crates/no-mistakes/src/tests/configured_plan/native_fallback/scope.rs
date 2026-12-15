@@ -3,6 +3,7 @@ use super::*;
 pub(in crate::tests::configured_plan) fn native_fallback_tests(
     scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
+    owners: &mut super::super::dotnet_owners::Owners,
 ) -> Vec<PathBuf> {
     let NativeFallbackScope {
         framework,
@@ -17,14 +18,20 @@ pub(in crate::tests::configured_plan) fn native_fallback_tests(
         TestFramework::Swift => {
             swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)
         }
-        TestFramework::Dotnet => dotnet_fallback_tests(
-            root,
-            config,
-            trigger_file,
-            all_tests,
-            discovered,
-            visible_paths,
-        ),
+        TestFramework::Dotnet => {
+            let fallback = dotnet_fallback_tests(
+                root,
+                config,
+                trigger_file,
+                all_tests,
+                discovered,
+                visible_paths,
+            );
+            if !fallback.files.is_empty() {
+                owners.projects.extend(fallback.projects);
+            }
+            fallback.files
+        }
         TestFramework::Python
         | TestFramework::Go
         | TestFramework::Cargo
@@ -44,6 +51,7 @@ pub(in crate::tests::configured_plan) fn native_fallback_tests(
         TestFramework::Playwright | TestFramework::Vitest | TestFramework::Jest => Vec::new(),
     };
     if scoped.is_empty() && allow_full_suite_fallback {
+        owners.full_suite = true;
         all_tests.to_vec()
     } else {
         scoped

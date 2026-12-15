@@ -17,7 +17,7 @@ use dotnet::{
     project_is_test as dotnet_project_is_test,
 };
 mod path;
-use path::normalize_config_path;
+pub(super) use path::normalize_config_path;
 
 #[derive(Clone, Copy)]
 pub(super) struct NativeFallbackScope<'a> {
@@ -36,7 +36,7 @@ pub(super) struct NativeFallbackSelectionInputs<'a> {
     pub(super) deleted_files: &'a [PathBuf],
     pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
     pub(super) extra_traced_changed_files: &'a HashSet<String>,
-    pub(super) keep_all_owners: &'a mut HashSet<String>,
+    pub(super) owners: &'a mut super::dotnet_owners::Owners,
     pub(super) used: &'a HashSet<String>,
 }
 
@@ -71,7 +71,7 @@ pub(super) fn native_fallback_selection(
         selected_map,
         extra_traced_changed_files,
         used,
-        keep_all_owners,
+        owners,
     } = inputs;
     let NativeFallbackScope {
         framework,
@@ -94,7 +94,7 @@ pub(super) fn native_fallback_selection(
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for trigger_file in &triggers {
-        let fallback_tests = native_fallback_tests(scope, trigger_file);
+        let fallback_tests = native_fallback_tests(scope, trigger_file, owners);
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -102,9 +102,6 @@ pub(super) fn native_fallback_selection(
             Some(trigger_file),
         ) {
             if used.contains(&candidate.test_file) {
-                if framework == TestFramework::Dotnet {
-                    keep_all_owners.insert(candidate.test_file);
-                }
                 continue;
             }
             native_candidates

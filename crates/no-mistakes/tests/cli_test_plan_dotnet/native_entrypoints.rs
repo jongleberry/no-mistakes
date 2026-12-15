@@ -193,6 +193,8 @@ fn directory_build_imports_respect_sdk_order_and_later_settings() {
             "--changed-file",
             "Targets.cs",
             "--changed-file",
+            "explicit/Excluded.cs",
+            "--changed-file",
             "implicit/Early.cs",
             "--changed-file",
             "implicit/Local.cs",

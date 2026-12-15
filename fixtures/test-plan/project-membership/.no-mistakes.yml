@@ -1,5 +1,6 @@
 tests:
   dotnet:
+    solutions: [Last.sln, First.sln]
     projects:
       core:
         project: core/Core.csproj

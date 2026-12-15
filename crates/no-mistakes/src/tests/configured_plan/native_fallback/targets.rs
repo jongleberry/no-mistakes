@@ -28,7 +28,7 @@ pub(super) fn dotnet_fallback_tests(
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
     visible_paths: &[PathBuf],
-) -> Vec<PathBuf> {
+) -> dotnet::ScopedTests {
     let rel = relative_path(root, trigger_file);
     if rel.ends_with(".csproj") {
         return dotnet::project_fallback_tests(
@@ -43,7 +43,7 @@ pub(super) fn dotnet_fallback_tests(
     if rel.ends_with(".sln") {
         return dotnet::solution_fallback_tests(root, trigger_file, all_tests, discovered);
     }
-    Vec::new()
+    dotnet::ScopedTests::default()
 }
 
 pub(super) fn tests_with_target_configs<I>(

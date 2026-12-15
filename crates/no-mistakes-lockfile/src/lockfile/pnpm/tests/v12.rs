@@ -436,20 +436,17 @@ fn schema_majors_five_through_nine_stay_supported() {
 
 #[test]
 fn same_name_project_coverage_does_not_hide_env_document_update() {
+    let package = "@nm-fixture/version-lib";
     let old = v12("overlap-env-project-old");
     let new = v12("overlap-env-project-new");
     let impact = plan_impact(&old, &new, changed(&old, &new));
-    assert_eq!(
-        impact.names,
-        vec!["parent".to_string(), "semver".to_string()],
-        "{impact:?}"
-    );
+    assert_eq!(impact.names, vec![package, "parent"], "{impact:?}");
     assert_eq!(
         impact.importer_paths.get("parent"),
         Some(&vec!["packages/app".to_string()])
     );
     assert!(
-        !impact.importer_paths.contains_key("semver"),
+        !impact.importer_paths.contains_key(package),
         "env-document package change must stay unscoped: {impact:?}"
     );
 }
@@ -494,6 +491,7 @@ snapshots:
 fn env_change_expands_unchanged_project_aliases() {
     let (old, new) = (v12("env-alias-old"), v12("env-alias-new"));
     let impact = plan_impact(&old, &new, changed(&old, &new));
-    assert_eq!(impact.names, vec!["semver", "semver-alias"], "{impact:?}");
+    let expected = vec!["@nm-fixture/version-lib", "version-lib-alias"];
+    assert_eq!(impact.names, expected, "{impact:?}");
     assert!(impact.optional_names.is_empty(), "{impact:?}");
 }

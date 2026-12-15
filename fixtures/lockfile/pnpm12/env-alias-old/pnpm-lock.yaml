@@ -2,24 +2,24 @@ lockfileVersion: '9.0'
 importers:
   .:
     configDependencies:
-      semver:
+      '@nm-fixture/version-lib':
         specifier: 7.0.0
         version: 7.0.0
 packages:
-  semver@7.0.0:
+  '@nm-fixture/version-lib@7.0.0':
     resolution:
-      integrity: old-env-semver
+      integrity: old-env-version-lib
 ---
 lockfileVersion: '9.0'
 importers:
   packages/app:
     dependencies:
-      semver-alias:
-        specifier: npm:semver@6.0.0
-        version: semver@6.0.0
+      version-lib-alias:
+        specifier: npm:@nm-fixture/version-lib@6.0.0
+        version: '@nm-fixture/version-lib@6.0.0'
 packages:
-  semver@6.0.0:
+  '@nm-fixture/version-lib@6.0.0':
     resolution:
-      integrity: proj-semver
+      integrity: proj-version-lib
 snapshots:
-  semver@6.0.0: {}
+  '@nm-fixture/version-lib@6.0.0': {}

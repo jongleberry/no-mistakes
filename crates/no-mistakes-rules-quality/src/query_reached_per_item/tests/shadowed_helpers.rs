@@ -61,3 +61,9 @@ fn pattern_bindings_end_at_the_branch_boundary() {
     assert_eq!(proven, [7, 11, 16]);
     assert_eq!(unproven, [5, 10, 14]);
 }
+
+#[test]
+fn clean_futures_and_known_conversions_keep_only_operand_calls_and_ambiguous_dispatch() {
+    assert_eq!(lines("rust/clean_future.rs", "rs"), (vec![], vec![]));
+    assert_eq!(lines("go/conversion.go", "go"), (vec![8], vec![9]));
+}

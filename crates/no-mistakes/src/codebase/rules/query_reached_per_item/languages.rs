@@ -70,8 +70,8 @@ pub(super) fn collect(
     let visible = dataset.paths_for(root);
     let sources = dataset.sources_for(root);
     let filter = RulePathFilter::new(root, config, application)?;
-    let rooted = selection::rooted_files(root, config, &languages, &visible)?;
-    let files = selection::filtered(&rooted, &filter);
+    let selection = selection::rooted_files(root, config, &languages, &visible)?;
+    let files = selection::filtered(&selection.selected, &filter);
     let scanned: Vec<Vec<RuleFinding>> = files
         .par_iter()
         .map(|(path, extension)| {
@@ -81,7 +81,7 @@ pub(super) fn collect(
         })
         .collect();
     let mut findings: Vec<_> = scanned.into_iter().flatten().collect();
-    findings.extend(empty_roots::unmatched(&languages, &rooted, &ctx));
+    findings.extend(empty_roots::unmatched(&languages, &selection.rooted, &ctx));
     findings.sort();
     Ok(findings)
 }

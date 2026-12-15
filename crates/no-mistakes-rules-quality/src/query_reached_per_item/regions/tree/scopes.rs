@@ -69,17 +69,40 @@ pub(super) fn possible_bindings<'tree>(
     }
 }
 
-pub(super) fn function_values<'a>(
+type Names<'a> = std::collections::HashSet<&'a str>;
+
+pub(super) fn declarations<'a>(
     node: Node<'_>,
     source: &'a str,
-) -> std::collections::HashSet<&'a str> {
+    extension: &str,
+) -> (Names<'a>, Names<'a>) {
+    let mut types = Names::new();
+    let mut values = Names::new();
     let mut names = std::collections::HashSet::new();
     let mut nodes = vec![node];
     while let Some(node) = nodes.pop() {
         if let Some(name) = syntax::function_name(node) {
             names.insert(super::text(name, source));
         }
+        if extension == "go" {
+            // A value binding anywhere in the file makes the conversion ambiguous.
+            if node.kind() == "identifier" {
+                values.insert(super::text(node, source));
+            }
+            if matches!(node.kind(), "type_spec" | "type_alias")
+                && node
+                    .parent()
+                    .and_then(|parent| parent.parent())
+                    .is_some_and(|owner| owner.kind() == "source_file")
+            {
+                types.extend(
+                    node.child_by_field_name("name")
+                        .map(|name| super::text(name, source)),
+                );
+            }
+        }
         nodes.extend(children(node));
     }
-    names
+    types.retain(|name| !values.contains(name));
+    (names, types)
 }

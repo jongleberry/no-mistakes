@@ -5,13 +5,19 @@ use std::path::{Path, PathBuf};
 
 pub(super) type Files = Vec<(PathBuf, &'static str)>;
 
-/// Files under each configured language root, before the rule's path filter.
+pub(super) struct Selection {
+    // Keep evidence of populated roots before project or rule filters.
+    pub(super) rooted: Files,
+    pub(super) selected: Files,
+}
+
 pub(super) fn rooted_files(
     root: &Path,
     config: &NoMistakesConfig,
     languages: &[String],
     visible: &[PathBuf],
-) -> anyhow::Result<Files> {
+) -> anyhow::Result<Selection> {
+    let mut rooted = Vec::new();
     let mut files = Vec::new();
     for language in languages {
         let Some((_, extensions)) = LANGUAGES.iter().find(|(id, _)| *id == language) else {
@@ -26,13 +32,14 @@ pub(super) fn rooted_files(
                 .filter(|p| !p.project.trim().is_empty())
             {
                 let dir = project_dir(root, &project.project);
-                let mut paths = visible
+                let mut paths: Vec<_> = visible
                     .iter()
                     .filter(|path| {
                         path.starts_with(&dir) && path.extension().is_some_and(|ext| ext == "cs")
                     })
                     .cloned()
                     .collect();
+                rooted.extend(paths.first().cloned().map(|path| (path, "cs")));
                 crate::codebase::rules::path_filter::retain_scoped(
                     root,
                     &project.project,
@@ -66,7 +73,15 @@ pub(super) fn rooted_files(
     }
     files.sort();
     files.dedup();
-    Ok(files)
+    for (path, extension) in &files {
+        if !rooted.iter().any(|(_, seen)| seen == extension) {
+            rooted.push((path.clone(), *extension));
+        }
+    }
+    Ok(Selection {
+        rooted,
+        selected: files,
+    })
 }
 
 pub(super) fn filtered(rooted: &Files, filter: &RulePathFilter) -> Files {

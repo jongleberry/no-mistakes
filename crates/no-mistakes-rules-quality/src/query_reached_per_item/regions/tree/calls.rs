@@ -1,7 +1,11 @@
 use super::{syntax::child_kind, text};
 use tree_sitter::Node;
 
-pub(super) fn callee(node: Node<'_>, source: &str) -> Option<String> {
+pub(super) fn callee(
+    node: Node<'_>,
+    source: &str,
+    go_types: &std::collections::HashSet<&str>,
+) -> Option<String> {
     let field = |name| node.child_by_field_name(name);
     let kind = node.kind();
     if kind == "call"
@@ -19,7 +23,9 @@ pub(super) fn callee(node: Node<'_>, source: &str) -> Option<String> {
     if kind == "type_conversion_expression"
         && field("type").is_some_and(|ty| ty.kind() == "generic_type")
     {
-        return Some("<expr>".to_owned());
+        let target = field("type")?.child_by_field_name("type");
+        let conversion = target.is_some_and(|name| go_types.contains(text(name, source)));
+        return (!conversion).then(|| "<expr>".to_owned());
     }
     if !matches!(
         kind,

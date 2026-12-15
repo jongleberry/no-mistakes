@@ -17,7 +17,9 @@ fn selected_files(
     filter: &RulePathFilter,
 ) -> Files {
     filtered(
-        &rooted_files(root, config, languages, visible).unwrap(),
+        &rooted_files(root, config, languages, visible)
+            .unwrap()
+            .selected,
         filter,
     )
 }

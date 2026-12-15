@@ -34,11 +34,13 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         };
     };
 
+    let (function_values, go_types) = scopes::declarations(tree.root_node(), source, extension);
     let mut walker = Walker {
         source,
         extension,
         scan: Scan::default(),
-        function_values: scopes::function_values(tree.root_node(), source),
+        function_values,
+        go_types,
         possible_bindings: Vec::new(),
         ruby_locals: ruby::locals(extension, tree.root_node(), source),
     };
@@ -59,6 +61,7 @@ struct Walker<'source> {
     source: &'source str,
     extension: &'source str,
     scan: Scan,
+    go_types: std::collections::HashSet<&'source str>,
     function_values: std::collections::HashSet<&'source str>,
     possible_bindings: Vec<std::collections::HashSet<&'source str>>,
     ruby_locals: ruby::Locals<'source>,
@@ -107,7 +110,7 @@ impl Walker<'_> {
         {
             self.record(node, "<expr>", context);
         }
-        let callee = calls::callee(node, self.source);
+        let callee = calls::callee(node, self.source, &self.go_types);
         if let Some(callee) = &callee {
             self.record(node, callee, context);
         }

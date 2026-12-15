@@ -28,7 +28,8 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
             &call.function,
             &functions,
             &scan.shadows,
-            call.shadowed || (!call.awaited && scan.async_functions.contains(&call.callee)),
+            call.shadowed,
+            !call.awaited && scan.async_functions.contains(&call.callee),
             ctx.sinks,
         ) else {
             continue;
@@ -77,7 +78,8 @@ fn classify_loop(
     function: &str,
     functions: &HashMap<String, Result<Vec<String>, ()>>,
     shadows: &[(String, Vec<String>)],
-    unresolved: bool,
+    shadow: bool,
+    deferred: bool,
     sinks: &[Sink],
 ) -> Option<Outcome> {
     match kind_of(callee, sinks) {
@@ -87,9 +89,10 @@ fn classify_loop(
         }),
         Kind::Clean => None,
         Kind::Receiver => Some(Outcome::Unproven),
-        Kind::Bare if unresolved || shadowed(shadows, function, callee) => Some(Outcome::Unproven),
+        Kind::Bare if shadow || shadowed(shadows, function, callee) => Some(Outcome::Unproven),
         Kind::Bare => match visible_function(functions, function, callee) {
             Some(Ok(calls)) => match function_reach(calls, sinks) {
+                Reach::Sink { .. } if deferred => Some(Outcome::Unproven),
                 Reach::Sink { kind, export } => Some(Outcome::Proven {
                     kind,
                     path: format!("{} → {callee} → {export}", display_name(function)),

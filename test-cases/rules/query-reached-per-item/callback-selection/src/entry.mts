@@ -1,4 +1,5 @@
 import { write } from './db.mjs';
+import { handlers } from './handlers.mjs';
 
 type Callback = (id: string) => Promise<void>;
 declare function make(): Callback & Record<string, Callback>;
@@ -41,4 +42,12 @@ export async function run(rows: string[], flag: boolean, other: boolean, key: st
   await forEachRow(rows, flag ? make()[key] : clean);
   const selectedRegistry = flag ? make()[key] : clean;
   await forEachRow(rows, selectedRegistry);
+
+  await forEachRow(rows, handlers.clean);
+  await forEachRow(rows, handlers['clean']);
+  await forEachRow(rows, handlers.save);
+  await forEachRow(rows, handlers[key]);
+  await forEachRow(rows, flag ? handlers[key] : clean);
+  const selectedHandler = flag ? handlers[key] : clean;
+  await forEachRow(rows, selectedHandler);
 }

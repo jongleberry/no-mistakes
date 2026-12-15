@@ -314,17 +314,20 @@ test(
     const findings = report.rules.filter((finding) => finding.rule === "query-reached-per-item");
     assert.deepEqual(
       findings.map((finding) => finding.line),
-      [18, 20, 22, 24],
+      [19, 21, 23, 25, 48],
     );
     assert.deepEqual(
       report.advisories.map(({ line, causes }) => [line, causes[0].kind]),
       [
-        [31, "unresolved-dispatch"],
-        [36, "unresolved-dispatch"],
-        [38, "unresolved-dispatch"],
-        [40, "unresolved-dispatch"],
+        [32, "unresolved-dispatch"],
+        [37, "unresolved-dispatch"],
+        [39, "unresolved-dispatch"],
         [41, "unresolved-dispatch"],
-        [43, "unresolved-dispatch"],
+        [42, "unresolved-dispatch"],
+        [44, "unresolved-dispatch"],
+        [49, "unresolved-dispatch"],
+        [50, "unresolved-dispatch"],
+        [52, "unresolved-dispatch"],
       ],
     );
     assert.deepEqual(await esm.check({ root }), report);

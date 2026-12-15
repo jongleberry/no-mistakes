@@ -6,8 +6,8 @@ fn query_reached_per_item_callback_selection_check_json_snapshot() {
     check_selection(
         "callback-selection",
         "query_reached_per_item_callback_selection",
-        &[18, 20, 22, 24],
-        &[31, 36, 38, 40, 41, 43],
+        &[19, 21, 23, 25, 48],
+        &[32, 37, 39, 41, 42, 44, 49, 50, 52],
     );
 }
 

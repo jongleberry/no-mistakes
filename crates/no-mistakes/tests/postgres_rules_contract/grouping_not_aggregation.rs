@@ -42,12 +42,15 @@ fn prepared_grouping_dispatch_preserves_select_sites_and_recovery() {
         .iter()
         .filter(|finding| finding.rule == "postgres-grouping-not-aggregation")
         .map(|finding| {
+            let column_label = finding
+                .message
+                .rsplit_once(" (")
+                .and_then(|(_, tail)| tail.strip_suffix(')'));
             (
                 finding.file.as_str(),
                 finding.line,
                 finding.target.as_deref(),
-                finding.message.contains("source column 5")
-                    || finding.message.contains("SQL column 1"),
+                column_label,
             )
         })
         .collect();
@@ -59,25 +62,25 @@ fn prepared_grouping_dispatch_preserves_select_sites_and_recovery() {
                 "recovery/raw/recovery-controls.sql",
                 2,
                 Some("distinct-over-unique-key"),
-                true
+                Some("SQL column 1"),
             ),
             (
                 "recovery/raw/recovery-controls.sql",
                 6,
                 Some("distinct-over-unique-key"),
-                true
+                Some("SQL column 1"),
             ),
             (
                 "recovery/src/recovery-controls.ts",
                 6,
                 Some("distinct-over-unique-key"),
-                true
+                Some("source column 5"),
             ),
             (
                 "recovery/src/recovery-controls.ts",
                 10,
                 Some("distinct-over-unique-key"),
-                true
+                Some("source column 5"),
             ),
         ]
     );

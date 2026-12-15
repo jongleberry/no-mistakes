@@ -29,7 +29,7 @@ pub(super) fn matched_analyzer<'a>(
     };
     let (line, origin) = track
         .live_origins
-        .first()
+        .iter().min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
         .copied()
         .or_else(|| (!explicit_non_live).then_some(track.cwd_live_origin).flatten())?;
     let analyzer = analyzers.iter().find(|analyzer| {

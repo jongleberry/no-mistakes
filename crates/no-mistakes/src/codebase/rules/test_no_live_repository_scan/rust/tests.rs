@@ -197,6 +197,10 @@ fn rust_extended_and_broken_fixtures_cover_variants_and_parse_errors() {
     // explicit fixture `--root &p`, `--root ./fixtures/sample`, `--root=./fixtures/sample`, and `/tmp/fixture` stay clean.
     assert_eq!(targets.iter().filter(|t| **t == "analyzer:no-mistakes").count(), 4, "{targets:?}");
 
+    let escapes: Vec<_> = out.findings.iter().filter(|finding| finding.line >= 95)
+        .map(|finding| finding.line).collect();
+    assert_eq!(escapes, [95, 96, 97]);
+
     let broken = rust_fixture("broken");
     let b_config = load_v2_config(&broken, None).unwrap();
     let b_snap = VisiblePathSnapshot::new(&broken);

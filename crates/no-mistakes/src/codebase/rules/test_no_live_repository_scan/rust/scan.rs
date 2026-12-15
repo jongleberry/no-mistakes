@@ -12,9 +12,9 @@ use super::provenance::{bind_pat, eval_expr, root_ident, FileEnv, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
-use syn::punctuated::Punctuated;
+mod bodies;
 use syn::visit::{self, Visit};
-use syn::{Expr, ExprCall, ExprMethodCall, Item, Macro, Stmt, Token};
+use syn::{Expr, ExprCall, ExprMethodCall, Item, Macro, Stmt};
 
 pub(super) fn scan_file(
     display_file: &str,
@@ -143,7 +143,7 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
         if self.is_test_context() {
             if let Some(target) = match_call_target(&call.func, self.options) {
-                if let Some((line, origin)) = call.args.iter().find_map(|a| self.find_live_arg(a))
+                if let Some((line, origin)) = call.args.iter().filter_map(|a| self.find_live_arg(a)).min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
                 {
                     let (t, subj) = target.split_once('|').unwrap_or((&target, &target));
                     self.emit(line, t.to_string(), origin, subj);
@@ -168,7 +168,7 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
             }
             let method = call.method.to_string();
             if self.options.entrypoints.iter().any(|entry| entry == &method) {
-                if let Some((line, origin)) = call.args.iter().find_map(|a| self.find_live_arg(a))
+                if let Some((line, origin)) = call.args.iter().filter_map(|a| self.find_live_arg(a)).min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
                 {
                     self.emit(line, format!("entrypoint:{method}"), origin, &format!("analysis entrypoint `{method}`"));
                 }
@@ -185,10 +185,6 @@ impl<'ast> Visit<'ast> for Scanner<'_> {
     }
 
     fn visit_macro(&mut self, mac: &'ast Macro) {
-        if let Ok(exprs) = mac.parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated) {
-            for expr in &exprs {
-                self.visit_expr(expr);
-            }
-        }
+        self.visit_tokens(mac.tokens.clone());
     }
 }

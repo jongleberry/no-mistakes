@@ -18,9 +18,7 @@ pub(super) fn collect_fn_returns(
             let name = item.sig.ident.to_string();
             let mut locals = HashMap::new();
             let kind = eval_block(&item.block, &env, &mut locals);
-            if matches!(kind, PathKind::LiveRoot(_) | PathKind::Fixture)
-                && returns.get(&name).copied() != Some(kind)
-            {
+            if returns.get(&name).copied() != Some(kind) {
                 returns.insert(name, kind);
                 changed = true;
             }

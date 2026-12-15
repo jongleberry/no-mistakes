@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/scan.rs",
+          "line": 16,
+          "message": "test passes live repository path (current_dir) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = fs::read_dir(root);",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/scan.rs",
+          "line": 18,
+          "message": "unresolved root: test passes a path that cannot be traced to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = fs::read_dir(repo_root());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.rs",
+          "line": 19,
+          "message": "unresolved root: test passes a path that cannot be traced to directory walker `WalkDir::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = WalkDir::new(common::repo_root());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.rs",
+          "line": 20,
+          "message": "unresolved root: test passes a path that cannot be traced to analysis entrypoint `generate_impacted_checks` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "generate_impacted_checks(repo_root());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.rs",
+          "line": 22,
+          "message": "unresolved root: test passes a path that cannot be traced to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".arg(\"check\").arg(\"--root\").arg(common::repo_root());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.rs",
+          "line": 8,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = fs::read_dir(env!(\"CARGO_MANIFEST_DIR\"));",
+          "target": "fs::read_dir"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

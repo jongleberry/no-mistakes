@@ -1288,7 +1288,20 @@ rules:
   shrink.
 - The rule entry's `message` replaces the default finding text.
 
-For Rust tests (`language: rust`):
+For temporary JS/TS roots, check each symlink target relative to the directory
+containing the link. Keep the whole chain inside the allocation, including
+when forwarding a callback parameter. For tinyglobby, use explicit `dot: false`
+and `caseSensitiveMatch: true` if those limits matter. Opaque options cannot
+prove that a hidden or differently cased link is unreachable.
+
+For Rust tests (`language: rust`), keep the final path under a configured
+fixture segment. A later `join("..")`, `parent()`, or `concat!` fragment can
+escape it. The scanner reads expressions, statements, items and nested Rust
+groups in wrappers such as `proptest!` without macro expansion. For an
+unresolved imported or qualified helper root, construct the fixture path
+locally or use a same-file helper whose return path is visible. Dynamic
+children of fixture directories are also uncertain. Set `unresolvedRoot: report`
+to make these diagnostics fail the check. The default is `advise`.
 
 ```yaml
 rules:

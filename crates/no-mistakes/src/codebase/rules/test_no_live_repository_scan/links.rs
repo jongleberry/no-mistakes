@@ -1,4 +1,5 @@
 //! A temporary directory can contain a link back into the live checkout.
+mod targets;
 mod traversal;
 use super::{owned::path_provenance, reachable::Scope, site_source_node, DepGraph};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite, TsFactLookup};
@@ -20,7 +21,7 @@ enum Exposure {
 
 impl Links {
     pub(super) fn collect(graph: &DepGraph, scope: &Scope, facts: &dyn TsFactLookup) -> Self {
-        let mut links = Self::default();
+        let mut files = FxHashMap::<PathBuf, FxHashMap<Vec<u32>, targets::Index>>::default();
         for site in graph.resolved_call_sites() {
             if !site.targets().any(|candidate| {
                 let KnownCallTargetRef::ModuleExport {
@@ -41,33 +42,48 @@ impl Links {
             {
                 continue;
             }
-            let Some(paths) = facts
-                .get_ts_facts(&site.file)
-                .and_then(path_provenance)
-                .and_then(|p| p.arg_paths.get(&site.offset))
-            else {
+            let Some(ts) = facts.get_ts_facts(&site.file) else {
                 continue;
             };
-            for (_, destination) in paths.iter().filter(|(i, _)| *i == 1) {
+            let Some(paths) = path_provenance(ts) else {
+                continue;
+            };
+            let args = paths
+                .arg_paths
+                .get(&site.offset)
+                .into_iter()
+                .chain(paths.arg_unproven.get(&site.offset))
+                .flatten();
+            let target = args.clone().find(|(i, _)| *i == 0).map(|(_, path)| path);
+            let value = super::super::call_policy::call_argument_values(ts, site.offset)
+                .and_then(|args| args.values.first());
+            for (_, destination) in args.filter(|(i, _)| *i == 1) {
                 for (index, dest) in destination.atoms().iter().enumerate() {
-                    if dest.temp_sites.is_empty()
-                        || paths
-                            .iter()
-                            .any(|(i, target)| *i == 0 && internal(target, destination, index))
-                    {
-                        continue;
+                    if !dest.temp_sites.is_empty() {
+                        files
+                            .entry(site.file.clone())
+                            .or_default()
+                            .entry(dest.temp_sites.clone())
+                            .or_default()
+                            .record(destination, index, target, value);
                     }
-                    links
-                        .0
-                        .entry(site.file.clone())
-                        .or_default()
-                        .entry(dest.temp_sites.clone())
-                        .or_default()
-                        .push(dest.segments.clone());
                 }
             }
         }
-        links
+        Self(
+            files
+                .into_iter()
+                .map(|(file, roots)| {
+                    (
+                        file,
+                        roots
+                            .into_iter()
+                            .map(|(id, links)| (id, links.escaping()))
+                            .collect(),
+                    )
+                })
+                .collect(),
+        )
     }
 
     pub(super) fn escapes_pattern(
@@ -129,24 +145,6 @@ impl Links {
             Exposure::None
         }
     }
-}
-
-// A matching set of possible roots alone does not prove that two
-// independent choices picked the same one.
-fn internal(target: &PathOrigin, destination: &PathOrigin, index: usize) -> bool {
-    let targets = target.atoms();
-    let destinations = destination.atoms();
-    let dest = &destinations[index];
-    let contained = |src: &PathOrigin| {
-        src.temp_sites == dest.temp_sites
-            && !src.dynamic
-            && !src.segments.iter().any(|part| part == "..")
-    };
-    targets.iter().all(contained)
-        || (targets.len() == destinations.len()
-            && !dest.temp_choice.is_empty()
-            && targets[index].temp_choice == dest.temp_choice
-            && contained(&targets[index]))
 }
 
 impl Scope {

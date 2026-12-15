@@ -288,6 +288,13 @@ const entries = readdirSync(workflows).map((name) => readFileSync(join(workflows
 Reported at the `readdirSync` call: it enumerates a path under the test
 module's directory and a Vitest root reaches it.
 
+A temporary directory can still expose a checkout through a symlink. The
+rule follows indexed link chains, including relative targets interpreted from
+the link's parent. An alias to `data` inside the same allocation stays local.
+An alias through a link to the checkout can expose it to a recursive glob,
+including one in a callback that receives the temporary directory. Unknown
+tinyglobby options can allow hidden entries or case-insensitive matches.
+
 ## Rust tests (`language: rust`)
 
 With `language: rust`, the rule checks Rust tests for the same live-repository
@@ -305,7 +312,20 @@ or `std::env::current_dir()` to:
 
 Joining or concatenating a segment from `fixtureDirs` marks the path as bounded
 fixture input, so `Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/...")`
-passes. Non-test production code reading `current_dir()` is not flagged. For
+passes. The rule keeps the original root and fixture depth across joins,
+pushes, parent calls and concatenated path fragments. After `.join("fixtures")`,
+`.join("..")` or `.parent()` exposes the repository again. Walking up from
+`fixtures/data` to `fixtures` stays bounded.
+
+The rule visits Rust expressions, statements and items inside macros. For
+custom syntax such as a `proptest!` strategy it examines nested Rust groups
+without expanding the macro. It follows same-file helper returns and reports
+unresolved helper calls at scan sites, including imported and qualified calls.
+It does not inspect other modules to prove those helpers safe. An unknown
+child path can also leave a fixture directory. These uncertain paths produce
+advisories by default, while confirmed live paths remain findings.
+
+Non-test production code reading `current_dir()` is not flagged. For
 large existing suites, `baselineFile` accepts a versioned shrink-only JSON
 baseline and flags any new call or stale baseline entry.
 

@@ -2,18 +2,22 @@ use super::eval::{eval_call, eval_macro, eval_method_call};
 use std::collections::HashMap;
 use syn::{Expr, Item, Pat, Stmt};
 
+pub(super) const UNRESOLVED: &str = "unresolved root";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum PathKind {
-    LiveRoot(&'static str),
-    Fixture,
+    // Zero means outside a fixture. Count from the outermost fixture segment.
+    Root(&'static str, usize),
+    Unresolved,
     Other,
 }
 
 impl PathKind {
     pub(super) fn is_live(self) -> Option<&'static str> {
         match self {
-            Self::LiveRoot(origin) => Some(origin),
-            Self::Fixture | Self::Other => None,
+            Self::Root(origin, 0) => Some(origin),
+            Self::Unresolved => Some(UNRESOLVED),
+            Self::Root(..) | Self::Other => None,
         }
     }
 }
@@ -46,16 +50,19 @@ pub(super) fn eval_block(
     for stmt in &block.stmts {
         result = match stmt {
             Stmt::Local(local) => {
-                let kind = local
-                    .init
-                    .as_ref()
-                    .map_or(PathKind::Other, |init| eval_expr(&init.expr, file_env, locals));
+                let kind = local.init.as_ref().map_or(PathKind::Other, |init| {
+                    eval_expr(&init.expr, file_env, locals)
+                });
                 bind_pat(&local.pat, kind, locals);
                 PathKind::Other
             }
             Stmt::Expr(expr, semi) => {
                 let val = eval_stmt_expr(expr, file_env, locals);
-                if semi.is_none() { val } else { PathKind::Other }
+                if semi.is_none() {
+                    val
+                } else {
+                    PathKind::Other
+                }
             }
             Stmt::Item(_) | Stmt::Macro(_) => PathKind::Other,
         };

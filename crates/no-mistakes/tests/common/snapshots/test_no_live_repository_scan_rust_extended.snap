@@ -1,0 +1,147 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/extra.rs",
+          "line": 106,
+          "message": "unresolved root: test passes a path that cannot be traced to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = std::fs::read_dir(fixture.join(&name));",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/extra.rs",
+          "line": 23,
+          "message": "test passes live repository path (current_dir) to directory walker `WalkDir::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = WalkDir::new(&[q]);",
+          "target": "WalkDir::new"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 26,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory walker `WalkBuilder::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = WalkBuilder::new((&live_concat,));",
+          "target": "WalkBuilder::new"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 30,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory globber — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = glob::glob(Opts { root: repo_root() });",
+          "target": "glob::glob"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 32,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory walker `WalkDir::new` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = WalkDir::new(&escaped);",
+          "target": "WalkDir::new"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 33,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "assert!(std::fs::read_dir(repo_root()).is_ok());",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 36,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `analyze_method` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "svc.analyze_method(Some(repo_root()));",
+          "target": "entrypoint:analyze_method"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 37,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `generate_impacted_checks` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "generate_impacted_checks(vec![repo_root()]);",
+          "target": "entrypoint:generate_impacted_checks"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 38,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to analysis entrypoint `generate_impacted_checks` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "generate_impacted_checks({",
+          "target": "entrypoint:generate_impacted_checks"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 45,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".current_dir(repo_root())",
+          "target": "analyzer:no-mistakes"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 48,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".current_dir(repo_root())",
+          "target": "analyzer:no-mistakes"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 51,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".current_dir(repo_root())",
+          "target": "analyzer:no-mistakes"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 54,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".current_dir(repo_root())",
+          "target": "analyzer:no-mistakes"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 95,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = std::fs::read_dir(fixture.join(\"..\"));",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 96,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = std::fs::read_dir(fixture.parent().unwrap());",
+          "target": "fs::read_dir"
+        },
+        {
+          "file": "tests/extra.rs",
+          "line": 97,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "let _ = std::fs::read_dir(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/fixtures\", \"/..\"));",
+          "target": "fs::read_dir"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

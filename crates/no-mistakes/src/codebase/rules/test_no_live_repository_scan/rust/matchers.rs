@@ -1,6 +1,6 @@
 use super::super::config::Options;
 use super::super::RULE_ID;
-use super::provenance::{eval_block, eval_expr, FileEnv, PathKind};
+use super::provenance::{eval_block, eval_expr, FileEnv, PathKind, UNRESOLVED};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
 use std::path::Path;
@@ -21,7 +21,12 @@ pub(super) fn match_call_target(func: &Expr, options: &Options) -> Option<String
     let Expr::Path(path) = func else {
         return None;
     };
-    let segs: Vec<_> = path.path.segments.iter().map(|s| s.ident.to_string()).collect();
+    let segs: Vec<_> = path
+        .path
+        .segments
+        .iter()
+        .map(|s| s.ident.to_string())
+        .collect();
     let tail: Vec<_> = segs.iter().map(String::as_str).collect();
     let builtin = match tail.as_slice() {
         [.., "fs", "read_dir"] | ["read_dir"] => {
@@ -47,7 +52,11 @@ pub(super) fn find_live_arg(
     file_env: &FileEnv<'_>,
     locals: &HashMap<String, PathKind>,
 ) -> Option<(usize, &'static str)> {
-    if let Some(origin) = eval_expr(expr, file_env, locals).is_live() {
+    let kind = eval_expr(expr, file_env, locals);
+    if let PathKind::Root(_, 1..) = kind {
+        return None;
+    }
+    if let Some(origin) = kind.is_live() {
         return Some((expr.span().start().line, origin));
     }
     match expr {
@@ -74,7 +83,11 @@ pub(super) fn find_live_arg(
             .mac
             .parse_body_with(Punctuated::<Expr, Token![,]>::parse_terminated)
             .ok()
-            .and_then(|items| items.iter().find_map(|e| find_live_arg(e, file_env, locals))),
+            .and_then(|items| {
+                items
+                    .iter()
+                    .find_map(|e| find_live_arg(e, file_env, locals))
+            }),
         Expr::Block(b) => {
             let mut sub = locals.clone();
             eval_block(&b.block, file_env, &mut sub)
@@ -92,6 +105,11 @@ pub(super) fn build_finding(
     origin: &str,
     subject: &str,
 ) -> RuleFinding {
+    let (target, description) = if origin == UNRESOLVED {
+        (UNRESOLVED.to_owned(), "unresolved root: test passes a path that cannot be traced".to_owned())
+    } else {
+        (target, format!("test passes live repository path ({origin})"))
+    };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -99,7 +117,7 @@ pub(super) fn build_finding(
         file: file.to_string(),
         line: line.max(1),
         message: format!(
-            "test passes live repository path ({origin}) to {subject} — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead"
+            "{description} to {subject} — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead"
         ),
         import: None,
         target: Some(target),

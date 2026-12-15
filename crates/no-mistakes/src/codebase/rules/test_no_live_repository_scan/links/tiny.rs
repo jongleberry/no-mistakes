@@ -30,22 +30,31 @@ impl Crawl {
             ..Self::default()
         };
         let Some(ArgumentValue::Object(map)) = options else {
+            crawl.dot = options.is_some();
+            crawl.nocase = options.is_some();
             return crawl;
         };
-        crawl.nocase = matches!(
+        crawl.nocase = !matches!(
             map.get("caseSensitiveMatch"),
-            Some(ArgumentValue::Scalar(Value::Bool(false)))
+            None | Some(ArgumentValue::Scalar(Value::Bool(true)))
         );
         crawl.no_globstar = matches!(
             map.get("globstar"),
             Some(ArgumentValue::Scalar(Value::Bool(false)))
         );
-        crawl.dot = matches!(
+        crawl.dot = !matches!(
             map.get("dot"),
-            Some(ArgumentValue::Scalar(Value::Bool(true)))
+            None | Some(ArgumentValue::Scalar(Value::Bool(false)))
         );
         if let Some(ArgumentValue::Scalar(Value::Number(depth))) = map.get("deep") {
             crawl.deep = depth.as_f64().map(|n| n.round() as usize);
+        }
+        // An uncertain flag can widen inclusion without widening ignores.
+        if ["dot", "caseSensitiveMatch"]
+            .iter()
+            .any(|key| matches!(map.get(*key), Some(ArgumentValue::Unknown)))
+        {
+            return crawl;
         }
         if let Some(ArgumentValue::Array(values)) = map.get("ignore") {
             for value in values {

@@ -25,3 +25,10 @@ struct PreparedGenericChecks;
 impl PreparedGenericChecks {
     fn new(_: &Path, _: &[&str]) {}
 }
+
+wrap! {
+    #[test]
+    fn saved() {
+        let _ = fs::read_dir(fixture_root().parent().unwrap());
+    }
+}

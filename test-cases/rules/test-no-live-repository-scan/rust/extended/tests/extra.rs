@@ -88,3 +88,20 @@ mod extra_cases {
     }
     fn generate_impacted_checks<T>(_: T) {}
 }
+
+#[test]
+fn escapes() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+    let _ = std::fs::read_dir(fixture.join(".."));
+    let _ = std::fs::read_dir(fixture.parent().unwrap());
+    let _ = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures", "/.."));
+    let _ = std::fs::read_dir(fixture.join("nested").parent().unwrap());
+    let _ = std::fs::read_dir(fixture.join("nested").join(".."));
+}
+
+#[test]
+fn unknown_child() {
+    let name = std::env::var("CASE").unwrap();
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+    let _ = std::fs::read_dir(fixture.join(&name));
+}

@@ -88,7 +88,7 @@ pub fn check_rust(
         let mut after_baseline = baseline::apply(baseline.as_ref(), findings, &uncertainty);
         after_baseline.extend(suppressed);
 
-        diagnostics.append(super::super::file_diagnostics::application(
+        let mut routed = super::super::file_diagnostics::application(
             root,
             sources,
             config,
@@ -96,7 +96,16 @@ pub fn check_rust(
             after_baseline,
             defer_suppression,
             InputUncertainty::Read,
-        )?);
+        )?;
+        for finding in std::mem::take(&mut routed.findings) {
+            if finding.target.as_deref() == Some(provenance::UNRESOLVED) {
+                super::findings::unresolved_findings(&mut diagnostics, options.unresolved_root)
+                    .push(finding);
+            } else {
+                diagnostics.findings.push(finding);
+            }
+        }
+        diagnostics.append(routed);
         if !uncertainty.is_empty() {
             diagnostics.append(super::super::file_diagnostics::application(
                 root,

@@ -41,6 +41,10 @@ impl<'a> Projector<'a, '_> {
         }
         let (kind, _) = self.getter_kind(supply)?;
         self.callback_invocations(kind, position, index, asynchronous)
+            .map(|mut origin| {
+                origin.remap_factory(kind.span(), supply.span.start);
+                origin
+            })
             .or_else(|| {
                 self.callback_temp_argument(kind, position, index)
                     .then(PathOrigin::unknown)
@@ -79,7 +83,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         };
         let symbol = binding.symbol_id.get()?;
-        let mut invoked = false;
+        let mut origins = Vec::new();
         for reference in semantic.scoping().get_resolved_references(symbol) {
             if !self.take() || reference.is_write() {
                 return None;
@@ -109,12 +113,9 @@ impl<'a> Projector<'a, '_> {
                 return None;
             }
             let argument = callback_argument(call, index)?;
-            if !self.callback_root(argument, call_node, symbol, helper.start)? {
-                return None;
-            }
-            invoked = true;
+            origins.push(self.callback_root(argument, call_node, symbol, helper.start)?);
         }
-        invoked.then(|| PathOrigin::anchored(PathAnchor::Temp))
+        (!origins.is_empty()).then(|| PathOrigin::alternatives(origins))
     }
 }
 

@@ -17,7 +17,7 @@ impl<'a> Projector<'a, '_> {
         call_node: NodeId,
         callback: SymbolId,
         helper: u32,
-    ) -> Option<bool> {
+    ) -> Option<PathOrigin> {
         let root = self.callback_root_binding(expression, call_node, helper)?;
         self.callback_root_factory(&root)?;
         let origin = self.origin(expression, 1);
@@ -29,7 +29,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         }
         self.callback_root_uses(root.symbol, callback, root.disposable, helper)?;
-        Some(root.disposable || self.finally_cleans(call_node, root.symbol, helper))
+        (root.disposable || self.finally_cleans(call_node, root.symbol, helper)).then_some(origin)
     }
 
     fn callback_root_binding(

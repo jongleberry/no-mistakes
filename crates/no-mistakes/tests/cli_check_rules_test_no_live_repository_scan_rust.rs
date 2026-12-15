@@ -35,3 +35,20 @@ fn test_no_live_repository_scan_rust_check_json_snapshot() {
         2
     );
 }
+
+#[test]
+fn test_no_live_repository_scan_escape_check_json_snapshot() {
+    for (name, fixture) in [
+        ("rust_macros", "rust/macros"),
+        ("rust_extended", "rust/extended"),
+        ("symlink_targets", "issue-6881"),
+    ] {
+        let root = crate::check_json_snapshot::rules_path(RULE, fixture, "");
+        crate::check_json_snapshot::assert_saved_fixture_report(
+            &format!("test_no_live_repository_scan_{name}"),
+            &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+            &[],
+            &[],
+        );
+    }
+}

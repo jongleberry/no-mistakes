@@ -161,6 +161,8 @@ impl<'a> MigrationChanges<'a> {
         if source != destination {
             self.cleared.insert(source.clone(), ordinal);
             self.vacated.insert(source.clone());
+            // An incoming transfer also ends the old occupant's lifetime.
+            self.cleared.insert(destination.clone(), ordinal);
         }
         self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);

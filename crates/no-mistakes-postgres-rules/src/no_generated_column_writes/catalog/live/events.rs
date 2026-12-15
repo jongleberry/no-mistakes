@@ -53,7 +53,7 @@ pub(super) fn apply_file<'a>(
         .schema_events
         .iter()
         .filter(|event| {
-            (views::is_view_event(event) || tables.has_rename(event))
+            views::history_event(event)
                 && limit.is_none_or(|(line, column)| event.precedes_write(line, column))
         })
         .collect();

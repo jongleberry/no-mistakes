@@ -19,11 +19,6 @@ pub(crate) struct PendingMove<'a> {
 }
 
 impl LiveTables<'_> {
-    pub(in super::super) fn has_rename(&self, event: &SqlSchemaEvent) -> bool {
-        self.pending_sources
-            .iter()
-            .any(|pending| matches!(pending.end,Boundary::Rename(e) if std::ptr::eq(e,event)))
-    }
     pub(in super::super) fn advance_moves(&mut self, event: Boundary<'_>) {
         self.pending_sources.retain_mut(|pending| {
             if pending

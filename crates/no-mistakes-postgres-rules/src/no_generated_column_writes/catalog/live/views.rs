@@ -3,6 +3,7 @@ use no_mistakes_postgres_engine::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::schema_state::{
     SqlQualifiedName, SqlSchemaAuxiliaryEvent, SqlSchemaEvent, SqlSchemaEventKind,
+    SqlSchemaTableMutation,
 };
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
@@ -32,8 +33,19 @@ pub(in super::super) fn is_view_event(event: &SqlSchemaEvent) -> bool {
     )
 }
 
+pub(in super::super) fn history_event(event: &SqlSchemaEvent) -> bool {
+    is_view_event(event)
+        || matches!(
+            event.kind,
+            SqlSchemaEventKind::AlterTable {
+                mutation: SqlSchemaTableMutation::RenameTable { .. },
+                ..
+            }
+        )
+}
+
 pub(in super::super::super) fn has_view_events(file: &SqlSchemaFileFacts) -> bool {
-    file.schema_events.iter().any(is_view_event)
+    file.schema_events.iter().any(history_event)
 }
 
 pub(in super::super::super) fn count_preceding(
@@ -43,7 +55,7 @@ pub(in super::super::super) fn count_preceding(
 ) -> usize {
     file.schema_events
         .iter()
-        .filter(|event| is_view_event(event) && event.precedes_write(line, column))
+        .filter(|event| history_event(event) && event.precedes_write(line, column))
         .count()
 }
 

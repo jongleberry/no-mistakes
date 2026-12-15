@@ -21,9 +21,9 @@ pub struct SchemaIndex {
     pub keys: Vec<SchemaIndexKey>,
     pub include_columns: Vec<String>,
     pub predicate: Option<String>,
-    /// The index declaration's search path, independent of later SET statements.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub catalog_numeric_aliases: bool,
+    /// Numeric aliases proven to bind to pg_catalog when the index was declared.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub catalog_numeric_aliases: std::collections::BTreeSet<String>,
     pub definition: String,
     #[serde(default)]
     pub comment: Option<String>,

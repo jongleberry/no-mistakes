@@ -27,3 +27,6 @@ ALTER TABLE public.add_parent ADD COLUMN ids uuid[];
 SET search_path = pg_temp, pg_catalog, public;
 CREATE TABLE public.temp_parent (ids _uuid);
 CREATE TABLE public.temp_child (ids _uuid) INHERITS (public.temp_parent);
+CREATE TABLE public.number_parent (ids _int4);
+CREATE TABLE public.number_child (ids integer[]) INHERITS (public.number_parent);
+CREATE TABLE public.number_grandchild (ids pg_catalog._int4) INHERITS (public.number_child);

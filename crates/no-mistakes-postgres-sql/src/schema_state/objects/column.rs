@@ -98,6 +98,7 @@ impl SchemaColumn {
         // Exact policies use the child's declaration, including its array alias.
         self.data_type.clone_from(&local.data_type);
         self.catalog_array.clone_from(&local.catalog_array);
+        self.catalog_builtin = local.catalog_builtin;
         true
     }
 

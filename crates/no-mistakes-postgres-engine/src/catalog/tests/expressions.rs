@@ -283,7 +283,7 @@ fn normalize_test_predicate(expression: &str) -> String {
             "event_time" => Some("timestamp(3) without time zone"),
             _ => None,
         },
-        true,
+        &Default::default(),
     )
 }
 

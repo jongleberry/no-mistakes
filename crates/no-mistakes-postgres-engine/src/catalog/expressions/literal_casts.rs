@@ -13,7 +13,7 @@ use std::ops::ControlFlow;
 pub(crate) fn normalize_predicate_expression<'a>(
     expression: &str,
     column_type: &impl Fn(&str) -> Option<&'a str>,
-    catalog_numeric_aliases: bool,
+    catalog_numeric_aliases: &std::collections::BTreeSet<String>,
 ) -> String {
     let separated = separate_trailing_sign_operators(expression);
     let Some(expression) = super::parse_postgres_expression(&separated) else {
@@ -59,7 +59,7 @@ fn strip_literal_cast<'a>(
     operand: &mut Expr,
     other: &mut Expr,
     column_type: &impl Fn(&str) -> Option<&'a str>,
-    catalog_numeric_aliases: bool,
+    catalog_numeric_aliases: &std::collections::BTreeSet<String>,
 ) {
     let Expr::Cast {
         kind: CastKind::Cast | CastKind::DoubleColon,
@@ -100,7 +100,7 @@ fn cast_matches_column(
     cast: &DataType,
     rendered: &str,
     column_type: &str,
-    catalog_numeric_aliases: bool,
+    catalog_numeric_aliases: &std::collections::BTreeSet<String>,
 ) -> bool {
     // bpchar is unbounded, whereas a bare CHARACTER cast truncates to one character.
     if rendered.eq_ignore_ascii_case("bpchar")
@@ -117,7 +117,8 @@ fn cast_matches_column(
         cast,
         DataType::Int8(_) | DataType::Int4(_) | DataType::Float8
     ) {
-        return catalog_numeric_aliases && format_function_type(cast) == column_type;
+        return catalog_numeric_aliases.contains(&rendered.to_ascii_lowercase())
+            && format_function_type(cast) == column_type;
     }
     if matches!(cast, DataType::Numeric(_)) {
         return matches!(parse_column_type(column_type), Some(DataType::Numeric(_)));

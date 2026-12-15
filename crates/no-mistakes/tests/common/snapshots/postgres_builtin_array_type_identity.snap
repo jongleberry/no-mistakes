@@ -77,6 +77,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/01_bindings.sql",
+          "line": 30,
+          "message": "migrations/01_bindings.sql: column:public.number_parent.ids: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.number_parent (ids _int4);",
+          "target": "column:public.number_parent.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 31,
+          "message": "migrations/01_bindings.sql: column:public.number_child.ids: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.number_child (ids integer[]) INHERITS (public.number_parent);",
+          "target": "column:public.number_child.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 32,
+          "message": "migrations/01_bindings.sql: column:public.number_grandchild.ids: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.number_grandchild (ids pg_catalog._int4) INHERITS (public.number_child);",
+          "target": "column:public.number_grandchild.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
           "line": 4,
           "message": "migrations/01_bindings.sql: column:public.glyph_drafts.converted_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",

@@ -1,7 +1,9 @@
 CREATE SCHEMA app;
-CREATE DOMAIN app.float8 AS real;
 CREATE TABLE public.measurements (id bigint NOT NULL, score double precision NOT NULL);
 SET search_path = app, pg_catalog, public;
+CREATE INDEX empty_path_idx ON public.measurements (id) WHERE score > '0.1'::float8;
+CREATE DOMAIN app.float8 AS real;
+CREATE INDEX other_alias_idx ON public.measurements (id) WHERE id = '1'::int8;
 CREATE INDEX explicit_cast_idx ON public.measurements (id) WHERE score > '0.1'::float8;
 RESET search_path;
 CREATE MATERIALIZED VIEW public.results AS SELECT id FROM public.measurements;

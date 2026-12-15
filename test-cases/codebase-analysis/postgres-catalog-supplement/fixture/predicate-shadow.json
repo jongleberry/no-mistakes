@@ -36,6 +36,36 @@
           "valid": true,
           "ready": true,
           "live": true
+        },
+        "empty_path_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX empty_path_idx ON measurements USING btree (id) WHERE (score > '0.1'::double precision)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(score > '0.1'::double precision)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "other_alias_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX other_alias_idx ON measurements USING btree (id) WHERE (id = '1'::bigint)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(id = '1'::bigint)",
+          "valid": true,
+          "ready": true,
+          "live": true
         }
       }
     }

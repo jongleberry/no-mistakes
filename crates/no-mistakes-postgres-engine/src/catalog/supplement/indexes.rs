@@ -154,7 +154,7 @@ fn predicate_matches<'a>(
     column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
     let normalize = |predicate| {
-        normalize_predicate_expression(predicate, column_type, index.catalog_numeric_aliases)
+        normalize_predicate_expression(predicate, column_type, &index.catalog_numeric_aliases)
     };
     index.predicate.as_deref().map(normalize) == supplied.as_deref().map(normalize)
 }

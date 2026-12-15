@@ -38,6 +38,34 @@ fn temp_type_may_exist(state: &SchemaState, name: &str) -> bool {
         || state.domains.contains_key(&key)
 }
 
+impl SchemaState {
+    pub(in crate::schema_state::replay) fn catalog_alias_is_visible(&self, alias: &str) -> bool {
+        let path = &self.search_path;
+        let preceding = path
+            .iter()
+            .position(|schema| schema == "pg_catalog")
+            .map_or(&[][..], |position| &path[..position]);
+        // pg_temp is implicitly first for type lookups unless positioned explicitly.
+        if !path.iter().any(|schema| schema == "pg_temp") && temp_type_may_exist(self, alias) {
+            return false;
+        }
+        preceding.iter().all(|schema| {
+            if schema == "pg_temp" {
+                !temp_type_may_exist(self, alias)
+            } else {
+                self.fresh_schema_excludes_type(schema, alias)
+                    && crate::schema_state::type_identity::qualified_type_identity(
+                        self,
+                        Some(schema),
+                        alias,
+                        path,
+                    )
+                    .is_none()
+            }
+        })
+    }
+}
+
 impl super::TypeBinding {
     pub(in crate::schema_state::replay) fn catalog_text(
         &self,

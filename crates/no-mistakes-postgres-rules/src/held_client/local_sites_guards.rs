@@ -61,7 +61,7 @@ pub(super) fn guard_suppresses(
 // A closed-over release credits a checkout only when the released name resolves
 // to the same lexical binding as the checkout alias. Scope ids are per file and
 // both sides come from the same file's extraction. When either side is
-// unresolved (a block-local checkout, an import or a global) the guard cannot
+// unresolved (a switch-case checkout, an import or a global) the guard cannot
 // tie the release to the checkout, so it credits nothing and the finding stays.
 fn releases_closed_over(aliases: &[Alias], released: &str, released_scope: Option<usize>) -> bool {
     aliases.iter().any(|(name, scope, _)| {

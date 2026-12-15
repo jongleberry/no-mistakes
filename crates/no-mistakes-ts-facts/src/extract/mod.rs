@@ -69,6 +69,7 @@ include!("extract_visit_tail.rs");
 include!("extract_visit_type_and_expression_methods.rs");
 mod extract_held_client;
 mod extract_held_client_binding;
+mod extract_held_client_block_scopes;
 mod extract_held_client_class;
 #[cfg(test)]
 mod extract_held_client_class_tests;

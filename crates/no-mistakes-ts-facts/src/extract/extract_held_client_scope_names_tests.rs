@@ -57,7 +57,7 @@ async function run() {
 }
 
 #[test]
-fn held_client_scopes_fall_back_for_block_local_shadowing() {
+fn held_client_scopes_record_block_local_checkouts() {
     let source = r#"
 async function run(client: unknown) {
     {
@@ -65,26 +65,35 @@ async function run(client: unknown) {
         client.release();
     }
 }
-async function plain() {
-    const client = await pool.connect();
-    client.release();
+async function deeper() {
+    {
+        {
+            const client = await pool.connect();
+            client.release();
+        }
+    }
+}
+async function switched(kind: string) {
+    switch (kind) {
+        case "a":
+            const client = await pool.connect();
+            client.release();
+    }
 }
 "#;
     let facts = extract_held_client(source);
-    let block_checkout = facts
+    let scopes: Vec<_> = facts
         .checkouts
         .iter()
-        .find(|checkout| {
-            checkout.client_names == ["client".to_owned()] && checkout.client_scopes == [None]
-        })
-        .expect("block-local checkout falls back to name matching");
-    assert!(block_checkout.owner.is_some());
-    let plain_checkout = facts
-        .checkouts
-        .iter()
-        .find(|checkout| checkout.client_scopes.first().copied().flatten().is_some())
-        .expect("unshadowed checkout keeps its resolved scope");
-    assert!(plain_checkout.owner.is_some());
+        .map(|checkout| checkout.client_scopes.clone())
+        .collect();
+    // `run` and `deeper` declare the checkout directly in a block, so each gets that
+    // block's scope; the switch case has no block scope of its own and stays unresolved.
+    assert_eq!(scopes.len(), 3, "{scopes:?}");
+    assert!(scopes[0][0].is_some(), "block-local checkout: {scopes:?}");
+    assert!(scopes[1][0].is_some(), "doubly nested checkout: {scopes:?}");
+    assert_eq!(scopes[2], [None], "switch-case checkout: {scopes:?}");
+    assert_ne!(scopes[0], scopes[1]);
 }
 
 fn nested_bindings(source: &str) -> crate::fx::FxHashSet<String> {

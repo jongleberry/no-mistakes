@@ -159,6 +159,14 @@ impl ImportCollector {
         }
         let key = statements.as_ptr() as usize;
         if !self.held_client_covered.insert(key) {
+            // An enclosing list already collected this block's checkouts without
+            // a scope; the collector is inside the block now, so record it.
+            let scope = self.current_lexical_scope_id();
+            super::extract_held_client_block_scopes::resolve_block_local_scopes(
+                &mut self.value_flow.held_client.checkouts,
+                statements,
+                scope,
+            );
             return;
         }
         if let Some(owner) = self.current_function_id() {

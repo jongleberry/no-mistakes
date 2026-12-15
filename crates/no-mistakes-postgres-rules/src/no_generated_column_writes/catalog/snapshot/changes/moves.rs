@@ -70,10 +70,21 @@ impl MigrationChanges<'_> {
         }) {
             return;
         }
+        // Bind the pre-move bare history while the source is still visible.
+        // A later bare DROP can skip or refer to a different relation.
+        let bare = relation_suffix_key(&source);
+        let mut history = self.exact.remove(&source).unwrap_or_default();
+        if visible.contains(&source)
+            && !visible.iter().any(|key| key != &source && relation_suffix_key(key) == bare)
+            && self.exact.get(bare).is_some_and(|alias| !alias.table_dropped)
+        {
+            if let Some(alias) = self.exact.remove(bare) {
+                history = history.with_alias(&alias, true);
+            }
+        }
         visible.remove(&source);
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.
-        let history = self.exact.remove(&source).unwrap_or_default();
         // Guarded CREATE can reuse the source, but it is not a second table
         // when matching bare column histories against the final catalog.
         self.vacated.insert(source.clone());

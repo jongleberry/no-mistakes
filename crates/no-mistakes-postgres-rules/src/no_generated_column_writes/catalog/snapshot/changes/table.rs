@@ -31,11 +31,11 @@ impl<'a> TableChanges<'a> {
         let mut events: Vec<_> = exact.chain(bare).collect();
         events.sort_unstable_by_key(|(ordinal, _, _)| *ordinal);
         let mut changes = Self::default();
-        for (_, event, qualified) in events {
+        for (ordinal, event, qualified) in events {
             // A qualified drop ends the old lifetime even if a later bare
             // addition could refer to several schemas.
             if qualified || unique {
-                changes.record(event, false);
+                changes.push(ordinal, event);
             } else if let SqlTableSchemaEvent::AddColumn {
                 column, table_if_exists: true, ..
             } = event {

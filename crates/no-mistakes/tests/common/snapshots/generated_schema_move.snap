@@ -208,6 +208,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "audit.before_move.g",
+          "line": 94,
+          "message": "review.sql:94: do not write generated column `audit.before_move.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.before_move SET g = 2;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "import": "audit.changed.g",
           "line": 21,
           "message": "review.sql:21: do not write generated column `audit.changed.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

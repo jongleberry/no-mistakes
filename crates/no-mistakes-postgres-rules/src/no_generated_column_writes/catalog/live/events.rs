@@ -184,6 +184,12 @@ fn apply_event<'a>(
                 tables.namespace.as_deref(),
                 relation_key,
             )
+            // A bare DROP may have skipped the only known off-path peer.
+            .filter(|key| {
+                *on_commit_only || relation_suffix_key(key) != key
+                    || tables.contains_key(key.as_ref())
+                    || tables.contains_key(&format!("{}.{key}", tables.namespace.as_deref().unwrap_or("public")))
+            })
             .and_then(|key| {
                 tables.note_guarded_drop(&key, *if_exists, true);
                 replay::drop_table(&mut tables.relations, &key, *on_commit_only, *if_exists)

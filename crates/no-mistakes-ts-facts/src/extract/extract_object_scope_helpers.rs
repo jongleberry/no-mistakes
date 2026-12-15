@@ -10,11 +10,11 @@ fn walk_object_values_with_parent_scope<'a>(
                 walk_object_property_value_with_parent_scope(collector, parent, property);
             }
             ObjectPropertyKind::MethodProperty(property) => {
+                walk::walk_property_key(collector, &property.key);
                 collector.push_function_scope(
                     Some(parent.to_string()),
                     CallableId(property.value.span.start),
                 );
-                walk::walk_property_key(collector, &property.key);
                 walk_function_property_value(collector, &property.key, &property.value);
                 collector.pop_function_scope(true);
             }
@@ -33,15 +33,15 @@ fn walk_object_property_value_with_parent_scope<'a>(
 ) {
     match &property.value {
         Expression::FunctionExpression(function) => {
+            walk::walk_property_key(collector, &property.key);
             collector
                 .push_function_scope(Some(parent.to_string()), CallableId(function.span.start));
-            walk::walk_property_key(collector, &property.key);
             walk_function_property_value(collector, &property.key, function);
             collector.pop_function_scope(true);
         }
         Expression::ArrowFunctionExpression(arrow) => {
-            collector.push_function_scope(Some(parent.to_string()), CallableId(arrow.span.start));
             walk::walk_property_key(collector, &property.key);
+            collector.push_function_scope(Some(parent.to_string()), CallableId(arrow.span.start));
             walk_arrow_property_value(collector, &property.key, arrow);
             collector.pop_function_scope(true);
         }

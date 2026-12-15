@@ -37,7 +37,7 @@ fn fixture_object_arrow_properties_track_static_scopes() {
 }
 
 #[test]
-fn fixture_computed_function_keys_are_visited_under_parent_scope() {
+fn fixture_computed_function_keys_are_visited_in_the_enclosing_scope() {
     let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/import-facts/fixture/computed-function-keys.mts");
     let source = std::fs::read_to_string(&fixture).expect("fixture file should exist");
@@ -54,7 +54,7 @@ fn fixture_computed_function_keys_are_visited_under_parent_scope() {
     assert_eq!(
         imports,
         vec![
-            ("./key.mts", Some("loaders")),
+            ("./key.mts", None),
             ("./loaded.mts", Some("loaders")),
             ("./method-key.mts", None),
             ("./loaded.mts", Some("Loader"))

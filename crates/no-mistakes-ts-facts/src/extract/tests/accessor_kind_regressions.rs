@@ -345,3 +345,56 @@ fn static_spread_skips_proto_setter_and_marks_spread_getters_uncertain() {
         ])
     );
 }
+
+#[test]
+fn fixture_computed_object_keys_use_enclosing_scope_before_callable_values() {
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/import-facts/fixture/computed-key-enclosing-scope.mts",
+    );
+    let source = std::fs::read_to_string(&fixture).expect("fixture file should exist");
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    let facts = extract_import_facts_with_demands_and_forwarders(
+        &parsed.program,
+        &source,
+        ExtractDemands {
+            value_flow: true,
+            identifier_provenance: true,
+            call_eligibility: true,
+            ..ExtractDemands::default()
+        },
+        Default::default(),
+    );
+
+    let accessor_callers: std::collections::BTreeSet<_> = facts
+        .value_flow
+        .inline_accessor_calls
+        .iter()
+        .filter_map(|call| call.caller.as_deref())
+        .collect();
+    assert_eq!(
+        accessor_callers,
+        std::collections::BTreeSet::from([
+            "computedArrowKeyEnclosing",
+            "computedFunctionKeyEnclosing",
+            "computedMethodKeyEnclosing",
+        ])
+    );
+    assert!(facts.function_calls.iter().any(|call| {
+        call.callee == "verify" && call.caller.as_deref() == Some("directComputedCallEnclosing")
+    }));
+
+    for scope in [
+        "staticBodiesStayNested/registry/method",
+        "staticBodiesStayNested/registry/function",
+        "staticBodiesStayNested/registry/arrow",
+    ] {
+        assert!(
+            facts
+                .function_calls
+                .iter()
+                .any(|call| { call.callee == "unproven" && call.caller.as_deref() == Some(scope) }),
+            "method and property bodies must remain in their callable scope: {scope}"
+        );
+    }
+}

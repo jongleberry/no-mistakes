@@ -1,0 +1,17 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: computed-key-enclosing-scope.mts, symbol: computedMethodCall }
+        - { file: computed-key-enclosing-scope.mts, symbol: computedFunctionCall }
+        - { file: computed-key-enclosing-scope.mts, symbol: computedArrowCall }
+        - { file: computed-key-enclosing-scope.mts, symbol: computedMethodSpreadGetter }
+        - { file: computed-key-enclosing-scope.mts, symbol: computedFunctionSpreadGetter }
+        - { file: computed-key-enclosing-scope.mts, symbol: computedArrowSpreadGetter }
+        - { file: computed-key-enclosing-scope.mts, symbol: uninvokedMethodBody }
+        - { file: computed-key-enclosing-scope.mts, symbol: uninvokedFunctionBody }
+        - { file: computed-key-enclosing-scope.mts, symbol: uninvokedArrowBody }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

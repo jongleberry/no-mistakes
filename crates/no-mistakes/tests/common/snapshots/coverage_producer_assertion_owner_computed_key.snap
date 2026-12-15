@@ -1,0 +1,97 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "computed-key-enclosing-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "computed-key-enclosing-scope.mts",
+              "kind": "unresolved-dispatch",
+              "line": 31,
+              "sourceLine": "[{ ...{ get key() { verify(); return 'run' } } }.key]() {},"
+            }
+          ],
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 29,
+          "message": "unanalyzable coverage producer: unresolved dispatch at computed-key-enclosing-scope.mts:31 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: computed-key-enclosing-scope.mts#computedMethodSpreadGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedMethodSpreadGetter() {",
+          "target": "computedMethodSpreadGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "computed-key-enclosing-scope.mts",
+              "kind": "unresolved-dispatch",
+              "line": 38,
+              "sourceLine": "[{ ...{ get key() { verify(); return 'run' } } }.key]: function () {},"
+            }
+          ],
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 36,
+          "message": "unanalyzable coverage producer: unresolved dispatch at computed-key-enclosing-scope.mts:38 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: computed-key-enclosing-scope.mts#computedFunctionSpreadGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedFunctionSpreadGetter() {",
+          "target": "computedFunctionSpreadGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "computed-key-enclosing-scope.mts",
+              "kind": "unresolved-dispatch",
+              "line": 45,
+              "sourceLine": "[{ ...{ get key() { verify(); return 'run' } } }.key]: () => {},"
+            }
+          ],
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 43,
+          "message": "unanalyzable coverage producer: unresolved dispatch at computed-key-enclosing-scope.mts:45 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: computed-key-enclosing-scope.mts#computedArrowSpreadGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedArrowSpreadGetter() {",
+          "target": "computedArrowSpreadGetter"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 50,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: computed-key-enclosing-scope.mts#uninvokedMethodBody",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uninvokedMethodBody() {",
+          "target": "uninvokedMethodBody"
+        },
+        {
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 57,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: computed-key-enclosing-scope.mts#uninvokedFunctionBody",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uninvokedFunctionBody() {",
+          "target": "uninvokedFunctionBody"
+        },
+        {
+          "file": "computed-key-enclosing-scope.mts",
+          "line": 64,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: computed-key-enclosing-scope.mts#uninvokedArrowBody",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uninvokedArrowBody() {",
+          "target": "uninvokedArrowBody"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

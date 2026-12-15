@@ -143,6 +143,14 @@ impl MapperReads<'_, '_> {
     }
 }
 
+fn direct_mapper_return<'a, 'b>(statement: &'b Statement<'a>) -> Option<&'b Expression<'a>> {
+    match statement {
+        Statement::ReturnStatement(ret) => ret.argument.as_ref().map(Expression::get_inner_expression),
+        Statement::BlockStatement(block) if block.body.len() == 1 => direct_mapper_return(&block.body[0]),
+        _ => None,
+    }
+}
+
 fn distinct_scalar_results(left: &Expression<'_>, right: &Expression<'_>) -> bool {
     use Expression::*;
     if !scalar_overwrite(left) || !scalar_overwrite(right) {

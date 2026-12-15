@@ -126,18 +126,18 @@ fn chunk_loop<'a>(
     statement: &'a oxc_ast::ast::ForStatement<'a>,
 ) -> Option<(&'a str, &'a str, ChunkStep<'a>)> {
     let (counter, array, increment) = chunk_header(statement)?;
-    if !collector.bounded_array(array) {
+    if !collector.bounded_array(array.name.as_str(), array.span.start) {
         return None;
     }
     let exact = collector.bounded_number(increment);
     let value = exact.or_else(|| collector.clamp_cap(increment, false))?;
     let step = ChunkStep { value, exact: exact.is_some(), expr: increment };
-    (value > 1.0 && value.fract() == 0.0).then_some((counter, array, step))
+    (value > 1.0 && value.fract() == 0.0).then_some((counter, array.name.as_str(), step))
 }
 
 fn chunk_header<'a>(
     statement: &'a oxc_ast::ast::ForStatement<'a>,
-) -> Option<(&'a str, &'a str, &'a Expression<'a>)> {
+) -> Option<(&'a str, &'a IdentifierReference<'a>, &'a Expression<'a>)> {
     let oxc_ast::ast::ForStatementInit::VariableDeclaration(init) = statement.init.as_ref()? else {
         return None;
     };
@@ -174,5 +174,5 @@ fn chunk_header<'a>(
     {
         return None;
     }
-    Some((counter, array.name.as_str(), &update.right))
+    Some((counter, array, &update.right))
 }

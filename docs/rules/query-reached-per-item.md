@@ -16,6 +16,13 @@ collection in one round trip. Mapping a single-item helper across that same
 collection still makes a separate request for each item, even if the caller
 awaits all the promises together.
 
+A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
+and an equivalent `if/else` with two direct returns preserve that relationship.
+Returning the same label on both paths or reading the outer loop's indexed
+row loses it. A captured mutable array can also change before a callback runs,
+and two settings paths initialized from the same object can change together.
+In either case the rule reports the read when it cannot prove a stable batch.
+
 A loop can reach a query through an override on a constructed subclass or
 through a direct call to a base method with `super`. A new finding can
 therefore expose an existing round trip even when the loop itself is unchanged.

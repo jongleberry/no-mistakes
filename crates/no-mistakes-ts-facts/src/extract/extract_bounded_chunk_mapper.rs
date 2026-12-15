@@ -106,13 +106,20 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
             walk::walk_if_statement(self, statement);
             return;
         }
-        self.visit_guarded_branches(
+        let guarded = self.visit_guarded_branches(
             &statement.test,
             &statement.consequent,
             statement.alternate.as_ref(),
             Self::visit_statement,
             statement_always_exits,
         );
+        if let (true, Some(left), Some(right)) = (
+            guarded,
+            direct_mapper_return(&statement.consequent),
+            statement.alternate.as_ref().and_then(direct_mapper_return),
+        ) {
+            self.parameter_return |= distinct_scalar_results(left, right);
+        }
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {

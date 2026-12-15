@@ -72,6 +72,10 @@ fn extract_import_facts_with_plan_and_rhs_probe(
             collector.next_lexical_scope_id = 1;
             predeclare_program_value_bindings(&mut collector, program);
             collector.bounded_domains.value_binding_spans = bindings.unwrap_or_default();
+            if plan.query_chunk_proofs && !collector.bounded_domains.value_binding_spans.is_empty() {
+                let domains = &mut collector.bounded_domains;
+                domains.sources.collect(program, &domains.value_binding_spans);
+            }
             let local_type_names = local_type_declaration_names(program);
             collector
                 .exported_functions

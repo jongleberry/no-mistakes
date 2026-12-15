@@ -384,7 +384,9 @@ Reassigning the mapper parameter to an element-derived value (such as
 returning fallback branch leaves the parameter intact in the alternate branch;
 an independent replacement that can reach a return still reports.
 An element-dependent conditional can select distinct literal values, as in
-`chunk.map(row => row.active ? 'active' : 'inactive')`. Identical arms and
+`chunk.map(row => row.active ? 'active' : 'inactive')`. The equivalent
+`if (row.active) return 'active'; else return 'inactive';` also qualifies,
+including a single return inside each braced arm. Missing returns, identical arms and
 indexed fallbacks such as `rows[i].active` still report.
 For a short-circuit return, each possible result must satisfy the mapper proof.
 Only reachable mapper results count. For example, `null ?? id` always returns `id`.
@@ -406,6 +408,14 @@ alias to a helper or storing it in a container loses it.
 Passing `options[key]` or `{ ...options }` to a helper can expose a nested limit such as
 `options.batch.limit` and invalidate the proof. Logging `options[key].limit` only reads the number.
 A literal key such as `profiles["api.example"]` is one property, distinct from `profiles.api.example`.
+If both paths are initialized with the same local settings object, passing
+either to a helper exposes the other. Separate initializers remain distinct.
+For incoming parameters the proof tracks visible paths and does not infer
+sharing between siblings from unknown callers.
+A fresh `let` array copy loses the exemption in a nested function, including
+computed methods and function properties. A writer in another function can
+run before the loop even when declared later. A later replacement in the
+same function leaves the earlier direct loop exempt.
 Reading `ids[i]` exposes only the element.
 Storing the boolean result of `ids === original` keeps the proof. Inline predicates for `some`, `filter`, `every`,
 `find` and `findIndex` may read the element and index. A callback that can

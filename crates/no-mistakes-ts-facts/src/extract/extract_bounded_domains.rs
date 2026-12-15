@@ -6,7 +6,7 @@ enum BoundedValue {
     Clamped(f64),
     Array,
     FreshArray,
-    MutableArray(Option<CallableId>),
+    MutableArray(u32),
     Tuple,
     Sequence,
     Keys,
@@ -19,6 +19,7 @@ struct BoundedDomains {
     array_types: FxHashMap<usize, FxHashSet<String>>,
     array_origins: FxHashMap<usize, FxHashMap<String, u32>>,
     invalidated_arrays: FxHashSet<u32>,
+    sources: ChunkSources,
     imported_record: bool,
     imported_object: bool,
     imported_math: bool,
@@ -29,7 +30,6 @@ struct BoundedDomains {
     module_sql_tag_aliases: FxHashMap<String, Vec<oxc_span::Span>>,
     value_binding_spans: FxHashMap<u32, u32>,
 }
-
 impl ImportCollector {
     fn bounded_value(&self, name: &str) -> Option<BoundedValue> {
         self.bounded_value_binding(name).map(|(_, value)| value)
@@ -78,12 +78,13 @@ impl ImportCollector {
         for declarator in &declaration.declarations {
             let binding = binding_identifier_name(&declarator.id);
             let name = binding.filter(|_| declaration.kind == VariableDeclarationKind::Const);
+            self.record_chunk_settings(name, declarator.init.as_ref());
             let array_alias = name.zip(declarator.init.as_ref())
                 .is_some_and(|(name, init)| self.record_bounded_array_alias(name, init));
             if let Some(init) = declarator.init.as_ref().filter(|_| !array_alias) {
                 self.invalidate_bounded_expression(init);
                 if declaration.kind == VariableDeclarationKind::Let && bounded_array_literal(init) {
-                    self.record_fresh_array(binding);
+                    self.record_fresh_array(declarator);
                 }
             }
             let Some(name) = name else {

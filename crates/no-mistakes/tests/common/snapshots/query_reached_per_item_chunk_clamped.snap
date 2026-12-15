@@ -26,6 +26,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch-inputs.mts",
           "import": "read",
+          "line": 107,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via hoistedWriter → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: hoistedWriter → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 120,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via computedCapture/methods → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: computedCapture/methods → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 125,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via computedCapture/methods → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: computedCapture/methods → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 141,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via branchLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: branchLabels → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 145,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via branchLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: branchLabels → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 149,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via branchLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: branchLabels → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
+          "line": 162,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via settingsShared → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + Math.min(profiles['api.example'].limit, CAP)));",
+          "target": "postgres: settingsShared → read"
+        },
+        {
+          "file": "batch-inputs.mts",
+          "import": "read",
           "line": 23,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadow/custom → read",
           "rule": "query-reached-per-item",
@@ -882,15 +945,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "review-batch-controls.mts",
           "import": "read",
           "line": 173,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperFallback → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await read(chunk.map(id => {",
-          "target": "postgres: mapperFallback → read"
-        },
-        {
-          "file": "review-batch-controls.mts",
-          "import": "read",
-          "line": 177,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperFallback → read",
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk.map(id => {",

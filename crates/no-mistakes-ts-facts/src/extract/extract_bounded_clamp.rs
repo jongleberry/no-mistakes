@@ -1,3 +1,5 @@
+include!("extract_bounded_settings.rs");
+
 #[derive(Clone, Copy)]
 struct ChunkStep<'a> {
     value: f64,
@@ -82,6 +84,7 @@ impl ImportCollector {
             // A dynamic key selects one level. Only paths ending at or above the
             // parent can expose it. Reading the limit itself exposes a scalar.
             escaped.iter().any(|path| {
+                if self.shared_chunk_parent(parent, path) { return true; }
                 let mut expected = parent.split('.');
                 path.split('.').all(|part| {
                     expected.next().is_some_and(|key| part == "*" || part == key)

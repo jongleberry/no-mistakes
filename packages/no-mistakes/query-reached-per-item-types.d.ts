@@ -17,6 +17,10 @@ export interface QueryReachedPerItemAllowEntry {
  * Open hierarchies retain both base and possible override paths inside callbacks.
  * Findings include proven effect paths from inline and const-bound conditional callbacks.
  * A reachable factory arm without a proven sink produces an unresolved-dispatch advisory.
+ * Proven whole-chunk reads are exempt. Inline maps may return element- or index-derived
+ * values, or select distinct scalar literals with an element-dependent ternary
+ * or an if/else whose arms each directly return a literal. Identical labels,
+ * indexed fallbacks into the source and missing returns do not prove a batch.
  * Chunk exemptions require a stable slice source and a proven result for each
  * reachable branch of a short-circuit mapper return. Unshadowed undefined is a scalar fallback.
  * Storing a source alias in a container loses the proof. A comparison result keeps it.
@@ -25,7 +29,7 @@ export interface QueryReachedPerItemAllowEntry {
  * Reading a scalar through a dynamic key preserves the proof. Dots inside a literal key stay part of that key.
  */
 export interface QueryReachedPerItemOptions {
-  /** Effect sinks to check. Proven whole-chunk reads, including element-dependent label maps, are exempt. */
+  /** Effect sinks to check. */
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];
   /** Exempt proven page reads in counted cursor loops. Defaults to false. */

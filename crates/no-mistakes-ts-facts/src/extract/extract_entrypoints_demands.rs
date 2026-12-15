@@ -130,31 +130,40 @@ pub fn extract_import_facts_with_prepared_mapper_bindings(
     )
 }
 
-/// Mapper scope is needed only for a candidate chunk loop with an inline mapper.
+/// Mapper scope is needed only for a candidate chunk loop with an inline mapper or a mutable array copy.
 pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
     // The parser normalizes Unicode escapes in identifier names.
-    if !program.source_text.contains("map") && !program.source_text.contains('\\') {
+    if !program.source_text.contains("let") && !program.source_text.contains("map") && !program.source_text.contains('\\') {
         return false;
     }
     crate::hooks::record_work("ts_facts.chunk_mapper_demand_walks", 1);
     let mut demand = ChunkMapperDemand::default();
     demand.visit_program(program);
-    demand.found
+    demand.found || (demand.candidate && demand.mutable_copy)
 }
 
 #[derive(Default)]
 struct ChunkMapperDemand {
+    candidate: bool,
+    mutable_copy: bool,
     inside_candidate: bool,
     found: bool,
 }
 
 impl<'a> Visit<'a> for ChunkMapperDemand {
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        self.mutable_copy |= declaration.kind == VariableDeclarationKind::Let
+            && declaration.declarations.iter().any(|item| item.init.as_ref().is_some_and(bounded_array_literal));
+        walk::walk_variable_declaration(self, declaration);
+    }
+
     fn visit_for_statement(&mut self, statement: &oxc_ast::ast::ForStatement<'a>) {
         if self.found {
             return;
         }
         let previous = self.inside_candidate;
         self.inside_candidate |= chunk_header(statement).is_some();
+        self.candidate |= self.inside_candidate;
         walk::walk_for_statement(self, statement);
         self.inside_candidate = previous;
     }

@@ -1,16 +1,26 @@
+include!("extract_bounded_chunk_sources.rs");
+
 impl ImportCollector {
-    fn record_fresh_array(&mut self, binding: Option<&str>) {
-        if let Some(name) = binding {
-            let value = BoundedValue::MutableArray(self.current_function_id());
+    fn record_fresh_array(&mut self, declarator: &VariableDeclarator<'_>) {
+        if let Some(id) = declarator.id.get_binding_identifier() {
+            let name = id.name.as_str();
+            let value = BoundedValue::MutableArray(id.span.start);
             self.bounded_domains.values.entry(self.current_lexical_scope_id())
                 .or_default().insert(name.to_string(), value);
         }
     }
 
-    fn bounded_array(&self, name: &str) -> bool {
+    fn bounded_array(&self, name: &str, usage: u32) -> bool {
         // A closure can run after a later reassignment of its captured binding.
-        !matches!(self.bounded_value(name), Some(BoundedValue::MutableArray(owner))
-            if owner != self.current_function_id()) && self.known_array(name)
+        if let Some(BoundedValue::MutableArray(binding)) = self.bounded_value(name) {
+            let sources = &self.bounded_domains.sources;
+            if sources.captured_writes.contains(&binding)
+                || sources.owners.get(&binding).is_none_or(|body| Some(body) != sources.owners.get(&usage))
+            {
+                return false;
+            }
+        }
+        self.known_array(name)
     }
 
     // A read in a nested helper preserves the outer binding even when the
@@ -30,7 +40,7 @@ impl ImportCollector {
             return false;
         };
         // The built-in toSorted returns a fresh ordinary array, even for a subclass.
-        matches!(self.bounded_array_method(call), Some((name, "toSorted")) if self.bounded_array(name))
+        matches!(self.bounded_array_method(call), Some((name, "toSorted")) if self.bounded_array(name, call.span.start))
     }
 
     fn bounded_array_method<'a>(&self, call: &'a CallExpression<'_>) -> Option<(&'a str, &'a str)> {
@@ -65,7 +75,7 @@ impl ImportCollector {
         else {
             return false;
         };
-        if !self.bounded_array(source_name) {
+        if !self.bounded_array(source_name, source.span.start) {
             return false;
         }
         let origin = *self

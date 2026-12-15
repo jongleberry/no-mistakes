@@ -99,3 +99,84 @@ export async function nestedRead(input: string[]) {
     await read(ids.slice(i, i + CAP));
   }
 }
+
+export async function hoistedWriter(input: string[]) {
+  let ids = [...input];
+  replace();
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+  function replace() {
+    ids = Object.assign([...input], { slice: (start: number) => [input[start]] });
+  }
+}
+
+const key = "run";
+export async function computedCapture(input: string[]) {
+  let ids = [...input];
+  const methods = {
+    async [key]() {
+      for (let i = 0; i < ids.length; i += CAP) {
+        await read(ids.slice(i, i + CAP));
+      }
+    },
+    [key + 'Fn']: async function () {
+      for (let i = 0; i < ids.length; i += CAP) {
+        await read(ids.slice(i, i + CAP));
+      }
+    },
+  };
+  ids = Object.assign([...input], { slice: (start: number) => [input[start]] });
+  await methods[key]();
+  await methods[key + 'Fn']();
+}
+
+export async function branchLabels(rows: { active: boolean }[]) {
+  for (let i = 0; i < rows.length; i += CAP) {
+    const chunk = rows.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      if (row.active) return 'active';
+      else return 'inactive';
+    }));
+    await read(chunk.map(row => {
+      if (row.active) return 'active';
+      else return 'active';
+    }));
+    await read(chunk.map(row => {
+      if (row.active) return 'active';
+      else return rows[i].active;
+    }));
+    await read(chunk.map(row => {
+      if (row.active) return 'active';
+    }));
+  }
+}
+
+type Settings = { limit: number };
+declare function change(settings: Settings): void;
+
+export async function settingsShared(ids: string[]) {
+  const settings = { limit: 32 };
+  const profiles = { 'api.example': settings, api: { example: settings } };
+  for (let i = 0; i < ids.length; i += Math.min(profiles['api.example'].limit, CAP)) {
+    await read(ids.slice(i, i + Math.min(profiles['api.example'].limit, CAP)));
+    change(profiles.api.example);
+  }
+}
+
+export async function settingsSeparate(ids: string[]) {
+  const first = { limit: 32 };
+  const second = { limit: 32 };
+  const profiles = { 'api.example': first, api: { example: second } };
+  for (let i = 0; i < ids.length; i += Math.min(profiles['api.example'].limit, CAP)) {
+    await read(ids.slice(i, i + Math.min(profiles['api.example'].limit, CAP)));
+    change(profiles.api.example);
+  }
+}
+
+export async function settingsUnknown(ids: string[], profiles: { 'api.example': Settings; api: { example: Settings } }) {
+  for (let i = 0; i < ids.length; i += Math.min(profiles['api.example'].limit, CAP)) {
+    await read(ids.slice(i, i + Math.min(profiles['api.example'].limit, CAP)));
+    change(profiles.api.example);
+  }
+}

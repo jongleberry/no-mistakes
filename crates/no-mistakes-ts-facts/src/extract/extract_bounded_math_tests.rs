@@ -127,7 +127,10 @@ fn chunk_batch_exemption_respects_review_controls() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts"
     );
-    assert_eq!(per_item_count(source), 20);
+    assert_eq!(
+        unbounded_read_lines(source),
+        [12, 16, 30, 40, 43, 59, 68, 81, 96, 139, 144, 148, 173, 187, 200, 216, 238, 240, 248]
+    );
 }
 
 #[test]
@@ -192,4 +195,15 @@ fn unbounded_read_lines(source: &str) -> Vec<u32> {
         .filter(|call| call.callee == "read" && !call.bounded_batch)
         .map(|call| call.line)
         .collect()
+}
+
+#[test]
+fn chunk_proof_checks_writers_labels_and_shared_settings() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/batch-inputs.mts"
+    );
+    assert_eq!(
+        unbounded_read_lines(source),
+        [23, 38, 46, 47, 51, 54, 62, 80, 107, 120, 125, 141, 145, 149, 162]
+    );
 }

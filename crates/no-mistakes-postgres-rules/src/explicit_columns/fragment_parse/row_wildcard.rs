@@ -134,9 +134,9 @@ fn token_scope_relations(ctx: &FragmentContext, returning: bool) -> Vec<String> 
             relations.push(target.clone());
         }
     }
-    for (rel, _) in &ctx.from_relations {
+    for pair @ (rel, _) in &ctx.from_relations {
         if !is_cte_relation(&ctx.ctes, rel)
-            && !ctx.column_aliased_relations.iter().any(|c| c == rel)
+            && !ctx.column_aliased_relations.iter().any(|c| c == pair)
             && !relations.iter().any(|r| r == rel)
         {
             relations.push(rel.clone());

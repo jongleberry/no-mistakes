@@ -78,3 +78,15 @@ export function fragmentColumnAliasList(extra?: SQLStatement) {
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function fragmentLateralCorrelatedColumn(extra?: SQLStatement) {
+  const q = sql`SELECT p.* FROM envelopes CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS p WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentDerivedPartialAlias(extra?: SQLStatement) {
+  const q = sql`SELECT (payload).* FROM contacts AS payload CROSS JOIN (SELECT id, payload FROM envelopes) AS e(renamed_id) WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

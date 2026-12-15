@@ -3,7 +3,7 @@ use super::ident_ref;
 use super::types::{alias_columns, opaque_derived_rel};
 use super::{collect_query_projection, FragmentStar, Rel, Scope};
 use no_mistakes_postgres_sql::idents::{object_name_ident, object_name_identity};
-use no_mistakes_postgres_sql::star_projection::{derived_output_columns, WholeRowUses};
+use no_mistakes_postgres_sql::star_projection::{overlay_derived_columns, WholeRowUses};
 use sqlparser::ast::{OrderByExpr, Select, TableFactor, TableWithJoins};
 
 pub(super) fn extend_outer(local: &[Rel], outer: &[Rel]) -> Vec<Rel> {
@@ -135,9 +135,7 @@ fn push_factor(
                 collect_query_projection(subquery, scope, false, narrowed, &[], out);
             }
             let mut rel = opaque_derived_rel(alias.as_ref());
-            if !rel.explicit_columns.is_empty() {
-                rel.is_opaque = false;
-            } else if let Some(cols) = derived_output_columns(subquery) {
+            if let Some(cols) = overlay_derived_columns(subquery, &rel.explicit_columns) {
                 rel.explicit_columns = cols;
                 rel.is_opaque = false;
             }

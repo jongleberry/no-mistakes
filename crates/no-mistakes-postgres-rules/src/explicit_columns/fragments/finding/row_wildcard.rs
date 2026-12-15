@@ -131,9 +131,9 @@ fn merge_parenthesized_context(
     ctx: &FragmentContext,
 ) -> (Vec<String>, Vec<String>, bool) {
     let mut all_scope = scope_relations.to_vec();
-    for (rel, _) in &ctx.from_relations {
+    for pair @ (rel, _) in &ctx.from_relations {
         if !ctx.ctes.iter().any(|c| c == rel)
-            && !ctx.column_aliased_relations.iter().any(|c| c == rel)
+            && !ctx.column_aliased_relations.iter().any(|c| c == pair)
             && !all_scope.iter().any(|r| r == rel)
         {
             all_scope.push(rel.clone());

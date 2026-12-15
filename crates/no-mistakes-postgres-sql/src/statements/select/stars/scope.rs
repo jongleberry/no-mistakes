@@ -1,7 +1,7 @@
 use super::super::super::predicates::base_table;
 use super::BaseRel;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use crate::star_projection::derived_output_columns;
+use crate::star_projection::overlay_derived_columns;
 use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
 
 #[derive(Default)]
@@ -72,11 +72,12 @@ impl StarScope {
                     self.local_non_base_names
                         .push(relation_part_key(&ident_key(&alias.name)));
                 }
-                if alias.as_ref().is_some_and(|a| !a.columns.is_empty()) {
-                    record_alias_columns(alias.as_ref(), &mut self.explicit_columns);
-                } else if let Some(cols) = derived_output_columns(subquery) {
+                let mut alias_cols = Vec::new();
+                record_alias_columns(alias.as_ref(), &mut alias_cols);
+                if let Some(cols) = overlay_derived_columns(subquery, &alias_cols) {
                     self.explicit_columns.extend(cols);
                 } else {
+                    self.explicit_columns.extend(alias_cols);
                     self.has_opaque_relation = true;
                 }
             }

@@ -102,7 +102,7 @@ fn consume_from_factor(
     if has_col_aliases {
         ctx.has_derived_from = true;
         if !is_into {
-            ctx.column_aliased_relations.push(rel.0.clone());
+            ctx.column_aliased_relations.push(rel.clone());
         }
     }
     if is_into {

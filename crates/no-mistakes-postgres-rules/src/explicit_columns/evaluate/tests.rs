@@ -473,4 +473,22 @@ fn qualified_relations_config_and_multiline_wildcard_locations() {
             .collect::<Vec<_>>(),
         vec![(3, Some("envelopes")), (4, Some("widgets"))]
     );
+
+    let self_join_src = "import { query } from \"@example/db\";\nimport sql, { SQLStatement } from \"sql-template-strings\";\nexport function selfJoinAlias(extra?: SQLStatement) {\n  const q = sql`SELECT (payload).* FROM envelopes AS e, envelopes AS r(other_id, other_payload) WHERE `;\n  if (extra) q.append(extra);\n  return query(q);\n}\n";
+    let sj_opts =
+        compile("importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\n");
+    let sj_facts = extract_embedded_sql_from_source(
+        &root.join("src/self_join.ts"),
+        self_join_src,
+        &sj_opts.policy.embedded,
+    );
+    let sj_eval = evaluate_fragments(
+        &sj_facts,
+        "src/self_join.ts",
+        Some(self_join_src),
+        &sj_opts.policy,
+        &catalog,
+    );
+    assert_eq!(sj_eval.findings.len(), 1);
+    assert_eq!(sj_eval.findings[0].target.as_deref(), Some("widgets"));
 }

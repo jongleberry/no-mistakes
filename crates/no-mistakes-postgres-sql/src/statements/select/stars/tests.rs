@@ -376,10 +376,23 @@ fn derived_output_columns_covers_nested_compound_and_values() {
         other => panic!("expected query, got {other:?}"),
     };
 
-    let base = parse_query("SELECT id, t.label, 1 AS k, 42 FROM widgets AS t");
+    let base = parse_query("SELECT id, t.label, 1 AS k FROM widgets AS t");
     assert_eq!(
         crate::star_projection::derived_output_columns(&base),
         Some(vec!["id".to_string(), "label".to_string(), "k".to_string()])
+    );
+    let partial_alias = parse_query("SELECT id, payload FROM envelopes");
+    assert_eq!(
+        crate::star_projection::overlay_derived_columns(
+            &partial_alias,
+            &["renamed_id".to_string()]
+        ),
+        Some(vec!["renamed_id".to_string(), "payload".to_string()])
+    );
+    let unnamed_call = parse_query("SELECT make_row()");
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&unnamed_call),
+        None
     );
 
     let wrapped = Query {

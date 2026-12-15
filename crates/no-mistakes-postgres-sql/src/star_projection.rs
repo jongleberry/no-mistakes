@@ -12,6 +12,10 @@ pub use qualified::{classify_qualified_wildcard, QualifiedWildcardTarget};
 pub use whole_row::WholeRowUses;
 
 pub fn derived_output_columns(query: &Query) -> Option<Vec<String>> {
+    overlay_derived_columns(query, &[])
+}
+
+pub fn overlay_derived_columns(query: &Query, alias_cols: &[String]) -> Option<Vec<String>> {
     let mut body = query.body.as_ref();
     while let SetExpr::Query(inner) = body {
         body = &inner.body;
@@ -19,20 +23,29 @@ pub fn derived_output_columns(query: &Query) -> Option<Vec<String>> {
     let SetExpr::Select(select) = body else {
         return None;
     };
-    let mut cols = Vec::with_capacity(select.projection.len());
-    for item in &select.projection {
-        match item {
-            SelectItem::ExprWithAlias { alias, .. } => {
-                cols.push(crate::idents::ident_key(alias));
+    let mut cols = Vec::with_capacity(select.projection.len().max(alias_cols.len()));
+    for (i, item) in select.projection.iter().enumerate() {
+        if matches!(
+            item,
+            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
+        ) {
+            return None;
+        }
+        if let Some(alias) = alias_cols.get(i) {
+            cols.push(alias.clone());
+        } else {
+            match item {
+                SelectItem::ExprWithAlias { alias, .. } => {
+                    cols.push(crate::idents::ident_key(alias));
+                }
+                SelectItem::UnnamedExpr(Expr::Identifier(id)) => {
+                    cols.push(crate::idents::ident_key(id));
+                }
+                SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => {
+                    cols.push(crate::idents::ident_key(parts.last()?));
+                }
+                _ => return None,
             }
-            SelectItem::UnnamedExpr(Expr::Identifier(id)) => {
-                cols.push(crate::idents::ident_key(id));
-            }
-            SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => {
-                cols.push(crate::idents::ident_key(parts.last()?));
-            }
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..) => return None,
-            _ => {}
         }
     }
     Some(cols)

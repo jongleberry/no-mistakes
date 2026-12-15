@@ -10,9 +10,9 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
         }
         let line = crate::codebase::ts_source::byte_offset_to_line(syntax.source, span.0 as usize);
         let out = &mut output.ratchet_members;
-        let mut push = |text: &str| {
-            if super::super::super::embedded::baseline_statement(text) {
-                out.push((span, line, Some(text.to_owned())));
+        let mut push = |text: Option<&str>| {
+            if text.is_none_or(super::super::super::embedded::baseline_statement) {
+                out.push((span, line, text.map(str::to_owned)));
             }
         };
         match input {
@@ -34,7 +34,7 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                         continue;
                     }
                     if let Some(text) = syntax.member_literals.get(&binding) {
-                        push(text);
+                        push(Some(text));
                         continue;
                     }
                     // Alias targets are expanded separately. An opaque initializer
@@ -53,13 +53,23 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                         .into_iter()
                         .chain(syntax.ratchet_constants.get(&binding).into_iter().flatten())
                     {
-                        if let Input::Sql { text, .. } = item {
-                            push(text);
+                        match item {
+                            Input::Sql { text, .. } => push(Some(text)),
+                            // Imported and initialized aliases are expanded separately.
+                            Input::Reference(at)
+                                if owners.get(at).is_some_and(|owner| {
+                                    owner.runtime
+                                        && (owner.imported
+                                            || syntax
+                                                .ratchet_init_spans
+                                                .contains_key(&(owner.span.start, owner.span.end)))
+                                }) => {}
+                            _ => push(None),
                         }
                     }
                 }
             }
-            Input::Sql { text, .. } => push(&text),
+            Input::Sql { text, .. } => push(Some(&text)),
             Input::Unknown => out.push((span, line, None)),
             Input::Recovered(_) => {}
         }

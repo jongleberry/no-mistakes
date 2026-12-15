@@ -349,3 +349,34 @@ fn member_boundary_check_json_snapshot() {
     assert_eq!(wide["new"][0], narrow["new"][0]);
     assert_eq!(wide["new"][1]["file"], "src/shared/values.ts");
 }
+
+#[test]
+fn mixed_conditional_members_keep_only_uncertain_files_on_refresh() {
+    let saved = fixture("mixed-conditional");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "baseline_ratchet_mixed_conditional",
+        &[("conditional", saved.clone(), PathBuf::new())],
+        &[],
+        &[],
+    );
+    let stale = &reports["conditional"]["report"]["baselineRatchet"]["stale"];
+    let files = |sites: &Value| {
+        sites
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(files(stale), ["src/alias.ts", "src/static.ts"]);
+
+    let root = crate::saved_fixture::materialize_path(&saved);
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 1, "{report}");
+    let path = root.path().join(".no-mistakes-baseline.json");
+    let refreshed: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(
+        files(&refreshed["entries"]),
+        ["src/mixed.ts", "src/nested.ts", "src/parameter.ts"]
+    );
+}

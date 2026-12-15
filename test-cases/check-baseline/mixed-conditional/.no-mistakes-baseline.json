@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unproven-query",
+      "file": "src/alias.ts",
+      "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/mixed.ts",
+      "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/nested.ts",
+      "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/parameter.ts",
+      "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+      "count": 1
+    },
+    {
+      "kind": "unproven-query",
+      "file": "src/static.ts",
+      "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+      "count": 1
+    }
+  ]
+}

@@ -17,6 +17,7 @@ pub(super) struct MigrationChanges<'a> {
     pending_sources: Vec<PendingMove<'a>>,
     refills: BTreeMap<String, &'a SqlTableSchemaEvent>,
     moves: Vec<(String, String)>,
+    cleared: BTreeMap<String, usize>,
     vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
     possible_drops: BTreeSet<String>,
@@ -31,7 +32,7 @@ impl<'a> MigrationChanges<'a> {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
         let files = ordered_schema(schema);
-        let mut transfers = transfers::Transfers::collect(&files);
+        let transfers = transfers::Transfers::collect(&files);
         let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
@@ -64,11 +65,9 @@ impl<'a> MigrationChanges<'a> {
                             changes.pending(event, key);
                         }
                     } else {
-                        let proven = !changes.absent(&pair.0)
-                            && changes.absent(&pair.1)
-                            && transfers.last_arrival(&pair.1, ordinal, catalog);
+                        let proven = transfers.proven(&pair, &changes, catalog, ordinal);
                         changes.record_move(
-                            event,
+                            (ordinal, event),
                             pair,
                             *if_exists && !proven,
                             possible[ordinal],
@@ -141,7 +140,7 @@ impl<'a> MigrationChanges<'a> {
                     changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
-                    transfers.cleared.insert(key.to_string(), ordinal);
+                    changes.cleared.insert(key.to_string(), ordinal);
                     changes.retire_drop(scope, &key, event, &visible);
                     visible.remove(key.as_ref());
                 }

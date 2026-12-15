@@ -302,6 +302,31 @@
           "generated": "stored"
         }
       }
+    },
+    "archive.swap": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "backup.swap": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
     }
   }
 }

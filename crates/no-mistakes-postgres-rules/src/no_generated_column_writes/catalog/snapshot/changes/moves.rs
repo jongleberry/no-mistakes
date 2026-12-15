@@ -113,7 +113,7 @@ impl<'a> MigrationChanges<'a> {
 
     pub(super) fn record_move(
         &mut self,
-        event: &'a SqlTableSchemaEvent,
+        (ordinal, event): (usize, &'a SqlTableSchemaEvent),
         (source, destination): (String, String),
         guarded: bool,
         possible: bool,
@@ -151,7 +151,10 @@ impl<'a> MigrationChanges<'a> {
         // Track column lifetimes under the name the final catalog will supply.
         // Guarded CREATE can reuse the source, but it is not a second table
         // when matching bare column histories against the final catalog.
-        self.vacated.insert(source.clone());
+        if source != destination {
+            self.cleared.insert(source.clone(), ordinal);
+            self.vacated.insert(source.clone());
+        }
         self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);
         self.moves.push((source, destination));

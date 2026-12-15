@@ -79,3 +79,7 @@ ALTER TABLE archive.original RENAME TO bare_seed;
 SET search_path TO archive;
 DROP TABLE IF EXISTS bare_seed;
 ALTER TABLE IF EXISTS app.bare_seed SET SCHEMA archive;
+ALTER TABLE archive.movable RENAME TO swap;
+ALTER TABLE archive.swap SET SCHEMA backup;
+UPDATE app.swap SET g = 1;
+ALTER TABLE IF EXISTS app.swap SET SCHEMA archive;

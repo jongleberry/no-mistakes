@@ -5,7 +5,6 @@ use no_mistakes_postgres_sql::schema_state::{SqlSchemaEventKind, SqlSchemaTableM
 use std::collections::BTreeMap;
 
 pub(super) struct Transfers {
-    pub(super) cleared: BTreeMap<String, usize>,
     departures: BTreeMap<String, usize>,
     renames: BTreeMap<String, usize>,
     arrivals: BTreeMap<String, usize>,
@@ -71,7 +70,6 @@ impl Transfers {
             offset += file.table_events.len();
         }
         Self {
-            cleared: BTreeMap::new(),
             departures: last,
             renames,
             arrivals,
@@ -80,15 +78,23 @@ impl Transfers {
 
     // A final table at a cleared destination proves a guarded move ran
     // only when no later statement could have supplied that table.
-    pub(super) fn last_arrival(&self, key: &str, ordinal: usize, catalog: &LiveTables<'_>) -> bool {
+    pub(super) fn proven(
+        &self,
+        (source, key): &(String, String),
+        changes: &super::MigrationChanges<'_>,
+        catalog: &LiveTables<'_>,
+        ordinal: usize,
+    ) -> bool {
         // Renames fall between table ordinals. A rename just before this
         // move can already have refilled a previously cleared destination.
-        let cleared = self.cleared.get(key);
-        catalog.contains_key(key)
+        let cleared = changes.cleared.get(key);
+        !changes.absent(source)
+            && changes.absent(key)
+            && catalog.contains_key(key)
             && self
                 .renames
                 .get(relation_suffix_key(key))
-                .is_none_or(|at| cleared.is_some_and(|drop| at <= drop && *drop < ordinal))
+                .is_none_or(|at| cleared.is_some_and(|clear| at <= clear && *clear < ordinal))
             && [key, relation_suffix_key(key)]
                 .iter()
                 .all(|name| self.arrivals.get(*name).is_none_or(|last| *last <= ordinal))

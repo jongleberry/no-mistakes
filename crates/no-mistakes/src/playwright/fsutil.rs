@@ -1,7 +1,6 @@
 pub(crate) use crate::codebase::playwright_facts::paths::{
     build_globset, relative_string, slash_path,
 };
-use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 
 pub(crate) use crate::codebase::ts_source::VisiblePathSnapshot;
@@ -66,15 +65,7 @@ pub(crate) fn is_skipped_dir(path: &Path) -> bool {
         })
 }
 
-pub(crate) fn absolutize(path: &Path) -> Result<PathBuf> {
-    if path.is_absolute() {
-        Ok(path.to_path_buf())
-    } else {
-        let cwd =
-            std::env::current_dir().context("current working directory must be accessible")?;
-        Ok(cwd.join(path))
-    }
-}
+pub(crate) use no_mistakes_playwright::url::absolutize;
 
 pub(crate) fn read_source_text(
     path: &Path,

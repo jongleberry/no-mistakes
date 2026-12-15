@@ -41,7 +41,13 @@ pub(super) fn collect(
                     root,
                     path,
                     source,
-                    &source_plan.settings,
+                    &crate::playwright::analysis::app_text::AppTextOptions {
+                        selector_attributes: &source_plan.settings.selector_attributes,
+                        component_selector_attributes: &source_plan
+                            .settings
+                            .component_selector_attributes,
+                        html_ids: source_plan.settings.html_ids,
+                    },
                     program,
                 ),
             );

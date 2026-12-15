@@ -4,13 +4,13 @@ use crate::codebase::playwright_hooks::PlaywrightGraphScope;
 use crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
-use crate::integration_tests::BrowserSetting;
 use crate::playwright::config::test_support::load_settings;
 use crate::playwright::graph::{
     collect_playwright_route_edges_from_snapshot, collect_playwright_selector_edges_with_graph,
 };
 use crate::playwright::playwright_config::parse::parse_from_path;
 use crate::playwright::playwright_config::{load_selected, GraphProjects};
+use no_mistakes_playwright::playwright_config::BrowserSetting;
 use std::path::{Path, PathBuf};
 
 fn overrides_fixture_root() -> PathBuf {
@@ -461,7 +461,8 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
     else {
         panic!("expected object");
     };
-    let (base, id) = super::read_browser_settings(obj, src, &Default::default());
+    let (base, id) =
+        crate::playwright::playwright_config::read_browser_settings(obj, src, &Default::default());
     assert!(matches!(base, BrowserSetting::Override(Some(v)) if v == "https://a.invalid"));
     assert!(matches!(id, BrowserSetting::Override(Some(v)) if v == "data-pw"));
 

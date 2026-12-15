@@ -61,7 +61,9 @@ fn empty_selector_root_scans_the_whole_repository() {
 fn app_selector_and_text_collectors_read_through_snapshot_source_store() {
     let app_collect = include_str!("../app_collect.rs");
     let app_text = include_str!("../app_text.rs");
-    let cross_file = include_str!("../../selectors/dynamic_values/cross_file.rs");
+    let cross_file = include_str!(
+        "../../../../../no-mistakes-playwright/src/selectors/dynamic_values/cross_file.rs"
+    );
     assert!(
         !app_collect.contains("std::fs::read_to_string"),
         "selector scans must reuse the snapshot SourceStore"
@@ -76,7 +78,8 @@ fn app_selector_and_text_collectors_read_through_snapshot_source_store() {
         !cross_file.contains("std::fs::read_to_string"),
         "imported selector sources must reuse the snapshot SourceStore"
     );
-    let extract_app = include_str!("../../selectors/extract_app.rs");
+    let extract_app =
+        include_str!("../../../../../no-mistakes-playwright/src/selectors/extract_app.rs");
     assert!(
         !extract_app.contains("std::fs::read_to_string"),
         "standalone collect_app_selectors must reuse SourceStore"

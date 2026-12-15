@@ -1,0 +1,161 @@
+use super::CoverageFindingOptions;
+use crate::analysis::types::{Analysis, CoverageReport, DuplicateSelector, Edge};
+use crate::schema::{
+    PLAYWRIGHT_COVERAGE, PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_UNIQUE_HTML_IDS,
+    PLAYWRIGHT_UNIQUE_TEST_IDS,
+};
+use crate::selectors::HTML_ID_ATTRIBUTE;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::BTreeMap;
+
+mod low_effort;
+
+pub(super) use low_effort::{unanalyzable, unanalyzable_html_ids};
+
+pub(super) fn coverage(
+    report: &CoverageReport,
+    options: CoverageFindingOptions,
+    literal_selectors_only: bool,
+) -> Vec<RuleFinding> {
+    let mut findings = Vec::new();
+    if options.routes {
+        for route in report.routes.iter().filter(|route| !route.covered) {
+            findings.push(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: PLAYWRIGHT_COVERAGE.to_string(),
+                file: route.file.clone(),
+                line: 1,
+                message: if route.possible_tests.is_empty() {
+                    format!(
+                        "Next.js route `{}` is not covered by a Playwright navigation assertion",
+                        route.route
+                    )
+                } else {
+                    uncertain_coverage(format!("route `{}`", route.route), &route.possible_tests)
+                },
+                import: None,
+                target: Some(route.route.clone()),
+            });
+        }
+    }
+    if !options.selectors {
+        return findings;
+    }
+    for selector in report.selectors.iter().filter(|selector| {
+        !selector.covered
+            && !selector.unsupported_dynamic
+            && !(literal_selectors_only && !selector.literal_exact)
+    }) {
+        findings.push(RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: PLAYWRIGHT_COVERAGE.to_string(),
+            file: selector.file.clone(),
+            line: 1,
+            message: uncovered_selector_message(selector),
+            import: None,
+            target: Some(format!("{}={}", selector.attribute, selector.value)),
+        });
+    }
+    findings
+}
+
+fn uncertain_coverage(target: String, files: &[String]) -> String {
+    format!(
+        "Playwright coverage for {target} is uncertain because test selection could not be confirmed for {}",
+        files.join(", ")
+    )
+}
+
+fn uncovered_selector_message(selector: &crate::analysis::types::CoverageSelector) -> String {
+    if !selector.possible_tests.is_empty() {
+        return uncertain_coverage(
+            format!("selector [{}=\"{}\"]", selector.attribute, selector.value),
+            &selector.possible_tests,
+        );
+    }
+    let mut message = format!(
+        "selector [{}=\"{}\"] is not covered by a Playwright locator",
+        selector.attribute, selector.value
+    );
+    if let Some(reference) = selector.helper_references.first() {
+        message.push_str(&format!(
+            "; found '{}' in {}:{} {}, but selector coverage only counts literal getByTestId('{}') calls. Inline the getByTestId call or add explicit wrapper support.",
+            selector.value, reference.test_file, reference.line, reference.call, selector.value
+        ));
+    }
+    message
+}
+
+pub(super) fn unique(
+    duplicates: &[DuplicateSelector],
+    unique_test_ids: bool,
+    unique_html_ids: bool,
+) -> Vec<RuleFinding> {
+    duplicates
+        .iter()
+        .filter_map(|selector| {
+            let rule = if selector.attribute == HTML_ID_ATTRIBUTE {
+                unique_html_ids
+                    .then_some(PLAYWRIGHT_UNIQUE_HTML_IDS)
+                    .or_else(|| unique_test_ids.then_some(PLAYWRIGHT_UNIQUE_TEST_IDS))
+            } else {
+                unique_test_ids.then_some(PLAYWRIGHT_UNIQUE_TEST_IDS)
+            }?;
+            Some(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: rule.to_string(),
+                file: selector.file.clone(),
+                line: selector.line,
+                message: format!(
+                    "selector [{}=\"{}\"] is duplicated; Playwright selectors must be unique",
+                    selector.attribute, selector.value
+                ),
+                import: None,
+                target: Some(format!("{}={}", selector.attribute, selector.value)),
+            })
+        })
+        .collect()
+}
+
+pub(super) fn prefer_test_id_locators(analysis: &Analysis) -> Vec<RuleFinding> {
+    let mut by_locator = BTreeMap::new();
+    for edge in &analysis.edges.edges {
+        let Edge::LocatorText {
+            test_file,
+            locator_kind,
+            locator,
+            test_id_attributes,
+            selector_refs,
+            line,
+            ..
+        } = edge
+        else {
+            continue;
+        };
+        let Some(selector) = selector_refs
+            .iter()
+            .find(|selector| test_id_attributes.contains(&selector.attribute))
+        else {
+            continue;
+        };
+        by_locator
+            .entry((test_file.as_ref().clone(), *line as usize, locator.clone()))
+            .or_insert_with(|| {
+                RuleFinding { causes: Vec::new(),
+                    rule: PLAYWRIGHT_PREFER_TEST_ID_LOCATORS.to_string(),
+                    file: test_file.as_ref().clone(),
+                    line: *line as usize,
+                    message: format!(
+                        "Prefer getByTestId('{}') over copy-coupled {} locator {}; matched app element exposes {}=\"{}\"",
+                        selector.value, locator_kind, locator, selector.attribute, selector.value
+                    ),
+                    import: None,
+                    target: Some(format!("{}={}", selector.attribute, selector.value)), uncovered_lines: Vec::new()
+                }
+            });
+    }
+    by_locator.into_values().collect()
+}

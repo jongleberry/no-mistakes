@@ -1,42 +1,20 @@
-mod rendering;
-use rendering::{findings_for_file, project_finding};
-
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::{
     has_disable_comment, has_disable_file_comment, relative_slash_path,
 };
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::{bail, Result};
-pub(crate) use ast::{extract_program, finish_visitor, prepare_visitor};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_playwright::nextjs_no_caching::{
+    extract, extract_program, finish_visitor, low, prepare_visitor, rendering,
+    NextjsCachingFinding, NextjsCachingVisitor, RULE_ID,
+};
 use rayon::prelude::*;
-use serde::Serialize;
+use rendering::{findings_for_file, project_finding};
 use std::path::{Path, PathBuf};
 
-mod ast;
 pub(crate) mod effort;
-pub(crate) mod low;
 pub use effort::configure_effort_plan;
-mod bindings;
-mod cache_imports;
-mod config;
-mod const_values;
-mod patterns;
-mod visitor;
-mod visitor_scope;
-mod visitor_visit;
-pub(crate) use visitor::NextjsCachingVisitor;
-
-pub const RULE_ID: &str = "nextjs-no-caching";
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct NextjsCachingFinding {
-    pub(crate) line: usize,
-    pub(crate) message: String,
-    #[serde(skip)]
-    pub(crate) unanalyzable: bool,
-}
 
 #[cfg(not(test))]
 macro_rules! record_aggregate_scope_check {
@@ -46,12 +24,6 @@ macro_rules! record_aggregate_scope_check {
 #[cfg(test)]
 #[macro_use]
 mod tests;
-#[cfg(test)]
-mod config_shapes_tests;
-#[cfg(test)]
-mod extraction_tests;
-#[cfg(test)]
-mod next_config_tests;
 
 mod inputs;
 pub(crate) use inputs::SourceInputs;
@@ -160,7 +132,7 @@ fn check_files(
                         return Vec::new();
                     };
                     let Ok(cache_facts) = (if policy.effort == crate::config::v2::Effort::Low {
-                        crate::ast::with_program(path, &source, |program, _| {
+                        no_mistakes_ts_facts::ast::with_program(path, &source, |program, _| {
                             low::extract_program(path, &source, program)
                         })
                     } else {
@@ -182,10 +154,4 @@ fn check_files(
     }
     super::sort_findings(&mut findings);
     Ok(findings)
-}
-
-pub(crate) fn extract(path: &Path, source: &str) -> Result<Vec<NextjsCachingFinding>> {
-    crate::ast::with_program(path, source, |program, _| {
-        extract_program(path, source, program)
-    })
 }

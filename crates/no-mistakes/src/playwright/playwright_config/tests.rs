@@ -1,6 +1,7 @@
-mod load;
-mod parse;
-mod parse_more;
+#[path = "tests_load_graph.rs"]
+mod tests_load_graph;
+#[path = "tests_writes.rs"]
+mod tests_writes;
 
 #[test]
 fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {

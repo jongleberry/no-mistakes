@@ -1,3 +1,3 @@
 pub(crate) fn normalize(pattern: &str) -> String {
-    no_mistakes_impacted_checks::normalize_glob(pattern)
+    no_mistakes_rule_kernel::paths::normalize_glob(pattern)
 }

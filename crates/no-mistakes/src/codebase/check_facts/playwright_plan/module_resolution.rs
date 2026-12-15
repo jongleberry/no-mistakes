@@ -30,6 +30,12 @@ enum PlaywrightTsConfig {
 
 include!("module_resolution_routes.rs");
 
+impl no_mistakes_playwright::selectors::ModuleMatcher for PlaywrightModuleResolution {
+    fn modules_match(&self, configured: &str, imported: &str, importing_file: &Path) -> bool {
+        Self::modules_match(self, configured, imported, importing_file)
+    }
+}
+
 impl PlaywrightModuleResolution {
     pub(crate) fn new(
         tsconfig: Arc<crate::codebase::ts_resolver::TsConfig>,

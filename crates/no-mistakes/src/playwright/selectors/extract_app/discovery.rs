@@ -28,7 +28,7 @@ pub(super) fn source_file_candidates(frontend_root: &Path) -> Vec<PathBuf> {
 /// git-tracked (e.g. a fixture deliberately committing a `node_modules`
 /// entry), so this check must run regardless of how candidates were found.
 fn rel_path_under_skipped_dir(rel: &Path) -> bool {
-    use super::super::is_skipped_dir;
+    use no_mistakes_playwright::selectors::is_skipped_dir;
     rel.parent()
         .into_iter()
         .flat_map(Path::components)
@@ -38,4 +38,5 @@ fn rel_path_under_skipped_dir(rel: &Path) -> bool {
 /// A regular file, or a symlink whose target resolves to a file — matching
 /// the file-type check a live `WalkDir` walk performs per entry.
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "discovery/tests.rs"]
 mod tests;

@@ -64,7 +64,7 @@ const runTestsGate = (results, extraEnv = {}) =>
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -107,6 +107,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -127,6 +128,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -142,6 +144,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -149,6 +152,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ],
     ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
     ["crates/no-mistakes-rules-testing/src/lib.rs", withNapi("rust-testing-rules")],
+    ["crates/no-mistakes-playwright/src/lib.rs", withNapi("rust-playwright")],
     [
       "crates/no-mistakes-impacted-checks/src/generic.rs",
       withNapi("rust-impacted-checks", "rust-testing-rules"),
@@ -162,7 +166,10 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-postgres-sql/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-engine/src/lib.rs", withNapi("rust-postgres")],
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
-    ["crates/no-mistakes-ts-analysis/src/lib.rs", withNapi("rust-postgres", "rust-queues-rules")],
+    [
+      "crates/no-mistakes-ts-analysis/src/lib.rs",
+      withNapi("rust-playwright", "rust-postgres", "rust-queues-rules"),
+    ],
     ["crates/no-mistakes/src/lib.rs", withNapi()],
     [
       "crates/no-mistakes/tests/common/saved_fixture.rs",
@@ -175,6 +182,7 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -205,6 +213,7 @@ test("workspace inputs, shared fixtures, and unknown paths fail open to every cr
       "rust-postgres",
       "rust-queues-rules",
       "rust-testing-rules",
+      "rust-playwright",
       "rust-tsconfig-gate",
       "rust-workflow-topology",
       "rust-rule-kernel",
@@ -242,6 +251,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
       "rust-postgres",
       "rust-queues-rules",
       "rust-testing-rules",
+      "rust-playwright",
       "rust-tsconfig-gate",
       "rust-workflow-topology",
       "rust-rule-kernel",
@@ -520,6 +530,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -535,6 +546,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
         "rust-postgres",
         "rust-queues-rules",
         "rust-testing-rules",
+        "rust-playwright",
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
@@ -783,6 +795,15 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
         ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
       ),
     ],
+    [
+      [],
+      "M\0crates/no-mistakes-playwright/src/nextjs_no_api_routes.rs\0",
+      lines(
+        true,
+        ["rust-playwright", "rust-napi"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-playwright"],
+      ),
+    ],
     [[], "M\0README.md\0", lines(false, [], [], false)],
     [
       ["--all"],
@@ -797,7 +818,9 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
   ]) {
     const result = runScopeCli(args, input);
     assert.equal(result.status, 0, result.stderr);
-    const internal = input.includes("crates/no-mistakes-rules-queues/");
+    const internal =
+      input.includes("crates/no-mistakes-rules-queues/") ||
+      input.includes("crates/no-mistakes-playwright/");
     const expected = input ? "shadow=false\n" + stdout : stdout;
     assert.equal(result.stdout, internal ? "internal-rust=true\n" + expected : expected);
   }
@@ -816,7 +839,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,impacted-checks,workflow-topology,tsconfig-gate,testing-rules",
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,playwright,impacted-checks,workflow-topology,tsconfig-gate,testing-rules",
   );
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(

@@ -44,6 +44,39 @@ fn without_verbatim_prefix(path: &str) -> String {
     }
 }
 
+pub fn resolve(root: &Path, path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        return path.to_path_buf();
+    }
+    let mut resolved = root.to_path_buf();
+    resolved.push(path);
+    resolved
+}
+
+/// Normalize `./`, duplicate `/`, and literal `..` segments in a glob pattern.
+pub fn normalize_glob(pattern: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in pattern.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                let literal_parent = parts.last().is_some_and(|parent| {
+                    !parent
+                        .chars()
+                        .any(|ch| matches!(ch, '*' | '?' | '[' | ']' | '{' | '}' | '\\'))
+                });
+                if literal_parent {
+                    parts.pop();
+                } else {
+                    parts.push(part);
+                }
+            }
+            _ => parts.push(part),
+        }
+    }
+    parts.join("/")
+}
+
 /// Detect absolute paths from either native or Windows syntax. Finding paths
 /// are external input at suppression boundaries, so host-native `Path`
 /// parsing alone is not enough to recognize a foreign Windows absolute path.

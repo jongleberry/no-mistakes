@@ -1600,6 +1600,7 @@ dependencies = [
  "no-mistakes-invocation",
  "no-mistakes-lockfile",
  "no-mistakes-metrics",
+ "no-mistakes-playwright",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
@@ -1763,6 +1764,36 @@ dependencies = [
  "serde_yaml",
  "tempfile",
  "wait-timeout",
+]
+
+[[package]]
+name = "no-mistakes-playwright"
+version = "0.109.140"
+dependencies = [
+ "anyhow",
+ "clap",
+ "globset",
+ "insta",
+ "memchr",
+ "no-mistakes-invocation",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-ts-analysis",
+ "no-mistakes-ts-facts",
+ "oxc_allocator",
+ "oxc_ast",
+ "oxc_ast_visit",
+ "oxc_parser",
+ "oxc_semantic",
+ "oxc_span",
+ "oxc_syntax",
+ "percent-encoding",
+ "rayon",
+ "regex",
+ "regex-syntax",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

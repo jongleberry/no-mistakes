@@ -147,8 +147,7 @@ pub trait TsFactLookup: Sync {
 /// `app_file` → set of test-reachable source files that can navigate to it.
 /// Named here (rather than inlined) because both the trait above and
 /// `CheckFactMap`'s cache field need to name the exact same type.
-pub(crate) type RouteReachableFiles =
-    std::collections::BTreeMap<Arc<String>, std::collections::BTreeSet<Arc<String>>>;
+pub(crate) type RouteReachableFiles = no_mistakes_playwright::schema::RouteReachableFiles;
 
 mod fact_lookup_fallback;
 mod fact_lookup_production;

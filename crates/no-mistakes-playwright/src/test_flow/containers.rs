@@ -1,0 +1,139 @@
+use super::{syntax::Syntax, LOCATORS};
+use oxc_ast::{
+    ast::{CallExpression, Expression, ObjectPropertyKind},
+    AstKind,
+};
+use oxc_ast_visit::Visit;
+use oxc_semantic::SymbolId;
+
+#[derive(Clone, Copy, Default)]
+pub enum Trial {
+    #[default]
+    Absent,
+    Literal(bool),
+    Binding(SymbolId),
+    Unknown,
+}
+
+#[derive(Default)]
+pub struct ContainerFacts {
+    pub references: ContainerReferences,
+    pub operations: ContainerReferences,
+    pub locator_receivers: Vec<SymbolId>,
+    pub trial: Trial,
+    pub literal_options: bool,
+}
+
+#[derive(Default)]
+pub struct ContainerReferences {
+    pub bindings: Vec<SymbolId>,
+    pub uses_this: bool,
+}
+
+// An object or array can carry fixtures without providing a stable sequence
+// of Playwright effects. Record references without evaluating its contents.
+pub(super) fn collect<'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    expression: &Expression<'ast>,
+    trial: Trial,
+) -> ContainerFacts {
+    let mut visitor = References {
+        syntax,
+        operation_depth: 0,
+        facts: ContainerFacts {
+            trial,
+            literal_options: matches!(expression, Expression::ObjectExpression(object)
+                if object.properties.iter().all(|property| matches!(property,
+                    ObjectPropertyKind::ObjectProperty(property)
+                        if !property.key.is_computed()
+                            && is_literal_option(&property.value)))),
+            ..ContainerFacts::default()
+        },
+    };
+    visitor.visit_expression(expression);
+    visitor.facts
+}
+
+fn is_literal_option(value: &Expression<'_>) -> bool {
+    let value = value.get_inner_expression();
+    value.is_literal() || value.is_no_substitution_template()
+}
+
+struct References<'a, 'b, 'ast> {
+    syntax: &'a Syntax<'b, 'ast>,
+    facts: ContainerFacts,
+    operation_depth: usize,
+}
+
+impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
+        let Some(receiver) = self.direct_locator_receiver(call) else {
+            oxc_ast_visit::walk::walk_call_expression(self, call);
+            return;
+        };
+        self.facts.references.bindings.push(receiver);
+        self.facts.locator_receivers.push(receiver);
+        if self.operation_depth != 0 {
+            self.facts.operations.bindings.push(receiver);
+        }
+        self.operation_depth += 1;
+        for argument in &call.arguments {
+            self.visit_argument(argument);
+        }
+        self.operation_depth -= 1;
+    }
+
+    fn enter_node(&mut self, kind: AstKind<'ast>) {
+        if is_operation(kind) {
+            self.operation_depth += 1;
+        }
+        match kind {
+            AstKind::IdentifierReference(id) => {
+                if let Some(symbol) = self.syntax.symbol(id) {
+                    self.facts.references.bindings.push(symbol);
+                    if self.operation_depth != 0 {
+                        self.facts.operations.bindings.push(symbol);
+                    }
+                }
+            }
+            AstKind::ThisExpression(_) => {
+                self.facts.references.uses_this = true;
+                self.facts.operations.uses_this |= self.operation_depth != 0;
+            }
+            _ => {}
+        }
+    }
+
+    fn leave_node(&mut self, kind: AstKind<'ast>) {
+        if is_operation(kind) {
+            self.operation_depth -= 1;
+        }
+    }
+}
+
+impl<'ast> References<'_, '_, 'ast> {
+    fn direct_locator_receiver(&self, call: &CallExpression<'ast>) -> Option<SymbolId> {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return None;
+        };
+        if call.optional || member.optional || !LOCATORS.contains(&member.property.name.as_str()) {
+            return None;
+        }
+        let Expression::Identifier(receiver) = member.object.get_inner_expression() else {
+            return None;
+        };
+        self.syntax.symbol(receiver)
+    }
+}
+
+fn is_operation(kind: AstKind<'_>) -> bool {
+    matches!(
+        kind,
+        AstKind::CallExpression(_)
+            | AstKind::NewExpression(_)
+            | AstKind::AwaitExpression(_)
+            | AstKind::TaggedTemplateExpression(_)
+            | AstKind::StaticMemberExpression(_)
+            | AstKind::ComputedMemberExpression(_)
+    )
+}

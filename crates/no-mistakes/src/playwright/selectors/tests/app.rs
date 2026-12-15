@@ -290,18 +290,3 @@ fn exact_and_operator_matchers_cover_static_values() {
         .app_attributes
         .contains(&"data-testid".to_string()));
 }
-
-#[test]
-fn component_jsx_name_checks() {
-    use super::helpers::extract_playwright_selectors_with_regexes;
-    let source = "const x = <ns:name />; const y = <this />;";
-    let regexes = compile_selector_regexes(&["data-testid".to_string()], &BTreeMap::new());
-    let selectors = extract_playwright_selectors_with_regexes(
-        Path::new("fixture.tsx"),
-        source,
-        &regexes,
-        &["data-testid".to_string()],
-    )
-    .unwrap();
-    assert!(selectors.is_empty());
-}

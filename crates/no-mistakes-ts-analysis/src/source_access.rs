@@ -39,6 +39,9 @@ pub trait SourceAccess: Send + Sync {
     fn read_path(&self, path: &Path) -> SourceReadOutcome;
     fn read_source_path(&self, path: &Path) -> SourceReadOutcome;
     fn parse_json_path(&self, path: &Path) -> JsonParseOutcome;
+    fn contains_visible_path(&self, _path: &Path) -> Option<bool> {
+        None
+    }
 }
 
 impl<S: SourceAccess + ?Sized> SourceAccess for Arc<S> {
@@ -52,6 +55,10 @@ impl<S: SourceAccess + ?Sized> SourceAccess for Arc<S> {
 
     fn parse_json_path(&self, path: &Path) -> JsonParseOutcome {
         self.as_ref().parse_json_path(path)
+    }
+
+    fn contains_visible_path(&self, path: &Path) -> Option<bool> {
+        self.as_ref().contains_visible_path(path)
     }
 }
 

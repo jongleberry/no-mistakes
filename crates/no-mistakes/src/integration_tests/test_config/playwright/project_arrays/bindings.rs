@@ -26,7 +26,9 @@ pub(super) fn stable_bindings<'a>(
         program,
         &mut bindings,
         path,
-        sources.as_deref(),
+        sources
+            .as_deref()
+            .map(|s| s as &dyn no_mistakes_ts_analysis::source_access::SourceAccess),
         |name, reassigned| {
             // Calls receive strings by value. Only a write to the binding itself
             // can change which directory the identifier denotes.

@@ -1,4 +1,7 @@
-use super::*;
+use crate::playwright::selectors::collect_app_selectors_with_sources;
+use no_mistakes_playwright::selectors::{
+    extract_app_selectors, extract_app_selectors_from_program_from_visible_deferred,
+};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -79,7 +82,7 @@ fn collect_app_selectors_with_sources_reuses_the_prepared_store() {
 
 #[test]
 fn collect_app_selectors_source_does_not_read_the_filesystem_directly() {
-    let source = include_str!("../extract_app.rs");
+    let source = include_str!("../../../../../no-mistakes-playwright/src/selectors/extract_app.rs");
     assert!(!source.contains("std::fs::read_to_string"));
     assert!(source.contains("read_prepared_or_open"));
 }

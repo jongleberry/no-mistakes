@@ -687,6 +687,27 @@ checks:
         - "test-cases/queue-ast-hop/priority-mix/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "queue_rules_contract::"]
       fileArgs: none
+    - name: rust-playwright-validation
+      include:
+        - "crates/no-mistakes-playwright/**"
+        - "fixtures/playwright/selector-wrappers/**"
+        - "test-cases/ast-snippets/playwright_config/**"
+        - "test-cases/ast-snippets/selectors/**"
+        - "test-cases/check-runner/playwright-test-flow/projects/**"
+        - "test-cases/codebase-analysis/no-nextjs-caching/fixture/**"
+        - "test-cases/integration-tests/basic/**"
+        - "test-cases/playwright-configs/regexp-boundaries/**"
+        - "test-cases/scan-config/multi-playwright-config/**"
+      command: [cargo, test, --locked, -p, no-mistakes-playwright]
+      fileArgs: none
+    - name: rust-playwright-contract
+      include:
+        - "crates/no-mistakes-playwright/**"
+        - crates/no-mistakes/tests/playwright_rules_contract.rs
+        - "test-cases/rules/nextjs-redirect-destinations/fixture/fail-default-import/**"
+        - "test-cases/check-runner/playwright-prefer-test-id-locators/fixture/**"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "playwright_rules_contract::"]
+      fileArgs: none
     - name: rust-rule-kernel-contract
       include:
         - "crates/no-mistakes-rule-kernel/**"
@@ -873,6 +894,7 @@ checks:
         - crates/no-mistakes/tests/actions_rules_contract.rs
         - crates/no-mistakes/tests/impacted_checks_contract.rs
         - crates/no-mistakes/tests/invocation_contract.rs
+        - crates/no-mistakes/tests/playwright_rules_contract.rs
         - crates/no-mistakes/tests/postgres_engine_contract.rs
         - crates/no-mistakes/tests/postgres_rules_contract.rs
         - "crates/no-mistakes/tests/postgres_rules_contract/**"

@@ -88,6 +88,7 @@ jobs:
       rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
       rust-queues-rules: ${{ steps.rust-paths.outputs.rust-queues-rules != 'false' }}
       rust-testing-rules: ${{ steps.rust-paths.outputs.rust-testing-rules != 'false' }}
+      rust-playwright: ${{ steps.rust-paths.outputs.rust-playwright != 'false' }}
       rust-impacted-checks: ${{ steps.rust-paths.outputs.rust-impacted-checks != 'false' }}
       rust-tsconfig-gate: ${{ steps.rust-paths.outputs.rust-tsconfig-gate != 'false' }}
       rust-workflow-topology: ${{ steps.rust-paths.outputs.rust-workflow-topology != 'false' }}
@@ -2203,6 +2204,7 @@ jobs:
            needs.changes.outputs.rust-postgres == 'true' ||
            needs.changes.outputs.rust-queues-rules == 'true' ||
            needs.changes.outputs.rust-testing-rules == 'true' ||
+           needs.changes.outputs.rust-playwright == 'true' ||
            needs.changes.outputs.rust-impacted-checks == 'true' ||
            needs.changes.outputs.rust-tsconfig-gate == 'true' ||
            needs.changes.outputs.rust-workflow-topology == 'true' ||
@@ -2282,6 +2284,11 @@ jobs:
         if: ${{ !cancelled() && needs.changes.outputs.rust-queues-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-queues
+      - name: Test the Playwright and Next.js rules crate
+        id: playwright
+        if: ${{ !cancelled() && needs.changes.outputs.rust-playwright == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-playwright
       - name: Test the impacted-checks planning crate
         id: impacted-checks
         if: ${{ !cancelled() && needs.changes.outputs.rust-impacted-checks == 'true' }}
@@ -3408,6 +3415,7 @@ jobs:
           RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
           QUEUES_RULES_REQUIRED: ${{ needs.changes.outputs.rust-queues-rules }}
           TESTING_RULES_REQUIRED: ${{ needs.changes.outputs.rust-testing-rules }}
+          PLAYWRIGHT_REQUIRED: ${{ needs.changes.outputs.rust-playwright }}
           IMPACTED_CHECKS_REQUIRED: ${{ needs.changes.outputs.rust-impacted-checks }}
           TSCONFIG_GATE_REQUIRED: ${{ needs.changes.outputs.rust-tsconfig-gate }}
           WORKFLOW_TOPOLOGY_REQUIRED: ${{ needs.changes.outputs.rust-workflow-topology }}

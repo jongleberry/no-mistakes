@@ -5,11 +5,6 @@ use super::{
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 
-pub(crate) const REWRITE: &str =
-    "use a literal test id such as data-pw=\"save-button\", or a prop with a literal default";
-pub(crate) const HTML_ID_REWRITE: &str =
-    "use a literal HTML id such as id=\"save-button\", or a prop with a literal default";
-
 pub(super) struct RuleEffortPolicy {
     pub(super) low: bool,
     pub(super) unanalyzable: Unanalyzable,

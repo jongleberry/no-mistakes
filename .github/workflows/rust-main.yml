@@ -94,6 +94,9 @@ jobs:
       - name: Test the queue rules crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-queues
+      - name: Test the Playwright and Next.js rules crate
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-playwright
       - name: Test the impacted-checks planning crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-impacted-checks

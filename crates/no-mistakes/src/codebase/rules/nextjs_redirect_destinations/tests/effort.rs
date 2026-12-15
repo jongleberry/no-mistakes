@@ -2,8 +2,26 @@ use super::super::{
     advisories_with_files, advisories_with_files_and_sources, check_with_files_and_sources, scan,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use super::named_section as extract;
 use super::{config, fixture, fixture_files, run};
+
+mod extract {
+    use no_mistakes_playwright::nextjs_redirect_destinations::extract::{
+        extract_named_destinations_from_program, ExtractedDestinations,
+    };
+    use std::path::Path;
+
+    pub(super) fn extract_named_destinations_with(
+        path: &Path,
+        source: &str,
+        name: &str,
+        literals_only: bool,
+    ) -> ExtractedDestinations {
+        crate::ast::with_program(path, source, |program, source| {
+            extract_named_destinations_from_program(program, source, name, literals_only)
+        })
+        .unwrap_or_default()
+    }
+}
 use crate::codebase::rules::analysis_policy::prepare_rule_analysis;
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 use std::path::{Path, PathBuf};

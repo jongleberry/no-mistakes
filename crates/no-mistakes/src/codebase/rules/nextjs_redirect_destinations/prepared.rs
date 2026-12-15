@@ -51,3 +51,15 @@ pub(crate) fn with_standalone<T>(
     let resolver = PreparedConfigResolver::new(&catalog, files, &session);
     run(&resolver)
 }
+
+impl no_mistakes_playwright::nextjs_redirect_destinations::AliasResolver
+    for PreparedConfigResolver<'_>
+{
+    fn resolve_alias(
+        &self,
+        specifier: &str,
+        from: &std::path::Path,
+    ) -> Option<Option<std::path::PathBuf>> {
+        self.resolve_alias(specifier, from)
+    }
+}

@@ -147,14 +147,7 @@ pub fn jsonc_parse_options() -> ParseOptions {
     }
 }
 
-pub fn resolve(root: &Path, path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        return path.to_path_buf();
-    }
-    let mut resolved = root.to_path_buf();
-    resolved.push(path);
-    resolved
-}
+pub use no_mistakes_rule_kernel::paths::resolve;
 
 #[path = "config/resolve.rs"]
 pub mod resolved;

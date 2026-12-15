@@ -153,7 +153,7 @@ pub(crate) fn extract_test_file_occurrences(
             &test_id_attributes,
             selector_wrappers,
             Some(&test_file.path),
-            module_resolution,
+            module_resolution.map(|m| m as &dyn crate::playwright::selectors::ModuleMatcher),
         );
         TestFileOccurrences {
             variant: Arc::new(VariantOccurrences {

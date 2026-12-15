@@ -27,11 +27,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-mod unresolved;
-pub use unresolved::{UnresolvedPlaywrightCause, UnresolvedPlaywrightProject};
-
-pub(crate) type UnresolvedProjects =
-    std::sync::Mutex<std::collections::BTreeSet<UnresolvedPlaywrightProject>>;
+pub use no_mistakes_playwright::schema::{
+    UnresolvedPlaywrightCause, UnresolvedPlaywrightProject, UnresolvedProjects,
+};
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct PlaywrightGraphScope<'a> {

@@ -1,14 +1,8 @@
 pub mod app_collect;
 pub mod app_text;
 pub mod cli_run;
-pub mod context;
-pub mod coverage;
-pub mod coverage_edges;
 pub mod discover;
-pub mod duplicates;
 pub mod fetch;
-pub mod helper_references;
-pub mod output;
 pub mod pipeline;
 pub mod pipeline_entrypoints;
 pub mod pipeline_facts;
@@ -24,12 +18,10 @@ pub mod pipeline_text_setup;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub mod pipeline_text_test_support;
 pub mod route_reachability;
-pub mod routes_index;
-pub mod selectors_index;
 pub mod test_file;
-pub mod test_occurrence_edges;
-pub mod tests_report;
-pub mod tests_report_types;
-pub mod text_edges;
-pub(crate) use crate::codebase::playwright_facts::text as text_types;
-pub mod types;
+
+pub use no_mistakes_playwright::analysis::{
+    context, coverage, coverage_edges, duplicates, helper_references, output, routes_index,
+    selectors_index, test_occurrence_edges, tests_report, tests_report_types, text_edges,
+    text_types, types,
+};

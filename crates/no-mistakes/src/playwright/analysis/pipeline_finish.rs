@@ -71,7 +71,7 @@ pub(crate) fn finish_analysis(
             edges: &edge_report.edges,
             possible_edges: &edge_report.possible_edges,
             helper_references: &test_analysis.helper_references,
-            settings,
+            ignore_routes: &settings.ignore_routes,
             unique_selector_policy,
             fetch_index: &fetch_idx,
         })

@@ -94,6 +94,8 @@ pub struct PlaywrightAppBinding {
     pub route_coverage_sources: Vec<RouteCoverageSource>,
 }
 
+pub use no_mistakes_playwright::schema::PlaywrightSelectorWrapper;
+
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct PlaywrightSelectors {
@@ -101,16 +103,6 @@ pub struct PlaywrightSelectors {
     pub test_ids: Vec<String>,
     pub component_test_ids: BTreeMap<String, String>,
     pub wrappers: Vec<PlaywrightSelectorWrapper>,
-}
-
-/// A statically imported helper whose configured argument carries the same
-/// selector value as Playwright's `getByTestId(...)`.
-#[derive(Debug, Clone, Deserialize, Serialize, Eq, Ord, PartialEq, PartialOrd)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PlaywrightSelectorWrapper {
-    pub module: String,
-    pub export: String,
-    pub test_id_argument: usize,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

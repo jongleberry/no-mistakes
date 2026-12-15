@@ -3,21 +3,13 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-mod config;
-mod delegate;
 mod dispatch;
 mod prepared;
 pub(crate) use prepared::with_standalone as with_standalone_resolver;
+pub use no_mistakes_playwright::nextjs_redirect_destinations::{options, RULE_ID};
+pub(crate) use no_mistakes_playwright::nextjs_redirect_destinations::scan;
 #[doc(hidden)]
 pub use prepared::PreparedConfigResolver;
-mod extract;
-pub(in crate::codebase::rules) mod options;
-mod routes;
-mod scan;
-mod static_values;
-mod words;
-
-pub const RULE_ID: &str = "nextjs-redirect-destinations";
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);

@@ -46,6 +46,7 @@ mermaid-validation = ["dep:merman-analysis", "serde_json/preserve_order"]
 test-support = []
 test-instrumentation = [
   "no-mistakes-invocation/test-instrumentation",
+  "no-mistakes-playwright/test-instrumentation",
   "no-mistakes-postgres-engine/test-instrumentation",
   "no-mistakes-postgres-sql/test-instrumentation",
   "no-mistakes-rule-kernel/test-instrumentation",
@@ -62,6 +63,7 @@ no-mistakes-rules-quality.workspace = true
 no-mistakes-rules-queues.workspace = true
 no-mistakes-rules-tsconfig-gate.workspace = true
 no-mistakes-rules-testing.workspace = true
+no-mistakes-playwright.workspace = true
 no-mistakes-workflow-topology.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-impacted-checks.workspace = true

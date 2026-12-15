@@ -145,13 +145,7 @@ pub fn expand_rewrites_as_tuples(
         .collect()
 }
 
-pub(crate) fn segments(path: &str) -> Vec<&str> {
-    if path == "/" || path.is_empty() {
-        Vec::new()
-    } else {
-        path.strip_prefix('/').unwrap_or(path).split('/').collect()
-    }
-}
+pub(crate) use no_mistakes_playwright::matcher::segments;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod integration_tests;

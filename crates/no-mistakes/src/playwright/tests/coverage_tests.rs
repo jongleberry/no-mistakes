@@ -45,7 +45,7 @@ fn build_coverage(
         app_selector_occurrences: app_selectors,
         edges,
         helper_references: &[],
-        settings,
+        ignore_routes: &settings.ignore_routes,
         unique_selector_policy,
         fetch_index,
     })

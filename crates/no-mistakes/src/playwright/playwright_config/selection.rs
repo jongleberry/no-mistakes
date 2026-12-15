@@ -1,10 +1,13 @@
-mod visible;
-use super::load::{resolved_config_path, select_loaded};
-use super::{parse, PlaywrightConfig, UnresolvedProjects};
+use super::{GraphProjectResolver, ParsedOptions, PlaywrightConfig, RecoveredProjects};
+use crate::codebase::ts_resolver::{
+    ImportResolution, ImportResolver, ScopedImportResolver, TsConfig, TsConfigCatalog,
+    VisiblePathLookup,
+};
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Result;
-use rayon::prelude::*;
+use no_mistakes_ts_analysis::source_access::SourceAccess;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(crate) fn load(
     root: &Path,
@@ -13,71 +16,16 @@ pub(crate) fn load(
     sources: Option<&SourceStore>,
     graph: Option<&GraphProjects<'_>>,
 ) -> Result<PlaywrightConfig> {
-    let read = |path: &PathBuf| -> Result<_> {
-        let path = resolved_config_path(root, path);
-        let source = SourceStore::read_prepared_or_open(sources, &path).map_err(|error| {
-            anyhow::anyhow!("Cannot read Playwright config {}: {error}", path.display())
-        })?;
-        let (config, failures) = parse::parse_selection(
-            &source,
-            &path,
-            path.parent().unwrap_or(root),
-            sources,
-            graph.map(|g| (g, selected)),
-            selected.is_none() && paths.len() == 1,
-        )?;
-        Ok(((path, config), failures))
-    };
-    let parsed: Vec<_> = if crate::ast::request_parse_cache_active() {
-        paths.iter().map(read).collect::<Result<_>>()?
-    } else {
-        paths.par_iter().map(read).collect::<Result<_>>()?
-    };
-    let mut loaded = Vec::with_capacity(parsed.len());
-    for (entry, failures) in parsed {
-        for (_, error) in failures {
-            let Some(unresolved) = error.downcast_ref::<UnresolvedProjects>() else {
-                return Err(error);
-            };
-            if selected
-                .zip(entry.1.name.as_deref())
-                .is_some_and(|(want, name)| want != name)
-            {
-                continue;
-            }
-            if let Some(issues) = graph.and_then(|graph| graph.unresolved) {
-                issues.lock().unwrap().insert(
-                    crate::codebase::playwright_hooks::UnresolvedPlaywrightProject {
-                        path: entry.0.clone(),
-                        line: unresolved.1,
-                        cause: unresolved.2,
-                    },
-                );
-                continue;
-            }
-            return Err(error);
-        }
-        loaded.push(entry);
-    }
-    select_loaded(root, paths, selected, &loaded)
+    let source_access = sources.map(|s| s as &dyn SourceAccess);
+    let resolver = graph.map(|g| g as &dyn GraphProjectResolver);
+    let unresolved = graph.and_then(|g| g.unresolved);
+    super::load_with_resolver(root, paths, selected, source_access, resolver, unresolved)
 }
-
-use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
-use std::sync::Arc;
-
 pub(crate) struct GraphProjects<'a> {
-    pub(crate) catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub(crate) catalog: Option<&'a TsConfigCatalog>,
     pub(crate) unresolved: Option<&'a crate::codebase::playwright_hooks::UnresolvedProjects>,
     tsconfig: &'a TsConfig,
     pub(crate) sources: Arc<SourceStore>,
-}
-
-pub(super) struct RecoveredProjects {
-    pub(super) projects: Vec<super::types::TestProject>,
-    pub(super) unresolved: Option<(
-        u32,
-        crate::codebase::playwright_hooks::UnresolvedPlaywrightCause,
-    )>,
 }
 
 impl<'a> GraphProjects<'a> {
@@ -89,8 +37,10 @@ impl<'a> GraphProjects<'a> {
             unresolved: None,
         }
     }
+}
 
-    pub(super) fn resolve(
+impl GraphProjectResolver for GraphProjects<'_> {
+    fn resolve_projects(
         &self,
         program: &oxc_ast::ast::Program<'_>,
         object: &oxc_ast::ast::ObjectExpression<'_>,
@@ -101,20 +51,19 @@ impl<'a> GraphProjects<'a> {
     ) -> Result<RecoveredProjects> {
         let scoped;
         let legacy;
-        let resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
-            if let Some(catalog) = self.catalog {
-                scoped =
-                    crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, self);
-                &scoped
-            } else {
-                legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
-                &legacy
-            };
-        let uncertain = |patterns: &Option<crate::playwright::test_patterns::Patterns>| {
-            patterns
-                .as_ref()
-                .is_some_and(|patterns| !patterns.warnings.is_empty())
+        let resolver: &dyn ImportResolution = if let Some(catalog) = self.catalog {
+            scoped = ScopedImportResolver::from_visible(catalog, self);
+            &scoped
+        } else {
+            legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
+            &legacy
         };
+        let uncertain =
+            |patterns: &Option<no_mistakes_playwright::facts::test_patterns::Patterns>| {
+                patterns
+                    .as_ref()
+                    .is_some_and(|patterns| !patterns.warnings.is_empty())
+            };
         let recover_root = root.directory_unknown
             || uncertain(&root.test_match)
             || uncertain(&root.test_ignore)
@@ -169,7 +118,7 @@ impl<'a> GraphProjects<'a> {
             })
             .map(|project| {
                 let (base_url, test_id_attribute) = project.browser_use.unwrap_or_default();
-                let options = super::types::ParsedOptions {
+                let options = ParsedOptions {
                     name: project.name,
                     test_dir: project.test_dir,
                     test_match: project.test_match,
@@ -193,5 +142,25 @@ impl<'a> GraphProjects<'a> {
             projects,
             unresolved,
         })
+    }
+}
+
+impl VisiblePathLookup for GraphProjects<'_> {
+    fn contains_visible(&self, path: &Path) -> bool {
+        self.sources.inventory().id_for_path(path).is_some()
+    }
+
+    fn visible_len(&self) -> usize {
+        self.sources.inventory().len()
+    }
+
+    fn visible_cache_key(&self) -> Vec<PathBuf> {
+        self.sources.inventory().paths().as_ref().clone()
+    }
+
+    fn visit_visible(&self, visit: &mut dyn FnMut(&Path)) {
+        for path in self.sources.inventory().paths().iter() {
+            visit(path);
+        }
     }
 }

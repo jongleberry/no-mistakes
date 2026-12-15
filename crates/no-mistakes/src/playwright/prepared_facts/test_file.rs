@@ -37,7 +37,7 @@ pub(crate) fn collect_playwright_facts(
                 &key.test_id_attributes,
                 &key.selector_wrappers,
                 Some(path),
-                fact_plan.module_resolution(),
+                fact_plan.module_resolution().map(|m| m as &dyn crate::playwright::selectors::ModuleMatcher),
             );
             let occurrences = VariantOccurrences {
                 urls: crate::playwright::playwright_urls::extract_with_static_templates(

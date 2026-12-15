@@ -5,7 +5,6 @@ use std::collections::{BTreeMap, BTreeSet};
 mod conditional;
 mod exports;
 mod lookup;
-pub(crate) use conditional::omitted_spread_starts;
 pub(in crate::integration_tests) use exports::default_export_object;
 pub(in crate::integration_tests) use lookup::{
     property_expression_deep, property_lookup_deep, property_lookup_literal_deep, PropertyLookup,

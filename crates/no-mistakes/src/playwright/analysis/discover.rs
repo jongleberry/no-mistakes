@@ -98,18 +98,6 @@ fn group_selection(path: PathBuf, contexts: Vec<TestProjectContext>) -> Vec<Disc
         .collect()
 }
 
-impl TestProjectDiscovery {
-    fn selected(&self, root: &str, test: &str, absolute: &str) -> Option<TestProjectContext> {
-        let matched = self.include.matches(root, test, absolute);
-        if (!matched && !self.include.unknown) || self.ignore.matches(root, test, absolute) {
-            return None;
-        }
-        let mut context = self.context.clone();
-        context.uncertain = !matched || self.ignore.unknown;
-        Some(context)
-    }
-}
-
 pub(crate) fn build_project_discovery(
     root: &Path,
     settings: &Settings,

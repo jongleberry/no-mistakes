@@ -169,9 +169,9 @@ fn replace_test_object(
             test_options.nested_test_scope = true;
             merge_options(options, test_options);
         }
-        unresolved => {
+        _ => {
             clear_replaced_test_fields(options);
-            options.incomplete_projects |= unresolved.is_some();
+            options.incomplete_projects = true;
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(

@@ -409,6 +409,7 @@ fn reassigned_receivers_and_imported_getter_spreads_report_unresolved() {
     let root = fixture_dir("siblings");
     for file in [
         "projects-call-with-args.config.mts",
+        "opaque-call-replacement.config.mts",
         "missing-spread-options.config.mts",
     ] {
         assert!(!parse_with_unresolved(&root, file).1.is_empty(), "{file}");
@@ -453,17 +454,15 @@ fn conditional_overrides_empty_projects_and_opaque_replacements_stay_precise() {
     let (cond_projects, cond_unresolved) =
         parse_with_unresolved(&root, "mutating-conditional-projects-spread.config.mts");
     assert_eq!(cond_unresolved.len(), 1);
-    let cond_names: Vec<_> = cond_projects
-        .iter()
-        .filter_map(|p| p.policy_name.as_deref())
-        .collect();
-    assert_eq!(cond_names, vec!["plain"]);
+    assert_eq!(cond_projects.len(), 1);
+    assert_eq!(cond_projects[0].policy_name.as_deref(), Some("plain"));
     let (empty_projects, empty_unresolved) = parse_with_unresolved(
         &root,
         "mutating-explicit-empty-projects-restrictive-root.config.mts",
     );
     assert_eq!(empty_unresolved.len(), 1);
-    assert!(empty_projects.is_empty(), "{empty_projects:#?}");
+    assert_eq!(empty_projects.len(), 1);
+    assert_eq!(empty_projects[0].include, super::default_include());
     let (replaced, replaced_unresolved) =
         parse_with_unresolved(&root, "opaque-replace-test-clears-base.config.mts");
     assert_eq!(replaced_unresolved.len(), 1);

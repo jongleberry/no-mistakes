@@ -30,6 +30,8 @@ pub(super) struct Parsed {
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
     pub(super) bindings: Vec<Binding>,
+    macro_names: crate::fx::FxHashSet<String>,
+    macro_defs: Vec<String>,
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
@@ -77,6 +79,7 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
         ..Parsed::default()
     };
     parsed.visit_file(&syntax);
+    macros::check_shadowing(&mut parsed);
     Ok(parsed)
 }
 
@@ -157,6 +160,9 @@ impl<'ast> Visit<'ast> for Parsed {
         imports::extern_crate(self, item);
     }
     fn visit_item_macro(&mut self, item: &'ast syn::ItemMacro) {
+        if let Some(name) = &item.ident {
+            self.macro_defs.push(name.unraw().to_string());
+        }
         includes_fixtures::record_item_macro(self, item);
         self.record_path(&item.mac.path, None);
     }

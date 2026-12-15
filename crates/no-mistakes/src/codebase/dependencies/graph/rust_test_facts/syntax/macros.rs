@@ -7,6 +7,8 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // reference to the macro itself says nothing about its expansion.
     if !visit_arguments(visitor, invocation) {
         visitor.unjudgeable_test_macro = true;
+    } else if let Some(name) = invocation.path.get_ident() {
+        visitor.macro_names.insert(name.to_string());
     }
 }
 
@@ -110,5 +112,22 @@ impl Parse for Matches {
             pattern,
             guard,
         })
+    }
+}
+
+// Imports can follow a call. Check once after visiting the whole file, including
+// block-local bindings, before trusting the standard argument grammar.
+pub(super) fn check_shadowing(parsed: &mut Parsed) {
+    let bindings = parsed
+        .bindings
+        .iter()
+        .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
+    if bindings
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .any(|name| parsed.macro_names.contains(name))
+    {
+        parsed.unjudgeable_test_macro = true;
+        parsed.unresolved_fixture_read = true;
     }
 }

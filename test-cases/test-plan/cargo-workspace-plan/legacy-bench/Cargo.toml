@@ -1,0 +1,12 @@
+[package]
+name = "subject"
+version = "0.1.0"
+edition = "2015"
+
+[[bench]]
+name = "bench"
+test = true
+
+[[bench]]
+name = "disabled"
+path = "src/disabled.rs"

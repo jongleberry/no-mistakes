@@ -185,11 +185,12 @@ fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
         if parsed.has_macro_export {
             facts.macro_export_files.insert(file.to_path_buf());
         }
-        if parsed.unjudgeable_include {
+        let unresolved = parsed.unjudgeable_include || modules.unresolved_includes.contains(file);
+        if unresolved {
             facts.unjudgeable_include_files.insert(file.to_path_buf());
         }
         // A test can consume opaque inputs through ordinary library code.
-        let opaque = parsed.unjudgeable_test_macro || parsed.unjudgeable_include;
+        let opaque = parsed.unjudgeable_test_macro || unresolved;
         if parsed.unresolved_fixture_read || opaque {
             facts.unresolved_fixture_readers.insert(file.to_path_buf());
         }

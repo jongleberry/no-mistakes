@@ -68,7 +68,7 @@ pub(super) fn extract_manifest_targets(
     add_entries(&mut out, "test", "tests", "--test");
     add_entries(&mut out, "bin", "src/bin", "--bin");
     add_entries(&mut out, "example", "examples", "--example");
-    add_entries(&mut out, "bench", "benches", "--bench");
+    add_benches(&mut out, directory, name, package, files, raw, &active);
     let autobins = raw
         .get("package")
         .and_then(|p| p.get("autobins"))
@@ -84,4 +84,50 @@ pub(super) fn extract_manifest_targets(
         });
     }
     (out, conditional)
+}
+
+fn add_benches(
+    out: &mut Vec<RustManifestTarget>,
+    directory: &Path,
+    name: &str,
+    package: Option<&Package>,
+    files: &PathSet,
+    raw: &toml::Value,
+    active: &std::collections::BTreeSet<&str>,
+) {
+    // Benchmarks participate in cargo test only by explicit opt-in. Share
+    // discovery's edition-aware path precedence, including src/bench.rs.
+    for item in raw
+        .get("bench")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if item.get("test").and_then(toml::Value::as_bool) != Some(true) {
+            continue;
+        }
+        let Some(bench) = item.get("name").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        let target = super::Target {
+            name: Some(bench.to_owned()),
+            path: item
+                .get("path")
+                .and_then(toml::Value::as_str)
+                .map(Into::into),
+            edition: None,
+        };
+        let legacy = package.is_some_and(|pkg| pkg.legacy);
+        for entry in super::target_sources(directory, "benches", name, target, legacy, false, files)
+        {
+            if files.contains(&entry) {
+                out.push(RustManifestTarget {
+                    entry,
+                    flag: "--bench",
+                    name: bench.to_owned(),
+                    enabled: runnable(item, active),
+                });
+            }
+        }
+    }
 }

@@ -22,26 +22,7 @@ impl<'a> Projector<'a, '_> {
         match self.const_init(id) {
             Some(init) => {
                 let mut origin = self.origin(init, depth + 1);
-                // Aliases of a single choice stay correlated. Two calls that
-                // select from the same captured roots may choose differently.
-                if !origin.alternatives.is_empty()
-                    && origin
-                        .atoms()
-                        .iter()
-                        .all(|atom| !atom.temp_sites.is_empty())
-                {
-                    let choice = &origin.alternatives[0].temp_choice;
-                    if choice.is_empty()
-                        || origin
-                            .atoms()
-                            .iter()
-                            .any(|atom| &atom.temp_choice != choice)
-                    {
-                        for atom in &mut origin.alternatives {
-                            atom.temp_choice = vec![init.span().start];
-                        }
-                    }
-                }
+                bind_temp_choices(&mut origin, init.span().start);
                 if origin.getter.is_some()
                     || (!origin.alternatives.is_empty()
                         && origin
@@ -139,4 +120,30 @@ fn captured_unknown(origin: &PathOrigin) -> PathOrigin {
         unknown.captured_getter = atom.getter.or(atom.captured_getter);
     }
     unknown
+}
+
+fn bind_temp_choices(origin: &mut PathOrigin, initializer: u32) {
+    let Some(first) = origin.alternatives.first() else {
+        return;
+    };
+    if origin
+        .alternatives
+        .iter()
+        .any(|atom| atom.temp_sites.is_empty())
+    {
+        return;
+    }
+    // Aliases of one allocation choice stay correlated across suffixes.
+    let new_choice = first.temp_choice.is_empty()
+        || origin
+            .alternatives
+            .iter()
+            .any(|atom| atom.temp_choice != first.temp_choice);
+    for (index, atom) in origin.alternatives.iter_mut().enumerate() {
+        if new_choice {
+            atom.temp_choice = vec![initializer];
+        }
+        // Reads of this const also select the same suffix within an allocation.
+        atom.suffix_choice = vec![index as u32, initializer];
+    }
 }

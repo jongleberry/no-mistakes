@@ -1,4 +1,5 @@
-use super::Scanner;
+use super::{has_cfg_test, has_test_attr, Scanner};
+use proc_macro2::Delimiter;
 use proc_macro2::{TokenStream, TokenTree};
 use syn::parse::Parser;
 use syn::punctuated::Punctuated;
@@ -19,11 +20,38 @@ impl Scanner<'_> {
         } else {
             // proptest! parameters use a strategy DSL. Parse the nested Rust
             // groups independently when the enclosing syntax is not Rust.
-            for token in tokens {
-                if let TokenTree::Group(group) = token {
+            self.visit_groups(tokens);
+        }
+    }
+
+    fn visit_groups(&mut self, tokens: TokenStream) {
+        let outer = self.in_test;
+        let mut hash = None;
+        for token in tokens {
+            let preceding = hash.take();
+            match token {
+                TokenTree::Punct(p) if p.as_char() == '#' => hash = Some(TokenTree::Punct(p)),
+                TokenTree::Group(group) => {
+                    if group.delimiter() == Delimiter::Bracket {
+                        let attr = preceding
+                            .into_iter()
+                            .chain([TokenTree::Group(group.clone())])
+                            .collect();
+                        if let Ok(attrs) = syn::Attribute::parse_outer.parse2(attr) {
+                            self.in_test |= has_test_attr(&attrs) || has_cfg_test(&attrs);
+                        }
+                    }
                     self.visit_tokens(group.stream());
+                    // Strategy parameters precede the body. Keep the attribute
+                    // through them, but never carry it into a sibling item.
+                    if group.delimiter() == Delimiter::Brace {
+                        self.in_test = outer;
+                    }
                 }
+                TokenTree::Punct(p) if p.as_char() == ';' => self.in_test = outer,
+                _ => {}
             }
         }
+        self.in_test = outer;
     }
 }

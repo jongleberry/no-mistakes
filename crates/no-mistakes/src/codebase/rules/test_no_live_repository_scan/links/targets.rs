@@ -26,10 +26,21 @@ impl Index {
         let same_choice = !dest.temp_choice.is_empty()
             && atoms.iter().all(|src| src.temp_choice == dest.temp_choice)
             && atoms.iter().any(|src| src.temp_sites == dest.temp_sites);
+        // Require the same binding and invocation on every candidate, and
+        // a matching alternative. Otherwise keep all possible suffixes.
+        let paired = same_choice
+            && !dest.suffix_choice.is_empty()
+            && atoms
+                .iter()
+                .all(|src| src.suffix_choice.get(1..) == dest.suffix_choice.get(1..))
+            && atoms.iter().any(|src| {
+                src.temp_sites == dest.temp_sites && src.suffix_choice == dest.suffix_choice
+            });
         paths.extend(
             atoms
                 .iter()
                 .filter(|src| !same_choice || src.temp_sites == dest.temp_sites)
+                .filter(|src| !paired || src.suffix_choice == dest.suffix_choice)
                 .map(|src| parts(src, dest, value)),
         );
     }

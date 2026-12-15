@@ -114,7 +114,11 @@ impl PathOrigin {
     pub(in super::super) fn remap_factory(&mut self, span: oxc_span::Span, invocation: u32) {
         // Captures retain their identity. Keep inner sites for links written
         // inside the helper before its result reaches this call.
-        for sites in [&mut self.temp_sites, &mut self.temp_choice] {
+        for sites in [
+            &mut self.temp_sites,
+            &mut self.temp_choice,
+            &mut self.suffix_choice,
+        ] {
             if sites
                 .last()
                 .is_some_and(|&id| span.start <= id && id < span.end)

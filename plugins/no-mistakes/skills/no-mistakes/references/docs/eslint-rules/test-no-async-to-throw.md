@@ -27,6 +27,8 @@ This opt-in check recognizes local async functions and explicitly identified
 module exports, including renamed imports and namespace members. It considers
 direct calls and simple callbacks with a single call or return. It skips
 unknown operations and leaves synchronous validation and promise matchers alone.
+A synchronous wrapper with complex arguments such as a nested call can throw
+while computing those arguments, so the rule skips it.
 
 ## Related rules
 

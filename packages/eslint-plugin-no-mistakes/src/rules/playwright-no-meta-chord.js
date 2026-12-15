@@ -5,8 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
 const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
-const { fixtureBindings } = require("./playwright-navigation-bindings");
-const { locatorValue } = require("./playwright-no-voided-locator-value");
+const { fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
 const { memberName } = require("./test-message-expect");
 
 function chord(node) {
@@ -19,15 +18,9 @@ function keyArgument(call, context, fixtures) {
   for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn)) {
     for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
   }
-  const receiver = unwrapExpression(unwrapExpression(call.callee).object);
-  if (
-    memberName(receiver) === "keyboard" &&
-    locatorValue(receiver.object, context, bindings)?.kind === "page"
-  )
-    return call.arguments[0];
-  const kind = locatorValue(receiver, context, bindings)?.kind;
-  if (kind === "page") return call.arguments[1];
-  if (kind === "locator") return call.arguments[0];
+  const receiver = valueOf(unwrapExpression(call.callee).object, context, bindings);
+  if (receiver?.kind === "page") return call.arguments[1];
+  if (receiver?.kind === "locator" || receiver?.device === "keyboard") return call.arguments[0];
 }
 
 module.exports = rule(

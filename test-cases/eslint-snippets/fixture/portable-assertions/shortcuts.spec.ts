@@ -16,4 +16,9 @@ scenario("duplicate a tile", async ({ page: canvas }) => {
   await recorder.press("Meta+D");
   // no-mistakes-disable-next-line playwright-no-meta-chord
   await tile.press("Meta+L");
+  const mixed = native ? tile : recorder;
+  await mixed.press("Meta+M");
+  await (native ? recorder : tile).press("Meta+M");
+  const keys = canvas.keyboard;
+  await keys.press("Meta+U");
 });

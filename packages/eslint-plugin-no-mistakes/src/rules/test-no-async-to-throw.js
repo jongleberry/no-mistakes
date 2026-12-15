@@ -27,12 +27,25 @@ function directCall(node) {
   return null;
 }
 
+// A synchronous wrapper can throw while evaluating arguments, before the async call.
+function simpleArgument(argument) {
+  const node = unwrapExpression(argument);
+  if (node.type === "ObjectExpression") {
+    return node.properties.every(
+      (property) =>
+        property.type === "Property" && !property.computed && simpleArgument(property.value),
+    );
+  }
+  return node.type === "Identifier" || node.type === "Literal" || isFunction(node);
+}
+
 function asyncSubject(subject, context, imports) {
   const fn = isFunction(subject) ? subject : localFunction(subject, context);
   if (fn?.generator) return false;
   if (fn?.async) return true;
   const call = unwrapExpression(fn ? directCall(fn.body) : subject);
   if (call?.type !== "CallExpression") return !fn && importedOperation(subject, context, imports);
+  if (fn && !call.arguments.every(simpleArgument)) return false;
   const callee = unwrapExpression(call.callee);
   const target = isFunction(callee) ? callee : localFunction(callee, context);
   return target ? target.async && !target.generator : importedOperation(callee, context, imports);

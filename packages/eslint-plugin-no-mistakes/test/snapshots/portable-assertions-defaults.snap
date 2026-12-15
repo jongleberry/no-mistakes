@@ -44,6 +44,17 @@
     "severity": 2
   },
   {
+    "column": 20,
+    "endColumn": 28,
+    "endLine": 23,
+    "file": "test-cases/eslint-snippets/fixture/portable-assertions/shortcuts.spec.ts",
+    "line": 23,
+    "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+    "messageId": "portable",
+    "ruleId": "no-mistakes/playwright-no-meta-chord",
+    "severity": 2
+  },
+  {
     "column": 1,
     "endColumn": 36,
     "endLine": 10,

@@ -42,3 +42,6 @@ check(function () { throw new Error("local"); }).toThrow();
 check(() => JSON.parse("{")).toThrow();
 check(() => { const value = redraw(); return value; }).toThrow();
 check(() => tiles[dynamic]()).toThrow();
+check(() => paint(JSON.parse("{"))).toThrow(SyntaxError);
+check(() => redraw({ color: getColor() })).toThrow();
+check(() => paint({ color: "blue" }, 1)).toThrow();

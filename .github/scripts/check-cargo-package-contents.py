@@ -20,6 +20,7 @@ EXCLUDED_DIRECTORIES = {
 # The CLI analyzes other projects' tests. Its runtime modules include these names.
 CORE_RUNTIME_FILES = {
     "src/codebase/rules/markdown_eval_tests.rs",
+    "src/codebase/rules/require_storybook_stories/colocated_tests.rs",  # Required by older tags on release resume.
     "src/codebase/testing_analysis/discovered_tests.rs",
     "src/integration_tests.rs",
     "src/playwright/playwright_tests.rs",

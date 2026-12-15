@@ -1,4 +1,4 @@
-use super::{ValueFlowResolution, ValueCall, FlowValue, ValueExpression, BoundArguments, CallableFileIndex, ValueParameter, scoped_name, CallableId, TsFileFacts, GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, CallPass, ParameterCache, execution_phases, ParameterInputs, ValueInputs, InvocationKind, NodeId, ResolvedCallSite, resolve_local_call_scope};
+use super::{ValueFlowResolution, ValueCall, FlowValue, ValueExpression, BoundArguments, CallableFileIndex, ValueParameter, scoped_name, CallableId, TsFileFacts, GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, CallPass, ParameterCache, execution_phases, ParameterInputs, ValueInputs, InvocationKind, NodeId, ResolvedCallSite, ResolvedCallTarget, resolve_local_call_scope};
 
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn invocation_argument(

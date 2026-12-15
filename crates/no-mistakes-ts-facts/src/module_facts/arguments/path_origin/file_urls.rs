@@ -3,6 +3,12 @@ use super::super::PathValueKind;
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum ModuleFileKind {
+    Native,
+    Url,
+}
+
 impl<'a> Projector<'a, '_> {
     /// `new URL(relative, base)`.
     pub(super) fn url(&mut self, url: &NewExpression<'a>, depth: usize) -> PathOrigin {
@@ -164,21 +170,29 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         expression: &Expression<'a>,
         depth: usize,
-    ) -> bool {
+    ) -> Option<ModuleFileKind> {
         match self.path_input(expression, depth) {
-            None => false,
+            None => None,
             Some(Expression::Identifier(id)) => {
-                id.name == "__filename"
+                (id.name == "__filename"
                     && self.binding_symbol(id).is_none()
-                    && self.commonjs_paths_stable()
+                    && self.commonjs_paths_stable())
+                .then_some(ModuleFileKind::Native)
             }
             Some(Expression::CallExpression(call)) => {
-                self.node_url_conversion(call, "fileURLToPath")
+                (self.node_url_conversion(call, "fileURLToPath")
                     && matches!(call.arguments.first().and_then(Argument::as_expression),
                         Some(arg) if meta_property(arg, "url"))
-                    && self.module_meta_paths_stable()
+                    && self.module_meta_paths_stable())
+                .then_some(ModuleFileKind::Native)
             }
-            Some(input) => meta_property(input, "filename") && self.module_meta_paths_stable(),
+            Some(input) if meta_property(input, "filename") && self.module_meta_paths_stable() => {
+                Some(ModuleFileKind::Native)
+            }
+            Some(input) if meta_property(input, "url") && self.module_meta_paths_stable() => {
+                Some(ModuleFileKind::Url)
+            }
+            _ => None,
         }
     }
 }

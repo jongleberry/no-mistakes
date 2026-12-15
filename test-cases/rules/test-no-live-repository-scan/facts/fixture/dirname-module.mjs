@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { dirname } from "node:path";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const base = import.meta.dirname;
 readdirSync(dirname(import.meta.dirname));
@@ -11,6 +12,16 @@ readdirSync(dirname(dirname(import.meta.dirname)));
 readdirSync(dirname(__filename));
 readdirSync(dirname(dirname(import.meta.filename)));
 readdirSync(dirname(dirname(__filename)));
+readdirSync(dirname(import.meta.url));
+readdirSync(dirname(dirname(import.meta.url)));
+const moduleUrl = import.meta.url;
+readdirSync(dirname(moduleUrl));
+readdirSync(dirname(dirname(moduleUrl)));
+readdirSync(dirname(fileURLToPath(import.meta.url)));
+readdirSync(dirname(dirname(fileURLToPath(import.meta.url))));
+const moduleFile = fileURLToPath(import.meta.url);
+readdirSync(dirname(moduleFile));
+readdirSync(dirname(dirname(moduleFile)));
 readdirSync(dirname());
 readdirSync(dirname("fixtures/."));
 readdirSync(dirname("fixtures/file.txt"));

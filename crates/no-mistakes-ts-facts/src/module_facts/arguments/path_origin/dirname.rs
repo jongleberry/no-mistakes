@@ -1,4 +1,5 @@
 use super::super::PathValueKind;
+use super::file_urls::ModuleFileKind;
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
@@ -10,8 +11,16 @@ impl<'a> Projector<'a, '_> {
         };
         let mut origin = self.origin(inner, depth + 1);
         let native = self.node_path_helper(callee, "dirname", &call.arguments);
-        if native && self.module_file_reference(inner, depth + 1) {
-            return PathOrigin::anchored(PathAnchor::Module);
+        if native {
+            match self.module_file_reference(inner, depth + 1) {
+                Some(ModuleFileKind::Native) => return PathOrigin::anchored(PathAnchor::Module),
+                Some(ModuleFileKind::Url) => {
+                    let mut origin = PathOrigin::anchored(PathAnchor::Module);
+                    origin.mark_inexact();
+                    return origin;
+                }
+                None => {}
+            }
         }
         if !native || self.dirname_has_lexical_dot(inner, depth) {
             origin.mark_inexact();
@@ -60,8 +69,10 @@ impl<'a> Projector<'a, '_> {
                     return false;
                 }
                 argument.as_expression().is_some_and(|argument| {
-                    self.module_file_reference(argument, depth + 1)
-                        || self.dirname_directory_reference(argument, depth + 1)
+                    matches!(
+                        self.module_file_reference(argument, depth + 1),
+                        Some(ModuleFileKind::Native)
+                    ) || self.dirname_directory_reference(argument, depth + 1)
                 })
             }
             _ => false,

@@ -107,6 +107,15 @@ assertion_line: 189
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(join(fileURLToPath(import.meta.url), \"..\", \"assets/migrations\"));",
           "target": "live repository scan"
+        },
+        {
+          "file": "tests/scan.test.mjs",
+          "import": "readdirSync",
+          "line": 9,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(dirname(dirname(import.meta.url)), \"assets/migrations\"));",
+          "target": "live repository scan"
         }
       ],
       "warnings": []

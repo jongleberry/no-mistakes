@@ -25,10 +25,32 @@ fn dirname_parent_steps_require_a_direct_module_directory_reference() {
     for needle in [
         "readdirSync(dirname(dirname(import.meta.filename)))",
         "readdirSync(dirname(dirname(__filename)))",
+        "readdirSync(dirname(dirname(fileURLToPath(import.meta.url))))",
+        "readdirSync(dirname(dirname(moduleFile)))",
     ] {
         let origin = read.origin(needle);
         assert_eq!(origin.segments, [".."], "{needle}");
         assert!(!origin.inexact_components, "{needle}");
+    }
+    for needle in [
+        "readdirSync(dirname(import.meta.url))",
+        "readdirSync(dirname(dirname(import.meta.url)))",
+        "readdirSync(dirname(moduleUrl))",
+        "readdirSync(dirname(dirname(moduleUrl)))",
+    ] {
+        let origin = read.origin(needle);
+        assert_eq!(origin.anchor, PathAnchor::Module, "{needle}");
+        assert!(origin.segments.is_empty(), "{needle}");
+        assert!(origin.inexact_components, "{needle}");
+    }
+    for needle in [
+        "readdirSync(dirname(fileURLToPath(import.meta.url)))",
+        "readdirSync(dirname(moduleFile))",
+    ] {
+        let converted = read.origin(needle);
+        assert_eq!(converted.anchor, PathAnchor::Module, "{needle}");
+        assert!(converted.segments.is_empty(), "{needle}");
+        assert!(!converted.inexact_components, "{needle}");
     }
     assert_eq!(
         read.origin("readdirSync(dirname())").anchor,

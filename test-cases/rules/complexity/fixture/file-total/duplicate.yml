@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/grown.ts"]
+    options:
+      fileMax: 3
+      baselineFile: duplicate.json

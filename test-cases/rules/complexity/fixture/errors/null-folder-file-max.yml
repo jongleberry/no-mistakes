@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    options:
+      fileMax: 3
+      thresholds:
+        - paths: ["src/**"]
+          max: 4
+          fileMax: null

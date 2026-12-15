@@ -88,6 +88,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "duplicate-file-total": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "duplicate.json",
+          "line": 1,
+          "message": "read complexity baseline `duplicate.json`: invalid baseline contents: complexity: duplicate baseline entry for `<file>` in `src/grown.ts`. Repair the baseline file before evaluating complexity",
+          "rule": "complexity",
+          "sourceLine": "{",
+          "target": "invalid-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "file-total": {
     "exitCode": 1,
     "report": {

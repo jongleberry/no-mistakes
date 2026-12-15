@@ -114,4 +114,8 @@ or all of them if fewer. Extracting a helper in the same file adds a base point.
 The optional total sums existing McCabe scores, including the starting point
 for each nested callable. Only fully analyzed files get totals. A baseline
 can grandfather a higher file score independently of function ceilings.
-Once the file meets its configured limit, the baseline entry becomes stale.
+A recorded score of 50 allows 50 and rejects 51 even if every function still
+passes. Once the file meets its configured limit, the baseline entry becomes
+stale. SCC counts tokens, so its totals can differ from McCabe scores.
+An explicit null limit is an error because silently dropping the cap would
+let a file grow unchecked.

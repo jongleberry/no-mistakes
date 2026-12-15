@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "fileTotals": [
+    { "file": "src/grown.ts", "max": 4 },
+    { "file": "src/grown.ts", "max": 5 }
+  ]
+}

@@ -2,11 +2,30 @@ use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rules_quality::complexity::{
-    evaluate, parse_complexity_baseline, CompiledComplexityOptions, EvaluateRequest,
-    FileComplexityInput, RULE_ID,
+    evaluate, parse_complexity_baseline, CompiledComplexityOptions, ComplexityRuleOptions,
+    EvaluateRequest, FileComplexityInput, RULE_ID,
 };
 use no_mistakes_rules_quality::crap::CompiledCrapOptions;
 use serde_json::json;
+
+#[test]
+fn omitted_file_limits_round_trip_but_null_is_invalid() {
+    let raw = json!({"thresholds":[{"paths":["src/**"],"max":4}]});
+    let options: ComplexityRuleOptions = serde_json::from_value(raw).unwrap();
+    let encoded = serde_json::to_value(&options).unwrap();
+    assert!(encoded.get("fileMax").is_none());
+    assert!(encoded["thresholds"][0].get("fileMax").is_none());
+    assert_eq!(
+        serde_json::from_value::<ComplexityRuleOptions>(encoded).unwrap(),
+        options
+    );
+    for config in [
+        json!({"fileMax":null}),
+        json!({"fileMax":3,"thresholds":[{"paths":["src/**"],"max":4,"fileMax":null}]}),
+    ] {
+        assert!(serde_json::from_value::<ComplexityRuleOptions>(config).is_err());
+    }
+}
 
 #[test]
 fn limits_are_positive_and_independent() {

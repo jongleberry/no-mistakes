@@ -73,7 +73,9 @@ The configuration loader rejects unknown option names before scanning any files.
   complexity allowed per function. Must be a positive integer (`>= 1`).
 - `fileMax` is a positive integer, off by default. It caps the sum of all
   function scores in a fully analyzed file. SCC counts tokens, so recalculate
-  limits from McCabe scores before migrating.
+  limits from McCabe scores before migrating. Omit `fileMax` to leave it
+  unset. Explicit `null` fails configuration validation at both the rule and
+  folder levels.
 - `thresholds` accepts ordered entries with `paths` and at least one of
   `max` or `fileMax`. Each limit uses the first matching entry that supplies
   it, then its global setting. A folder can enable file totals on its own.
@@ -82,7 +84,8 @@ The configuration loader rejects unknown option names before scanning any files.
   raises only the file ceiling. Function entries and inline exceptions remain
   separate. With `fileMax: 50`, totals 51–55 pass, 56 fails, and reaching 50
   flags the entry for removal. File totals apply only where a file limit is
-  active.
+  active. Record each path once. When a score improves, lower its recorded
+  maximum in the same change. Never raise it to accommodate new branches.
   Start with the three largest contributors. Simplify branching or move a cohesive responsibility
   into another module. Only `no-mistakes-disable-file complexity` suppresses
   a file total. Line directives affect individual functions.

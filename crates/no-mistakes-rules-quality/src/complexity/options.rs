@@ -7,11 +7,21 @@ use std::collections::BTreeSet;
 pub const RULE_ID: &str = "complexity";
 pub const DEFAULT_MAX_COMPLEXITY: u32 = 15;
 
+// Only omission may disable a file limit. Option<u32> alone also accepts null.
+fn file_limit<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<u32>, D::Error> {
+    u32::deserialize(value).map(Some)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FolderThreshold {
     pub paths: Vec<String>,
     pub max: Option<u32>,
+    #[serde(
+        default,
+        deserialize_with = "file_limit",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub file_max: Option<u32>,
 }
 
@@ -20,7 +30,11 @@ pub struct FolderThreshold {
 pub struct ComplexityRuleOptions {
     #[serde(default)]
     pub max: Option<u32>,
-    #[serde(default)]
+    #[serde(
+        default,
+        deserialize_with = "file_limit",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub file_max: Option<u32>,
     #[serde(default)]
     pub thresholds: Vec<FolderThreshold>,

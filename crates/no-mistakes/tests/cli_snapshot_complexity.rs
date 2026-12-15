@@ -10,6 +10,11 @@ fn complexity_json_matches_snapshot() {
         "complexity",
         &[
             ("file-total", total.clone(), total.join(".no-mistakes.yml")),
+            (
+                "duplicate-file-total",
+                total.clone(),
+                total.join("duplicate.yml"),
+            ),
             ("mixed", mixed.clone(), mixed.join(".no-mistakes.yml")),
             ("default-off", mixed.clone(), mixed.join("default-off.yml")),
             (
@@ -80,6 +85,8 @@ fn complexity_invalid_options_fail_early_with_exit_2() {
     let root = rules_path("complexity", "fixture", "errors");
     for (config, expected) in [
         ("unknown-option.yml", "bogusOption"),
+        ("null-file-max.yml", "fileMax"),
+        ("null-folder-file-max.yml", "fileMax"),
         ("zero-max.yml", "options.max"),
         ("empty-threshold-paths.yml", "options.thresholds[0]"),
         (

@@ -1,7 +1,30 @@
-use super::{expr_callee, unwrap_parens, Expr, RustVisitor};
+use super::{expr_callee, helpers, unwrap_parens, Expr, RustVisitor};
 use syn::{spanned::Spanned, visit::Visit};
 
 impl RustVisitor {
+    pub(super) fn visit_await(&mut self, node: &syn::ExprAwait) {
+        let base = unwrap_parens(&node.base);
+        match helpers::await_operand(base) {
+            Expr::Async(async_block) => self.visit_block(&async_block.block),
+            Expr::Call(call)
+                if matches!(base, Expr::Call(_)) || self.calls_async_function(call) =>
+            {
+                self.visit_call(call, true);
+            }
+            _ => {
+                if !matches!(base, Expr::MethodCall(_)) {
+                    self.record_call("<await>", node.await_token.span.start().line as u32);
+                }
+                self.visit_expr(&node.base);
+            }
+        }
+    }
+
+    fn calls_async_function(&self, call: &syn::ExprCall) -> bool {
+        // A synchronous call can construct a future whose body is deferred.
+        expr_callee(&call.func).is_some_and(|callee| self.scan.async_functions.contains(&callee))
+    }
+
     pub(super) fn scoped(&mut self, names: Vec<String>, body: impl FnOnce(&mut Self)) {
         let start = self.bindings.len();
         self.bindings.extend(names);

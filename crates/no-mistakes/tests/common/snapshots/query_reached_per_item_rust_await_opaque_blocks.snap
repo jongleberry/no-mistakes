@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "opaque": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/worker.rs",
+          "import": "<await>",
+          "line": 10,
+          "message": "per-item call is unanalyzable: for `<await>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ { let load = || async {}; load() } }).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "<await>",
+          "line": 12,
+          "message": "per-item call is unanalyzable: for `<await>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ future }).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "<await>",
+          "line": 15,
+          "message": "per-item call is unanalyzable: for `<await>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "}).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "<await>",
+          "line": 16,
+          "message": "per-item call is unanalyzable: for `<await>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ make_future(row) }).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "<await>",
+          "line": 9,
+          "message": "per-item call is unanalyzable: for `<await>` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ example::store::read_row(row); async {} }).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "example::store::read_row",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example::store::read_row` reaches `store` via run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ example::store::read_row(row); async {} }).await;",
+          "target": "store: run → read_row"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "load",
+          "line": 10,
+          "message": "per-item call is unanalyzable: for `load` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ { let load = || async {}; load() } }).await;"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "load",
+          "line": 11,
+          "message": "per-item call is unanalyzable: for `load` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "let future = load(row);"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "load",
+          "line": 14,
+          "message": "per-item call is unanalyzable: for `load` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "load(if row == 0 { break 'future load(row) } else { row })"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

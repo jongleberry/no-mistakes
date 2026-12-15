@@ -26,6 +26,20 @@ pub(super) fn unwrap_parens(mut expr: &Expr) -> &Expr {
     expr
 }
 
+pub(super) fn await_operand(mut expr: &Expr) -> &Expr {
+    loop {
+        expr = unwrap_parens(expr);
+        // Statements can introduce bindings or effects, and labels allow early exits.
+        match expr {
+            Expr::Block(block) if block.label.is_none() => match block.block.stmts.as_slice() {
+                [syn::Stmt::Expr(tail, None)] => expr = tail,
+                _ => return expr,
+            },
+            _ => return expr,
+        }
+    }
+}
+
 pub(super) fn expr_callee(expr: &Expr) -> Option<String> {
     match unwrap_parens(expr) {
         Expr::Path(path) => Some(

@@ -12,8 +12,17 @@ pub(super) fn scan(source: &str) -> Scan {
     let mut visitor = RustVisitor::default();
     if let Ok(file) = syn::parse_file(source) {
         for item in &file.items {
-            if let syn::Item::Use(import) = item {
-                helpers::use_bindings(&import.tree, &mut visitor.module_bindings);
+            match item {
+                syn::Item::Use(import) => {
+                    helpers::use_bindings(&import.tree, &mut visitor.module_bindings);
+                }
+                syn::Item::Fn(function) if function.sig.asyncness.is_some() => {
+                    visitor
+                        .scan
+                        .async_functions
+                        .insert(function.sig.ident.to_string());
+                }
+                _ => {}
             }
         }
         visitor.function_values = helpers::function_values(&file);
@@ -177,16 +186,7 @@ impl<'ast> Visit<'ast> for RustVisitor {
     }
 
     fn visit_expr_await(&mut self, node: &'ast syn::ExprAwait) {
-        if let Expr::Async(async_block) = unwrap_parens(&node.base) {
-            self.visit_block(&async_block.block);
-        } else if let Expr::Call(call) = unwrap_parens(&node.base) {
-            self.visit_call(call, true);
-        } else {
-            if !matches!(unwrap_parens(&node.base), Expr::MethodCall(_)) {
-                self.record_call("<await>", node.await_token.span.start().line as u32);
-            }
-            self.visit_expr(&node.base);
-        }
+        self.visit_await(node);
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {

@@ -402,3 +402,31 @@ fn query_reached_per_item_language_scope() {
         &[],
     );
 }
+
+#[test]
+fn query_reached_per_item_rust_await_transparent_blocks() {
+    assert_saved_fixture_report(
+        "query_reached_per_item_rust_await_transparent_blocks",
+        &[rule(
+            "transparent",
+            "query-reached-per-item/rust-await-blocks/transparent",
+            "../policy.yml",
+        )],
+        &[],
+        &[],
+    );
+}
+
+#[test]
+fn query_reached_per_item_rust_await_opaque_blocks() {
+    assert_saved_fixture_report(
+        "query_reached_per_item_rust_await_opaque_blocks",
+        &[rule(
+            "opaque",
+            "query-reached-per-item/rust-await-blocks/opaque",
+            "../policy.yml",
+        )],
+        &[],
+        &[],
+    );
+}

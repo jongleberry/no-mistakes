@@ -1,0 +1,16 @@
+version: 2
+effects:
+  store:
+    targets:
+      - module: example.store
+        export: read_row
+        category: query
+tests:
+  rust:
+    packages: [rust]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [store]
+      languages: [rust]

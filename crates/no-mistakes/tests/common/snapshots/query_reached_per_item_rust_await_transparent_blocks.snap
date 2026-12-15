@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "transparent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust/worker.rs",
+          "import": "example::store::read_row",
+          "line": 6,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `example::store::read_row` reaches `store` via run → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ async { example::store::read_row(row) } }).await;",
+          "target": "store: run → read_row"
+        },
+        {
+          "file": "rust/worker.rs",
+          "import": "load",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `load` reaches `store` via run → load → read_row",
+          "rule": "query-reached-per-item",
+          "sourceLine": "({ { load(row) } }).await;",
+          "target": "store: run → load → read_row"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

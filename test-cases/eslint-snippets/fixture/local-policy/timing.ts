@@ -76,3 +76,42 @@ async function maybePause() {
 const unknown = maybePause();
 uncertain = spin;
 (await unknown)();
+
+let first = local;
+let second = local;
+for (const _item of [1, 2]) {
+  first();
+  first = second;
+  second = spin;
+}
+let third = local;
+let fourth = local;
+for (const _item of [1, 2, 3]) {
+  third();
+  third = fourth;
+  fourth = spin;
+}
+for (let next of [local, local]) {
+  next();
+  next = spin;
+}
+let assigned;
+for (assigned of [local, local]) {
+  assigned();
+  assigned = spin;
+}
+for (let [entry] of [[local], [local]]) {
+  entry();
+  entry = spin;
+}
+let restored = local;
+async function readRestored() {
+  await Promise.resolve();
+  return restored;
+}
+{
+  const task = readRestored();
+  restored = spin;
+  restored = local;
+  (await task)();
+}

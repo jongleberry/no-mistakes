@@ -41,6 +41,7 @@ function loader(context, callee) {
 function traceFactory(context, target, returns, node, exporting, writes) {
   let budget = 512;
   const invocations = [];
+  const iterations = [];
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
@@ -48,7 +49,16 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       exporting &&
       id === node &&
       (id.parent.type === "ExportSpecifier" || variable.identifiers.includes(id));
-    for (const ref of reachingWrites(context, variable, id, writes, returns, live, invocations)) {
+    for (const ref of reachingWrites(
+      context,
+      variable,
+      id,
+      writes,
+      returns,
+      live,
+      invocations,
+      iterations,
+    )) {
       if (ref) {
         if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
         continue;

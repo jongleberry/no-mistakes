@@ -116,15 +116,17 @@ function resumedOffset(fn, call, positionInBody) {
 // frames from inside out keeps repeated calls to the same wrapper distinct.
 function atInvocation(context, event, invocations) {
   let { order, scope } = event;
+  const callerBlocks = [];
   for (let i = invocations.length - 1; i >= 0; i--) {
     const { fn, call } = invocations[i];
     if (scope.block !== fn) continue;
     const offset = fn.async ? resumedOffset(fn, call, order[0]) : call.range[1] - 0.5;
+    if (offset > call.range[1]) callerBlocks.push(call.parent.parent.parent);
     const outer = position(context, call, offset);
     order = [...outer.order, ...order];
     scope = outer.scope;
   }
-  return { ...event, order, scope };
+  return { ...event, order, scope, callerBlocks };
 }
 
 // A protected write can be bypassed by a throw. Only trust a first,
@@ -180,7 +182,7 @@ function skippedFallback(entries, index, context, variable) {
   );
 }
 
-function* reachingWrites(context, variable, id, cache, returns, live, invocations) {
+function* reachingWrites(context, variable, id, cache, returns, live, invocations, iterations) {
   if (!cache.has(variable)) {
     const entries = variable.references
       .filter((ref) => ref.writeExpr)
@@ -207,23 +209,34 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
         .map((entry) => atInvocation(context, entry, invocations))
         .sort((a, b) => compare(b.order, a.order))
     : original.filter((entry) => visible(use.scope, entry.scope));
-  yield* candidates(entries, read, live, context, id, returns);
+  const ancestors = [...context.sourceCode.getAncestors(id), ...read.callerBlocks];
+  yield* candidates(entries, read, live, context, ancestors, variable, iterations);
   const site = invocations[0]?.call ?? id;
   const body = context.sourceCode.getAncestors(site).findLast(repeatedBody);
-  if (!body || variable.identifiers.some((name) => inside(body, name))) return;
+  if (
+    !body ||
+    variable.identifiers.some((name) => inside(body, name)) ||
+    variable.references.some((ref) => ref.isWrite() && inside(body.parent.left, ref.identifier))
+  )
+    return;
+  // Tracing an alias copied in the previous pass consumes one iteration.
+  // A two-element literal cannot supply a third pass through another alias.
+  const count = body.parent.right.elements.filter((item) => item?.type !== "SpreadElement").length;
+  if (iterations.filter((loop) => loop === body).length + 1 >= count) return;
   // Replay the preceding iteration between the initializer and the current
   // iteration. Keep the first pass too, since a reset can hide its finding.
   const prior = entries.filter(({ ref }) => inside(body, ref.identifier));
   if (!prior.length) return;
-  const replay = prior.map((entry) => ({ ...entry, order: [body.range[0]] }));
+  const replay = prior.map((entry) => ({ ...entry, previous: body, order: [body.range[0]] }));
   const split = entries.indexOf(prior.at(-1)) + 1;
   yield* candidates(
     [...entries.slice(0, split), ...replay, ...entries.slice(split)],
     read,
     live,
     context,
-    site,
-    returns,
+    [...ancestors, ...context.sourceCode.getAncestors(site)],
+    variable,
+    iterations,
   );
 }
 
@@ -238,13 +251,12 @@ function repeatedBody(body) {
     body.type === "BlockStatement" &&
     loop.type === "ForOfStatement" &&
     loop.right.type === "ArrayExpression" &&
-    loop.right.elements.filter((item) => item?.type !== "SpreadElement").length >= 2 &&
     body.body.every((stmt) => ["ExpressionStatement", "VariableDeclaration"].includes(stmt.type))
   );
 }
 
-function* candidates(entries, read, live, context, id, returns) {
-  for (const [index, { ref, order, scope }] of entries.entries()) {
+function* candidates(entries, read, live, context, ancestors, variable, iterations) {
+  for (const [index, { ref, order, scope, previous }] of entries.entries()) {
     // Named exports are live bindings. A deferred body may also read an
     // enclosing binding initialized after the function was defined.
     const future = compare(order, read.order) > 0;
@@ -256,9 +268,14 @@ function* candidates(entries, read, live, context, id, returns) {
       return;
     }
     if (skippedFallback(entries, index, context, variable)) continue;
-    yield ref;
+    if (previous) iterations.push(previous);
+    try {
+      yield ref;
+    } finally {
+      if (previous) iterations.pop();
+    }
     if (future && !live) continue;
-    if (definite(ref, context.sourceCode.getAncestors(id))) return;
+    if (definite(ref, ancestors)) return;
   }
   // Only fall back to a hoisted function or import if no write replaced it.
   yield null;

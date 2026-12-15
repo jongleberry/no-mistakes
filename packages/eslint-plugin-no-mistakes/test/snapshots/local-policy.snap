@@ -24,6 +24,11 @@
       69,
       1,
       "Invoke or export this factory only from its owner."
+    ],
+    [
+      90,
+      3,
+      "Invoke or export this factory only from its owner."
     ]
   ],
   "bench.ts": [

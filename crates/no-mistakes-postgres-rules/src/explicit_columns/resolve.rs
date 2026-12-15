@@ -3,9 +3,11 @@ mod catalog;
 use super::StarPolicy;
 use catalog::column_matches;
 pub(super) use catalog::resolve_known_relation;
-use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog};
+use no_mistakes_postgres_sql::schema_state::is_builtin_format_type;
 use no_mistakes_postgres_sql::statements::{SqlStarProjectionFact, SqlStarTargetKind};
 
+#[derive(PartialEq, Eq)]
 pub(super) enum ResolvedStarTarget {
     Relation(String),
     NonTableColumn,
@@ -82,7 +84,7 @@ pub(super) fn resolve_parenthesized_ident(
     catalog: &SchemaCatalog,
 ) -> ResolvedStarTarget {
     for level in query.scope_levels {
-        let mut matched_targets: Vec<Option<String>> = Vec::new();
+        let mut matched_targets: Vec<ResolvedStarTarget> = Vec::new();
         let mut any_unknown_relation = false;
         for rel in level.relations {
             any_unknown_relation |= collect_relation_column_matches(
@@ -99,13 +101,9 @@ pub(super) fn resolve_parenthesized_ident(
         {
             return uncertain_ident(query.kind, query.ident);
         }
-        if !matched_targets.is_empty() {
-            let first = &matched_targets[0];
-            if matched_targets.iter().all(|target| target == first) {
-                return match first {
-                    Some(rel) => ResolvedStarTarget::Relation(rel.clone()),
-                    None => ResolvedStarTarget::NonTableColumn,
-                };
+        if let Some(first) = matched_targets.pop() {
+            if matched_targets.iter().all(|target| *target == first) {
+                return first;
             }
             return uncertain_ident(query.kind, query.ident);
         }
@@ -129,7 +127,7 @@ fn collect_relation_column_matches(
     ident: &str,
     opts: &StarPolicy,
     catalog: &SchemaCatalog,
-    matched_targets: &mut Vec<Option<String>>,
+    matched_targets: &mut Vec<ResolvedStarTarget>,
 ) -> bool {
     if let Some(table) = catalog.relation(rel) {
         let incomplete = !catalog.has_column_inventory(&table.name)
@@ -159,7 +157,7 @@ fn collect_relation_column_matches(
     if let Some(builtin) = catalog.builtin_relation(rel) {
         for &col in builtin.columns {
             if column_matches(col, ident) {
-                matched_targets.push(None);
+                matched_targets.push(ResolvedStarTarget::NonTableColumn);
             }
         }
         return false;
@@ -172,12 +170,25 @@ fn scan_relation_columns<'a>(
     opts: &StarPolicy,
     catalog: &SchemaCatalog,
     cols: impl Iterator<Item = (&'a str, &'a str)>,
-    out: &mut Vec<Option<String>>,
+    out: &mut Vec<ResolvedStarTarget>,
 ) {
     for (name, data_type) in cols {
-        if column_matches(name, ident) {
-            out.push(resolve_known_relation(data_type, opts, catalog));
+        if !column_matches(name, ident) {
+            continue;
         }
+        let target = if let Some(rel) = resolve_known_relation(data_type, opts, catalog) {
+            ResolvedStarTarget::Relation(rel)
+        } else if !is_builtin_format_type(data_type)
+            && (catalog.relation_coverage() != CatalogCoverage::Complete
+                || catalog.has_skipped_relation(data_type))
+        {
+            ResolvedStarTarget::Uncertain(format!(
+                "unknown-row-wildcard: `({ident}).*` may expand a relation of type `{data_type}` missing from the schema catalog; list explicit columns or supply the missing relation"
+            ))
+        } else {
+            ResolvedStarTarget::NonTableColumn
+        };
+        out.push(target);
     }
 }
 

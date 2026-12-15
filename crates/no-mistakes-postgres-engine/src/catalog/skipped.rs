@@ -159,7 +159,7 @@ impl super::SchemaCatalog {
         self.has_matching_omission(name, self.skipped.tables.iter())
     }
 
-    pub(super) fn has_skipped_relation(&self, name: &str) -> bool {
+    pub fn has_skipped_relation(&self, name: &str) -> bool {
         self.has_matching_omission(name, self.skipped.relation_names())
     }
 

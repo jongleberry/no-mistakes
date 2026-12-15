@@ -3,26 +3,45 @@ use syn::parse::{Parse, ParseStream, Parser};
 use syn::{visit, Expr, Pat, Token};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
+    // Only complete parses prove that every argument was visited. A path
+    // reference to the macro itself says nothing about its expansion.
+    if !visit_arguments(visitor, invocation) {
+        visitor.unjudgeable_test_macro = true;
+    }
+}
+
+fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
     let mut path = invocation.path.segments.iter();
-    let Some(first) = path.next() else { return };
+    let Some(first) = path.next() else {
+        return false;
+    };
     let name = match path.next() {
         None if invocation.path.leading_colon.is_none() => &first.ident,
         Some(last) if (first.ident == "std" || first.ident == "core") && path.next().is_none() => {
             &last.ident
         }
-        _ => return,
+        _ => return false,
     };
-    if *name == "matches" {
-        if let Ok(arguments) = syn::parse2::<Matches>(invocation.tokens.clone()) {
-            visit::visit_expr(visitor, &arguments.value);
-            visit::visit_pat(visitor, &arguments.pattern);
-            if let Some(guard) = &arguments.guard {
-                visit::visit_expr(visitor, guard);
-            }
-        }
-        return;
+    // The include visitor owns both resolution and uncertainty for these.
+    if matches!(
+        name.to_string().as_str(),
+        "include" | "include_bytes" | "include_str"
+    ) {
+        return true;
     }
-    const ASSERTIONS: &[&str] = &[
+    if *name == "matches" {
+        let Ok(arguments) = syn::parse2::<Matches>(invocation.tokens.clone()) else {
+            return false;
+        };
+        visit::visit_expr(visitor, &arguments.value);
+        visit::visit_pat(visitor, &arguments.pattern);
+        if let Some(guard) = &arguments.guard {
+            visit::visit_expr(visitor, guard);
+        }
+        return true;
+    }
+    const EXPRESSIONS: &[&str] = &[
+        "vec",
         "assert",
         "assert_eq",
         "assert_ne",
@@ -30,19 +49,24 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         "debug_assert_eq",
         "debug_assert_ne",
     ];
-    if *name == "vec" || ASSERTIONS.iter().any(|&assertion| *name == assertion) {
-        let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
-        if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
-            for expression in &expressions {
-                visit::visit_expr(visitor, expression);
-            }
-        } else if *name == "vec" {
-            if let Ok(repeat) = syn::parse2::<Repeat>(invocation.tokens.clone()) {
-                visit::visit_expr(visitor, &repeat.value);
-                visit::visit_expr(visitor, &repeat.count);
-            }
+    if !EXPRESSIONS.iter().any(|&known| *name == known) {
+        return false;
+    }
+    let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
+    if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
+        for expression in &expressions {
+            visit::visit_expr(visitor, expression);
+        }
+        return true;
+    }
+    if *name == "vec" {
+        if let Ok(repeat) = syn::parse2::<Repeat>(invocation.tokens.clone()) {
+            visit::visit_expr(visitor, &repeat.value);
+            visit::visit_expr(visitor, &repeat.count);
+            return true;
         }
     }
+    false
 }
 
 struct Repeat {

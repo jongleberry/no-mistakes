@@ -41,7 +41,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                 };
                 parsed.fixture_refs.push(format!("{prefix}{path}"));
             } else {
-                parsed.unresolved_fixture_include = true;
+                parsed.unresolved_fixture_read = true;
             }
         }
         _ => {}

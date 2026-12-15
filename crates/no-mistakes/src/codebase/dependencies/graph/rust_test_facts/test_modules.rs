@@ -63,8 +63,8 @@ pub(super) fn populate(
     interner: &PathInterner,
 ) {
     facts.workspace_deps = workspace_deps;
-    record_file_flags(facts, modules);
     collect_test_module_targets(facts, packages, modules);
+    record_file_flags(facts, modules);
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         &facts.harness_containers,
         modules,
@@ -188,13 +188,13 @@ fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
         if parsed.unjudgeable_include {
             facts.unjudgeable_include_files.insert(file.to_path_buf());
         }
-        if parsed.unresolved_fixture_include {
+        let test = facts.test_module_targets.contains_key(file) || facts.explicit_test_helper(file);
+        let opaque = parsed.unjudgeable_test_macro || parsed.unjudgeable_include;
+        if parsed.unresolved_fixture_read || (test && opaque) {
             facts.unresolved_fixture_readers.insert(file.to_path_buf());
         }
         if parsed.unjudgeable_test_macro {
-            facts
-                .unjudgeable_test_macro_files
-                .insert(file.to_path_buf());
+            facts.unjudgeable_test_macro_files.insert(file.into());
         }
     }
 }

@@ -298,7 +298,7 @@ fn fixture_edits_select_helper_file_and_root_readers_without_fallback() {
 
 #[test]
 fn unjudgeable_test_macro_triggers_fallback() {
-    let root = includes_fixture();
+    let root = cargo_workspace_fixture().with_file_name("opaque-item");
     let plan = plan_cargo_in(&root, &["--changed-file", "src/macro_host.rs"]);
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     let targets = plan["execution_targets"].as_array().unwrap();

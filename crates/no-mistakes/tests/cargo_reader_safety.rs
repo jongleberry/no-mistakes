@@ -16,8 +16,44 @@ fn opaque_includes_cannot_hide_behind_an_exact_reader() {
 fn changing_a_path_constructor_reaches_literal_and_computed_joins() {
     let root = cargo_workspace_fixture().with_file_name("constructors");
     let plan = plan_cargo_in(&root, &["--changed-file", "tests/helpers/mod.rs"]);
-    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     for file in ["tests/plain.rs", "tests/literal.rs", "tests/computed.rs"] {
         assert!(selected_files(&plan).contains(&file), "{plan:#}");
     }
+}
+
+#[test]
+fn opaque_readers_run_even_when_another_test_traces_the_change() {
+    for (fixture, changed) in [
+        ("format-reader", "src/lib.rs"),
+        ("opaque-expression", "src/lib.rs"),
+        ("dynamic-root", "category/fixtures/input.json"),
+        ("bounded-reader", "fixtures/cat/case/data.txt"),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], true, "{fixture}: {plan:#}");
+        let targets: Vec<_> = plan["execution_targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|target| target["runner_args"].as_array().unwrap())
+            .collect();
+        for name in ["exact", "opaque"] {
+            assert!(
+                targets
+                    .iter()
+                    .any(|args| args.len() == 6 && args[4] == "--test" && args[5] == name),
+                "{fixture}: {plan:#}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fully_parsed_macro_arguments_preserve_narrow_selection() {
+    let root = cargo_workspace_fixture().with_file_name("static-arguments");
+    let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["tests/exact.rs"]);
 }

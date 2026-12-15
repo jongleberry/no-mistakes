@@ -1,19 +1,28 @@
 use super::super::super::{
     import_bindings, root_spreads, top_level_function_bodies, ImportBinding,
 };
-use super::super::exports::exported_star_options;
+use super::super::exports::{exported_star_options, ProjectBinding};
 use super::super::{project_options, Ctx, Options};
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
 use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(in crate::integration_tests::test_config::vitest::project_arrays::objects) fn imported_options_from(
+pub(super) fn imported_options_from(
     import: &ImportBinding,
     base_path: &Path,
     ctx: &mut Ctx<'_, '_>,
     from_spread: bool,
 ) -> anyhow::Result<Option<Options>> {
+    Ok(imported_binding(import, base_path, ctx, from_spread)?.map(|binding| binding.options))
+}
+
+pub(in crate::integration_tests::test_config::vitest::project_arrays::objects) fn imported_binding(
+    import: &ImportBinding,
+    base_path: &Path,
+    ctx: &mut Ctx<'_, '_>,
+    from_spread: bool,
+) -> anyhow::Result<Option<ProjectBinding>> {
     let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
         return Ok(None);
     };
@@ -49,7 +58,7 @@ fn exported_options(
     path: &Path,
     parent: &mut Ctx<'_, '_>,
     from_spread: bool,
-) -> anyhow::Result<Option<Options>> {
+) -> anyhow::Result<Option<ProjectBinding>> {
     let bindings = super::super::super::shared::top_level_object_bindings(program);
     let object = if exported == "default" {
         super::super::super::shared::default_export_object(program, &bindings)
@@ -59,10 +68,10 @@ fn exported_options(
     };
     let Some(object) = object else {
         if let Some(import) = root_spreads::sourced_reexport(program, exported) {
-            return imported_options_from(&import, path, parent, from_spread);
+            return imported_binding(&import, path, parent, from_spread);
         }
         if let Some(import) = root_spreads::imported_reexport(program, exported) {
-            return imported_options_from(&import, path, parent, from_spread);
+            return imported_binding(&import, path, parent, from_spread);
         }
         return exported_star_options(program, exported, path, parent, from_spread);
     };
@@ -86,5 +95,8 @@ fn exported_options(
     };
     let mut options = project_options(object, &mut ctx)?;
     options.incomplete_projects |= from_spread && object_expr_has_getter(object, &ctx.bindings);
-    Ok(Some(options))
+    Ok(Some(ProjectBinding {
+        origin: Some((path.to_path_buf(), object.span.start)),
+        options,
+    }))
 }

@@ -6,7 +6,8 @@ use anyhow::Result;
 use oxc_ast::ast::Expression;
 
 mod imports;
-pub(super) use imports::imported_options_from;
+pub(super) use imports::imported_binding;
+use imports::imported_options_from;
 
 pub(super) fn spread_options(
     expression: &Expression<'_>,

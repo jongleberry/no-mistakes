@@ -348,7 +348,8 @@ function collect(directory, input, total, env = process.env) {
       for (const [key, expected] of Object.entries({ ...build, index, total: +total }))
         if (!isDeepStrictEqual(result[key], expected)) throw new Error(`${key} mismatch`);
       for (const pkg of result.filteredPackages || []) filteredPackages.add(pkg);
-      const raw = readdirSync(join(folder, "profiles")).sort();
+      const profilesDir = join(folder, "profiles");
+      const raw = result.empty && !existsSync(profilesDir) ? [] : readdirSync(profilesDir).sort();
       for (const name of raw) {
         const file = join(folder, "profiles", name);
         const stat = lstatSync(file);

@@ -130,3 +130,38 @@ fn trigger_when_predicate_keeps_token_boundaries() {
         supplement.conflicts
     );
 }
+
+#[test]
+fn varchar_reprint_requires_the_declared_operator_path() {
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture/predicate-alias.sql"
+    )));
+    let state = SchemaState::from_named_files(&[("predicate-alias.sql", &facts)]);
+    let relation = state.relation("public", "contacts").unwrap();
+    let observed: crate::catalog::snapshot::Snapshot = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture/predicate-overload.json"
+    )))
+    .unwrap();
+    let table = &observed.tables["contacts"];
+    let check = &relation.check_constraints["same_paid"];
+    let catalog = &table.check_constraints["same_paid"].definition;
+    let (predicate, no_inherit) = super::split_check_definition(catalog);
+    assert!(!no_inherit);
+    assert_eq!(predicate, "((phase = 'paid'::character varying))");
+    assert!(check_matches(
+        &check.definition,
+        catalog,
+        relation,
+        table,
+        true
+    ));
+    assert!(!check_matches(
+        &check.definition,
+        catalog,
+        relation,
+        table,
+        false
+    ));
+}

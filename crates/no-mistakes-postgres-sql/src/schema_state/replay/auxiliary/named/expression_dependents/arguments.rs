@@ -7,7 +7,6 @@ use crate::schema_state::{
     SqlQualifiedName,
 };
 use sqlparser::ast::{Expr, Function, Value};
-use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod named_types;
@@ -73,6 +72,9 @@ impl DroppedObject<'_> {
                 matches_name(&cast.name, cast.schema.as_deref(), target)
                     .then_some(Reference::Unresolved)
             }
+            Self::UntrackedFunction(_) if super::custom_operator(expression) => {
+                Some(Reference::Unresolved)
+            }
             Self::UntrackedFunction(target) => {
                 if let Some(reference) = procedure_reference(expression, target, false) {
                     return Some(reference);
@@ -92,7 +94,7 @@ impl DroppedObject<'_> {
                     established.is_some_and(|established| {
                         cmp_sql_rel(&introduced.file, &established.file)
                             .then(introduced.line.cmp(&established.line))
-                            == Ordering::Less
+                            == std::cmp::Ordering::Less
                     })
                 });
                 let target = SqlQualifiedName {

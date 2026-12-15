@@ -140,7 +140,7 @@ fn convert_table(
     let check_constraints = rel
         .check_constraints
         .values()
-        .filter(|_| rel.coverage.non_primary_constraints_proven())
+        .filter(|check| check.is_proven(&rel.coverage))
         .map(|check| {
             (
                 pg_quote_ident(&check.name),

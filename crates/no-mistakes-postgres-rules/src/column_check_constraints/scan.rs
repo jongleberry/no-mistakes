@@ -3,14 +3,13 @@ use super::{
     proof, RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
-use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let findings = catalog
         .logical_tables()
-        .filter(|table| catalog.shape_category_known(&table.name, Category::Constraints))
+        .filter(|table| catalog.can_audit_checks(&table.name))
         .flat_map(|table| table_findings(compiled, catalog, table, path))
         .collect();
     let mut findings = compiled

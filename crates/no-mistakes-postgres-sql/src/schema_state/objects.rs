@@ -112,6 +112,9 @@ pub struct SchemaCheckConstraint {
     /// Operators bind when the CHECK is declared, even for later validation.
     #[serde(skip)]
     pub(crate) catalog_first: bool,
+    /// A possible cascade cannot prove this CHECK still enforces its predicate.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) possibly_dropped: bool,
     pub name: String,
     pub definition: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -130,7 +133,19 @@ pub struct SchemaCheckConstraint {
     pub(crate) domain_casts: BTreeMap<String, String>,
 }
 
+impl super::RelationCoverage {
+    /// Later opaque mutations can also introduce checks, invalidating this exception.
+    pub fn only_possible_check_drops(&self) -> bool {
+        self.constraints.allows_only_removal() && !self.constraints.is_mutation_unknown()
+    }
+}
+
 impl SchemaCheckConstraint {
+    pub fn is_proven(&self, coverage: &super::RelationCoverage) -> bool {
+        !self.possibly_dropped
+            && (coverage.non_primary_constraints_proven() || coverage.only_possible_check_drops())
+    }
+
     pub(super) fn copy_at(&self, provenance: &SchemaProvenance) -> Self {
         let mut copy = self.clone();
         copy.expression_provenance = Some(self.binding_provenance().clone());

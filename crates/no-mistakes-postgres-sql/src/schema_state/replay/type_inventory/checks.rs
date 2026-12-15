@@ -23,12 +23,13 @@ pub(super) fn executes(
         .and_then(|key| state.relations.get(&key))
         .filter(|relation| catalog_first && relation.coverage.columns.is_proven())
         .map_or(&[][..], |relation| relation.columns.as_slice());
-    check_calls_routine(expression, columns)
+    check_calls_routine(expression, columns, false)
 }
 
 pub(in crate::schema_state::replay) fn check_calls_routine(
     expr: &Expr,
     columns: &[SchemaColumn],
+    deferred: bool,
 ) -> bool {
     // Prove the complete comparison. Even a sibling domain cast can execute
     // routines that are absent from the CHECK expression itself.
@@ -37,6 +38,10 @@ pub(in crate::schema_state::replay) fn check_calls_routine(
     }
     crate::erased_visit_fn::visit_expressions(expr, |node| match node {
         Expr::Function(_) => ControlFlow::Break(()),
+        // A stored operator or cast can invoke a routine without a function node.
+        Expr::Cast { .. } | Expr::BinaryOp { .. } | Expr::UnaryOp { .. } if deferred => {
+            ControlFlow::Break(())
+        }
         _ if crate::routine_syntax::overloadable_builtin_form(node) => ControlFlow::Break(()),
         _ => ControlFlow::Continue(()),
     })
@@ -54,14 +59,32 @@ fn safe_comparison(expr: &Expr, columns: &[SchemaColumn]) -> bool {
     ) {
         return false;
     }
-    let (call, bound) = match (unwrap_expr(left), unwrap_expr(right)) {
-        (Expr::Function(call), Expr::Value(bound)) | (Expr::Value(bound), Expr::Function(call)) => {
-            (call, bound)
-        }
+    let (operand, bound) = match (unwrap_expr(left), unwrap_expr(right)) {
+        (operand, Expr::Value(bound)) | (Expr::Value(bound), operand) => (operand, bound),
         _ => return false,
     };
-    matches!(&bound.value, Value::Number(number, _) if number.parse::<i32>().is_ok())
-        && safe_length(call, columns)
+    if !matches!(&bound.value, Value::Number(number, _) if number.parse::<i32>().is_ok()) {
+        return false;
+    }
+    match operand {
+        Expr::Function(call) => safe_length(call, columns),
+        Expr::Identifier(id) => {
+            let name = ident_key(id);
+            columns.iter().any(|column| {
+                column.name == name
+                    && column.catalog_builtin
+                    && matches!(
+                        column.data_type.as_str(),
+                        "integer" | "int" | "int4" | "pg_catalog.int4"
+                    )
+                    && column.type_uncertainty.is_none()
+                    && column.generated.is_none()
+                    && column.domain_type.is_none()
+                    && column.enum_type.is_none()
+            })
+        }
+        _ => false,
+    }
 }
 
 fn catalog_name(name: &ObjectName, expected: &str) -> bool {

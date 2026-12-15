@@ -152,11 +152,12 @@ fn invalidate_untracked_type_dependents(
                         .strip_suffix("[]")
                         .unwrap_or(&column.data_type),
                 );
+                let matches =
+                    |own: &str| own == name.name || may_name_generated_array(own, &name.name);
                 match parts.as_slice() {
-                    [own] => own == &name.name,
+                    [own] => matches(own),
                     [owner, own] => {
-                        own == &name.name
-                            && name.schema.as_ref().is_none_or(|schema| schema == owner)
+                        matches(own) && name.schema.as_ref().is_none_or(|schema| schema == owner)
                     }
                     _ => false,
                 }

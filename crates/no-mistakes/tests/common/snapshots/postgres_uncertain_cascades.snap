@@ -1,0 +1,73 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:control.details: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE app.control (details integer);",
+          "target": "column:control.details"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "operator": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "validation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:via_op_items.item_count: via_op_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer, other_count integer CHECK (other_count >= 0),",
+          "target": "column:via_op_items.item_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: column:via_cast_items.item_count: via_cast_items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "id integer, item_count integer, other_count integer CHECK (other_count >= 0),",
+          "target": "column:via_cast_items.item_count"
+        }
+      ],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

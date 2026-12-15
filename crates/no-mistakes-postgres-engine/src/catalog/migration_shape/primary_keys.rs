@@ -3,6 +3,9 @@ use no_mistakes_postgres_sql::RelationCoverage;
 
 impl MigrationLocations {
     pub(super) fn add_constraint_coverage(&mut self, table: &str, coverage: &RelationCoverage) {
+        if coverage.only_possible_check_drops() {
+            self.possible_check_drops.insert(table.to_owned());
+        }
         if !coverage.constraints.is_proven() {
             if coverage.primary_key_proven() {
                 self.known_primary_keys.insert(table.to_owned());
@@ -15,6 +18,12 @@ impl MigrationLocations {
 }
 
 impl SchemaCatalog {
+    /// A cascade can remove a CHECK but cannot introduce a new proof.
+    pub fn can_audit_checks(&self, table: &str) -> bool {
+        self.shape_category_known(table, Category::Constraints)
+            || self.locations.shape.possible_check_drops.contains(table)
+    }
+
     #[doc(hidden)]
     pub fn shape_primary_key_known(&self, table: &str) -> bool {
         self.shape_category_known(table, Category::Constraints)

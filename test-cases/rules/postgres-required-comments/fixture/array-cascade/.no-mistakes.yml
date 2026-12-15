@@ -1,0 +1,9 @@
+unanalyzable: report
+postgresCatalog:
+  schema: app
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]

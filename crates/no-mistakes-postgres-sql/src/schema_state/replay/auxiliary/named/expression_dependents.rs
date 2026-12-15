@@ -12,6 +12,19 @@ use arguments::DroppedObject;
 mod inspection;
 use inspection::Inspection;
 
+// The operator and its implementation may both predate the selected migrations.
+// Their schemas need not match.
+fn custom_operator(expr: &sqlparser::ast::Expr) -> bool {
+    use sqlparser::ast::{BinaryOperator, Expr};
+    matches!(
+        expr,
+        Expr::BinaryOp {
+            op: BinaryOperator::Custom(_) | BinaryOperator::PGCustomBinaryOperator(_),
+            ..
+        }
+    )
+}
+
 #[derive(Default)]
 struct Dependencies {
     tables: Vec<RelationKey>,
@@ -95,8 +108,8 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
                 .collect(),
         };
         inspect.drop_local(key, relation, &mut dependencies);
-        for category in inspect.unknown {
-            relation.mark_unknown(category, reason, at);
+        for &category in &inspect.unknown {
+            mark_uncertain(relation, category, &inspect.unknown, reason, at);
             if category == Cat::Partitions {
                 uncertain_partitions.push(key.clone());
                 for affected in Cat::ALL {
@@ -129,6 +142,28 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
                 name: key.1,
             };
             super::super::super::apply_table::drop_table(state, &target, true, true, at);
+        }
+    }
+}
+
+fn mark_uncertain(
+    relation: &mut crate::schema_state::SchemaRelation,
+    category: Cat,
+    unknown: &BTreeSet<Cat>,
+    reason: &str,
+    at: &SchemaProvenance,
+) {
+    // Generated column dependencies can invalidate more than the CHECKs.
+    let checks_only = category == Cat::Constraints
+        && !unknown.contains(&Cat::Columns)
+        && (relation.coverage.constraints.is_proven()
+            || relation.coverage.only_possible_check_drops());
+    relation.mark_unknown(category, reason, at);
+    if checks_only {
+        if let crate::schema_state::CategoryCoverage::Unknown { removal_only, .. } =
+            &mut relation.coverage.constraints
+        {
+            *removal_only = true;
         }
     }
 }

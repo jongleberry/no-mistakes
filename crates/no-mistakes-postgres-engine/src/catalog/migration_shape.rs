@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Clone, Default)]
 pub(super) struct MigrationLocations {
     objects: BTreeMap<String, SchemaProvenance>,
+    possible_check_drops: BTreeSet<String>,
     unknown: BTreeMap<String, BTreeSet<Category>>,
     incomplete: BTreeSet<Category>,
     unknown_types: UnknownColumnTypes,

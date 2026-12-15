@@ -197,3 +197,60 @@ fn unsettled_conditional_ctas_preserves_type_inventory_opacity() {
         );
     }
 }
+
+#[test]
+fn deferred_cascade_keeps_unproven_checks_without_counting_them_as_proof() {
+    let sql = include_str!(
+        "../../../test-cases/rules/postgres-column-check-constraints/fixture/deferred-cascade/schema.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    for table in ["via_op_items", "via_cast_items"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(
+            relation.coverage.constraints.allows_only_removal(),
+            "{table}"
+        );
+        assert_eq!(relation.check_constraints.len(), 2);
+        for check in relation.check_constraints.values() {
+            assert_eq!(
+                check.is_proven(&relation.coverage),
+                check.definition.contains("other_count"),
+                "{table}"
+            );
+        }
+    }
+}
+
+#[test]
+fn untracked_cascades_limit_uncertainty_to_possible_dependents() {
+    let sql = include_str!(
+        "../../../test-cases/rules/postgres-materialized-view-shape/fixture/operator-cascade/schema.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let summary = state.relation("public", "summary").unwrap();
+    assert!(!summary.coverage.indexes.is_proven());
+    assert!(summary.indexes.contains_key("summary_partial"));
+    assert!(state
+        .relation("public", "control")
+        .unwrap()
+        .coverage
+        .indexes
+        .is_proven());
+
+    let sql = include_str!(
+        "../../../test-cases/rules/postgres-required-comments/fixture/array-cascade/schema.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let items = state.relation("app", "items").unwrap();
+    assert!(!items.coverage.columns.is_proven());
+    assert_eq!(items.columns[0].name, "details");
+    assert!(state
+        .relation("app", "control")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+}

@@ -146,6 +146,7 @@ pub(super) fn apply_to_key(
                 insert_check(
                     rel,
                     SchemaCheckConstraint {
+                        possibly_dropped: false,
                         catalog_first,
                         name: cname.clone(),
                         definition: check_definition(expression, *no_inherit),

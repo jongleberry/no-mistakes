@@ -57,14 +57,23 @@ impl Inspection<'_> {
                     policy.check_provenance.as_ref(),
                 )
         });
+        let mut uncertain_check = false;
         relation.check_constraints.retain(|_, check| {
-            !self.depends_with_routine_casts(
+            let bound = self.depends_with_routine_casts(
                 check.expression.iter().map(Box::as_ref),
                 &[Cat::Constraints],
                 Some(check.binding_provenance()),
                 &check.domain_casts,
-            )
+            );
+            if self.unknown.remove(&Cat::Constraints) {
+                check.possibly_dropped = true;
+                uncertain_check = true;
+            }
+            !bound
         });
+        if uncertain_check {
+            self.unknown.insert(Cat::Constraints);
+        }
         relation.indexes.retain(|name, index| {
             let dependent = index.ast.as_ref().is_some_and(|ast| {
                 self.depends_with_routine_casts(

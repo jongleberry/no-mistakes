@@ -22,3 +22,22 @@ fn postgres_column_check_constraints_domain_cast_cascade_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_uncertain_cascades_check_json_snapshot() {
+    let cases = [
+        (
+            "operator",
+            "postgres-materialized-view-shape",
+            "operator-cascade",
+        ),
+        ("array", "postgres-required-comments", "array-cascade"),
+        ("validation", RULE, "deferred-cascade"),
+    ]
+    .map(|(label, rule, name)| {
+        let root = rules_path(rule, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    assert_saved_fixture("postgres_uncertain_cascades", &cases);
+}

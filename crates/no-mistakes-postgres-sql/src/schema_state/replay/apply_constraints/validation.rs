@@ -53,8 +53,7 @@ fn validate_check(relation: &mut SchemaRelation, name: &str, inherited: bool) ->
         &[]
     };
     !std::mem::replace(&mut check.validated, true)
-        && check
-            .expression
-            .as_deref()
-            .is_none_or(|expr| super::super::type_inventory::check_calls_routine(expr, columns))
+        && check.expression.as_deref().is_none_or(|expr| {
+            super::super::type_inventory::check_calls_routine(expr, columns, true)
+        })
 }

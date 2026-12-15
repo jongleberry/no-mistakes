@@ -139,6 +139,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     rel.check_constraints.insert(
         "c1".into(),
         SchemaCheckConstraint {
+            possibly_dropped: false,
             catalog_first: false,
             name: "c1".into(),
             definition: "CHECK (pg_table_size('seq_a') > 0)".into(),

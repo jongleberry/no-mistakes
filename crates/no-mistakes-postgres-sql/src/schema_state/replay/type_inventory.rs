@@ -142,7 +142,7 @@ fn column_present(
 }
 
 fn calls_routine(expr: &sqlparser::ast::Expr) -> bool {
-    check_calls_routine(expr, &[])
+    check_calls_routine(expr, &[], false)
 }
 
 // PostgreSQL can evaluate a nonvolatile default in the ADD COLUMN pass,

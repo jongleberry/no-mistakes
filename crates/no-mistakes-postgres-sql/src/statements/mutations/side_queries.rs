@@ -54,11 +54,13 @@ pub(in crate::statements::mutations) fn walk_side_queries(
         );
     }
     let mut target_prefix = StarScope::default();
+    let mut target_join_scope = StarScope::default();
     walk_joins(
         sql,
         target_joins,
         ctes,
         &mut target_prefix,
+        &mut target_join_scope,
         selects,
         positions,
     );
@@ -75,8 +77,18 @@ pub(in crate::statements::mutations) fn walk_peer_tables(
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
     for table in tables {
+        let mut join_scope = StarScope::default();
         walk_factor(sql, &table.relation, ctes, prefix, selects, positions);
-        walk_joins(sql, &table.joins, ctes, prefix, selects, positions);
+        join_scope.push_factor(&table.relation, ctes);
+        walk_joins(
+            sql,
+            &table.joins,
+            ctes,
+            prefix,
+            &mut join_scope,
+            selects,
+            positions,
+        );
     }
 }
 
@@ -85,15 +97,17 @@ fn walk_joins(
     joins: &[Join],
     ctes: &[String],
     prefix: &mut StarScope,
+    join_scope: &mut StarScope,
     selects: &mut Vec<SqlSelectFact>,
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
     for join in joins {
         walk_factor(sql, &join.relation, ctes, prefix, selects, positions);
+        join_scope.push_factor(&join.relation, ctes);
         if let Some(expr) = super::super::select::join_expr(&join.join_operator) {
             super::super::select::collect_predicate_shapes(expr, selects);
             super::factor::collect_exists_facts(sql, expr, positions, selects);
-            let join_outer = StarScope::with_outer(prefix.clone(), &[]);
+            let join_outer = StarScope::with_outer(join_scope.clone(), &[]);
             super::super::select::walk_expr_with_outer(
                 sql,
                 expr,

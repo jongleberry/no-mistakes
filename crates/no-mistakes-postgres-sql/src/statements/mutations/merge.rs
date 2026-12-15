@@ -1,6 +1,6 @@
 use super::super::select::StarScope;
 use super::SqlSelectFact;
-use sqlparser::ast::{Merge, MergeAction, MergeInsertKind, MergeUpdateKind};
+use sqlparser::ast::{Merge, MergeAction, MergeClauseKind, MergeInsertKind, MergeUpdateKind};
 
 /// MERGE predicates and action subqueries share the existing shape/query walk.
 pub(super) fn collect(
@@ -28,9 +28,11 @@ pub(super) fn collect(
         selects,
         positions,
     );
-    let mut merge_scope = table_prefix;
+    let mut merge_scope = table_prefix.clone();
     merge_scope.push_factor(&statement.source, ctes);
     let merge_outer = StarScope::with_outer(merge_scope, &[]);
+    let target_outer = StarScope::with_outer(table_prefix, &[]);
+    let source_outer = StarScope::with_outer(source_prefix, &[]);
     super::walk_side_queries(
         sql,
         (&[], &[]),
@@ -41,12 +43,17 @@ pub(super) fn collect(
         positions,
     );
     for clause in &statement.clauses {
+        let clause_outer = match clause.clause_kind {
+            MergeClauseKind::Matched => &merge_outer,
+            MergeClauseKind::NotMatched | MergeClauseKind::NotMatchedByTarget => &source_outer,
+            MergeClauseKind::NotMatchedBySource => &target_outer,
+        };
         super::walk_side_queries(
             sql,
             (&[], &[]),
             clause.predicate.as_ref(),
             ctes,
-            &merge_outer,
+            clause_outer,
             selects,
             positions,
         );
@@ -56,7 +63,7 @@ pub(super) fn collect(
             &clause.action,
             ctes,
             false,
-            &merge_outer,
+            clause_outer,
             positions,
             selects,
         );

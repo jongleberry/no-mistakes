@@ -37,8 +37,7 @@ pub(super) fn collect_at(
             walk_expr_projected(expr, child_scope, policy, out);
         }
     }
-    let mut prefix = StarScope::default();
-    joins::walk_from_joins(&select.from, scope, &mut prefix, policy, out);
+    joins::walk_from_joins(&select.from, scope, policy, out);
 }
 
 pub(in crate::statements) fn walk_expr_projected(

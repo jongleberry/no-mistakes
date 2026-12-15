@@ -137,4 +137,26 @@ fn dml_returning_conflict_merge_and_from_lateral_preserve_outer_scopes() {
             vec!["envelopes".to_string(), "contacts".to_string()]
         );
     }
+
+    let merge_unmatched = paren_stars(
+        "MERGE INTO contacts AS c USING widgets AS s ON c.id = s.id \
+         WHEN NOT MATCHED AND (SELECT (address).* FROM widgets AS address LIMIT 1) IS NOT NULL \
+         THEN INSERT (id) VALUES (s.id) \
+         WHEN NOT MATCHED BY SOURCE AND (SELECT (address).* FROM widgets AS address LIMIT 1) IS NOT NULL \
+         THEN DELETE",
+    );
+    assert_eq!(merge_unmatched[0][1].relations, vec!["widgets".to_string()]);
+    assert_eq!(
+        merge_unmatched[1][1].relations,
+        vec!["contacts".to_string()]
+    );
+
+    let upd_join_on = paren_stars(
+        "UPDATE shadow_envelopes AS s SET id = s.id \
+         FROM contacts AS c, widgets AS w JOIN envelopes AS e ON (SELECT (address).* FROM widgets AS address LIMIT 1) IS NOT NULL",
+    );
+    assert_eq!(
+        upd_join_on[0][1].relations,
+        vec!["widgets".to_string(), "envelopes".to_string()]
+    );
 }

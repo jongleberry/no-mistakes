@@ -175,4 +175,16 @@ fn correlated_clauses_preserve_outer_scopes() {
         levels_of(&limit_sub[0].1)[1].relations,
         vec!["envelopes".to_string()]
     );
+
+    for sql in [
+        "SELECT w.id FROM contacts AS c, widgets AS w JOIN envelopes AS e ON (SELECT (address).* FROM widgets AS address LIMIT 1) IS NOT NULL",
+        "SELECT w.id FROM contacts AS c CROSS JOIN (widgets AS w JOIN envelopes AS e ON (SELECT (address).* FROM widgets AS address LIMIT 1) IS NOT NULL)",
+    ] {
+        let on_sub = paren_stars(sql);
+        assert_eq!(
+            levels_of(&on_sub[0].1)[1].relations,
+            vec!["widgets".to_string(), "envelopes".to_string()],
+            "{sql}"
+        );
+    }
 }

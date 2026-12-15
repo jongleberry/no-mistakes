@@ -64,6 +64,18 @@ fn parenthesized_ident_resolves_outer_scopes_in_evaluate_and_verdict() {
         ),
         vec!["widgets"]
     );
+    assert_eq!(
+        eval_targets(
+            "SELECT w.id FROM contacts AS c, widgets AS w JOIN widgets AS x ON (w.id, w.label) IN (SELECT (address).* FROM widgets AS address);",
+        ),
+        vec!["widgets"]
+    );
+    assert_eq!(
+        eval_targets(
+            "MERGE INTO contacts AS c USING widgets AS s ON c.id = s.id WHEN NOT MATCHED AND (s.id, s.label) IN (SELECT (address).* FROM widgets AS address) THEN INSERT (id) VALUES (s.id);",
+        ),
+        vec!["widgets"]
+    );
 
     let lat_stmt = extract_sql_statement_facts(
         "SELECT l.* FROM envelopes AS e CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l;",

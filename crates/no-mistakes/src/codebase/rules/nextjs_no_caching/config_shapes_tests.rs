@@ -94,3 +94,16 @@ fn extract_ignores_commonjs_config_object_outside_next_config_files() {
 
     assert!(findings.is_empty());
 }
+
+#[test]
+fn extract_ignores_nested_next_config_binding() {
+    let source = "function build() {\n\
+  const nextConfig = { cacheComponents: true }\n\
+  return nextConfig\n\
+}\n\
+const nextConfig = {}\n\
+export default nextConfig\n";
+    let findings = extract(Path::new("next.config.ts"), source).unwrap();
+
+    assert!(findings.is_empty());
+}

@@ -46,6 +46,12 @@ macro_rules! record_aggregate_scope_check {
 #[cfg(test)]
 #[macro_use]
 mod tests;
+#[cfg(test)]
+mod config_shapes_tests;
+#[cfg(test)]
+mod extraction_tests;
+#[cfg(test)]
+mod next_config_tests;
 
 mod inputs;
 pub(crate) use inputs::SourceInputs;

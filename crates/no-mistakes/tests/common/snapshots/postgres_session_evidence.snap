@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "alternatives.sql",
+          "line": 38,
+          "message": "alternatives.sql:38: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(other) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "alternatives.sql",
           "line": 7,
           "message": "alternatives.sql:7: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
           "rule": "postgres-sql-shape-policy",
@@ -750,6 +758,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "ownership.sql",
+          "line": 38,
+          "message": "ownership.sql:38: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "ownership.sql",
           "line": 7,
           "message": "ownership.sql:7: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -781,6 +797,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "ownership.sql",
           "line": 30,
           "message": "ownership.sql:30: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "ownership.sql",
+          "line": 38,
+          "message": "ownership.sql:38: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
@@ -1285,6 +1309,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "recreation.sql",
+          "line": 11,
+          "message": "recreation.sql:11: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM base;",
+          "target": "count-boolean-expression"
+        },
         {
           "file": "recreation.sql",
           "line": 5,

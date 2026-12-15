@@ -29,7 +29,7 @@ impl History<'_> {
             guarded.record(change, definite);
             return Decision::Skip;
         }
-        if !change.guarded_create {
+        if change.guarded_create_start.is_none() {
             return Decision::Apply;
         }
         // A bare CREATE and read on the same single-schema path agree even
@@ -64,7 +64,8 @@ impl History<'_> {
     // Resolve each change against its own path and inventory at that statement.
     fn occupied(&self, change: &PendingChange, schema: &str) -> Option<bool> {
         for item in self.earlier.iter().rev() {
-            if item.column.is_some() || item.table != change.table {
+            // An explicit CREATE emits one record per declared column.
+            if item.table != change.table || (item.column.is_some() && !item.creates_table) {
                 continue;
             }
             match binding(self.catalog, item, self.defaults) {
@@ -84,15 +85,47 @@ impl History<'_> {
         Some(false)
     }
 
+    pub(super) fn copy_name<'a>(
+        &self,
+        change: &PendingChange,
+        source: &'a str,
+    ) -> Option<std::borrow::Cow<'a, str>> {
+        if super::relation_suffix_key(source) != source {
+            return Some(source.into());
+        }
+        let schema = match self.single_schema(change) {
+            Some(schema) => schema.to_owned(),
+            None => {
+                let path = match change.path.as_deref()? {
+                    [] => self.defaults,
+                    path => path,
+                };
+                // Catalog order alone cannot settle a locally changed namesake.
+                if self
+                    .earlier
+                    .iter()
+                    .any(|item| super::relation_part_key(&item.table) == source)
+                {
+                    return None;
+                }
+                match self.catalog.resolve_before_temp(path, source) {
+                    no_mistakes_postgres_sql::SearchPathResolution::Physical(schema) => schema,
+                    _ => return None,
+                }
+            }
+        };
+        Some(super::source_name(Some(&schema), source))
+    }
+
     fn non_boolean(&self, change: &PendingChange, wanted: &str) -> bool {
         let source = match &change.action {
             ColumnAction::Like(source) | ColumnAction::Inherited(source) => source,
             _ => return change.boolean == Some(false),
         };
-        if super::relation_suffix_key(source) == source {
+        let Some(source) = self.copy_name(change, source) else {
             return false;
-        }
-        let Some(table) = self.catalog.bounded_relation(source) else {
+        };
+        let Some(table) = self.catalog.bounded_relation(&source) else {
             return false;
         };
         // A changed template must be judged at CREATE, before later mutations.
@@ -108,14 +141,14 @@ impl History<'_> {
             if let Some(definite) = targets::target(
                 self.catalog,
                 table,
-                source,
+                &source,
                 item,
                 owner,
                 false,
                 !self.replayed,
             ) {
                 return definite
-                    && !item.guarded_create
+                    && item.guarded_create_start.is_none()
                     && item.action == ColumnAction::Other
                     && item.boolean == Some(false);
             }

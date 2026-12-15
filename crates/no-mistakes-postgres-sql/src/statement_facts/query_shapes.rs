@@ -30,7 +30,8 @@ pub enum ColumnAction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
     pub creates_table: bool,
-    pub guarded_create: bool,
+    /// All columns of a guarded CREATE see the same pre-statement inventory.
+    pub guarded_create_start: Option<usize>,
     pub action: ColumnAction,
     pub table: String,
     pub schema: Option<String>,

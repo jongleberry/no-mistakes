@@ -53,7 +53,7 @@ pub(super) fn last_change<'a>(
         };
         let history = creation::History {
             catalog,
-            earlier: &pending.changes[..changes.len()],
+            earlier: &pending.changes[..change.guarded_create_start.unwrap_or(changes.len())],
             defaults,
             replayed,
         };
@@ -67,8 +67,8 @@ pub(super) fn last_change<'a>(
             uncertain = true;
             continue;
         }
-        if let Some(origin) = guarded.copy_source(change, definite) {
-            name = origin.into();
+        if let Some(origin) = guarded.copy_source(change, definite, &history) {
+            name = origin;
             continue;
         }
         if let Some(result) = guarded.boundary(change, wanted, definite, unknown_column_type) {

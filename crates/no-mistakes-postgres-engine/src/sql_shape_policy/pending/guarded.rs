@@ -1,4 +1,4 @@
-use super::{relation_part_key, relation_suffix_key, CatalogTable, ColumnType, SchemaCatalog};
+use super::{relation_part_key, CatalogTable, ColumnType, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange};
 
 /// An ADD IF NOT EXISTS takes effect only if its name was vacant.
@@ -55,7 +55,7 @@ impl GuardedAdd {
             change.action,
             ColumnAction::CopiedColumns | ColumnAction::Like(_) | ColumnAction::Inherited(_)
         ) {
-            return change.guarded_create || self.replacement || self.active();
+            return change.guarded_create_start.is_some() || self.replacement || self.active();
         }
         change.column.as_deref().is_none_or(|name| name == wanted)
             || self.renamed_away(change, wanted)
@@ -98,7 +98,8 @@ impl GuardedAdd {
         &mut self,
         change: &'a PendingChange,
         definite: bool,
-    ) -> Option<&'a str> {
+        history: &super::creation::History<'_>,
+    ) -> Option<std::borrow::Cow<'a, str>> {
         let source = match &change.action {
             ColumnAction::Like(source) => source,
             ColumnAction::Inherited(source) if self.dropped_parent.as_ref() != Some(source) => {
@@ -106,9 +107,10 @@ impl GuardedAdd {
             }
             _ => return None,
         };
-        if !definite || relation_suffix_key(source) == source {
+        if !definite {
             return None;
         }
+        let source = history.copy_name(change, source)?;
         self.follow(false);
         Some(source)
     }

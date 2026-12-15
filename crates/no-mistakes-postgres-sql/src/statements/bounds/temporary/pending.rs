@@ -5,7 +5,6 @@ use crate::statement_facts::{ColumnAction, PendingChange};
 use sqlparser::ast::Statement;
 use types::{boolean_type, copied_columns};
 use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
-
 impl TemporaryRelations {
     pub(in crate::statements) fn track_pending_ddl(
         &mut self,
@@ -16,6 +15,7 @@ impl TemporaryRelations {
         if self.blocked_rename(statement) {
             return;
         }
+        let start = self.state.pending_ddl.changes.len();
         let mut guarded_create = false;
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
@@ -73,7 +73,7 @@ impl TemporaryRelations {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
-                    guarded_create,
+                    guarded_create_start: guarded_create.then_some(start),
                     action,
                     table: table.clone(),
                     schema: schema.clone(),

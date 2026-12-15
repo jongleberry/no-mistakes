@@ -384,7 +384,13 @@ fn named_selection_needs_a_proven_config_identity() {
 #[test]
 fn generator_arguments_can_escape_through_yield() {
     let dir = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
-    for file in ["generator.ts", "expression.ts", "nested.ts"] {
+    for file in [
+        "generator.ts",
+        "expression.ts",
+        "nested.ts",
+        "replaced.ts",
+        "fixture-alias.ts",
+    ] {
         let error = load(&dir, &dir.join(file)).err().expect(file);
         assert!(
             error.to_string().contains("A call may mutate"),

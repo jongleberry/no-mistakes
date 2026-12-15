@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 /// None within a path means a computed key that might name any property.
 #[derive(Clone)]
 pub(super) struct Target {
-    symbol: SymbolId,
+    pub(super) symbol: SymbolId,
     path: Vec<Option<String>>,
 }
 

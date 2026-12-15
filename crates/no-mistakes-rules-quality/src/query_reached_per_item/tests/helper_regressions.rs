@@ -1,13 +1,4 @@
-use super::project_ext;
-
-fn has_unresolved_dispatch(findings: &[crate::codebase::rules::RuleFinding]) -> bool {
-    findings.iter().any(|finding| {
-        finding
-            .causes
-            .first()
-            .is_some_and(|cause| cause.kind == "unresolved-dispatch")
-    })
-}
+use super::{has_unresolved_dispatch, project_ext};
 
 #[test]
 fn ruby_helper_with_a_bare_unknown_call_is_unproven_not_clean() {

@@ -1,0 +1,64 @@
+use super::options::Target;
+use no_mistakes_ts_facts::extract::ImportedBinding;
+pub struct SiteTargetClassification<'a> {
+    pub matched: Vec<&'a Target>,
+    pub has_unconfigured: bool,
+}
+
+pub fn classify<'a, C: Copy>(
+    targets: &'a [Target],
+    candidates: impl Iterator<Item = C>,
+    matches: impl Fn(&Target, C) -> bool,
+) -> SiteTargetClassification<'a> {
+    let mut matched_flags = vec![false; targets.len()];
+    let mut has_unconfigured = false;
+    for candidate in candidates {
+        let mut candidate_matched = false;
+        for (index, target) in targets.iter().enumerate() {
+            if matches(target, candidate) {
+                matched_flags[index] = true;
+                candidate_matched = true;
+            }
+        }
+        if !candidate_matched {
+            has_unconfigured = true;
+        }
+    }
+    let matched = targets
+        .iter()
+        .enumerate()
+        .filter_map(|(index, target)| matched_flags[index].then_some(target))
+        .collect();
+    SiteTargetClassification {
+        matched,
+        has_unconfigured,
+    }
+}
+
+pub(super) fn candidate_targets<'a>(
+    targets: &'a [Target],
+    callee: &str,
+    imports: &[ImportedBinding],
+) -> Vec<&'a Target> {
+    let terminal = callee_terminal(callee);
+    let imported = imported_terminal(imports, callee);
+    targets
+        .iter()
+        .filter(|target| {
+            let name = Some(target.terminal_name());
+            terminal == name || imported == name
+        })
+        .collect()
+}
+
+fn imported_terminal<'a>(imports: &'a [ImportedBinding], callee: &str) -> Option<&'a str> {
+    imports
+        .iter()
+        .find(|binding| !binding.is_type_only && binding.local == callee)
+        .and_then(|binding| callee_terminal(&binding.imported))
+}
+
+fn callee_terminal(callee: &str) -> Option<&str> {
+    let tail = callee.rsplit('.').next().unwrap_or(callee).trim();
+    (!tail.is_empty()).then_some(tail)
+}

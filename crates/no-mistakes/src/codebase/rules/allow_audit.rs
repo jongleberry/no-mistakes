@@ -3,8 +3,8 @@ use super::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::unused_allow_policies::UnusedAllowPolicies;
 use crate::config::v2::{schema::RuleDef, DisableDirectivePolicy, NoMistakesConfig};
+pub(crate) use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 mod baseline_scope;
 pub(crate) use baseline_scope::baseline_profiles;
@@ -21,32 +21,6 @@ pub(crate) use missing::{
 pub(crate) use scope::CheckedScope;
 
 pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;
-
-pub(crate) struct AllowUsage(Vec<AtomicBool>);
-
-impl AllowUsage {
-    pub(crate) fn new(count: usize) -> Self {
-        Self((0..count).map(|_| AtomicBool::new(false)).collect())
-    }
-
-    pub(crate) fn suppress(&self, matches: impl Iterator<Item = bool>) -> bool {
-        let mut suppressed = false;
-        for (used, matched) in self.0.iter().zip(matches) {
-            if matched {
-                used.store(true, Ordering::Relaxed);
-                suppressed = true;
-            }
-        }
-        suppressed
-    }
-
-    pub(crate) fn unused(&self) -> impl Iterator<Item = usize> + '_ {
-        self.0
-            .iter()
-            .enumerate()
-            .filter_map(|(index, used)| (!used.load(Ordering::Relaxed)).then_some(index))
-    }
-}
 
 pub(crate) struct AllowAudit {
     pub(crate) usage: AllowUsage,

@@ -1,20 +1,46 @@
 use super::*;
-use crate::codebase::dependencies::extract::ImportedBindingKind;
+use no_mistakes_ts_facts::extract::ImportedBindingKind;
 
 #[test]
 fn builtin_classifiers_cover_globals_prototypes_and_non_builtins() {
     assert!(global_static_call("UnknownObj", "foo").is_none());
-    assert!(global_static_call("Math", "max").unwrap().callbacks.is_empty());
+    assert!(global_static_call("Math", "max")
+        .unwrap()
+        .callbacks
+        .is_empty());
     assert_eq!(global_static_call("Array", "from").unwrap().callbacks, &[1]);
     assert!(global_static_call("JSON", "stringify").unwrap().slot == CallbackSlot::Optional);
-    assert_eq!(global_static_call("Promise", "try").unwrap().callbacks, &[0]);
+    assert_eq!(
+        global_static_call("Promise", "try").unwrap().callbacks,
+        &[0]
+    );
 
     assert!(global_target_callbacks("parseInt").is_none());
     assert!(global_target_callbacks("globalThis.Math.max").is_none());
-    assert_eq!(global_target_callbacks("globalThis.Array.from").unwrap().callbacks, &[1]);
-    assert_eq!(global_target_callbacks("window.JSON.parse").unwrap().callbacks, &[1]);
-    assert_eq!(global_target_callbacks("self.Object.groupBy").unwrap().callbacks, &[1]);
-    assert_eq!(global_target_callbacks("global.Promise.try").unwrap().callbacks, &[0]);
+    assert_eq!(
+        global_target_callbacks("globalThis.Array.from")
+            .unwrap()
+            .callbacks,
+        &[1]
+    );
+    assert_eq!(
+        global_target_callbacks("window.JSON.parse")
+            .unwrap()
+            .callbacks,
+        &[1]
+    );
+    assert_eq!(
+        global_target_callbacks("self.Object.groupBy")
+            .unwrap()
+            .callbacks,
+        &[1]
+    );
+    assert_eq!(
+        global_target_callbacks("global.Promise.try")
+            .unwrap()
+            .callbacks,
+        &[0]
+    );
 
     assert_eq!(proto_method_call("map").unwrap().callbacks, &[0]);
     assert_eq!(proto_method_call("then").unwrap().callbacks, &[0, 1]);

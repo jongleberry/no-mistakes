@@ -1,6 +1,6 @@
 use super::{ctx, project_ext, Sink};
-use crate::codebase::rules::query_reached_per_item::languages::resolve::project;
-use crate::config::v2::Unanalyzable;
+use crate::query_reached_per_item::project;
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use std::path::Path;
 
 #[test]

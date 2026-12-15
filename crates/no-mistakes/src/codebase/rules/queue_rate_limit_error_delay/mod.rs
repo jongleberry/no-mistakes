@@ -1,5 +1,4 @@
 //! Require a positive delay when throwing or constructing a configured rate-limit error.
-mod format;
 mod judge;
 mod matching;
 mod options;
@@ -12,7 +11,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
 use std::path::Path;
 
-pub const RULE_ID: &str = "queue-rate-limit-error-delay";
+pub use no_mistakes_rules_queues::queue_rate_limit_error_delay::RULE_ID;
 
 pub(crate) use options::collect_application_errors;
 

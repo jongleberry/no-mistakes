@@ -1,7 +1,7 @@
 use super::{CallDelayArgs, DelayVerdict};
-use crate::codebase::ts_source::module_facts::arguments::InstancePropertyValue;
+use no_mistakes_ts_facts::module_facts::arguments::InstancePropertyValue;
 
-pub(super) fn judge_instance_property(args: &CallDelayArgs<'_>, prop: &str) -> DelayVerdict {
+pub fn judge_instance_property(args: &CallDelayArgs<'_>, prop: &str) -> DelayVerdict {
     if args.values.is_none() || args.dynamic_scope {
         return DelayVerdict::Unanalyzable(
             "call arguments and instance properties could not be statically analyzed".to_string(),

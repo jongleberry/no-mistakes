@@ -51,11 +51,13 @@ fn call_name(node: Node<'_>, source: &str) -> Option<String> {
         _ => ("receiver", "method", "."),
     };
     let name = opt_chain(field(name), source)?;
-    Some(match (field(receiver), opt_chain(field(receiver), source)) {
-        (_, Some(receiver)) => format!("{receiver}{separator}{name}"),
-        (Some(_), None) => format!("<expr>{separator}{name}"),
-        (None, None) => name,
-    })
+    Some(
+        match (field(receiver), opt_chain(field(receiver), source)) {
+            (_, Some(receiver)) => format!("{receiver}{separator}{name}"),
+            (Some(_), None) => format!("<expr>{separator}{name}"),
+            (None, None) => name,
+        },
+    )
 }
 
 pub(super) fn is_callee_name(node: Node<'_>) -> bool {

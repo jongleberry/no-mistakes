@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 
 #[test]
 fn queue_transaction_options_reject_incomplete_or_conflicting_contracts() {
-    let fixture = crate::test_support::fixture_root("queue-transaction-options");
+    let fixture =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/queue-transaction-options");
     let cases: BTreeMap<String, Options> =
         serde_yaml::from_str(&std::fs::read_to_string(fixture.join("cases.yml")).unwrap()).unwrap();
     for (name, reason) in [

@@ -1,6 +1,6 @@
 use super::regions::{display_name, split_separator, Scan};
 use super::{Ctx, Sink};
-use crate::codebase::rules::RuleFinding;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
 
 mod emit;
@@ -8,12 +8,7 @@ mod helper_index;
 use emit::{proven, suppressed, suppressed_file, unproven};
 use helper_index::index_functions;
 
-pub(super) fn project(
-    file: &str,
-    text: Option<&str>,
-    extension: &str,
-    ctx: &Ctx<'_>,
-) -> Vec<RuleFinding> {
+pub fn project(file: &str, text: Option<&str>, extension: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     let Some(source) = text else {
         return unreadable(file, ctx);
     };

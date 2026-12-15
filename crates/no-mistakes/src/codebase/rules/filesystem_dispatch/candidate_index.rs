@@ -4,11 +4,12 @@ use crate::codebase::rules::{
 };
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rules_quality::filesystem_candidates::{Inventory, Plans, Scope};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::candidate_helpers::{is_rust_path, markdown_inventory_path_allowed, normalized_paths};
+use super::candidate_helpers::{is_rust_path, markdown_inventory_path_allowed};
 
 /// Immutable, request-scoped candidates for every enabled filesystem rule.
 ///
@@ -30,8 +31,7 @@ impl RuleCandidateIndex {
         inventory_paths: Option<Arc<Vec<PathBuf>>>,
     ) -> Result<Self> {
         let root = crate::codebase::ts_resolver::normalize_path(root);
-        let mut plans =
-            BTreeMap::<(Vec<PathBuf>, bool, bool, bool, bool), Vec<&'static str>>::new();
+        let mut plans = Plans::new();
         for rule_id in FILESYSTEM_RULE_IDS
             .iter()
             .copied()
@@ -45,101 +45,34 @@ impl RuleCandidateIndex {
                     .any(|rule| rule.applies_to_repository()),
             );
             plans
-                .entry((
-                    preserved::filesystem_rule_preserved_roots(&root, config, rule_id)?
-                        .into_iter()
-                        .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
-                        .collect(),
-                    class.includes_metadata,
-                    class.tracked_only,
-                    class.includes_repository_inventory,
-                    class.inventory_only,
-                ))
+                .entry(Scope {
+                    preserved_roots: preserved::filesystem_rule_preserved_roots(
+                        &root, config, rule_id,
+                    )?
+                    .into_iter()
+                    .map(|path| crate::codebase::ts_resolver::normalize_path(&path))
+                    .collect(),
+                    includes_metadata: class.includes_metadata,
+                    tracked_only: class.tracked_only,
+                    includes_repository_inventory: class.includes_repository_inventory,
+                    inventory_only: class.inventory_only,
+                })
                 .or_default()
                 .push(rule_id);
         }
-        let files = normalized_paths(files);
-        let tracked_files = normalized_paths(tracked_files);
-        let metadata_files = normalized_paths(metadata_files);
         let skip = super::super::skip_dir_set(config);
-        let mut by_rule = BTreeMap::new();
-
-        // Rules with identical effective scopes share one candidate vector.
-        for (
-            (
-                preserved_roots,
-                includes_metadata,
-                tracked_only,
-                includes_repository_inventory,
-                inventory_only,
-            ),
-            rule_ids,
-        ) in plans
-        {
-            let universe = if includes_metadata {
-                metadata_files.as_ref()
-            } else if tracked_only {
-                tracked_files.as_ref()
-            } else {
-                files.as_ref()
-            };
-            let allowed = |path: &PathBuf| {
-                super::super::file_allowed_by_roots_and_skip(&root, &skip, path, &preserved_roots)
-            };
-            let shared = if inventory_only {
-                Arc::new(
-                    inventory_paths
-                        .as_ref()
-                        .map(|paths| paths.as_slice())
-                        .unwrap_or_default()
-                        .iter()
-                        // Markdown's tracked repository inventory must honor
-                        // both its configured project roots and every source
-                        // skip directory. Unlike source discovery, tracked
-                        // docs are never retained merely because a project
-                        // root happens to sit below a skipped directory.
-                        .filter(|path| {
-                            markdown_inventory_path_allowed(&root, path, &preserved_roots, &skip)
-                        })
-                        .cloned()
-                        .collect(),
-                )
-            } else if includes_repository_inventory {
-                let mut candidates = inventory_paths
-                    .as_ref()
-                    .map(|paths| paths.as_slice())
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|path| path.starts_with(&root))
-                    .cloned()
-                    .collect::<Vec<_>>();
-                candidates.extend(universe.iter().filter(|path| allowed(path)).cloned());
-                candidates.sort();
-                candidates.dedup();
-                Arc::new(candidates)
-            } else {
-                inventory_paths
-                    .as_ref()
-                    .filter(|inventory| {
-                        !includes_metadata
-                            && inventory.as_slice() == universe
-                            && universe.iter().all(&allowed)
-                    })
-                    .map(Arc::clone)
-                    .unwrap_or_else(|| {
-                        Arc::new(
-                            universe
-                                .iter()
-                                .filter(|path| allowed(path))
-                                .cloned()
-                                .collect(),
-                        )
-                    })
-            };
-            for rule_id in rule_ids {
-                by_rule.insert(rule_id, Arc::clone(&shared));
-            }
+        let by_rule = Inventory {
+            root: &root,
+            files,
+            tracked_files,
+            metadata_files,
+            inventory_paths,
         }
+        .classify(
+            plans,
+            |path, roots| super::super::file_allowed_by_roots_and_skip(&root, &skip, path, roots),
+            |path, roots| markdown_inventory_path_allowed(&root, path, roots, &skip),
+        );
         let mut rust = [
             RUST_MAX_LINES_PER_FILE,
             RUST_NO_INLINE_TESTS,

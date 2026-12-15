@@ -1872,9 +1872,21 @@ dependencies = [
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
  "proc-macro2",
+ "ruff_python_ast",
+ "ruff_python_parser",
  "serde",
  "serde_json",
  "syn 3.0.10",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-dart",
+ "tree-sitter-elixir",
+ "tree-sitter-go",
+ "tree-sitter-java",
+ "tree-sitter-kotlin-ng",
+ "tree-sitter-php",
+ "tree-sitter-ruby",
+ "tree-sitter-swift",
 ]
 
 [[package]]

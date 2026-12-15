@@ -219,26 +219,32 @@ fn ruby_until_hash_braces_and_unreadable_file_allowance_stay_accurate() {
     assert_eq!(prefix_hash[0].line, 3, "{prefix_hash:#?}");
 
     let sinks = super::sinks();
-    let file_allow = [super::super::super::config::Allowance {
+    let file_allow = [crate::query_reached_per_item::Allowance {
         file: "worker.py".to_string(),
         function: None,
         callee: None,
         line: None,
     }];
-    let usage = crate::codebase::rules::allow_audit::AllowUsage::new(1);
-    let mut allowed = super::ctx(&sinks, crate::config::v2::Unanalyzable::Report);
+    let usage = no_mistakes_rule_kernel::allow_usage::AllowUsage::new(1);
+    let mut allowed = super::ctx(
+        &sinks,
+        no_mistakes_rule_kernel::file_diagnostics::Unanalyzable::Report,
+    );
     allowed.allow = &file_allow;
     allowed.usage = Some(&usage);
     assert!(super::project("worker.py", None, "py", &allowed).is_empty());
     assert_eq!(usage.unused().count(), 0);
 
-    let narrow_allow = [super::super::super::config::Allowance {
+    let narrow_allow = [crate::query_reached_per_item::Allowance {
         file: "worker.py".to_string(),
         function: Some("load".to_string()),
         callee: None,
         line: None,
     }];
-    let mut narrow = super::ctx(&sinks, crate::config::v2::Unanalyzable::Report);
+    let mut narrow = super::ctx(
+        &sinks,
+        no_mistakes_rule_kernel::file_diagnostics::Unanalyzable::Report,
+    );
     narrow.allow = &narrow_allow;
     assert_eq!(super::project("worker.py", None, "py", &narrow).len(), 1);
 }
@@ -288,7 +294,10 @@ fn rust_option_map_is_not_a_per_item_loop_but_iterator_map_is() {
 #[test]
 fn a_language_root_without_files_is_reported_not_silent() {
     let sinks = super::sinks();
-    let ctx = super::ctx(&sinks, crate::config::v2::Unanalyzable::Report);
+    let ctx = super::ctx(
+        &sinks,
+        no_mistakes_rule_kernel::file_diagnostics::Unanalyzable::Report,
+    );
     let findings = super::super::empty_roots::unmatched(&["go".to_string()], &Vec::new(), &ctx);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert!(findings[0].message.contains("go roots"), "{findings:#?}");

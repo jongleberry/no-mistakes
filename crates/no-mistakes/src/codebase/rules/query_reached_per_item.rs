@@ -20,7 +20,7 @@ use config::{exempt, Options, Sinks};
 use traces::{
     build_finding, prefer_nontransaction, select_transitive_reach, source_node, Reach, SiteFinding,
 };
-pub const RULE_ID: &str = "query-reached-per-item";
+pub use no_mistakes_rules_quality::query_reached_per_item::RULE_ID;
 const SINK_SITES_METRIC: &str = "query_reached_per_item.sink_sites";
 pub(crate) fn check_with_graph_and_session(
     root: &Path,

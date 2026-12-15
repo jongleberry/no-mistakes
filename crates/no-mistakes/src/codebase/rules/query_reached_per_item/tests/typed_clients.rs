@@ -5,7 +5,7 @@ fn configured_types_and_factory_members_preserve_exact_binding_provenance() {
     let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
     let findings: Vec<_> = findings
         .iter()
-        .filter(|finding| finding.rule == super::super::RULE_ID)
+        .filter(|finding| finding.rule == "query-reached-per-item")
         .collect();
     assert_eq!(
         findings

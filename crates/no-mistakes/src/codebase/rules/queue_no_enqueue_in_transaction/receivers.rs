@@ -14,10 +14,10 @@ mod local;
 #[path = "receivers_sets.rs"]
 mod sets;
 
-pub(super) use sets::single_uses;
-pub(super) use sets::{
+pub(super) use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::receivers_sets::{
     array_returns, invalidated_locals, nested_member_writes, structural_params, written_members,
 };
+pub(super) use sets::single_uses;
 
 pub(super) struct FileEnv<'a> {
     pub(super) ctx: &'a Context<'a>,

@@ -1,55 +1,22 @@
-use super::config::{Allowance, Options};
-use crate::codebase::rules::allow_audit::{AllowAudit, AllowUsage};
+use super::config::Options;
+use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::rules::RuleFinding;
-use crate::config::v2::Unanalyzable;
+
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::{bail, Result};
 use rayon::prelude::*;
 use std::path::Path;
 
-mod empty_roots;
-mod regions;
-mod resolve;
 mod selection;
 #[cfg(test)]
 mod tests;
-
-use resolve::project;
-
-pub(super) struct Sink {
-    kind: String,
-    module: String,
-    export: String,
-}
-
-pub(super) struct Ctx<'a> {
-    sinks: &'a [Sink],
-    message: &'a str,
-    unanalyzable: Unanalyzable,
-    allow: &'a [Allowance],
-    usage: Option<&'a AllowUsage>,
-}
+pub(super) use no_mistakes_rules_quality::query_reached_per_item::known;
+use no_mistakes_rules_quality::query_reached_per_item::{
+    empty_roots, project, Ctx, Sink, LANGUAGES,
+};
 
 const PROVEN_MESSAGE: &str = "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression";
-
-const LANGUAGES: &[(&str, &[&str])] = &[
-    ("python", &["py"]),
-    ("go", &["go"]),
-    ("rust", &["rs"]),
-    ("rails", &["rb"]),
-    ("php", &["php"]),
-    ("java", &["java"]),
-    ("kotlin", &["kt"]),
-    ("elixir", &["ex", "exs"]),
-    ("dart", &["dart"]),
-    ("swift", &["swift"]),
-    ("dotnet", &["cs"]),
-];
-
-pub(super) fn known(language: &str) -> bool {
-    LANGUAGES.iter().any(|(id, _)| *id == language)
-}
 
 pub(super) fn root_entries(config: &NoMistakesConfig, language: &str) -> Vec<String> {
     match language {

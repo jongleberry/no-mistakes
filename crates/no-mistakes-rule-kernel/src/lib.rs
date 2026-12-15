@@ -14,5 +14,6 @@ pub mod source_access;
 pub mod suppression;
 pub mod validate_options;
 
+pub mod allow_usage;
 #[doc(hidden)]
 pub mod paths;

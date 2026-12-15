@@ -1,8 +1,5 @@
-use super::format::{missing_finding, unanalyzable_finding};
-use super::judge::{call_arguments, judge_arguments, DelayVerdict};
-use super::matching::{
-    candidate_targets, classify_site_targets, has_local_value_export_target,
-};
+use super::judge::call_arguments;
+use super::matching::{classify_site_targets, has_local_value_export_target};
 use super::options::Target;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::InvocationKind;
@@ -12,6 +9,10 @@ use crate::codebase::rules::no_single_enqueue_in_loop::modules::ResolvedModules;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use crate::config::v2::Unanalyzable;
 use anyhow::Result;
+use no_mistakes_rules_queues::queue_rate_limit_error_delay::{
+    evaluate::{Call, Rule},
+    format::unanalyzable_finding,
+};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -47,6 +48,12 @@ pub(super) fn scan(input: &ScanInput<'_>) -> Result<AnalysisDiagnostics> {
         facts,
         &mut diagnostics,
     );
+    let rule = Rule {
+        root,
+        prefix: application.message.as_deref(),
+        policy,
+        targets,
+    };
     for site in graph.resolved_call_sites() {
         if !matches!(
             site.invocation,
@@ -63,81 +70,20 @@ pub(super) fn scan(input: &ScanInput<'_>) -> Result<AnalysisDiagnostics> {
         };
         let call_args = call_arguments(ts_facts, site.offset);
         let classified = classify_site_targets(graph, targets, site, resolved);
-        if !site.has_unknown_target() {
-            if !classified.matched.is_empty() && !classified.has_unconfigured {
-                for target in &classified.matched {
-                    match judge_arguments(&call_args, target) {
-                        DelayVerdict::Valid => {}
-                        DelayVerdict::Missing(detail) => {
-                            diagnostics.findings.push(missing_finding(
-                                root,
-                                application,
-                                &file,
-                                site,
-                                target,
-                                &detail,
-                            ));
-                        }
-                        DelayVerdict::Unanalyzable(detail) => {
-                            let finding = unanalyzable_finding(
-                                root,
-                                application,
-                                &file,
-                                site.line,
-                                Some(site),
-                                &detail,
-                            );
-                            diagnostics.unanalyzable(policy, finding);
-                        }
-                    }
-                }
-                continue;
-            }
-            if !classified.matched.is_empty() {
-                let detail = format!(
-                    "callee `{}` resolves to both configured and unconfigured rate-limit targets",
-                    site.source_callee
-                );
-                let finding =
-                    unanalyzable_finding(root, application, &file, site.line, Some(site), &detail);
-                diagnostics.unanalyzable(policy, finding);
-                continue;
-            }
-            if !has_local_value_export_target(site) {
-                continue;
-            }
-        }
-        let mut suspect = classified.matched;
-        for target in candidate_targets(targets, site, ts_facts) {
-            if !suspect.iter().any(|existing| std::ptr::eq(*existing, target)) {
-                suspect.push(target);
-            }
-        }
-        let check_targets: &[Target] = if !suspect.is_empty() {
-            &[]
-        } else if site.invocation == InvocationKind::Construct && call_args.call_derived_construct {
-            targets
-        } else {
-            continue;
-        };
-        let all_valid = if !suspect.is_empty() {
-            suspect
-                .iter()
-                .all(|target| matches!(judge_arguments(&call_args, target), DelayVerdict::Valid))
-        } else {
-            check_targets
-                .iter()
-                .all(|target| matches!(judge_arguments(&call_args, target), DelayVerdict::Valid))
-        };
-        if !all_valid {
-            let detail = format!(
-                "callee `{}` could not be resolved to determine whether it is a configured rate-limit error",
-                site.source_callee
-            );
-            let finding =
-                unanalyzable_finding(root, application, &file, site.line, Some(site), &detail);
-            diagnostics.unanalyzable(policy, finding);
-        }
+        rule.evaluate(
+            Call {
+                source_callee: &site.source_callee,
+                line: site.line,
+                invocation: site.invocation,
+                unknown: site.has_unknown_target(),
+                imports: &ts_facts.imported_bindings,
+                file: &file,
+                args: call_args,
+            },
+            classified,
+            || has_local_value_export_target(site),
+            &mut diagnostics,
+        );
     }
     Ok(diagnostics)
 }
@@ -164,7 +110,7 @@ fn collect_parse_failures(
             let detail = format!("file could not be parsed: {reason}");
             diagnostics.unanalyzable(
                 policy,
-                unanalyzable_finding(root, application, file, 1, None, &detail),
+                unanalyzable_finding(root, application.message.as_deref(), file, 1, None, &detail),
             );
         }
     }

@@ -1276,13 +1276,19 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
   const nestedCoverageFixture =
     "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
-  assert.deepEqual(ownersForPath(siblingCoreFixture, graph), ["no-mistakes"]);
+  // The queues crate owns the rule ID, while the CLI still runs its snapshots.
+  assert.deepEqual(ownersForPath(siblingCoreFixture, graph), [
+    "no-mistakes",
+    "no-mistakes-rules-queues",
+  ]);
   assert.deepEqual([...select([siblingCoreFixture]).selectedCrates].sort(), [
     "no-mistakes",
     "no-mistakes-napi",
+    "no-mistakes-rules-queues",
   ]);
   assert.deepEqual(ownersForPath(nestedCoverageFixture, graph), [
     "no-mistakes",
+    "no-mistakes-rules-queues",
     "no-mistakes-ts-facts",
   ]);
   assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
@@ -1291,6 +1297,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
   assert.equal(cliSibling.status, 0, cliSibling.stderr);
   assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
+  assert.match(cliSibling.stdout, /^rust-queues-rules=true$/m);
   const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
   assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
   assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);

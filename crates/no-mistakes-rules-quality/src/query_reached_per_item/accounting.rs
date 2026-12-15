@@ -4,10 +4,10 @@ use no_mistakes_rule_kernel::suppression::{
 };
 use std::path::Path;
 
-pub(in super::super) fn account_downstream(
+pub fn account_downstream(
     root: &Path,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-    pending: Vec<super::super::traces::Pending>,
+    sources: Option<&impl no_mistakes_rule_kernel::suppression::SuppressionSources>,
+    pending: Vec<super::traces::Pending>,
     suppressed: &mut Vec<SuppressedFinding>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();

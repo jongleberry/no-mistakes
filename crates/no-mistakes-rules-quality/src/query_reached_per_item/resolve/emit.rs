@@ -1,8 +1,8 @@
 use super::super::Ctx;
-use crate::codebase::rules::{FindingCause, RuleFinding};
-use crate::config::v2::Unanalyzable;
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
+use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
-const RULE_ID: &str = super::super::super::RULE_ID;
+const RULE_ID: &str = super::super::RULE_ID;
 const UNPROVEN_DETAIL: &str =
     "the target is not a configured sink or a local function whose calls are proven";
 
@@ -57,7 +57,8 @@ pub(super) fn unproven(
             "per-item call is unanalyzable: {construct} `{callee}` has no proven target"
         ),
         import: Some(callee.to_string()),
-        target: None, uncovered_lines: Vec::new()
+        target: None,
+        uncovered_lines: Vec::new(),
     })
 }
 
@@ -94,7 +95,7 @@ pub(super) fn suppressed_file(ctx: &Ctx<'_>, file: &str) -> bool {
 }
 
 pub(super) fn allowance_matches(
-    entry: &super::super::super::config::Allowance,
+    entry: &crate::query_reached_per_item::Allowance,
     file: &str,
     callee: &str,
     line: u32,

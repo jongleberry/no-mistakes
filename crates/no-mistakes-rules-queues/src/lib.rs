@@ -26,6 +26,8 @@ pub mod job_options;
 mod job_state;
 mod number_scope;
 mod priority_mix;
+pub mod queue_no_enqueue_in_transaction;
+pub mod queue_rate_limit_error_delay;
 mod rate_limit;
 pub mod resolve;
 pub mod source;

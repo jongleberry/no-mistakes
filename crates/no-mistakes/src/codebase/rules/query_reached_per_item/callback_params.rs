@@ -5,7 +5,6 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-mod accounting;
 mod arguments;
 mod defaults;
 mod eager;
@@ -24,9 +23,9 @@ mod resolve_member;
 mod resolve_member_import;
 mod value_proof;
 
-pub(super) use accounting::account_downstream;
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
+pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
 
 pub(super) struct DirectParamSite {

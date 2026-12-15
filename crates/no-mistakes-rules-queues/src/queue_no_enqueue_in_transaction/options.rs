@@ -1,13 +1,13 @@
-use super::RULE_ID;
-use crate::fx::{FxHashMap, FxHashSet};
+pub const RULE_ID: &str = "queue-no-enqueue-in-transaction";
 use anyhow::{bail, Result};
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
-pub(super) type Api<'a> = (&'a str, &'a str);
+pub type Api<'a> = (&'a str, &'a str);
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct Options {
+pub struct Options {
     transactions: Vec<Transaction>,
     begin_transactions: Vec<Publisher>,
     publishers: Vec<Publisher>,
@@ -28,22 +28,22 @@ struct Publisher {
     export: String,
 }
 
-pub(super) struct Targets<'a> {
-    pub(super) transactions: FxHashMap<Api<'a>, usize>,
-    pub(super) begins: FxHashSet<Api<'a>>,
-    pub(super) transaction_modules: FxHashSet<&'a str>,
-    pub(super) publishers: FxHashSet<Api<'a>>,
-    pub(super) publisher_modules: FxHashSet<&'a str>,
+pub struct Targets<'a> {
+    pub transactions: FxHashMap<Api<'a>, usize>,
+    pub begins: FxHashSet<Api<'a>>,
+    pub transaction_modules: FxHashSet<&'a str>,
+    pub publishers: FxHashSet<Api<'a>>,
+    pub publisher_modules: FxHashSet<&'a str>,
 }
 
 impl Targets<'_> {
-    pub(super) fn has_boundary(&self, api: Api<'_>) -> bool {
+    pub fn has_boundary(&self, api: Api<'_>) -> bool {
         self.transactions.contains_key(&api) || self.begins.contains(&api)
     }
 }
 
 impl Options {
-    pub(super) fn targets(&self) -> Result<Targets<'_>> {
+    pub fn targets(&self) -> Result<Targets<'_>> {
         if (self.transactions.is_empty() && self.begin_transactions.is_empty())
             || self.publishers.is_empty()
         {
@@ -97,6 +97,6 @@ fn api<'a>(module: &'a str, export: &'a str, field: &str) -> Result<Api<'a>> {
     Ok((module, export))
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[cfg(test)]
 #[path = "options_tests.rs"]
 mod tests;

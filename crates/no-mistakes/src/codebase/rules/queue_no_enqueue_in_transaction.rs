@@ -14,7 +14,7 @@ mod analyze_callback;
 mod builtins;
 mod callbacks;
 mod callbacks_deferred;
-mod options;
+use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options;
 mod receivers;
 mod reexports;
 mod scoped;
@@ -25,7 +25,7 @@ mod targets;
 mod transactions;
 use options::{Api, Options};
 
-pub const RULE_ID: &str = "queue-no-enqueue-in-transaction";
+pub use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID;
 
 pub(crate) fn validate_options(rule: &crate::config::v2::schema::RuleDef) -> Result<()> {
     rule.strict_rule_options::<options::Options>()?

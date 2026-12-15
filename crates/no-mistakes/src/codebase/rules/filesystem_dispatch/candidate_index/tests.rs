@@ -123,30 +123,6 @@ fn dispatch_prepares_one_index_and_only_reads_preclassified_views() {
 }
 
 #[test]
-fn classification_normalizes_deduplicates_and_keeps_metadata_rule_context() {
-    let (root, config, _) = fixture();
-    let package = root.join("fixtures/app/package.json");
-    let metadata_context = root.join("packages/domain/package.json");
-    let files = vec![
-        root.join("fixtures/app/../app/package.json"),
-        package.clone(),
-    ];
-    let metadata = vec![package.clone(), metadata_context.clone()];
-
-    let index =
-        RuleCandidateIndex::prepare_with_inventory(&root, &config, &files, &files, &metadata, None)
-            .unwrap();
-    let candidates = index.candidates(FORBIDDEN_WORKSPACE_CLOSURE);
-
-    assert_eq!(
-        candidates.iter().filter(|path| *path == &package).count(),
-        1
-    );
-    assert!(candidates.contains(&metadata_context));
-    assert!(candidates.windows(2).all(|pair| pair[0] < pair[1]));
-}
-
-#[test]
 fn banned_paths_uses_tracked_candidates_without_narrowing_other_rules() {
     let root = crate::codebase::ts_resolver::normalize_path(Path::new(env!("CARGO_MANIFEST_DIR")));
     let tracked = root.join("tracked.patch");

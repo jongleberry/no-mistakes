@@ -2,24 +2,7 @@ use super::RULE_ID;
 use crate::codebase::dependencies::graph::{GraphBuildPlan, KnownCallTargetRef, ResolvedCallSite};
 use crate::config::v2::{schema::EffectKindConfig, NoMistakesConfig};
 use anyhow::{bail, Result};
-use serde::Deserialize;
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {
-    pub(in crate::codebase::rules) effects: Vec<String>,
-    pub(in crate::codebase::rules) allow: Vec<Allowance>,
-    pub(in crate::codebase::rules) exempt_capped_cursor_page_reads: bool,
-    pub(in crate::codebase::rules) languages: Vec<String>,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Allowance {
-    pub(in crate::codebase::rules) file: String,
-    pub(in crate::codebase::rules) function: Option<String>,
-    pub(in crate::codebase::rules) callee: Option<String>,
-    pub(in crate::codebase::rules) line: Option<u32>,
-}
+pub(crate) use no_mistakes_rules_quality::query_reached_per_item::{Allowance, Options};
 
 /// Index selectors once per family; every occurrence uses the prepared binding.
 pub(super) struct Sinks<'a> {
@@ -145,10 +128,15 @@ impl<'a> Sinks<'a> {
     }
 
     pub(super) fn matches_target(&self, specifier: &str, export: &str) -> bool {
-        self.targets.get(specifier).is_some_and(|exports| exports.contains(export))
+        self.targets
+            .get(specifier)
+            .is_some_and(|exports| exports.contains(export))
     }
 
-    pub(super) fn contains_node(&self, node: &crate::codebase::dependencies::graph::NodeId) -> bool {
+    pub(super) fn contains_node(
+        &self,
+        node: &crate::codebase::dependencies::graph::NodeId,
+    ) -> bool {
         self.nodes.contains(node)
     }
 }

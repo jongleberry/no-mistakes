@@ -22,6 +22,14 @@ impl<'a> TsCollector<'a> {
         }
     }
 
+    pub(super) fn invalidate_outer_command_var(&mut self, name: &str) {
+        for scope in self.command_var_scopes.iter_mut().rev() {
+            if let Some(slot) = scope.get_mut(name) {
+                *slot = None;
+            }
+        }
+    }
+
     pub(super) fn lookup_command_var(&self, name: &str) -> Option<CommandVarEntry> {
         for scope in self.command_var_scopes.iter().rev() {
             if let Some(entry) = scope.get(name) {

@@ -25,77 +25,103 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
 
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
         self.with_fn_scopes(&node.sig, node.block.span(), |this| {
+            let prev = this.in_return_position;
+            this.in_return_position = true;
             visit::visit_item_fn(this, node);
+            this.in_return_position = prev;
         });
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) {
         self.with_fn_scopes(&node.sig, node.block.span(), |this| {
+            let prev = this.in_return_position;
+            this.in_return_position = true;
             visit::visit_impl_item_fn(this, node);
+            this.in_return_position = prev;
         });
     }
 
     fn visit_expr_closure(&mut self, node: &'ast ExprClosure) {
         self.push_block_scopes();
         self.bind_closure_inputs(node.inputs.iter());
+        let prev_ret = self.in_return_position;
+        let prev_line = self.direct_return_call_line;
+        self.in_return_position = true;
+        self.direct_return_call_line = unwrap_return_call_line(&node.body);
         visit::visit_expr_closure(self, node);
+        self.direct_return_call_line = prev_line;
+        self.in_return_position = prev_ret;
         self.pop_block_scopes();
     }
 
     fn visit_block(&mut self, node: &'ast Block) {
         self.push_block_scopes();
+        let block_in_return = self.in_return_position;
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {
-            let is_tail = idx + 1 == len;
-            let tail_line = is_tail
-                .then(|| match stmt {
+            let returns = block_in_return && idx + 1 == len && matches!(stmt, Stmt::Expr(_, None));
+            self.in_return_position = returns;
+            let tail_line = if returns {
+                match stmt {
                     Stmt::Expr(expr, None) => unwrap_return_call_line(expr),
                     _ => None,
-                })
-                .flatten();
-            if tail_line.is_some() {
-                let prev = self.direct_return_call_line;
-                self.direct_return_call_line = tail_line;
-                visit::visit_stmt(self, stmt);
-                self.direct_return_call_line = prev;
+                }
             } else {
-                visit::visit_stmt(self, stmt);
-            }
+                None
+            };
+            let prev = self.direct_return_call_line;
+            self.direct_return_call_line = tail_line;
+            visit::visit_stmt(self, stmt);
+            self.direct_return_call_line = prev;
         }
+        self.in_return_position = block_in_return;
         self.pop_block_scopes();
     }
 
     fn visit_expr_return(&mut self, node: &'ast ExprReturn) {
+        let prev_ret = self.in_return_position;
         let prev = self.direct_return_call_line;
+        self.in_return_position = true;
         self.direct_return_call_line = node.expr.as_deref().and_then(unwrap_return_call_line);
         visit::visit_expr_return(self, node);
         self.direct_return_call_line = prev;
+        self.in_return_position = prev_ret;
     }
 
     fn visit_local(&mut self, node: &'ast Local) {
+        let prev = self.in_return_position;
+        self.in_return_position = false;
         self.handle_local(node);
+        self.in_return_position = prev;
     }
 
     fn visit_arm(&mut self, node: &'ast Arm) {
         self.push_block_scopes();
         self.shadow_pat(&node.pat);
-        visit::visit_arm(self, node);
+        let prev_ret = self.in_return_position;
+        self.visit_expr(&node.body);
+        self.in_return_position = prev_ret;
         self.pop_block_scopes();
     }
 
     fn visit_expr_if(&mut self, node: &'ast ExprIf) {
         self.push_block_scopes();
+        let prev_ret = self.in_return_position;
+        self.in_return_position = false;
         if let Expr::Let(expr_let) = &*node.cond {
             self.visit_expr(&expr_let.expr);
             self.shadow_pat(&expr_let.pat);
         } else {
             self.visit_expr(&node.cond);
         }
+        self.in_return_position = prev_ret;
         self.visit_block(&node.then_branch);
         self.pop_block_scopes();
         if let Some((_, else_branch)) = &node.else_branch {
+            self.in_return_position = prev_ret;
             self.visit_expr(else_branch);
         }
+        self.in_return_position = prev_ret;
     }
 
     fn visit_expr_assign(&mut self, node: &'ast ExprAssign) {
@@ -132,6 +158,14 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         if self.visit_send_collect(expr) || self.visit_wrapper_call(expr) {
             return;
         }
+        let prev_ret = self.in_return_position;
+        if !matches!(
+            expr,
+            Expr::Block(_) | Expr::If(_) | Expr::Match(_) | Expr::Paren(_) | Expr::Unsafe(_)
+        ) {
+            self.in_return_position = false;
+        }
         visit::visit_expr(self, expr);
+        self.in_return_position = prev_ret;
     }
 }

@@ -129,28 +129,55 @@ pub(super) fn check_item_policies(
     }
 }
 
-pub(super) fn match_allow_scan(
-    fact: &DynamoOperationFact,
+fn find_allow_entry(
+    file: &str,
+    table: Option<&str>,
     options: &DynamodbAccessSafetyOptions,
     allow_globs: &[Option<GlobMatcher>],
 ) -> Option<usize> {
     for (idx, entry) in options.allow_scans.iter().enumerate() {
         if let Some(expected_file) = &entry.file {
-            if fact.file != *expected_file {
+            if file != *expected_file {
                 continue;
             }
         }
         if let Some(matcher) = &allow_globs[idx] {
-            if !matcher.is_match(&fact.file) {
+            if !matcher.is_match(file) {
                 continue;
             }
         }
         if let Some(expected_table) = &entry.table {
-            if fact.table.known() != Some(expected_table) {
+            if table != Some(expected_table.as_str()) {
                 continue;
             }
         }
         return Some(idx);
     }
     None
+}
+
+pub(super) fn match_allow_scans(
+    fact: &DynamoOperationFact,
+    options: &DynamodbAccessSafetyOptions,
+    allow_globs: &[Option<GlobMatcher>],
+) -> Option<Vec<usize>> {
+    if fact.table.known().is_none() && !fact.possible_tables.is_empty() {
+        let mut matched = Vec::with_capacity(fact.possible_tables.len());
+        for table in &fact.possible_tables {
+            matched.push(find_allow_entry(
+                &fact.file,
+                Some(table.as_str()),
+                options,
+                allow_globs,
+            )?);
+        }
+        return Some(matched);
+    }
+    find_allow_entry(
+        &fact.file,
+        fact.table.known().map(String::as_str),
+        options,
+        allow_globs,
+    )
+    .map(|idx| vec![idx])
 }

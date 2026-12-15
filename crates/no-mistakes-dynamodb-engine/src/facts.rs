@@ -142,6 +142,8 @@ pub struct DynamoOperationFact {
     pub line: usize,
     pub operation: DynamoOpKind,
     pub table: StaticValue<String>,
+    #[serde(skip)]
+    pub possible_tables: BTreeSet<String>,
     pub index_name: StaticValue<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub index_name_specified: bool,

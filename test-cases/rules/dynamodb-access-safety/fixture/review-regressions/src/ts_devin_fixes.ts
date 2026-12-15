@@ -1,4 +1,10 @@
-import { BatchGetItemCommand, DynamoDBClient, QueryCommand, ScanCommand } from "@aws-sdk/client-dynamodb";
+import {
+  BatchGetItemCommand,
+  DynamoDBClient,
+  paginateQuery,
+  QueryCommand,
+  ScanCommand,
+} from "@aws-sdk/client-dynamodb";
 
 const client = new DynamoDBClient({});
 
@@ -58,3 +64,29 @@ export const arrowBatchReturn = async () =>
       RequestItems: { orders: { Keys: [{ pk: { S: "1" } }] } },
     }),
   )) as unknown;
+
+export async function paginatorLoopAndElseBranch(cond: boolean) {
+  const cmd = new ScanCommand({ TableName: "orders" });
+  for await (const cmd of paginateQuery(
+    { client },
+    { TableName: "orders", KeyConditionExpression: "pk = :pk" },
+  )) {
+    void cmd;
+  }
+  await client.send(cmd);
+
+  let table = "orders";
+  if (cond) {
+    table = "archived_orders";
+  } else {
+    await client.send(
+      new QueryCommand({
+        TableName: table,
+        IndexName: "by-customer",
+        KeyConditionExpression: "customerId = :c",
+        ConsistentRead: true,
+      }),
+    );
+  }
+  await client.send(new ScanCommand({ TableName: table }));
+}

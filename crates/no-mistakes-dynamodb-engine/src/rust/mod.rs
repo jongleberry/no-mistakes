@@ -69,6 +69,7 @@ struct RustCollector<'a> {
     var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
     local_builder_scopes: Vec<FxHashMap<String, BuilderSlot>>,
     direct_return_call_line: Option<usize>,
+    in_return_position: bool,
     operations: Vec<DynamoOperationFact>,
 }
 
@@ -96,6 +97,7 @@ impl<'a> RustCollector<'a> {
             var_struct_scopes: vec![FxHashMap::default()],
             local_builder_scopes: vec![FxHashMap::default()],
             direct_return_call_line: None,
+            in_return_position: false,
             operations: Vec::new(),
         }
     }
@@ -155,11 +157,14 @@ impl<'a> RustCollector<'a> {
     fn with_loop(&mut self, span: proc_macro2::Span, walk_fn: impl FnOnce(&mut Self)) {
         self.loop_depth += 1;
         let prev = self.loop_header;
+        let prev_ret = self.in_return_position;
+        self.in_return_position = false;
         self.loop_header = Some((span.start().line, span.start().line + 2));
         self.fn_bodies.push((span.start().line, span.end().line));
         walk_fn(self);
         self.fn_bodies.pop();
         self.loop_depth -= 1;
         self.loop_header = prev;
+        self.in_return_position = prev_ret;
     }
 }

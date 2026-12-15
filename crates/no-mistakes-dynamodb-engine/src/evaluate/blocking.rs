@@ -1,5 +1,5 @@
 use super::options::DynamodbAccessSafetyOptions;
-use super::policies::{check_item_policies, check_schema_constraints, match_allow_scan};
+use super::policies::{check_item_policies, check_schema_constraints, match_allow_scans};
 use crate::facts::{
     DynamoBatchUnprocessedState, DynamoOpKind, DynamoOperationFact, DynamoPaginationState,
     DynamoRetryState, StaticValue,
@@ -35,8 +35,8 @@ pub(super) fn check_blocking(
         fact.operation,
         DynamoOpKind::Scan | DynamoOpKind::PaginateScan
     ) {
-        if let Some(idx) = match_allow_scan(fact, options, allow_globs) {
-            used_allows.insert(idx);
+        if let Some(indices) = match_allow_scans(fact, options, allow_globs) {
+            used_allows.extend(indices);
         } else {
             emit(
                 "scan",

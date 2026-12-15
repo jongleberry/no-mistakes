@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 use rustc_hash::FxHashMap;
 
 /// Owned static representation of a TS constant expression.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StaticExpr {
     Str(String),
     Bool(bool),

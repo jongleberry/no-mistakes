@@ -51,6 +51,18 @@ impl RustClientContext {
             }
             return None;
         }
+        if let Some(prefix) = self
+            .local_type_uses
+            .get(&(current_mod.join("::"), segs[0].clone()))
+        {
+            let alias_key = format!("{prefix}::{}", segs[1..].join("::"));
+            if self.struct_client_fields.contains_key(&alias_key) {
+                return Some(alias_key);
+            }
+            if self.declared_structs.contains(&alias_key) {
+                return None;
+            }
+        }
         if let Some(candidate) = resolve_relative_segments(current_mod, &segs) {
             if self.struct_client_fields.contains_key(&candidate) {
                 return Some(candidate);

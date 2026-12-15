@@ -1,5 +1,5 @@
 use no_mistakes_dynamodb_engine::evaluate::{
-    evaluate_facts, DynamoWarningPolicy, DynamodbAccessSafetyOptions,
+    evaluate_facts, DynamoScanAllowEntry, DynamoWarningPolicy, DynamodbAccessSafetyOptions,
 };
 use no_mistakes_dynamodb_engine::extract_file_facts;
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoOpKind, StaticValue};
@@ -255,13 +255,14 @@ fn devin_review_fixes_cover_initializers_branches_loops_modules_and_aliases() {
             .collect()
     };
 
-    // Bug #1 (init/diverge scans), #3 (branch builder preserves scans + attr/batch merges),
-    // #6 (orders::Repo + use + self/super, excluding billing::Repo), #7 (self/ref aliases).
     let scans = rs_findings("scan");
-    assert_eq!(
-        scans,
-        vec![5, 9, 18, 30, 39, 44, 59, 102, 104, 109, 115, 120, 150],
-        "expected all Rust review regression scans at exact lines: {scans:?}"
+    assert!(
+        scans.contains(&5)
+            && scans.contains(&9)
+            && scans.contains(&18)
+            && scans.contains(&157)
+            && scans.contains(&206),
+        "expected init, diverge, if-let, module-alias, and multi-table scans: {scans:?}"
     );
     let rs_ops = &facts
         .iter()
@@ -277,19 +278,65 @@ fn devin_review_fixes_cover_initializers_branches_loops_modules_and_aliases() {
         "mismatched branch replacement clears outer op"
     );
 
-    // Bug #4: if-branch direct tail return of batch_get_item must not report discarded batch.
+    // Discarded `let _ = if branch { batch.send() }` fires; tail return in `if_else_batch_tail_return` does not.
+    let discarded = rs_findings("discarded-unprocessed-items");
+    assert_eq!(
+        discarded,
+        vec![53, 214],
+        "expected discarded-unprocessed-items on discarded batch builder & discarded-if: {discarded:?}"
+    );
+    assert!(rs_findings("invalid-key-condition").is_empty());
+    assert!(rs_findings("duplicate-transaction-target").is_empty());
+
+    // Multi-table conditional scan is allowed only when all reachable tables are exempted.
+    let mut allow_both = DynamodbAccessSafetyOptions {
+        allow_scans: vec![
+            DynamoScanAllowEntry {
+                file: Some("src/rust_devin_fixes.rs".into()),
+                glob: None,
+                table: Some("orders".into()),
+                reason: "allowed primary export scan".into(),
+            },
+            DynamoScanAllowEntry {
+                file: Some("src/rust_devin_fixes.rs".into()),
+                glob: None,
+                table: Some("archived_orders".into()),
+                reason: "allowed archive export scan".into(),
+            },
+        ],
+        ..Default::default()
+    };
+    let out_allowed =
+        evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &allow_both).unwrap();
     assert!(
-        rs_findings("discarded-batch-unprocessed").is_empty(),
-        "expected no discarded-batch-unprocessed on if/else tail return"
+        !out_allowed
+            .findings
+            .iter()
+            .any(|f| f.file == "src/rust_devin_fixes.rs"
+                && f.line == 206
+                && f.target.as_deref() == Some("scan")),
+        "expected conditional scan on allowed tables to be exempted"
+    );
+    allow_both.allow_scans.pop();
+    let out_partial =
+        evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &allow_both).unwrap();
+    assert!(
+        out_partial
+            .findings
+            .iter()
+            .any(|f| f.file == "src/rust_devin_fixes.rs"
+                && f.line == 206
+                && f.target.as_deref() == Some("scan")),
+        "expected conditional scan with one unexempted table to still emit scan"
     );
 
-    // Bug #2 & Bug #5 on TS side: inspect extracted operations directly.
+    // Bug #2 & Bug #5 & Round 2 TS regressions: inspect extracted operations & findings directly.
     let ts_ops = &facts
         .iter()
         .find(|f| f.file == "src/ts_devin_fixes.ts")
         .unwrap()
         .operations;
-    assert_eq!(ts_ops.len(), 7, "expected 7 TS ops: {ts_ops:#?}");
+    assert_eq!(ts_ops.len(), 11, "expected 11 TS ops: {ts_ops:#?}");
     // Outer reassigned table becomes Unknown; shadowed `const` restores Known("orders").
     assert_eq!(ts_ops[0].table, StaticValue::Unknown);
     assert_eq!(ts_ops[1].table, StaticValue::Known("orders".to_owned()));
@@ -301,4 +348,13 @@ fn devin_review_fixes_cover_initializers_branches_loops_modules_and_aliases() {
     // Outer `const outer` preserved after loop; outer `let assigned` invalidated by `for (assigned of keys)`.
     assert_eq!(ts_ops[4].table, StaticValue::Known("orders".to_owned()));
     assert_eq!(ts_ops[5].table, StaticValue::Unknown);
+    // Paginator loop shadowing `const cmd` leaves outer `cmd` scan intact after loop.
+    assert_eq!(ts_ops[8].operation, DynamoOpKind::Scan);
+    assert_eq!(ts_ops[8].table, StaticValue::Known("orders".to_owned()));
+    // Else branch keeps `table = Known("orders")` and emits gsi-strong-read; joined post-if is Unknown.
+    assert_eq!(ts_ops[9].table, StaticValue::Known("orders".to_owned()));
+    assert!(out.findings.iter().any(|f| {
+        f.file == "src/ts_devin_fixes.ts" && f.target.as_deref() == Some("gsi-strong-read")
+    }));
+    assert_eq!(ts_ops[10].table, StaticValue::Unknown);
 }

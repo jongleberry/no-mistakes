@@ -1,11 +1,52 @@
 use super::scope::{BuilderSlot, LocalBuilderEntry};
 use super::RustCollector;
-use crate::facts::StaticValue;
+use crate::facts::{DynamoOperationFact, DynamoTransactionTarget, StaticValue};
+use std::collections::BTreeSet;
 
 fn keep_if_eq<T: PartialEq>(target: &mut StaticValue<T>, other: &StaticValue<T>) {
     if target != other {
         *target = StaticValue::Unknown;
     }
+}
+
+fn known_table_set(fact: &DynamoOperationFact) -> Option<BTreeSet<String>> {
+    if let Some(table) = fact.table.known() {
+        return Some(BTreeSet::from([table.clone()]));
+    }
+    (!fact.possible_tables.is_empty()).then(|| fact.possible_tables.clone())
+}
+
+fn merge_tables(fact: &mut DynamoOperationFact, other: &DynamoOperationFact) {
+    match (known_table_set(fact), known_table_set(other)) {
+        (Some(mut a), Some(b)) => {
+            a.extend(b);
+            if a.len() == 1 {
+                fact.table = StaticValue::Known(a.into_iter().next().expect("single table"));
+                fact.possible_tables.clear();
+            } else {
+                fact.table = StaticValue::Unknown;
+                fact.possible_tables = a;
+            }
+        }
+        _ => {
+            fact.table = StaticValue::Unknown;
+            fact.possible_tables.clear();
+        }
+    }
+}
+
+fn merge_tx_targets(targets: &mut Vec<DynamoTransactionTarget>, other: &[DynamoTransactionTarget]) {
+    let mut remaining: Vec<&DynamoTransactionTarget> = other.iter().collect();
+    targets.retain(|target| {
+        if let Some(pos) = remaining.iter().position(|candidate| {
+            candidate.table == target.table && candidate.key_fingerprint == target.key_fingerprint
+        }) {
+            remaining.swap_remove(pos);
+            true
+        } else {
+            false
+        }
+    });
 }
 
 pub(super) fn merge_local_builder(
@@ -17,7 +58,7 @@ pub(super) fn merge_local_builder(
         return None;
     }
     let mut fact = ex_fact.clone();
-    keep_if_eq(&mut fact.table, &new_fact.table);
+    merge_tables(&mut fact, new_fact);
     keep_if_eq(&mut fact.index_name, &new_fact.index_name);
     fact.index_name_specified &= new_fact.index_name_specified;
     keep_if_eq(&mut fact.consistent_read, &new_fact.consistent_read);
@@ -26,9 +67,9 @@ pub(super) fn merge_local_builder(
         &new_fact.key_condition_expression,
     );
     keep_if_eq(&mut fact.filter_expression, &new_fact.filter_expression);
-    if fact.expression_attribute_names != new_fact.expression_attribute_names {
-        fact.expression_attribute_names.clear();
-    }
+    fact.expression_attribute_names
+        .retain(|k, v| new_fact.expression_attribute_names.get(k) == Some(v));
+    merge_tx_targets(&mut fact.transaction_targets, &new_fact.transaction_targets);
     keep_if_eq(&mut fact.limit, &new_fact.limit);
     keep_if_eq(&mut fact.batch_size, &new_fact.batch_size);
     fact.batch_min_size = match (fact.batch_min_size, new_fact.batch_min_size) {

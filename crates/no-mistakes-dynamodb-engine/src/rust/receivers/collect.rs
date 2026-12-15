@@ -81,13 +81,13 @@ fn collect_use_tree(
         UseTree::Name(n) => {
             let name = n.ident.to_string();
             prefix.push(name.clone());
-            record_use_path(mod_stack, &prefix, &name, ctx);
+            record_use_path(mod_stack, &prefix, &name, false, ctx);
         }
         UseTree::Rename(r) => {
             let orig = r.ident.to_string();
             let alias = r.rename.to_string();
             prefix.push(orig);
-            record_use_path(mod_stack, &prefix, &alias, ctx);
+            record_use_path(mod_stack, &prefix, &alias, true, ctx);
         }
         UseTree::Glob(_) => {
             if prefix.as_slice() == ["aws_sdk_dynamodb"] {
@@ -106,6 +106,7 @@ fn record_use_path(
     mod_stack: &[String],
     path: &[String],
     local: &str,
+    is_rename: bool,
     ctx: &mut RustClientContext,
 ) {
     match path {
@@ -115,7 +116,7 @@ fn record_use_path(
         [root, item] if root == "aws_sdk_dynamodb" && item == "Client" => {
             ctx.client_type_names.insert(local.to_owned());
         }
-        _ if path.len() >= 2 => {
+        _ if path.len() >= 2 || is_rename => {
             if let Some(target) = resolve_relative_segments(mod_stack, path) {
                 ctx.local_type_uses
                     .insert((mod_stack.join("::"), local.to_owned()), target);

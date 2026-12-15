@@ -1,6 +1,6 @@
 use super::literals::StaticExpr;
 use super::visit::TsCollector;
-use oxc_ast::ast::{AssignmentTarget, Expression, ForStatementLeft, Statement};
+use oxc_ast::ast::{AssignmentTarget, Expression, ForStatementLeft, IfStatement, Statement};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
 use rustc_hash::FxHashMap;
@@ -56,9 +56,11 @@ impl<'a> TsCollector<'a> {
         let prev_hdr = self.loop_header;
         self.loop_header = header;
         self.push_const_scope();
+        self.push_command_scope();
         self.scope_stack.push(span);
         walk_fn(self);
         self.scope_stack.pop();
+        self.pop_command_scope();
         self.pop_const_scope();
         self.loop_depth -= 1;
         self.loop_header = prev_hdr;
@@ -69,12 +71,25 @@ impl<'a> TsCollector<'a> {
         {
             let name = id.name.as_str();
             self.consts.remove(name);
-            self.bind_command_var(name.to_owned(), None);
+            self.invalidate_outer_command_var(name);
         }
         let prev = self.in_for_left;
         self.in_for_left = true;
         walk::walk_for_statement_left(self, left);
         self.in_for_left = prev;
+    }
+
+    pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {
+        self.visit_expression(&stmt.test);
+        let before = self.consts.clone();
+        self.visit_statement(&stmt.consequent);
+        if let Some(alt) = &stmt.alternate {
+            let after_then = std::mem::replace(&mut self.consts, before);
+            self.visit_statement(alt);
+            self.consts.retain(|k, v| after_then.get(k) == Some(v));
+        } else {
+            self.consts.retain(|k, v| before.get(k) == Some(v));
+        }
     }
 
     pub(super) fn walk_for_collection(

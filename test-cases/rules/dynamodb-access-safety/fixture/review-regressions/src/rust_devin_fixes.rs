@@ -150,3 +150,74 @@ async fn root_imported_repo_scan(r: OrdersRepo, b: crate::billing::Repo) {
     let _ = r.client.scan().table_name("orders").send().await;
     b.client.scan().table_name("orders").send().await;
 }
+
+use self::orders as storage;
+
+async fn root_module_alias_scan(r: storage::Repo) {
+    let _ = r.client.scan().table_name("orders").send().await;
+}
+
+async fn optional_filter_and_tx_and_discarded_if(client: &Client, flag: bool, branch: bool) -> Result<(), ()> {
+    let mut q = client
+        .query()
+        .table_name("orders")
+        .key_condition_expression("#key = :id")
+        .expression_attribute_names("#key", "pk");
+    if flag {
+        q = q
+            .filter_expression("#status = :s")
+            .expression_attribute_names("#status", "status");
+    }
+    let _ = q.limit(1).send().await;
+
+    let item_a = aws_sdk_dynamodb::types::TransactWriteItem::builder()
+        .update(
+            aws_sdk_dynamodb::types::Update::builder()
+                .table_name("orders")
+                .key("pk", aws_sdk_dynamodb::types::AttributeValue::S("A".into()))
+                .build(),
+        )
+        .build();
+    let item_b = aws_sdk_dynamodb::types::TransactWriteItem::builder()
+        .update(
+            aws_sdk_dynamodb::types::Update::builder()
+                .table_name("orders")
+                .key("pk", aws_sdk_dynamodb::types::AttributeValue::S("B".into()))
+                .build(),
+        )
+        .build();
+    let item_c = aws_sdk_dynamodb::types::TransactWriteItem::builder()
+        .update(
+            aws_sdk_dynamodb::types::Update::builder()
+                .table_name("orders")
+                .key("pk", aws_sdk_dynamodb::types::AttributeValue::S("C".into()))
+                .build(),
+        )
+        .build();
+    let mut tx = client.transact_write_items().transact_items(item_a.clone());
+    if branch {
+        tx = tx.set_transact_items(Some(vec![item_b]));
+    } else {
+        tx = tx.set_transact_items(Some(vec![item_c]));
+    }
+    tx = tx.transact_items(item_a);
+    let _ = tx.send().await;
+
+    let mut multi_scan = client.scan().table_name("orders").limit(5);
+    if flag {
+        multi_scan = multi_scan.table_name("archived_orders");
+    }
+    let _ = multi_scan.send().await;
+
+    let _ = if branch {
+        client
+            .batch_get_item()
+            .request_items("orders", vec![1])
+            .send()
+            .await
+            .map_err(|_| ())
+    } else {
+        return Ok(());
+    };
+    Ok(())
+}

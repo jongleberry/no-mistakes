@@ -5,7 +5,8 @@ use super::scope::CommandVarEntry;
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BindingPattern, BlockStatement, CallExpression,
-    Expression, ForInStatement, ForOfStatement, FunctionBody, ReturnStatement, VariableDeclarator,
+    Expression, ForInStatement, ForOfStatement, FunctionBody, IfStatement, ReturnStatement,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -79,6 +80,10 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         self.pop_paginator_scope();
         self.pop_command_scope();
         self.scope_stack.pop();
+    }
+
+    fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
+        self.walk_if_branches(stmt);
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {

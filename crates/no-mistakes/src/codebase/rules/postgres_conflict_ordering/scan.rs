@@ -1,19 +1,16 @@
 use crate::codebase::check_facts::SqlFactContext;
-mod analysis;
-mod exact;
-mod gate;
+use no_mistakes_postgres_rules::conflict_ordering::{
+    analysis, exact, gate, requires_check, should_report_residual,
+};
 mod sql_sources;
-mod substitute;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
-use crate::codebase::postgres::{
-    recovered_sql_needs_insert_check, EmbeddedSqlCall, EmbeddedSqlKind,
-};
+use crate::codebase::postgres::{recovered_sql_needs_insert_check, EmbeddedSqlKind};
 use crate::codebase::rules::postgres_lock_ordering::directive::has_safe_variant_directive;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 const OPAQUE_SQL_MESSAGE: &str =
@@ -46,7 +43,8 @@ pub(super) fn scan_with_sources(
             })?;
         let rel = relative_slash_path(root, &file.path);
         let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path).unwrap_or_default();
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
+                .unwrap_or_default();
         let statements = crate::codebase::rules::index_sql_variants(
             prepared.postgres_statements(path, Some(&opts.embedded))?,
         );
@@ -114,19 +112,7 @@ pub(super) fn scan_with_sources(
                 continue;
             }
             let statement = statements.get(&(call_index, variant_index)).copied();
-            let has_prepared_conflict = statement
-                .and_then(|statement| statement.variant_locations.as_ref())
-                .is_some_and(|locations| {
-                    !locations.conflicts.is_empty() || locations.conflict_failure_overlaps
-                });
-            // A data-modifying CTE can execute INSERT while its outer statement
-            // is SELECT; a failed SELECT prefix can also precede a broken INSERT.
-            // Both prepared conflict facts still require this policy.
-            let missing_conflict = statement.is_none() && analysis::contains_insert_conflict(sql);
-            if !recovered_sql_needs_insert_check(Some(sql))
-                && !has_prepared_conflict
-                && !missing_conflict
-            {
+            if !requires_check(sql, statement) {
                 continue;
             }
             let statement = statement.ok_or_else(|| {
@@ -175,19 +161,6 @@ pub(super) fn scan_with_sources(
     sql_sources::scan(root, opts, files, sources, catalog, &mut findings, facts)?;
     findings.sort();
     Ok(findings)
-}
-
-// Report once on a non-exempt INSERT preview; cheap guards precede variant scans.
-fn should_report_residual(
-    fail_unanalyzable: bool,
-    already_reported: bool,
-    original: &EmbeddedSqlCall,
-    projected: &EmbeddedSqlCall,
-) -> bool {
-    fail_unanalyzable
-        && !already_reported
-        && original.variants_truncated()
-        && recovered_sql_needs_insert_check(projected.sql_text.as_deref())
 }
 
 fn unanalyzable_sql(rel: &str, line: u32, message: &'static str) -> RuleFinding {

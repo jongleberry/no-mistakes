@@ -1,14 +1,11 @@
-use super::{analysis, has_safe_variant_directive, CompiledOptions, RULE_ID};
+use super::{has_safe_variant_directive, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
-    combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlCall, EmbeddedSqlFileFacts,
-    EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlConflictInsertFact, SqlEvidenceKind,
-    SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
+    combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlFileFacts, EmbeddedSqlKind,
+    SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
 };
 use crate::fx::FxHashMap;
-use std::borrow::Cow;
-
-mod prefix;
+use no_mistakes_postgres_rules::conflict_ordering::verdicts::judge;
 
 pub(super) fn record(
     file: &str,
@@ -115,70 +112,6 @@ pub(super) fn record(
         });
     }
 }
-
-fn judge(
-    file: &str,
-    safe: bool,
-    call: &EmbeddedSqlCall,
-    prepared: Option<&SqlStatementFileFacts>,
-    catalog: &SchemaCatalog,
-) -> SqlBranchJudgment {
-    let sql = call.sql_text.as_deref().unwrap_or_default();
-    if safe {
-        return SqlBranchJudgment::clear();
-    }
-    if call.kind == EmbeddedSqlKind::Dynamic && call.variants.is_empty() {
-        // Conflict-only preparation omits this call. Judge the known prefix here.
-        return prefix::dynamic_prefix_judgment(call, catalog);
-    }
-    if !analysis::contains_insert_conflict(sql) {
-        return if call.sql_text.is_some() {
-            SqlBranchJudgment::clear()
-        } else {
-            SqlBranchJudgment::abstain("unresolved-sql-fragment")
-        };
-    }
-    let Some(statement) = prepared else {
-        return SqlBranchJudgment::abstain("missing-prepared-sql-facts");
-    };
-    let Some(locations) = statement.variant_locations.as_ref() else {
-        return SqlBranchJudgment::abstain("missing-prepared-sql-facts");
-    };
-    let prepared_conflicts = super::gate::prepared_conflicts(locations, statement.parse_failed);
-    if statement.parse_failed && prepared_conflicts.conflicts.is_empty() {
-        return SqlBranchJudgment::abstain("invalid-sql");
-    }
-    let inserts: Cow<'_, [SqlConflictInsertFact]> = Cow::Borrowed(prepared_conflicts.conflicts);
-    if inserts.is_empty() {
-        return SqlBranchJudgment::abstain("unresolved-conflict-statement");
-    }
-    let findings = analysis::findings_for_inserts(file, call.line as usize, &inserts, catalog);
-    let mut uncertainty = false;
-    for (_, finding) in &findings {
-        let target = finding.target.as_deref().unwrap_or_default();
-        if matches!(
-            target,
-            "unresolved-arbiter" | "ambiguous-arbiter" | "unresolved-source-order"
-        ) {
-            uncertainty = true;
-        }
-    }
-    // A later order finding keeps the branch dependent on an open tail.
-    if let Some(survives) = prefix::targetless_survives(&findings) {
-        return SqlBranchJudgment::violation(survives);
-    }
-    if statement.parse_failed && prepared_conflicts.unanalyzable {
-        return SqlBranchJudgment::abstain("invalid-sql");
-    }
-    if uncertainty {
-        SqlBranchJudgment::abstain("unresolved-conflict-catalog-or-source")
-    } else {
-        SqlBranchJudgment::clear()
-    }
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod allocation_tests;

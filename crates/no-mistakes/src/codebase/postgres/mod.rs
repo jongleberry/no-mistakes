@@ -43,9 +43,7 @@ pub(crate) use statements::project_bounds as project_sql_bounds;
 #[doc(hidden)]
 pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
 mod executed_source;
-pub(crate) use catalog::decoded_parts;
 pub(crate) use catalog::normalize_catalog_path as normalize_schema_catalog_path;
-pub(crate) use catalog::normalize_identifier as normalize_catalog_identifier;
 pub use catalog::{
     canonical_key, catalog_finding, expression_matches, order_prefix_matches,
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
@@ -55,7 +53,6 @@ pub use catalog::{
     PartitionKeyElement, PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog,
     TriggerColumnWrite, TriggerEvent, TriggerTiming,
 };
-pub(crate) use catalog::{CatalogTriggerWrite, CatalogTriggerWrites};
 pub use collect::{
     collect_postgres_facts, collect_schema_facts, extract_embedded_sql_facts, extract_schema_facts,
     postgres_sql_paths,

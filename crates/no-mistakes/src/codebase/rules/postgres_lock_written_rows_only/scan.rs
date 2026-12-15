@@ -1,33 +1,19 @@
 use super::{
     policy::{embedded_checks_enabled, relation_matches, Mode},
-    CompiledOptions, RuleFinding, CHECKS, RULE_ID,
+    CompiledOptions, RuleFinding, RULE_ID,
 };
 use crate::codebase::{
     check_facts::SqlFactContext,
-    postgres::{EmbeddedSqlCall, SchemaCatalog},
     ts_source::{relative_slash_path, SourceStore},
 };
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
-};
-mod ddl;
+use std::path::{Path, PathBuf};
 mod file;
 mod output;
-mod rows;
-mod sequences;
-mod settings;
-mod statement_checks;
-mod statements;
 mod triggers;
-mod writes;
-use output::{Output, Site};
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_rules::lock_written_rows_only::scan::{Site, Triggers};
+use output::Output;
 use rayon::prelude::*;
-fn has_schema_proofs(catalog: &SchemaCatalog) -> bool {
-    catalog.from_migrations()
-        || catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
-}
-
 pub(super) fn scan(
     root: &Path,
     options: &CompiledOptions,
@@ -47,7 +33,7 @@ pub(super) fn scan(
         })
         .map(|path| facts.prepared().postgres_ordering_catalog(path))
         .transpose()?;
-    let triggers = triggers::Triggers::new(catalog)?;
+    let triggers = Triggers::new(catalog)?;
     let all: anyhow::Result<Vec<_>> = files
         .par_iter()
         .filter_map(|path| {

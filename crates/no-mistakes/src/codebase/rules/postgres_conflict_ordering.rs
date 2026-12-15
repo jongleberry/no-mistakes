@@ -1,5 +1,4 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
     fail_unanalyzable_sql, postgres_sql_paths, EmbeddedSqlOptions, PostgresSchemaOptions,
@@ -8,13 +7,14 @@ use crate::codebase::rules::postgres_lock_ordering::directive::DEFAULT_SAFE_DIRE
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod scan;
 
-pub const RULE_ID: &str = "postgres-conflict-ordering";
+pub use no_mistakes_postgres_rules::conflict_ordering::RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

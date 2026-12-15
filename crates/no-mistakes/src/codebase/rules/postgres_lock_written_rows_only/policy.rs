@@ -64,15 +64,8 @@ pub(super) fn check_mode(checks: &BTreeMap<String, Mode>, check: &str) -> Mode {
     })
 }
 
+pub(super) use no_mistakes_postgres_rules::lock_written_rows_only::Mode;
 use serde::Deserialize;
-#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub(super) enum Mode {
-    Fail,
-    #[default]
-    Advise,
-    Ignore,
-}
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Allow {

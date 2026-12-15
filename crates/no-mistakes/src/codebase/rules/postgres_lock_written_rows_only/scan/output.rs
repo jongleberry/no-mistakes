@@ -1,10 +1,5 @@
 use super::*;
 use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
-pub(super) struct Site<'a> {
-    pub file: &'a str,
-    pub source: &'a str,
-    pub call: &'a EmbeddedSqlCall,
-}
 pub(super) struct Output<'a> {
     options: &'a CompiledOptions,
     facts: &'a dyn SqlFactContext,
@@ -18,7 +13,9 @@ impl<'a> Output<'a> {
             findings: Default::default(),
         }
     }
-    pub fn write_set(&mut self, site: &Site<'_>, relation: &str) -> bool {
+}
+impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output<'_> {
+    fn write_set(&mut self, site: &Site<'_>, relation: &str) -> bool {
         self.options
             .write_sets_audit
             .as_ref()
@@ -33,7 +30,7 @@ impl<'a> Output<'a> {
                         .any(|name| relation_matches(name, relation))
             }))
     }
-    pub fn unresolved(&mut self, site: &Site<'_>, message: &str) {
+    fn unresolved(&mut self, site: &Site<'_>, message: &str) {
         self.options.incomplete_files.insert(site.file.into());
         self.push(
             site,
@@ -44,17 +41,17 @@ impl<'a> Output<'a> {
             self.options.unanalyzable,
         );
     }
-    pub fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool) {
+    fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool) {
         if self.options.delegate_sql_gaps && covered_by_ratchet {
             self.options.incomplete_files.insert(site.file.into());
         } else {
             self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
         }
     }
-    pub fn mode(&self, check: &str) -> Mode {
+    fn mode(&self, check: &str) -> Mode {
         self.options.mode(check)
     }
-    pub fn emit(
+    fn emit(
         &mut self,
         site: &Site<'_>,
         check: &str,
@@ -71,6 +68,8 @@ impl<'a> Output<'a> {
             self.options.mode(check),
         );
     }
+}
+impl Output<'_> {
     fn push(
         &mut self,
         site: &Site<'_>,

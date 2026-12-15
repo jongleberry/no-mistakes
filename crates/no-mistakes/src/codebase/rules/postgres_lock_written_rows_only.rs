@@ -9,43 +9,13 @@ use std::{
 };
 mod policy;
 mod scan;
+pub use no_mistakes_postgres_rules::lock_written_rows_only::RULE_ID;
+pub(crate) use no_mistakes_postgres_rules::lock_written_rows_only::{
+    is_opt_in_check, ANNOTATION_CLAIMS_LOCK, CHECKS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
+    TRIGGER_LOCK,
+};
 pub(crate) use policy::{requires_schema_catalog, uses_migration_evidence};
 use policy::{Allow, Mode, WriteSet};
-pub const RULE_ID: &str = "postgres-lock-written-rows-only";
-pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";
-pub(crate) const REDUNDANT_PRELOCK: &str = "redundant-prelock";
-const REDUNDANT_SUBQUERY: &str = "redundant-subquery-lock";
-const PRIOR_VALUE: &str = "prelock-to-read-prior-value";
-const GUARD_EXISTS: &str = "guard-exists-lock";
-const TRIGGER_LOCK: &str = "row-lock-in-trigger-function";
-use no_mistakes_postgres_rules::lock_written_rows_only::annotation::ANNOTATION_CLAIMS_LOCK;
-pub(super) const CHECKS: [&str; 11] = [
-    "row-lock-unwritten-relation",
-    "table-lock",
-    "constant-advisory-lock",
-    "row-lock-outside-transaction",
-    SHARE_LOCK_THEN_WRITE,
-    REDUNDANT_PRELOCK,
-    REDUNDANT_SUBQUERY,
-    PRIOR_VALUE,
-    GUARD_EXISTS,
-    TRIGGER_LOCK,
-    ANNOTATION_CLAIMS_LOCK,
-];
-
-pub(crate) fn is_opt_in_check(check: &str) -> bool {
-    matches!(
-        check,
-        SHARE_LOCK_THEN_WRITE
-            | REDUNDANT_PRELOCK
-            | REDUNDANT_SUBQUERY
-            | PRIOR_VALUE
-            | GUARD_EXISTS
-            | TRIGGER_LOCK
-            | ANNOTATION_CLAIMS_LOCK
-    )
-}
-
 impl CompiledOptions {
     fn mode(&self, check: &str) -> Mode {
         policy::check_mode(&self.checks, check)

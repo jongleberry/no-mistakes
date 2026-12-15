@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod baseline;
-mod findings;
+use no_mistakes_postgres_rules::lock_inventory as findings;
 pub(in crate::codebase::rules) mod options;
 mod scan;
 #[cfg(test)]
@@ -20,8 +20,8 @@ pub use no_mistakes_postgres_engine::lock_inventory::{
     LockInventoryReport, LockInventorySite, LockInventoryUnanalyzedDelta, UnanalyzedLockSite,
 };
 
-pub const RULE_ID: &str = "postgres-lock-inventory";
 use crate::config::v2::DEFAULT_POSTGRES_BASELINE_FILE as DEFAULT_BASELINE_FILE;
+pub use findings::RULE_ID;
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
 pub(crate) fn standalone_application(config: &NoMistakesConfig) -> Result<&RuleDef> {

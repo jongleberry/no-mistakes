@@ -1254,7 +1254,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/tests/rejecting_having_projection.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/tests/suppression.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/tests/wrapped_suppression.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/scan/analysis/order_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/scan/analysis/order.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/patch_coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/preparation_and_unknown.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/variants.rs","check":"test-location","target":null},

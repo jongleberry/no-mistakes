@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use no_mistakes_postgres_rules::lock_reason::{finding, findings};
+use no_mistakes_postgres_rules::lock_reason::findings;
 #[cfg(test)]
 mod configuration_tests;
 mod options;

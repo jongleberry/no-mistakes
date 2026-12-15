@@ -181,8 +181,25 @@ pub(super) fn assert_saved_fixture_checked(
     prepare(&mut value);
     sort_value(&mut value);
     let pretty = format!("{}\n", serde_json::to_string_pretty(&value).unwrap());
+    let snapshot_path = if [
+        "postgres_lock_written_rows_",
+        "postgres_lock_ordering",
+        "postgres_lock_reason",
+        "postgres_lock_inventory",
+        "postgres_conflict_ordering",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
+    {
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../no-mistakes-postgres-rules/tests/snapshots"
+        )
+    } else {
+        "snapshots"
+    };
     insta::with_settings!({
-        snapshot_path => "snapshots",
+        snapshot_path => snapshot_path,
         prepend_module_to_snapshot => false,
         omit_expression => true,
     }, {

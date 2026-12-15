@@ -2,6 +2,7 @@
 mod catalog_check;
 pub mod directive;
 mod scan;
+pub mod verdicts;
 use anyhow::Result;
 use no_mistakes_postgres_engine::{rule_options::fail_unanalyzable_sql, EmbeddedSqlOptions};
 pub use scan::{

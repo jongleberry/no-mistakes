@@ -7,6 +7,7 @@ mod comments_index;
 mod embedded;
 pub mod findings;
 mod gaps;
+pub mod ratchet;
 mod scan;
 mod typescript;
 pub use scan::check_native;

@@ -1,9 +1,9 @@
-use super::{finding, findings::FileOutcome, AnalysisDiagnostics};
+use super::{findings::FileOutcome, AnalysisDiagnostics};
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_rule_kernel::suppression::SuppressionTarget;
-use std::{cmp::Ordering, path::Path};
+use std::path::Path;
 
 pub(super) fn apply(
     root: &Path,
@@ -50,25 +50,16 @@ pub(super) fn apply(
         ),
     );
     sites.dedup_by(|(site, _), (previous, _)| site == previous);
-    let count = sites.len();
     let application = rule.name.as_deref().unwrap_or(super::RULE_ID);
     let config_file = config
         .loaded_config_path
         .relative_to(root)
         .unwrap_or_else(|| ".no-mistakes.yml".into());
-    let message = match count.cmp(&ceiling) {
-        Ordering::Equal => return None,
-        Ordering::Less => format!(
-            "{application} found {count} unmarked PostgreSQL lock sites below options.maxUnmarked ({ceiling}). Lower options.maxUnmarked to {count}."
-        ),
-        Ordering::Greater => {
-            out.findings.extend(sites.into_iter().map(|(_, finding)| finding));
-            let message = format!(
-                "{application} found {count} unmarked PostgreSQL lock sites exceeding options.maxUnmarked ({ceiling}). Add reasons to the unmarked locks."
-            );
-            out.findings.push(finding(config_file, 1, message, "max-unmarked".into()));
-            return None;
-        }
-    };
-    Some(finding(config_file, 1, message, "max-unmarked".into()))
+    no_mistakes_postgres_rules::lock_reason::ratchet::evaluate(
+        application,
+        config_file,
+        ceiling,
+        out,
+        sites,
+    )
 }

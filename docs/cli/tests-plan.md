@@ -24,7 +24,9 @@ Swift plans keep helper files in the dependency paths while marking them as
 support so class filters can skip them. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as
 `func testParsing() throws` can run through XCTest even when the base class
-is declared elsewhere.
+is declared elsewhere. A method returning `Int` can also run when a SwiftPM
+dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
+return still identifies a value-returning helper.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all

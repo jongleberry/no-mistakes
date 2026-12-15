@@ -79,7 +79,7 @@ fn swift_dependency_roots(
     roots
 }
 
-fn swift_dependency_targets(
+pub(crate) fn swift_dependency_targets(
     facts: &crate::codebase::swift::SwiftFactMap,
     source_package: &crate::codebase::swift::SwiftPackageFacts,
     target: &crate::codebase::swift::SwiftTargetFacts,

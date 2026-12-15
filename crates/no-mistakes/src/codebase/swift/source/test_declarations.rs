@@ -1,7 +1,7 @@
 use tree_sitter::{Node, Parser};
 
 // Only a complete parse can establish the absence of a runnable declaration.
-pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts) -> bool {
+pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts, test_target: bool) -> bool {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())
@@ -9,7 +9,7 @@ pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts) -> bool {
     let Some(tree) = parser.parse(source, None) else {
         return false;
     };
-    let mut support = !tree.root_node().has_error();
+    let mut support = test_target && !tree.root_node().has_error();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         if node.kind() == "typealias_declaration" {
@@ -17,6 +17,11 @@ pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts) -> bool {
                 file.aliases
                     .push(source[name.byte_range()].trim_matches('`').to_owned());
             }
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.named_children(&mut cursor));
+        if !test_target {
+            continue;
         }
         support &= !is_test_declaration(node, source, &mut file.result_names);
         // Unqualified helper calls have neither a leading dot nor a type's
@@ -30,8 +35,6 @@ pub(super) fn collect(source: &str, file: &mut super::SwiftFileFacts) -> bool {
                     .push(source[callee.byte_range()].to_owned());
             }
         }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
     }
     file.helper_calls.sort();
     file.helper_calls.dedup();

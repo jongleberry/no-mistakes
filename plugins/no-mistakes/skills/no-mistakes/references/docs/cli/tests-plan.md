@@ -455,6 +455,8 @@ A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"` so a consumer can skip it when
 assembling class filters. The file still counts toward selection limits and
 retains its reasons and execution targets, including when changed directly.
+For Swift, keep ambiguous extension methods in the candidate set. An imported
+base class can alias a scalar name such as `Int` to `Void`.
 An explicit entrypoint keeps the native helper and follows its dependents,
 just like a changed file. This includes Swift tests calling a free helper
 function and C# tests using another part of a partial class. Bare Swift

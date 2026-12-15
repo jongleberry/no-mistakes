@@ -1,0 +1,3 @@
+tests:
+  swift:
+    packages: [App, Support, Plain]

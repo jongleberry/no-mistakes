@@ -203,3 +203,27 @@ test(
     }
   },
 );
+
+test("Swift class candidates retain inherited Void aliases", { skip: !compiled }, async () => {
+  const { testsPlan } = require("../index.js");
+  const changedFiles = [
+    "App/Tests/AppTests/Inherited.swift",
+    "App/Tests/AppTests/Qualified.swift",
+    "Plain/Tests/PlainTests/Ordinary.swift",
+  ];
+  const plan = await testsPlan({
+    root: join(repository, "fixtures/test-plan/swift-inherited-alias"),
+    framework: "swift",
+    changedFiles,
+  });
+  const direct = plan.selectedTests.filter(({ testFile }) => changedFiles.includes(testFile));
+  assert.deepEqual(
+    direct.map(({ testFile }) => testFile),
+    changedFiles,
+  );
+  assert.deepEqual(
+    direct.filter(({ kind }) => kind !== "support").map(({ testFile }) => testFile),
+    [changedFiles[0]],
+  );
+  assert.equal(direct[0].targets[0].project, "AppTests");
+});

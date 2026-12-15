@@ -3,6 +3,7 @@ use crate::codebase::lang_frontends::declaration_lines::{
 };
 use std::path::Path;
 
+mod aliases;
 mod patterns;
 mod test_declarations;
 use patterns::*;
@@ -30,37 +31,13 @@ pub(super) fn parse_swift_file_with_sources(
         endpoint_paths: extract_endpoint_paths(&stripped),
         ..Default::default()
     };
-    file.is_support = test_target && test_declarations::collect(&source, &mut file);
+    if test_target || source.contains("typealias") {
+        file.is_support = test_declarations::collect(&source, &mut file, test_target);
+    }
     Some(file)
 }
 
-// Resolve possible shadowing against each owner, including secondary owners.
-// An alias in any candidate target makes the result ambiguous.
-pub(super) fn retain_shadowed_tests(facts: &mut super::SwiftFactMap) {
-    for target in facts
-        .packages
-        .iter()
-        .flat_map(|package| package.targets.values())
-        .filter(|t| t.is_test)
-    {
-        let aliases: std::collections::HashSet<_> = target
-            .members
-            .iter()
-            .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| file.aliases.iter().cloned())
-            .collect();
-        if aliases.is_empty() {
-            continue;
-        }
-        for path in &target.members {
-            if let Some(file) = facts.files.get_mut(path) {
-                if file.result_names.iter().any(|name| aliases.contains(name)) {
-                    file.is_support = false;
-                }
-            }
-        }
-    }
-}
+pub(super) use aliases::retain_shadowed_tests;
 
 fn strip_comments(source: &str) -> String {
     let mut out = String::with_capacity(source.len());

@@ -128,3 +128,51 @@ fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_te
         vec!["swift-clients/core/Tests/ExampleCoreTests/APIClientTests.swift"]
     );
 }
+
+#[test]
+fn swift_inherited_alias_preserves_xctest_class_candidates() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-inherited-alias");
+    let inherited = "App/Tests/AppTests/Inherited.swift";
+    let qualified = "App/Tests/AppTests/Qualified.swift";
+    let ordinary = "Plain/Tests/PlainTests/Ordinary.swift";
+    let output = run(&[
+        "tests",
+        "plan",
+        "swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        inherited,
+        "--changed-file",
+        qualified,
+        "--changed-file",
+        ordinary,
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = report["selected_tests"].as_array().unwrap();
+    for (path, project, support) in [
+        (inherited, "AppTests", false),
+        (qualified, "AppTests", true),
+        (ordinary, "PlainTests", true),
+    ] {
+        let entry = selected
+            .iter()
+            .find(|file| file["test_file"] == path)
+            .unwrap();
+        assert_eq!(entry["kind"] == "support", support, "{entry}");
+        assert_eq!(entry["targets"][0]["project"], project);
+        assert!(entry["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["path"] == serde_json::json!([path])));
+    }
+}

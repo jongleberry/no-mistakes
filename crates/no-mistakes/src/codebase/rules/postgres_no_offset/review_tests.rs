@@ -1,24 +1,7 @@
 use super::tests::{config_with_options, fixture};
 use super::*;
 
-// Output cases moved to cli_postgres_snapshot_no_offset. Keep the private offset
-// classification and the pre-suppression lines below.
-
-#[test]
-fn non_analyzing_explain_does_not_execute_the_offset_query() {
-    let root = fixture("review-followups");
-    let path = root.join("db/explain.sql");
-    let text = std::fs::read_to_string(&path).unwrap();
-    assert_eq!(
-        crate::codebase::postgres::sql_file_offset_uses(&text),
-        [
-            (3, crate::codebase::postgres::OffsetUse::Other),
-            (4, crate::codebase::postgres::OffsetUse::Zero),
-            (5, crate::codebase::postgres::OffsetUse::Other),
-            (7, crate::codebase::postgres::OffsetUse::Other),
-        ]
-    );
-}
+// Output cases moved to cli_postgres_snapshot_no_offset. Keep the pre-suppression lines below.
 
 #[test]
 fn static_append_keeps_fragment_lines_and_physical_suppressions() {

@@ -77,6 +77,7 @@ pub(crate) use embedded::helpers::{
     splice::splice_grouped as splice_imported_sql_grouped,
     ImportedSite, PendingImportedSql, SiteArg, SiteKind,
 };
+pub(crate) use embedded::recovered_sql_needs_insert_check;
 pub(crate) use embedded::walk::resolve::functions::provenance::RecoveredSql;
 pub use embedded::{
     executed_query_text, executor_bindings, extract_embedded_sql_from_program,
@@ -90,7 +91,6 @@ pub(crate) use embedded::{
     package_name, package_root_for_specifier, project_relative_scoped_facts, retain_unproven_spans,
     MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
-pub(crate) use embedded::{recovered_sql_may_select, recovered_sql_needs_insert_check};
 pub use executed_source::{
     extract_executed_postgres_sql, extract_executed_postgres_sql_report,
     extract_executed_postgres_sql_with_imports, ExecutedPostgresResolvedImport,

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 mod low;
 mod scan;
 
-pub const RULE_ID: &str = "postgres-no-offset";
+pub use no_mistakes_postgres_rules::no_offset::RULE_ID;
 
 use scan::scan;
 

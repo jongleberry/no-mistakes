@@ -128,6 +128,8 @@ impl Inputs<'_> {
         } else {
             relative_slash_path(self.root, origin)
         };
-        findings.push(super::super::scan::finding(&file, &offset, *ordinal));
+        findings.push(no_mistakes_postgres_rules::no_offset::finding(
+            &file, &offset, *ordinal,
+        ));
     }
 }

@@ -32,7 +32,10 @@ test("the source filter compiles one bounded postgres-source test slice", () => 
     assert.equal(call.env.CARGO_PROFILE_TEST_DEBUG, "0");
     assert.equal(call.env.CARGO_INCREMENTAL, "0");
     assert.equal(call.env.RUSTFLAGS, "-D warnings");
-    assert.equal(call.env.RUSTC_WRAPPER, path.join(import.meta.dirname, "standalone-shard-rustc.sh"));
+    assert.equal(
+      call.env.RUSTC_WRAPPER,
+      path.join(import.meta.dirname, "standalone-shard-rustc.sh"),
+    );
   }
 });
 
@@ -57,21 +60,14 @@ test("failed slices fail immediately instead of being retried or hidden", () => 
 test("the workflow selects bounded compilation without raising the deadlines", () => {
   const workflow = readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8");
   const job = workflowJob(workflow, "quality-rust");
-  assert.match(
-    job,
-    /name: PostgreSQL source identities\n\s+command: .*with-resource-samples\.sh node \.github\/scripts\/postgres-source-identities\.mts/,
+  const pg = job.split("      - name: PostgreSQL source identities\n")[1].split("      - name:")[0];
+  assert.ok(
+    pg.includes(
+      "run: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts",
+    ),
   );
-  assert.doesNotMatch(job, /command: .*cargo nextest run.*codebase::postgres::source::/);
-  const deadlines = [
-    ...job.matchAll(/matrix\.name == 'PostgreSQL source identities' && (\d+) \|\| (\d+)/g),
-  ];
-  assert.deepEqual(
-    deadlines.map((match) => [Number(match[1]), Number(match[2])]),
-    [
-      [fixture.jobMinutes, 25],
-      [fixture.stepMinutes, 18],
-    ],
-  );
+  assert.ok(pg.includes(`timeout-minutes: ${fixture.stepMinutes}\n`));
+  assert.ok(job.includes(`    timeout-minutes: ${fixture.jobMinutes}\n`));
   assert.match(
     workflow,
     /node \.github\/scripts\/node-test-lcov\.mts run scripts -- '\.github\/scripts\/\*\*\/\*\.test\.mts'/,

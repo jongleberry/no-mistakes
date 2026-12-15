@@ -70,11 +70,9 @@ jobs:
       # Pull requests touching only docs outside FULL_TEST_PREFIXES / FULL_TEST_FILES
       # skip Linux runtime builds, JavaScript shards, and package checks.
       docs-only: ${{ github.event_name == 'pull_request' && steps.docs-only-paths.outputs.docs-only == 'true' }}
-      # On pull requests, native macOS and Windows jobs run only when platform,
-      # N-API, packaging, or release inputs change (#5818). Merge groups, main
-      # pushes, and manual dispatches keep running native jobs for any Rust change.
-      macos: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
-      windows: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
+      # PRs and merge groups share native scope. Pushes and dispatches retain Rust scope.
+      macos: ${{ ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.rust-paths.outputs.native != 'false') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.rust-paths.outputs.rust != 'false') }}
+      windows: ${{ ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.rust-paths.outputs.native != 'false') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.rust-paths.outputs.rust != 'false') }}
       internal-rust: ${{ github.event_name == 'pull_request' && steps.rust-paths.outputs.internal-rust == 'true' }}
       shadow: ${{ steps.rust-paths.outputs.shadow != 'false' }}
       docs-contracts: ${{ steps.rust-paths.outputs.docs-contracts == 'true' }}
@@ -458,65 +456,71 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.rust-source == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 40 || 25 }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: all-feature Clippy
-            command: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-            flags: -D warnings
-          - name: default-feature Clippy
-            command: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
-            flags: -D warnings
-          - name: release warnings
-            command: cargo clippy --locked --workspace --release --lib --bins --benches --no-default-features --features test-instrumentation -- -D warnings
-            flags: -D warnings
-          - name: no-default test check
-            command: cargo check --locked --tests --no-default-features -p no-mistakes
-            flags: -D warnings
-          - name: PostgreSQL source identities
-            command: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts
-            flags: -D warnings
-          - name: coverage warnings
-            command: cargo check --locked --workspace --lib --tests --all-features
-            flags: -D warnings --cfg coverage
+        name: [Clippy, validation]
     env:
-      RUSTFLAGS: ${{ matrix.flags }}
+      RUSTFLAGS: -D warnings
     steps:
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
         uses: ./.github/actions/install-rust
         with:
           toolchain: stable
-          components: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy, rustfmt' || '' }}
+          components: clippy, rustfmt
       - name: Cache Rust quality artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
+        continue-on-error: true
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
-          shared-key: ${{ matrix.name == 'release warnings' && 'rust-quality-release-check-v1' || 'linux-runtime-v1' }}
+          shared-key: linux-runtime-v1
           cache-workspace-crates: false
           env-vars: NM_CI_RUST_CACHE_PROFILE
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.name == 'Clippy' }}
         env:
-          NM_CI_RUST_CACHE_PROFILE: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy-check' || '' }}
+          NM_CI_RUST_CACHE_PROFILE: clippy-check
       - name: Install nextest
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (matrix.name == 'PostgreSQL source identities') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && matrix.name == 'validation' }}
         timeout-minutes: 3
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-nextest@0.9.151
-      # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
-      - name: Run isolated Rust quality check
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') || (matrix.name != 'PostgreSQL source identities' && matrix.name != 'default-feature Clippy') }}
-        timeout-minutes: ${{ matrix.name == 'PostgreSQL source identities' && 30 || 18 }}
-        run: ${{ matrix.command }}
+      - name: all-feature Clippy
+        if: ${{ !cancelled() && matrix.name == 'Clippy' }}
+        timeout-minutes: 19
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: default-feature Clippy
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && matrix.name == 'Clippy' }}
+        timeout-minutes: 19
+        run: cargo clippy --locked -p no-mistakes --all-targets -- -D warnings
+      - name: no-default test check
+        if: ${{ !cancelled() && matrix.name == 'Clippy' }}
+        timeout-minutes: 19
+        run: cargo check --locked --tests --no-default-features -p no-mistakes
+      - name: PostgreSQL source identities
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && matrix.name == 'validation' }}
+        timeout-minutes: 30
+        run: bash .github/scripts/with-resource-samples.sh node .github/scripts/postgres-source-identities.mts
+      - name: release warnings
+        if: ${{ !cancelled() && matrix.name == 'validation' }}
+        timeout-minutes: 19
+        run: cargo clippy --locked --workspace --release --lib --bins --benches --no-default-features --features test-instrumentation -- -D warnings
+      - name: coverage warnings
+        if: ${{ !cancelled() && matrix.name == 'validation' }}
+        timeout-minutes: 19
+        env:
+          RUSTFLAGS: -D warnings --cfg coverage
+        run: cargo check --locked --workspace --lib --tests --all-features
       - name: Check Rust formatting
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (!cancelled() && matrix.name == 'all-feature Clippy') }}
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (!cancelled() && matrix.name == 'Clippy') }}
         timeout-minutes: 2
         run: cargo fmt --all -- --check
       - name: Diagnose Rust disk usage after failure
@@ -2640,7 +2644,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
 
   rust-coverage-shards:
-    name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/6)
+    name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/2)
     if: ${{ github.event_name == 'pull_request' }}
     needs: [changes, rust-coverage-build]
     runs-on: ubuntu-latest
@@ -2648,7 +2652,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2]
     env:
       COVERAGE_GROUP: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2698,7 +2702,7 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 2
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2712,7 +2716,7 @@ jobs:
           retention-days: 7
 
   rust-coverage-shards-integration:
-    name: Rust coverage shard integration (${{ matrix.shard }}/8)
+    name: Rust coverage shard integration (${{ matrix.shard }}/3)
     if: ${{ github.event_name == 'pull_request' }}
     needs: rust-coverage-build-integration
     runs-on: ubuntu-latest
@@ -2720,7 +2724,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3]
     env:
       COVERAGE_GROUP: integration
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2770,7 +2774,7 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 8
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 3
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2811,7 +2815,7 @@ jobs:
       contents: read
       actions: read
     env:
-      INTEGRATION_SHARDS: "8"
+      INTEGRATION_SHARDS: "3"
       COVERAGE_SPLIT: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' }}
       COVERAGE_PACKAGES: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-packages || 'null' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2878,7 +2882,7 @@ jobs:
         id: rust-shard-collection
         if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 2
-        run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards 6
+        run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards 2
       - name: Install ast-grep for scoped snapshot audit
         if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
         timeout-minutes: 3

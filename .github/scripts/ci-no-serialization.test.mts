@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import YAML from "yaml";
-const ci = YAML.parse(readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
+const ci = YAML.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"),
+);
 
 test("Tests with coverage waits directly for the coverage merge and the Linux API shards", () => {
   assert.equal(ci.jobs["javascript-tests"], undefined);
@@ -48,10 +50,7 @@ test("Clippy jobs share check metadata while retaining separate lint invocations
   const rust = ci.jobs["quality-rust"];
   const cache = rust.steps.find(({ name }) => name === "Cache Rust quality artifacts");
   assert.equal(cache.with["env-vars"], "NM_CI_RUST_CACHE_PROFILE");
-  assert.equal(
-    cache.env.NM_CI_RUST_CACHE_PROFILE,
-    "${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy-check' || '' }}",
-  );
+  assert.equal(cache.env.NM_CI_RUST_CACHE_PROFILE, "clippy-check");
   assert.equal(rust.needs, "changes");
 });
 
@@ -69,10 +68,10 @@ test("the standalone library jobs are gone and default features are checked by q
   assert.equal(ci.jobs.changes.outputs["rust-standalone"], undefined);
   assert.ok(!ci.jobs["retain-caches-linux"].needs.includes("standalone-build"));
   assert.ok(!ci.jobs["retain-caches"].needs.includes("standalone-build"));
-  const clippy = ci.jobs["quality-rust"].strategy.matrix.include.find(
+  const clippy = ci.jobs["quality-rust"].steps.find(
     ({ name }) => name === "default-feature Clippy",
   );
-  assert.equal(clippy.command, "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings");
+  assert.equal(clippy.run, "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings");
 });
 
 test("the merge queue runs Test CI and main pushes keep running to refresh caches", () => {

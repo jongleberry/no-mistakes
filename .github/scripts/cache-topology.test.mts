@@ -5,7 +5,10 @@ import { test } from "node:test";
 import YAML from "yaml";
 const workflow = readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8");
 const job = (name) => workflow.split(`\n  ${name}:\n`)[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
-const benchmarkWorkflow = readFileSync(path.join(import.meta.dirname, "../workflows/benchmarks.yml"), "utf8");
+const benchmarkWorkflow = readFileSync(
+  path.join(import.meta.dirname, "../workflows/benchmarks.yml"),
+  "utf8",
+);
 const steps = (body) => body.split("      - name: ").slice(1);
 const producers = [
   "linux-runtime",
@@ -127,27 +130,24 @@ test("dependency caches are main-only, dependency-only and shared across compati
       jobName === "packages"
         ? false
         : step.name === "Cache Rust quality artifacts"
-          ? "${{ github.ref == 'refs/heads/main' && matrix.name != 'default-feature Clippy' && (!(github.event_name == 'push' && github.ref == 'refs/heads/main') || matrix.name != 'PostgreSQL source identities') }}"
+          ? "${{ github.ref == 'refs/heads/main' && matrix.name == 'Clippy' }}"
           : "${{ github.ref == 'refs/heads/main' }}";
     assert.equal(step.with["save-if"], expectedSaveIf, jobName);
     assert.match(step.if, /env.COLD_BUILD != 'true'/);
   }
   for (const name of ["packages", "linux-runtime"])
     assert.match(job(name), /shared-key: linux-runtime-v1/);
-  assert.match(
-    job("quality-rust"),
-    /shared-key: \$\{\{ matrix\.name == 'release warnings' && 'rust-quality-release-check-v1' \|\| 'linux-runtime-v1' \}\}/,
-  );
+  assert.match(job("quality-rust"), /shared-key: linux-runtime-v1/);
   assert.doesNotMatch(job("quality-rust"), /Cache Cargo registry sources for check jobs/);
   assert.match(job("quality-rust"), /Check Rust formatting/);
-  assert.match(job("quality-rust"), /flags: -D warnings --cfg coverage/);
+  assert.match(job("quality-rust"), /RUSTFLAGS: -D warnings --cfg coverage/);
   assert.match(job("docs-tests"), /shared-key: rust-doctests-v1/);
   for (const name of [
     "native-api-tests",
     "native-api-tests-macos",
     "rust-coverage-build",
     "rust-coverage-build-integration",
-    ]) {
+  ]) {
     const registry = jobs[name].steps.find(({ name }) => name === "Cache Cargo registry sources");
     assert.ok(registry, name);
     assert.equal(registry.with["shared-key"], "cargo-registry-v1-${{ hashFiles('Cargo.lock') }}");

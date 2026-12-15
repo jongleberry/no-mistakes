@@ -245,7 +245,7 @@ for (const [name, allowed, forbidden] of [
     assert.equal(gate(name, { changes: { result: "failure" } }, "false").status, 1);
   });
 }
-test("Rust validation scopes PR native jobs to native inputs while non-PR events keep full Rust scope", () => {
+test("Rust validation scopes PR and merge group native jobs while pushes and dispatches keep full Rust scope", () => {
   const outputs = parse(workflow).jobs.changes.outputs;
   assert.equal(
     outputs.rust,
@@ -254,7 +254,7 @@ test("Rust validation scopes PR native jobs to native inputs while non-PR events
   for (const scope of ["macos", "windows"]) {
     assert.equal(
       outputs[scope],
-      "${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}",
+      "${{ ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.rust-paths.outputs.native != 'false') || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.rust-paths.outputs.rust != 'false') }}",
       scope,
     );
   }
@@ -267,20 +267,21 @@ test("Rust validation scopes PR native jobs to native inputs while non-PR events
     "native-api-tests": { result: "skipped" },
     "native-api-tests-macos": { result: "skipped" },
   };
-  assert.equal(
-    spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        RESULTS: JSON.stringify(skippedNativePr),
-        RUST_REQUIRED: "true",
-        MACOS_REQUIRED: "false",
-        WINDOWS_REQUIRED: "false",
-        MACOS_EVENT: "pull_request",
-      },
-    }).status,
-    0,
-  );
+  for (const event of ["pull_request", "merge_group"])
+    assert.equal(
+      spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          RESULTS: JSON.stringify(skippedNativePr),
+          RUST_REQUIRED: "true",
+          MACOS_REQUIRED: "false",
+          WINDOWS_REQUIRED: "false",
+          MACOS_EVENT: event,
+        },
+      }).status,
+      0,
+    );
   assert.match(job("quality-rust"), /outputs.rust-source == 'true'/);
   assert.match(job("docs-tests"), /outputs.docs-contracts == 'true'/);
   assert.match(

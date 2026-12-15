@@ -48,9 +48,13 @@ heads explicitly. The original parallelization timings are recorded in
 The current validation graph is organized as follows:
 
 - Source policy/tooling tests, Rust quality checks, JavaScript policy checks,
-  and documentation link checks run independently. Rust quality uses separate
-  matrix entries for each compiler/feature profile, with `cargo fmt --check`
-  folded into the all-feature Clippy job; JavaScript formatting, lint,
+  and documentation link checks run independently. Rust quality shares a dependency cache
+  across two jobs. One runs all-feature and default-feature Clippy, checks tests
+  without default features and checks formatting. The other runs PostgreSQL
+  source identities, release Clippy and coverage warnings. Both run in the
+  merge queue. In [PR #7008](https://github.com/jongleberry/no-mistakes/pull/7008) (run `49421607867`)
+  their compiler and test steps totaled 310 and 330 seconds respectively.
+  JavaScript formatting, lint,
   duplication, and spelling checks run sequentially in one `ubuntu-latest` job
   so they share one checkout and `pnpm install`.
 - JavaScript test shards use `ubuntu-latest`: the Oxlint plugin allocator
@@ -74,8 +78,8 @@ The current validation graph is organized as follows:
   reverse dependencies. Changes that select `no-mistakes` split library and
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
-  The library or combined archive feeds six shards. The integration archive
-  feeds eight independent shards, so integration
+  The library or combined archive feeds two shards. The integration archive
+  feeds three independent shards, so integration
   shards start as soon as integration compilation finishes instead of waiting for
   the library build. The PR shards use the slowest observed Nextest case times
   from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
@@ -113,20 +117,20 @@ The current validation graph is organized as follows:
   library jobs (see [Retired standalone library jobs](#retired-standalone-library-jobs))
   no longer run; an ast-grep rule and the default-feature Clippy entry keep
   that invariant.
-- On `merge_group`, `push`, and `workflow_dispatch`, `macos` and `windows`
+- On `push` and `workflow_dispatch`, `macos` and `windows`
   use the full [Rust path allowlist selector](../../.github/scripts/rust-pr-scope.mts)
-  (`rust`). On `pull_request`, `macos` and `windows` narrow to `native`
+  (`rust`). On `pull_request` and `merge_group`, `macos` and `windows` narrow to `native`
   (`isNativeInput` in [rust-input-scope.mts](../../.github/scripts/rust-input-scope.mts)),
   which covers the platform/invocation and N-API crates, native fixtures and JS
   suites, platform packaging, Cargo/toolchain/build scripts, and native
   CI/release wiring (#5818). Non-platform Rust crates, non-native fixtures, and
-  docs skip macOS and Windows jobs on `pull_request`. Non-platform Rust inputs
-  keep Linux Rust coverage unless the only Rust inputs are
+  docs skip macOS and Windows jobs on PRs and in the queue. Non-platform Rust inputs
+  keep Linux Rust coverage on PRs unless the only Rust inputs are
   [eligible Markdown pages or their whole-file copies](#rust-markdown-inputs).
   Those PRs run only the docs contracts on the Rust side. Docs-only PRs
   outside `FULL_TEST_PREFIXES` and `FULL_TEST_FILES` also skip Linux runtime
-  builds, JavaScript shards, and package checks. The merge queue and `main`
-  pushes still select native jobs for any Rust change. Pull requests compare against their merge
+  builds, JavaScript shards, and package checks. Main pushes select native
+  jobs for any Rust change. Pull requests compare against their merge
   base; pushes compare against the last successful CI ancestor; and manual
   dispatch runs the full suites because it has no diff base. Missing or empty
   diffs select all outputs (`rust=true`, `native=true`). Renames contribute
@@ -370,11 +374,9 @@ N-API jobs (`javascript-shards`, `javascript-coverage`, `quality-js`,
 `quality-source`, `packages`, `linux-runtime`, `linux-api-tests`, and
 `ast-analysis`).
 
-Every other path skips Rust validation on a pull request. The merge queue is the
-backstop: `merge_group` runs always use the full scope (the diff base is empty,
-so `rust-pr-scope.mts --all` runs), and so do the `--all` fallbacks for an
-unavailable diff. A pull request whose allowlist is too narrow can therefore be
-ejected from the queue, but it cannot land untested code on `main`.
+Other paths skip Rust validation on pull requests and merge groups. The
+merge queue compares its head with the queue base. An unavailable diff
+selects all Rust and native jobs.
 
 To add an input, add the path to `rust-input-scope.mts`, add the same path to
 the `unscoped-input` regex in
@@ -413,7 +415,7 @@ Rust quality, including PostgreSQL source identities, runs for source inputs
 and Rust-visible CI changes. The independent docs-only selector still governs
 JavaScript and runtime checks, so a bundled plugin copy retains those checks.
 
-Pushes and merge groups do not apply this docs override. On PRs the native
+Pushes and merge groups do not apply this docs override. On PRs and merge groups the native
 macOS and Windows suites run when `isNativeInput` matches. Unavailable or
 empty diffs run full validation.
 The `Tests with coverage` and `AST analysis` required gates accept intentional
@@ -1561,7 +1563,7 @@ packages with neither a bin nor an integration test, runs `--bins` alone when no
 selected package has an integration test, and exits cleanly when nothing is
 left. A merge group with no Rust-relevant path skips the Rust jobs, and
 `tests-gate` accepts a skip only when the matching scope output is `false`.
-Required check names are unchanged. macOS and Windows jobs share the Rust scope,
+Required check names are unchanged. macOS and Windows jobs share the native scope,
 as they already do on pull requests. A merge-queue run on December 5, 2026
 (run `47496796744`) took 9m58s: the library shards and the standalone build, each
 7 to 8 minutes, were the critical path, and the next-slowest job (Windows N-API

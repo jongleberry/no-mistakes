@@ -100,7 +100,7 @@ test("quality and package work retain independent bounded component budgets", ()
   assert.equal(jobBudgetSeconds(packages), current.packageJob);
   const rust = workflowJob("quality-rust");
   assert.equal(jobBudgetSeconds(rust), current.qualityJob);
-  assert.equal(stepBudgetSeconds(rust, "Run isolated Rust quality check"), current.qualityStep);
+  assert.equal(stepBudgetSeconds(rust, "PostgreSQL source identities"), current.qualityStep);
   assert.ok(elapsed > 600, "historical serial quality work exceeded the former ten-minute bound");
   assert.equal(jobBudgetSeconds(workflowJob("quality")), 180);
   for (const name of ["quality-source", "quality-rust", "quality-js", "quality-links"])
@@ -160,8 +160,8 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
-  assert.match(shards, /shard: \[1, 2, 3, 4, 5, 6\]/);
-  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
+  assert.match(shards, /shard: \[1, 2\]/);
+  assert.match(shardsIntegration, /shard: \[1, 2, 3\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
@@ -232,8 +232,8 @@ test("parallel Rust quality retains all-feature, default-feature and no-default 
     "cargo clippy --locked -p no-mistakes --all-targets -- -D warnings",
     "cargo check --locked --tests --no-default-features -p no-mistakes",
   ])
-    assert.ok(job.includes(`command: ${command}\n`), command);
-  assert.match(job, /run: \$\{\{ matrix\.command \}\}/);
+    assert.ok(job.includes(`run: ${command}\n`), command);
+  assert.ok(job.includes("run: cargo check --locked --workspace --lib --tests --all-features\n"));
   assert.match(job, /fail-fast: false/);
 });
 

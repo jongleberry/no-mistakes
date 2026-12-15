@@ -21,7 +21,19 @@ const step = (body, name) => body.split(`      - name: ${name}\n`)[1].split(/\n 
 for (const sample of evidence.censored) {
   test(`cold timeout reserve: ${sample.workflow}/${sample.job}`, () => {
     const body = workflowJob(workflows[sample.workflow], sample.job);
-    const stepSeconds = budget(step(body, sample.step));
+    const stepSeconds =
+      sample.job === "quality-rust"
+        ? Math.min(
+            ...[
+              "release warnings",
+              "coverage warnings",
+              "all-feature Clippy",
+              "default-feature Clippy",
+              "no-default test check",
+              "PostgreSQL source identities",
+            ].map((name) => budget(step(body, name))),
+          )
+        : budget(step(body, sample.step));
     assert.ok(stepSeconds >= sample.seconds * 1.25, `retain cold reserve for run ${sample.run}`);
     assert.ok(budget(body) >= stepSeconds + 300, "setup and artifact reserve must fit");
   });
@@ -72,15 +84,24 @@ test("the generic repository cap is preserved with local measured exceptions", (
 
 test("each quality matrix branch retains job headroom", () => {
   const body = workflowJob(workflows.ci, "quality-rust");
-  const resolve = (text, name) => {
-    const value = text.match(/^\s+timeout-minutes: (.+)$/m)[1];
-    const condition = value.match(/matrix\.name == '([^']+)' && (\d+) \|\| (\d+)/);
-    assert.ok(condition, value);
-    return Number(name === condition[1] ? condition[2] : condition[3]) * 60;
-  };
-  for (const name of ["PostgreSQL source identities", "all-feature Clippy", "formatting"]) {
-    assert.ok(
-      resolve(body, name) >= resolve(step(body, "Run isolated Rust quality check"), name) + 300,
-    );
+  for (const [lane, checks] of Object.entries({
+    Clippy: [
+      "all-feature Clippy",
+      "default-feature Clippy",
+      "no-default test check",
+      "Check Rust formatting",
+    ],
+    validation: [
+      "PostgreSQL source identities",
+      "release warnings",
+      "coverage warnings",
+      "Install nextest",
+    ],
+  })) {
+    for (const name of checks) {
+      const check = step(body, name);
+      assert.ok(check.includes(`matrix.name == '${lane}'`), name);
+      assert.ok(budget(body) >= budget(check) + 300, name);
+    }
   }
 });

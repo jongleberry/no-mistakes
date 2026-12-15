@@ -75,7 +75,10 @@ const ALLOWED_STEPS = {
     "Checkout",
     "Install Rust",
     "Cache Rust quality artifacts",
-    "Run isolated Rust quality check",
+    "all-feature Clippy",
+    "no-default test check",
+    "release warnings",
+    "coverage warnings",
     "Diagnose Rust disk usage after failure",
   ],
   packages: [
@@ -238,34 +241,28 @@ test("the steps that run on a push to main are exactly the allowlist", () => {
 });
 
 test("quality-rust skips the test and lint-only entries on a push to main", () => {
-  const run = ci.jobs["quality-rust"].steps.find(
-    ({ name }) => name === "Run isolated Rust quality check",
-  );
-  for (const name of ["PostgreSQL source identities", "default-feature Clippy"])
-    assert.ok(run.if.includes(`matrix.name != '${name}'`), name);
-  const names = ci.jobs["quality-rust"].strategy.matrix.include.map(({ name }) => name);
-  for (const name of ["PostgreSQL source identities", "default-feature Clippy"])
-    assert.ok(names.includes(name));
-  const cache = ci.jobs["quality-rust"].steps.find(
-    ({ name }) => name === "Cache Rust quality artifacts",
-  );
-  assert.equal(cache.if, "${{ env.COLD_BUILD != 'true' }}");
-  assert.ok(cache.with["save-if"].includes("matrix.name != 'default-feature Clippy'"));
-  assert.ok(cache.with["save-if"].includes("matrix.name != 'PostgreSQL source identities'"));
+  const quality = ci.jobs["quality-rust"];
+  assert.deepEqual(quality.strategy.matrix.name, ["Clippy", "validation"]);
+  for (const name of [
+    "PostgreSQL source identities",
+    "default-feature Clippy",
+    "Check Rust formatting",
+    "Install nextest",
+  ]) {
+    const step = quality.steps.find((item) => item.name === name);
+    assert.ok(excludesMainPush(step.if), name);
+    assert.ok(!step.if.includes("merge_group"), name);
+  }
 });
 
 test("the release warnings lane lints release-only Rust code", () => {
   const quality = ci.jobs["quality-rust"];
-  const release = quality.strategy.matrix.include.find(({ name }) => name === "release warnings");
+  const release = quality.steps.find(({ name }) => name === "release warnings");
   assert.ok(release, "release warnings lane");
-  assert.match(release.command, /^cargo clippy /);
-  assert.ok(release.command.split(" ").includes("--release"));
+  assert.match(release.run, /^cargo clippy /);
+  assert.ok(release.run.split(" ").includes("--release"));
   const rust = quality.steps.find(({ name }) => name === "Install Rust");
-  const components = rust.with.components.match(
-    /^\$\{\{\s*startsWith\(matrix\.command,\s*'cargo clippy '\)\s*&&\s*'([^']*)'\s*\|\|\s*''\s*\}\}$/,
-  );
-  assert.ok(components, "component list for Clippy commands");
-  const selected = components[1].split(",").map((name) => name.trim());
+  const selected = rust.with.components.split(",").map((name) => name.trim());
   assert.ok(selected.includes("clippy"), "Clippy toolchain component");
 });
 

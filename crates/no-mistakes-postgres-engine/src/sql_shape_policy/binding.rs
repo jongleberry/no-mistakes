@@ -27,7 +27,7 @@ pub(super) fn binding<'a>(
         (Some(rename), None) => rename.source.clone(),
         _ => relation_part_key(&change.table),
     };
-    lookup(catalog, change, path, &name)
+    lookup(catalog, change, path, &name, None)
 }
 
 pub(super) fn lookup<'a>(
@@ -35,6 +35,7 @@ pub(super) fn lookup<'a>(
     change: &PendingChange,
     path: &'a [String],
     name: &str,
+    local: Option<&str>,
 ) -> Option<&'a str> {
     use no_mistakes_postgres_sql::{
         statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
@@ -45,6 +46,7 @@ pub(super) fn lookup<'a>(
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
             Some(_) => return None,
+            None if local == Some(schema.as_str()) => {}
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}
             None => match catalog.resolve_before_temp(std::slice::from_ref(schema), name) {

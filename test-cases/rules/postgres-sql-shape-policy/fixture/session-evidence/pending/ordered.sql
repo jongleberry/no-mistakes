@@ -1,0 +1,18 @@
+BEGIN;
+CREATE TABLE template (flag boolean);
+DROP TABLE public.items;
+CREATE TABLE IF NOT EXISTS public.items (LIKE template);
+SELECT COUNT(flag) FROM public.items;
+ROLLBACK;
+BEGIN;
+CREATE TABLE template (flag integer);
+DROP TABLE public.items;
+CREATE TABLE IF NOT EXISTS public.items (LIKE template);
+SELECT COUNT(flag) FROM public.items;
+ROLLBACK;
+BEGIN;
+DROP TABLE IF EXISTS analyst.items;
+CREATE TABLE analyst.staged (flag boolean);
+ALTER TABLE IF EXISTS staged RENAME TO items;
+SELECT COUNT(flag) FROM items;
+ROLLBACK;

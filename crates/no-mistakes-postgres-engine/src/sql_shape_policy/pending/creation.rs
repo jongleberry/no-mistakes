@@ -102,7 +102,19 @@ impl History<'_> {
                 path => path,
             },
         };
-        let schema = super::super::binding::lookup(self.catalog, change, path, source)?;
+        // The parser records default-path CREATE under the bare key. Recover
+        // its owner at creation, before consulting any later catalog namesake.
+        let local = if change.presence.contains_key(source) {
+            let create = self.earlier.iter().rev().find(|item| {
+                item.schema.is_none()
+                    && item.creates_table
+                    && super::relation_part_key(&item.table) == source
+            })?;
+            Some(binding(self.catalog, create, self.defaults)?)
+        } else {
+            None
+        };
+        let schema = super::super::binding::lookup(self.catalog, change, path, source, local)?;
         Some(super::source_name(Some(schema), source))
     }
 

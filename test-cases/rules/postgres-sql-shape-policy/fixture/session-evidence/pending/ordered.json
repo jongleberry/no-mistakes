@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.items": {
+      "columns": {
+        "flag": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "archive.items": {
+      "columns": {
+        "flag": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "first.staged": {
+      "columns": {
+        "flag": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "public.template": {
+      "columns": {
+        "flag": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "searchPathEvidence": {
+    "pg_catalog": [],
+    "first": [
+      "staged"
+    ],
+    "analyst": [],
+    "public": [
+      "items",
+      "template"
+    ],
+    "archive": [
+      "items"
+    ]
+  }
+}

@@ -91,8 +91,13 @@ pub(super) fn last_change<'a>(
                 // RENAME emits adjacent source and destination records. The
                 // source frees the old name only for an independent lookup.
                 changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
-                guarded.follow(candidate.is_some());
                 name = source_name(owner, &rename.source);
+                guarded.follow(follow_replacement(
+                    catalog,
+                    table,
+                    &name,
+                    candidate.is_some(),
+                ));
                 continue;
             }
             if !definite {
@@ -169,4 +174,18 @@ fn source_name<'a>(owner: Option<&str>, source: &'a str) -> std::borrow::Cow<'a,
         }
         _ => source.into(),
     }
+}
+
+// A locally filled destination can lack columns even when the catalog
+// supplies the exact source. Follow that source through earlier mutations.
+fn follow_replacement(
+    catalog: &SchemaCatalog,
+    table: &CatalogTable,
+    name: &str,
+    vacant: bool,
+) -> bool {
+    vacant
+        || table.columns.is_empty()
+            && relation_suffix_key(name) != name
+            && catalog.has_exact_relation(name)
 }

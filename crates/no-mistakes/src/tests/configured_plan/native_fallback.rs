@@ -30,13 +30,13 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) allow_full_suite_fallback: bool,
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct NativeFallbackSelectionInputs<'a> {
     pub(super) scope: NativeFallbackScope<'a>,
     pub(super) changed_files: &'a [PathBuf],
     pub(super) deleted_files: &'a [PathBuf],
     pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
     pub(super) extra_traced_changed_files: &'a HashSet<String>,
+    pub(super) keep_all_owners: &'a mut HashSet<String>,
     pub(super) used: &'a HashSet<String>,
 }
 
@@ -71,6 +71,7 @@ pub(super) fn native_fallback_selection(
         selected_map,
         extra_traced_changed_files,
         used,
+        keep_all_owners,
     } = inputs;
     let NativeFallbackScope {
         framework,
@@ -101,6 +102,9 @@ pub(super) fn native_fallback_selection(
             Some(trigger_file),
         ) {
             if used.contains(&candidate.test_file) {
+                if framework == TestFramework::Dotnet {
+                    keep_all_owners.insert(candidate.test_file);
+                }
                 continue;
             }
             native_candidates

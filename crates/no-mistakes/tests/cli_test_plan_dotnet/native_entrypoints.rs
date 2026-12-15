@@ -193,6 +193,8 @@ fn directory_build_imports_respect_sdk_order_and_later_settings() {
             "--changed-file",
             "Targets.cs",
             "--changed-file",
+            "implicit/Early.cs",
+            "--changed-file",
             "implicit/Local.cs",
             "--changed-file",
             "maybe/Local.cs",
@@ -217,6 +219,7 @@ fn directory_build_imports_respect_sdk_order_and_later_settings() {
         [
             ("Props.cs", both.clone()),
             ("Targets.cs", both),
+            ("implicit/Early.cs", vec!["implicit/Early.csproj"]),
             ("maybe/Local.cs", vec!["maybe/Conditional.csproj"]),
         ],
         "{report}"

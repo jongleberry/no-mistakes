@@ -31,6 +31,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
         deleted_files: &[],
         selected_map: &BTreeMap::new(),
         extra_traced_changed_files: &HashSet::new(),
+        keep_all_owners: &mut HashSet::new(),
         used: &HashSet::new(),
     });
     assert!(disabled.is_none());
@@ -49,6 +50,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
         deleted_files: &[],
         selected_map: &BTreeMap::new(),
         extra_traced_changed_files: &HashSet::new(),
+        keep_all_owners: &mut HashSet::new(),
         used: &HashSet::new(),
     })
     .expect("explicit opt-in should permit the full-suite native fallback");
@@ -216,6 +218,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
         deleted_files: &[],
         selected_map: &selected_map,
         extra_traced_changed_files: &HashSet::new(),
+        keep_all_owners: &mut HashSet::new(),
         used: &used,
     })
     .is_none());

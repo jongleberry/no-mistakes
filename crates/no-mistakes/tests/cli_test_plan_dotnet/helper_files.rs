@@ -438,6 +438,9 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
             "{report}"
         );
     }
+    let fallback = plan(&["core/Core.cs", "Unowned.cs"], "true");
+    assert_eq!(fallback["fallback_triggered"], true);
+    assert_eq!(owners(&fallback), ["first/First.csproj", "last/Last.csproj"]);
     let report = plan(&["first/Helper.cs"], "false");
     let selected = report["selected_tests"].as_array().unwrap();
     assert_eq!(selected.len(), 1, "{report}");

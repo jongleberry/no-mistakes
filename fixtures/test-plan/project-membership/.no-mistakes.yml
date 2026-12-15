@@ -22,3 +22,10 @@ tests:
       parent:
         project: Parent.csproj
         test: true
+testPlan:
+  dotnet:
+    environments:
+      prePush:
+        groups:
+          - type: dependencies
+          - type: direct

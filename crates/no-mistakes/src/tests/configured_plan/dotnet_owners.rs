@@ -1,7 +1,7 @@
 use crate::codebase::dependencies::graph::{dotnet_project_scope, EdgeKind};
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::tests::{plan::impact_reason_label, SelectedTest};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// A linked source has one graph node even when several projects compile it.
@@ -10,10 +10,14 @@ use std::path::{Path, PathBuf};
 pub(super) fn narrow_linked_targets(
     root: &Path,
     facts: &DotnetFactMap,
+    keep_all_owners: &HashSet<String>,
     tests: &mut [SelectedTest],
 ) {
     let mut scopes = HashMap::new();
     for test in tests.iter_mut().filter(|test| test.targets.len() > 1) {
+        if keep_all_owners.contains(&test.test_file) {
+            continue;
+        }
         if let Some(indices) = affected_owners(root, facts, test, &mut scopes) {
             test.targets = indices
                 .into_iter()

@@ -1,6 +1,8 @@
 use super::compile_patterns;
+mod scope;
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
+use scope::uncertain_scope;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -21,6 +23,7 @@ pub(super) fn apply(
         directory,
         inventory,
         sources,
+        defaults: std::mem::take(files),
         files,
         seen: BTreeSet::new(),
         props: Some(true),
@@ -38,23 +41,13 @@ pub(super) fn apply(
                 && attribute(node, "Sdk").is_some()
         });
     if implicit {
-        items.inherited("Directory.Build.props", items.props, false);
+        items.sdk_props(false);
     }
     items.document(&project, directory, false);
+    items.files.append(&mut items.defaults);
     if implicit {
         items.inherited("Directory.Build.targets", items.targets, false);
     }
-}
-
-// An item in a Target runs only at execution time. Choose branches (including
-// Otherwise) and conditional imports cannot establish definite removals.
-fn uncertain_scope(item: Node<'_, '_>) -> bool {
-    item.ancestors().any(|node| {
-        attribute(node, "Condition").is_some()
-            || ["Target", "Choose"]
-                .iter()
-                .any(|tag| node.tag_name().name().eq_ignore_ascii_case(tag))
-    })
 }
 
 struct Items<'a> {
@@ -62,6 +55,7 @@ struct Items<'a> {
     inventory: &'a [PathBuf],
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
+    defaults: BTreeSet<PathBuf>,
     seen: BTreeSet<PathBuf>,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
@@ -69,6 +63,12 @@ struct Items<'a> {
 }
 
 impl Items<'_> {
+    fn sdk_props(&mut self, uncertain: bool) {
+        // SDK defaults are added after Directory.Build.props, before project items.
+        self.inherited("Directory.Build.props", self.props, uncertain);
+        self.files.append(&mut self.defaults);
+    }
+
     fn inherited(&mut self, name: &str, enabled: Option<bool>, conditional: bool) {
         if enabled == Some(false) {
             return;
@@ -130,7 +130,7 @@ impl Items<'_> {
         if let Some(value) = attribute(item, "Project") {
             let sdk = attribute(item, "Sdk").is_some();
             if sdk && value.eq_ignore_ascii_case("Sdk.props") {
-                self.inherited("Directory.Build.props", self.props, uncertain);
+                self.sdk_props(uncertain);
             } else if sdk && value.eq_ignore_ascii_case("Sdk.targets") {
                 self.inherited("Directory.Build.targets", self.targets, uncertain);
             } else {

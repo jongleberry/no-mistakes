@@ -2,6 +2,9 @@ effects:
   postgres:
     targets:
       - { module: './db.mjs', export: write, category: query }
+    returnedMembers:
+      - { module: 'database-client', export: 'writePool.connect', member: query }
+      - { module: 'database-client', export: 'advisoryLockPool.connect', member: query }
 rules:
   - rule: query-reached-per-item
     scope: repository

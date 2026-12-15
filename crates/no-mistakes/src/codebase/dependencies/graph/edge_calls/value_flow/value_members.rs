@@ -24,6 +24,12 @@ impl ValueFlowResolution<'_, '_> {
             FlowValue::Possible(value) => {
                 FlowValue::Possible(Box::new(self.member_value(*value, member)))
             }
+            FlowValue::Choice(values) => FlowValue::Choice(
+                values
+                    .into_iter()
+                    .map(|value| self.member_value(value, member))
+                    .collect(),
+            ),
             FlowValue::TypedObject {
                 executor,
                 mut properties,
@@ -64,7 +70,6 @@ impl ValueFlowResolution<'_, '_> {
                     self.receiver_field_value(&file, value)
                 })
             }
-
             FlowValue::Object {
                 file,
                 fields,

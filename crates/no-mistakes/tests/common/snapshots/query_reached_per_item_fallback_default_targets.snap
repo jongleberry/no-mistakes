@@ -12,6 +12,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "fallback-client.mts",
+          "import": "client.query",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `client.query` reaches `postgres` via fallbackConfiguredPools → client.query (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await client.query('SELECT $1', [id]);",
+          "target": "postgres: fallbackConfiguredPools → client.query"
+        },
+        {
           "file": "routes.mts",
           "import": "load",
           "line": 101,

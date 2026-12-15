@@ -1,29 +1,89 @@
 mod collect;
+mod expr;
 mod resolve;
 
+use expr::unwrap_expr;
 use resolve::unwrap_wrapper_type;
 use rustc_hash::{FxHashMap, FxHashSet};
-use syn::{Expr, Member, Path, Type};
+use syn::{Expr, Path, Type};
+
+#[derive(Debug, Default, Clone)]
+pub(super) struct ImportScope {
+    pub(super) client_types: FxHashMap<String, bool>,
+    pub(super) module_aliases: FxHashMap<String, bool>,
+    pub(super) local_type_uses: FxHashMap<String, String>,
+}
 
 #[derive(Debug, Default)]
 pub(super) struct RustClientContext {
-    pub(super) client_type_names: FxHashSet<String>,
-    pub(super) module_aliases: FxHashSet<String>,
+    pub(super) mod_scopes: FxHashMap<String, ImportScope>,
     pub(super) struct_client_fields: FxHashMap<String, FxHashSet<String>>,
     pub(super) declared_structs: FxHashSet<String>,
-    pub(super) local_type_uses: FxHashMap<(String, String), String>,
 }
 
 impl RustClientContext {
     pub(super) fn from_file(file: &syn::File) -> Self {
         let mut ctx = Self::default();
-        ctx.module_aliases.insert("aws_sdk_dynamodb".to_owned());
         collect::collect_uses(file, &mut ctx);
         collect::collect_structs(file, &mut ctx);
         ctx
     }
 
-    pub(super) fn struct_type_name(&self, mut ty: &Type, current_mod: &[String]) -> Option<String> {
+    pub(super) fn record_block_use(
+        &self,
+        tree: &syn::UseTree,
+        current_mod: &[String],
+        scope: &mut ImportScope,
+    ) {
+        collect::record_use_into_scope(tree, current_mod, scope, &self.mod_scopes);
+    }
+
+    pub(super) fn is_client_type_name(
+        &self,
+        name: &str,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> bool {
+        for scope in block_uses.iter().rev() {
+            if let Some(&is_client) = scope.client_types.get(name) {
+                return is_client;
+            }
+        }
+        let mod_key = current_mod.join("::");
+        self.mod_scopes
+            .get(&mod_key)
+            .and_then(|s| s.client_types.get(name).copied())
+            .unwrap_or(false)
+    }
+
+    pub(super) fn is_module_alias(
+        &self,
+        name: &str,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> bool {
+        for scope in block_uses.iter().rev() {
+            if let Some(&is_alias) = scope.module_aliases.get(name) {
+                return is_alias;
+            }
+        }
+        let mod_key = current_mod.join("::");
+        if let Some(&is_alias) = self
+            .mod_scopes
+            .get(&mod_key)
+            .and_then(|s| s.module_aliases.get(name))
+        {
+            return is_alias;
+        }
+        name == "aws_sdk_dynamodb"
+    }
+
+    pub(super) fn struct_type_name(
+        &self,
+        mut ty: &Type,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> Option<String> {
         for _ in 0..8 {
             match ty {
                 Type::Reference(r) => ty = &r.elem,
@@ -33,7 +93,7 @@ impl RustClientContext {
                     if let Some(inner) = unwrap_wrapper_type(&tp.path) {
                         ty = inner;
                     } else {
-                        return self.resolve_struct_key(&tp.path, current_mod);
+                        return self.resolve_struct_key(&tp.path, current_mod, block_uses);
                     }
                 }
                 _ => return None,
@@ -46,11 +106,12 @@ impl RustClientContext {
         &self,
         expr: &Expr,
         current_mod: &[String],
+        block_uses: &[ImportScope],
         current_impl: Option<&str>,
         var_struct: &impl Fn(&str) -> Option<String>,
     ) -> Option<String> {
         match unwrap_expr(expr) {
-            Expr::Struct(s) => self.resolve_struct_key(&s.path, current_mod),
+            Expr::Struct(s) => self.resolve_struct_key(&s.path, current_mod, block_uses),
             Expr::Path(p) => {
                 let id = p.path.get_ident()?;
                 let name = id.to_string();
@@ -66,7 +127,12 @@ impl RustClientContext {
         }
     }
 
-    pub(super) fn is_dynamo_client_type(&self, mut ty: &Type) -> bool {
+    pub(super) fn is_dynamo_client_type(
+        &self,
+        mut ty: &Type,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> bool {
         for _ in 0..8 {
             match ty {
                 Type::Reference(r) => ty = &r.elem,
@@ -76,7 +142,7 @@ impl RustClientContext {
                     if let Some(inner) = unwrap_wrapper_type(&tp.path) {
                         ty = inner;
                     } else {
-                        return self.is_client_path(&tp.path);
+                        return self.is_client_path(&tp.path, current_mod, block_uses);
                     }
                 }
                 _ => return false,
@@ -85,99 +151,17 @@ impl RustClientContext {
         false
     }
 
-    fn is_client_path(&self, path: &Path) -> bool {
+    fn is_client_path(
+        &self,
+        path: &Path,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> bool {
         let segs: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
         if segs.len() == 1 {
-            return self.client_type_names.contains(&segs[0]);
+            return self.is_client_type_name(&segs[0], current_mod, block_uses);
         }
         segs.last().is_some_and(|last| last == "Client")
-            && segs.iter().any(|s| self.module_aliases.contains(s))
+            && self.is_module_alias(&segs[0], current_mod, block_uses)
     }
-
-    fn struct_has_client_field(&self, struct_name: &str, field_name: &str) -> bool {
-        self.struct_client_fields
-            .get(struct_name)
-            .is_some_and(|fields| fields.contains(field_name))
-    }
-
-    pub(super) fn is_dynamo_client_expr(
-        &self,
-        expr: &Expr,
-        is_bound: &impl Fn(&str) -> bool,
-        current_impl: Option<&str>,
-        var_struct: &impl Fn(&str) -> Option<String>,
-    ) -> bool {
-        match unwrap_expr(expr) {
-            Expr::Path(p) => p
-                .path
-                .get_ident()
-                .is_some_and(|id| is_bound(&id.to_string())),
-            Expr::Field(f) => {
-                let Member::Named(field_id) = &f.member else {
-                    return false;
-                };
-                let field_name = field_id.to_string();
-                let Expr::Path(base) = unwrap_expr(&f.base) else {
-                    return false;
-                };
-                let Some(ident) = base.path.get_ident() else {
-                    return false;
-                };
-                let owner_name = ident.to_string();
-                if owner_name == "self" {
-                    current_impl.is_some_and(|ty| self.struct_has_client_field(ty, &field_name))
-                } else {
-                    var_struct(&owner_name)
-                        .is_some_and(|ty| self.struct_has_client_field(&ty, &field_name))
-                }
-            }
-            Expr::Call(call) => {
-                if let Expr::Path(p) = &*call.func {
-                    let segs: Vec<String> = p
-                        .path
-                        .segments
-                        .iter()
-                        .map(|s| s.ident.to_string())
-                        .collect();
-                    if segs
-                        .last()
-                        .is_some_and(|m| matches!(m.as_str(), "new" | "from_conf" | "from_env"))
-                    {
-                        let prefix = &segs[..segs.len() - 1];
-                        return match prefix {
-                            [single] => self.client_type_names.contains(single),
-                            [first, .., last] => {
-                                last == "Client" && self.module_aliases.contains(first)
-                            }
-                            [] => false,
-                        };
-                    }
-                }
-                false
-            }
-            _ => false,
-        }
-    }
-}
-
-fn unwrap_expr(mut expr: &Expr) -> &Expr {
-    for _ in 0..8 {
-        match expr {
-            Expr::Reference(r) => expr = &r.expr,
-            Expr::Paren(p) => expr = &p.expr,
-            Expr::Unary(u) if matches!(u.op, syn::UnOp::Deref(_)) => expr = &u.expr,
-            Expr::Await(a) => expr = &a.base,
-            Expr::Try(t) => expr = &t.expr,
-            Expr::MethodCall(mc)
-                if matches!(
-                    mc.method.to_string().as_str(),
-                    "clone" | "as_ref" | "as_deref" | "unwrap" | "expect"
-                ) =>
-            {
-                expr = &mc.receiver;
-            }
-            _ => break,
-        }
-    }
-    expr
 }

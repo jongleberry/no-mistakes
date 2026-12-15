@@ -14,7 +14,6 @@ pub struct TsDynamoImports {
     pub paginator_aliases: FxHashMap<String, DynamoOpKind>,
     pub client_classes: FxHashSet<String>,
     pub namespaces: FxHashSet<String>,
-    pub client_vars: FxHashSet<String>,
     pub custom_wrappers: FxHashSet<String>,
 }
 

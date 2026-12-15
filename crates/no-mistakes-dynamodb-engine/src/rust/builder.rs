@@ -1,3 +1,4 @@
+use super::builder_scalar::apply_scalar_setter;
 use super::builder_setters::{apply_structured_setter, finalize_batch_size};
 use super::scope::BuilderAccum;
 use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
@@ -40,28 +41,6 @@ pub(super) fn eval_rust_str(expr: &Expr) -> Option<String> {
             call.args.first().and_then(eval_rust_str)
         }
         Expr::Paren(p) => eval_rust_str(&p.expr),
-        _ => None,
-    }
-}
-
-fn eval_rust_bool(expr: &Expr) -> Option<bool> {
-    match expr {
-        Expr::Lit(lit) => match &lit.lit {
-            Lit::Bool(b) => Some(b.value),
-            _ => None,
-        },
-        Expr::Paren(p) => eval_rust_bool(&p.expr),
-        _ => None,
-    }
-}
-
-fn eval_rust_u64(expr: &Expr) -> Option<u64> {
-    match expr {
-        Expr::Lit(lit) => match &lit.lit {
-            Lit::Int(i) => i.base10_parse::<u64>().ok(),
-            _ => None,
-        },
-        Expr::Paren(p) => eval_rust_u64(&p.expr),
         _ => None,
     }
 }
@@ -116,54 +95,6 @@ pub(super) fn apply_chain_setters(
     }
 }
 
-fn apply_scalar_setter(name: &str, args: &[&Expr], fact: &mut DynamoOperationFact) -> bool {
-    match name {
-        "table_name" => set_str_opt(
-            args.first().and_then(|e| eval_rust_str(e)),
-            &mut fact.table,
-            &mut fact.unresolved_builder,
-        ),
-        "index_name" => {
-            fact.index_name_specified = true;
-            set_str_opt(
-                args.first().and_then(|e| eval_rust_str(e)),
-                &mut fact.index_name,
-                &mut fact.unresolved_builder,
-            );
-        }
-        "consistent_read" => {
-            if let Some(b) = args.first().and_then(|e| eval_rust_bool(e)) {
-                fact.consistent_read = StaticValue::Known(b);
-            }
-        }
-        "key_condition_expression" => set_str_opt(
-            args.first().and_then(|e| eval_rust_str(e)),
-            &mut fact.key_condition_expression,
-            &mut fact.unresolved_builder,
-        ),
-        "filter_expression" => {
-            if let Some(fe) = args.first().and_then(|e| eval_rust_str(e)) {
-                fact.filter_expression = StaticValue::Known(fe);
-            }
-        }
-        "expression_attribute_names" => {
-            if let (Some(k), Some(v)) = (
-                args.first().and_then(|e| eval_rust_str(e)),
-                args.get(1).and_then(|e| eval_rust_str(e)),
-            ) {
-                fact.expression_attribute_names.insert(k, v);
-            }
-        }
-        "limit" => {
-            if let Some(n) = args.first().and_then(|e| eval_rust_u64(e)) {
-                fact.limit = StaticValue::Known(n);
-            }
-        }
-        _ => return false,
-    }
-    true
-}
-
 pub(super) fn set_str_opt(
     val: Option<String>,
     dst: &mut StaticValue<String>,
@@ -171,7 +102,10 @@ pub(super) fn set_str_opt(
 ) {
     match val {
         Some(v) => *dst = StaticValue::Known(v),
-        None => *unresolved = true,
+        None => {
+            *dst = StaticValue::Unknown;
+            *unresolved = true;
+        }
     }
 }
 

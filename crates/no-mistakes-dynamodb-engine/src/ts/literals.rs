@@ -4,6 +4,13 @@ use oxc_ast::ast::{
 };
 use rustc_hash::FxHashMap;
 
+/// Ordered property or unresolved spread inside a statically captured JS/TS object literal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ObjectEntry {
+    Prop(String, StaticExpr),
+    DynamicSpread,
+}
+
 /// Owned static representation of a TS constant expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StaticExpr {
@@ -11,7 +18,7 @@ pub enum StaticExpr {
     Bool(bool),
     Num(u64),
     Object {
-        fields: Vec<(String, StaticExpr)>,
+        entries: Vec<ObjectEntry>,
         has_spread: bool,
         pk_literal: Option<String>,
     },
@@ -49,44 +56,17 @@ pub fn capture_static_expr(expr: &Expression<'_>, bindings: &ConstBindings) -> S
                 }
             })
         }
-        Expression::ObjectExpression(obj) => {
-            let mut fields = Vec::new();
-            let mut has_spread = false;
-            let mut pk_literal = None;
-            for prop in &obj.properties {
-                let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                    has_spread = true;
-                    continue;
-                };
-                let Some(k) = prop_key_name(&prop.key) else {
-                    has_spread = true;
-                    continue;
-                };
-                let val = capture_static_expr(&prop.value, bindings);
-                if pk_literal.is_none() && matches!(k.as_str(), "pk" | "PK" | "partitionKey") {
-                    pk_literal = extract_attr_s(&val);
-                }
-                fields.push((k, val));
-            }
-            StaticExpr::Object {
-                fields,
-                has_spread,
-                pk_literal,
-            }
-        }
+        Expression::ObjectExpression(obj) => capture_object_expr(obj, bindings),
         Expression::ArrayExpression(arr) => {
             let mut items = Vec::new();
             let mut has_spread = false;
             for el in &arr.elements {
                 match el {
                     ArrayExpressionElement::SpreadElement(_) => has_spread = true,
-                    other => {
-                        if let Some(e) = other.as_expression() {
-                            items.push(capture_static_expr(e, bindings));
-                        } else {
-                            has_spread = true;
-                        }
-                    }
+                    other => match other.as_expression() {
+                        Some(e) => items.push(capture_static_expr(e, bindings)),
+                        None => has_spread = true,
+                    },
                 }
             }
             StaticExpr::Array { items, has_spread }
@@ -95,7 +75,72 @@ pub fn capture_static_expr(expr: &Expression<'_>, bindings: &ConstBindings) -> S
     }
 }
 
-fn unwrap_ast<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
+fn capture_object_expr(
+    obj: &oxc_ast::ast::ObjectExpression<'_>,
+    bindings: &ConstBindings,
+) -> StaticExpr {
+    let mut entries = Vec::new();
+    let mut has_spread = false;
+    for prop in &obj.properties {
+        match prop {
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                match capture_static_expr(&spread.argument, bindings) {
+                    StaticExpr::Object {
+                        entries: inner,
+                        has_spread: inner_spread,
+                        ..
+                    } => {
+                        entries.extend(inner);
+                        has_spread |= inner_spread;
+                    }
+                    _ => {
+                        entries.push(ObjectEntry::DynamicSpread);
+                        has_spread = true;
+                    }
+                }
+            }
+            ObjectPropertyKind::ObjectProperty(prop) => match prop_key_name(&prop.key) {
+                Some(k) => entries.push(ObjectEntry::Prop(
+                    k,
+                    capture_static_expr(&prop.value, bindings),
+                )),
+                None => {
+                    entries.push(ObjectEntry::DynamicSpread);
+                    has_spread = true;
+                }
+            },
+            ObjectPropertyKind::MethodProperty(method) => match prop_key_name(&method.key) {
+                Some(k) => entries.push(ObjectEntry::Prop(k, StaticExpr::Dynamic)),
+                None => {
+                    entries.push(ObjectEntry::DynamicSpread);
+                    has_spread = true;
+                }
+            },
+        }
+    }
+    let pk_literal = compute_pk_literal(&entries);
+    StaticExpr::Object {
+        entries,
+        has_spread,
+        pk_literal,
+    }
+}
+
+fn compute_pk_literal(entries: &[ObjectEntry]) -> Option<String> {
+    let mut pk = None;
+    for entry in entries {
+        match entry {
+            ObjectEntry::DynamicSpread => pk = None,
+            ObjectEntry::Prop(k, val) if matches!(k.as_str(), "pk" | "PK" | "partitionKey") => {
+                pk = extract_attr_s(val);
+            }
+            ObjectEntry::Prop(_, _) => {}
+        }
+    }
+    pk
+}
+
+pub(super) fn unwrap_ast<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
     for _ in 0..8 {
         match expr {
             Expression::ParenthesizedExpression(p) => expr = &p.expression,
@@ -115,48 +160,19 @@ pub(super) fn prop_key_name(key: &PropertyKey<'_>) -> Option<String> {
 pub(super) fn extract_attr_s(val: &StaticExpr) -> Option<String> {
     match val {
         StaticExpr::Str(s) => Some(s.clone()),
-        StaticExpr::Object { fields, .. } => {
-            fields
-                .iter()
-                .find(|(k, _)| k == "S")
-                .and_then(|(_, v)| match v {
-                    StaticExpr::Str(s) => Some(s.clone()),
-                    _ => None,
-                })
-        }
-        _ => None,
-    }
-}
-
-pub(super) fn canonical_fingerprint(val: &StaticExpr) -> Option<String> {
-    static_expr_to_json(val).and_then(|json| serde_json::to_string(&json).ok())
-}
-
-fn static_expr_to_json(val: &StaticExpr) -> Option<serde_json::Value> {
-    match val {
-        StaticExpr::Str(s) => Some(serde_json::Value::String(s.clone())),
-        StaticExpr::Bool(b) => Some(serde_json::Value::Bool(*b)),
-        StaticExpr::Num(n) => Some(serde_json::Value::Number((*n).into())),
-        StaticExpr::Array {
-            items,
-            has_spread: false,
-        } => {
-            let mut out = Vec::with_capacity(items.len());
-            for item in items {
-                out.push(static_expr_to_json(item)?);
+        StaticExpr::Object { entries, .. } => {
+            let mut last_s = None;
+            for entry in entries {
+                match entry {
+                    ObjectEntry::DynamicSpread => last_s = None,
+                    ObjectEntry::Prop(k, StaticExpr::Str(s)) if k == "S" => {
+                        last_s = Some(s.clone())
+                    }
+                    ObjectEntry::Prop(k, _) if k == "S" => last_s = None,
+                    ObjectEntry::Prop(_, _) => {}
+                }
             }
-            Some(serde_json::Value::Array(out))
-        }
-        StaticExpr::Object {
-            fields,
-            has_spread: false,
-            ..
-        } => {
-            let mut sorted = std::collections::BTreeMap::new();
-            for (k, v) in fields {
-                sorted.insert(k.clone(), static_expr_to_json(v)?);
-            }
-            Some(serde_json::Value::Object(sorted.into_iter().collect()))
+            last_s
         }
         _ => None,
     }

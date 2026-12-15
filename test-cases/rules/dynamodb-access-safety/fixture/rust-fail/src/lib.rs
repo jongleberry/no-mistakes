@@ -93,7 +93,7 @@ pub async fn rust_batch_discard_and_tx_dup(client: &aws_sdk_dynamodb::Client) {
                     Put::builder()
                         .table_name("orders")
                         .item("pk", AttributeValue::S("ORD#1".into()))
-                        .item("tenantId", AttributeValue::S("TENANT#1".into()))
+                        .item("sk", AttributeValue::S("V1".into()))
                         .build(),
                 )
                 .build(),
@@ -104,7 +104,7 @@ pub async fn rust_batch_discard_and_tx_dup(client: &aws_sdk_dynamodb::Client) {
                     Update::builder()
                         .table_name("orders")
                         .key("pk", AttributeValue::S("ORD#1".into()))
-                        .key("tenantId", AttributeValue::S("TENANT#1".into()))
+                        .key("sk", AttributeValue::S("V1".into()))
                         .build(),
                 )
                 .build(),

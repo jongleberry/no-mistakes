@@ -21,6 +21,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) const_shadow_scopes: Vec<FxHashMap<String, Option<StaticExpr>>>,
     pub(super) in_for_left: bool,
     pub(super) command_var_scopes: Vec<FxHashMap<String, Option<CommandVarEntry>>>,
+    pub(super) client_var_scopes: Vec<FxHashMap<String, bool>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
     pub(super) loop_header: Option<Span>,
@@ -65,9 +66,11 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
         self.push_const_scope();
         self.push_command_scope();
+        self.push_client_scope();
         self.push_paginator_scope();
         walk::walk_block_statement(self, stmt);
         self.pop_paginator_scope();
+        self.pop_client_scope();
         self.pop_command_scope();
         self.pop_const_scope();
     }
@@ -75,9 +78,11 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         self.scope_stack.push(body.span);
         self.push_command_scope();
+        self.push_client_scope();
         self.push_paginator_scope();
         walk::walk_function_body(self, body);
         self.pop_paginator_scope();
+        self.pop_client_scope();
         self.pop_command_scope();
         self.scope_stack.pop();
     }
@@ -95,6 +100,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         if let BindingPattern::BindingIdentifier(id) = &decl.id {
             let name = id.name.as_str().to_owned();
             let Some(init) = &decl.init else {
+                self.bind_client_var(name.clone(), false);
                 self.bind_command_var(name.clone(), None);
                 let val = if self.in_for_left {
                     StaticExpr::Dynamic
@@ -105,9 +111,9 @@ impl<'a> Visit<'a> for TsCollector<'a> {
                 walk::walk_variable_declarator(self, decl);
                 return;
             };
-            if super::is_client_init(init, &self.imports) {
-                self.imports.client_vars.insert(name.clone());
-            }
+            let is_client = super::is_client_init(init, &self.imports)
+                || matches!(init, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
+            self.bind_client_var(name.clone(), is_client);
             if let Expression::CallExpression(call) = init {
                 if let Some(op) = self.match_paginator_call(call) {
                     self.bind_command_var(name.clone(), None);
@@ -136,6 +142,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         }
         for id in decl.id.get_binding_identifiers() {
             let name = id.name.as_str();
+            self.bind_client_var(name.to_owned(), false);
             self.bind_command_var(name.to_owned(), None);
             self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
         }
@@ -166,9 +173,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         });
     }
     fn visit_for_statement(&mut self, stmt: &oxc_ast::ast::ForStatement<'a>) {
-        self.with_loop_scope(stmt.span, stmt.test.as_ref().map(|t| t.span()), |this| {
-            walk::walk_for_statement(this, stmt)
-        });
+        self.walk_c_style_for(stmt);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if !self.handle_call(call) {

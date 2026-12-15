@@ -4,14 +4,23 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{
     Arm, Block, Expr, ExprAssign, ExprClosure, ExprForLoop, ExprIf, ExprLoop, ExprReturn,
-    ExprWhile, ImplItemFn, ItemFn, ItemImpl, ItemMod, Local, Stmt,
+    ExprWhile, ImplItemFn, ItemFn, ItemImpl, ItemMod, ItemUse, Local, Stmt,
 };
 
 impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     fn visit_item_mod(&mut self, node: &'ast ItemMod) {
         self.mod_stack.push(node.ident.to_string());
+        let saved = std::mem::take(&mut self.block_use_scopes);
         visit::visit_item_mod(self, node);
+        self.block_use_scopes = saved;
         self.mod_stack.pop();
+    }
+
+    fn visit_item_use(&mut self, node: &'ast ItemUse) {
+        if let Some(scope) = self.block_use_scopes.last_mut() {
+            self.client_ctx
+                .record_block_use(&node.tree, &self.mod_stack, scope);
+        }
     }
 
     fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
@@ -99,6 +108,9 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         self.push_block_scopes();
         self.shadow_pat(&node.pat);
         let prev_ret = self.in_return_position;
+        self.in_return_position = false;
+        self.visit_pat(&node.pat);
+        self.in_return_position = prev_ret;
         self.visit_expr(&node.body);
         self.in_return_position = prev_ret;
         self.pop_block_scopes();
@@ -161,7 +173,14 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         let prev_ret = self.in_return_position;
         if !matches!(
             expr,
-            Expr::Block(_) | Expr::If(_) | Expr::Match(_) | Expr::Paren(_) | Expr::Unsafe(_)
+            Expr::Block(_)
+                | Expr::If(_)
+                | Expr::Match(_)
+                | Expr::Paren(_)
+                | Expr::Unsafe(_)
+                | Expr::Await(_)
+                | Expr::Try(_)
+                | Expr::Async(_)
         ) {
             self.in_return_position = false;
         }

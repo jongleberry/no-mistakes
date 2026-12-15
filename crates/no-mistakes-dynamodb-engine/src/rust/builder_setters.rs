@@ -1,4 +1,4 @@
-use super::builder::{eval_rust_str, set_str_opt, ChainStep};
+use super::builder::{eval_rust_str, ChainStep};
 use super::builder_batch::{
     count_keys_or_writes, count_vec_expr, eval_attr_s, extract_transact_target,
     extract_transact_vec,
@@ -37,21 +37,6 @@ pub(super) fn apply_structured_setter(
             }
         }
         "set_item" | "set_key" => *dynamic_item = true,
-        "set_index_name" => {
-            let is_none = args
-                .first()
-                .is_some_and(|e| matches!(e, Expr::Path(p) if p.path.is_ident("None")));
-            fact.index_name_specified = !is_none;
-            if is_none {
-                fact.index_name = StaticValue::Unknown;
-            } else {
-                set_str_opt(
-                    args.first().and_then(|e| eval_rust_str(e)),
-                    &mut fact.index_name,
-                    &mut fact.unresolved_builder,
-                );
-            }
-        }
         "request_items" => {
             let table = args.first().and_then(|e| eval_rust_str(e));
             let count = args.get(1).and_then(|e| count_keys_or_writes(e));
@@ -78,8 +63,11 @@ pub(super) fn apply_structured_setter(
         }
         "transact_items" => {
             if let Some(arg0) = args.first() {
-                fact.transaction_targets
-                    .push(extract_transact_target(arg0, *line));
+                let target = extract_transact_target(arg0, *line);
+                for branch in &mut fact.transaction_target_branches {
+                    branch.push(target.clone());
+                }
+                fact.transaction_targets.push(target);
             }
             if !accum.dynamic_transact_items {
                 fact.batch_size = match fact.batch_size {
@@ -90,6 +78,7 @@ pub(super) fn apply_structured_setter(
         }
         "set_transact_items" => {
             fact.transaction_targets.clear();
+            fact.transaction_target_branches.clear();
             if let Some(targets) = args.first().and_then(|e| extract_transact_vec(e)) {
                 accum.dynamic_transact_items = false;
                 fact.batch_size = StaticValue::Known(targets.len());

@@ -22,10 +22,21 @@ impl<'a> TsCollector<'a> {
         }
     }
 
+    pub(super) fn assign_command_var(&mut self, name: &str, entry: Option<CommandVarEntry>) {
+        for scope in self.command_var_scopes.iter_mut().rev() {
+            if let Some(slot) = scope.get_mut(name) {
+                *slot = entry;
+                return;
+            }
+        }
+        self.bind_command_var(name.to_owned(), entry);
+    }
+
     pub(super) fn invalidate_outer_command_var(&mut self, name: &str) {
         for scope in self.command_var_scopes.iter_mut().rev() {
             if let Some(slot) = scope.get_mut(name) {
                 *slot = None;
+                break;
             }
         }
     }
@@ -39,20 +50,25 @@ impl<'a> TsCollector<'a> {
         None
     }
 
+    fn eval_command_binding(&self, init: &Expression<'_>) -> Option<CommandVarEntry> {
+        self.match_command_new(init)
+            .map(|(op, input)| (op, input.map(|e| capture_static_expr(e, &self.consts))))
+    }
+
     pub(super) fn record_command_binding(&mut self, name: &str, init: &Expression<'_>) {
-        if let Some((op, input)) = self.match_command_new(init) {
-            let captured = input.map(|e| capture_static_expr(e, &self.consts));
-            self.bind_command_var(name.to_owned(), Some((op, captured)));
-        } else {
-            self.bind_command_var(name.to_owned(), None);
-        }
+        let entry = self.eval_command_binding(init);
+        self.bind_command_var(name.to_owned(), entry);
     }
 
     pub(super) fn record_assignment_binding(&mut self, assign: &AssignmentExpression<'_>) {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
             let name = id.name.as_str();
             self.consts.remove(name);
-            self.record_command_binding(name, &assign.right);
+            let entry = self.eval_command_binding(&assign.right);
+            self.assign_command_var(name, entry);
+            let is_client = super::is_client_init(&assign.right, &self.imports)
+                || matches!(&assign.right, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
+            self.assign_client_var(name, is_client);
         }
     }
 
@@ -64,17 +80,20 @@ impl<'a> TsCollector<'a> {
         let saved_consts = self.consts.clone();
         let saved_shadows = std::mem::take(&mut self.const_shadow_scopes);
         self.push_command_scope();
+        self.push_client_scope();
         let patterns = params
             .items
             .iter()
             .map(|param| &param.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
-            self.consts
-                .insert(id.name.as_str().to_owned(), StaticExpr::Dynamic);
-            self.bind_command_var(id.name.as_str().to_owned(), None);
+            let name = id.name.as_str().to_owned();
+            self.consts.insert(name.clone(), StaticExpr::Dynamic);
+            self.bind_command_var(name.clone(), None);
+            self.bind_client_var(name, false);
         }
         walk_fn(self);
+        self.pop_client_scope();
         self.pop_command_scope();
         self.const_shadow_scopes = saved_shadows;
         self.consts = saved_consts;

@@ -1,5 +1,6 @@
 use super::options::DynamodbAccessSafetyOptions;
 use super::policies::{check_item_policies, check_schema_constraints, match_allow_scans};
+use super::tx_duplicates::check_tx_duplicates;
 use crate::facts::{
     DynamoBatchUnprocessedState, DynamoOpKind, DynamoOperationFact, DynamoPaginationState,
     DynamoRetryState, StaticValue,
@@ -7,7 +8,7 @@ use crate::facts::{
 use crate::schema::DynamoSchema;
 use globset::GlobMatcher;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 pub(super) fn check_blocking(
     rule_id: &str,
@@ -65,7 +66,7 @@ pub(super) fn check_blocking(
     }
 
     check_batch_and_retry(fact, options, &mut emit);
-    check_tx_duplicates(fact, &mut emit);
+    check_tx_duplicates(fact, schema, &mut emit);
     check_item_policies(fact, schema, options, &mut emit);
 }
 
@@ -121,26 +122,5 @@ fn check_batch_and_retry(
             fact.line,
             "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.".to_owned(),
         );
-    }
-}
-
-fn check_tx_duplicates(fact: &DynamoOperationFact, emit: &mut impl FnMut(&str, usize, String)) {
-    let mut seen: HashMap<(&str, &str), usize> = HashMap::new();
-    for target in &fact.transaction_targets {
-        if let (StaticValue::Known(tbl), StaticValue::Known(key)) =
-            (&target.table, &target.key_fingerprint)
-        {
-            if let Some(&first_line) = seen.get(&(tbl.as_str(), key.as_str())) {
-                emit(
-                    "duplicate-transaction-target",
-                    target.line,
-                    format!(
-                        "Duplicate target on table `{tbl}` within one DynamoDB transaction (first seen on line {first_line})."
-                    ),
-                );
-            } else {
-                seen.insert((tbl.as_str(), key.as_str()), target.line);
-            }
-        }
     }
 }

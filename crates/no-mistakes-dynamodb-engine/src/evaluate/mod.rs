@@ -1,6 +1,7 @@
 mod blocking;
 pub mod options;
 mod policies;
+mod tx_duplicates;
 mod warnings;
 
 use crate::facts::DynamoFileFacts;

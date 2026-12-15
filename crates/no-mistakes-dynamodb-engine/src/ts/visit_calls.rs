@@ -1,7 +1,7 @@
 use super::control_flow;
 use super::expr::{populate_command_input, populate_from_static_expr};
-use super::imports::{map_client_method, map_paginator_symbol};
-use super::literals::{line_for_offset, StaticExpr};
+use super::imports::map_client_method;
+use super::literals::{line_for_offset, unwrap_ast, StaticExpr};
 use super::member_callee_path;
 use super::visit::TsCollector;
 use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
@@ -85,7 +85,7 @@ impl<'a> TsCollector<'a> {
         &self,
         expr: &'b Expression<'b>,
     ) -> Option<(DynamoOpKind, Option<&'b Expression<'b>>)> {
-        let Expression::NewExpression(new_expr) = expr else {
+        let Expression::NewExpression(new_expr) = unwrap_ast(expr) else {
             return None;
         };
         let op = match &new_expr.callee {
@@ -107,20 +107,26 @@ impl<'a> TsCollector<'a> {
         ))
     }
 
-    pub(super) fn match_paginator_call(&self, call: &CallExpression<'_>) -> Option<DynamoOpKind> {
-        match &call.callee {
-            Expression::Identifier(id) => self.imports.resolve_paginator_name(id.name.as_str()),
-            Expression::StaticMemberExpression(m) => {
-                let Expression::Identifier(ns) = &m.object else {
-                    return None;
-                };
-                self.imports
-                    .namespaces
-                    .contains(ns.name.as_str())
-                    .then(|| map_paginator_symbol(m.property.name.as_str()))?
-            }
-            _ => None,
+    fn record_command_arg(
+        &mut self,
+        call: &CallExpression<'a>,
+        arg: &Expression<'a>,
+        via: Option<String>,
+    ) -> bool {
+        let arg = unwrap_ast(arg);
+        if let Some((op, input)) = self.match_command_new(arg) {
+            self.record_op(call.span, op, input, via);
+            self.walk_nested_call_args(call);
+            return true;
         }
+        if let Expression::Identifier(id) = arg {
+            if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
+                self.record_captured_op(call.span, op, captured, via);
+                self.walk_nested_call_args(call);
+                return true;
+            }
+        }
+        false
     }
 
     fn handle_wrapper_call(&mut self, call: &CallExpression<'a>, callee: &str) -> bool {
@@ -134,19 +140,11 @@ impl<'a> TsCollector<'a> {
             return false;
         };
         let arg0 = call.arguments.first().and_then(|a| a.as_expression());
-        if let Some(arg) = arg0 {
-            if let Some((op, input)) = self.match_command_new(arg) {
-                self.record_op(call.span, op, input, Some(callee.to_owned()));
-                return true;
-            }
-            if let Expression::Identifier(id) = arg {
-                if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
-                    self.record_captured_op(call.span, op, captured, Some(callee.to_owned()));
-                    return true;
-                }
-            }
+        if arg0.is_some_and(|arg| self.record_command_arg(call, arg, Some(callee.to_owned()))) {
+            return true;
         }
         self.record_op(call.span, default_op, arg0, Some(callee.to_owned()));
+        self.walk_nested_call_args(call);
         true
     }
 
@@ -154,17 +152,13 @@ impl<'a> TsCollector<'a> {
         if let Expression::StaticMemberExpression(member) = &call.callee {
             let prop = member.property.name.as_str();
             if prop == "send" {
-                if let Some(arg) = call.arguments.first().and_then(|a| a.as_expression()) {
-                    if let Some((op, input)) = self.match_command_new(arg) {
-                        self.record_op(call.span, op, input, None);
-                        return true;
-                    }
-                    if let Expression::Identifier(id) = arg {
-                        if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
-                            self.record_captured_op(call.span, op, captured, None);
-                            return true;
-                        }
-                    }
+                if call
+                    .arguments
+                    .first()
+                    .and_then(|a| a.as_expression())
+                    .is_some_and(|arg| self.record_command_arg(call, arg, None))
+                {
+                    return true;
                 }
             } else if matches!(prop, "map" | "forEach") {
                 self.loop_depth += 1;
@@ -172,10 +166,11 @@ impl<'a> TsCollector<'a> {
                 self.loop_depth -= 1;
                 return true;
             } else if let Expression::Identifier(obj) = &member.object {
-                if self.imports.client_vars.contains(obj.name.as_str()) {
+                if self.lookup_client_var(obj.name.as_str()) {
                     if let Some(op) = map_client_method(prop) {
                         let arg0 = call.arguments.first().and_then(|a| a.as_expression());
                         self.record_op(call.span, op, arg0, None);
+                        self.walk_nested_call_args(call);
                         return true;
                     }
                 }
@@ -189,6 +184,7 @@ impl<'a> TsCollector<'a> {
         if let Some(op) = self.match_paginator_call(call) {
             let arg1 = call.arguments.get(1).and_then(|a| a.as_expression());
             self.record_op(call.span, op, arg1, None);
+            self.walk_nested_call_args(call);
             return true;
         }
         false

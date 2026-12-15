@@ -36,6 +36,7 @@ impl<'a> RustCollector<'a> {
         self.local_vec_scopes.push(FxHashMap::default());
         self.client_var_scopes.push(FxHashMap::default());
         self.var_struct_scopes.push(FxHashMap::default());
+        self.block_use_scopes.push(super::ImportScope::default());
     }
 
     pub(super) fn pop_block_scopes(&mut self) {
@@ -43,6 +44,7 @@ impl<'a> RustCollector<'a> {
         self.local_vec_scopes.pop();
         self.client_var_scopes.pop();
         self.var_struct_scopes.pop();
+        self.block_use_scopes.pop();
     }
 
     pub(super) fn bind_local_vec(&mut self, name: String, len: Option<usize>) {
@@ -58,20 +60,6 @@ impl<'a> RustCollector<'a> {
     pub(super) fn bind_client_var(&mut self, name: String, is_client: bool) {
         if let Some(scope) = self.client_var_scopes.last_mut() {
             scope.insert(name, is_client);
-        }
-    }
-
-    pub(super) fn assign_client_var(&mut self, name: &str, is_client: bool) {
-        let last = self.client_var_scopes.len().saturating_sub(1);
-        for (idx, scope) in self.client_var_scopes.iter_mut().enumerate().rev() {
-            if let Some(slot) = scope.get_mut(name) {
-                *slot = if idx == last {
-                    is_client
-                } else {
-                    *slot || is_client
-                };
-                return;
-            }
         }
     }
 
@@ -103,6 +91,8 @@ impl<'a> RustCollector<'a> {
         self.client_ctx.is_dynamo_client_expr(
             expr,
             &|name| self.lookup_client_var(name),
+            &self.mod_stack,
+            &self.block_use_scopes,
             self.current_impl_type.as_deref(),
             &|name| self.lookup_var_struct(name),
         )
@@ -122,8 +112,16 @@ impl<'a> RustCollector<'a> {
     pub(super) fn bind_fn_params(&mut self, sig: &Signature) {
         for arg in &sig.inputs {
             if let FnArg::Typed(pt) = arg {
-                let is_client = self.client_ctx.is_dynamo_client_type(&pt.ty);
-                let struct_ty = self.client_ctx.struct_type_name(&pt.ty, &self.mod_stack);
+                let is_client = self.client_ctx.is_dynamo_client_type(
+                    &pt.ty,
+                    &self.mod_stack,
+                    &self.block_use_scopes,
+                );
+                let struct_ty = self.client_ctx.struct_type_name(
+                    &pt.ty,
+                    &self.mod_stack,
+                    &self.block_use_scopes,
+                );
                 let mut idents = Vec::new();
                 collect_pat_idents(&pt.pat, &mut idents);
                 let single = idents.len() == 1;
@@ -154,12 +152,17 @@ impl<'a> RustCollector<'a> {
             std::mem::replace(&mut self.client_var_scopes, vec![FxHashMap::default()]);
         let prev_structs =
             std::mem::replace(&mut self.var_struct_scopes, vec![FxHashMap::default()]);
+        let prev_block_uses = std::mem::replace(
+            &mut self.block_use_scopes,
+            vec![super::ImportScope::default()],
+        );
         self.current_fn = Some(sig.ident.to_string());
         self.bind_fn_params(sig);
         self.fn_bodies
             .push((block_span.start().line, block_span.end().line));
         walk_fn(self);
         self.fn_bodies.pop();
+        self.block_use_scopes = prev_block_uses;
         self.local_builder_scopes = prev_builders;
         self.local_vec_scopes = prev_vecs;
         self.client_var_scopes = prev_clients;

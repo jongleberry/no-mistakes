@@ -1,5 +1,7 @@
 use super::builder::{eval_rust_str, unwind_method_chain};
+use super::builder_scalar::{eval_rust_opt, OptEval};
 use crate::facts::{DynamoTransactionTarget, StaticValue};
+use std::collections::BTreeMap;
 use syn::spanned::Spanned;
 use syn::Expr;
 
@@ -79,24 +81,42 @@ pub(super) fn extract_transact_target(expr: &Expr, line: usize) -> DynamoTransac
 fn extract_inner_transact_target(expr: &Expr, line: usize) -> DynamoTransactionTarget {
     let (_, chain) = unwind_method_chain(expr);
     let mut table = StaticValue::Unknown;
-    let mut key_map = std::collections::BTreeMap::new();
+    let mut key_map = BTreeMap::new();
     let mut has_unknown_key = false;
+    let mut is_item = false;
     for (m, args, _) in chain {
         let name = m.to_string();
         if name == "table_name" {
-            if let Some(t) = args.first().and_then(|e| eval_rust_str(e)) {
-                table = StaticValue::Known(t);
-            }
+            table = args
+                .first()
+                .and_then(|e| eval_rust_str(e))
+                .map_or(StaticValue::Unknown, StaticValue::Known);
+        } else if name == "set_table_name" {
+            table = match eval_rust_opt(args.first().copied(), eval_rust_str) {
+                OptEval::Some(t) => StaticValue::Known(t),
+                OptEval::None | OptEval::Dynamic => StaticValue::Unknown,
+            };
         } else if name == "key" || name == "item" {
-            if let (Some(k), Some(v)) = (
+            is_item = name == "item";
+            match (
                 args.first().and_then(|e| eval_rust_str(e)),
                 args.get(1).and_then(|e| eval_attr_s(e)),
             ) {
-                key_map.insert(k, v);
-            } else {
-                has_unknown_key = true;
+                (Some(k), Some(v)) => {
+                    key_map.insert(k, v);
+                }
+                (Some(k), None) => {
+                    key_map.remove(&k);
+                    has_unknown_key = true;
+                }
+                (None, _) => {
+                    key_map.clear();
+                    has_unknown_key = true;
+                }
             }
         } else if name == "set_key" || name == "set_item" {
+            is_item = name == "set_item";
+            key_map.clear();
             has_unknown_key = true;
         }
     }
@@ -111,6 +131,8 @@ fn extract_inner_transact_target(expr: &Expr, line: usize) -> DynamoTransactionT
         table,
         key_fingerprint,
         line,
+        attributes: key_map,
+        is_item,
     }
 }
 

@@ -22,6 +22,12 @@ pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
                 collect_pat_idents(&field.pat, out);
             }
         }
+        Pat::Guard(pg) => collect_pat_idents(&pg.pat, out),
+        Pat::Or(po) => {
+            for case in &po.cases {
+                collect_pat_idents(case, out);
+            }
+        }
         _ => {}
     }
 }
@@ -70,7 +76,11 @@ pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
 impl<'a> RustCollector<'a> {
     pub(super) fn pat_is_dynamo_client(&self, pat: &Pat, init: Option<&Expr>) -> bool {
         if let Pat::Type(pt) = pat {
-            if self.client_ctx.is_dynamo_client_type(&pt.ty) {
+            if self.client_ctx.is_dynamo_client_type(
+                &pt.ty,
+                &self.mod_stack,
+                &self.block_use_scopes,
+            ) {
                 return true;
             }
         }
@@ -79,7 +89,10 @@ impl<'a> RustCollector<'a> {
 
     pub(super) fn pat_struct_type(&self, pat: &Pat, init: Option<&Expr>) -> Option<String> {
         if let Pat::Type(pt) = pat {
-            if let Some(ty) = self.client_ctx.struct_type_name(&pt.ty, &self.mod_stack) {
+            if let Some(ty) =
+                self.client_ctx
+                    .struct_type_name(&pt.ty, &self.mod_stack, &self.block_use_scopes)
+            {
                 return Some(ty);
             }
         }
@@ -87,6 +100,7 @@ impl<'a> RustCollector<'a> {
             self.client_ctx.struct_expr_name(
                 expr,
                 &self.mod_stack,
+                &self.block_use_scopes,
                 self.current_impl_type.as_deref(),
                 &|name| self.lookup_var_struct(name),
             )
@@ -101,6 +115,7 @@ impl<'a> RustCollector<'a> {
                 let struct_ty = self.client_ctx.struct_expr_name(
                     &node.right,
                     &self.mod_stack,
+                    &self.block_use_scopes,
                     self.current_impl_type.as_deref(),
                     &|var| self.lookup_var_struct(var),
                 );

@@ -1,5 +1,7 @@
 use super::batch_expr::{extract_request_items, extract_transact_items};
-use super::literals::{capture_static_expr, extract_attr_s, ConstBindings, StaticExpr};
+use super::literals::{
+    capture_static_expr, extract_attr_s, ConstBindings, ObjectEntry, StaticExpr,
+};
 use crate::facts::{DynamoOperationFact, StaticValue};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
@@ -17,29 +19,32 @@ pub fn populate_command_input(
 
 /// Populate `DynamoOperationFact` fields from an already-captured `StaticExpr`.
 pub fn populate_from_static_expr(captured: StaticExpr, fact: &mut DynamoOperationFact) {
-    let StaticExpr::Object {
-        fields, has_spread, ..
-    } = captured
-    else {
+    let StaticExpr::Object { entries, .. } = captured else {
         fact.unresolved_builder = true;
         return;
     };
-    if has_spread {
-        fact.unresolved_builder = true;
-    }
 
     let mut written_attrs = BTreeSet::new();
-    let mut has_dynamic_write_shape = has_spread;
+    let mut has_dynamic_write_shape = false;
 
-    for (key, val) in fields {
-        if !apply_scalar_field(key.as_str(), &val, fact) {
-            apply_structured_field(
-                key.as_str(),
-                val,
-                fact,
-                &mut written_attrs,
-                &mut has_dynamic_write_shape,
-            );
+    for entry in entries {
+        match entry {
+            ObjectEntry::DynamicSpread => {
+                fact.unresolved_builder = true;
+                has_dynamic_write_shape = true;
+                reset_fact_fields(fact, &mut written_attrs);
+            }
+            ObjectEntry::Prop(key, val) => {
+                if !apply_scalar_field(key.as_str(), &val, fact) {
+                    apply_structured_field(
+                        key.as_str(),
+                        val,
+                        fact,
+                        &mut written_attrs,
+                        &mut has_dynamic_write_shape,
+                    );
+                }
+            }
         }
     }
 
@@ -48,9 +53,31 @@ pub fn populate_from_static_expr(captured: StaticExpr, fact: &mut DynamoOperatio
     }
 }
 
+fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSet<String>) {
+    fact.table = StaticValue::Unknown;
+    fact.possible_tables.clear();
+    fact.index_name = StaticValue::Unknown;
+    fact.index_name_specified = false;
+    fact.consistent_read = StaticValue::Unknown;
+    fact.key_condition_expression = StaticValue::Unknown;
+    fact.filter_expression = StaticValue::Unknown;
+    fact.expression_attribute_names.clear();
+    fact.limit = StaticValue::Unknown;
+    fact.batch_size = StaticValue::Unknown;
+    fact.batch_min_size = None;
+    fact.transaction_targets.clear();
+    fact.transaction_target_branches.clear();
+    fact.written_string_attributes.clear();
+    fact.partition_key_literal = None;
+    written_attrs.clear();
+}
+
 fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFact) -> bool {
     match key {
-        "TableName" => set_known_str(val, &mut fact.table, &mut fact.unresolved_builder),
+        "TableName" => {
+            fact.possible_tables.clear();
+            set_known_str(val, &mut fact.table, &mut fact.unresolved_builder);
+        }
         "IndexName" => {
             if matches!(val, StaticExpr::Undefined) {
                 fact.index_name_specified = false;
@@ -61,9 +88,10 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
             }
         }
         "ConsistentRead" => {
-            if let StaticExpr::Bool(b) = val {
-                fact.consistent_read = StaticValue::Known(*b);
-            }
+            fact.consistent_read = match val {
+                StaticExpr::Bool(b) => StaticValue::Known(*b),
+                _ => StaticValue::Unknown,
+            };
         }
         "KeyConditionExpression" => set_known_str(
             val,
@@ -71,14 +99,16 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
             &mut fact.unresolved_builder,
         ),
         "FilterExpression" => {
-            if let StaticExpr::Str(s) = val {
-                fact.filter_expression = StaticValue::Known(s.clone());
-            }
+            fact.filter_expression = match val {
+                StaticExpr::Str(s) => StaticValue::Known(s.clone()),
+                _ => StaticValue::Unknown,
+            };
         }
         "Limit" => {
-            if let StaticExpr::Num(n) = val {
-                fact.limit = StaticValue::Known(*n);
-            }
+            fact.limit = match val {
+                StaticExpr::Num(n) => StaticValue::Known(*n),
+                _ => StaticValue::Unknown,
+            };
         }
         _ => return false,
     }
@@ -88,7 +118,10 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
 fn set_known_str(val: &StaticExpr, dst: &mut StaticValue<String>, unresolved: &mut bool) {
     match val {
         StaticExpr::Str(s) => *dst = StaticValue::Known(s.clone()),
-        _ => *unresolved = true,
+        _ => {
+            *dst = StaticValue::Unknown;
+            *unresolved = true;
+        }
     }
 }
 
@@ -101,33 +134,54 @@ fn apply_structured_field(
 ) {
     match key {
         "ExpressionAttributeNames" => {
-            if let StaticExpr::Object { fields: map, .. } = val {
-                for (k, v) in map {
-                    if let StaticExpr::Str(s) = v {
-                        fact.expression_attribute_names.insert(k, s);
+            fact.expression_attribute_names.clear();
+            if let StaticExpr::Object { entries: map, .. } = val {
+                for entry in map {
+                    match entry {
+                        ObjectEntry::DynamicSpread => fact.expression_attribute_names.clear(),
+                        ObjectEntry::Prop(k, StaticExpr::Str(s)) => {
+                            fact.expression_attribute_names.insert(k, s);
+                        }
+                        ObjectEntry::Prop(k, _) => {
+                            fact.expression_attribute_names.remove(&k);
+                        }
                     }
                 }
             }
         }
-        "RequestItems" => extract_request_items(&val, fact),
-        "TransactItems" => extract_transact_items(&val, fact),
+        "RequestItems" => {
+            fact.batch_size = StaticValue::Unknown;
+            fact.batch_min_size = None;
+            extract_request_items(&val, fact);
+        }
+        "TransactItems" => {
+            fact.batch_size = StaticValue::Unknown;
+            fact.batch_min_size = None;
+            fact.transaction_targets.clear();
+            fact.transaction_target_branches.clear();
+            extract_transact_items(&val, fact);
+        }
         "Item" | "Key" => {
+            written_attrs.clear();
+            fact.written_string_attributes.clear();
+            fact.partition_key_literal = None;
             if let StaticExpr::Object {
-                fields: attrs,
+                entries: attrs,
                 has_spread: false,
                 pk_literal,
-                ..
             } = val
             {
-                for (attr, attr_val) in attrs {
+                *has_dynamic_write_shape = false;
+                for entry in attrs {
+                    let ObjectEntry::Prop(attr, attr_val) = entry else {
+                        continue;
+                    };
                     if let Some(lit) = extract_attr_s(&attr_val) {
                         fact.written_string_attributes.insert(attr.clone(), lit);
                     }
                     written_attrs.insert(attr);
                 }
-                if fact.partition_key_literal.is_none() {
-                    fact.partition_key_literal = pk_literal;
-                }
+                fact.partition_key_literal = pk_literal;
             } else {
                 *has_dynamic_write_shape = true;
             }

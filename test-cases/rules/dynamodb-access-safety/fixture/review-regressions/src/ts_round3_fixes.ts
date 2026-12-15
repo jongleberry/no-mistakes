@@ -1,0 +1,161 @@
+import {
+  DynamoDB,
+  DynamoDBClient,
+  QueryCommand,
+  ScanCommand,
+  TransactWriteItemsCommand,
+} from "@aws-sdk/client-dynamodb";
+
+const client = new DynamoDBClient({});
+
+export async function spreadOverridesScalar(overrides: Record<string, unknown>) {
+  return client.send(
+    new QueryCommand({
+      TableName: "orders",
+      IndexName: "by-customer",
+      ConsistentRead: true,
+      ...overrides,
+    }),
+  );
+}
+
+const staticGsiBase = {
+  TableName: "orders",
+  IndexName: "by-customer",
+};
+
+export async function spreadResolvedConst() {
+  return client.send(
+    new QueryCommand({
+      ...staticGsiBase,
+      ConsistentRead: true,
+    }),
+  );
+}
+
+export async function fieldsAfterSpreadPreserved(overrides: Record<string, unknown>) {
+  return client.send(
+    new QueryCommand({
+      ...overrides,
+      TableName: "orders",
+      IndexName: "by-customer",
+      ConsistentRead: true,
+      KeyConditionExpression: "customerId = :c",
+    }),
+  );
+}
+
+export async function dynamicConsistentReadResetsEarlierLiteral(flag: boolean) {
+  return client.send(
+    new QueryCommand({
+      TableName: "orders",
+      IndexName: "by-customer",
+      ConsistentRead: true,
+      ConsistentRead: flag as never,
+      KeyConditionExpression: "customerId = :c",
+    }),
+  );
+}
+
+export async function txPutAndUpdateSamePk(dynName: string) {
+  await client.send(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        { Put: { TableName: "orders", Item: { pk: { S: "TX#1" }, sk: { S: "V1" }, name: { S: "Alice" } } } },
+        { Update: { TableName: "orders", Key: { pk: { S: "TX#1" }, sk: { S: "V1" } } } },
+      ],
+    }),
+  );
+
+  await client.send(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        { Put: { TableName: "undeclared_tbl", Item: { pk: { S: "TX#1" } } } },
+        { Put: { TableName: "undeclared_tbl", Item: { pk: { S: "TX#1" } } } },
+      ],
+    }),
+  );
+
+  await client.send(
+    new TransactWriteItemsCommand({
+      TransactItems: [
+        { Put: { TableName: "orders", Item: { pk: { S: "TX#2" }, sk: { S: "V1" }, name: { S: dynName } } } },
+        { Delete: { TableName: "orders", Key: { pk: { S: "TX#2" }, sk: { S: "V1" } } } },
+      ],
+    }),
+  );
+}
+
+export function scopedClientHost() {
+  const localClient = new DynamoDB({});
+  return localClient.query({ TableName: "orders", Limit: 1 });
+}
+
+export function unrelatedClientParam(localClient: { scan: (arg: unknown) => unknown }) {
+  return localClient.scan({ TableName: "orders" });
+}
+
+export function shadowedClientVar(flag: boolean) {
+  const c = new DynamoDB({});
+  if (flag) {
+    const c = { scan: (_: unknown) => {} };
+    c.scan({ TableName: "orders" });
+  }
+  return c.query({ TableName: "orders", Limit: 1 });
+}
+
+const topClient = new DynamoDB({});
+
+export function innerShadowTopClient() {
+  const topClient = { scan: (_: unknown) => {} };
+  return topClient.scan({ TableName: "orders" });
+}
+
+export async function blockCommandReassignments() {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  {
+    cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :p", Limit: 1 });
+  }
+  await client.send(cmd as never);
+
+  let cmd2: unknown = new QueryCommand({ TableName: "orders", Limit: 1 });
+  {
+    cmd2 = new ScanCommand({ TableName: "orders" });
+  }
+  await client.send(cmd2 as never);
+
+  const outerCmd = new ScanCommand({ TableName: "orders" });
+  {
+    const outerCmd = new QueryCommand({ TableName: "orders", Limit: 1 });
+    await client.send(outerCmd);
+  }
+  await client.send(outerCmd);
+  void topClient;
+}
+
+export async function forLoopCommandScoping(keepGoing: () => boolean, items: string[]) {
+  let cmd: unknown = new QueryCommand({ TableName: "orders", Limit: 1 });
+  for (cmd = new ScanCommand({ TableName: "orders" }); keepGoing(); ) {
+    await Promise.resolve();
+  }
+  await client.send(cmd as never);
+
+  const outerScan = new ScanCommand({ TableName: "orders" });
+  for (const outerScan of items) {
+    void outerScan;
+  }
+  await client.send(outerScan);
+}
+
+export async function nestedScanInInput() {
+  await client.send(
+    new QueryCommand({
+      TableName: await (async () => {
+        await client.send(new ScanCommand({ TableName: "orders" }));
+        return "orders";
+      })(),
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    }),
+  );
+}

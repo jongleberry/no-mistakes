@@ -1,4 +1,5 @@
 mod batch_expr;
+mod client_scope;
 mod const_scope;
 mod control_flow;
 mod expr;
@@ -69,9 +70,10 @@ fn analyze_program(
     source: &str,
     custom_wrappers: &[String],
 ) -> DynamoFileFacts {
-    let mut imports = TsDynamoImports::collect(program, custom_wrappers);
+    let imports = TsDynamoImports::collect(program, custom_wrappers);
     let mut consts = ConstBindings::default();
-    collect_top_consts(program, source, &mut consts, &mut imports);
+    let mut top_clients = FxHashMap::default();
+    collect_top_consts(program, source, &mut consts, &imports, &mut top_clients);
     let mut collector = TsCollector {
         rel_path,
         source,
@@ -80,6 +82,7 @@ fn analyze_program(
         const_shadow_scopes: Vec::new(),
         in_for_left: false,
         command_var_scopes: vec![FxHashMap::default()],
+        client_var_scopes: vec![top_clients],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
         loop_header: None,
@@ -115,14 +118,15 @@ fn collect_top_consts(
     program: &Program<'_>,
     source: &str,
     consts: &mut ConstBindings,
-    imports: &mut TsDynamoImports,
+    imports: &TsDynamoImports,
+    client_vars: &mut FxHashMap<String, bool>,
 ) {
     for stmt in &program.body {
         if let Statement::VariableDeclaration(var) = stmt {
-            record_var_decl(var, source, consts, imports);
+            record_var_decl(var, source, consts, imports, client_vars);
         } else if let Statement::ExportDeclaration(exp) = stmt {
             if let Declaration::VariableDeclaration(var) = &exp.declaration {
-                record_var_decl(var, source, consts, imports);
+                record_var_decl(var, source, consts, imports, client_vars);
             }
         }
     }
@@ -132,25 +136,28 @@ fn record_var_decl(
     var: &oxc_ast::ast::VariableDeclaration<'_>,
     _source: &str,
     consts: &mut ConstBindings,
-    imports: &mut TsDynamoImports,
+    imports: &TsDynamoImports,
+    client_vars: &mut FxHashMap<String, bool>,
 ) {
     for decl in &var.declarations {
         let Some(init) = &decl.init else {
             for id in decl.id.get_binding_identifiers() {
-                consts.insert(id.name.as_str().to_owned(), StaticExpr::Undefined);
+                let name = id.name.as_str().to_owned();
+                client_vars.insert(name.clone(), false);
+                consts.insert(name, StaticExpr::Undefined);
             }
             continue;
         };
         let BindingPattern::BindingIdentifier(id) = &decl.id else {
             for id in decl.id.get_binding_identifiers() {
-                consts.insert(id.name.as_str().to_owned(), StaticExpr::Dynamic);
+                let name = id.name.as_str().to_owned();
+                client_vars.insert(name.clone(), false);
+                consts.insert(name, StaticExpr::Dynamic);
             }
             continue;
         };
         let name = id.name.as_str().to_owned();
-        if is_client_init(init, imports) {
-            imports.client_vars.insert(name.clone());
-        }
+        client_vars.insert(name.clone(), is_client_init(init, imports));
         consts.insert(name, capture_static_expr(init, consts));
     }
 }

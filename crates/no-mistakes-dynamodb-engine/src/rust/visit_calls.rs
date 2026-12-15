@@ -37,6 +37,7 @@ impl<'a> RustCollector<'a> {
                 );
                 let (built, _) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
                 self.finish_fact(built, &chain, chain_paginator);
+                self.visit_chain_subexprs(root, &chain);
                 return true;
             }
         }
@@ -47,12 +48,27 @@ impl<'a> RustCollector<'a> {
                     if !is_collect || saved_pag || chain_paginator {
                         let (built, _) = self.build_chain_fact(saved, accum, &chain);
                         self.finish_fact(built, &chain, saved_pag || chain_paginator);
+                        self.visit_chain_subexprs(root, &chain);
                         return true;
                     }
                 }
             }
         }
         false
+    }
+
+    fn visit_chain_subexprs(&mut self, root: &Expr, chain: &[(&syn::Ident, Vec<&Expr>, usize)]) {
+        let prev_ret = self.in_return_position;
+        self.in_return_position = false;
+        if !matches!(root, Expr::Path(_)) {
+            self.visit_expr(root);
+        }
+        for (_, args, _) in chain {
+            for arg in args {
+                self.visit_expr(arg);
+            }
+        }
+        self.in_return_position = prev_ret;
     }
 
     pub(super) fn visit_wrapper_call(&mut self, expr: &Expr) -> bool {
@@ -82,6 +98,12 @@ impl<'a> RustCollector<'a> {
         );
         fact.via_wrapper = Some(name);
         self.finish_fact(fact, &[], false);
+        let prev_ret = self.in_return_position;
+        self.in_return_position = false;
+        for arg in &call.args {
+            self.visit_expr(arg);
+        }
+        self.in_return_position = prev_ret;
         true
     }
 
@@ -102,6 +124,9 @@ impl<'a> RustCollector<'a> {
         if let Some(init) = &node.init {
             if builder.is_none() {
                 self.visit_expr(&init.expr);
+            } else {
+                let (root, chain) = unwind_method_chain(&init.expr);
+                self.visit_chain_subexprs(root, &chain);
             }
             if let Some((_, diverge)) = &init.diverge {
                 self.visit_expr(diverge);

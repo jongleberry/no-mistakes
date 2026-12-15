@@ -35,6 +35,33 @@ fn merge_tables(fact: &mut DynamoOperationFact, other: &DynamoOperationFact) {
     }
 }
 
+fn branch_lists(fact: &DynamoOperationFact) -> Vec<Vec<DynamoTransactionTarget>> {
+    if !fact.transaction_target_branches.is_empty() {
+        fact.transaction_target_branches.clone()
+    } else {
+        vec![fact.transaction_targets.clone()]
+    }
+}
+
+fn merge_tx_branches(
+    ex_fact: &DynamoOperationFact,
+    new_fact: &DynamoOperationFact,
+) -> Vec<Vec<DynamoTransactionTarget>> {
+    let mut combined = Vec::new();
+    for list in branch_lists(ex_fact)
+        .into_iter()
+        .chain(branch_lists(new_fact))
+    {
+        if !combined.contains(&list) {
+            combined.push(list);
+            if combined.len() >= 16 {
+                break;
+            }
+        }
+    }
+    combined
+}
+
 fn merge_tx_targets(targets: &mut Vec<DynamoTransactionTarget>, other: &[DynamoTransactionTarget]) {
     let mut remaining: Vec<&DynamoTransactionTarget> = other.iter().collect();
     targets.retain(|target| {
@@ -70,6 +97,7 @@ pub(super) fn merge_local_builder(
     fact.expression_attribute_names
         .retain(|k, v| new_fact.expression_attribute_names.get(k) == Some(v));
     merge_tx_targets(&mut fact.transaction_targets, &new_fact.transaction_targets);
+    fact.transaction_target_branches = merge_tx_branches(ex_fact, new_fact);
     keep_if_eq(&mut fact.limit, &new_fact.limit);
     keep_if_eq(&mut fact.batch_size, &new_fact.batch_size);
     fact.batch_min_size = match (fact.batch_min_size, new_fact.batch_min_size) {
@@ -95,6 +123,20 @@ pub(super) fn merge_local_builder(
 }
 
 impl<'a> RustCollector<'a> {
+    pub(super) fn assign_client_var(&mut self, name: &str, is_client: bool) {
+        let last = self.client_var_scopes.len().saturating_sub(1);
+        for (idx, scope) in self.client_var_scopes.iter_mut().enumerate().rev() {
+            if let Some(slot) = scope.get_mut(name) {
+                *slot = if idx == last {
+                    is_client
+                } else {
+                    *slot || is_client
+                };
+                return;
+            }
+        }
+    }
+
     pub(super) fn assign_var_struct(&mut self, name: &str, ty: Option<String>) {
         let last = self.var_struct_scopes.len().saturating_sub(1);
         for (idx, scope) in self.var_struct_scopes.iter_mut().enumerate().rev() {

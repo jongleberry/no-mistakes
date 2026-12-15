@@ -1,4 +1,4 @@
-use super::RustClientContext;
+use super::{ImportScope, RustClientContext};
 use syn::{GenericArgument, Path, PathArguments, Type};
 
 pub(super) fn qualified_key(mod_stack: &[String], name: &str) -> String {
@@ -30,9 +30,23 @@ fn joined(prefix: &[String], tail: &[String]) -> String {
 }
 
 impl RustClientContext {
-    pub(super) fn resolve_struct_key(&self, path: &Path, current_mod: &[String]) -> Option<String> {
+    pub(super) fn resolve_struct_key(
+        &self,
+        path: &Path,
+        current_mod: &[String],
+        block_uses: &[ImportScope],
+    ) -> Option<String> {
         let segs: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+        let mod_scope = self.mod_scopes.get(&current_mod.join("::"));
         if let [single] = segs.as_slice() {
+            for scope in block_uses.iter().rev() {
+                if let Some(target) = scope.local_type_uses.get(single) {
+                    return self
+                        .struct_client_fields
+                        .contains_key(target)
+                        .then(|| target.clone());
+                }
+            }
             let local_key = qualified_key(current_mod, single);
             if self.declared_structs.contains(&local_key) {
                 return self
@@ -40,10 +54,7 @@ impl RustClientContext {
                     .contains_key(&local_key)
                     .then_some(local_key);
             }
-            if let Some(target) = self
-                .local_type_uses
-                .get(&(current_mod.join("::"), single.clone()))
-            {
+            if let Some(target) = mod_scope.and_then(|s| s.local_type_uses.get(single)) {
                 return self
                     .struct_client_fields
                     .contains_key(target)
@@ -51,11 +62,18 @@ impl RustClientContext {
             }
             return None;
         }
-        if let Some(prefix) = self
-            .local_type_uses
-            .get(&(current_mod.join("::"), segs[0].clone()))
-        {
-            let alias_key = format!("{prefix}::{}", segs[1..].join("::"));
+        let rest = segs[1..].join("::");
+        for scope in block_uses.iter().rev() {
+            if let Some(prefix) = scope.local_type_uses.get(&segs[0]) {
+                let alias_key = format!("{prefix}::{rest}");
+                return self
+                    .struct_client_fields
+                    .contains_key(&alias_key)
+                    .then_some(alias_key);
+            }
+        }
+        if let Some(prefix) = mod_scope.and_then(|s| s.local_type_uses.get(&segs[0])) {
+            let alias_key = format!("{prefix}::{rest}");
             if self.struct_client_fields.contains_key(&alias_key) {
                 return Some(alias_key);
             }
@@ -81,7 +99,9 @@ impl RustClientContext {
         current_mod: &[String],
     ) -> Option<String> {
         match ty {
-            Type::Path(tp) if tp.qself.is_none() => self.resolve_struct_key(&tp.path, current_mod),
+            Type::Path(tp) if tp.qself.is_none() => {
+                self.resolve_struct_key(&tp.path, current_mod, &[])
+            }
             _ => None,
         }
     }

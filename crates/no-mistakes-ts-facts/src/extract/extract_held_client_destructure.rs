@@ -74,15 +74,22 @@ fn binding_pattern<'a>(
             for (index, element) in array.elements.iter().enumerate() {
                 let source = array_element_source(&elements, index);
                 if matches!(source, Source::Unknown) {
-                    if let Some(pattern) = element {
+                    if let Some(pattern) = element.as_binding_pattern() {
                         invalidate_binding_pattern(pattern, out);
                     }
-                    for rest in array.elements.iter().skip(index + 1).flatten() {
+                    for rest in array
+                        .elements
+                        .iter()
+                        .skip(index + 1)
+                        .filter_map(|element| element.as_binding_pattern())
+                    {
                         invalidate_binding_pattern(rest, out);
                     }
                     break;
                 }
-                let Some(pattern) = element else { continue };
+                let Some(pattern) = element.as_binding_pattern() else {
+                    continue;
+                };
                 binding_pattern(pattern, source, mutated, out);
             }
             if let Some(rest) = &array.rest {

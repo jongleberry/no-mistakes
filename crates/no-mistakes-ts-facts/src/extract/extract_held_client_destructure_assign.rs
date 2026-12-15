@@ -41,15 +41,22 @@ fn assignment_target<'a>(
             for (index, element) in array.elements.iter().enumerate() {
                 let source = array_element_source(&elements, index);
                 if matches!(source, Source::Unknown) {
-                    if let Some(target) = element {
+                    if let Some(target) = element.as_assignment_target_maybe_default() {
                         invalidate_assignment_maybe_target(target, out);
                     }
-                    for rest in array.elements.iter().skip(index + 1).flatten() {
+                    for rest in array
+                        .elements
+                        .iter()
+                        .skip(index + 1)
+                        .filter_map(|element| element.as_assignment_target_maybe_default())
+                    {
                         invalidate_assignment_maybe_target(rest, out);
                     }
                     break;
                 }
-                let Some(target) = element else { continue };
+                let Some(target) = element.as_assignment_target_maybe_default() else {
+                    continue;
+                };
                 assignment_maybe_target(target, source, mutated, out);
             }
             if let Some(rest) = &array.rest {

@@ -1,11 +1,11 @@
 const assert = require("node:assert/strict");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
 const { mkdtempSync, readFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
-const execute = promisify(execFile);
+const { terminateTree, withDeadline } = require("./child-deadlines.js");
 const root = join(__dirname, "../..");
 const fixture = join(root, "fixtures/code-duplication/cross-formats");
 
@@ -13,22 +13,27 @@ async function runJscpd(expectedStatus, config, reportDir, paths = [], options =
   const jscpd =
     process.env.NO_MISTAKES_JSCPD_BIN ??
     join(root, "node_modules/.bin", process.platform === "win32" ? "jscpd.cmd" : "jscpd");
-  // Keep Vitest's timers responsive and fit both scans inside the 30s test budget.
-  const result = await execute(
-    jscpd,
-    [...paths, "--config", config, "--output", reportDir, ...options],
-    {
-      cwd: root,
-      timeout: 12_000,
-      killSignal: "SIGKILL",
-      shell: process.platform === "win32",
-    },
-  ).catch((error) => {
-    // jscpd exits with 1 when it detects duplicates.
-    if (error.code !== 1 || error.killed) throw error;
-    return error;
+  // The launcher spawns a native scanner. Own both until the report directory is safe to remove.
+  const child = spawn(jscpd, [...paths, "--config", config, "--output", reportDir, ...options], {
+    cwd: root,
+    detached: process.platform !== "win32",
+    shell: process.platform === "win32",
+    stdio: ["ignore", "pipe", "pipe"],
   });
-  assert.equal(result.code ?? 0, expectedStatus, result.stdout + result.stderr);
+  let output = "";
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding("utf8").on("data", (chunk) => {
+      output += chunk;
+    });
+  }
+  const closed = once(child, "close");
+  try {
+    // Two scans and forced cleanup must fit the 30s test budget.
+    const [status] = await withDeadline(closed, 12_000, "jscpd close");
+    assert.equal(status, expectedStatus, output);
+  } finally {
+    if (child.pid !== undefined) await terminateTree(child, closed, 1_000);
+  }
 }
 
 function readReport(reportDir) {

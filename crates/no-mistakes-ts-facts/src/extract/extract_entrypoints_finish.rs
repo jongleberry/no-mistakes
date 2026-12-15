@@ -1,4 +1,5 @@
 fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) -> ImportFacts {
+    collector.finish_promise_init_facts(program);
     collector.record_finite_identifier_guards(&program.body, u32::MAX);
     collector.finalize_metadata_sources(program);
     collector.materialize_aggregate_aliases();

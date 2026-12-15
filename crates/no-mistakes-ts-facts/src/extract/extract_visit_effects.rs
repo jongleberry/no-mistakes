@@ -2,16 +2,8 @@ fn visit_await_expression_with_capture<'a>(
     collector: &mut ImportCollector,
     expression: &oxc_ast::ast::AwaitExpression<'a>,
 ) {
-    if collector.collect_value_flow
-        && collector.function_stack.is_empty()
-        && collector.current_function_id().is_none()
-        && !collector.conditional_execution
-        && !collector.receiver_write_is_conditional
-        && collector.repeat_depth == 0
-        && collector
-            .unreachable_value_binding_after
-            .is_none_or(|cutoff| expression.span.start < cutoff)
-    {
+    let unconditional = collector.is_unconditional_top_level(expression.span.start);
+    if collector.collect_value_flow && unconditional {
         if let Expression::ImportExpression(import) =
             crate::syntax_helpers::unwrap_ts_wrappers(&expression.argument)
         {
@@ -29,6 +21,7 @@ fn visit_await_expression_with_capture<'a>(
     collector.record_await_end(expression.span.end);
     collector.note_held_client_await(expression);
     walk::walk_await_expression(collector, expression);
+    collector.note_top_level_await(expression.span.end, unconditional);
     // Operand evaluation can create the first capture; completion must
     // invalidate it even when the pre-operand path was still cold.
     collector.record_descriptor_call(expression.span.end);
@@ -136,3 +129,5 @@ fn visit_update_expression_with_calls<'a>(
     walk::walk_update_expression(collector, update);
     collector.assignment_member = previous;
 }
+
+include!("extract_promise_init.rs");

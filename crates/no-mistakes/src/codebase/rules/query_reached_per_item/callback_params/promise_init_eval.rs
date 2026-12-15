@@ -1,3 +1,5 @@
+use crate::config::v2::NoMistakesConfig;
+
 fn test_filter_for(
     root: &Path,
     config: &NoMistakesConfig,
@@ -15,70 +17,88 @@ fn test_filter_for(
     }
 }
 
-fn collect_ancestors(
-    writers: &FxHashSet<PathBuf>,
-    reverse: &FxHashMap<PathBuf, Vec<PathBuf>>,
-) -> BTreeSet<PathBuf> {
-    let mut ancestors = BTreeSet::new();
-    let mut queue: VecDeque<PathBuf> = writers.iter().cloned().collect();
-    for writer in writers {
-        ancestors.insert(writer.clone());
-    }
-    while let Some(node) = queue.pop_front() {
-        if let Some(parents) = reverse.get(&node) {
-            for parent in parents {
-                if ancestors.insert(parent.clone()) {
-                    queue.push_back(parent.clone());
-                }
-            }
-        }
-    }
-    ancestors
+#[derive(Default, Clone, Copy)]
+struct ModuleEvalSummary {
+    awaits_post_await_override: bool,
+    reaches_callable_writer: bool,
+}
+
+#[derive(Default)]
+struct EvalState {
+    visited: FxHashSet<PathBuf>,
+    summaries: FxHashMap<PathBuf, ModuleEvalSummary>,
+    loaded: FxHashSet<PathBuf>,
+    override_at: FxHashMap<PathBuf, u32>,
+    sync_override_active: bool,
+    async_override_active: bool,
+    any_override_active: bool,
+}
+
+fn record_override_at(override_at: &mut FxHashMap<PathBuf, u32>, file: &Path, offset: u32) {
+    let entry = override_at.entry(file.to_path_buf()).or_insert(offset);
+    *entry = (*entry).min(offset);
 }
 
 fn eval_module(
     file: &Path,
     edges: &FxHashMap<PathBuf, FileInitEdges>,
-    writers: &FxHashSet<PathBuf>,
-    visited: &mut FxHashSet<PathBuf>,
-    override_active: &mut bool,
-    loaded: &mut FxHashSet<PathBuf>,
-    override_at: &mut FxHashMap<PathBuf, u32>,
-) {
-    if !visited.insert(file.to_path_buf()) {
-        return;
+    state: &mut EvalState,
+) -> ModuleEvalSummary {
+    if !state.visited.insert(file.to_path_buf()) {
+        return state
+            .summaries
+            .get(file)
+            .copied()
+            .unwrap_or_default();
     }
-    loaded.insert(file.to_path_buf());
+    state.loaded.insert(file.to_path_buf());
     let Some(info) = edges.get(file) else {
-        return;
+        return ModuleEvalSummary::default();
     };
+    let mut summary = ModuleEvalSummary::default();
     for dep in &info.static_imports {
-        eval_module(
-            dep,
-            edges,
-            writers,
-            visited,
-            override_active,
-            loaded,
-            override_at,
-        );
+        let dep_summary = eval_module(dep, edges, state);
+        summary.awaits_post_await_override |= dep_summary.awaits_post_await_override;
+        summary.reaches_callable_writer |= dep_summary.reaches_callable_writer;
     }
-    if *override_active || writers.contains(file) {
-        *override_active = true;
-        override_at.entry(file.to_path_buf()).or_insert(0);
-    }
-    for (dep, end_offset) in &info.runtime_loads {
-        eval_module(
-            dep,
-            edges,
-            writers,
-            visited,
-            override_active,
-            loaded,
-            override_at,
-        );
-        if *override_active {
-            override_at.entry(file.to_path_buf()).or_insert(*end_offset);
+    if summary.awaits_post_await_override || state.sync_override_active {
+        record_override_at(&mut state.override_at, file, 0);
+    } else if state.async_override_active {
+        if let Some(await_off) = info.writes.first_top_level_await {
+            record_override_at(&mut state.override_at, file, await_off);
         }
     }
+    if info.writes.in_callable {
+        summary.reaches_callable_writer = true;
+        state.any_override_active = true;
+    }
+    if info.writes.sync_top_level
+        || (summary.reaches_callable_writer && info.writes.has_top_level_exec)
+    {
+        state.sync_override_active = true;
+        state.any_override_active = true;
+        record_override_at(&mut state.override_at, file, 0);
+    }
+    if info.writes.post_await_top_level {
+        state.async_override_active = true;
+        state.any_override_active = true;
+        summary.awaits_post_await_override = true;
+    }
+    for (dep, kind, end_offset) in &info.runtime_loads {
+        let dep_summary = eval_module(dep, edges, state);
+        summary.reaches_callable_writer |= dep_summary.reaches_callable_writer;
+        let awaited_dynamic = *kind == ImportKind::Dynamic;
+        if awaited_dynamic && dep_summary.awaits_post_await_override {
+            summary.awaits_post_await_override = true;
+        }
+        if state.sync_override_active
+            || (awaited_dynamic
+                && (state.async_override_active || dep_summary.awaits_post_await_override))
+            || (dep_summary.reaches_callable_writer && info.writes.has_top_level_exec)
+        {
+            record_override_at(&mut state.override_at, file, *end_offset);
+        }
+    }
+    state.summaries.insert(file.to_path_buf(), summary);
+    summary
 }

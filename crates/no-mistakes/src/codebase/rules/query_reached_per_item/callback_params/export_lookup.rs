@@ -2,6 +2,7 @@ use super::super::{CheckFactMap, DepGraph};
 use super::resolve_member::static_import_file;
 use super::usable_ts;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
+use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -19,6 +20,21 @@ pub(super) fn lookup_exported_binding(
     export_name: &str,
     depth: u8,
 ) -> ExportLookup {
+    let mut visited = FxHashSet::default();
+    lookup_exported_binding_inner(graph, facts, file, export_name, depth, &mut visited)
+}
+
+fn lookup_exported_binding_inner(
+    graph: &DepGraph,
+    facts: &CheckFactMap,
+    file: &Path,
+    export_name: &str,
+    depth: u8,
+    visited: &mut FxHashSet<(PathBuf, String)>,
+) -> ExportLookup {
+    if !visited.insert((file.to_path_buf(), export_name.to_string())) {
+        return ExportLookup::Missing;
+    }
     if depth >= 4 {
         return ExportLookup::Ambiguous;
     }
@@ -37,7 +53,14 @@ pub(super) fn lookup_exported_binding(
             if binding.local == "*" {
                 return ExportLookup::Namespace(next.to_path_buf());
             }
-            return lookup_exported_binding(graph, facts, next, &binding.local, depth + 1);
+            return lookup_exported_binding_inner(
+                graph,
+                facts,
+                next,
+                &binding.local,
+                depth + 1,
+                visited,
+            );
         }
         if let Some(imp) = ts
             .imported_bindings
@@ -49,11 +72,16 @@ pub(super) fn lookup_exported_binding(
             };
             return match imp.kind {
                 ImportedBindingKind::Namespace => ExportLookup::Namespace(next.to_path_buf()),
-                ImportedBindingKind::Named => {
-                    lookup_exported_binding(graph, facts, next, &imp.imported, depth + 1)
-                }
+                ImportedBindingKind::Named => lookup_exported_binding_inner(
+                    graph,
+                    facts,
+                    next,
+                    &imp.imported,
+                    depth + 1,
+                    visited,
+                ),
                 ImportedBindingKind::Default => {
-                    lookup_exported_binding(graph, facts, next, "default", depth + 1)
+                    lookup_exported_binding_inner(graph, facts, next, "default", depth + 1, visited)
                 }
             };
         }
@@ -67,7 +95,15 @@ pub(super) fn lookup_exported_binding(
         let Some(next) = static_import_file(graph, file, spec) else {
             return ExportLookup::Ambiguous;
         };
-        match lookup_exported_binding(graph, facts, next, export_name, depth + 1) {
+        let mut branch_visited = visited.clone();
+        match lookup_exported_binding_inner(
+            graph,
+            facts,
+            next,
+            export_name,
+            depth + 1,
+            &mut branch_visited,
+        ) {
             ExportLookup::Missing => continue,
             ExportLookup::Ambiguous => return ExportLookup::Ambiguous,
             candidate => {

@@ -38,6 +38,58 @@ impl ImportCollector {
             }
         }
     }
+
+    pub(super) fn conditional_callback_alternative(
+        &self,
+        value: &oxc_ast::ast::ConditionalExpression<'_>,
+        preserve_nullishness: bool,
+        projection: Projection,
+    ) -> ValueExpression {
+        if let Some(truthy) = super::super::super::literal_truthiness(&value.test) {
+            let selected = if truthy {
+                &value.consequent
+            } else {
+                &value.alternate
+            };
+            return self.callback_value(selected, preserve_nullishness, projection);
+        }
+        ValueExpression::Either(
+            self.callback_arm(&value.consequent, preserve_nullishness, projection),
+            self.callback_arm(&value.alternate, preserve_nullishness, projection),
+        )
+    }
+
+    pub(super) fn logical_callback_alternative(
+        &self,
+        value: &oxc_ast::ast::LogicalExpression<'_>,
+        preserve_nullishness: bool,
+        projection: Projection,
+    ) -> ValueExpression {
+        if value.operator == oxc_syntax::operator::LogicalOperator::Coalesce {
+            return ValueExpression::Nullish(
+                self.callback_arm(&value.left, true, projection),
+                self.callback_arm(&value.right, preserve_nullishness, projection),
+            );
+        }
+        let op = if value.operator == oxc_syntax::operator::LogicalOperator::And {
+            super::ShortCircuitOperator::And
+        } else {
+            super::ShortCircuitOperator::Or
+        };
+        if let Expression::BooleanLiteral(left) = expressions::unwrap_value_wrappers(&value.left) {
+            let selected = match (op, left.value) {
+                (super::ShortCircuitOperator::And, true)
+                | (super::ShortCircuitOperator::Or, false) => &value.right,
+                _ => &value.left,
+            };
+            return self.callback_value(selected, preserve_nullishness, projection);
+        }
+        ValueExpression::ShortCircuit(
+            op,
+            self.callback_arm(&value.left, true, projection),
+            self.callback_arm(&value.right, preserve_nullishness, projection),
+        )
+    }
 }
 
 fn static_member_parts<'a>(expr: &'a Expression<'a>) -> Option<(&'a Expression<'a>, String)> {
@@ -72,7 +124,15 @@ pub(super) fn has_dynamic_member(expression: &Expression<'_>, projection: Projec
             contains(&value.argument)
         }
         Expression::ConditionalExpression(value) => {
-            contains(&value.consequent) || contains(&value.alternate)
+            if let Some(truthy) = super::super::super::literal_truthiness(&value.test) {
+                contains(if truthy {
+                    &value.consequent
+                } else {
+                    &value.alternate
+                })
+            } else {
+                contains(&value.consequent) || contains(&value.alternate)
+            }
         }
         Expression::LogicalExpression(value) => contains(&value.left) || contains(&value.right),
         Expression::SequenceExpression(sequence) => {

@@ -114,40 +114,19 @@ impl ImportCollector {
             Expression::StringLiteral(value) if preserve_nullishness => {
                 ValueExpression::Scalar(!value.value.is_empty())
             }
-            Expression::ConditionalExpression(value) => ValueExpression::Either(
-                self.callback_arm(&value.consequent, preserve_nullishness, projection),
-                self.callback_arm(&value.alternate, preserve_nullishness, projection),
-            ),
-            Expression::LogicalExpression(value)
-                if value.operator == oxc_syntax::operator::LogicalOperator::Coalesce =>
-            {
-                ValueExpression::Nullish(
-                    self.callback_arm(&value.left, true, projection),
-                    self.callback_arm(&value.right, preserve_nullishness, projection),
-                )
+            Expression::ConditionalExpression(value) => {
+                return Some(self.conditional_callback_alternative(
+                    value,
+                    preserve_nullishness,
+                    projection,
+                ));
             }
             Expression::LogicalExpression(value) => {
-                let op = if value.operator == oxc_syntax::operator::LogicalOperator::And {
-                    ShortCircuitOperator::And
-                } else {
-                    ShortCircuitOperator::Or
-                };
-                if let Expression::BooleanLiteral(left) =
-                    expressions::unwrap_value_wrappers(&value.left)
-                {
-                    let selected = match (op, left.value) {
-                        (ShortCircuitOperator::And, true) | (ShortCircuitOperator::Or, false) => {
-                            &value.right
-                        }
-                        _ => &value.left,
-                    };
-                    return Some(self.callback_value(selected, preserve_nullishness, projection));
-                }
-                ValueExpression::ShortCircuit(
-                    op,
-                    self.callback_arm(&value.left, true, projection),
-                    self.callback_arm(&value.right, preserve_nullishness, projection),
-                )
+                return Some(self.logical_callback_alternative(
+                    value,
+                    preserve_nullishness,
+                    projection,
+                ));
             }
             Expression::AwaitExpression(awaited) => {
                 let inner = self

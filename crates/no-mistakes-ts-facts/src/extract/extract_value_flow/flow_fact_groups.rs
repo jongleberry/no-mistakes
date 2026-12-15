@@ -13,14 +13,25 @@ pub struct DefaultRange {
     pub path: Vec<(String, Option<ValueExpression>)>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PromiseResolveWrites {
+    pub any: bool,
+    pub sync_top_level: bool,
+    pub post_await_top_level: bool,
+    pub in_callable: bool,
+    pub first_top_level_await: Option<u32>,
+    pub unconditional_top_level_await_end: Option<u32>,
+    pub has_top_level_exec: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CallbackFacts {
     /// Callback projections keyed by call span and normalized argument index.
     pub arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
     pub defined_literals: FxHashSet<(u32, u32, usize)>,
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
-    /// The module writes to the global Promise constructor or its resolve method.
-    pub writes_promise_resolve: bool,
+    /// Facts about global `Promise.resolve` writes and top-level awaits in the module.
+    pub promise_resolve: PromiseResolveWrites,
     /// Unconditional top-level `await import("literal")` and `require("literal")`
     /// loads in source order, recording `(specifier, kind, completed_end_offset)`.
     pub top_level_runtime_loads: Vec<(String, ImportKind, u32)>,

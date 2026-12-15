@@ -177,7 +177,7 @@ impl ImportCollector {
                     })
                     || matches!(name, "globalThis.Promise" | "globalThis.Promise.resolve"))
             {
-                self.value_flow.callbacks.writes_promise_resolve = true;
+                self.record_promise_resolve_write(offset);
             }
             return;
         };

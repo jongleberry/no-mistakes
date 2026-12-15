@@ -67,3 +67,32 @@ fn query_reached_per_item_callback_namespace_and_thenables_check_json_snapshot()
         ],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_followups_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_followups",
+        &[
+            rule(
+                "sync_vs_deferred",
+                "query-reached-per-item/callback-init-sync-vs-deferred",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "literal_ternary",
+                "query-reached-per-item/callback-literal-ternary",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "star_cycle",
+                "query-reached-per-item/callback-star-cycle",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "test_helpers",
+                "query-reached-per-item/callback-init-test-helpers",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}

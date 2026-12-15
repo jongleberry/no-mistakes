@@ -143,6 +143,7 @@ fn visit_for_of_statement_with_scope<'a>(
     collector.mark_for_of_registry(&statement.right);
     collector.record_runner_lookup(&statement.right, &statement.body, &statement.left);
     collector.visit_expression(&statement.right);
+    collector.note_top_level_for_await(statement);
     let calls_before = collector.value_flow.for_of.calls.len();
     collector.record_for_of_value_binding(&statement.left, &statement.right, &statement.body, closed);
     if collector.value_flow.for_of.calls.len() == calls_before {

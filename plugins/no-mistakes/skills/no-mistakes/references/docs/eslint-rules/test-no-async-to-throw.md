@@ -9,11 +9,14 @@ await. A negative assertion can therefore pass while a rejection goes unhandled.
 ## Disallowed
 
 ```ts
+import { expect } from "vitest";
+
 async function redraw() {
   throw new Error("missing tile");
 }
 expect(() => redraw()).not.toThrow();
 expect(redraw).toThrow();
+expect(redraw).not.toThrowError();
 ```
 
 ## Allowed
@@ -27,6 +30,9 @@ This opt-in check recognizes local async functions and explicitly identified
 module exports, including renamed imports and namespace members. It considers
 direct calls and simple callbacks with a single call or return. It skips
 unknown operations and leaves synchronous validation and promise matchers alone.
+Both positive and negated `toThrowError` count when `expect` comes from Vitest.
+Negative numbers and arrays of simple literals are safe to evaluate. Array
+spreads can run an iterator, so the rule skips them.
 A synchronous wrapper with complex arguments such as a nested call can throw
 while computing those arguments, so the rule skips it.
 

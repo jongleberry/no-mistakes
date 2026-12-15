@@ -30,6 +30,12 @@ function directCall(node) {
 // A synchronous wrapper can throw while evaluating arguments, before the async call.
 function simpleArgument(argument) {
   const node = unwrapExpression(argument);
+  if (node.type === "UnaryExpression" && node.operator === "-") {
+    const operand = unwrapExpression(node.argument);
+    return operand.type === "Literal" && typeof operand.value === "number";
+  }
+  if (node.type === "ArrayExpression")
+    return node.elements.every((element) => element && simpleArgument(element));
   if (node.type === "ObjectExpression") {
     return node.properties.every(
       (property) =>
@@ -90,16 +96,11 @@ module.exports = rule(
     return {
       CallExpression(node) {
         const matcher = unwrapExpression(node.callee);
-        if (memberName(matcher) !== "toThrow" || suppressed(node)) return;
+        const name = memberName(matcher);
+        if ((name !== "toThrow" && name !== "toThrowError") || suppressed(node)) return;
         let assertion = unwrapExpression(matcher.object);
         if (memberName(assertion) === "not") assertion = unwrapExpression(assertion.object);
-        if (
-          assertion?.type !== "CallExpression" ||
-          !isExpectCallee(assertion.callee, context, new Set(), modules, {
-            allowPoll: false,
-            allowForwarding: false,
-          })
-        )
+        if (assertion?.type !== "CallExpression" || !matchesExpect(assertion.callee, name, context))
           return;
         const subject = unwrapExpression(assertion.arguments[0]);
         if (subject && asyncSubject(subject, context, imports))
@@ -108,3 +109,16 @@ module.exports = rule(
     };
   },
 );
+
+function matchesExpect(callee, name, context) {
+  if (name === "toThrowError") {
+    const binding = resolveModuleBinding(callee, context);
+    return (
+      binding?.status === "export" && binding.source === "vitest" && binding.exported === "expect"
+    );
+  }
+  return isExpectCallee(callee, context, new Set(), modules, {
+    allowPoll: false,
+    allowForwarding: false,
+  });
+}

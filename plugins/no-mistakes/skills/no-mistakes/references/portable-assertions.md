@@ -19,12 +19,17 @@ scope keyboard checks to portable specs and omit native-only suites.
 ```
 
 - `registrationPackages` replaces the default list containing `@playwright/test`.
+  A stable `const { keyboard: keys } = page` works too. For a conditional,
+  keep both receivers traceable and the key at the same argument position.
   Use modules exporting `test`. Replace the exact `Meta` modifier with
   `ControlOrMeta` in a literal chord. Keep the other modifiers and press options.
 - `asyncImports` defaults to an empty list. Match the exact module specifier
   and exported name before aliasing (use `default` for default imports).
   Local async functions need no configuration. For Jest, Vitest or Playwright
   assertions, use `await expect(render()).rejects.toThrow()` for a rejection.
+  These checks include Vitest `toThrowError` and `.not.toThrowError` with an
+  imported `expect`. Wrappers can pass negative numbers and literal arrays.
+  Check calls and spreads inside arguments separately for synchronous throws.
   For success, assert the actual fulfillment value with `resolves`.
 - For an intentional exception, put `// no-mistakes-disable-next-line playwright-no-meta-chord`
   above the call or substitute `test-no-async-to-throw`. Use

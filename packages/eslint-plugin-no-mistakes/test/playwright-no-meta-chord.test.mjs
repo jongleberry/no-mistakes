@@ -15,7 +15,13 @@ it("keeps portability and async matcher checks opt-in", () => {
 });
 
 it("checks Playwright shortcuts and async assertions in both engines", async () => {
-  const files = ["custom.spec.ts", "shortcuts.spec.ts", "rejections.test.ts", "suppressed.spec.ts"];
+  const files = [
+    "custom.spec.ts",
+    "extensions.spec.ts",
+    "shortcuts.spec.ts",
+    "rejections.test.ts",
+    "suppressed.spec.ts",
+  ];
   const eslint = files.flatMap((file) =>
     configuredFindings(fixture(directory + "/" + file), rules, resolve(root, file)),
   );

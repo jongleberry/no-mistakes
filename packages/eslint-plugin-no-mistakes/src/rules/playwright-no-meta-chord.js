@@ -6,6 +6,7 @@ const { literalString } = require("./ast-property-name");
 const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const { fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
+const { resolveAlias, variableFor } = require("./playwright-static-call-alias");
 const { memberName } = require("./test-message-expect");
 
 function chord(node) {
@@ -18,9 +19,35 @@ function keyArgument(call, context, fixtures) {
   for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn)) {
     for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
   }
-  const receiver = valueOf(unwrapExpression(call.callee).object, context, bindings);
-  if (receiver?.kind === "page") return call.arguments[1];
-  if (receiver?.kind === "locator" || receiver?.device === "keyboard") return call.arguments[0];
+  const positions = new Map();
+  function position(expression) {
+    const node = unwrapExpression(expression);
+    if (node.type === "ConditionalExpression") {
+      const left = position(node.consequent);
+      return left === position(node.alternate) ? left : undefined;
+    }
+    if (node.type === "Identifier") {
+      const variable = variableFor(node, context);
+      if (positions.has(variable)) return positions.get(variable);
+      const alias = resolveAlias(node, context, new Set());
+      if (alias && unwrapExpression(alias.init)?.type !== "AwaitExpression") {
+        // Break cycles and avoid expanding shared conditional branches repeatedly.
+        positions.set(variable, undefined);
+        const index = aliasPosition(alias);
+        positions.set(variable, index);
+        return index;
+      }
+    }
+    const receiver = valueOf(node, context, bindings);
+    if (receiver?.kind === "page") return 1;
+    if (receiver?.kind === "locator" || receiver?.device === "keyboard") return 0;
+  }
+  function aliasPosition(alias) {
+    if (alias.kind === "init") return position(alias.init);
+    if (alias.key === "keyboard" && position(alias.declarator.init) === 1) return 0;
+  }
+  const index = position(unwrapExpression(call.callee).object);
+  return call.arguments[index];
 }
 
 module.exports = rule(

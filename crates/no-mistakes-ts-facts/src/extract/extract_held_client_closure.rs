@@ -80,7 +80,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
         CallFinder(&mut state.calls).visit_statement(stmt);
         return true;
     }
-    let release = release_statement(stmt);
+    let release = release_statement(stmt).filter(|(target, _)| guard.releases_capture(target));
     if release.map_or_else(|| guard.may_throw(stmt), |(_, throws)| throws) {
         state.pending.push(Exit::Throw);
     }
@@ -118,9 +118,7 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
                 state.absorb(arm);
             }
         }
-        Statement::ExpressionStatement(_)
-            if release.is_some_and(|(target, _)| guard.releases_capture(target)) =>
-        {
+        Statement::ExpressionStatement(_) if release.is_some() => {
             state.last_release = stmt.span().start;
             state.released = true;
         }

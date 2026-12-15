@@ -46,3 +46,19 @@ export async function loop(others: any[]) {
     client.release();
   }
 }
+
+export async function throwingShadow() {
+  const client = await pool.connect();
+  async function finish() {
+    try {
+      {
+        let client = null;
+        client.release();
+      }
+      client.release();
+    } finally {
+      await pool.query("select 1");
+    }
+  }
+  await finish();
+}

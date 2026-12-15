@@ -43,11 +43,6 @@ pub(super) fn tracks_permanent(
     file: &super::SqlSchemaFileFacts,
     opts: &super::CompiledOptions,
 ) -> bool {
-    // The committed catalog cannot rule out a generated column that only
-    // exists before rollback. Let the statement cursor check its lifetime.
-    if !file.rolled_back_table_events.is_empty() {
-        return true;
-    }
     let mut tables = prefix.cloned().unwrap_or_default();
     let tracked = |key: &str, entry: &super::LiveEntry| {
         if key.starts_with("pg_temp.") {
@@ -67,4 +62,31 @@ pub(super) fn tracks_permanent(
             apply_event(&mut tables, event, file)
                 .is_some_and(|key| tables.get(&key).is_some_and(|entry| tracked(&key, entry)))
         })
+        || tracks_transient(prefix, file, opts)
+}
+
+// Use the same rollback boundaries as statement replay. A move alone
+// does not imply that the generated expression matches this rule.
+fn tracks_transient(
+    prefix: Option<&std::collections::BTreeMap<String, super::LiveEntry>>,
+    file: &super::SqlSchemaFileFacts,
+    opts: &super::CompiledOptions,
+) -> bool {
+    let mut positions: Vec<_> = file
+        .rolled_back_table_events
+        .iter()
+        .map(|(event, _)| event.execution_position())
+        .collect();
+    if positions.is_empty() {
+        return false;
+    }
+    positions.sort_unstable();
+    let mut cursor =
+        TemporaryCursor::with_permanent(prefix.cloned().unwrap_or_default(), file, opts);
+    positions.into_iter().any(|(line, column)| {
+        cursor.advance_before((line, column.saturating_add(1)));
+        cursor
+            .permanent_catalog()
+            .is_some_and(|catalog| !catalog.0.is_empty())
+    })
 }

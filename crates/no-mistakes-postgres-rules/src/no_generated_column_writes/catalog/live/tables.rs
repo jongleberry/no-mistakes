@@ -1,5 +1,6 @@
 mod moves;
 use super::LiveTable;
+pub(crate) use moves::PendingMove;
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
@@ -41,7 +42,7 @@ pub(crate) struct LiveTables<'a> {
     pub(in super::super) relations: BTreeMap<String, LiveTable<'a>>,
     pub(in super::super::super) occupied_views: BTreeSet<String>,
     pub(in super::super) ordered_view_schemas: BTreeMap<String, Vec<String>>,
-    pub(crate) pending_sources: Vec<(&'a SqlTableSchemaEvent, String)>,
+    pub(crate) pending_sources: Vec<PendingMove<'a>>,
     pub(crate) unresolved_adds: Vec<UnresolvedAdd>,
 }
 

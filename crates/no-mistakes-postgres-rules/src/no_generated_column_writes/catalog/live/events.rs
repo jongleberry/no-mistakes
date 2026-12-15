@@ -125,9 +125,7 @@ fn apply_event<'a>(
             if_exists,
             ..
         } => {
-            tables
-                .pending_sources
-                .retain(|(pending, _)| !std::ptr::eq(*pending, event));
+            tables.advance_moves(event);
             if replay::move_table(
                 &mut tables.relations,
                 scope,

@@ -93,7 +93,8 @@ impl CatalogBase {
             pending_sources: tables
                 .pending_sources
                 .iter()
-                .map(|(_, source)| source.clone())
+                .filter(|pending| pending.start.is_none())
+                .map(|pending| pending.source.clone())
                 .collect(),
             uncertain_tables,
             guarded_drops: tables

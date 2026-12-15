@@ -11,7 +11,7 @@ mod ops;
 mod tables;
 pub(super) mod views;
 use events::apply_file;
-pub(crate) use tables::{LiveTables, UnresolvedAdd};
+pub(crate) use tables::{LiveTables, PendingMove, UnresolvedAdd};
 pub(in super::super) use views::{count_preceding as preceding_view_events, has_view_events};
 
 pub(super) struct Creation<'a> {

@@ -1,4 +1,4 @@
-use super::super::live::{ordered_schema, LiveTable, LiveTables};
+use super::super::live::{ordered_schema, LiveTable, LiveTables, PendingMove};
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,7 +12,8 @@ use targets::{creation_key, permanent_target};
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<String, TableChanges<'a>>,
-    pending_sources: Vec<(&'a SqlTableSchemaEvent, String)>,
+    pending_sources: Vec<PendingMove<'a>>,
+    refills: BTreeMap<String, &'a SqlTableSchemaEvent>,
     moves: Vec<(String, String)>,
     vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
@@ -62,9 +63,9 @@ impl<'a> MigrationChanges<'a> {
                     let uncertain =
                         changes.ordered_candidates(relation_key, scope, &visible, &pair);
                     if let Some(uncertain) = uncertain {
-                        changes
-                            .pending_sources
-                            .extend(uncertain.into_iter().map(|key| (event, key)));
+                        for key in uncertain {
+                            changes.pending(event, key);
+                        }
                     } else {
                         changes.record_move(
                             event,
@@ -78,7 +79,7 @@ impl<'a> MigrationChanges<'a> {
                     let bare = relation_suffix_key(relation_key);
                     let schema = no_mistakes_postgres_sql::idents::relation_part_key(schema);
                     if visible.contains(&format!("{schema}.{bare}")) {
-                        changes.pending_sources.push((event, relation_key.clone()));
+                        changes.pending(event, relation_key.clone());
                     }
                 }
                 continue;
@@ -132,9 +133,11 @@ impl<'a> MigrationChanges<'a> {
                     // Keep the bare history ambiguous when multiple schemas match.
                 }
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
+                    changes.refills.remove(key.as_ref());
                     changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                    changes.refills.remove(key.as_ref());
                     visible.remove(key.as_ref());
                 }
                 changes

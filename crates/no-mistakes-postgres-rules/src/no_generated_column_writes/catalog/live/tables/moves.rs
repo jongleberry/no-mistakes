@@ -1,7 +1,28 @@
 use super::{relation_suffix_key, LiveTables, SqlCreationNamespace};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 
+use super::SqlTableSchemaEvent;
+
+#[derive(Clone)]
+pub(crate) struct PendingMove<'a> {
+    pub(crate) start: Option<&'a SqlTableSchemaEvent>,
+    pub(crate) end: &'a SqlTableSchemaEvent,
+    pub(crate) source: String,
+}
+
 impl LiveTables<'_> {
+    pub(in super::super) fn advance_moves(&mut self, event: &SqlTableSchemaEvent) {
+        self.pending_sources.retain_mut(|pending| {
+            if pending
+                .start
+                .is_some_and(|start| std::ptr::eq(start, event))
+            {
+                pending.start = None;
+            }
+            !std::ptr::eq(pending.end, event)
+        });
+    }
+
     pub(in super::super) fn unresolved_move(
         &mut self,
         key: &str,

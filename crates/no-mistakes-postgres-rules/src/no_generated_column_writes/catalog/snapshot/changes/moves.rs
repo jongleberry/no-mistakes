@@ -100,6 +100,17 @@ pub(super) fn identities(
 }
 
 impl<'a> MigrationChanges<'a> {
+    fn absent(&self, key: &str) -> bool {
+        !self.refills.contains_key(key)
+            && (self.vacated.contains(key) || self.was_dropped(key, None))
+    }
+
+    pub(super) fn pending(&mut self, end: &'a SqlTableSchemaEvent, source: String) {
+        let start = self.refills.get(&source).copied();
+        self.pending_sources
+            .push(super::PendingMove { start, end, source });
+    }
+
     // A surviving peer is not evidence that the earlier path entries
     // were absent before this move. A replayed CREATE establishes the source.
     pub(super) fn ordered_candidates(
@@ -121,7 +132,7 @@ impl<'a> MigrationChanges<'a> {
             .iter()
             .map(|schema| format!("{schema}.{relation}"))
             .take_while(|key| key != source)
-            .filter(|key| !self.vacated.contains(key) && !self.was_dropped(key, None))
+            .filter(|key| !self.absent(key))
             .collect();
         let established = self.exact.get(source).is_some_and(|history| {
             (history.recreated || history.moved_here) && !history.table_dropped
@@ -143,15 +154,19 @@ impl<'a> MigrationChanges<'a> {
                 (history.recreated || history.moved_here) && !history.table_dropped
             })
         {
-            if source != destination
-                && !self.vacated.contains(&source)
-                && !self.was_dropped(&source, None)
-                && (visible.contains(&destination) || possible)
-            {
-                self.pending_sources.push((event, source));
+            if source != destination && !self.absent(&source) {
+                // A guarded move can refill a vacated name only from this point on.
+                if self.absent(&destination) {
+                    self.refills.insert(destination.clone(), event);
+                }
+                if visible.contains(&destination) || possible {
+                    self.pending(event, source);
+                }
             }
             return;
         }
+        self.refills.remove(&source);
+        self.refills.remove(&destination);
         let mut history = self.exact.remove(&source).unwrap_or_default();
         history.moved_here = true;
         visible.remove(&source);

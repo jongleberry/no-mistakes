@@ -217,7 +217,7 @@ fn query_reached_per_item_fallback_default_targets_check_json_snapshot() {
         .map(|item| item["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
     lines.sort_unstable();
-    assert_eq!(lines, [14, 46, 76, 93, 100, 108]);
+    assert_eq!(lines, [15, 47, 77, 94, 101, 126, 134]);
     let mut suppressed = report["suppressed"]
         .as_array()
         .unwrap()
@@ -225,5 +225,5 @@ fn query_reached_per_item_fallback_default_targets_check_json_snapshot() {
         .map(|item| item["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
     suppressed.sort_unstable();
-    assert_eq!(suppressed, [23, 33, 59, 63, 92, 104, 112]);
+    assert_eq!(suppressed, [24, 34, 60, 64, 93, 114, 130, 138]);
 }

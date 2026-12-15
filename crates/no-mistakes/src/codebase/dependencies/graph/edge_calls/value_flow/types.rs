@@ -109,6 +109,7 @@ impl FlowValue {
     pub(super) fn may_be_nullish(&self) -> bool {
         match self.executor() {
             Self::Undefined | Self::Null | Self::Unknown => true,
+            Self::Returned { executor, .. } => executor.may_be_nullish(),
             Self::Choice(values) => values.iter().any(Self::may_be_nullish),
             _ => false,
         }
@@ -116,6 +117,15 @@ impl FlowValue {
     pub(super) fn without_nullish(self) -> Self {
         self.map_executor(|value| match value {
             Self::Unknown => Self::NonNullishUnknown,
+            Self::Returned {
+                factory,
+                executor,
+                receiver,
+            } => Self::Returned {
+                factory,
+                executor: Box::new(executor.without_nullish()),
+                receiver,
+            },
             Self::Choice(values) => Self::Choice(
                 values
                     .into_iter()

@@ -1,4 +1,5 @@
 import { write } from './db.mjs';
+import { makeAlwaysCallback, makeCallback } from './factory.mjs';
 import { pages } from './pages.mjs';
 
 type Execute = (cursor: number) => Promise<{ id: number }[]>;
@@ -95,6 +96,31 @@ export function forOfDistinctDefaultSlots(ids: number[]) {
   for (const id of ids) {
     for (const entry of entries) entry.run(preset);
   }
+}
+
+function nullableFactoryFallback(page = load(write)) {
+  return page;
+}
+
+export function chooseNullableFactoryFallback(
+  ids: number[],
+  flag: boolean,
+  override?: () => Promise<void>,
+) {
+  const fetch = (override ?? makeCallback(flag)) ?? nullableFactoryFallback;
+  for (const id of ids) fetch();
+}
+
+function nonNullFactoryUnreachable(page = load(write)) {
+  return page;
+}
+
+export function chooseNonNullFactoryUnreachable(
+  ids: number[],
+  override?: () => Promise<void>,
+) {
+  const fetch = (override ?? makeAlwaysCallback()) ?? nonNullFactoryUnreachable;
+  for (const id of ids) fetch();
 }
 
 function singleOmitted(page = load(write)) {

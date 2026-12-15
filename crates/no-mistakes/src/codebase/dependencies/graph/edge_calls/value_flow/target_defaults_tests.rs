@@ -83,4 +83,32 @@ fn choice_nullishness_preserves_non_nullish_branches() {
     let possible = FlowValue::Possible(Box::new(FlowValue::Unknown)).without_nullish();
     assert!(!possible.may_be_nullish());
     assert!(matches!(possible, FlowValue::Possible(_)));
+
+    let nullable_returned = FlowValue::Returned {
+        factory: vec![("./f.mjs".into(), "make".into())],
+        executor: Box::new(FlowValue::Unknown),
+        receiver: None,
+    };
+    assert!(nullable_returned.may_be_nullish());
+    let narrowed_returned = nullable_returned.without_nullish();
+    assert!(!narrowed_returned.may_be_nullish());
+    assert!(matches!(
+        &narrowed_returned,
+        FlowValue::Returned { factory, .. } if factory.len() == 1
+    ));
+    assert!(matches!(
+        bound_argument(&narrowed_returned, 0),
+        BoundArgument::Unknown
+    ));
+
+    let known_returned = FlowValue::Returned {
+        factory: vec![("./f.mjs".into(), "make".into())],
+        executor: Box::new(FlowValue::Callable {
+            file: PathBuf::from("entry.mts"),
+            scope: "noop".into(),
+            id: CallableId(1),
+        }),
+        receiver: None,
+    };
+    assert!(!known_returned.may_be_nullish());
 }

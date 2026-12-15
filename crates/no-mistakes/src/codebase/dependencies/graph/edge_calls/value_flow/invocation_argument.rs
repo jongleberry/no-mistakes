@@ -70,7 +70,9 @@ pub(super) fn bound_argument(value: &FlowValue, index: usize) -> BoundArgument<'
         FlowValue::Returned { executor, .. } => {
             // Ordinary call resolution can recover the callable without its binds.
             return match executor.executor() {
-                FlowValue::Unknown | FlowValue::Choice(_) => BoundArgument::Unknown,
+                FlowValue::Unknown | FlowValue::NonNullishUnknown | FlowValue::Choice(_) => {
+                    BoundArgument::Unknown
+                }
                 _ => bound_argument(executor, index),
             };
         }

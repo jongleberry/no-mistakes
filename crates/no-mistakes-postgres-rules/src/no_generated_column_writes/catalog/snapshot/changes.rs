@@ -21,6 +21,7 @@ pub(super) struct MigrationChanges<'a> {
     moves: Vec<moves::Transfer<'a>>,
     cleared: BTreeMap<String, usize>,
     vacated: BTreeSet<String>,
+    pub(in super::super) temp_renames: BTreeMap<(&'a std::path::Path, &'a [usize]), bool>,
     guarded_creates: BTreeSet<String>,
     possible_drops: BTreeSet<String>,
 }
@@ -147,7 +148,7 @@ impl<'a> MigrationChanges<'a> {
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
                     changes.cleared.insert(key.to_string(), ordinal);
-                    changes.retire_drop(scope, &key, event, &visible);
+                    changes.retire_drop(scope, &key, event, &visible, namespace);
                     visible.remove(key.as_ref());
                 }
                 changes

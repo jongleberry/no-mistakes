@@ -67,14 +67,18 @@ impl<'a> MigrationChanges<'a> {
             });
             if implicit_temp || key.as_deref().is_some_and(|k| k.starts_with("pg_temp.")) {
                 if let SqlSchemaTableMutation::RenameTable { new } = mutation {
-                    if table.schema.is_none()
+                    let earlier = table.schema.is_none()
                         && visible.contains(&name)
                         && super::super::super::live::rename::earlier_permanent(scope, |schema| {
                             self.placements
                                 .get(&name)
                                 .is_none_or(|path| path.contains(schema))
-                        })
-                    {
+                        });
+                    if table.schema.is_none() && self.placements.contains_key(&name) {
+                        self.temp_renames
+                            .insert((&file.path, &event.source_order), !earlier);
+                    }
+                    if earlier {
                         continue;
                     }
                     if let Some(drop) = temporary.remove(relation_suffix_key(&name)) {

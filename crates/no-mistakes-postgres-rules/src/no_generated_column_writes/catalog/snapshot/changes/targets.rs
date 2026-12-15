@@ -116,16 +116,22 @@ impl super::MigrationChanges<'_> {
         };
         let bare = relation_suffix_key(key);
         if key == bare {
-            self.placements.remove(bare);
+            if !if_not_exists {
+                self.placements.remove(bare);
+            }
             if let SqlCreationNamespace::Ordered(path) = creation_namespace {
-                let possible = path
-                    .iter()
-                    .filter(|schema| {
-                        *if_not_exists || !visible.contains(&format!("{schema}.{bare}"))
-                    })
-                    .cloned()
-                    .collect();
-                self.placements.insert(key.to_owned(), possible);
+                let possible = self.placements.entry(key.to_owned()).or_default();
+                for schema in path {
+                    let occupied = visible.contains(&format!("{schema}.{bare}"));
+                    if *if_not_exists || !occupied {
+                        possible.insert(schema.clone());
+                    }
+                    // A guarded CREATE can stop at an existing relation.
+                    // Its schema must exist, so later entries cannot win.
+                    if *if_not_exists && occupied {
+                        break;
+                    }
+                }
             }
         } else if !if_not_exists {
             let Some(path) = self.placements.get_mut(bare) else {

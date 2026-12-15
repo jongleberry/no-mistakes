@@ -37,13 +37,21 @@ pub(in super::super) fn column<'a>(
     };
     if let SqlSchemaTableMutation::RenameTable { new } = mutation {
         if key.starts_with("pg_temp.") {
-            if table.schema.is_none()
-                && tables.get(&name).is_some_and(|entry| {
-                    entry.identity.ordered_path().is_some_and(|path| {
-                        earlier_permanent(scope, |schema| path.iter().any(|s| s == schema))
-                    })
-                })
-            {
+            // Reuse the snapshot decision when a DROP left a surviving
+            // namesake that a single live bare key cannot represent.
+            let temporary = tables
+                .temp_renames
+                .get(&(file.path.as_path(), event.source_order.as_slice()))
+                .copied()
+                .unwrap_or_else(|| {
+                    table.schema.is_some()
+                        || !tables.get(&name).is_some_and(|entry| {
+                            entry.identity.ordered_path().is_some_and(|path| {
+                                earlier_permanent(scope, |schema| path.iter().any(|s| s == schema))
+                            })
+                        })
+                });
+            if !temporary {
                 return;
             }
             let dest = format!(

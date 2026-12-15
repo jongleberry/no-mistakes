@@ -35,6 +35,7 @@ pub(crate) struct LiveTables<'a> {
     pub(in super::super) relations: BTreeMap<String, LiveTable<'a>>,
     pub(in super::super::super) occupied_views: BTreeSet<String>,
     pub(in super::super) ordered_view_schemas: BTreeMap<String, Vec<String>>,
+    pub(in super::super) temp_renames: BTreeMap<(&'a std::path::Path, &'a [usize]), bool>,
     pub(crate) complete_baseline: bool,
     pub(crate) absent: BTreeSet<String>,
     pub(crate) pending_sources: Vec<PendingMove<'a>>,

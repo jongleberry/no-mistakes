@@ -40,8 +40,17 @@ impl MigrationChanges<'_> {
         key: &str,
         event: &SqlTableSchemaEvent,
         visible: &BTreeSet<String>,
+        namespace: Option<&str>,
     ) {
-        self.placements.remove(key);
+        // Ambient DROP can remove a public namesake while a bare ordered
+        // creation outside that path survives. Retire only the reached slot.
+        if matches!(scope, None | Some(SqlCreationNamespace::Ambient)) {
+            if let Some(path) = self.placements.get_mut(key) {
+                path.remove(namespace.unwrap_or("public"));
+            }
+        } else {
+            self.placements.remove(key);
+        }
         self.possible_drops.remove(key);
         if self.refills.remove(key).is_none() {
             return;

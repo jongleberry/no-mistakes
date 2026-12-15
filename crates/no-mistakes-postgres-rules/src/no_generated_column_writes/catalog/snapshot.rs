@@ -127,5 +127,6 @@ pub(crate) fn before_migrations<'a>(
             schema,
             namespace.as_deref(),
         );
+    tables.temp_renames = changes.temp_renames;
     Ok(tables)
 }

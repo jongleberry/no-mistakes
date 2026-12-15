@@ -3,6 +3,7 @@ mod scalar_types;
 pub mod union;
 use crate::{CatalogTable, SchemaCatalog};
 mod default_path;
+mod pending;
 use default_path::default_input;
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::statement_facts::{PendingDdl, SqlPossibleTemporary, SqlQueryShape};
@@ -48,23 +49,15 @@ pub fn count_message(
             BOOLEAN,
         )
     };
-    if !pending_ddl.direct.is_empty() {
-        let parts = no_mistakes_postgres_sql::decoded_parts(&table.name);
-        let schema = parts
-            .iter()
-            .rev()
-            .nth(1)
-            .map(String::as_str)
-            .or(catalog.declared_schema());
-        if pending_ddl.direct.iter().any(|(name, owner)| {
-            parts.last() == Some(name) && owner.as_deref().zip(schema).is_none_or(|(a, b)| a == b)
-        }) {
-            return None;
-        }
+    let change = pending::last_change(catalog, table, column, pending_ddl);
+    if let Some(boolean) = change.and_then(|change| change.boolean) {
+        return boolean.then_some(message);
     }
-    if pending_ancestor(catalog, table, pending_ddl) {
-        return None;
-    }
+    let message = if change.is_some() {
+        "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting."
+    } else {
+        message
+    };
     table
         .columns
         .iter()
@@ -97,54 +90,4 @@ fn count_input<'a>(
         relation_suffix_key(table)
     );
     catalog.bounded_relation(&name)
-}
-
-/// Recursive ALTER can reach a differently named or cross-schema child.
-/// Visit each catalog relation at most once, including diamond inheritance.
-fn pending_ancestor(catalog: &SchemaCatalog, table: &CatalogTable, pending: &PendingDdl) -> bool {
-    if pending.recursive.is_empty() {
-        return false;
-    }
-    let mut work = vec![table];
-    let mut visited = std::collections::BTreeSet::new();
-    while let Some(child) = work.pop() {
-        let key = if let Some(schema) = catalog.declared_schema() {
-            format!(
-                "{}.{}",
-                relation_part_key(schema),
-                relation_suffix_key(&child.name)
-            )
-        } else {
-            child.name.clone()
-        };
-        let parents = pending
-            .parents
-            .get(&key)
-            .or_else(|| pending.parents.get(&child.name));
-        let fallback = child
-            .partition_of
-            .iter()
-            .chain(&child.inherited_from)
-            .filter(|_| parents.is_none());
-        for name in parents.into_iter().flatten().chain(fallback) {
-            if !visited.insert(name) {
-                continue;
-            }
-            let parts = no_mistakes_postgres_sql::decoded_parts(name);
-            let schema = match parts.as_slice() {
-                [.., owner, _] => Some(owner.as_str()),
-                _ => catalog.declared_schema(),
-            };
-            if pending.recursive.iter().any(|(relation, owner)| {
-                parts.last() == Some(relation)
-                    && owner.as_deref().zip(schema).is_none_or(|(a, b)| a == b)
-            }) {
-                return true;
-            }
-            if let Some(parent) = catalog.bounded_relation(name) {
-                work.push(parent);
-            }
-        }
-    }
-    false
 }

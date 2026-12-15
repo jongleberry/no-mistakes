@@ -1,5 +1,6 @@
 use super::{view_relations, SqlBoundQuery, SqlViewReads, State, TemporaryRelations};
-use crate::statement_facts::SqlPossibleTemporary;
+use crate::idents::ident_key;
+use crate::statement_facts::{PendingChange, SqlPossibleTemporary};
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
@@ -12,7 +13,7 @@ impl TemporaryRelations {
             return;
         }
         let recursive = !matches!(statement, Statement::AlterTable(table) if table.only);
-        let mut record = |name, inherited: Option<String>| {
+        let mut record = |name, inherited: Option<String>, column, boolean| {
             let name = crate::idents::object_name_identity(name);
             let resolved = if inherited.is_none() && self.possible_temporary(&name).is_none() {
                 super::parents::resolve(
@@ -30,31 +31,84 @@ impl TemporaryRelations {
             };
             if let Some(table) = parts.last() {
                 let pending = &mut self.state.pending_ddl;
-                let key = (table.clone(), schema.clone());
-                std::sync::Arc::make_mut(&mut pending.direct).insert(key.clone());
-                if recursive {
-                    std::sync::Arc::make_mut(&mut pending.recursive).insert(key);
-                }
+                std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
+                    table: table.clone(),
+                    schema: schema.clone(),
+                    column,
+                    boolean,
+                    recursive: recursive.then(|| pending.parents.clone()),
+                });
             }
             schema
         };
         match statement {
             Statement::AlterTable(table) => {
-                let owner = record(&table.name, None);
+                use sqlparser::ast::AlterColumnOperation::SetDataType;
+                use AlterTableOperation as Op;
                 for operation in &table.operations {
-                    if let AlterTableOperation::RenameTable { table_name } = operation {
-                        let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
-                            table_name;
-                        record(name, owner.clone());
+                    match operation {
+                        Op::AlterColumn {
+                            column_name,
+                            op: SetDataType { data_type, .. },
+                        } => {
+                            record(
+                                &table.name,
+                                None,
+                                Some(ident_key(column_name)),
+                                boolean_type(data_type),
+                            );
+                        }
+                        Op::AddColumn {
+                            column_def,
+                            if_not_exists,
+                            ..
+                        } => {
+                            let boolean = if *if_not_exists {
+                                None
+                            } else {
+                                boolean_type(&column_def.data_type)
+                            };
+                            record(
+                                &table.name,
+                                None,
+                                Some(ident_key(&column_def.name)),
+                                boolean,
+                            );
+                        }
+                        Op::DropColumn { column_names, .. } => {
+                            for column in column_names {
+                                record(&table.name, None, Some(ident_key(column)), None);
+                            }
+                        }
+                        Op::RenameColumn {
+                            old_column_name,
+                            new_column_name,
+                        } => {
+                            for column in [old_column_name, new_column_name] {
+                                record(&table.name, None, Some(ident_key(column)), None);
+                            }
+                        }
+                        Op::RenameTable { table_name } => {
+                            let owner = record(&table.name, None, None, None);
+                            let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
+                                table_name;
+                            record(name, owner, None, None);
+                        }
+                        // Defaults, nullability and constraints leave the argument type intact.
+                        _ => {}
                     }
                 }
             }
             Statement::CreateTable(table) => {
-                record(&table.name, None);
+                record(&table.name, None, None, None);
             }
-            Statement::Drop { names, .. } => {
+            Statement::Drop {
+                names,
+                object_type: sqlparser::ast::ObjectType::Table,
+                ..
+            } => {
                 for name in names {
-                    record(name, None);
+                    record(name, None, None, None);
                 }
             }
             _ => {}
@@ -122,5 +176,13 @@ impl TemporaryRelations {
             query: SqlBoundQuery::default(),
             names: view_relations::names(&view.query),
         })
+    }
+}
+
+fn boolean_type(ty: &sqlparser::ast::DataType) -> Option<bool> {
+    use sqlparser::ast::DataType;
+    match ty {
+        DataType::Custom(..) => None,
+        _ => Some(matches!(ty, DataType::Boolean | DataType::Bool)),
     }
 }

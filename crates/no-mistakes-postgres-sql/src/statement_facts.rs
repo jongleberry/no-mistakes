@@ -50,7 +50,10 @@ pub use triggers::{SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod};
 pub use writes::{SqlWriteColumns, SqlWriteFact};
 mod query_shapes;
 #[doc(hidden)]
-pub use query_shapes::{PendingDdl, SqlQueryShape, SqlQueryShapeFact, SqlRelationPresence};
+pub use query_shapes::{
+    PendingChange, PendingDdl, SqlParentLinks, SqlQueryShape, SqlQueryShapeFact,
+    SqlRelationPresence,
+};
 mod lifecycle;
 pub use lifecycle::SqlLifecycleFacts;
 #[doc(hidden)]

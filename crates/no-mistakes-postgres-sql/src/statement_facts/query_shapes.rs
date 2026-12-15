@@ -1,16 +1,33 @@
-/// Schema-qualified changes visible at this statement, including those
-/// whose transaction will ultimately roll back.
-type Names = std::sync::Arc<std::collections::BTreeSet<(String, Option<String>)>>;
+use std::{collections::BTreeMap, sync::Arc};
+
+/// Local CREATE supplies a complete parent list. Catalog-only children start
+/// with their saved parents, overlaid by the latest action on each edge.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SqlParentLinks {
+    pub local: bool,
+    pub edges: BTreeMap<String, bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingChange {
+    pub table: String,
+    pub schema: Option<String>,
+    pub column: Option<String>,
+    pub boolean: Option<bool>,
+    /// Freeze the links when ALTER runs. A later detach cannot undo a
+    /// propagated type change, and a later attach cannot propagate it.
+    pub recursive: Option<Arc<BTreeMap<String, SqlParentLinks>>>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PendingDdl {
     pub restored_default: bool,
-    pub direct: Names,
-    pub recursive: Names,
+    pub changes: Arc<Vec<PendingChange>>,
     /// Statement-time presence supersedes the initial search-path inventory.
     /// A catalog-only rename establishes a name without establishing ancestry.
     pub presence: std::sync::Arc<std::collections::BTreeMap<String, SqlRelationPresence>>,
     /// Only locally established links override final catalog ancestry.
-    pub parents: std::sync::Arc<std::collections::BTreeMap<String, Vec<String>>>,
+    pub parents: Arc<BTreeMap<String, SqlParentLinks>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

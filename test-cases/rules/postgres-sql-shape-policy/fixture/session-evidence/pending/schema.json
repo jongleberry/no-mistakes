@@ -1,0 +1,83 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "base": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "free": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "inherited": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      },
+      "inheritedFrom": [
+        "base"
+      ]
+    },
+    "events": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "staging": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "archive": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        },
+        "other": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      },
+      "partitionOf": "events"
+    }
+  }
+}

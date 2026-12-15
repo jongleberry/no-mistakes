@@ -144,8 +144,7 @@ impl State {
         self.remove(removed, cascade);
     }
     pub fn commit(&mut self) {
-        self.pending_ddl.direct = Default::default();
-        self.pending_ddl.recursive = Default::default();
+        self.pending_ddl.changes = Default::default();
         let removed = std::mem::take(&mut self.on_commit_drop);
         self.remove(removed, true);
     }

@@ -1,9 +1,8 @@
 //! A later INHERIT or ATTACH cannot make earlier DDL recursive retroactively.
-mod affected;
 use super::TemporaryRelations;
 use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
+use crate::statement_facts::SqlParentLinks;
 use crate::statement_facts::SqlRelationPresence as Presence;
-use affected::affected;
 use sqlparser::ast::{AlterTableOperation as Op, Statement};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -47,12 +46,13 @@ impl TemporaryRelations {
         let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
             Statement::CreateTable(table) if !table.temporary => {
-                let links = table
+                let edges = table
                     .inherits
                     .iter()
                     .flatten()
                     .chain(&table.partition_of)
                     .map(|name| resolve(&pending.presence, path, object_name_identity(name)))
+                    .map(|name| (name, true))
                     .collect();
                 let mut name = object_name_identity(&table.name);
                 let bare = relation_suffix_key(&name) == name;
@@ -72,7 +72,7 @@ impl TemporaryRelations {
                 };
                 let previous = presence.insert(name.clone(), status);
                 if !table.if_not_exists || previous == Some(Presence::Absent) {
-                    Arc::make_mut(parents).insert(name, links);
+                    Arc::make_mut(parents).insert(name, SqlParentLinks { local: true, edges });
                 }
             }
             Statement::AlterTable(table) if !temporary => {
@@ -121,20 +121,11 @@ impl TemporaryRelations {
                     };
                     let child = resolve(&pending.presence, path, child);
                     let parent = resolve(&pending.presence, path, parent);
-                    // Detaching does not undo a type change already propagated
-                    // to this partition or any of its descendants.
-                    if !attach && affected(parents, &parent, &pending.recursive) {
-                        let key = relation_key(&child);
-                        Arc::make_mut(&mut pending.direct).insert(key.clone());
-                        Arc::make_mut(&mut pending.recursive).insert(key);
-                    }
-                    if let Some(links) = Arc::make_mut(parents).get_mut(&child) {
-                        if attach {
-                            links.push(parent);
-                        } else {
-                            links.retain(|link| link != &parent);
-                        }
-                    }
+                    Arc::make_mut(parents)
+                        .entry(child)
+                        .or_default()
+                        .edges
+                        .insert(parent, attach);
                 }
             }
             _ => {}
@@ -142,7 +133,7 @@ impl TemporaryRelations {
     }
 }
 
-type Parents = BTreeMap<String, Vec<String>>;
+type Parents = BTreeMap<String, SqlParentLinks>;
 
 fn relation_key(name: &str) -> (String, Option<String>) {
     let mut parts = crate::decoded_parts(name).into_iter().rev();
@@ -180,9 +171,9 @@ fn rename(parents: &mut Parents, old: &str, new: &str) {
     if let Some(links) = parents.remove(old) {
         parents.insert(new.to_owned(), links);
     }
-    for link in parents.values_mut().flatten() {
-        if link == old {
-            new.clone_into(link);
+    for links in parents.values_mut() {
+        if let Some(attached) = links.edges.remove(old) {
+            links.edges.insert(new.to_owned(), attached);
         }
     }
 }

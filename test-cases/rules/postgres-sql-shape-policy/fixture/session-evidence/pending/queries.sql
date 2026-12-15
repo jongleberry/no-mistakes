@@ -1,0 +1,59 @@
+BEGIN;
+ALTER TABLE public.base ALTER COLUMN active SET DEFAULT true;
+SELECT COUNT(active) FROM public.base;
+SELECT COUNT(active) FROM public.inherited;
+ALTER TABLE public.base ALTER COLUMN other TYPE bigint;
+SELECT COUNT(active) FROM public.base;
+SELECT COUNT(active) FROM public.inherited;
+ALTER TABLE public.base ALTER COLUMN active TYPE boolean;
+SELECT COUNT(active) FROM public.base;
+ALTER TABLE public.base ALTER COLUMN active DROP DEFAULT;
+ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.base;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free INHERIT public.base;
+ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.free;
+ALTER TABLE public.free NO INHERIT public.base;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+SELECT COUNT(active) FROM public.free;
+
+BEGIN;
+ALTER TABLE public.inherited NO INHERIT public.base;
+ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.inherited;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.events ATTACH PARTITION public.staging FOR VALUES FROM (10) TO (20);
+ALTER TABLE public.events ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.staging;
+ROLLBACK;
+SELECT COUNT(active) FROM public.staging;
+
+BEGIN;
+ALTER TABLE public.events DETACH PARTITION public.archive;
+ALTER TABLE public.events ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.archive;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.base ALTER COLUMN active TYPE external_flag USING active::external_flag;
+SELECT COUNT(active) FROM public.base;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free RENAME COLUMN other TO renamed;
+ALTER TABLE public.free DROP COLUMN renamed;
+ALTER TABLE public.free ADD COLUMN other integer;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS extra boolean;
+SELECT COUNT(active) FROM public.free;
+SAVEPOINT before_change;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK TO before_change;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;

@@ -90,44 +90,20 @@ impl History<'_> {
         change: &PendingChange,
         source: &'a str,
     ) -> Option<std::borrow::Cow<'a, str>> {
-        // A temporary template can disappear between CREATE and COUNT.
-        // Only a proven earlier permanent relation can override that shadow.
-        if let Some(temp) = &change.copy_temporary {
-            return match self
-                .catalog
-                .resolve_before_temp(&temp.earlier_schemas, source)
-            {
-                no_mistakes_postgres_sql::SearchPathResolution::Physical(schema) => {
-                    Some(super::source_name(Some(&schema), source))
-                }
-                _ => None,
-            };
-        }
         if super::relation_suffix_key(source) != source {
             return Some(source.into());
         }
-        let schema = match self.single_schema(change) {
-            Some(schema) => schema.to_owned(),
-            None => {
-                let path = match change.path.as_deref()? {
-                    [] => self.defaults,
-                    path => path,
-                };
-                // Catalog order alone cannot settle a locally changed namesake.
-                if self
-                    .earlier
-                    .iter()
-                    .any(|item| super::relation_part_key(&item.table) == source)
-                {
-                    return None;
-                }
-                match self.catalog.resolve_before_temp(path, source) {
-                    no_mistakes_postgres_sql::SearchPathResolution::Physical(schema) => schema,
-                    _ => return None,
-                }
-            }
+        // Only a proven earlier relation can override a temporary shadow.
+        // The copy uses the inventory at CREATE even if the path later changes.
+        let path = match &change.copy_temporary {
+            Some(temp) => &temp.earlier_schemas[..],
+            None => match change.path.as_deref()? {
+                [] => self.defaults,
+                path => path,
+            },
         };
-        Some(super::source_name(Some(&schema), source))
+        let schema = super::super::binding::lookup(self.catalog, change, path, source)?;
+        Some(super::source_name(Some(schema), source))
     }
 
     fn non_boolean(&self, change: &PendingChange, wanted: &str) -> bool {

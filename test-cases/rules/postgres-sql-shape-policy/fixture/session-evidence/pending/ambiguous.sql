@@ -1,0 +1,14 @@
+BEGIN;
+DROP TABLE IF EXISTS first.items;
+DROP TABLE IF EXISTS analyst.items;
+CREATE TABLE analyst.staged (flag boolean);
+ALTER TABLE IF EXISTS staged RENAME TO items;
+SELECT COUNT(flag) FROM items;
+ROLLBACK;
+BEGIN;
+DROP TABLE IF EXISTS first.items;
+DROP TABLE IF EXISTS analyst.items;
+CREATE TABLE analyst.staged (flag integer);
+ALTER TABLE IF EXISTS staged RENAME TO items;
+SELECT COUNT(flag) FROM items;
+ROLLBACK;

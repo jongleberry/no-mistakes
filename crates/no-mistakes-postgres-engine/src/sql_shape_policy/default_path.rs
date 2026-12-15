@@ -49,7 +49,15 @@ pub(super) fn default_input<'a>(
             _ => {}
         }
     }
-    let fallback = catalog.bounded_relation(table)?;
+    let Some(fallback) = catalog.bounded_relation(table) else {
+        // A non-unique bare catalog key cannot disprove a local replacement.
+        // Retain its identity for the statement-time type walk.
+        return path.iter().find_map(|schema| {
+            let name = format!("{}.{table}", relation_part_key(schema));
+            (pending.presence.get(&name) == Some(&Presence::RenameCandidate))
+                .then(|| (shadow(name).0, UNCERTAIN))
+        });
+    };
     if catalog.declared_schema().is_some_and(|owner| {
         pending
             .presence

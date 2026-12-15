@@ -7,9 +7,6 @@ pub(super) fn binding<'a>(
     change: &'a PendingChange,
     defaults: &'a [String],
 ) -> Option<&'a str> {
-    use no_mistakes_postgres_sql::{
-        statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
-    };
     if let Some(owner) = &change.schema {
         return Some(owner);
     }
@@ -30,6 +27,18 @@ pub(super) fn binding<'a>(
         (Some(rename), None) => rename.source.clone(),
         _ => relation_part_key(&change.table),
     };
+    lookup(catalog, change, path, &name)
+}
+
+pub(super) fn lookup<'a>(
+    catalog: &SchemaCatalog,
+    change: &PendingChange,
+    path: &'a [String],
+    name: &str,
+) -> Option<&'a str> {
+    use no_mistakes_postgres_sql::{
+        statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
+    };
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
         match change.presence.get(&key) {
@@ -38,7 +47,7 @@ pub(super) fn binding<'a>(
             Some(_) => return None,
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}
-            None => match catalog.resolve_before_temp(std::slice::from_ref(schema), &name) {
+            None => match catalog.resolve_before_temp(std::slice::from_ref(schema), name) {
                 SearchPathResolution::Temporary => continue,
                 SearchPathResolution::Unknown => return None,
                 SearchPathResolution::Physical(_) => {}

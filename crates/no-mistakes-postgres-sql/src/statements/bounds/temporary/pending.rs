@@ -65,7 +65,11 @@ impl TemporaryRelations {
                 _ => inherited,
             };
             if let Some(table) = parts.last() {
-                let copy_temporary = types::copy_temporary(self, &action);
+                let copy = types::bare_copy(&action);
+                let copy_temporary = copy
+                    .and_then(|name| self.possible_temporary(name))
+                    .map(Box::new);
+                let lookup = copy.is_some() || (!creates_table && schema.is_none());
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
@@ -83,12 +87,10 @@ impl TemporaryRelations {
                     }),
                     path: (!self.state.unknown_path)
                         .then(|| self.state.search_path.clone().unwrap_or_default()),
-                    // Only a bare lookup can need earlier search-path entries.
-                    // Retaining the inventory across each CREATE forces a full copy.
-                    presence: if creates_table || schema.is_some() {
-                        Default::default()
-                    } else {
+                    presence: if lookup {
                         pending.presence.clone()
+                    } else {
+                        Default::default()
                     },
                     boolean: boolean.filter(|_| temp.is_none()),
                 });

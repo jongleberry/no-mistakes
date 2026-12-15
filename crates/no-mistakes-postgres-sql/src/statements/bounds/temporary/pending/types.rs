@@ -60,13 +60,15 @@ pub(super) fn create_name(table: &sqlparser::ast::ObjectName, path: Option<&[Str
     }
 }
 
-pub(super) fn copy_temporary(
-    relations: &super::TemporaryRelations,
-    action: &super::ColumnAction,
-) -> Option<Box<crate::statement_facts::SqlPossibleTemporary>> {
+/// Only a bare source needs the statement-time search-path inventory.
+pub(super) fn bare_copy(action: &super::ColumnAction) -> Option<&str> {
     use super::ColumnAction::{Inherited, Like};
     match action {
-        Like(source) | Inherited(source) => relations.possible_temporary(source).map(Box::new),
+        Like(source) | Inherited(source)
+            if crate::idents::relation_suffix_key(source) == source =>
+        {
+            Some(source)
+        }
         _ => None,
     }
 }

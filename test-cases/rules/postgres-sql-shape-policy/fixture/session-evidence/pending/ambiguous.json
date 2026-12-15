@@ -1,0 +1,8 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.items": { "columns": { "flag": { "dataType": "integer", "ordinalPosition": 1 } } },
+    "archive.items": { "columns": { "flag": { "dataType": "integer", "ordinalPosition": 1 } } }
+  }
+}

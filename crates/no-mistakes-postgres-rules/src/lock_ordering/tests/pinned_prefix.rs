@@ -1,5 +1,6 @@
 use super::super::catalog_check::orders_by_catalog_key;
-use crate::codebase::postgres::{CanonicalOrderKey, LockingSelectMetadata, SchemaCatalog};
+use no_mistakes_postgres_engine::{CanonicalOrderKey, SchemaCatalog};
+use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

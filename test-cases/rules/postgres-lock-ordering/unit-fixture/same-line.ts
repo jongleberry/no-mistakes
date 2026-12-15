@@ -1,0 +1,1 @@
+/* deadlock-safe: same line */ query(`SELECT * FROM t WHERE id = ANY($1) FOR UPDATE`)

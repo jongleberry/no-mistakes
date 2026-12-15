@@ -1,0 +1,12 @@
+{
+            "formatVersion": 2,
+            "coverage": "complete",
+            "tables": {
+                "sql_placeholder_1": {
+                    "relationKind": "table",
+                    "columns": {"id": {"dataType": "text"}},
+                    "primaryKey": {"columns": ["id"]},
+                    "indexes": {}
+                }
+            }
+        }

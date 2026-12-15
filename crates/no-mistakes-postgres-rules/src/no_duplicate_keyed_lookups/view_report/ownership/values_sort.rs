@@ -32,14 +32,23 @@ pub(super) fn reads_view(
     }
 }
 
-fn sort_output_exists(read: &SqlViewValuesSortRead, catalog: Option<&SchemaCatalog>) -> Option<bool> {
+fn sort_output_exists(
+    read: &SqlViewValuesSortRead,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<bool> {
     let mut columns = read.width.known;
     let mut unknown = read.width.unknown;
     for relation in &read.width.relations {
         let width = catalog.and_then(|catalog| {
             let relation = catalog_name(catalog, relation);
-            catalog.bounded_relation(&relation).map(|table| table.columns.len())
-                .or_else(|| catalog.view_column_layout(&relation).map(|columns| columns.len()))
+            catalog
+                .bounded_relation(&relation)
+                .map(|table| table.columns.len())
+                .or_else(|| {
+                    catalog
+                        .view_column_layout(&relation)
+                        .map(|columns| columns.len())
+                })
         });
         if let Some(width) = width {
             columns += width;

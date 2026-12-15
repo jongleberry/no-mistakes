@@ -1,18 +1,28 @@
-use super::{catalog_name, natural::aliased_peer_owns_column, relation_owns_column, schema_dependency_applies, SchemaCatalog};
-use no_mistakes_postgres_sql::statement_facts::{SqlAliasedViewPeer, SqlViewKeyCondition, SqlViewKeyDependencies};
+use super::{
+    catalog_name, natural::aliased_peer_owns_column, relation_owns_column,
+    schema_dependency_applies, SchemaCatalog,
+};
+use no_mistakes_postgres_sql::statement_facts::{
+    SqlAliasedViewPeer, SqlViewKeyCondition, SqlViewKeyDependencies,
+};
 use std::collections::BTreeSet;
 
-pub(super) fn independent(dependencies: &SqlViewKeyDependencies, catalog: Option<&SchemaCatalog>) -> Option<bool> {
+pub(super) fn independent(
+    dependencies: &SqlViewKeyDependencies,
+    catalog: Option<&SchemaCatalog>,
+) -> Option<bool> {
     let mut uncertain = false;
     for conditions in dependencies {
         let mut unknown = false;
-        let matches = conditions.iter().all(|condition| match applies(condition, catalog) {
-            Some(applies) => applies,
-            None => {
-                unknown = true;
-                true
-            }
-        });
+        let matches = conditions
+            .iter()
+            .all(|condition| match applies(condition, catalog) {
+                Some(applies) => applies,
+                None => {
+                    unknown = true;
+                    true
+                }
+            });
         if matches && !unknown {
             return Some(false);
         }
@@ -29,7 +39,11 @@ fn applies(condition: &SqlViewKeyCondition, catalog: Option<&SchemaCatalog>) -> 
             let catalog = catalog?;
             Some(!visible_columns(left, catalog)?.is_disjoint(&visible_columns(right, catalog)?))
         }
-        SqlViewKeyCondition::Column { peer, column, present } => {
+        SqlViewKeyCondition::Column {
+            peer,
+            column,
+            present,
+        } => {
             let owns = if peer.column_aliases.is_empty() {
                 catalog.and_then(|catalog| relation_owns_column(catalog, &peer.relation, column))
             } else {
@@ -48,12 +62,22 @@ fn visible_columns(peer: &SqlAliasedViewPeer, catalog: &SchemaCatalog) -> Option
         columns.extend(view.iter().skip(renamed).cloned());
     } else {
         let table = catalog.bounded_relation(&relation)?;
-        if renamed > 0 && renamed < table.columns.len()
-            && table.columns.iter().any(|column| column.ordinal_position == 0)
+        if renamed > 0
+            && renamed < table.columns.len()
+            && table
+                .columns
+                .iter()
+                .any(|column| column.ordinal_position == 0)
         {
             return None;
         }
-        columns.extend(table.columns.iter().skip(renamed).map(|column| column.name.clone()));
+        columns.extend(
+            table
+                .columns
+                .iter()
+                .skip(renamed)
+                .map(|column| column.name.clone()),
+        );
     }
     Some(columns)
 }

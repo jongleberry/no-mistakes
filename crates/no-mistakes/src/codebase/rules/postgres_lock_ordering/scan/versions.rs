@@ -1,84 +1,7 @@
-use super::{CompiledOptions, SchemaCatalog};
-use crate::codebase::postgres::EmbeddedSqlCall;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-
-pub(super) fn findings(
-    file: &str,
-    source: &str,
-    original: &EmbeddedSqlCall,
-    opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
-    prepared: Option<&crate::codebase::postgres::SqlStatementFileFacts>,
-    source_comments: Option<(u32, &[(u32, u32)])>,
-) -> Vec<RuleFinding> {
-    super::findings_for_prepared_call(
-        file,
-        source,
-        original,
-        opts,
-        catalog,
-        prepared,
-        source_comments,
-    )
-}
-
-pub(super) fn prepared_findings(
-    (file, source): (&str, &str),
-    (call, call_start, comments): (&EmbeddedSqlCall, u32, &[(u32, u32)]),
-    statement: &crate::codebase::postgres::SqlStatementFileFacts,
-    opts: &CompiledOptions,
-    catalog: Option<&SchemaCatalog>,
-    dedup: &mut crate::codebase::rules::VariantFindingDedup,
-    unparseable: &mut bool,
-) -> crate::codebase::rules::PostgresFindings {
-    use crate::codebase::postgres::statements::SqlFactSite;
-    let mut findings = crate::codebase::rules::PostgresFindings::default();
-    let sql = call.sql_text.as_deref().unwrap();
-    // A source marker belongs to this invocation; SQL markers belong only to
-    // alternatives that contain them, rather than to a sibling source branch.
-    if super::super::directive::has_safe_variant_directive(
-        source,
-        call_start,
-        comments,
-        sql,
-        &opts.safe_directive,
-    ) {
-        return findings;
-    }
-    if statement.parse_failed && super::super::directive::contains_for_update(sql) {
-        *unparseable = true;
-        dedup.push(
-            &mut findings,
-            statement,
-            SqlFactSite::Origin,
-            Some(source),
-            super::finding(
-                file,
-                call.line,
-                super::unparseable_message(file, call.line, &opts.safe_directive),
-                super::UNPARSEABLE_TARGET,
-            ),
-        );
-        return findings;
-    }
-    let locations = statement
-        .variant_locations
-        .as_ref()
-        .expect("prepared variant provenance");
-    for (index, lock) in locations.locking.iter().enumerate() {
-        for finding in super::lock_findings(file, call, opts, catalog, std::slice::from_ref(lock)) {
-            dedup.push(
-                &mut findings,
-                statement,
-                SqlFactSite::Lock(index),
-                Some(source),
-                finding,
-            );
-        }
-    }
-    findings
-}
-
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_rules::lock_ordering::{
+    findings_for_prepared_call, prepared_findings, CompiledOptions, UNPARSEABLE_TARGET,
+};
 pub(super) fn findings_for_file(
     (file, source): (&str, &str),
     embedded: &crate::codebase::postgres::EmbeddedSqlFileFacts,
@@ -98,7 +21,7 @@ pub(super) fn findings_for_file(
             if original.sql_text.is_some() && prepared.is_none() {
                 return Err(anyhow::anyhow!("prepared SQL facts are missing"));
             }
-            output.extend(findings(
+            output.extend(findings_for_prepared_call(
                 file,
                 source,
                 original,
@@ -116,7 +39,7 @@ pub(super) fn findings_for_file(
                     .get(&(call_index, variant_index))
                     .copied()
                     .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
-                output.extend(prepared_findings(
+                prepared_findings(
                     (file, source),
                     (
                         &call,
@@ -126,16 +49,16 @@ pub(super) fn findings_for_file(
                     statement,
                     opts,
                     catalog,
-                    dedup,
+                    |site, finding| dedup.push(&mut output, statement, site, Some(source), finding),
                     &mut unparseable,
-                ));
+                );
             }
         }
         if facts.baseline_sql_gaps.is_some() {
             let removed = output
                 .0
                 .extract_if(first_finding.., |item| {
-                    item.finding.target.as_deref() == Some(super::UNPARSEABLE_TARGET)
+                    item.finding.target.as_deref() == Some(UNPARSEABLE_TARGET)
                 })
                 .count();
             if unparseable || removed > 0 {

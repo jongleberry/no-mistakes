@@ -43,13 +43,20 @@ pub(super) fn bare_owner(
         let unknown_view = scope.view_input && own_column.is_none();
         let mut peer_owns_column = scope.known_peer_column;
         let mut opaque_peer = scope.opaque_peer;
-        let peers = scope.peers.iter().map(|peer| catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name)));
-        let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
+        let peers = scope.peers.iter().map(|peer| {
+            catalog.and_then(|catalog| relation_owns_column(catalog, peer, &read.name))
+        });
+        let aliased_peers = scope
+            .aliased_peers
+            .iter()
+            .map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
         let system_columns = scope.system_column_peers.iter().map(|peer| {
             catalog.map(|catalog| {
                 let peer = super::catalog_name(catalog, peer);
                 catalog.bounded_relation(&peer).is_some()
-                    || catalog.bounded_view_relation(&peer).is_some_and(|view| view.materialized)
+                    || catalog
+                        .bounded_view_relation(&peer)
+                        .is_some_and(|view| view.materialized)
             })
         });
         for owned in peers.chain(aliased_peers).chain(system_columns) {

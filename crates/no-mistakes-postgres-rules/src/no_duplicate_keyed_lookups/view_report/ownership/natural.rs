@@ -1,5 +1,5 @@
-use super::{dependencies, relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use super::super::super::views::catalog_name;
+use super::{dependencies, relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use no_mistakes_postgres_sql::statement_facts::SqlAliasedViewPeer;
 
 pub(super) fn uses_other_columns(
@@ -48,7 +48,6 @@ pub(super) fn uses_other_columns(
     (!uncertain).then_some(false)
 }
 
-
 pub(super) fn uses_id(
     usage: &SqlViewUseFact,
     catalog: Option<&SchemaCatalog>,
@@ -58,7 +57,11 @@ pub(super) fn uses_id(
         return Some(false);
     }
     let mut uncertain = false;
-    for group in usage.natural_join_peers.iter().filter(|group| group.constrains_id) {
+    for group in usage
+        .natural_join_peers
+        .iter()
+        .filter(|group| group.constrains_id)
+    {
         let independence = dependencies::independent(&group.dependencies, catalog);
         if independence == Some(false) {
             continue;
@@ -87,7 +90,11 @@ pub(super) fn uses_id(
     (!uncertain).then_some(false)
 }
 
-pub(super) fn aliased_peer_owns_column(peer: &SqlAliasedViewPeer, catalog: Option<&SchemaCatalog>, name: &str) -> Option<bool> {
+pub(super) fn aliased_peer_owns_column(
+    peer: &SqlAliasedViewPeer,
+    catalog: Option<&SchemaCatalog>,
+    name: &str,
+) -> Option<bool> {
     if peer.column_aliases.iter().any(|alias| alias == name) {
         return Some(true);
     }
@@ -101,8 +108,18 @@ pub(super) fn aliased_peer_owns_column(peer: &SqlAliasedViewPeer, catalog: Optio
     if renamed >= table.columns.len() || !table.columns.iter().any(|column| column.name == name) {
         return Some(false);
     }
-    if table.columns.iter().any(|column| column.ordinal_position == 0) {
+    if table
+        .columns
+        .iter()
+        .any(|column| column.ordinal_position == 0)
+    {
         return None;
     }
-    Some(table.columns.iter().skip(renamed).any(|column| column.name == name))
+    Some(
+        table
+            .columns
+            .iter()
+            .skip(renamed)
+            .any(|column| column.name == name),
+    )
 }

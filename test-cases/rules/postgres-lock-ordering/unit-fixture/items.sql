@@ -1,0 +1,1 @@
+SELECT id FROM items FOR UPDATE

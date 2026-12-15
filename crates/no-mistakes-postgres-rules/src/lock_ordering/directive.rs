@@ -1,7 +1,7 @@
-pub(crate) const DEFAULT_SAFE_DIRECTIVE: &str = "deadlock-safe";
+pub const DEFAULT_SAFE_DIRECTIVE: &str = "deadlock-safe";
 const DIRECTIVE_LOOKBACK: usize = 200;
 mod comments;
-pub(crate) use comments::comment_contains_directive;
+pub use comments::comment_contains_directive;
 
 pub(super) fn contains_for_update(sql: &str) -> bool {
     lock_clause_offset(&sql.to_ascii_lowercase()).is_some()
@@ -69,7 +69,7 @@ fn skip_sql_trivia(bytes: &[u8], mut index: usize) -> (usize, bool) {
     }
 }
 
-pub(crate) fn has_safe_directive(source: &str, line: u32, sql: &str, directive: &str) -> bool {
+pub fn has_safe_directive(source: &str, line: u32, sql: &str, directive: &str) -> bool {
     if directive.is_empty() {
         return false;
     }
@@ -80,7 +80,7 @@ pub(crate) fn has_safe_directive(source: &str, line: u32, sql: &str, directive: 
         || comment_contains_directive(sql, directive)
 }
 
-pub(crate) fn has_safe_variant_directive(
+pub fn has_safe_variant_directive(
     source: &str,
     call_start: u32,
     comment_spans: &[(u32, u32)],

@@ -23,6 +23,8 @@ mod required_comments;
 mod required_predicates;
 #[path = "postgres_rules_contract/routing.rs"]
 mod routing;
+#[path = "postgres_rules_contract/statement_checks.rs"]
+mod statement_checks;
 
 #[test]
 fn configured_rules_dispatch_saved_migrations_to_their_evaluators() {

@@ -1,5 +1,5 @@
-use super::{dependencies, natural, relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use super::super::super::views::default_qualified_name;
+use super::{dependencies, natural, relation_owns_column, SchemaCatalog, SqlViewUseFact};
 use no_mistakes_postgres_sql::statement_facts::{SqlBareViewRowRead, SqlQualifiedViewKey};
 
 pub(super) fn key_proof(
@@ -47,9 +47,9 @@ fn qualified_peer_key(
     if !dependencies::independent(&key.dependencies, catalog)? {
         return Some(false);
     }
-    key.bare_id.as_ref().map_or(Some(true), |read| {
-        owns_key_column(read, catalog, owns_id)
-    })
+    key.bare_id
+        .as_ref()
+        .map_or(Some(true), |read| owns_key_column(read, catalog, owns_id))
 }
 
 fn owns_key_column(
@@ -64,8 +64,13 @@ fn owns_key_column(
         return Some(false);
     }
     let mut unknown = scope.opaque_peer;
-    let peers = scope.peers.iter().map(|relation| catalog.and_then(|catalog| relation_owns_column(catalog, relation, &read.name)));
-    let aliased_peers = scope.aliased_peers.iter().map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
+    let peers = scope.peers.iter().map(|relation| {
+        catalog.and_then(|catalog| relation_owns_column(catalog, relation, &read.name))
+    });
+    let aliased_peers = scope
+        .aliased_peers
+        .iter()
+        .map(|peer| natural::aliased_peer_owns_column(peer, catalog, &read.name));
     for owned in peers.chain(aliased_peers) {
         match owned {
             Some(true) => return Some(false),
@@ -73,10 +78,18 @@ fn owns_key_column(
             None => unknown = true,
         }
     }
-    if unknown { None } else { owns_id }
+    if unknown {
+        None
+    } else {
+        owns_id
+    }
 }
 
-pub(super) fn id_alias_is_preserved(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>, relation: &str) -> Option<bool> {
+pub(super) fn id_alias_is_preserved(
+    usage: &SqlViewUseFact,
+    catalog: Option<&SchemaCatalog>,
+    relation: &str,
+) -> Option<bool> {
     catalog?.view_column_layout(relation).map(|layout| {
         layout.iter().enumerate().any(|(index, column)| {
             column == "id" && usage.column_aliases.get(index).unwrap_or(column) == "id"

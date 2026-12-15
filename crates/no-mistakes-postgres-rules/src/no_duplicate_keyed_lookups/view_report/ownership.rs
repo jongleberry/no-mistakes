@@ -1,5 +1,5 @@
-use super::{SchemaCatalog, SqlViewUseFact};
 use super::super::views::{catalog_name, default_qualified_name};
+use super::{SchemaCatalog, SqlViewUseFact};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::statement_facts::SqlSchemaQualifiedViewRead;
 use std::borrow::Cow;
@@ -44,7 +44,10 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
     if !usage.whole_row_on_id {
         return Verdict::Invalid;
     }
-    let relation = catalog.map_or_else(|| Cow::Borrowed(usage.relation.as_str()), |catalog| catalog_name(catalog, &usage.relation));
+    let relation = catalog.map_or_else(
+        || Cow::Borrowed(usage.relation.as_str()),
+        |catalog| catalog_name(catalog, &usage.relation),
+    );
     let mut uncertain = usage.unresolved_column_ownership;
     let owns_column = |name: &str| {
         if usage.column_aliases.is_empty() {
@@ -81,7 +84,10 @@ pub(super) fn plain_view(usage: &SqlViewUseFact, catalog: Option<&SchemaCatalog>
         Verdict::Clear => {}
     }
     let mut embedded = usage.qualified_embedding
-        || usage.schema_qualified_embeddings.iter().any(|read| schema_dependency_applies(read, catalog));
+        || usage
+            .schema_qualified_embeddings
+            .iter()
+            .any(|read| schema_dependency_applies(read, catalog));
     let mut maybe_embedded = false;
     for argument in &usage.row_arguments {
         let own_column = owns_column(&argument.name);
@@ -111,7 +117,11 @@ fn extra_reads(
     owns_column: impl Fn(&str) -> Option<bool>,
 ) -> Verdict {
     let mut uncertain = false;
-    if usage.schema_qualified_reads.iter().any(|read| schema_dependency_applies(read, catalog)) {
+    if usage
+        .schema_qualified_reads
+        .iter()
+        .any(|read| schema_dependency_applies(read, catalog))
+    {
         return Verdict::Invalid;
     }
     for name in &usage.unqualified_columns {
@@ -165,7 +175,10 @@ fn extra_reads(
     }
 }
 
-fn schema_dependency_applies(read: &SqlSchemaQualifiedViewRead, catalog: Option<&SchemaCatalog>) -> bool {
+fn schema_dependency_applies(
+    read: &SqlSchemaQualifiedViewRead,
+    catalog: Option<&SchemaCatalog>,
+) -> bool {
     let bare = relation_suffix_key(&read.relation);
     (default_qualified_name(bare, catalog) == read.relation) == read.matches_default_schema
 }

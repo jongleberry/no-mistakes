@@ -1,9 +1,19 @@
+macro_rules! fixture_input {
+    ($name:literal) => {
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/rules/postgres-lock-ordering/unit-fixture/",
+            $name
+        ))
+    };
+}
 use std::borrow::Cow;
 
-use crate::codebase::postgres::{
-    EmbeddedSqlCall, EmbeddedSqlKind, LockingSelectMetadata, SchemaCatalog, SqlBranchJudgment,
-    SqlStatementFileFacts, SqlVerdictStatus,
+use no_mistakes_postgres_engine::{
+    EmbeddedSqlCall, EmbeddedSqlKind, SchemaCatalog, SqlBranchJudgment, SqlStatementFileFacts,
+    SqlVerdictStatus,
 };
+use no_mistakes_postgres_sql::LockingSelectMetadata;
 
 fn lock(table: &str) -> LockingSelectMetadata {
     LockingSelectMetadata {
@@ -42,11 +52,8 @@ fn unresolved_sql_has_no_lock_metadata() {
 #[test]
 fn a_parsed_statement_without_variant_locations_has_no_prepared_facts() {
     let statement = SqlStatementFileFacts::default();
-    let error = super::metadata(
-        &call(Some("SELECT id FROM items FOR UPDATE")),
-        Some(&statement),
-    )
-    .unwrap_err();
+    let error =
+        super::metadata(&call(Some(fixture_input!("items.sql"))), Some(&statement)).unwrap_err();
     assert_eq!(error, "missing-prepared-sql-facts");
 }
 
@@ -67,7 +74,7 @@ fn catalog_key_order_abstains_without_a_catalog() {
         super::judge(
             "catalog-key-order",
             false,
-            &call(Some("SELECT id FROM items FOR UPDATE")),
+            &call(Some(fixture_input!("items.sql"))),
             None,
             &metadata,
         ),
@@ -77,28 +84,14 @@ fn catalog_key_order_abstains_without_a_catalog() {
 
 #[test]
 fn an_interpolated_relation_that_is_in_the_catalog_is_still_unknown() {
-    let catalog = SchemaCatalog::from_json(
-        r#"{
-            "formatVersion": 2,
-            "coverage": "complete",
-            "tables": {
-                "sql_placeholder_1": {
-                    "relationKind": "table",
-                    "columns": {"id": {"dataType": "text"}},
-                    "primaryKey": {"columns": ["id"]},
-                    "indexes": {}
-                }
-            }
-        }"#,
-    )
-    .unwrap();
+    let catalog = SchemaCatalog::from_json(fixture_input!("placeholder.json")).unwrap();
     let locks = vec![lock("sql_placeholder_1")];
     let metadata = Ok(Cow::Owned(locks));
     abstains(
         super::judge(
             "catalog-key-order",
             false,
-            &call(Some("SELECT id FROM sql_placeholder_1 FOR UPDATE")),
+            &call(Some(fixture_input!("placeholder.sql"))),
             Some(&catalog),
             &metadata,
         ),

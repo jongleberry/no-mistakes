@@ -1,6 +1,7 @@
 //! Schema-catalog proofs for one locking `SELECT`.
 
-use crate::codebase::postgres::{LockingSelectMetadata, SchemaCatalog};
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::collections::BTreeSet;
 
 /// Generated interpolation marker the embedded-SQL collector substitutes for `${...}`.

@@ -1,50 +1,24 @@
 use super::path_filter::GlobMatcher;
 use super::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{fail_unanalyzable_sql, EmbeddedSqlOptions, PostgresSchemaOptions};
+use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod scan;
-mod view_report;
-mod views;
 
-pub const RULE_ID: &str = "postgres-no-duplicate-keyed-lookups";
-
-#[derive(Default, Deserialize)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) include: Vec<String>,
-    pub(crate) exclude: Vec<String>,
-    pub(crate) sql_include: Vec<String>,
-    pub(crate) sql_include_locked: bool,
-    pub(crate) import_specifier: String,
-    pub(crate) executor_names: Vec<String>,
-    pub(crate) extra_executor_names: Option<Vec<String>>,
-    pub(crate) exclude_executor_names: Vec<String>,
-    pub(crate) executor_factory_names: Vec<String>,
-    pub(crate) executor_type_names: Vec<String>,
-    pub(crate) executor_option_properties: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    pub(crate) unanalyzable_sql: String,
-    schema_catalog_path: String,
-    views: Option<views::Options>,
-}
-
+use no_mistakes_postgres_rules::no_duplicate_keyed_lookups as evaluator;
+pub(crate) use no_mistakes_postgres_rules::no_duplicate_keyed_lookups::Options;
+pub use no_mistakes_postgres_rules::no_duplicate_keyed_lookups::RULE_ID;
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
     exclude: GlobMatcher,
     pub(super) schema: PostgresSchemaOptions,
-    pub(super) embedded: EmbeddedSqlOptions,
-    pub(super) fail_unanalyzable: bool,
-    pub(super) advise_unanalyzable: bool,
-    view_classification: Option<views::Classification>,
+    policy: evaluator::CompiledOptions,
 }
-
 impl CompiledOptions {
     fn includes(&self, rel: &str, sql: bool) -> bool {
         if !self.exclude.is_empty() && self.exclude.is_match(rel) {
@@ -89,7 +63,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
                 let mut findings = scan::scan(
                     root,
-                    &compiled,
+                    &compiled.policy,
                     &files,
                     &view as &dyn SqlFactContext,
                     sources,
@@ -122,19 +96,8 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     Ok(CompiledOptions {
         include,
         exclude,
-        view_classification: views::Classification::compile(
-            opts.views.as_ref(),
-            &opts.schema_catalog_path,
-        )?,
         schema: PostgresSchemaOptions { sql_include },
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_executor_option_properties(&opts.executor_option_properties)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
-        fail_unanalyzable: fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?,
-        advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
+        policy: evaluator::compile_options(opts)?,
     })
 }
 

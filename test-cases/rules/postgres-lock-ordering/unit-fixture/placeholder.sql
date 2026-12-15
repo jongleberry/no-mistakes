@@ -1,0 +1,1 @@
+SELECT id FROM sql_placeholder_1 FOR UPDATE

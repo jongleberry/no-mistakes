@@ -1,4 +1,4 @@
-pub(crate) fn comment_contains_directive(text: &str, directive: &str) -> bool {
+pub fn comment_contains_directive(text: &str, directive: &str) -> bool {
     let bytes = text.as_bytes();
     let mut index = 0;
     while index < bytes.len() {

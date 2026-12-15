@@ -1,6 +1,6 @@
 use super::RULE_ID;
-use crate::codebase::postgres::SchemaCatalog;
 use anyhow::{bail, Result};
+use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::idents::{
     parse_relation_identity, relation_part_key, relation_suffix_key,
 };
@@ -10,7 +10,7 @@ use std::{borrow::Cow, collections::BTreeSet};
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(super) struct Options {
+pub struct Options {
     name_pattern: Option<String>,
     plain: Vec<String>,
     materialized: Vec<String>,
@@ -39,7 +39,7 @@ impl Classification {
         let defaults = Options::default();
         let options = options.unwrap_or(&defaults);
         if !catalog.is_empty() {
-            crate::codebase::postgres::require_catalog_path(RULE_ID, catalog)?;
+            no_mistakes_postgres_engine::require_catalog_path(RULE_ID, catalog)?;
         }
         let plain = names(&options.plain, "plain")?;
         let materialized = names(&options.materialized, "materialized")?;

@@ -1,15 +1,9 @@
-use super::super::catalog_check::{
-    locks_interpolated_relation, locks_single_row, orders_by_catalog_key,
-};
-use super::super::directive::{contains_for_update, has_safe_variant_directive};
-use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
-    combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlCall, EmbeddedSqlFileFacts,
-    EmbeddedSqlKind, LockingSelectMetadata, SchemaCatalog, SqlBranchJudgment, SqlEvidenceKind,
-    SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
+    combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlFileFacts, EmbeddedSqlKind,
+    SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
 };
-use std::borrow::Cow;
+use no_mistakes_postgres_rules::lock_ordering::{evaluate_versions, CompiledOptions, RULE_ID};
 
 pub(super) fn record(
     file: &str,
@@ -29,36 +23,15 @@ pub(super) fn record(
         &["row-lock-order"][..]
     };
     for (call_index, original) in embedded.calls.iter().enumerate() {
-        let safe = |sql: &str| {
-            has_safe_variant_directive(
-                source,
-                embedded.call_spans[call_index].0,
-                &embedded.source_comment_spans,
-                sql,
-                &opts.safe_directive,
-            )
-        };
-        let exempt = safe(original.sql_text.as_deref().unwrap_or_default());
-        let versions = original
-            .statement_calls()
-            .enumerate()
-            .map(|(index, version)| {
-                let sql = version.sql_text.as_deref().unwrap_or_default();
-                let safe = safe(sql);
-                let metadata = if version.kind == EmbeddedSqlKind::Dynamic
-                    || safe
-                    || !contains_for_update(sql)
-                {
-                    Err("metadata-not-required")
-                } else {
-                    metadata(&version, prepared.get(&(call_index, index)).copied())
-                };
-                checks
-                    .iter()
-                    .map(|check| judge(check, safe, &version, catalog, &metadata))
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>();
+        let (exempt, versions) = evaluate_versions(
+            source,
+            embedded,
+            call_index,
+            opts,
+            catalog,
+            checks,
+            |index| prepared.get(&(call_index, index)).copied(),
+        );
         for (check_index, check) in checks.iter().enumerate() {
             let mut reasons = Vec::new();
             let statuses = versions
@@ -110,90 +83,5 @@ pub(super) fn record(
                 residual_reasons: reasons,
             });
         }
-    }
-}
-#[cfg(test)]
-mod tests;
-
-fn metadata<'a>(
-    call: &'a EmbeddedSqlCall,
-    prepared: Option<&'a SqlStatementFileFacts>,
-) -> Result<Cow<'a, [LockingSelectMetadata]>, &'static str> {
-    if call.sql_text.is_none() {
-        return Err("unresolved-sql-fragment");
-    }
-    if let Some(statement) = prepared {
-        if statement.parse_failed {
-            return Err("invalid-sql");
-        }
-        if let Some(locations) = &statement.variant_locations {
-            return Ok(Cow::Borrowed(&locations.locking));
-        }
-    }
-    Err("missing-prepared-sql-facts")
-}
-
-fn judge(
-    check: &str,
-    safe: bool,
-    call: &EmbeddedSqlCall,
-    catalog: Option<&SchemaCatalog>,
-    metadata: &Result<Cow<'_, [LockingSelectMetadata]>, &'static str>,
-) -> SqlBranchJudgment {
-    let sql = call.sql_text.as_deref().unwrap_or_default();
-    if safe {
-        return SqlBranchJudgment::clear();
-    }
-    if call.kind == EmbeddedSqlKind::Dynamic {
-        return SqlBranchJudgment::abstain("opaque-sql-tail");
-    }
-    if !contains_for_update(sql) {
-        return if call.sql_text.is_some() {
-            SqlBranchJudgment::clear()
-        } else {
-            SqlBranchJudgment::abstain("unresolved-sql-fragment")
-        };
-    }
-    let locks = match metadata {
-        Ok(locks) => locks,
-        Err(reason) => return SqlBranchJudgment::abstain(reason),
-    };
-    if locks.is_empty() {
-        return SqlBranchJudgment::abstain("unresolved-locking-select");
-    }
-    let mut unknown = false;
-    for lock in locks.iter().filter(|lock| {
-        lock.has_multi_row_predicate
-            && !lock.skips_locked_rows
-            && !catalog.is_some_and(|catalog| locks_single_row(lock, catalog))
-    }) {
-        let known = catalog.is_some_and(|catalog| {
-            lock.tables.as_deref().is_some_and(|tables| {
-                !tables.is_empty() && tables.iter().all(|table| catalog.relation(table).is_some())
-            })
-        });
-        if catalog.is_some_and(|catalog| !catalog.is_migration_only()) && !known {
-            unknown = true;
-            continue;
-        }
-        if check == "row-lock-order" {
-            if !lock.has_order_by {
-                return SqlBranchJudgment::violation(false);
-            }
-            continue;
-        }
-        let Some(catalog) = catalog else {
-            return SqlBranchJudgment::abstain("missing-relation-catalog");
-        };
-        if locks_interpolated_relation(lock) {
-            unknown = true;
-        } else if !orders_by_catalog_key(lock, catalog) {
-            return SqlBranchJudgment::violation(false);
-        }
-    }
-    if unknown {
-        SqlBranchJudgment::abstain("unknown-locked-relation")
-    } else {
-        SqlBranchJudgment::clear()
     }
 }

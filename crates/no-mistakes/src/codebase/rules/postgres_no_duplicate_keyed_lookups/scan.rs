@@ -1,11 +1,12 @@
-use super::{view_report, CompiledOptions, RULE_ID};
+use super::{evaluator, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::statements::{SqlDuplicateKeyedLookupFact, SqlFactSite};
-use crate::codebase::postgres::{EmbeddedSqlCall, SqlBranchJudgment, SqlPolicyVerdictContext};
-use crate::codebase::rules::native_sql_advice::NativeSqlAdviceCache;
-use crate::codebase::rules::{PostgresFindings, RuleFinding, VariantFindingDedup};
+use crate::codebase::postgres::statements::SqlFactSite;
+use crate::codebase::postgres::SqlPolicyVerdictContext;
+use crate::codebase::rules::native_sql_advice::{NativeSqlAdvice, NativeSqlAdviceCache};
+use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::Result;
+use evaluator::{finding, unanalyzable_call, unanalyzable_line, CompiledOptions, ViewEvent};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -16,9 +17,9 @@ pub(super) fn scan(
     sources: &SourceStore,
 ) -> Result<PostgresFindings> {
     let prepared = facts.prepared();
-    let views = view_report::ViewReport::new(opts, facts)?;
-    let duplicate_check = ["duplicate-keyed-lookups".to_owned()];
-    let view_check = [view_report::CHECK.to_owned()];
+    let views = evaluator::ViewReport::new(opts, |path| prepared.postgres_schema_catalog(path))?;
+    let duplicate_check = [evaluator::DUPLICATE_CHECK.to_owned()];
+    let view_check = [evaluator::CHECK.to_owned()];
     let mut findings = PostgresFindings::default();
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     let mut view_advice =
@@ -50,13 +51,7 @@ pub(super) fn scan(
                 &opts.embedded,
                 &duplicate_check,
                 opts.advise_unanalyzable,
-                |_, _, statement| {
-                    if !statement.duplicate_keyed_lookups.is_empty() {
-                        SqlBranchJudgment::violation(true)
-                    } else {
-                        SqlBranchJudgment::clear()
-                    }
-                },
+                |_, _, statement| evaluator::judge(statement),
             );
             if let Some(views) = &views {
                 crate::codebase::postgres::record_sql_policy_verdicts(
@@ -86,14 +81,31 @@ pub(super) fn scan(
         let source = crate::codebase::rules::read_language_source(sources, path);
         for statement in statements {
             if let Some(views) = &views {
-                views.report(
-                    &rel,
-                    source.as_deref(),
-                    statement,
-                    &mut dedup,
-                    &mut findings,
-                    view_advice.as_mut(),
-                );
+                views.report(&rel, statement, |event| match event {
+                    ViewEvent::Finding(site, finding) => {
+                        dedup.push(&mut findings, statement, site, source.as_deref(), finding)
+                    }
+                    ViewEvent::Advice(site, line, reason) => {
+                        if let Some(advice) = view_advice.as_mut() {
+                            let attributed =
+                                dedup.attributed_advice_source(statement, site, RULE_ID);
+                            let (file, line, text) = attributed.as_ref().map_or(
+                                (rel.as_str(), line, source.as_deref().unwrap_or_default()),
+                                |(file, line, source)| (file.as_str(), *line, source.as_ref()),
+                            );
+                            advice
+                                .for_file(file, || NativeSqlAdvice::new(text))
+                                .record_subcheck(
+                                    facts,
+                                    RULE_ID,
+                                    &opts.embedded,
+                                    file,
+                                    line,
+                                    (evaluator::CHECK, &reason),
+                                );
+                        }
+                    }
+                });
             }
             if opts.advise_unanalyzable && profile.is_none() {
                 crate::codebase::rules::native_sql_advice::record_parse_failures(
@@ -129,41 +141,4 @@ pub(super) fn scan(
     }
     findings.sort();
     Ok(findings)
-}
-
-fn finding(file: &str, lookup: &SqlDuplicateKeyedLookupFact) -> RuleFinding {
-    let line = lookup.line.max(1);
-    let first_line = lookup.first_line.max(1);
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_owned(),
-        file: file.to_owned(),
-        line,
-        message: format!(
-            "{file}:{line}: duplicate keyed lookup of `{}` on `{}` (already looked up at line {first_line}). Verify that consolidation preserves row multiplicity and unmatched rows.",
-            lookup.relation, lookup.key_display
-        ),
-        import: None,
-        target: Some(lookup.relation.clone()),
-    }
-}
-
-fn unanalyzable_call(file: &str, call: &EmbeddedSqlCall) -> RuleFinding {
-    unanalyzable_line(file, call.line.max(1) as usize)
-}
-
-fn unanalyzable_line(file: &str, line: usize) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_owned(),
-        file: file.to_owned(),
-        line,
-        message: format!(
-            "{file}:{line}: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore"
-        ),
-        import: None,
-        target: Some("unanalyzable".to_owned()),
-    }
 }

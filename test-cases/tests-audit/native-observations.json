@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "checkout_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "scope_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "granularity": "per-test-file",
+  "suite": "full",
+  "complete": true,
+  "tests": [
+    {
+      "test_file": "Tests/Selected.swift",
+      "executed_files": [],
+      "executed_symbols": [],
+      "trace_complete": false
+    },
+    {
+      "test_file": "Tests/Missed.swift",
+      "executed_files": [
+        "Sources/Clock.swift"
+      ],
+      "executed_symbols": [],
+      "trace_complete": true
+    },
+    {
+      "test_file": "Tests/Selected.cs",
+      "executed_files": [],
+      "executed_symbols": [],
+      "trace_complete": false
+    },
+    {
+      "test_file": "Tests/Missed.cs",
+      "executed_files": [
+        "Core/Clock.cs"
+      ],
+      "executed_symbols": [],
+      "trace_complete": false
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/src/tests/audit/tests.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "provenance": {
+    "checkout_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "scope_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "observed_test_files": 4,
+  "selected_test_files": 2,
+  "selected_observed_tests": [],
+  "missed_observed_tests": [
+    {
+      "test_file": "Tests/Missed.cs",
+      "matched_files": [
+        "Core/Clock.cs"
+      ],
+      "matched_symbols": []
+    },
+    {
+      "test_file": "Tests/Missed.swift",
+      "matched_files": [
+        "Sources/Clock.swift"
+      ],
+      "matched_symbols": []
+    }
+  ],
+  "selected_without_observed_execution": [],
+  "selected_without_observations": [],
+  "selected_with_incomplete_traces": [
+    "Tests/Selected.cs",
+    "Tests/Selected.swift"
+  ],
+  "limitations": [
+    "Provenance is caller-supplied metadata; the audit compares identities without verifying source digests or the current checkout.",
+    "No observed misses does not prove selection completeness: unexecuted branches, missing instrumentation, and indirect effects remain outside this evidence.",
+    "Comparison is at test-file granularity within the declared scope, not at individual case or runner-project granularity.",
+    "Selected tests without observed changed-code execution are investigation candidates, not proof that those tests are unnecessary."
+  ]
+}

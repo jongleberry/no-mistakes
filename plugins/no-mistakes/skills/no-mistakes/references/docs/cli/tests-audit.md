@@ -66,6 +66,61 @@ observation fields are rejected.
 Whole-suite aggregate Istanbul/V8 coverage cannot identify which test file
 executed a changed file. It is unsupported input, even if every test passed.
 
+## Collect XCTest and VSTest file traces
+
+Run the **entire** discovered suite in isolated batches, one test source file
+per batch. Start from full runner discovery, including files outside the plan.
+Use the same build, configuration and test inventory for every batch. Map
+discovered IDs to source files using runner source locations or a verified
+manifest. Include every class, extension case and parameterized case owned by
+the file. Compare actual result IDs against discovery for each batch and the
+union. If cases are missing, the suite is incomplete. If a batch mixes owners,
+discard its coverage and rerun with stricter filters. Never assign shared hits
+to every owner. The planner's broad fallbacks and substring filters are safe
+for running tests but can mix owners for attribution.
+
+For SwiftPM, from the package directory, these two XCTest classes share one
+file. Use a clean coverage directory per batch and save the export immediately.
+
+```sh
+swift test list
+swift test --enable-code-coverage --filter '^OrbitChecks\.(RiseTests|SetSpecs)/'
+cp "$(swift test --show-codecov-path)" "$out/Pair.swift.json"
+```
+
+Read LLVM export JSON at `data[].files[]`. Keep `filename` when a segment
+`[line, column, count, hasCount, isRegionEntry, isGapRegion]` has a positive
+count, hasCount is true and isGapRegion is false. Check for stale profiles and
+exclude unrelated process startup hits. Use a fresh scratch path if needed.
+
+For a VSTest project with the Coverlet collector installed, use a new, empty
+results directory for each file. This example assumes both classes are in
+`Orbit.Checks` and the adapter reports namespace-qualified method names.
+
+```sh
+dotnet test Checks.csproj --list-tests
+dotnet test Checks.csproj --filter 'FullyQualifiedName~Orbit.Checks.RiseTests.|FullyQualifiedName~Orbit.Checks.SetSpecs.' --collect 'XPlat Code Coverage' --logger trx --results-directory "$out/Pair.cs"
+```
+
+Check the TRX results and read each batch's `coverage.cobertura.xml`. Resolve
+each `class/@filename` against the report's source roots and keep files with
+at least one `line` whose `hits` is positive. For both formats, map build paths
+back to checkout-relative paths, deduplicate and sort into `executed_files`.
+Do not infer execution from file presence. Leave both symbol arrays empty.
+Set `trace_complete` false for missing instrumentation, ambiguous paths or
+excluded modules (including test assemblies). Preserve verified hits even on
+incomplete traces. If test ownership cannot be isolated, report unknown
+evidence for that file with an empty hit list and an incomplete trace.
+
+The saved synthetic artifacts exercise both formats after conversion. The
+audit finds both missed files, including the partial C# trace. The two selected
+files with incomplete traces remain unknown. This measures file selection,
+so a missing case inside a selected file is invisible.
+
+```sh
+no-mistakes tests audit --plan test-cases/tests-audit/native-plan.json --observations test-cases/tests-audit/native-observations.json
+```
+
 ## Producer recipe: isolated Istanbul coverage per test file
 
 This example wraps a real `testsPlan()` result and adapts Istanbul JSON maps

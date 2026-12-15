@@ -373,3 +373,14 @@ fn changed_test_files_require_explicit_execution_instead_of_inventory_presence()
         ["tests/unknown.test.mts"]
     );
 }
+
+#[test]
+fn native_file_hits_prove_misses_even_with_partial_instrumentation() {
+    let plan = read_artifact(&fixture("native-plan.json")).unwrap();
+    let observations = read_artifact(&fixture("native-observations.json")).unwrap();
+    let report = audit_test_selection(&plan, &observations).unwrap();
+    insta::assert_snapshot!(
+        "native_file_audit",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}

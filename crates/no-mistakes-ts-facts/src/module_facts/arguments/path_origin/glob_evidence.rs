@@ -101,7 +101,11 @@ impl PathOrigin {
 
     /// Node treats parentheses without an extglob operator as literal.
     pub fn is_simple_node_glob(pattern: &str) -> bool {
-        !pattern.starts_with('!')
+        Self::is_simple_node_glob_part(pattern, true)
+    }
+
+    fn is_simple_node_glob_part(pattern: &str, leading: bool) -> bool {
+        (!leading || !pattern.starts_with('!'))
             && !pattern.contains(['\\', '{', '}', '[', ']'])
             && !pattern
                 .as_bytes()
@@ -133,10 +137,11 @@ impl PathOrigin {
                     || !no_mistakes_invocation::platform::path::is_windows_host())
             {
                 // Only a verified runtime normalization may replace the raw pattern evidence.
-                atom.unsafe_node_glob_segments = atom
-                    .segments
-                    .iter()
-                    .any(|segment| segment.contains(':') || !Self::is_simple_node_glob(segment));
+                atom.unsafe_node_glob_segments =
+                    atom.segments.iter().enumerate().any(|(index, segment)| {
+                        segment.contains(':')
+                            || !Self::is_simple_node_glob_part(segment, index == 0)
+                    });
                 atom.unsafe_glob_segments = atom.unsafe_node_glob_segments
                     || atom
                         .segments

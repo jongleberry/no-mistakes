@@ -1,3 +1,4 @@
+import type * as Policy from "./local-policy-options";
 import type { ESLint } from "eslint";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
 import type * as PostgresOptions from "./postgres-options";
@@ -9,22 +10,21 @@ declare namespace plugin {
   export type AsyncOperationImport = import("./portable-options").AsyncOperationImport;
   export type TestNoAsyncToThrowOptions = import("./portable-options").TestNoAsyncToThrowOptions;
 
-  export interface NoObjectAssignErrorOptions {
-    constructors?: string[];
-  }
+  export type MemberCallException = Policy.MemberCallException;
+  export type RestrictedMemberReadsOptions = Policy.RestrictedMemberReadsOptions;
+  export type FactoryTarget = Policy.FactoryTarget;
+  export type RestrictedFactoryUsageOptions = Policy.RestrictedFactoryUsageOptions;
+  export type NoEagerPromiseFanoutOptions = Policy.NoEagerPromiseFanoutOptions;
+  export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
-  export interface NoSequentialIndependentAwaitsOptions {
-    minRun?: number;
-  }
+  export interface NoSequentialIndependentAwaitsOptions
+    extends Policy.NoSequentialIndependentAwaitsOptions {}
 
   export interface PaginationNoExactLimitHasNextOptions {
     names?: string[];
   }
 
-  export interface NoTopLevelAwaitOptions {
-    allowInImportMetaMain?: boolean;
-    message?: string;
-  }
+  export interface NoTopLevelAwaitOptions extends Policy.NoTopLevelAwaitOptions {}
 
   export type OpenAiNoChatCompletionsOptions = OpenAiChatOptions;
 

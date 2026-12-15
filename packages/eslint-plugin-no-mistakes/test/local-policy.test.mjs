@@ -1,0 +1,50 @@
+import { resolve } from "node:path";
+import { expect, it } from "vitest";
+import { __dirname, fixture, lint, runOxlint } from "./helpers.mjs";
+
+const cwd = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture/local-policy");
+const config = resolve(cwd, ".oxlintrc.json");
+const { rules } = JSON.parse(fixture("local-policy/.oxlintrc.json"));
+const sources = {
+  "bench.ts": fixture("local-policy/bench.ts"),
+  "shop.ts": fixture("local-policy/shop.ts"),
+  "studio.ts": fixture("local-policy/studio.ts"),
+  "glaze.ts": fixture("local-policy/glaze.ts"),
+};
+
+it("enforces the same read, ownership and serial boundaries in both hosts", async () => {
+  const result = runOxlint({ cwd, config, files: Object.keys(sources) });
+  expect(result.status, result.stderr + result.stdout).toBe(1);
+  const findings = {};
+  for (const [file, source] of Object.entries(sources)) {
+    const eslint = lint(source, rules, file).map((m) => [m.line, m.column, m.message]);
+    const oxlint = result
+      .forFile(file)
+      .filter((m) => m.code?.includes("no-mistakes"))
+      .map((m) => {
+        const { line, column } = m.labels[0].span;
+        return [line, column, m.message];
+      });
+    expect(oxlint.sort(), file).toEqual(eslint.slice().sort());
+    findings[file] = eslint;
+  }
+  await expect(JSON.stringify(findings, null, 2)).toMatchFileSnapshot(
+    "./snapshots/local-policy.snap",
+  );
+});
+
+it("replaces both serial method lists and honors a custom diagnostic", () => {
+  const source = sources["glaze.ts"];
+  const results = lint(source, {
+    "no-mistakes/no-eager-promise-fanout": [
+      "error",
+      {
+        functions: ["glazeBatch", "glaze"],
+        combinators: ["join"],
+        methods: ["collect"],
+        message: "Wait for cooling.",
+      },
+    ],
+  });
+  expect(results.map((m) => [m.line, m.message])).toEqual([[18, "Wait for cooling."]]);
+});

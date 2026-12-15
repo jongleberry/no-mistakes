@@ -1,0 +1,35 @@
+import { Kiln as Oven } from "ceramics";
+const mode = "cold";
+Oven.unseal(mode);
+const settings = { heat: 0 };
+const safe = new Oven({ ...unknown, ...settings, ...{ size: 3 } });
+safe.unseal();
+safe.unseal = fake;
+delete safe.unseal;
+safe.unseal++;
+safe.unseal ||= fake;
+const alias = safe;
+const field = "unseal";
+alias[field]();
+const { ["unseal"]: fn } = safe;
+const read = Oven.unseal;
+Oven.unseal?.("cold");
+Oven?.unseal("cold");
+Oven.unseal("hot");
+function mimic(Oven) { Oven.unseal("cold"); }
+const changed = new Oven({ ...settings, heat: 1 });
+changed.unseal();
+const uncertain = new Oven({ ...settings, ...unknown });
+uncertain.unseal();
+safe.unseal(1);
+other[key]();
+other["unseal"] = fake;
+// no-mistakes-disable-next-line restricted-member-reads
+other.unseal();
+({ slot: safe.unseal } = changes);
+const restored = new Oven({ ...settings, ...unknown, heat: 0 });
+restored.unseal();
+const computed = new Oven({ heat: 0, [fieldName]: 4 });
+computed.unseal();
+const fakeOven = new Fake({ heat: 0 });
+fakeOven.unseal();

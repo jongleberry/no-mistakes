@@ -122,3 +122,9 @@ See [options and examples](../../docs/eslint-rules/no-top-level-await.md).
 fallbacks, constructed `toBeInstanceOf`, `.resolves.not.toThrow()`, and
 same-call assertions.
 See [options and examples](../../docs/eslint-rules/test-no-nullish-tolerant-assertion.md).
+
+[`restricted-member-reads`](../../docs/eslint-rules/restricted-member-reads.md) is opt-in. A test can replace a live method safely while reading it can expose the original implementation.
+
+[`restricted-factory-usage`](../../docs/eslint-rules/restricted-factory-usage.md) is opt-in. Ownership concentrates resource creation in one module.
+
+[`no-eager-promise-fanout`](../../docs/eslint-rules/no-eager-promise-fanout.md) is opt-in. An eager iterator starts work before the aggregate waits.

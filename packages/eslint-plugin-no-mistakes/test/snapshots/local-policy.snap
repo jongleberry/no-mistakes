@@ -1,0 +1,279 @@
+{
+  "bench.ts": [
+    [
+      9,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      10,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      13,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      14,
+      9,
+      "Replace the member without reading its live value."
+    ],
+    [
+      15,
+      14,
+      "Replace the member without reading its live value."
+    ],
+    [
+      16,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      17,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      18,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      19,
+      24,
+      "Replace the member without reading its live value."
+    ],
+    [
+      21,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      23,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      24,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      33,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      35,
+      1,
+      "Replace the member without reading its live value."
+    ]
+  ],
+  "shop.ts": [
+    [
+      6,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      8,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      9,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      10,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      11,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      13,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      15,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      18,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      20,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      22,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      23,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      25,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      26,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      27,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      28,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      29,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      30,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      31,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      32,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      33,
+      10,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      34,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      35,
+      14,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      36,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      40,
+      16,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      43,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      44,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      45,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      46,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      47,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      49,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      55,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      62,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
+  "studio.ts": [],
+  "glaze.ts": [
+    [
+      2,
+      21,
+      "Await each item in a serial loop."
+    ],
+    [
+      3,
+      32,
+      "Await each item in a serial loop."
+    ],
+    [
+      4,
+      20,
+      "Await each item in a serial loop."
+    ],
+    [
+      5,
+      23,
+      "Await each item in a serial loop."
+    ],
+    [
+      12,
+      15,
+      "Await each item in a serial loop."
+    ],
+    [
+      12,
+      31,
+      "Await each item in a serial loop."
+    ],
+    [
+      14,
+      54,
+      "Await each item in a serial loop."
+    ],
+    [
+      15,
+      50,
+      "Await each item in a serial loop."
+    ]
+  ]
+}

@@ -1,0 +1,68 @@
+# `no-mistakes/restricted-member-reads`
+
+## Why
+
+A test can replace a live method safely while reading it can expose the original implementation. Plain writes and deletion are allowed. Updates, compound assignments, extraction and destructuring read the member.
+
+## Disallowed
+
+```ts
+rack.unseal();
+```
+
+## Allowed
+
+```ts
+rack.unseal = fake;
+```
+
+## Related rules
+
+- [`forbidden-member-chains`](forbidden-member-chains.md)
+
+## Options
+
+List property names in `members`. Each `allowCalls` entry requires an exact `file` relative to the linter working directory, `member`, module `source`, original `imported` name and literal `value`. Without `option`, call the import directly with that literal or a const holding it. With `option`, call with no arguments on a const constructed via new with one object argument. The last effective option must match. An unknown later spread prevents the exception. Optional calls and extracted methods never qualify. Set `message` to customize the diagnostic.
+
+```json
+{
+  "no-mistakes/restricted-member-reads": [
+    "error",
+    {
+      "members": [
+        "unseal"
+      ],
+      "allowCalls": [
+        {
+          "file": "bench.ts",
+          "member": "unseal",
+          "source": "ceramics",
+          "imported": "Kiln",
+          "value": "cold"
+        },
+        {
+          "file": "bench.ts",
+          "member": "unseal",
+          "source": "ceramics",
+          "imported": "Kiln",
+          "option": "heat",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Fix
+
+Replace the property directly or use the approved helper.
+
+## Suppression
+
+Use `no-mistakes-disable-file`, `no-mistakes-disable-line` or `no-mistakes-disable-next-line`.
+
+```ts
+// no-mistakes-disable-next-line restricted-member-reads -- isolated demonstration
+rack.unseal();
+```

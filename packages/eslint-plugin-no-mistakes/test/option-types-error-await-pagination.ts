@@ -16,3 +16,14 @@ export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasN
 
 // @ts-expect-error The await run threshold takes a number.
 export const invalidAwaitThreshold: NoSequentialIndependentAwaitsOptions = { minRun: "4" };
+
+export const memberPolicy: pluginRequire.RestrictedMemberReadsOptions = {
+  members: ["unseal"],
+  allowCalls: [
+    { file: "bench.ts", member: "unseal", source: "ceramics", imported: "Kiln", value: 0 },
+  ],
+};
+export const ownerPolicy: pluginRequire.RestrictedFactoryUsageOptions = {
+  targets: [{ source: "weaving", factories: ["loom"], owners: ["studio.ts"] }],
+};
+export const serialPolicy: pluginRequire.NoEagerPromiseFanoutOptions = { functions: ["glaze"] };

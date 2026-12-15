@@ -123,6 +123,7 @@ groups, limits, diffs, and deleted-file behavior.
 - [Configuration](references/docs/configuration/README.md),
   [check rules](references/rules/README.md) and
   [ESLint rules](references/docs/eslint-rules/README.md) for options, fixes and suppression.
+  For local policies see [member reads](references/docs/eslint-rules/restricted-member-reads.md), [factory ownership](references/docs/eslint-rules/restricted-factory-usage.md) and [serial functions](references/docs/eslint-rules/no-eager-promise-fanout.md).
 - [why.md](references/why.md): mistakes this graph exists to prevent.
 - [lifecycle.md](references/lifecycle.md): before-edit, after-edit, and
   handoff recipes.

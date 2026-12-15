@@ -801,3 +801,15 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
 - `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report.
 - `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names.
+
+### `restricted-member-reads`
+
+List property names in `members`. Each `allowCalls` entry requires an exact `file` relative to the linter working directory, `member`, module `source`, original `imported` name and literal `value`. Without `option`, call the import directly with that literal or a const holding it. With `option`, call with no arguments on a const constructed via new with one object argument. The last effective option must match. An unknown later spread prevents the exception. Optional calls and extracted methods never qualify. Set `message` to customize the diagnostic. See [examples](eslint-rules/restricted-member-reads.md).
+
+### `restricted-factory-usage`
+
+Each entry in `targets` matches one exact module `source`, exported `factories` (including `default` for a callable default), and exact `owners` paths relative to the linter working directory. Default and namespace receivers can expose named factories. Local tracing follows static aliases, destructuring, possible branch writes, wrapper returns, literal containers, proxies and bound functions. It skips unresolved paths and does not inspect other files. Set `message` to customize the diagnostic. See [examples](eslint-rules/restricted-factory-usage.md).
+
+### `no-eager-promise-fanout`
+
+Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Deferred functions form a boundary. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).

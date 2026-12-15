@@ -1,0 +1,23 @@
+# `no-mistakes/no-eager-promise-fanout`
+
+## Why
+
+An eager iterator starts work before the aggregate waits. Even a small batch can overlap access to a resource that requires serial use.
+
+## Disallowed
+
+```ts
+async function glaze(pieces) { await Promise.all(pieces.map(dip)); }
+```
+
+## Allowed
+
+```ts
+async function glaze(pieces) { for (const piece of pieces) await dip(piece); }
+```
+
+## Related rules
+
+- [`postgres-no-unbounded-query-fanout`](postgres-no-unbounded-query-fanout.md)
+
+[Rule reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/eslint-rules/no-eager-promise-fanout.md)

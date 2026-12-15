@@ -83,6 +83,14 @@ impl Transfers {
         }
     }
 
+    pub(super) fn renamed(&self, source: &str, ordinal: usize) -> bool {
+        [source, relation_suffix_key(source)].iter().any(|name| {
+            self.rename_arrivals
+                .get(*name)
+                .is_some_and(|(first, _)| *first <= ordinal)
+        })
+    }
+
     // A final table at a cleared destination proves a guarded move ran
     // only when no later statement could have supplied that table.
     pub(super) fn proven(
@@ -98,13 +106,10 @@ impl Transfers {
         !changes.absent(source)
             && changes.absent(key)
             && catalog.contains_key(key)
-            // Forward table events cannot replay a rename. Do not move
-            // final metadata backward across a change of source identity.
-            && [source.as_str(), relation_suffix_key(source)].iter().all(|name| {
-                self.rename_arrivals.get(*name).is_none_or(|(first,_)| *first > ordinal)
-            })
             && [key.as_str(), relation_suffix_key(key)].iter().all(|name| {
-                self.rename_arrivals.get(*name).is_none_or(|(_,at)| cleared.is_some_and(|clear| at <= clear && *clear < ordinal))
+                self.rename_arrivals.get(*name).is_none_or(|(_, at)| {
+                    cleared.is_some_and(|clear| at <= clear && *clear < ordinal)
+                })
             })
             && [key, relation_suffix_key(key)]
                 .iter()

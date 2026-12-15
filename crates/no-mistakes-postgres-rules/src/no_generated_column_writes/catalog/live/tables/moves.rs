@@ -8,6 +8,7 @@ pub(crate) struct PendingMove<'a> {
     pub(crate) start: Option<&'a SqlTableSchemaEvent>,
     pub(crate) end: &'a SqlTableSchemaEvent,
     pub(crate) source: String,
+    pub(crate) restore: Option<Box<super::LiveTable<'a>>>,
 }
 
 impl LiveTables<'_> {
@@ -19,7 +20,13 @@ impl LiveTables<'_> {
             {
                 pending.start = None;
             }
-            !std::ptr::eq(pending.end, event)
+            if !std::ptr::eq(pending.end, event) {
+                return true;
+            }
+            if let Some(table) = pending.restore.take() {
+                self.relations.insert(pending.source.clone(), *table);
+            }
+            false
         });
     }
 

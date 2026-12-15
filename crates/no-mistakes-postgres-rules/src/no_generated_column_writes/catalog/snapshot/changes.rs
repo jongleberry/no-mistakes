@@ -16,7 +16,7 @@ pub(super) struct MigrationChanges<'a> {
     exact: BTreeMap<String, TableChanges<'a>>,
     pending_sources: Vec<PendingMove<'a>>,
     refills: BTreeMap<String, &'a SqlTableSchemaEvent>,
-    moves: Vec<(String, String)>,
+    moves: Vec<(String, String, Option<&'a SqlTableSchemaEvent>)>,
     cleared: BTreeMap<String, usize>,
     vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
@@ -65,11 +65,12 @@ impl<'a> MigrationChanges<'a> {
                             changes.pending(event, key);
                         }
                     } else {
+                        let renamed = transfers.renamed(&pair.0, ordinal);
                         let proven = transfers.proven(&pair, &changes, catalog, ordinal);
                         changes.record_move(
                             (ordinal, event),
                             pair,
-                            *if_exists && !proven,
+                            (*if_exists && !proven, renamed),
                             possible[ordinal],
                             &mut visible,
                         );

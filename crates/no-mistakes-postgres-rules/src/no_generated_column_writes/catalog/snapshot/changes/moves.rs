@@ -107,15 +107,19 @@ impl<'a> MigrationChanges<'a> {
 
     pub(super) fn pending(&mut self, end: &'a SqlTableSchemaEvent, source: String) {
         let start = self.refills.get(&source).copied();
-        self.pending_sources
-            .push(super::PendingMove { start, end, source });
+        self.pending_sources.push(super::PendingMove {
+            start,
+            end,
+            source,
+            restore: None,
+        });
     }
 
     pub(super) fn record_move(
         &mut self,
         (ordinal, event): (usize, &'a SqlTableSchemaEvent),
         (source, destination): (String, String),
-        guarded: bool,
+        (guarded, renamed): (bool, bool),
         possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
@@ -157,16 +161,28 @@ impl<'a> MigrationChanges<'a> {
         }
         self.vacated.remove(&destination);
         self.exact.insert(destination.clone(), history);
-        self.moves.push((source, destination));
+        self.moves
+            .push((source, destination, renamed.then_some(event)));
     }
 
     pub(in super::super) fn rewind_moves(&self, tables: &mut LiveTables<'a>) {
         // A surviving destination cannot prove which source existed before the move.
         tables.pending_sources.clone_from(&self.pending_sources);
         // Undo the identity changes only after removing later column additions.
-        for (source, destination) in self.moves.iter().rev() {
+        for (source, destination, delayed) in self.moves.iter().rev() {
             if let Some(table) = tables.relations.remove(destination) {
-                tables.relations.insert(source.clone(), table);
+                if let Some(end) = delayed {
+                    // A rename can reuse an ordinary table's name. Expose the
+                    // final columns only at the proven transfer boundary.
+                    tables.pending_sources.push(super::PendingMove {
+                        start: None,
+                        end,
+                        source: source.clone(),
+                        restore: Some(Box::new(table)),
+                    });
+                } else {
+                    tables.relations.insert(source.clone(), table);
+                }
             }
         }
     }

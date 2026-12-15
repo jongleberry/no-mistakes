@@ -93,3 +93,7 @@ DROP TABLE IF EXISTS archive.skipped;
 ALTER TABLE IF EXISTS archive.skipped RENAME TO retired;
 ALTER TABLE IF EXISTS app.skipped SET SCHEMA archive;
 UPDATE archive.skipped SET g = 1;
+ALTER TABLE app.old_shift RENAME TO shift;
+DROP TABLE IF EXISTS archive.shift;
+ALTER TABLE IF EXISTS app.shift SET SCHEMA archive;
+UPDATE archive.shift SET g = 1;

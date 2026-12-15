@@ -101,6 +101,7 @@ fn root_possible_fullfacts_and_foreign_prefix_oracle() {
             assert_eq!(old, new, "full ImportFacts {name}, demand={demand}");
             if name == "mutable-root-range-sparse.mts" && demand {
                 eprintln!("ACTUAL_POSSIBLE_SPARSE {counts:?}");
+                assert_eq!(counts[4], counts[3], "one buffer per sparse promotion");
                 // Module providers now use shared interval preparation instead
                 // of replaying the acquisition's foreign-origin prefix.
                 assert!(

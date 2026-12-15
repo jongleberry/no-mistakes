@@ -1,6 +1,6 @@
 #![expect(
     clippy::disallowed_methods,
-    reason = "The compatibility timing adapter reads its clock only when InvocationObserver is enabled."
+    reason = "Time planner phases only for requested progress, structured timings or an active observer."
 )]
 use super::ImpactedChecksTiming;
 use anyhow::Result;

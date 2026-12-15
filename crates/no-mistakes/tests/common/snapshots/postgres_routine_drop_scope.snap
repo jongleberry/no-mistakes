@@ -330,7 +330,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 10,
+          "message": "replay.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
+          "target": "materialized-view:summary"
+        }
+      ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:13: DROP FUNCTION CASCADE on an unresolved routine",
         "postgres-materialized-view-shape: materialized-view:summary at replay.sql:10 has no proven index inventory; supply a complete schema catalog or a live database to check it"

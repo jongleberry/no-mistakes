@@ -10,6 +10,12 @@ pub(super) fn index_problems(
 ) -> BTreeSet<String> {
     let mut messages = BTreeSet::new();
     let Some(indexes) = &view.indexes else {
+        if catalog.from_migrations() {
+            messages.insert(
+                "cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain"
+                    .to_string(),
+            );
+        }
         return messages;
     };
     let indexes: Vec<_> = indexes

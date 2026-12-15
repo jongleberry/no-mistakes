@@ -25,15 +25,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
-  "operator": {
-    "exitCode": 0,
+  "distinct": {
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
+          "target": "materialized-view:summary"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "operator": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: materialized-view:ordinary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.ordinary AS SELECT 'ok'::public.token AS code;",
+          "target": "materialized-view:ordinary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: materialized-view:summary: cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
+          "target": "materialized-view:summary"
+        }
+      ],
       "warnings": [
         "postgres-materialized-view-shape: materialized-view:ordinary at schema.sql:11 has no proven index inventory; supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:summary at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it"

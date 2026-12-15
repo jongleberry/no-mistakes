@@ -31,6 +31,11 @@ fn postgres_uncertain_cascades_check_json_snapshot() {
             "postgres-materialized-view-shape",
             "operator-cascade",
         ),
+        (
+            "distinct",
+            "postgres-materialized-view-shape",
+            "distinct-cascade",
+        ),
         ("array", "postgres-required-comments", "array-cascade"),
         ("validation", RULE, "deferred-cascade"),
         ("rebind", RULE, "operator-rebind"),

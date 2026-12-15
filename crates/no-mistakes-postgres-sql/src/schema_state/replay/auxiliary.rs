@@ -127,7 +127,7 @@ pub(super) fn apply(
             relations::apply(state, table, *if_exists, *only, change, at);
         }
         event @ Event::Comment { .. } => uncertain::apply_comment(state, event, known_path, at),
-        event => named::apply(state, event, at),
+        event => named::apply(state, event, at, known_path),
     }
 }
 pub(super) fn depends_on_search_path(event: &Event) -> bool {

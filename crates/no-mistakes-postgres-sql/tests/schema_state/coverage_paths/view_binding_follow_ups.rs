@@ -304,3 +304,22 @@ fn catalog_qualified_signature_restores_identity_after_shadowed_drop() {
     assert!(function.has_proven_identity());
     assert!(function.comment.is_none());
 }
+
+#[test]
+fn routine_recreation_uses_the_current_type_search_path() {
+    for (fixture, proven) in [
+        ("replay-status-shadow.sql", false),
+        ("replay-status.sql", true),
+    ] {
+        let state = replay_review_fixture(fixture);
+        let function = state.functions.values().next().unwrap();
+        assert_eq!(function.has_proven_identity(), proven, "{fixture}");
+        let view = state
+            .relation("public", "responses")
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert_eq!(view.has_proven_definition(), proven, "{fixture}");
+    }
+}

@@ -27,7 +27,12 @@ pub(super) use types::{
     drop_known_type, invalidate_possible_domain_cascade, matches_type_or_array,
 };
 
-pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
+pub(super) fn apply(
+    state: &mut SchemaState,
+    event: &Event,
+    at: &SchemaProvenance,
+    known_path: bool,
+) {
     match event {
         Event::CreateUnmodeledType { name } => {
             state.dropped_type_names.remove(&creation_key(state, name));
@@ -73,16 +78,13 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 argument_types: canonical_arguments(state, signature),
             };
             let previous = state.functions.get(&key);
-            let definite = (create.target.name.schema.is_some()
-                || !state
-                    .search_path
-                    .iter()
-                    .take_while(|schema| **schema != key.schema)
-                    .any(|schema| schema == "$user"))
-                && !signature.iter().any(|arg| type_uses_search_path(arg));
+            // A fresh CREATE can restore a lost identity only when both its
+            // namespace and argument types select this exact overload.
             if previous.is_none()
                 || create.replace
-                || (definite && previous.is_some_and(|function| !function.has_proven_identity()))
+                || (previous.is_some_and(|function| !function.has_proven_identity())
+                    && super::routine_gaps::replacement_keys(state, &create.target, known_path)
+                        .is_some_and(|keys| keys.as_slice() == std::slice::from_ref(&key)))
             {
                 let comment = previous
                     .filter(|function| function.has_proven_identity())

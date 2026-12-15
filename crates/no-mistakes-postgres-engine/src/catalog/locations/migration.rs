@@ -116,7 +116,7 @@ impl crate::catalog::SchemaCatalog {
     /// at its location. Same-line statements have no reliable relative order.
     pub fn boolean_type_applies(&self, file: &str, line: usize, table: &str, column: &str) -> bool {
         use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
-        if !self.locations.migration_files.contains(file) {
+        if !self.replayed_file(file) {
             return true;
         }
         self.locations
@@ -128,6 +128,10 @@ impl crate::catalog::SchemaCatalog {
                     .then(site.line.cmp(&line))
                     .is_lt()
             })
+    }
+
+    pub(crate) fn replayed_file(&self, file: &str) -> bool {
+        self.locations.migration_files.contains(file)
     }
 
     pub fn is_migration_only(&self) -> bool {

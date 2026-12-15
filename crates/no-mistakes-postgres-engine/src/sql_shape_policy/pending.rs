@@ -16,6 +16,7 @@ pub(super) fn last_change<'a>(
     column: &str,
     pending: &'a PendingDdl,
     defaults: &[String],
+    file: &str,
 ) -> Option<ColumnType<'a>> {
     // A schema-less catalog can return a bare key for a qualified read.
     let name = if relation_suffix_key(read_name) == read_name {
@@ -51,7 +52,7 @@ pub(super) fn last_change<'a>(
                 }
             }
             source = Some(rename.source.as_str());
-            if !catalog.is_migration_only() || rename.committed.get().is_none() {
+            if !catalog.replayed_file(file) || rename.committed.get().is_none() {
                 saved = source;
             }
             continue;

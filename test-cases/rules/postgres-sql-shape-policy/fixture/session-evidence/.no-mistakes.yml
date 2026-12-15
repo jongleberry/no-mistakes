@@ -7,5 +7,5 @@ rules:
     options:
       executorNames: []
       defaultSearchPath: [analyst, public]
-      sqlInclude: [session.sql]
+      sqlInclude: [session.sql, checked.sql]
       bannedShapes: [count-boolean-expression]

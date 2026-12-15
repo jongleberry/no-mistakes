@@ -52,14 +52,21 @@ pub fn count_message(
     };
     use pending::ColumnType;
     const PENDING: &str = "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.";
-    let (column, message) =
-        match pending::last_change(catalog, table, read_name, column, pending_ddl, default_path) {
-            Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
-            Some(ColumnType::PossibleBoolean) => return Some(PENDING),
-            Some(ColumnType::Unknown(source)) => (source.unwrap_or(column), PENDING),
-            Some(ColumnType::Source(source)) => (source, message),
-            None => (column.as_str(), message),
-        };
+    let (column, message) = match pending::last_change(
+        catalog,
+        table,
+        read_name,
+        column,
+        pending_ddl,
+        default_path,
+        file,
+    ) {
+        Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
+        Some(ColumnType::PossibleBoolean) => return Some(PENDING),
+        Some(ColumnType::Unknown(source)) => (source.unwrap_or(column), PENDING),
+        Some(ColumnType::Source(source)) => (source, message),
+        None => (column.as_str(), message),
+    };
     table
         .columns
         .iter()

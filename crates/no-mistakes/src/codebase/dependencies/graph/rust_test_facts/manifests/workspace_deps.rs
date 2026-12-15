@@ -65,9 +65,11 @@ impl WorkspaceDepGraph {
                 {
                     graph
                         .empty_virtual_workspaces
-                        .insert(dir.join("Cargo.toml"));
+                        .insert(crate::config::resolve(dir, Path::new("Cargo.toml")));
                 }
-                graph.workspace_manifests.insert(dir.join("Cargo.toml"));
+                graph
+                    .workspace_manifests
+                    .insert(crate::config::resolve(dir, Path::new("Cargo.toml")));
                 if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
                     let map = deps
                         .iter()
@@ -102,7 +104,7 @@ impl WorkspaceDepGraph {
                         RustPackageMeta {
                             name: name.to_string(),
                             library_name,
-                            manifest_path: dir.join("Cargo.toml"),
+                            manifest_path: crate::config::resolve(dir, Path::new("Cargo.toml")),
                             build_script: detect_build_script(dir, pkg, files),
                             proc_macro,
                             dep_aliases: fx_map(),
@@ -123,7 +125,7 @@ impl WorkspaceDepGraph {
             if let Some(root) = &ws_root {
                 graph
                     .empty_virtual_workspaces
-                    .remove(&root.join("Cargo.toml"));
+                    .remove(&crate::config::resolve(root, Path::new("Cargo.toml")));
             }
             let mut aliases = fx_map();
             for (alias_key, spec) in dep_entries(raw) {

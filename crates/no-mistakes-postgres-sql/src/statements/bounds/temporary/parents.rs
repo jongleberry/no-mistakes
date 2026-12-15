@@ -3,11 +3,9 @@ use super::TemporaryRelations;
 use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
 use crate::statement_facts::{SqlParentLinks, SqlRelationPresence as Presence};
 use sqlparser::ast::{AlterTableOperation as Op, Statement};
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 impl TemporaryRelations {
-    // A skipped rename must preserve column history and parent links.
     pub(super) fn blocked_rename(&self, statement: &Statement) -> bool {
         use sqlparser::ast::RenameTableNameKind::{As, To};
         let Statement::AlterTable(table) = statement else {
@@ -23,7 +21,9 @@ impl TemporaryRelations {
         let path = self.state.search_path.as_deref().unwrap_or_default();
         let old = resolve(presence, path, object_name_identity(&table.name));
         let new = destination(&old, object_name_identity(new));
+        // A bare DROP may predate a qualified recreation on the default path.
         table.if_exists
+            && relation_suffix_key(&old) != old
             && (presence.get(&old) == Some(&Presence::Absent)
                 || presence.get(&new) == Some(&Presence::Present))
     }

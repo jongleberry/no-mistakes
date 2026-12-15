@@ -21,7 +21,9 @@ pub(super) fn default_input<'a>(
             return Some((Cow::Borrowed(input), BOOLEAN));
         }
         // A known view stops lookup and falls outside the direct-table rule.
-        if catalog.view_relation(&name).is_some() {
+        if catalog.view_relation(&name).is_some()
+            && pending.presence.get(&name) != Some(&Presence::Present)
+        {
             return None;
         }
         // A guard cannot remove an existing shadow. Check the destination

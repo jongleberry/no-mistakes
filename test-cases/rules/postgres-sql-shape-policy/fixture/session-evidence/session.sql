@@ -117,3 +117,18 @@ COMMIT;
 CREATE VIEW public.item_totals AS SELECT 1 AS total;
 RESET search_path;
 SELECT COUNT(total) FROM item_totals;
+
+CREATE TABLE public.replaced_flags (active boolean);
+SELECT COUNT(active) FROM replaced_flags;
+DROP TABLE public.replaced_flags;
+CREATE VIEW public.replaced_flags AS SELECT 1 AS active;
+SELECT COUNT(active) FROM replaced_flags;
+
+BEGIN;
+DROP TABLE IF EXISTS staging_flags;
+CREATE TABLE public.staging_flags (active boolean);
+ALTER TABLE IF EXISTS staging_flags RENAME TO promoted_flags;
+SELECT COUNT(active) FROM public.promoted_flags;
+ALTER TABLE public.promoted_flags ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.promoted_flags;
+COMMIT;

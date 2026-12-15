@@ -30,10 +30,16 @@ pub(crate) fn generate_configured_plan_with_prepared(
         forced_fallback,
         discovered_tests,
         prepared,
-        timing,
+        mut timing,
     } = inputs;
+    // Early Cargo fallbacks need the same manifest targets, without module filters.
+    let cargo_view = (framework == TestFramework::Cargo).then(|| {
+        let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
+        build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files)
+    }).transpose()?;
     let early_outcome = crate::perf_trace::trace("tests_plan.fallback", || -> Result<_> {
         let env = configured_environment(args, framework, config)?;
+        let discovered_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
         let all_tests = discovered_tests.tests.clone();
         let vitest_setup_warnings =
             vitest_setup_fallback::framework_warnings(framework, root, prepared.vitest_projects());
@@ -71,9 +77,6 @@ pub(crate) fn generate_configured_plan_with_prepared(
     };
 
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
-    let cargo_view = (framework == TestFramework::Cargo)
-        .then(|| build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files))
-        .transpose()?;
     let discovered_tests = cargo_view
         .as_ref()
         .map_or(discovered_tests, |view| &view.filtered_discovered);

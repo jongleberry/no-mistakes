@@ -48,23 +48,16 @@ pub(super) fn classify_cargo_trigger(
         return;
     }
 
-    let is_build = owner.as_ref().is_some_and(|pkg| {
+    let deps = &facts.workspace_deps;
+    let requires_rebuild = owner.as_ref().is_some_and(|dir| {
         name == Some("build.rs")
-            || facts
-                .workspace_deps
+            || deps.ambiguous_dependencies.contains(dir)
+            || deps
                 .packages
-                .get(pkg)
-                .and_then(|meta| meta.build_script.as_deref())
-                == Some(path)
+                .get(dir)
+                .is_some_and(|meta| meta.proc_macro || meta.build_script.as_deref() == Some(path))
     });
-    let is_proc_macro = owner.as_ref().is_some_and(|pkg| {
-        facts
-            .workspace_deps
-            .packages
-            .get(pkg)
-            .is_some_and(|meta| meta.proc_macro)
-    });
-    let reason = if is_build || is_proc_macro || facts.macro_export_files.contains(path) {
+    let reason = if requires_rebuild || facts.macro_export_files.contains(path) {
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),

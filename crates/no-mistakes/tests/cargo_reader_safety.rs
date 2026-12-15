@@ -187,3 +187,33 @@ fn opted_in_examples_and_benches_can_be_selected_individually() {
         assert_eq!(args[5], name, "{plan:#}");
     }
 }
+
+#[test]
+fn all_environment_keeps_the_same_runnable_targets_as_workspace_fallback() {
+    let root = cargo_workspace_fixture().with_file_name("patched");
+    let all = plan_cargo_in(
+        &root,
+        &["--environment", "all", "--changed-file", "engine/build.rs"],
+    );
+    let workspace = plan_cargo_in(&root, &["--changed-file", "Cargo.toml"]);
+    assert_eq!(
+        all["execution_targets"].as_array().unwrap().len(),
+        7,
+        "{all:#}"
+    );
+    assert_eq!(all["execution_targets"], workspace["execution_targets"]);
+}
+
+#[test]
+fn either_patch_version_keeps_its_consumer_despite_an_exact_local_test() {
+    let root = cargo_workspace_fixture().with_file_name("multiple-patches");
+    for file in ["old/src/lib.rs", "new/src/lib.rs"] {
+        let plan = plan_cargo_in(&root, &["--changed-file", file]);
+        assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+        assert_eq!(
+            selected_files(&plan),
+            ["consumer/src/lib.rs", file],
+            "{plan:#}"
+        );
+    }
+}

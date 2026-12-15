@@ -31,6 +31,7 @@ pub struct WorkspaceDepGraph {
     pub packages: FxHashMap<PathBuf, RustPackageMeta>,
     pub reverse_deps: FxHashMap<PathBuf, Vec<PathBuf>>,
     pub workspace_manifests: PathSet,
+    pub ambiguous_dependencies: PathSet,
 }
 
 impl WorkspaceDepGraph {
@@ -103,18 +104,26 @@ impl WorkspaceDepGraph {
             let ws_map = workspace_deps.get(root);
             let mut aliases = fx_map();
             for (alias_key, spec) in dep_entries(raw) {
-                for target_dir in resolve_dep_dirs(
+                let candidates = resolve_dep_dirs(
                     dir,
                     alias_key,
                     spec,
                     ws_map,
                     patches.get(root),
                     &name_to_dir,
-                ) {
+                );
+                // A single import edge cannot represent several possible versions.
+                // Keep every reverse edge and widen edits to any candidate.
+                let ambiguous = candidates.len() > 1;
+                for target_dir in candidates {
                     if target_dir == *dir || !graph.packages.contains_key(&target_dir) {
                         continue;
                     }
-                    aliases.insert(alias_key.replace('-', "_"), target_dir.clone());
+                    if ambiguous {
+                        graph.ambiguous_dependencies.insert(target_dir.clone());
+                    } else {
+                        aliases.insert(alias_key.replace('-', "_"), target_dir.clone());
+                    }
                     let revs = graph.reverse_deps.entry(target_dir).or_default();
                     if !revs.contains(dir) {
                         revs.push(dir.clone());

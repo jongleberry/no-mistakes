@@ -57,3 +57,25 @@ export async function distinctWhitespaceTxKeys(dynA: string, dynB: string) {
     }),
   );
 }
+
+export async function undefinedIndexValidatesBaseKey(dynIdx: string) {
+  await client.send(
+    new QueryCommand({
+      TableName: "orders",
+      IndexName: undefined,
+      KeyConditionExpression: "customerId = :c",
+      Limit: 1,
+    }),
+  );
+
+  const f = (undefined: string) =>
+    client.send(
+      new QueryCommand({
+        TableName: "orders",
+        IndexName: undefined,
+        KeyConditionExpression: "customerId = :c AND createdAt >= :since",
+        Limit: 1,
+      }),
+    );
+  return f(dynIdx);
+}

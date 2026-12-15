@@ -1,5 +1,5 @@
 use super::RustCollector;
-use syn::{Expr, Local, Pat};
+use syn::{Expr, Pat, Type};
 
 pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
     match pat {
@@ -12,8 +12,68 @@ pub(super) fn collect_pat_idents(pat: &Pat, out: &mut Vec<String>) {
                 collect_pat_idents(elem, out);
             }
         }
+        Pat::TupleStruct(ts) => {
+            for elem in &ts.elems {
+                collect_pat_idents(elem, out);
+            }
+        }
+        Pat::Struct(st) => {
+            for field in &st.fields {
+                collect_pat_idents(&field.pat, out);
+            }
+        }
         _ => {}
     }
+}
+
+pub(super) fn impl_self_type_name(ty: &Type) -> Option<String> {
+    match ty {
+        Type::Path(tp) if tp.qself.is_none() => {
+            tp.path.segments.last().map(|seg| seg.ident.to_string())
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn has_iterator_adapter(chain: &[(&syn::Ident, Vec<&Expr>, usize)]) -> bool {
+    chain.iter().any(|(m, _, _)| {
+        matches!(
+            m.to_string().as_str(),
+            "iter" | "into_iter" | "iter_mut" | "par_iter" | "chars" | "bytes" | "lines"
+        )
+    })
+}
+
+pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
+    for _ in 0..8 {
+        match expr {
+            Expr::Await(a) => expr = &a.base,
+            Expr::Try(t) => expr = &t.expr,
+            Expr::Paren(p) => expr = &p.expr,
+            Expr::Call(call)
+                if call.args.len() == 1
+                    && matches!(&*call.func, Expr::Path(p) if p.path.is_ident("Ok")) =>
+            {
+                expr = call.args.first()?;
+            }
+            Expr::MethodCall(mc) => {
+                let name = mc.method.to_string();
+                if matches!(name.as_str(), "send" | "collect") {
+                    return Some(mc.method.span().start().line);
+                }
+                if matches!(
+                    name.as_str(),
+                    "map_err" | "into" | "context" | "with_context"
+                ) {
+                    expr = &mc.receiver;
+                } else {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    None
 }
 
 impl<'a> RustCollector<'a> {
@@ -26,19 +86,26 @@ impl<'a> RustCollector<'a> {
         init.is_some_and(|expr| self.is_dynamo_client_receiver(expr))
     }
 
+    pub(super) fn pat_struct_type(&self, pat: &Pat, init: Option<&Expr>) -> Option<String> {
+        if let Pat::Type(pt) = pat {
+            if let Some(ty) = self.client_ctx.struct_type_name(&pt.ty) {
+                return Some(ty);
+            }
+        }
+        init.and_then(|expr| self.client_ctx.struct_expr_name(expr))
+    }
+
     pub(super) fn record_assign_binding(&mut self, node: &syn::ExprAssign) {
         if let Expr::Path(p) = &*node.left {
             if let Some(id) = p.path.get_ident() {
                 let name = id.to_string();
                 let is_client = self.is_dynamo_client_receiver(&node.right);
-                self.bind_client_var(name.clone(), is_client);
-                self.bind_local_vec(
-                    name.clone(),
-                    super::builder_batch::count_vec_expr(&node.right),
-                );
-                if !self.try_bind_local_builder(&name, &node.right) {
-                    self.bind_local_builder(name, None);
-                }
+                let struct_ty = self.client_ctx.struct_expr_name(&node.right);
+                self.assign_client_var(&name, is_client);
+                self.assign_var_struct(&name, struct_ty);
+                self.assign_local_vec(&name, super::builder_batch::count_vec_expr(&node.right));
+                let builder = self.eval_local_builder(&node.right);
+                self.assign_local_builder(&name, builder);
             }
         }
     }
@@ -46,31 +113,17 @@ impl<'a> RustCollector<'a> {
     pub(super) fn bind_closure_inputs<'b>(&mut self, inputs: impl IntoIterator<Item = &'b Pat>) {
         for input in inputs {
             let is_client = self.pat_is_dynamo_client(input, None);
+            let struct_ty = self.pat_struct_type(input, None);
             let mut idents = Vec::new();
             collect_pat_idents(input, &mut idents);
+            let single = idents.len() == 1;
             for ident in idents {
-                self.bind_client_var(ident.clone(), is_client);
+                self.bind_client_var(ident.clone(), single && is_client);
+                self.bind_var_struct(ident.clone(), single.then(|| struct_ty.clone()).flatten());
                 self.bind_local_vec(ident.clone(), None);
                 self.bind_local_builder(ident, None);
             }
         }
-    }
-
-    pub(super) fn prepare_local_bindings(&mut self, node: &Local) -> Option<String> {
-        let init_expr = node.init.as_ref().map(|i| &*i.expr);
-        let is_client = self.pat_is_dynamo_client(&node.pat, init_expr);
-        let mut idents = Vec::new();
-        collect_pat_idents(&node.pat, &mut idents);
-        let single_ident = (idents.len() == 1).then(|| idents[0].clone());
-        let vec_len = init_expr.and_then(super::builder_batch::count_vec_expr);
-        for name in idents {
-            self.bind_client_var(name.clone(), is_client);
-            self.bind_local_vec(
-                name.clone(),
-                single_ident.as_ref().filter(|s| *s == &name).and(vec_len),
-            );
-        }
-        single_ident
     }
 
     pub(super) fn invalidate_mutated_vec(&mut self, expr: &Expr) {
@@ -81,7 +134,13 @@ impl<'a> RustCollector<'a> {
             ) {
                 if let Expr::Path(p) = &*mc.receiver {
                     if let Some(id) = p.path.get_ident() {
-                        self.bind_local_vec(id.to_string(), None);
+                        let name = id.to_string();
+                        for scope in self.local_vec_scopes.iter_mut().rev() {
+                            if let Some(slot) = scope.get_mut(&name) {
+                                *slot = None;
+                                break;
+                            }
+                        }
                     }
                 }
             }

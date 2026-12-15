@@ -1675,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.109.139"
+version = "0.109.140"
 dependencies = [
  "anyhow",
  "globset",

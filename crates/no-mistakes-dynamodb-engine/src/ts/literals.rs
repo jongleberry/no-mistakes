@@ -1,5 +1,7 @@
 use no_mistakes_ts_facts::ast::{js_literal, property_key_name, template_quasi_text};
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind, PropertyKey};
+use oxc_ast::ast::{
+    ArrayExpressionElement, Expression, ObjectPropertyKind, PropertyKey, UnaryOperator,
+};
 use rustc_hash::FxHashMap;
 
 /// Owned static representation of a TS constant expression.
@@ -17,6 +19,7 @@ pub enum StaticExpr {
         items: Vec<StaticExpr>,
         has_spread: bool,
     },
+    Undefined,
     Dynamic,
 }
 
@@ -34,10 +37,18 @@ pub fn capture_static_expr(expr: &Expression<'_>, bindings: &ConstBindings) -> S
         Expression::NumericLiteral(n) if n.value >= 0.0 && n.value.fract() == 0.0 => {
             StaticExpr::Num(n.value as u64)
         }
-        Expression::Identifier(id) => bindings
-            .get(id.name.as_str())
-            .cloned()
-            .unwrap_or(StaticExpr::Dynamic),
+        Expression::UnaryExpression(u) if u.operator == UnaryOperator::Void => {
+            StaticExpr::Undefined
+        }
+        Expression::Identifier(id) => {
+            bindings.get(id.name.as_str()).cloned().unwrap_or_else(|| {
+                if id.name == "undefined" {
+                    StaticExpr::Undefined
+                } else {
+                    StaticExpr::Dynamic
+                }
+            })
+        }
         Expression::ObjectExpression(obj) => {
             let mut fields = Vec::new();
             let mut has_spread = false;

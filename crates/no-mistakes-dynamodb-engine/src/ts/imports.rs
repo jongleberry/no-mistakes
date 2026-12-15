@@ -1,6 +1,7 @@
+use super::literals::prop_key_name;
 use crate::facts::DynamoOpKind;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, Program, Statement};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 const SDK_MODULES: &[&str] = &["@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamodb"];
@@ -58,6 +59,8 @@ impl TsDynamoImports {
                         ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => {}
                     }
                 }
+            } else if let Statement::VariableDeclaration(var) = stmt {
+                collect_cjs_require(var, &mut out);
             }
         }
         out
@@ -79,6 +82,67 @@ fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String)
         out.paginator_aliases.insert(local, op);
     } else if is_client_symbol(imported) {
         out.client_classes.insert(local);
+    }
+}
+
+fn collect_cjs_require(var: &oxc_ast::ast::VariableDeclaration<'_>, out: &mut TsDynamoImports) {
+    for decl in &var.declarations {
+        let Some(init) = decl.init.as_ref().and_then(unwrap_cjs_require_source) else {
+            continue;
+        };
+        if !SDK_MODULES.contains(&init.as_str()) {
+            continue;
+        }
+        out.has_sdk_import = true;
+        match &decl.id {
+            BindingPattern::ObjectPattern(obj) => {
+                for prop in &obj.properties {
+                    let Some(imported) = prop_key_name(&prop.key) else {
+                        continue;
+                    };
+                    if let BindingPattern::BindingIdentifier(local) = &prop.value {
+                        register_sdk_symbol(out, &imported, local.name.as_str().to_owned());
+                    }
+                }
+            }
+            BindingPattern::BindingIdentifier(id) => {
+                out.namespaces.insert(id.name.as_str().to_owned());
+            }
+            _ => {}
+        }
+    }
+}
+
+fn unwrap_cjs_require_source(mut expr: &Expression<'_>) -> Option<String> {
+    for _ in 0..8 {
+        match expr {
+            Expression::ParenthesizedExpression(p) => expr = &p.expression,
+            Expression::TSAsExpression(a) => expr = &a.expression,
+            Expression::TSSatisfiesExpression(s) => expr = &s.expression,
+            Expression::TSNonNullExpression(n) => expr = &n.expression,
+            _ => break,
+        }
+    }
+    let Expression::CallExpression(call) = expr else {
+        return None;
+    };
+    let Expression::Identifier(callee) = &call.callee else {
+        return None;
+    };
+    if callee.name != "require" || call.arguments.len() != 1 {
+        return None;
+    }
+    let mut arg = call.arguments.first()?.as_expression()?;
+    for _ in 0..8 {
+        match arg {
+            Expression::ParenthesizedExpression(p) => arg = &p.expression,
+            Expression::TSAsExpression(a) => arg = &a.expression,
+            _ => break,
+        }
+    }
+    match arg {
+        Expression::StringLiteral(s) => Some(js_literal(s).into_owned()),
+        _ => None,
     }
 }
 

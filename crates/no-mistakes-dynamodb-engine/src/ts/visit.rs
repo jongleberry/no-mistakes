@@ -92,11 +92,13 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
 
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
+        let saved_consts = self.consts.clone();
         self.push_command_scope();
         self.push_paginator_scope();
         walk::walk_block_statement(self, stmt);
         self.pop_paginator_scope();
         self.pop_command_scope();
+        self.consts = saved_consts;
     }
 
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
@@ -118,7 +120,9 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         if let BindingPattern::BindingIdentifier(id) = &decl.id {
             let name = id.name.as_str().to_owned();
             let Some(init) = &decl.init else {
-                self.bind_command_var(name, None);
+                self.bind_command_var(name.clone(), None);
+                self.consts
+                    .insert(name, super::literals::StaticExpr::Undefined);
                 walk::walk_variable_declarator(self, decl);
                 return;
             };
@@ -150,6 +154,12 @@ impl<'a> Visit<'a> for TsCollector<'a> {
             walk::walk_variable_declarator(self, decl);
             self.current_fn = prev;
             return;
+        }
+        for id in decl.id.get_binding_identifiers() {
+            let name = id.name.as_str();
+            self.bind_command_var(name.to_owned(), None);
+            self.consts
+                .insert(name.to_owned(), super::literals::StaticExpr::Dynamic);
         }
         walk::walk_variable_declarator(self, decl);
     }

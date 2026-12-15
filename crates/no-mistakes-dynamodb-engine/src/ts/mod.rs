@@ -132,10 +132,18 @@ fn record_var_decl(
     imports: &mut TsDynamoImports,
 ) {
     for decl in &var.declarations {
-        let BindingPattern::BindingIdentifier(id) = &decl.id else {
+        let Some(init) = &decl.init else {
+            for id in decl.id.get_binding_identifiers() {
+                consts.insert(id.name.as_str().to_owned(), StaticExpr::Undefined);
+            }
             continue;
         };
-        let Some(init) = &decl.init else { continue };
+        let BindingPattern::BindingIdentifier(id) = &decl.id else {
+            for id in decl.id.get_binding_identifiers() {
+                consts.insert(id.name.as_str().to_owned(), StaticExpr::Dynamic);
+            }
+            continue;
+        };
         let name = id.name.as_str().to_owned();
         if is_client_init(init, imports) {
             imports.client_vars.insert(name.clone());

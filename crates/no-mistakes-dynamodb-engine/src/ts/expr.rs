@@ -52,8 +52,13 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
     match key {
         "TableName" => set_known_str(val, &mut fact.table, &mut fact.unresolved_builder),
         "IndexName" => {
-            fact.index_name_specified = true;
-            set_known_str(val, &mut fact.index_name, &mut fact.unresolved_builder);
+            if matches!(val, StaticExpr::Undefined) {
+                fact.index_name_specified = false;
+                fact.index_name = StaticValue::Unknown;
+            } else {
+                fact.index_name_specified = true;
+                set_known_str(val, &mut fact.index_name, &mut fact.unresolved_builder);
+            }
         }
         "ConsistentRead" => {
             if let StaticExpr::Bool(b) = val {

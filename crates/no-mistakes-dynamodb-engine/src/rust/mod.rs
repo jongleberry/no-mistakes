@@ -6,6 +6,7 @@ mod control_flow;
 mod receivers;
 mod scope;
 mod visit;
+mod visit_calls;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use builder::apply_chain_setters;
@@ -60,8 +61,10 @@ struct RustCollector<'a> {
     fn_bodies: Vec<(usize, usize)>,
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
+    current_impl_type: Option<String>,
     local_vec_scopes: Vec<FxHashMap<String, Option<usize>>>,
     client_var_scopes: Vec<FxHashMap<String, bool>>,
+    var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
     local_builder_scopes: Vec<FxHashMap<String, Option<LocalBuilderEntry>>>,
     direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
@@ -84,8 +87,10 @@ impl<'a> RustCollector<'a> {
             fn_bodies: Vec::new(),
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
+            current_impl_type: None,
             local_vec_scopes: vec![FxHashMap::default()],
             client_var_scopes: vec![FxHashMap::default()],
+            var_struct_scopes: vec![FxHashMap::default()],
             local_builder_scopes: vec![FxHashMap::default()],
             direct_return_call_line: None,
             operations: Vec::new(),
@@ -154,45 +159,4 @@ impl<'a> RustCollector<'a> {
         self.loop_depth -= 1;
         self.loop_header = prev;
     }
-}
-
-pub(super) fn has_iterator_adapter(chain: &[(&syn::Ident, Vec<&Expr>, usize)]) -> bool {
-    chain.iter().any(|(m, _, _)| {
-        matches!(
-            m.to_string().as_str(),
-            "iter" | "into_iter" | "iter_mut" | "par_iter" | "chars" | "bytes" | "lines"
-        )
-    })
-}
-
-pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
-    for _ in 0..8 {
-        match expr {
-            Expr::Await(a) => expr = &a.base,
-            Expr::Try(t) => expr = &t.expr,
-            Expr::Paren(p) => expr = &p.expr,
-            Expr::Call(call)
-                if call.args.len() == 1
-                    && matches!(&*call.func, Expr::Path(p) if p.path.is_ident("Ok")) =>
-            {
-                expr = call.args.first()?;
-            }
-            Expr::MethodCall(mc) => {
-                let name = mc.method.to_string();
-                if matches!(name.as_str(), "send" | "collect") {
-                    return Some(mc.method.span().start().line);
-                }
-                if matches!(
-                    name.as_str(),
-                    "map_err" | "into" | "context" | "with_context"
-                ) {
-                    expr = &mc.receiver;
-                } else {
-                    return None;
-                }
-            }
-            _ => return None,
-        }
-    }
-    None
 }

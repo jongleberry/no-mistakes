@@ -68,6 +68,29 @@ fn review_regressions_cover_dynamic_index_fingerprints_scopes_and_receivers() {
             && f.target.as_deref() == Some("invalid-key-condition")
     }));
 
+    assert!(out.findings.iter().any(|f| {
+        f.file == "src/index_and_fingerprints.ts"
+            && (62..=72).contains(&f.line)
+            && f.target.as_deref() == Some("invalid-key-condition")
+    }));
+    assert!(!out.findings.iter().any(|f| {
+        f.file == "src/index_and_fingerprints.ts"
+            && f.line >= 73
+            && f.target.as_deref() == Some("invalid-key-condition")
+    }));
+
+    let cjs_scans: Vec<usize> = out
+        .findings
+        .iter()
+        .filter(|f| f.file == "src/cjs_require.cjs" && f.target.as_deref() == Some("scan"))
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(
+        cjs_scans,
+        vec![8],
+        "expected CJS SDK scan at line 8 only: {cjs_scans:?}"
+    );
+
     let dup_lines: Vec<usize> = out
         .findings
         .iter()
@@ -141,6 +164,20 @@ fn review_regressions_cover_dynamic_index_fingerprints_scopes_and_receivers() {
         "Ok(res).map(|_| ()) must not satisfy returns_raw_query: {rs_dropped:?}"
     );
     assert!((111..=125).contains(&rs_dropped[0]));
+
+    let before_use_scans: Vec<usize> = out
+        .findings
+        .iter()
+        .filter(|f| {
+            f.file == "src/rust_struct_before_use.rs" && f.target.as_deref() == Some("scan")
+        })
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(
+        before_use_scans,
+        vec![27],
+        "expected only DeclaredAbove.ddb scan before use import, not UnrelatedRepo: {before_use_scans:?}"
+    );
 }
 
 #[test]

@@ -150,3 +150,14 @@ pub async fn rust_direct_ok_batch(
         .map_err(|_| ())?;
     Ok(res)
 }
+
+pub async fn rust_nested_block_clears_vec(
+    client: &aws_sdk_dynamodb::Client,
+    cond: bool,
+) {
+    let mut items = vec![tx1, tx2, tx3];
+    if cond {
+        items.clear();
+    }
+    let _ = client.transact_write_items().set_transact_items(Some(items)).send().await;
+}

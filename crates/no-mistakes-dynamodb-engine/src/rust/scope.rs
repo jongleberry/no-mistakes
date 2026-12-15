@@ -1,9 +1,9 @@
 use super::bindings::collect_pat_idents;
-use super::{has_iterator_adapter, RustCollector};
-use crate::facts::{DynamoLanguage, DynamoOperationFact};
+use super::RustCollector;
+use crate::facts::DynamoOperationFact;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
-use syn::{Expr, FnArg, Signature};
+use syn::{Expr, FnArg, Pat, Signature};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderAccum {
@@ -14,17 +14,29 @@ pub(super) struct BuilderAccum {
 
 pub(super) type LocalBuilderEntry = (DynamoOperationFact, bool, BuilderAccum);
 
+fn assign_in_scopes<T>(scopes: &mut [FxHashMap<String, Option<T>>], name: &str, value: Option<T>) {
+    let last = scopes.len().saturating_sub(1);
+    for (idx, scope) in scopes.iter_mut().enumerate().rev() {
+        if scope.contains_key(name) {
+            scope.insert(name.to_owned(), if idx == last { value } else { None });
+            return;
+        }
+    }
+}
+
 impl<'a> RustCollector<'a> {
     pub(super) fn push_block_scopes(&mut self) {
         self.local_builder_scopes.push(FxHashMap::default());
         self.local_vec_scopes.push(FxHashMap::default());
         self.client_var_scopes.push(FxHashMap::default());
+        self.var_struct_scopes.push(FxHashMap::default());
     }
 
     pub(super) fn pop_block_scopes(&mut self) {
         self.local_builder_scopes.pop();
         self.local_vec_scopes.pop();
         self.client_var_scopes.pop();
+        self.var_struct_scopes.pop();
     }
 
     pub(super) fn bind_local_vec(&mut self, name: String, len: Option<usize>) {
@@ -33,9 +45,27 @@ impl<'a> RustCollector<'a> {
         }
     }
 
+    pub(super) fn assign_local_vec(&mut self, name: &str, len: Option<usize>) {
+        assign_in_scopes(&mut self.local_vec_scopes, name, len);
+    }
+
     pub(super) fn bind_client_var(&mut self, name: String, is_client: bool) {
         if let Some(scope) = self.client_var_scopes.last_mut() {
             scope.insert(name, is_client);
+        }
+    }
+
+    pub(super) fn assign_client_var(&mut self, name: &str, is_client: bool) {
+        let last = self.client_var_scopes.len().saturating_sub(1);
+        for (idx, scope) in self.client_var_scopes.iter_mut().enumerate().rev() {
+            if let Some(slot) = scope.get_mut(name) {
+                *slot = if idx == last {
+                    is_client
+                } else {
+                    *slot || is_client
+                };
+                return;
+            }
         }
     }
 
@@ -48,19 +78,59 @@ impl<'a> RustCollector<'a> {
         false
     }
 
+    pub(super) fn bind_var_struct(&mut self, name: String, ty: Option<String>) {
+        if let Some(scope) = self.var_struct_scopes.last_mut() {
+            scope.insert(name, ty);
+        }
+    }
+
+    pub(super) fn assign_var_struct(&mut self, name: &str, ty: Option<String>) {
+        assign_in_scopes(&mut self.var_struct_scopes, name, ty);
+    }
+
+    pub(super) fn lookup_var_struct(&self, name: &str) -> Option<String> {
+        for scope in self.var_struct_scopes.iter().rev() {
+            if let Some(entry) = scope.get(name) {
+                return entry.clone();
+            }
+        }
+        None
+    }
+
     pub(super) fn is_dynamo_client_receiver(&self, expr: &Expr) -> bool {
-        self.client_ctx
-            .is_dynamo_client_expr(expr, &|name| self.lookup_client_var(name))
+        self.client_ctx.is_dynamo_client_expr(
+            expr,
+            &|name| self.lookup_client_var(name),
+            self.current_impl_type.as_deref(),
+            &|name| self.lookup_var_struct(name),
+        )
+    }
+
+    pub(super) fn shadow_pat(&mut self, pat: &Pat) {
+        let mut idents = Vec::new();
+        collect_pat_idents(pat, &mut idents);
+        for ident in idents {
+            self.bind_client_var(ident.clone(), false);
+            self.bind_var_struct(ident.clone(), None);
+            self.bind_local_vec(ident.clone(), None);
+            self.bind_local_builder(ident, None);
+        }
     }
 
     pub(super) fn bind_fn_params(&mut self, sig: &Signature) {
         for arg in &sig.inputs {
             if let FnArg::Typed(pt) = arg {
                 let is_client = self.client_ctx.is_dynamo_client_type(&pt.ty);
+                let struct_ty = self.client_ctx.struct_type_name(&pt.ty);
                 let mut idents = Vec::new();
                 collect_pat_idents(&pt.pat, &mut idents);
+                let single = idents.len() == 1;
                 for ident in idents {
-                    self.bind_client_var(ident.clone(), is_client);
+                    self.bind_client_var(ident.clone(), single && is_client);
+                    self.bind_var_struct(
+                        ident.clone(),
+                        single.then(|| struct_ty.clone()).flatten(),
+                    );
                     self.bind_local_vec(ident.clone(), None);
                     self.bind_local_builder(ident, None);
                 }
@@ -80,6 +150,8 @@ impl<'a> RustCollector<'a> {
         let prev_vecs = std::mem::replace(&mut self.local_vec_scopes, vec![FxHashMap::default()]);
         let prev_clients =
             std::mem::replace(&mut self.client_var_scopes, vec![FxHashMap::default()]);
+        let prev_structs =
+            std::mem::replace(&mut self.var_struct_scopes, vec![FxHashMap::default()]);
         self.current_fn = Some(sig.ident.to_string());
         self.bind_fn_params(sig);
         self.fn_bodies
@@ -89,6 +161,7 @@ impl<'a> RustCollector<'a> {
         self.local_builder_scopes = prev_builders;
         self.local_vec_scopes = prev_vecs;
         self.client_var_scopes = prev_clients;
+        self.var_struct_scopes = prev_structs;
         self.current_fn = prev_fn;
     }
 
@@ -107,44 +180,7 @@ impl<'a> RustCollector<'a> {
         }
     }
 
-    pub(super) fn try_bind_local_builder(&mut self, name: &str, init: &Expr) -> bool {
-        let (root, chain) = super::builder::unwind_method_chain(init);
-        if has_iterator_adapter(&chain)
-            || chain
-                .iter()
-                .any(|(m, _, _)| matches!(m.to_string().as_str(), "send" | "collect"))
-        {
-            return false;
-        }
-        let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-        if self.is_dynamo_client_receiver(root) {
-            if let Some((op, line)) = chain.iter().find_map(|(m, _, l)| {
-                super::builder::map_method_op(&m.to_string()).map(|op| (op, *l))
-            }) {
-                let base = DynamoOperationFact::new(
-                    DynamoLanguage::Rust,
-                    self.rel_path.to_owned(),
-                    line,
-                    op,
-                );
-                let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
-                self.bind_local_builder(name.to_owned(), Some((built, is_pag, accum)));
-                return true;
-            }
-        }
-        if let Expr::Path(p) = root {
-            if let Some(id) = p.path.get_ident() {
-                if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
-                {
-                    let (built, accum) = self.build_chain_fact(saved, accum, &chain);
-                    self.bind_local_builder(
-                        name.to_owned(),
-                        Some((built, saved_pag || is_pag, accum)),
-                    );
-                    return true;
-                }
-            }
-        }
-        false
+    pub(super) fn assign_local_builder(&mut self, name: &str, entry: Option<LocalBuilderEntry>) {
+        assign_in_scopes(&mut self.local_builder_scopes, name, entry);
     }
 }

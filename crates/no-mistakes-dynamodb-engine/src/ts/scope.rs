@@ -60,7 +60,8 @@ impl<'a> TsCollector<'a> {
             .map(|param| &param.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
-            self.consts.remove(id.name.as_str());
+            self.consts
+                .insert(id.name.as_str().to_owned(), StaticExpr::Dynamic);
             self.bind_command_var(id.name.as_str().to_owned(), None);
         }
         walk_fn(self);

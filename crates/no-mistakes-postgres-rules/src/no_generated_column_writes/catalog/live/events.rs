@@ -135,15 +135,8 @@ fn apply_event<'a>(
                 relation_key,
                 Some((&column.name, column.is_generated)),
                 *if_not_exists,
+                *table_if_exists,
             ) {
-                // A guarded ADD cannot use a sole off-path peer as evidence.
-                let key = if *table_if_exists && relation_suffix_key(&key) == key
-                    && !tables.contains_key(key.as_ref())
-                {
-                    Cow::Owned(format!("{}.{key}", tables.namespace.as_deref().unwrap_or("public")))
-                } else {
-                    key
-                };
                 add(
                     tables,
                     &key,
@@ -165,7 +158,7 @@ fn apply_event<'a>(
             cascade,
             ..
         } => {
-            if let Some(key) = tables.column_target(scope, relation_key, None, false) {
+            if let Some(key) = tables.column_target(scope, relation_key, None, false, false) {
                 tables.note_guarded_drop(&key, *if_exists, false);
                 drop_columns(tables, &key, columns, *cascade, *if_exists);
                 if relation_suffix_key(relation_key) != relation_key {

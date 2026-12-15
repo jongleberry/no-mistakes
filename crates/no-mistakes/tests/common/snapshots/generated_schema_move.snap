@@ -298,6 +298,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "public.twins.g",
+          "line": 58,
+          "message": "review.sql:58: do not write generated column `public.twins.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.twins SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "line": 24,
           "message": "review.sql:24: WHERE filters audit.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
           "rule": "postgres-generated-column-predicates",
@@ -311,6 +320,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
           "target": "created_at"
+        },
+        {
+          "file": "review.sql",
+          "line": 58,
+          "message": "review.sql:58: write to `public.twins` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.twins SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 61,
+          "message": "review.sql:61: write to `audit.role_target` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.role_target SET g = 1;",
+          "target": "unanalyzable"
         },
         {
           "file": "review.sql",

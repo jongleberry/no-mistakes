@@ -78,9 +78,17 @@ impl LiveTables<'_> {
         key: &'a str,
         add: Option<(&str, bool)>,
         guarded: bool,
+        table_guarded: bool,
     ) -> Option<std::borrow::Cow<'a, str>> {
         let target =
             super::replay::mutation_key(&self.relations, scope, self.namespace.as_deref(), key);
+        // A sole off-path peer could be the role schema. Preserve uncertainty
+        // for guarded additions instead of binding or silently skipping it.
+        let target = target.filter(|name| {
+            !table_guarded || name != key || relation_suffix_key(key) != key
+                || self.contains_key(key)
+                || self.contains_key(&format!("{}.{key}", self.namespace.as_deref().unwrap_or("public")))
+        });
         if target.is_some() || relation_suffix_key(key) != key {
             return target;
         }

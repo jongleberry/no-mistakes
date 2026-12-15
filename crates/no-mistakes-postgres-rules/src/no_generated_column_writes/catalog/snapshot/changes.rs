@@ -63,7 +63,7 @@ impl<'a> MigrationChanges<'a> {
             ) {
                 // A guarded bare ADD may have skipped a table outside the
                 // ambient path. Never attach it by final suffix alone.
-                let key = if matches!(event, SqlTableSchemaEvent::AddColumn { table_if_exists: true, .. })
+                if matches!(event, SqlTableSchemaEvent::AddColumn { table_if_exists: true, .. })
                     && relation_suffix_key(&key) == key
                     && !visible.contains(key.as_ref())
                 {
@@ -72,10 +72,8 @@ impl<'a> MigrationChanges<'a> {
                     if !visible.contains(&qualified) {
                         continue;
                     }
-                    std::borrow::Cow::Owned(qualified)
-                } else {
-                    key
-                };
+                    // Keep the bare history ambiguous when multiple schemas match.
+                }
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
                     changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());

@@ -54,3 +54,8 @@ UPDATE audit.still_generated SET g = 2;
 UPDATE public.local_add SET g = 1;
 ALTER TABLE IF EXISTS local_add ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE public.local_add SET g = 2;
+ALTER TABLE IF EXISTS twins ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.twins SET g = 1;
+CREATE TABLE audit.role_target (id int);
+ALTER TABLE IF EXISTS role_target ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE audit.role_target SET g = 1;

@@ -68,7 +68,6 @@ pub(super) fn extract_manifest_targets(
     add_entries(&mut out, "test", "tests", "--test");
     add_entries(&mut out, "bin", "src/bin", "--bin");
     add_entries(&mut out, "example", "examples", "--example");
-    add_benches(&mut out, directory, name, package, files, raw, &active);
     let autobins = raw
         .get("package")
         .and_then(|p| p.get("autobins"))

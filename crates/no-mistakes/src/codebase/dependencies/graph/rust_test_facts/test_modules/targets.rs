@@ -37,7 +37,8 @@ pub(super) fn target_for_node(
         }
         _ => None,
     });
-    let module_path = if unjudgeable_macro
+    let module_path = if seed.flag == "--bench"
+        || unjudgeable_macro
         || (is_entry && parsed.is_some_and(|p| p.has_test_functions))
     {
         None

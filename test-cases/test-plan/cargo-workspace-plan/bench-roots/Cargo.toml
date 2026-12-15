@@ -1,0 +1,14 @@
+[package]
+name = "subject"
+version = "0.1.0"
+edition = "2021"
+
+[[bench]]
+name = "shared"
+path = "tests/smoke.rs"
+test = true
+
+[[bench]]
+name = "measure"
+test = true
+harness = false

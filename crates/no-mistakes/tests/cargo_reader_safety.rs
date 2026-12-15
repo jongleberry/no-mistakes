@@ -292,3 +292,15 @@ fn changed_generated_include_host_runs_the_package() {
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(selected_files(&plan), ["tests/smoke.rs"]);
 }
+
+#[test]
+fn opted_in_benches_keep_shared_tests_and_custom_harnesses() {
+    let root = cargo_workspace_fixture().with_file_name("bench-roots");
+    for changed in ["tests/smoke.rs", "benches/measure.rs"] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        insta::assert_snapshot!(
+            changed.replace('/', "-"),
+            serde_json::to_string_pretty(&plan["execution_targets"]).unwrap()
+        );
+    }
+}

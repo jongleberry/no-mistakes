@@ -37,9 +37,10 @@ fn tests_plan_json_reports_configured_dotnet_source_impact() {
         plan["selected_tests"][0]["test_file"],
         "dotnet-clients/tests/App.Tests/FeedServiceTests.cs"
     );
+    assert_eq!(plan["selected_tests"][0]["full_suite"], false);
     assert_eq!(
         plan["selected_tests"][0]["targets"][0]["runner_args"],
-        json!(["dotnet-clients/tests/App.Tests/App.Tests.csproj", "--no-restore"])
+        json!(["dotnet-clients/tests/App.Tests/App.Tests.csproj", "--no-restore", "--filter", "FullyQualifiedName~FeedServiceTests"])
     );
 }
 

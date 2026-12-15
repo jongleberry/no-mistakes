@@ -36,7 +36,10 @@ limit the runner command. A file with two XCTest classes selects both,
 even if neither name ends in `Tests`. A qualified extension selects its
 owner. VSTest matches class names by substring, so similar names can
 also run. When the planner cannot safely name the classes, the file keeps
-the whole target or project and the plan explains why.
+the whole target or project and the plan explains why. This includes
+aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
+VSTest filters over 16 KiB. The filter budget leaves room for the rest
+of the Windows command line.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as

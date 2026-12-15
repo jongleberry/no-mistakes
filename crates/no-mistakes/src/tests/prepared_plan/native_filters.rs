@@ -8,6 +8,7 @@ impl PreparedTestPlanRequest {
     // the same class twice when both its declaration and extension changed.
     pub(crate) fn apply_native_filters(&self, plan: &mut TestPlan) {
         let mut mapped = HashMap::new();
+        let mut oversized = BTreeSet::new();
         for test in &mut plan.selected_tests {
             if !test
                 .targets
@@ -19,15 +20,7 @@ impl PreparedTestPlanRequest {
             match self.classes(test) {
                 Ok(classes) => {
                     test.native_scope.full_suite = Some(false);
-                    mapped.insert(test.test_file.as_str(), classes);
-                    for target in &mut test.targets {
-                        narrow(
-                            &mut target.runner_args,
-                            target.project.as_deref(),
-                            &target.runner,
-                            classes,
-                        );
-                    }
+                    mapped.insert(test.test_file.clone(), classes);
                 }
                 Err(reason) => {
                     test.native_scope.full_suite = Some(true);
@@ -47,12 +40,35 @@ impl PreparedTestPlanRequest {
                 };
                 union.extend(classes.iter().cloned());
             }
+            if group.runner == "dotnet" && oversized_filter(&union) {
+                oversized.extend(group.test_files.iter().map(String::as_str));
+                continue;
+            }
             narrow(
                 &mut group.runner_args,
                 group.project.as_deref(),
                 &group.runner,
                 &union,
             );
+        }
+        for test in &mut plan.selected_tests {
+            let Some(classes) = mapped.get(test.test_file.as_str()) else {
+                continue;
+            };
+            if oversized.contains(test.test_file.as_str()) {
+                test.native_scope.full_suite = Some(true);
+                test.native_scope.full_suite_reason =
+                    Some("VSTest filter exceeds the command budget".into());
+                continue;
+            }
+            for target in &mut test.targets {
+                narrow(
+                    &mut target.runner_args,
+                    target.project.as_deref(),
+                    &target.runner,
+                    classes,
+                );
+            }
         }
     }
 
@@ -76,6 +92,9 @@ impl PreparedTestPlanRequest {
         }
         if support || classes.is_empty() {
             return Err("No test class resolved in this file");
+        }
+        if test.test_file.ends_with(".cs") && oversized_filter(classes) {
+            return Err("VSTest filter exceeds the command budget");
         }
         for target in &test.targets {
             if target.runner == "swift"
@@ -108,4 +127,14 @@ fn narrow(args: &mut Vec<String>, project: Option<&str>, runner: &str, classes: 
             .join("|");
         args.extend(["--filter".into(), filter]);
     }
+}
+
+// Leave room for the project path, runner and quoting on Windows. UTF-8
+// byte length bounds the UTF-16 code units used by the process launcher.
+fn oversized_filter(classes: &BTreeSet<String>) -> bool {
+    classes
+        .iter()
+        .map(|name| "FullyQualifiedName~|".len() + name.len())
+        .sum::<usize>()
+        > 16_384
 }

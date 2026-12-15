@@ -8,16 +8,18 @@ pub(in crate::codebase::swift) fn retain_shadowed_tests(facts: &mut SwiftFactMap
     for package in &facts.packages {
         for target in package.targets.values().filter(|target| target.is_test) {
             if !target.members.iter().any(|path| {
-                facts
-                    .files
-                    .get(path)
-                    .is_some_and(|file| !file.result_names.is_empty())
+                facts.files.get(path).is_some_and(|file| {
+                    !file.result_names.is_empty() || !file.test_classes.is_empty()
+                })
             }) {
                 continue;
             }
             let aliases = visible_aliases(facts, package, target);
             for path in &target.members {
                 if let Some(file) = facts.files.get_mut(path) {
+                    if file.test_classes.iter().any(|name| aliases.contains(name)) {
+                        file.filter_blocker = Some("XCTest owner may be a type alias");
+                    }
                     if file.result_names.iter().any(|name| aliases.contains(name)) {
                         file.is_support = false;
                     }

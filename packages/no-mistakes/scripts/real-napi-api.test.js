@@ -210,11 +210,11 @@ test(
       swiftDirect.executionTargets.map(({ runnerArgs, testFiles }) => ({ runnerArgs, testFiles })),
       [
         {
-          runnerArgs: ["--package-path", "swift", "--filter", "AlphaTests"],
+          runnerArgs: ["--package-path", "swift", "--filter", "^AlphaTests\\.(Alpha)/"],
           testFiles: ["swift/Tests/AlphaTests/Alpha.swift"],
         },
         {
-          runnerArgs: ["--package-path", "swift", "--filter", "BetaTests"],
+          runnerArgs: ["--package-path", "swift", "--filter", "^BetaTests\\.(Beta)/"],
           testFiles: ["swift/Tests/BetaTests/Beta.swift"],
         },
       ],

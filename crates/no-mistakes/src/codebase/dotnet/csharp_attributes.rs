@@ -6,6 +6,7 @@ use resolve::candidates;
 use tree_sitter::Node;
 
 pub(super) struct AttributeFlags {
+    pub filter_blocker: Option<&'static str>,
     pub has_assembly: bool,
     pub is_support: bool,
     pub imports: AttributeFacts,
@@ -21,12 +22,22 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         .expect("tree-sitter-c-sharp produces a syntax tree");
     let is_support = !tree.root_node().has_error();
     let mut local_symbols = false;
+    let mut filter_blocker = (!is_support).then_some("Incomplete C# syntax tree");
     let mut has_assembly = false;
     let mut imports = AttributeFacts::default();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         match node.kind() {
             "preproc_define" | "preproc_undef" => local_symbols = true,
+            "class_declaration" => {
+                let mut cursor = node.walk();
+                if node.named_children(&mut cursor).any(|child| {
+                    child.kind() == "base_list"
+                        || (child.kind() == "modifier" && &source[child.byte_range()] == "abstract")
+                }) {
+                    filter_blocker = Some("Inherited tests may run under another class");
+                }
+            }
             "using_directive" => {
                 if let Some(import) = using_import(node, source) {
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
@@ -43,6 +54,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                     .any(|tok| tok.kind() == "assembly")
                 {
                     has_assembly = true;
+                    filter_blocker = Some("Assembly attributes can affect other classes");
                 }
             }
             "attribute" => {
@@ -52,6 +64,12 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                         .parent()
                         .and_then(|list| list.parent())
                         .is_some_and(|owner| owner.kind() == "method_declaration");
+                    if matches!(
+                        normalized.rsplit(['.', ':']).next(),
+                        Some("SetUpFixture" | "SetUpFixtureAttribute")
+                    ) {
+                        filter_blocker = Some("NUnit setup can affect other classes");
+                    }
                     if method {
                         let last = name.child_by_field_name("name").unwrap_or(name);
                         imports.methods.push(MethodAttribute {
@@ -78,6 +96,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         }
     }
     AttributeFlags {
+        filter_blocker,
         has_assembly,
         is_support,
         imports,

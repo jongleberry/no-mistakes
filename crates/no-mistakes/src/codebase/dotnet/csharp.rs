@@ -33,7 +33,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         references: extract_references(&stripped),
         has_test_methods: false,
         test_classes: Default::default(),
-        filter_blocker: (!attributes.is_support).then_some("Incomplete C# syntax tree"),
+        filter_blocker: attributes.filter_blocker,
         is_support: attributes.is_support,
         has_assembly_attribute: attributes.has_assembly,
         attributes: attributes.imports,

@@ -13,6 +13,9 @@ fn native_class_filters() {
         ("dotnet", "managed/Pair.cs"),
         ("dotnet", "managed/Shared.cs"),
         ("dotnet", "managed/Broken.cs"),
+        ("dotnet", "managed/Inherited.cs"),
+        ("dotnet", "managed/Setup.cs"),
+        ("swift", "suite/Tests/OrbitChecks/Alias.swift"),
     ] {
         let output = run(&[
             "tests",
@@ -45,5 +48,37 @@ fn native_class_filters() {
     insta::assert_snapshot!(
         "native_class_filters",
         serde_json::to_string_pretty(&rows).unwrap()
+    );
+}
+
+#[test]
+fn oversized_group_retains_project_command() {
+    let root = saved_fixture::materialize("test-plan", "native-class-filters");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--changed-file",
+        "managed/East.cs",
+        "--changed-file",
+        "managed/West.cs",
+        "--json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(tests.len(), 2);
+    for test in tests {
+        assert_eq!(test["full_suite"], true);
+        assert_eq!(
+            test["full_suite_reason"],
+            "VSTest filter exceeds the command budget"
+        );
+    }
+    assert_eq!(
+        plan["execution_targets"][0]["runner_args"],
+        json!(["managed/Checks.csproj", "--no-restore"])
     );
 }

@@ -1,6 +1,5 @@
 use super::{parse_program_with_resolver, ParsedPlaywrightConfig};
 
-mod selection_spreads;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use anyhow::Result;
 use oxc_ast::ast::Program;
@@ -276,14 +275,16 @@ fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let tsconfig = TsConfig::default();
     let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
-    let reassigned = load_selected(
-        &root,
-        &["reassigned.config.ts".into()],
-        None,
-        Some(&graph.sources),
-        Some(&graph),
-    )
-    .unwrap();
+    let load = |file: &str| {
+        load_selected(
+            &root,
+            &[file.into()],
+            None,
+            Some(&graph.sources),
+            Some(&graph),
+        )
+    };
+    let reassigned = load("reassigned.config.ts").unwrap();
     assert_eq!(reassigned.projects.len(), 2);
     assert_eq!(
         reassigned.projects[0].name.as_deref(),
@@ -304,14 +305,7 @@ fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
         Some("data-root")
     );
 
-    let imported = load_selected(
-        &root,
-        &["imported-read-only-primitive.config.ts".into()],
-        None,
-        Some(&graph.sources),
-        Some(&graph),
-    )
-    .unwrap();
+    let imported = load("imported-read-only-primitive.config.ts").unwrap();
     assert_eq!(imported.projects.len(), 2);
     assert_eq!(
         imported.projects[0].name.as_deref(),
@@ -327,14 +321,7 @@ fn reassigned_direct_compat_binding_stays_unknown_instead_of_inheriting_root() {
     );
     assert_eq!(imported.projects[1].base_url, None);
 
-    let mutated_factory = load_selected(
-        &root,
-        &["imported-factory-mutated-use.config.ts".into()],
-        None,
-        Some(&*graph.sources),
-        Some(&graph),
-    )
-    .unwrap();
+    let mutated_factory = load("imported-factory-mutated-use.config.ts").unwrap();
     assert_eq!(mutated_factory.projects.len(), 1);
     assert_eq!(
         mutated_factory.projects[0].name.as_deref(),
@@ -460,5 +447,47 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
                 "app/components/RootBtn.tsx",
             ]
         );
+    }
+}
+
+#[test]
+fn selection_spreads_keep_proved_literals_and_reject_opaque_overrides() {
+    use crate::playwright::playwright_config::{load_selected, GraphProjects, UnresolvedProjects};
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-selection-spreads",
+    ]);
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let load = |file: &str| {
+        load_selected(
+            &root,
+            &[file.into()],
+            None,
+            Some(&graph.sources),
+            Some(&graph),
+        )
+    };
+    for file in [
+        "safe-conditional.config.ts",
+        "safe-null.config.ts",
+        "safe-method.config.ts",
+    ] {
+        let config = load(file).unwrap();
+        assert_eq!(config.projects.len(), 1, "{file}");
+        assert_eq!(config.projects[0].name.as_deref(), Some("kept"), "{file}");
+        assert_eq!(config.projects[0].test_dir, "kept", "{file}");
+    }
+    for file in [
+        "getter-spread.config.ts",
+        "selection-key.config.ts",
+        "non-static-test.config.ts",
+        "logical-or.config.ts",
+        "spread-binding.config.ts",
+        "shadowed-undefined.config.ts",
+    ] {
+        let err = load(file).err().expect(file);
+        assert!(err.is::<UnresolvedProjects>(), "{file}: {err}");
     }
 }

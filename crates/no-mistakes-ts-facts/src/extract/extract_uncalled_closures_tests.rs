@@ -72,7 +72,7 @@ fn records_proved_uncalled_non_escaping_closures() {
         .filter(|(_, scope)| scope.contains("<anonymous:"))
         .map(|(id, _)| id.0)
         .collect();
-    assert_eq!(anon_offsets.len(), 6);
+    assert_eq!(anon_offsets.len(), 7);
     for offset in anon_offsets {
         assert!(
             facts.uncalled_closures.binary_search(&offset).is_ok(),

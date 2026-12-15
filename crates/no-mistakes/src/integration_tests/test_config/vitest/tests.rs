@@ -24,7 +24,6 @@ pub(in crate::integration_tests) fn parse_program(
 }
 
 mod concurrency;
-mod member_projects;
 
 fn fixture_dir(sub: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -409,29 +408,41 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
 fn reassigned_receivers_and_imported_getter_spreads_report_unresolved() {
     let root = fixture_dir("siblings");
     for file in [
+        "projects-call-with-args.config.mts",
+        "missing-spread-options.config.mts",
+    ] {
+        assert!(!parse_with_unresolved(&root, file).1.is_empty(), "{file}");
+    }
+    for file in [
         "mutating-reassigned-receiver.config.mts",
         "mutating-imported-root-getter-spread.config.mts",
         "mutating-imported-project-getter-spread.config.mts",
     ] {
         let (projects, unresolved) = parse_with_unresolved(&root, file);
         assert_eq!(unresolved.len(), 1, "{file}");
-        let names: Vec<_> = projects
-            .iter()
-            .filter_map(|p| p.policy_name.as_deref())
-            .collect();
-        assert_eq!(names, vec!["plain"], "{file}");
+        assert_eq!(projects.len(), 1, "{file}");
+        assert_eq!(projects[0].policy_name.as_deref(), Some("plain"), "{file}");
     }
     for file in [
+        "static-local-member-root.config.mts",
+        "static-imported-member-root.config.mts",
+        "static-namespace-member-root.config.mts",
+        "static-spread-import-member.config.mts",
+        "static-bound-arrow-spread.config.mts",
+        "static-empty-body-fn-spread.config.mts",
+        "static-imported-fn-spread.config.mts",
+        "static-spread-member-options.config.mts",
+        "static-spread-call-options.config.mts",
+        "reexport-unit-options.config.mts",
+        "reexport-root.config.mts",
+        "barrel-root.config.mts",
         "static-imported-root-method-spread.config.mts",
         "static-imported-project-method-spread.config.mts",
     ] {
         let (projects, unresolved) = parse_with_unresolved(&root, file);
         assert!(unresolved.is_empty(), "{file}: {unresolved:?}");
-        let names: Vec<_> = projects
-            .iter()
-            .filter_map(|p| p.policy_name.as_deref())
-            .collect();
-        assert_eq!(names, vec!["plain"], "{file}");
+        assert_eq!(projects.len(), 1, "{file}");
+        assert_eq!(projects[0].policy_name.as_deref(), Some("plain"), "{file}");
     }
 }
 

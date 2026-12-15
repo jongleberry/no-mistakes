@@ -1,2 +1,2 @@
 import { unit } from "./missing-member-preset.mts";
-export default { test: { projects: [{ test: { ...unit } }] } };
+export default { test: { projects: unit.projects(true) } };

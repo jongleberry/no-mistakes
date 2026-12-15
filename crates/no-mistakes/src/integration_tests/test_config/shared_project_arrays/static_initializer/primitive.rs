@@ -89,6 +89,7 @@ fn identifier_is_primitive(name: &str, scope: Scope<'_, '_>, seen: &mut BTreeSet
         return is_known_primitive(expr, scope, seen);
     }
     if scope.is_locally_shadowed(name)
+        || scope.is_outer_reassigned(name)
         || (name == "process" && scope.outer_shadows_process())
         || (name == "undefined" && scope.outer_shadows_undefined())
     {

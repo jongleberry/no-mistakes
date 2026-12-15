@@ -50,7 +50,10 @@ fn vitest_factory_initializer_mutation_warns_by_default_and_errors_in_strict_mod
     let known_report: TestPlan = serde_json::from_str(&stdout(&known)).unwrap();
     assert!(known_report.fallback_triggered);
     assert_eq!(known_report.selected_tests.len(), 1);
-    assert_eq!(known_report.selected_tests[0].test_file, "backend/good.test.mts");
+    assert_eq!(
+        known_report.selected_tests[0].test_file,
+        "backend/good.test.mts"
+    );
 
     let strict = run_vitest_plan(
         "fixture",
@@ -60,7 +63,10 @@ fn vitest_factory_initializer_mutation_warns_by_default_and_errors_in_strict_mod
     let strict_stderr = String::from_utf8_lossy(&strict.stderr);
     assert!(!strict.status.success(), "{strict_stderr}");
     assert!(strict.stdout.is_empty());
-    assert!(strict_stderr.contains("vitest.config.mts:6:"), "{strict_stderr}");
+    assert!(
+        strict_stderr.contains("vitest.config.mts:6:"),
+        "{strict_stderr}"
+    );
     assert!(
         strict_stderr.contains("Cannot determine all Vitest projects"),
         "{strict_stderr}"
@@ -129,5 +135,60 @@ fn vitest_factory_mutation_is_reported_by_tests_impact() {
             .iter()
             .any(|w| w.r#type == "test-config-fallback" && w.file == "vitest.config.mts"),
         "{report:#?}"
+    );
+}
+
+#[test]
+fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
+    let mut reports = serde_json::Map::new();
+    for (sub, changed, expect_fallback, expect_selected) in [
+        (
+            "imported-getter-spread",
+            "backend/good.mock.test.mts",
+            true,
+            vec![],
+        ),
+        (
+            "conditional-projects-override",
+            "backend/good.test.mts",
+            true,
+            vec!["backend/good.test.mts"],
+        ),
+        (
+            "explicit-empty-fallback",
+            "integration/api.test.mts",
+            true,
+            vec!["integration/api.test.mts"],
+        ),
+        (
+            "nested-spread-extends",
+            "setup.mts",
+            false,
+            vec!["backend/good.test.mts"],
+        ),
+    ] {
+        let output = run_vitest_plan(sub, changed, &[]);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{sub}: {stderr}");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["fallback_triggered"], expect_fallback, "{sub}");
+        let selected: Vec<&str> = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|t| t["test_file"].as_str())
+            .collect();
+        assert_eq!(selected, expect_selected, "{sub}");
+        reports.insert(sub.to_owned(), report);
+
+        if expect_fallback {
+            let strict = run_vitest_plan(sub, changed, &["--unresolved-config", "error"]);
+            assert!(!strict.status.success(), "{sub} should fail strict mode");
+            assert!(strict.stdout.is_empty(), "{sub}");
+        }
+    }
+    insta::assert_snapshot!(
+        "vitest_precision_fixtures_selected_tests",
+        serde_json::to_string_pretty(&reports).unwrap()
     );
 }

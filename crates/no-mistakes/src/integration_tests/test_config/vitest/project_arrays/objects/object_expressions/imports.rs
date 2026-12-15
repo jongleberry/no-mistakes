@@ -1,0 +1,90 @@
+use super::super::super::{
+    import_bindings, root_spreads, top_level_function_bodies, ImportBinding,
+};
+use super::super::exports::exported_star_options;
+use super::super::{project_options, Ctx, Options};
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
+use oxc_ast::ast::Program;
+use std::collections::BTreeSet;
+use std::path::Path;
+
+pub(in crate::integration_tests::test_config::vitest::project_arrays::objects) fn imported_options_from(
+    import: &ImportBinding,
+    base_path: &Path,
+    ctx: &mut Ctx<'_, '_>,
+    from_spread: bool,
+) -> anyhow::Result<Option<Options>> {
+    let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
+        return Ok(None);
+    };
+    if !ctx.seen.insert(path.clone()) {
+        return Ok(None);
+    }
+    let result = match crate::integration_tests::runner_config::read_request_source(&path) {
+        Err(_) => Ok(None),
+        Ok(source) => crate::integration_tests::runner_config::with_program(
+            &path,
+            &source,
+            |program, source| {
+                exported_options(
+                    program,
+                    source,
+                    import.imported.as_str(),
+                    &path,
+                    ctx,
+                    from_spread,
+                )
+            },
+        )
+        .and_then(|options| options),
+    };
+    ctx.seen.remove(&path);
+    result
+}
+
+fn exported_options(
+    program: &Program<'_>,
+    source: &str,
+    exported: &str,
+    path: &Path,
+    parent: &mut Ctx<'_, '_>,
+    from_spread: bool,
+) -> anyhow::Result<Option<Options>> {
+    let bindings = super::super::super::shared::top_level_object_bindings(program);
+    let object = if exported == "default" {
+        super::super::super::shared::default_export_object(program, &bindings)
+            .or_else(|| root_spreads::named_export_object(program, exported, &bindings))
+    } else {
+        root_spreads::named_export_object(program, exported, &bindings)
+    };
+    let Some(object) = object else {
+        if let Some(import) = root_spreads::sourced_reexport(program, exported) {
+            return imported_options_from(&import, path, parent, from_spread);
+        }
+        if let Some(import) = root_spreads::imported_reexport(program, exported) {
+            return imported_options_from(&import, path, parent, from_spread);
+        }
+        return exported_star_options(program, exported, parent);
+    };
+    let mut local_seen = BTreeSet::new();
+    let mut object_seen = BTreeSet::new();
+    let mut ctx = Ctx {
+        is_test_object: parent.is_test_object,
+        source,
+        bindings,
+        module: None,
+        functions: top_level_function_bodies(program),
+        imports: import_bindings(program),
+        resolver: parent.resolver,
+        path,
+        seen: parent.seen,
+        local_seen: &mut local_seen,
+        object_seen: &mut object_seen,
+        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
+            program,
+        ),
+    };
+    let mut options = project_options(object, &mut ctx)?;
+    options.incomplete_projects |= from_spread && object_expr_has_getter(object, &ctx.bindings);
+    Ok(Some(options))
+}

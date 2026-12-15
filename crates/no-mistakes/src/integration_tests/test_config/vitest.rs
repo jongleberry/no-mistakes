@@ -87,7 +87,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     }
     let root_object = root_object.expect("workspace branch returns when config object is absent");
     let root_options = project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, complete) =
+    let (project_options, complete, explicit_projects) =
         project_arrays::project_options(program, root_object, source, path, resolver)?;
     let complete = complete && !root_options.incomplete_projects;
     if !complete {
@@ -96,6 +96,9 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     }
     let mut projects = Vec::new();
     if project_options.is_empty() {
+        if explicit_projects && !complete {
+            return Ok(projects);
+        }
         if complete {
             super::super::runner_config::record_plain_config(path, program);
         }

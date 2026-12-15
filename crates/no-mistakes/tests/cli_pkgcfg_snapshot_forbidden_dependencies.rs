@@ -91,6 +91,11 @@ fn forbidden_dependencies_json_matches_snapshot() {
                 analysis_root("forbidden-dependencies-globs").join("[literal"),
                 cfg("literal-glob-root.yml"),
             ),
+            (
+                "uncalled_closure",
+                analysis_root("forbidden-dependencies-uncalled-closure"),
+                analysis_root("forbidden-dependencies-uncalled-closure").join(".no-mistakes.yml"),
+            ),
         ],
     );
 }

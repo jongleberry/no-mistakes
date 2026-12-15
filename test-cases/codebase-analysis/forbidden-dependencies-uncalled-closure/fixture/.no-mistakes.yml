@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/checks.ts
+      forbiddenFiles:
+        - private/uncalled.txt
+        - private/escaped.txt
+      relationships:
+        - resource

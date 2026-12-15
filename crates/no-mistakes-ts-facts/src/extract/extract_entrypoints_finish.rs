@@ -8,6 +8,8 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
     collector.callback_arguments.sort_unstable();
+    collector.uncalled_closures.sort_unstable();
+    collector.uncalled_closures.dedup();
 
     let reassigned_callable_ids = collector
         .reassigned_callable_binding_ids
@@ -96,6 +98,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         imports: collector.imports,
         instance_field_imports: collector.instance_field_imports,
         callback_arguments: collector.callback_arguments,
+        uncalled_closures: collector.uncalled_closures,
         immediate_calls: collector.immediate_calls,
         eager_require_specifiers: collector.eager_require_specifiers.into_iter().collect(),
         imported_bindings: collector.call_import_bindings,

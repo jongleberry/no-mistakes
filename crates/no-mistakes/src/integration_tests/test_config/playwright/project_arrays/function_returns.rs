@@ -40,6 +40,7 @@ pub(super) fn returned_projects(
             &ctx.bindings,
             &ctx.functions,
             &ctx.imports,
+            &ctx.reassigned,
         )
     }
     .with_local_shadowed(&local_fns);

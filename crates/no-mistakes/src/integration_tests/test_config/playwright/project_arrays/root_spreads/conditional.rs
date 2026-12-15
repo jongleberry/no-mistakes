@@ -10,7 +10,13 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
     expression: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> bool {
-    let scope = Scope::from_context(&ctx.bindings, &ctx.bindings, &ctx.functions, &ctx.imports);
+    let scope = Scope::from_context(
+        &ctx.bindings,
+        &ctx.bindings,
+        &ctx.functions,
+        &ctx.imports,
+        &ctx.reassigned,
+    );
     let mut pending = vec![expression];
     while let Some(value) = pending.pop() {
         match unwrap_ts_wrappers(value) {

@@ -140,6 +140,17 @@ fn apply_accessor(
     }
 }
 
+fn clear_replaced_test_fields(options: &mut Options) {
+    options.name = None;
+    options.include = None;
+    options.exclude = None;
+    options.setup_files = None;
+    options.global_setup = None;
+    options.setup_files_cleared = false;
+    options.global_setup_cleared = false;
+    options.deadlines = Default::default();
+}
+
 fn replace_test_object(
     options: &mut Options,
     property: &ObjectProperty<'_>,
@@ -151,14 +162,7 @@ fn replace_test_object(
     ctx.is_test_object = was_test_object;
     match parsed? {
         Some(mut test_options) if !test_options.unresolved_entry => {
-            options.name = None;
-            options.include = None;
-            options.exclude = None;
-            options.setup_files = None;
-            options.global_setup = None;
-            options.setup_files_cleared = false;
-            options.global_setup_cleared = false;
-            options.deadlines = Default::default();
+            clear_replaced_test_fields(options);
             options.concurrent = None;
             // SDK extends is an outer project field, never test.extends.
             test_options.deadline_extends = None;
@@ -166,6 +170,7 @@ fn replace_test_object(
             merge_options(options, test_options);
         }
         unresolved => {
+            clear_replaced_test_fields(options);
             options.incomplete_projects |= unresolved.is_some();
             options.concurrent = Some(true);
             options.nested_test_scope = true;

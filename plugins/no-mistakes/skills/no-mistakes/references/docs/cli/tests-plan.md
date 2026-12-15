@@ -373,7 +373,16 @@ spreading/reading an object with a getter) before `return`, the plan keeps any
 recoverable projects, reports `test-config-fallback` with reason
 `Vitest projects could not be resolved statically`, and exits non-zero under
 `--unresolved-config error`. Static length reads, literal array spreads, and
-plain data object copies remain complete.
+plain data object copies remain complete. The same warning applies when an
+outer binding is reassigned before a factory reads it, when a spread copies an
+imported object that defines a getter, and when `test.projects` is a
+conditional or other expression the parser cannot read. An explicit
+`projects: []` is a known empty list. An explicit `test.projects` whose
+entries cannot be resolved does not fall back to the root project's include
+patterns; filename discovery runs and the plan stays incomplete. Replacing
+`test` with an object the parser cannot read clears the earlier name, include,
+exclude, and setup fields. An opaque spread inside a nested `test` object does
+not erase an outer `extends`.
 
 Set [`testPlan.unresolvedConfig`](../configuration/test-plan.md#unresolved-runner-config)
 to `error` in CI for a non-zero exit and an empty stdout. Pass

@@ -119,6 +119,8 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
         ("src/standby.txt", &[]),
         ("src/unused-panel.txt", &[]),
         ("src/unused-panel-method.txt", &[]),
+        ("src/uncalled-closure.txt", &[]),
+        ("src/returned-closure.txt", &["tests/panel.test.ts"]),
         ("src/base.txt", &["tests/panel.test.ts"]),
         ("src/named.json", display),
         ("src/palette.json", &["tests/theme.test.ts"]),

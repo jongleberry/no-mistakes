@@ -26,3 +26,12 @@ class Base {
 }
 
 export class Child extends Base {}
+
+export function countPanelChecks() {
+  const checks = [() => readFileSync('src/uncalled-closure.txt', 'utf8')]
+  return checks.length
+}
+
+export function makePanelReader() {
+  return () => readFileSync('src/returned-closure.txt', 'utf8')
+}

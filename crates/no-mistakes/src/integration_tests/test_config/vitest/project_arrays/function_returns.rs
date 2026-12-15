@@ -19,6 +19,14 @@ pub(super) fn finish_project_options(mut options: Vec<Options>) -> (Vec<Options>
     (options, complete)
 }
 
+pub(super) fn finish_project_list(
+    list: Option<super::root_spreads::ProjectList>,
+) -> (Vec<Options>, bool, bool) {
+    let list = list.unwrap_or_default();
+    let (options, complete) = finish_project_options(list.options);
+    (options, complete, list.explicit)
+}
+
 pub(super) fn body_return_options(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,

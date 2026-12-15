@@ -5,6 +5,7 @@ fn visit_block_statement_with_scope<'a>(
     block: &BlockStatement<'a>,
 ) {
     let pushed = collector.push_lexical_scope();
+    collector.note_uncalled_closures_in_block(&block.body);
     predeclare_function_declarations(collector, &block.body);
     walk::walk_block_statement(collector, block);
     collector.pop_lexical_scope(pushed);

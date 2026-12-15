@@ -77,7 +77,8 @@ fn resource_is_reachable(
         || has_reachable_unknown_call(facts, reachable)
         || reachable.contains(&scope)
         || exported_function_scope(facts, call.function_scope.as_deref(), Some(scope))
-        || exported_resource_symbol_scope(facts, call.function_scope.as_deref())
+        || (facts.uncalled_closures.binary_search(&scope.0).is_err()
+            && exported_resource_symbol_scope(facts, call.function_scope.as_deref()))
 }
 
 fn resource_diagnostic_is_reachable(
@@ -92,7 +93,8 @@ fn resource_diagnostic_is_reachable(
         || has_reachable_unknown_call(facts, reachable)
         || reachable.contains(&scope)
         || exported_function_scope(facts, diagnostic.function_scope.as_deref(), Some(scope))
-        || exported_resource_symbol_scope(facts, diagnostic.function_scope.as_deref())
+        || (facts.uncalled_closures.binary_search(&scope.0).is_err()
+            && exported_resource_symbol_scope(facts, diagnostic.function_scope.as_deref()))
 }
 
 fn has_reachable_unknown_call(

@@ -45,6 +45,8 @@ fn parse_with_unresolved(dir: &Path, filename: &str) -> (Vec<ConfigProject>, Vec
         dir.join("cjs-legacy.config.mts"),
         dir.join("vitest-shadowed-import-patterns.ts"),
         dir.join("vitest-nested-cjs-presets.cjs"),
+        dir.join("getter-presets.mts"),
+        dir.join("setup.mts"),
     ];
     let runner_configs = prepare(
         dir,
@@ -397,4 +399,86 @@ fn vitest_factory_initializer_flags_implicit_coercion_and_keeps_primitive_contro
     assert!(nested_cjs_projects
         .iter()
         .all(|p| p.policy_name.as_deref() != Some("smoke")));
+}
+
+#[test]
+fn reassigned_receivers_and_imported_getter_spreads_report_unresolved() {
+    let root = fixture_dir("siblings");
+    for file in [
+        "mutating-reassigned-receiver.config.mts",
+        "mutating-imported-root-getter-spread.config.mts",
+        "mutating-imported-project-getter-spread.config.mts",
+    ] {
+        let (projects, unresolved) = parse_with_unresolved(&root, file);
+        assert_eq!(unresolved.len(), 1, "{file}");
+        let names: Vec<_> = projects
+            .iter()
+            .filter_map(|p| p.policy_name.as_deref())
+            .collect();
+        assert_eq!(names, vec!["plain"], "{file}");
+    }
+    for file in [
+        "static-imported-root-method-spread.config.mts",
+        "static-imported-project-method-spread.config.mts",
+    ] {
+        let (projects, unresolved) = parse_with_unresolved(&root, file);
+        assert!(unresolved.is_empty(), "{file}: {unresolved:?}");
+        let names: Vec<_> = projects
+            .iter()
+            .filter_map(|p| p.policy_name.as_deref())
+            .collect();
+        assert_eq!(names, vec!["plain"], "{file}");
+    }
+}
+
+#[test]
+fn conditional_overrides_empty_projects_and_opaque_replacements_stay_precise() {
+    use crate::integration_tests::types::{DeadlineUnknownReason, DeadlineValue};
+    let root = fixture_dir("siblings");
+    let (cond_projects, cond_unresolved) =
+        parse_with_unresolved(&root, "mutating-conditional-projects-spread.config.mts");
+    assert_eq!(cond_unresolved.len(), 1);
+    let cond_names: Vec<_> = cond_projects
+        .iter()
+        .filter_map(|p| p.policy_name.as_deref())
+        .collect();
+    assert_eq!(cond_names, vec!["plain"]);
+    let (empty_projects, empty_unresolved) = parse_with_unresolved(
+        &root,
+        "mutating-explicit-empty-projects-restrictive-root.config.mts",
+    );
+    assert_eq!(empty_unresolved.len(), 1);
+    assert!(empty_projects.is_empty(), "{empty_projects:#?}");
+    let (replaced, replaced_unresolved) =
+        parse_with_unresolved(&root, "opaque-replace-test-clears-base.config.mts");
+    assert_eq!(replaced_unresolved.len(), 1);
+    assert_eq!(replaced.len(), 1);
+    assert!(replaced[0].policy_name.is_none());
+    assert_ne!(replaced[0].include, vec!["unit/**/*.test.mts"]);
+    assert!(replaced[0].vitest_concurrent);
+    assert!(matches!(
+        replaced[0]
+            .declared_deadlines
+            .case
+            .as_ref()
+            .map(|d| &d.value),
+        Some(DeadlineValue::Unknown(
+            DeadlineUnknownReason::OpaqueTestObject
+        ))
+    ));
+    let (nested, _) = parse_with_unresolved(
+        &root,
+        "opaque-nested-test-preserves-outer-extends.config.mts",
+    );
+    assert_eq!(nested.len(), 1);
+    assert_eq!(nested[0].policy_name.as_deref(), Some("unit"));
+    assert_eq!(nested[0].vitest_setup.len(), 1);
+    assert_eq!(
+        nested[0].vitest_setup[0]
+            .resolved_path
+            .as_deref()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str()),
+        Some("setup.mts")
+    );
 }

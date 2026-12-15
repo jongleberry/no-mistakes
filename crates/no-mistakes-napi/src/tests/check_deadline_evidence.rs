@@ -201,7 +201,6 @@ fn public_deadline_unknown_reasons_preserve_computed_accessor_replacement_and_ba
     };
     for (name, slot, reason) in [
         ("computed-test", "case", "computedProperty"),
-        ("opaque-test", "case", "opaqueTestObject"),
         ("hook-getter", "hook", "accessor"),
         ("missing", "case", "unresolvedExtends"),
         ("base", "case", "unprovedConfigRoot"),
@@ -214,6 +213,16 @@ fn public_deadline_unknown_reasons_preserve_computed_accessor_replacement_and_ba
             .unwrap()
             .starts_with('/'));
     }
+    let opaque_test = vitest
+        .iter()
+        .find(|project| project["case"]["reason"] == "opaqueTestObject")
+        .unwrap();
+    assert!(opaque_test["policyName"].is_null());
+    assert_eq!(opaque_test["case"]["status"], "unknown");
+    assert!(!opaque_test["case"]["provenance"]["path"]
+        .as_str()
+        .unwrap()
+        .starts_with('/'));
     assert!(find("computed-test")["case"]["provenance"]["span"].is_array());
     assert!(find("missing")["case"]["provenance"]["span"].is_null());
     assert_eq!(find("base")["case"]["provenance"]["path"], "base.config.ts");

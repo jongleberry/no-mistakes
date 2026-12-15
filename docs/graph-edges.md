@@ -377,6 +377,13 @@ add a `resource` edge even if nothing constructs the class. In the
 the module reads `key.json` to name the field. Only constructing a panel would
 read `value.json` to initialize it, so the graph has just the edge to `key.json`.
 
+A literal read inside an anonymous closure contributes a `resource` edge when
+that closure can run: it is returned, passed to a call, stored where another
+function can reach it, or the enclosing block uses `eval`, `with`, or
+`Function`. A closure that is only created, discarded, or measured with
+`.length` does not. When the analyzer cannot prove the closure is never
+called, the edge stays.
+
 Computed paths, patterns, or cwd values intentionally produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
 `dynamic-resource-pattern`, or `dynamic-resource-cwd`) when that call is on a

@@ -67,6 +67,8 @@ pub struct TsFileFacts {
     pub instance_field_imports: Vec<usize>,
     /// Sorted offsets of callbacks passed to calls, distinct from closure ownership.
     pub callback_arguments: Vec<u32>,
+    /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
+    pub uncalled_closures: Vec<u32>,
     pub immediate_calls: Vec<(
         Option<crate::codebase::dependencies::extract::CallableId>,
         crate::codebase::dependencies::extract::CallableId,

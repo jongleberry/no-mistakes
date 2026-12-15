@@ -8,6 +8,7 @@ pub(in crate::integration_tests::test_config) struct Scope<'s, 'a> {
     pub(in crate::integration_tests::test_config) local: &'s ExprMap<'a>,
     pub(in crate::integration_tests::test_config) outer: &'s ExprMap<'a>,
     local_shadowed: Option<&'s BTreeSet<&'a str>>,
+    outer_reassigned: Option<&'s BTreeSet<String>>,
     outer_shadows_process: bool,
     outer_shadows_undefined: bool,
 }
@@ -21,6 +22,7 @@ impl<'s, 'a> Scope<'s, 'a> {
             local,
             outer,
             local_shadowed: None,
+            outer_reassigned: None,
             outer_shadows_process: false,
             outer_shadows_undefined: false,
         }
@@ -31,11 +33,13 @@ impl<'s, 'a> Scope<'s, 'a> {
         outer: &'s ExprMap<'a>,
         functions: &FnMap<'_>,
         imports: &BTreeMap<String, ImportBinding>,
+        reassigned: &'s BTreeSet<String>,
     ) -> Self {
         Self {
             local,
             outer,
             local_shadowed: None,
+            outer_reassigned: Some(reassigned),
             outer_shadows_process: builtin_shadowed(functions, imports, "process"),
             outer_shadows_undefined: builtin_shadowed(functions, imports, "undefined"),
         }
@@ -49,6 +53,7 @@ impl<'s, 'a> Scope<'s, 'a> {
             local,
             outer: empty_outer,
             local_shadowed: None,
+            outer_reassigned: None,
             outer_shadows_process: true,
             outer_shadows_undefined: true,
         }
@@ -70,6 +75,7 @@ impl<'s, 'a> Scope<'s, 'a> {
             local: empty,
             outer: self.outer,
             local_shadowed: None,
+            outer_reassigned: self.outer_reassigned,
             outer_shadows_process: self.outer_shadows_process,
             outer_shadows_undefined: self.outer_shadows_undefined,
         }
@@ -77,6 +83,10 @@ impl<'s, 'a> Scope<'s, 'a> {
 
     pub(super) fn is_locally_shadowed(&self, name: &str) -> bool {
         self.local_shadowed.is_some_and(|set| set.contains(name))
+    }
+
+    pub(super) fn is_outer_reassigned(&self, name: &str) -> bool {
+        self.outer_reassigned.is_some_and(|set| set.contains(name))
     }
 
     pub(super) fn outer_shadows_process(&self) -> bool {
@@ -91,6 +101,7 @@ impl<'s, 'a> Scope<'s, 'a> {
         self.local.contains_key(name)
             || self.is_locally_shadowed(name)
             || self.outer.contains_key(name)
+            || self.is_outer_reassigned(name)
             || (name == "process" && self.outer_shadows_process)
             || (name == "undefined" && self.outer_shadows_undefined)
     }

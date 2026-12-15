@@ -12,13 +12,19 @@ fn import_scopes(
     use crate::codebase::dependencies::extract::InvocationKind;
     let known_scopes = known_function_scopes(facts);
     let index = CallableFileIndex::from_facts(facts);
-    let mut by_caller: HashMap<Option<crate::codebase::dependencies::extract::CallableId>, Vec<ReachabilityTransition>> = HashMap::new();
+    let mut by_caller: HashMap<
+        Option<crate::codebase::dependencies::extract::CallableId>,
+        Vec<ReachabilityTransition>,
+    > = HashMap::new();
     for &(caller, callee) in &facts.immediate_calls {
-        by_caller.entry(caller).or_default().push(ReachabilityTransition {
-            callee,
-            requires_constructed_caller: false,
-            constructs_callee: false,
-        });
+        by_caller
+            .entry(caller)
+            .or_default()
+            .push(ReachabilityTransition {
+                callee,
+                requires_constructed_caller: false,
+                constructs_callee: false,
+            });
     }
     for call in facts.function_calls.iter().filter(|call| {
         // A callback passed to an executing call can run during evaluation.
@@ -28,8 +34,14 @@ fn import_scopes(
             || call.invocation == InvocationKind::Construct
             || (call.invocation == InvocationKind::Callback
                 && match roots {
-                    ImportRoots::Evaluation => facts.callback_arguments.binary_search(&call.offset).is_ok(),
-                    _ => call.caller.is_some() || !call.callee.starts_with("<anonymous:"),
+                    ImportRoots::Evaluation => {
+                        facts.callback_arguments.binary_search(&call.offset).is_ok()
+                    }
+                    _ => {
+                        (call.caller.is_some() || !call.callee.starts_with("<anonymous:"))
+                            && (roots != ImportRoots::Exported
+                                || facts.uncalled_closures.binary_search(&call.offset).is_err())
+                    }
                 })
     }) {
         let Some(callee) = reachable_callee_scope(facts, call, &known_scopes, &index) else {
@@ -41,8 +53,7 @@ fn import_scopes(
             .push(ReachabilityTransition {
                 callee,
                 requires_constructed_caller: call.invocation == InvocationKind::Membership
-                    || (call.is_callback
-                        && call.invocation == InvocationKind::Construct),
+                    || (call.is_callback && call.invocation == InvocationKind::Construct),
                 constructs_callee: call.invocation == InvocationKind::Construct,
             });
     }
@@ -126,20 +137,12 @@ fn reachable_callee_scope(
 
     if call.target_identity == CallTargetIdentity::RepositoryFunction {
         if let Some(id) = index
-            .resolve_class_binding(
-                call.callee_binding_scope,
-                &call.callee,
-                call.invocation,
-            )
+            .resolve_class_binding(call.callee_binding_scope, &call.callee, call.invocation)
             .and_then(|resolved| resolved.callable_id)
         {
             return Some(id);
         }
-        let scope = resolve_callee_scope(
-            call.caller.as_deref(),
-            &call.callee,
-            known_scopes,
-        );
+        let scope = resolve_callee_scope(call.caller.as_deref(), &call.callee, known_scopes);
         return callable_id_for_scope(facts, index, &scope, call.callee_binding_scope);
     }
 

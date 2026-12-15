@@ -25,6 +25,7 @@ struct ImportCollector {
     imports: Vec<ExtractedImport>,
     instance_field_imports: Vec<usize>,
     callback_arguments: Vec<u32>,
+    uncalled_closures: Vec<u32>,
     immediate_calls: Vec<(Option<CallableId>, CallableId)>,
     eager_require_specifiers: std::collections::BTreeSet<String>,
     conditional_execution: bool,
@@ -185,16 +186,4 @@ struct ImportCollector {
     held_client_guarded: FxHashSet<CallableId>,
 }
 include!("extract_collector_maps.rs");
-#[derive(Default)]
-struct CallableAssignmentState {
-    assignments: Vec<extract_value_flow::CallableAssignment>,
-    uses: FxHashSet<(usize, String)>,
-    module_bindings: FxHashSet<String>,
-}
-impl ImportCollector {
-    fn is_mutable_module_binding(&self, name: &str) -> bool {
-        self.callable_assignment_state
-            .as_ref()
-            .is_some_and(|state| state.module_bindings.contains(name))
-    }
-}
+include!("extract_collector_state.rs");

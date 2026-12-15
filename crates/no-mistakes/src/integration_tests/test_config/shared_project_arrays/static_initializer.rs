@@ -42,7 +42,13 @@ pub(in crate::integration_tests::test_config) fn body_has_uncertain_statements<'
                         let scope = if ctx.module.is_some() {
                             Scope::nested(&local, &empty_outer)
                         } else {
-                            Scope::from_context(&local, &ctx.bindings, &ctx.functions, &ctx.imports)
+                            Scope::from_context(
+                                &local,
+                                &ctx.bindings,
+                                &ctx.functions,
+                                &ctx.imports,
+                                &ctx.reassigned,
+                            )
                         }
                         .with_local_shadowed(&local_shadowed);
                         if !is_static_read_with_sparse(init, scope, true) {

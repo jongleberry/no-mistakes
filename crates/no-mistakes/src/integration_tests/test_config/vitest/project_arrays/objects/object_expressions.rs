@@ -1,24 +1,33 @@
-use super::super::{import_bindings, root_spreads, top_level_function_bodies, ImportBinding};
-use super::exports::exported_star_options;
+use super::super::ImportBinding;
 use super::{expression_object, members, project_options, Ctx, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, Program};
-use std::collections::BTreeSet;
-use std::path::Path;
+use oxc_ast::ast::Expression;
+
+mod imports;
+use imports::imported_options_from;
 
 pub(super) fn spread_options(
     expression: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Options>> {
-    expression_object_options(expression, ctx)
+    expression_object_options_with_spread(expression, ctx, true)
 }
 
 pub(in crate::integration_tests::test_config::vitest::project_arrays) fn expression_object_options(
     expression: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Options>> {
-    let mut result = expression_object_options_inner(expression, ctx)?;
+    expression_object_options_with_spread(expression, ctx, false)
+}
+
+fn expression_object_options_with_spread(
+    expression: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+    from_spread: bool,
+) -> Result<Option<Options>> {
+    let mut result = expression_object_options_inner(expression, ctx, from_spread)?;
     if !matches!(
         unwrap_ts_wrappers(expression),
         Expression::ObjectExpression(_)
@@ -46,14 +55,16 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn express
 fn expression_object_options_inner(
     expression: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
+    from_spread: bool,
 ) -> Result<Option<Options>> {
     match unwrap_ts_wrappers(expression) {
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
             if let Some(expression) = ctx.bindings.get(name).copied() {
                 if let Some(import) = ctx.module_require_import(name, expression) {
-                    return ctx
-                        .with_module_scope(|module_ctx| imported_options(&import, module_ctx));
+                    return ctx.with_module_scope(|module_ctx| {
+                        imported_options_from(&import, module_ctx.path, module_ctx, from_spread)
+                    });
                 }
                 let Some(object) = expression_object(expression, &ctx.bindings) else {
                     return Ok(None);
@@ -63,29 +74,66 @@ fn expression_object_options_inner(
                     return Ok(None);
                 }
                 let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
-                    project_options(object, scope_ctx).map(Some)
+                    let mut options = project_options(object, scope_ctx)?;
+                    options.incomplete_projects |=
+                        from_spread && object_expr_has_getter(object, &scope_ctx.bindings);
+                    Ok(Some(options))
                 });
                 ctx.object_seen.remove(&key);
                 return result;
             }
             if let Some(import) = ctx.imports.get(name).cloned() {
-                return imported_options(&import, ctx);
+                return imported_options_from(&import, ctx.path, ctx, from_spread);
             }
             Ok(None)
         }
         Expression::StaticMemberExpression(member) => {
-            members::namespace_member_options(member, ctx, &super::object_member_ops())
+            let ops = if from_spread {
+                spread_member_ops()
+            } else {
+                super::object_member_ops()
+            };
+            members::namespace_member_options(member, ctx, &ops)
         }
         Expression::CallExpression(call) if call.arguments.is_empty() => {
-            super::calls::call_object_options(&call.callee, ctx, &super::object_call_ops())
+            let ops = if from_spread {
+                spread_call_ops()
+            } else {
+                super::object_call_ops()
+            };
+            super::calls::call_object_options(&call.callee, ctx, &ops)
         }
         Expression::CallExpression(_) => Ok(None),
         _ => {
             let Some(object) = expression_object(expression, &ctx.bindings) else {
                 return Ok(None);
             };
-            project_options(object, ctx).map(Some)
+            let mut options = project_options(object, ctx)?;
+            options.incomplete_projects |=
+                from_spread && object_expr_has_getter(object, &ctx.bindings);
+            Ok(Some(options))
         }
+    }
+}
+
+fn spread_member_ops() -> members::ObjectMemberOps<Options> {
+    members::ObjectMemberOps {
+        project_options: |object, ctx| {
+            let mut options = project_options(object, ctx)?;
+            options.incomplete_projects |= object_expr_has_getter(object, &ctx.bindings);
+            Ok(options)
+        },
+        imported_options: |import, ctx| imported_options_from(import, ctx.path, ctx, true),
+        ..super::object_member_ops()
+    }
+}
+
+fn spread_call_ops() -> super::calls::ObjectCallOps<Options> {
+    super::calls::ObjectCallOps {
+        expression_object_options: |expr, ctx| {
+            expression_object_options_with_spread(expr, ctx, true)
+        },
+        ..super::object_call_ops()
     }
 }
 
@@ -93,75 +141,5 @@ pub(super) fn imported_options(
     import: &ImportBinding,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Options>> {
-    imported_options_from(import, ctx.path, ctx)
-}
-
-fn imported_options_from(
-    import: &ImportBinding,
-    base_path: &Path,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Options>> {
-    let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
-        return Ok(None);
-    };
-    if !ctx.seen.insert(path.clone()) {
-        return Ok(None);
-    }
-    let result = match crate::integration_tests::runner_config::read_request_source(&path) {
-        Err(_) => Ok(None),
-        Ok(source) => crate::integration_tests::runner_config::with_program(
-            &path,
-            &source,
-            |program, source| {
-                exported_options(program, source, import.imported.as_str(), &path, ctx)
-            },
-        )
-        .and_then(|options| options),
-    };
-    ctx.seen.remove(&path);
-    result
-}
-
-fn exported_options(
-    program: &Program<'_>,
-    source: &str,
-    exported: &str,
-    path: &Path,
-    parent: &mut Ctx<'_, '_>,
-) -> Result<Option<Options>> {
-    let bindings = super::shared::top_level_object_bindings(program);
-    let object = if exported == "default" {
-        super::shared::default_export_object(program, &bindings)
-            .or_else(|| root_spreads::named_export_object(program, exported, &bindings))
-    } else {
-        root_spreads::named_export_object(program, exported, &bindings)
-    };
-    let Some(object) = object else {
-        if let Some(import) = root_spreads::sourced_reexport(program, exported) {
-            return imported_options_from(&import, path, parent);
-        }
-        if let Some(import) = root_spreads::imported_reexport(program, exported) {
-            return imported_options_from(&import, path, parent);
-        }
-        return exported_star_options(program, exported, parent);
-    };
-    let mut local_seen = BTreeSet::new();
-    let mut object_seen = BTreeSet::new();
-    let mut ctx = Ctx {
-        is_test_object: parent.is_test_object,
-        source,
-        bindings,
-        module: None,
-        functions: top_level_function_bodies(program),
-        imports: import_bindings(program),
-        resolver: parent.resolver,
-        path,
-        seen: parent.seen,
-        local_seen: &mut local_seen,
-        object_seen: &mut object_seen,
-        reassigned: crate::integration_tests::test_config::shared::reassigned_program_names(
-            program,
-        ),
-    };
-    project_options(object, &mut ctx).map(Some)
+    imported_options_from(import, ctx.path, ctx, false)
 }

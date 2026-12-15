@@ -37,6 +37,8 @@ pub(in crate::integration_tests::test_config) fn resolve_source_in_scope<'a>(
                 }
                 if local {
                     scope.local.get(name)?
+                } else if scope.is_outer_reassigned(name) {
+                    return None;
                 } else {
                     scope.outer.get(name)?
                 }
@@ -132,6 +134,15 @@ pub(in crate::integration_tests::test_config) fn spread_has_getter(
     object_has_getter(value, scope, &mut BTreeSet::new())
 }
 
+pub(in crate::integration_tests::test_config) fn object_expr_has_getter(
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+    bindings: &ExprMap<'_>,
+) -> bool {
+    let empty = ExprMap::new();
+    let scope = Scope::new(&empty, bindings);
+    object_properties_have_getter(object, scope, &mut BTreeSet::new())
+}
+
 fn object_has_getter(
     value: &Expression<'_>,
     scope: Scope<'_, '_>,
@@ -140,7 +151,15 @@ fn object_has_getter(
     let Some(Expression::ObjectExpression(object)) = resolve_source(value, scope) else {
         return false;
     };
-    let address = std::ptr::from_ref(object.as_ref()) as usize;
+    object_properties_have_getter(object, scope, seen)
+}
+
+fn object_properties_have_getter(
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+    scope: Scope<'_, '_>,
+    seen: &mut BTreeSet<usize>,
+) -> bool {
+    let address = std::ptr::from_ref(object) as usize;
     if !seen.insert(address) {
         return false;
     }

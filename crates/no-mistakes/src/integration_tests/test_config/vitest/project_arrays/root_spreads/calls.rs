@@ -1,5 +1,5 @@
 use super::{
-    import_bindings, objects, project_options_in, shared, Ctx, ImportBinding, Options, Scope,
+    import_bindings, objects, project_options_in, shared, Ctx, ImportBinding, ProjectList, Scope,
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
@@ -11,7 +11,8 @@ pub(super) fn call_project_options(
     callee: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let Expression::Identifier(identifier) = callee else {
         return Ok(None);
     };
@@ -26,7 +27,7 @@ pub(super) fn call_project_options(
             return Ok(None);
         }
         let result = ctx.with_binding_scope(name, expression, |scope_ctx| {
-            helper_project_options(expression, scope_ctx, scope)
+            helper_project_options(expression, scope_ctx, scope, from_spread)
         });
         ctx.local_seen.remove(&key);
         return result;
@@ -36,8 +37,9 @@ pub(super) fn call_project_options(
         if !ctx.local_seen.insert(key.clone()) {
             return Ok(None);
         }
-        let result = ctx
-            .with_module_scope(|module_ctx| body_return_project_options(body, module_ctx, scope));
+        let result = ctx.with_module_scope(|module_ctx| {
+            body_return_project_options(body, module_ctx, scope, from_spread)
+        });
         ctx.local_seen.remove(&key);
         return result;
     }
@@ -46,7 +48,7 @@ pub(super) fn call_project_options(
         if !ctx.local_seen.insert(key.clone()) {
             return Ok(None);
         }
-        let result = imported_project_options(&import, ctx.path, ctx, scope);
+        let result = imported_project_options(&import, ctx.path, ctx, scope, from_spread);
         ctx.local_seen.remove(&key);
         return result;
     }
@@ -58,14 +60,15 @@ fn imported_project_options(
     base_path: &Path,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     crate::integration_tests::test_config::shared_project_arrays::imported_function_options(
         import,
         base_path,
         ctx,
         import_bindings,
         false,
-        |body, scoped| body_return_project_options(body, scoped, scope),
+        |body, scoped| body_return_project_options(body, scoped, scope, from_spread),
     )
 }
 
@@ -73,23 +76,24 @@ fn helper_project_options(
     expression: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     match unwrap_ts_wrappers(expression) {
         Expression::ArrowFunctionExpression(arrow) => match arrow.body.as_expression() {
-            Some(expression) => helper_project_options(expression, ctx, scope),
+            Some(expression) => helper_project_options(expression, ctx, scope, from_spread),
             None => crate::ast::arrow_function_body(&arrow.body)
-                .map(|body| body_return_project_options(body, ctx, scope))
+                .map(|body| body_return_project_options(body, ctx, scope, from_spread))
                 .unwrap_or(Ok(None)),
         },
         Expression::FunctionExpression(function) => match function.body.as_deref() {
-            Some(body) => body_return_project_options(body, ctx, scope),
+            Some(body) => body_return_project_options(body, ctx, scope, from_spread),
             None => Ok(None),
         },
         _ => {
             let Some(object) = objects::expression_object(expression, &ctx.bindings) else {
                 return Ok(None);
             };
-            project_options_in(object, ctx, scope)
+            project_options_in(object, ctx, scope, from_spread)
         }
     }
 }
@@ -98,7 +102,8 @@ fn body_return_project_options(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let uncertain =
         crate::integration_tests::test_config::shared_project_arrays::static_initializer::body_has_uncertain_statements(
             body,
@@ -128,23 +133,25 @@ fn body_return_project_options(
             object_seen: ctx.object_seen,
             reassigned: ctx.reassigned.clone(),
         };
-        body_return_project_options_without_locals(body, &mut scoped, scope)?
+        body_return_project_options_without_locals(body, &mut scoped, scope, from_spread)?
     } else {
-        body_return_project_options_without_locals(body, ctx, scope)?
+        body_return_project_options_without_locals(body, ctx, scope, from_spread)?
     };
     if !uncertain {
         return Ok(result);
     }
-    let mut options = result.unwrap_or_default();
-    options.push(super::super::function_returns::unresolved_entry());
-    Ok(Some(options))
+    let mut list = result.unwrap_or_default();
+    list.options
+        .push(super::super::function_returns::unresolved_entry());
+    Ok(Some(list))
 }
 
 fn body_return_project_options_without_locals(
     body: &FunctionBody<'_>,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     for statement in &body.statements {
         let Statement::ReturnStatement(return_statement) = statement else {
             continue;
@@ -152,7 +159,7 @@ fn body_return_project_options_without_locals(
         let Some(argument) = &return_statement.argument else {
             continue;
         };
-        return helper_project_options(argument, ctx, scope);
+        return helper_project_options(argument, ctx, scope, from_spread);
     }
     Ok(None)
 }

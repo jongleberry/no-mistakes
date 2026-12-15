@@ -1,5 +1,5 @@
 use super::{
-    import_bindings, shared, top_level_function_bodies, Ctx, ImportBinding, Options, Scope,
+    import_bindings, shared, top_level_function_bodies, Ctx, ImportBinding, ProjectList, Scope,
 };
 use super::{imported_reexport, named_export_object, sourced_reexport, star_barrel_sources};
 use anyhow::Result;
@@ -12,7 +12,8 @@ pub(super) fn imported_project_options(
     base_path: &Path,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
         return Ok(None);
     };
@@ -32,6 +33,7 @@ pub(super) fn imported_project_options(
                     &path,
                     ctx,
                     scope,
+                    from_spread,
                 )
             },
         )
@@ -48,7 +50,8 @@ fn exported_project_options(
     path: &Path,
     parent: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let bindings = shared::top_level_object_bindings(program);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
@@ -58,17 +61,17 @@ fn exported_project_options(
     };
     let Some(object) = object else {
         if let Some(import) = sourced_reexport(program, exported) {
-            return imported_project_options(&import, path, parent, scope);
+            return imported_project_options(&import, path, parent, scope, from_spread);
         }
         if let Some(import) = imported_reexport(program, exported) {
-            return imported_project_options(&import, path, parent, scope);
+            return imported_project_options(&import, path, parent, scope, from_spread);
         }
         for source in star_barrel_sources(program) {
             let b = ImportBinding {
                 source: source.to_string(),
                 imported: exported.to_string(),
             };
-            if let Some(r) = imported_project_options(&b, path, parent, scope)? {
+            if let Some(r) = imported_project_options(&b, path, parent, scope, from_spread)? {
                 return Ok(Some(r));
             }
         }
@@ -92,5 +95,5 @@ fn exported_project_options(
             program,
         ),
     };
-    super::project_options_in(object, &mut ctx, scope)
+    super::project_options_in(object, &mut ctx, scope, from_spread)
 }

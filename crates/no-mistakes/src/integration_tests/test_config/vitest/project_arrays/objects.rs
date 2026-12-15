@@ -113,11 +113,11 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                             DeadlineUnknownReason::OpaqueSpread,
                             true,
                         );
-                        options.extends = Some(Extends::Unknown {
-                            path: ctx.path.to_path_buf(),
-                            span: Some((spread.span.start, spread.span.end)),
-                        });
                         if !ctx.is_test_object {
+                            options.extends = Some(Extends::Unknown {
+                                path: ctx.path.to_path_buf(),
+                                span: Some((spread.span.start, spread.span.end)),
+                            });
                             options.deadline_extends = options.extends.clone();
                         }
                     }

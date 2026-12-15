@@ -1,6 +1,6 @@
 use super::{
     import_bindings, named_export_object, objects, project_options_in, shared, sourced_reexport,
-    top_level_function_bodies, Ctx, ImportBinding, Options, Scope,
+    top_level_function_bodies, Ctx, ImportBinding, ProjectList, Scope,
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
@@ -13,7 +13,8 @@ pub(super) fn local_member_project_options(
     member: &str,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let Some(map) = ctx
         .bindings
         .get(object)
@@ -23,11 +24,11 @@ pub(super) fn local_member_project_options(
     };
     if let Some(expression) = shared::property_expression_deep(map, member, &ctx.bindings) {
         return match objects::expression_object(expression, &ctx.bindings) {
-            Some(object) => project_options_in(object, ctx, scope),
-            None => super::spread_project_options(expression, ctx, scope),
+            Some(object) => project_options_in(object, ctx, scope, from_spread),
+            None => super::spread_project_options(expression, ctx, scope, from_spread),
         };
     }
-    imported_spread_member_project_options(map, member, ctx, scope)
+    imported_spread_member_project_options(map, member, ctx, scope, from_spread)
 }
 
 pub(super) fn imported_member_project_options(
@@ -36,7 +37,8 @@ pub(super) fn imported_member_project_options(
     base_path: &Path,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let Some(path) = ctx.resolver.resolve(&import.source, base_path) else {
         return Ok(None);
     };
@@ -52,9 +54,7 @@ pub(super) fn imported_member_project_options(
                     source,
                     &path,
                     ctx,
-                    &import.imported,
-                    member,
-                    scope,
+                    (&import.imported, member, scope, from_spread),
                 )
             },
         );
@@ -67,10 +67,8 @@ fn exported_member_project_options(
     source: &str,
     path: &Path,
     parent: &mut Ctx<'_, '_>,
-    exported: &str,
-    member: &str,
-    scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    (exported, member, scope, from_spread): (&str, &str, Scope, bool),
+) -> Result<Option<ProjectList>> {
     let bindings = shared::top_level_object_bindings(program);
     let object = if exported == "default" {
         shared::default_export_object(program, &bindings)
@@ -80,10 +78,24 @@ fn exported_member_project_options(
     };
     let Some(object) = object else {
         if let Some(import) = sourced_reexport(program, exported) {
-            return imported_member_project_options(&import, member, path, parent, scope);
+            return imported_member_project_options(
+                &import,
+                member,
+                path,
+                parent,
+                scope,
+                from_spread,
+            );
         }
         if let Some(import) = super::imported_reexport(program, exported) {
-            return imported_member_project_options(&import, member, path, parent, scope);
+            return imported_member_project_options(
+                &import,
+                member,
+                path,
+                parent,
+                scope,
+                from_spread,
+            );
         }
         return Ok(None);
     };
@@ -111,7 +123,7 @@ fn exported_member_project_options(
             program,
         ),
     };
-    project_options_in(object, &mut ctx, scope)
+    project_options_in(object, &mut ctx, scope, from_spread)
 }
 
 fn imported_spread_member_project_options(
@@ -119,7 +131,8 @@ fn imported_spread_member_project_options(
     member: &str,
     ctx: &mut Ctx<'_, '_>,
     scope: Scope,
-) -> Result<Option<Vec<Options>>> {
+    from_spread: bool,
+) -> Result<Option<ProjectList>> {
     let mut found = None;
     for property in &object.properties {
         let ObjectPropertyKind::SpreadProperty(spread) = property else {
@@ -140,9 +153,10 @@ fn imported_spread_member_project_options(
                 ctx.path,
                 ctx,
                 scope,
+                from_spread,
             )?
         } else {
-            imported_member_project_options(&import, member, ctx.path, ctx, scope)?
+            imported_member_project_options(&import, member, ctx.path, ctx, scope, from_spread)?
         };
         if projects.is_some() {
             found = projects;

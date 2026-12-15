@@ -6,10 +6,10 @@ pub use extract_value_flow::literal_catalogs::{
     CatalogAccessor, CatalogRead, CatalogReadKind, LiteralCatalog,
 };
 pub use extract_value_flow::{
-    CallableAssignment, ShortCircuitOperator, ValueBinding, ValueCall, ValueDefaultMutations, ValueExpression,
-    ValueFlowFacts, ValueMutationHistory, ValueMutationInfo, ValueParameter, ValueProjection,
-    ValueReceiverMutations, ValueRepeatCall, ValueRepeatRegion, ValueReplacementFacts,
-    ValueReplacementWrite, ValueType,
+    CallableAssignment, ShortCircuitOperator, ValueBinding, ValueCall, ValueDefaultMutations,
+    ValueExpression, ValueFlowFacts, ValueMutationHistory, ValueMutationInfo, ValueParameter,
+    ValueProjection, ValueReceiverMutations, ValueRepeatCall, ValueRepeatRegion,
+    ValueReplacementFacts, ValueReplacementWrite, ValueType,
 };
 pub use extract_value_flow::{
     ModuleAssignedMutations, TextOrigin, TextOrigins, ValueAssignedMutation,
@@ -26,6 +26,8 @@ pub struct ImportFacts {
     pub instance_field_imports: Vec<usize>,
     /// Sorted offsets of callbacks passed to calls, distinct from closure ownership.
     pub callback_arguments: Vec<u32>,
+    /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
+    pub uncalled_closures: Vec<u32>,
     pub immediate_calls: Vec<(Option<CallableId>, CallableId)>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,

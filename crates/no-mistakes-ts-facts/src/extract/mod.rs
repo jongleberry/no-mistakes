@@ -107,6 +107,11 @@ mod extract_collector_import_push;
 mod extract_collector_resource_roots;
 include!("extract_collector_scopes.rs");
 include!("extract_anonymous_scope.rs");
+mod extract_uncalled_closures;
+mod extract_uncalled_closures_dynamic;
+mod extract_uncalled_closures_scan;
+#[cfg(test)]
+mod extract_uncalled_closures_tests;
 include!("extract_object_spread_helpers.rs");
 include!("extract_call_apply_helpers.rs");
 include!("extract_collector_methods.rs");

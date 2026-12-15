@@ -133,6 +133,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         imports: import_facts.imports,
         instance_field_imports: import_facts.instance_field_imports,
         callback_arguments: import_facts.callback_arguments,
+        uncalled_closures: import_facts.uncalled_closures,
         immediate_calls: import_facts.immediate_calls,
         eager_require_specifiers: import_facts.eager_require_specifiers,
         imported_bindings: import_facts.imported_bindings,

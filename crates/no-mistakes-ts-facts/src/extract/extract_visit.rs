@@ -19,6 +19,7 @@ impl<'a> Visit<'a> for ImportCollector {
         self.value_flow.scoped_handles.leave_group(scope);
     }
     fn visit_expression(&mut self, expression: &Expression<'a>) {
+        self.note_inline_length_uncalled_closures(expression);
         self.note_widened_string_assertion(expression);
         self.record_callable_value_use(expression);
         self.note_discarded_expression_calls(expression);
@@ -26,6 +27,7 @@ impl<'a> Visit<'a> for ImportCollector {
     }
 
     fn visit_expression_statement(&mut self, statement: &oxc_ast::ast::ExpressionStatement<'a>) {
+        self.note_discarded_uncalled_closures(&statement.expression);
         self.note_discarded_callback_call(&statement.expression);
         walk::walk_expression_statement(self, statement);
     }
@@ -55,8 +57,10 @@ impl<'a> Visit<'a> for ImportCollector {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         let previous = std::mem::replace(&mut self.metadata_rows.writing, true);
         // Only the outer member is written. Its receiver and key are still read.
-        let member = assignment_target_member_span(target)
-            .map(|span| AssignmentMember { span, reads_value: false });
+        let member = assignment_target_member_span(target).map(|span| AssignmentMember {
+            span,
+            reads_value: false,
+        });
         let previous_member = std::mem::replace(&mut self.assignment_member, member);
         walk::walk_assignment_target(self, target);
         self.assignment_member = previous_member;

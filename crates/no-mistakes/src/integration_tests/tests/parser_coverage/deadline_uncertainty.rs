@@ -53,9 +53,12 @@ fn declared_computed_keys_and_opaque_test_replacements_cannot_inherit_known_budg
         restored.hook.as_ref().unwrap().value,
         DeadlineValue::Known(30000.0)
     );
+    // The opaque second `test` property replaces the earlier `test: { name: 'opaque-test' }`
+    // and must not retain its stale name.
+    assert!(projects[4].policy_name.is_none());
     for slot in [
-        &project(&projects, "opaque-test").declared_deadlines.case,
-        &project(&projects, "opaque-test").declared_deadlines.hook,
+        &projects[4].declared_deadlines.case,
+        &projects[4].declared_deadlines.hook,
     ] {
         assert_eq!(
             slot.as_ref().unwrap().value,

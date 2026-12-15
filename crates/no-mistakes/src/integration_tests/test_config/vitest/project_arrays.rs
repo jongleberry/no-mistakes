@@ -44,7 +44,7 @@ use crate::integration_tests::test_config::shared_project_arrays::{Context as Ct
 use expression_options::{
     expression_options, helper_expression_options, imported_options, member_ops,
 };
-use function_returns::{body_return_options, finish_project_options};
+use function_returns::{body_return_options, finish_project_list, finish_project_options};
 pub(super) use function_returns::{project_line, workspace_project_line};
 use imports::{direct_literal_require_binding, import_bindings, ImportBinding};
 use project_entries::{
@@ -91,10 +91,9 @@ pub(super) fn project_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, bool)> {
+) -> Result<(Vec<Options>, bool, bool)> {
     with_program_ctx(program, source, path, resolver, |ctx| {
-        root_spreads::project_options(object, ctx)
-            .map(|options| finish_project_options(options.unwrap_or_default()))
+        root_spreads::project_options(object, ctx).map(finish_project_list)
     })
 }
 

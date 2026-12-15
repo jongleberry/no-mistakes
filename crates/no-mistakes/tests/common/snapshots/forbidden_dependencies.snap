@@ -418,5 +418,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "uncalled_closure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/checks.ts",
+          "import": "resource",
+          "line": 1,
+          "message": "src/checks.ts reaches forbidden file 'private/escaped.txt' via resource. Reproduce: no-mistakes dependencies 'src/checks.ts' --filter 'private/escaped.txt' --relationship resource --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { readFileSync } from 'node:fs';",
+          "target": "private/escaped.txt"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

@@ -26,13 +26,13 @@ pub(super) fn expression_options(
                 }
                 calls::call_options(&call.callee, ctx)
             } else {
-                Ok(Vec::new())
+                Ok(vec![super::function_returns::unresolved_entry()])
             }
         }
         Expression::StaticMemberExpression(member) => {
             members::namespace_member_options(member, ctx, &super::member_ops())
         }
-        _ => Ok(Vec::new()),
+        _ => Ok(vec![super::function_returns::unresolved_entry()]),
     }
 }
 

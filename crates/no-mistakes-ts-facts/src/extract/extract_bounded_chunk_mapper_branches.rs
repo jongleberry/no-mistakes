@@ -14,27 +14,15 @@ impl MapperReads<'_, '_> {
         .then(|| self.element_origin(binding))
     }
 
-    fn handle_conditional<'a>(&mut self, branch: &oxc_ast::ast::ConditionalExpression<'a>) {
-        let prev = self.parameter;
-        self.parameter = false;
-        self.visit_expression(&branch.test);
-        let guarded = self.parameter;
-        let before = self.state.clone();
-        self.parameter = false;
-        self.visit_expression(&branch.consequent);
-        let cons_param = self.parameter;
-        let cons = self.state.clone();
-        self.state = before;
-        self.parameter = false;
-        self.visit_expression(&branch.alternate);
-        let alt_param = self.parameter;
-        self.state = join_provenance(&cons, &self.state);
-        let cons_expr = branch.consequent.get_inner_expression();
-        let alt_expr = branch.alternate.get_inner_expression();
-        let cons_ok = cons_param || (guarded && self.scalar_fallback(cons_expr));
-        let alt_ok = alt_param || (guarded && self.scalar_fallback(alt_expr));
-        let varied = cons_param || alt_param || distinct_scalar_results(cons_expr, alt_expr);
-        self.parameter = prev || (cons_ok && alt_ok && varied);
+    fn assignment_origin(&self, value: &Expression<'_>) -> Option<u32> {
+        // A shallow spread creates a distinct receiver but shares its children.
+        if let Expression::ObjectExpression(object) = value.get_inner_expression() {
+            if let [oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread)] = object.properties.as_slice() {
+                return self.identifier_binding(&spread.argument)
+                    .filter(|id| self.proven_binding(id)).map(|_| object.span.start);
+            }
+        }
+        self.identifier_binding(value).and_then(|binding| self.tracked_origin(binding))
     }
 
     fn handle_assignment<'a>(&mut self, assignment: &AssignmentExpression<'a>) {
@@ -42,9 +30,7 @@ impl MapperReads<'_, '_> {
             if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(target) =
                 &assignment.left
             {
-                let source_origin = self
-                    .identifier_binding(&assignment.right)
-                    .and_then(|binding| self.tracked_origin(binding));
+                let source_origin = self.assignment_origin(&assignment.right);
                 let derived = self.eval_assigned_value(&assignment.right);
                 self.update_assigned_binding(target.span.start, derived, source_origin);
                 self.parameter |= derived;
@@ -53,6 +39,18 @@ impl MapperReads<'_, '_> {
         }
         self.visit_expression(&assignment.right);
         if let Some((root, true)) = chunk_assignment_root(&assignment.left) {
+            let direct = match &assignment.left {
+                AssignmentTarget::StaticMemberExpression(m) => self.identifier_binding(&m.object),
+                AssignmentTarget::ComputedMemberExpression(m) => self.identifier_binding(&m.object),
+                _ => None,
+            };
+            if direct.is_none() {
+                // A shallow copy shares children. Retain the invalidation even
+                // when evaluating a nested expression with temporary return flags.
+                self.state.mutated_elements.extend(self.state.parameters.iter().copied());
+                self.state.mutated_elements.extend(self.state.element_aliases.values().copied());
+                self.state.mutated_elements.extend(self.state.derived.iter().copied());
+            }
             let binding = binding_offset(self.spans, root.span.start);
             if let Some(origin) = self.tracked_origin(binding) {
                 self.state.mutated_elements.insert(origin);
@@ -171,6 +169,12 @@ fn join_provenance(left: &ProvenanceState, right: &ProvenanceState) -> Provenanc
         .collect();
     let mut mutated_elements = left.mutated_elements.clone();
     mutated_elements.extend(&right.mutated_elements);
+    // Losing an alias edge must not make either possible receiver safe again.
+    for (&binding, &origin) in left.element_aliases.iter().chain(&right.element_aliases) {
+        if left.element_aliases.get(&binding) != right.element_aliases.get(&binding) {
+            mutated_elements.extend([binding, origin]);
+        }
+    }
     ProvenanceState {
         parameters,
         derived,

@@ -3,6 +3,10 @@ impl MapperReads<'_, '_> {
         if let Some(Expression::ConditionalExpression(branch)) =
             value.map(Expression::get_inner_expression)
         {
+            if let Some(truthy) = literal_truthiness(&branch.test) {
+                self.record_return(Some(if truthy { &branch.consequent } else { &branch.alternate }));
+                return;
+            }
             let guarded = self.visit_guarded_branches(
                 &branch.test,
                 &branch.consequent,
@@ -39,7 +43,9 @@ impl MapperReads<'_, '_> {
             let fallback = self.literal_fallback;
             self.literal_fallback |= self.parameter_return;
             self.parameter_return |= previous_return;
+            let after_left = self.state.clone();
             self.record_return(Some(&logical.right));
+            self.state = join_provenance(&after_left, &self.state);
             self.literal_fallback = fallback;
             return;
         }

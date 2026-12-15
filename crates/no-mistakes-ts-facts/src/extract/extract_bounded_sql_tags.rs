@@ -163,6 +163,7 @@ fn compute_tdz_tainted_spans<'a>(
     let mut tainted_spans = Vec::new();
     let mut tainted_names = FxHashSet::default();
     let mut tdz = TdzCollector {
+        saw_this: false,
         spans: &mut tainted_spans,
         names: &mut tainted_names,
     };
@@ -176,6 +177,10 @@ fn compute_tdz_tainted_spans<'a>(
     loop {
         let mut changed = false;
         for binding in bindings {
+            // A later assignment cannot supply a callback invoked before initialization.
+            if binding.span.start >= decl_start && matches!(binding.node, ModuleBindingNode::Expression(_)) {
+                continue;
+            }
             if tainted_names.contains(binding.name) && expanded.insert(binding.span.start) {
                 tainted_spans.push(binding.span);
                 collect_binding_refs(binding.node, &mut tainted_names);

@@ -1,4 +1,5 @@
 struct TdzCollector<'a, 'b> {
+    saw_this: bool,
     spans: &'b mut Vec<oxc_span::Span>,
     names: &'b mut FxHashSet<&'a str>,
 }
@@ -6,7 +7,7 @@ struct TdzCollector<'a, 'b> {
 impl<'a> TdzCollector<'a, '_> {
     fn taint_node(&mut self, span: oxc_span::Span, visit: impl FnOnce(&mut RefCollector<'a, '_>)) {
         self.spans.push(span);
-        collect_refs_with(self.names, visit);
+        self.saw_this |= collect_refs_with(self.names, visit);
     }
 
     fn taint_expr(&mut self, expression: &'a Expression<'a>) {
@@ -60,6 +61,7 @@ impl<'a> TdzCollector<'a, '_> {
         if let Some(heritage) = &class.heritage {
             self.visit_expr(&heritage.expression);
         }
+        let previous = std::mem::take(&mut self.saw_this);
         for element in &class.body.body {
             match element {
                 MethodDefinition(m) if m.decorators.is_empty() && m.key.as_expression().is_none() => {}
@@ -71,6 +73,11 @@ impl<'a> TdzCollector<'a, '_> {
                 _ => self.taint_node(element.span(), |v| v.visit_class_element(element)),
             }
         }
+        // Eager static code can reach methods without naming the class.
+        if self.saw_this {
+            self.taint_node(class.span, |v| v.visit_class(class));
+        }
+        self.saw_this = previous;
     }
 
     fn visit_array(&mut self, array: &'a oxc_ast::ast::ArrayExpression<'a>) {
@@ -171,29 +178,4 @@ fn local_assign_rhs<'a>(
     .then_some((target.name.as_str(), &a.right))
 }
 
-fn collect_binding_refs<'a>(node: ModuleBindingNode<'a>, names: &mut FxHashSet<&'a str>) {
-    collect_refs_with(names, |v| match node {
-        ModuleBindingNode::Function(f) => v.visit_function(f, oxc_syntax::scope::ScopeFlags::empty()),
-        ModuleBindingNode::Class(c) => v.visit_class(c),
-        ModuleBindingNode::Declarator(d) => v.visit_variable_declarator(d),
-        ModuleBindingNode::Expression(e) => v.visit_expression(e),
-    });
-}
-
-struct RefCollector<'a, 'b> {
-    names: &'b mut FxHashSet<&'a str>,
-}
-
-impl<'a> Visit<'a> for RefCollector<'a, '_> {
-    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
-        self.names.insert(reference.name.as_str());
-    }
-    fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}
-}
-
-fn collect_refs_with<'a>(
-    names: &mut FxHashSet<&'a str>,
-    visit: impl FnOnce(&mut RefCollector<'a, '_>),
-) {
-    visit(&mut RefCollector { names });
-}
+include!("extract_bounded_sql_tags_refs.rs");

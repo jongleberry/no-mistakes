@@ -807,6 +807,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: initializedItemAndDestructuring → read"
         },
         {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 47,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 53,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 59,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 65,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
+          "file": "mapper-origins.mts",
+          "import": "read",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResults → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResults → read"
+        },
+        {
           "file": "math-patched-later.mts",
           "import": "read",
           "line": 10,
@@ -949,6 +1030,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, params);",
           "target": "postgres: memberDefault → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 239,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via localPattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, status);",
+          "target": "postgres: localPattern → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 249,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mixedPattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: mixedPattern → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 258,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via unsupportedPattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: unsupportedPattern → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 267,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mutablePattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: mutablePattern → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 277,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via renamedPattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, local);",
+          "target": "postgres: renamedPattern → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 286,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via arrayPattern → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: arrayPattern → read"
         },
         {
           "file": "mutable-overwrites.mts",
@@ -1543,6 +1678,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(ids.slice(i, i + CAP));",
           "target": "postgres: controlSliceReplacement → read"
+        },
+        {
+          "file": "tag-order.mts",
+          "import": "read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via Block/run → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: Block/run → read"
+        },
+        {
+          "file": "tag-order.mts",
+          "import": "read",
+          "line": 20,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via Field/run → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: Field/run → read"
+        },
+        {
+          "file": "tag-order.mts",
+          "import": "read",
+          "line": 28,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via callback → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: callback → read"
         }
       ],
       "warnings": []

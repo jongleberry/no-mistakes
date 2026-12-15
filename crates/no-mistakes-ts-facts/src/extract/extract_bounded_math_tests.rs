@@ -93,30 +93,51 @@ fn top_level_imported_or_bound_math_skips_pre_pass_and_untrusts_clamp() {
     assert_eq!(per_item_count(&bound), 1);
 }
 
+macro_rules! chunk_fixture {
+    ($file:literal) => {
+        include_str!(concat!(
+            "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/",
+            $file
+        ))
+    };
+}
+
 #[test]
 fn chunk_mapper_fallback_resolves_saved_lexical_bindings() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/lexical-batch.mts");
     assert_eq!(per_item_count(source), 3);
 }
 
 #[test]
 fn chunk_item_provenance_requires_a_stable_replacement() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/mutable-overwrites.mts");
     assert_eq!(
         unbounded_read_lines(source),
-        [22, 31, 41, 61, 71, 81, 100, 110, 120, 157, 166, 175, 202, 211, 220, 229]
+        [
+            22, 31, 41, 61, 71, 81, 100, 110, 120, 157, 166, 175, 202, 211, 220, 229, 239, 249,
+            258, 267, 277, 286
+        ]
     );
 }
 
 #[test]
-fn chunk_projections_retain_nested_aliases_and_item_provenance() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/projection.mts"
+fn chunk_mapper_results_require_live_origins_and_varying_arms() {
+    let source = chunk_fixture!("chunk-clamped/mapper-origins.mts");
+    assert_eq!(
+        unbounded_read_lines(source),
+        [8, 12, 16, 30, 34, 47, 53, 59, 65]
     );
+}
+
+#[test]
+fn chunk_tag_availability_follows_eager_class_and_callback_order() {
+    let source = chunk_fixture!("chunk-clamped/tag-order.mts");
+    assert_eq!(unbounded_read_lines(source), [10, 20, 28]);
+}
+
+#[test]
+fn chunk_projections_retain_nested_aliases_and_item_provenance() {
+    let source = chunk_fixture!("chunk-clamped/projection.mts");
     assert_eq!(
         unbounded_read_lines(source),
         [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195, 204, 230, 239, 251]
@@ -125,9 +146,7 @@ fn chunk_projections_retain_nested_aliases_and_item_provenance() {
 
 #[test]
 fn chunk_batch_exemption_respects_review_controls() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/review-batch-controls.mts");
     assert_eq!(
         unbounded_read_lines(source),
         [12, 16, 30, 40, 43, 59, 68, 81, 96, 139, 144, 148, 173, 187, 200, 216, 238, 240, 248]
@@ -136,40 +155,30 @@ fn chunk_batch_exemption_respects_review_controls() {
 
 #[test]
 fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/mapper-controls.mts");
     assert_eq!(unbounded_read_lines(source), [10, 19, 21]);
 }
 
 #[test]
 fn chunk_proofs_respect_alias_writes_and_read_only_lookups() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-alias-and-lookup.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/review-alias-and-lookup.mts");
     assert_eq!(unbounded_read_lines(source), [8, 30, 57, 67]);
 }
 
 #[test]
 fn module_sql_tag_aliases_allow_post_init_and_reject_tdz_calls() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/sql-tag-init.mts"
-    );
+    let source = chunk_fixture!("chunk-tag-and-mapper/sql-tag-init.mts");
     assert_eq!(
         unbounded_read_lines(source),
         [48, 56, 68, 75, 84, 147, 154, 178, 185, 227, 234, 241, 248]
     );
-    let default_export = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/sql-tag-default-export.mts"
-    );
+    let default_export = chunk_fixture!("chunk-tag-and-mapper/sql-tag-default-export.mts");
     assert_eq!(unbounded_read_lines(default_export), Vec::<u32>::new());
 }
 
 #[test]
 fn chunk_mappers_preserve_normalized_reassignments_and_exclusive_branches() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-tag-and-mapper/mapper-mutable-and-branches.mts"
-    );
+    let source = chunk_fixture!("chunk-tag-and-mapper/mapper-mutable-and-branches.mts");
     assert_eq!(
         unbounded_read_lines(source),
         [37, 42, 46, 51, 57, 63, 71, 75, 80, 124, 130, 138, 145, 150, 155, 177]
@@ -200,9 +209,7 @@ fn unbounded_read_lines(source: &str) -> Vec<u32> {
 
 #[test]
 fn chunk_proof_checks_writers_labels_and_shared_settings() {
-    let source = include_str!(
-        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/batch-inputs.mts"
-    );
+    let source = chunk_fixture!("chunk-clamped/batch-inputs.mts");
     assert_eq!(
         unbounded_read_lines(source),
         [23, 38, 46, 47, 51, 54, 62, 80, 107, 120, 125, 141, 145, 149, 162, 187, 193]

@@ -170,3 +170,30 @@ impl ChunkCalls<'_, '_> {
                 && self.alias_binding(&member.object).is_some_and(|binding| binding.scalar_elements))
     }
 }
+
+impl ChunkCalls<'_, '_> {
+    // The root visitor skips member writes. Require every leaf to be a known
+    // local before relying on it to propagate the default's item provenance.
+    fn local_default_target(&self, target: &AssignmentTarget<'_>) -> bool {
+        use oxc_ast::ast::AssignmentTargetProperty::*;
+        let local = |id: &IdentifierReference<'_>| self.mutable_items.contains_key(id.name.as_str());
+        match target {
+            AssignmentTarget::AssignmentTargetIdentifier(id) => local(id),
+            AssignmentTarget::ObjectAssignmentTarget(object) => {
+                object.rest.is_none() && !object.properties.is_empty()
+                    && object.properties.iter().all(|property| match property {
+                        AssignmentTargetPropertyIdentifier(p) => p.init.is_none() && local(&p.binding),
+                        AssignmentTargetPropertyProperty(p) => !p.name.is_computed()
+                            && p.binding.as_assignment_target().is_some_and(|t| self.local_default_target(t)),
+                    })
+            }
+            AssignmentTarget::ArrayAssignmentTarget(array) => {
+                array.rest.is_none() && !array.elements.is_empty() && array.elements.iter().all(|e| {
+                    e.as_assignment_target_maybe_default().and_then(|t| t.as_assignment_target())
+                        .is_some_and(|t| self.local_default_target(t))
+                })
+            }
+            _ => false,
+        }
+    }
+}

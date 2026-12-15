@@ -229,3 +229,60 @@ export async function memberDefault(ids: string[]) {
     await read(chunk, params);
   }
 }
+
+export async function localPattern(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let status: string;
+    [{ status } = { status: chunk[0] }] = [];
+    await read(chunk);
+    await read(chunk, status);
+  }
+}
+
+export async function mixedPattern(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const params = { key: '' };
+    let status: string;
+    [{ status, key: params.key } = { status: chunk[0], key: chunk[1] }] = [];
+    await read(chunk);
+  }
+}
+
+export async function unsupportedPattern(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let rest;
+    [{ ...rest } = { status: chunk[0] }] = [];
+    await read(chunk);
+  }
+}
+
+export async function mutablePattern(ids: string[][]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let status: string[];
+    [{ status } = { status: chunk[0] }] = [];
+    await read(chunk);
+  }
+}
+
+export async function renamedPattern(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let local: string;
+    [{ status: local } = { status: chunk[0] }] = [];
+    await read(chunk);
+    await read(chunk, local);
+  }
+}
+
+export async function arrayPattern(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    let first: string;
+    [[first] = chunk] = [];
+    await read(chunk, first);
+  }
+}

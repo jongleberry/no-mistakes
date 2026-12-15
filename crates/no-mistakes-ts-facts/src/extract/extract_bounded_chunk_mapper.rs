@@ -172,15 +172,14 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         self.nested = nested;
     }
 
-    fn visit_logical_expression(&mut self, logical: &oxc_ast::ast::LogicalExpression<'a>) {
-        self.visit_expression(&logical.left);
-        let after_left = self.state.clone();
-        self.visit_expression(&logical.right);
-        self.state = join_provenance(&after_left, &self.state);
-    }
-
-    fn visit_conditional_expression(&mut self, branch: &oxc_ast::ast::ConditionalExpression<'a>) {
-        self.handle_conditional(branch);
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        // A read in just one possible result cannot prove the whole expression.
+        if matches!(expr, Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)) {
+            let derived = self.eval_assigned_value(expr);
+            self.parameter |= derived;
+        } else {
+            walk::walk_expression(self, expr);
+        }
     }
 
     fn visit_sequence_expression(&mut self, sequence: &oxc_ast::ast::SequenceExpression<'a>) {

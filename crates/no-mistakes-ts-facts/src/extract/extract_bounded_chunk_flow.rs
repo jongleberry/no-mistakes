@@ -116,7 +116,7 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
     ) {
         walk::walk_assignment_target_with_default(self, target);
         if self.argument(&target.init) != ChunkValue::Independent {
-            if matches!(target.binding, AssignmentTarget::AssignmentTargetIdentifier(_)) {
+            if self.local_default_target(&target.binding) {
                 self.invalidate_default(&target.init);
             } else {
                 // Root tracking skips member writes, so retain the conservative escape.

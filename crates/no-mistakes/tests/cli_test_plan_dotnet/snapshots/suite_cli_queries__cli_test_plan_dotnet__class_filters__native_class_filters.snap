@@ -86,6 +86,37 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
     ]
   ],
   [
+    "managed/Parent.cs",
+    true,
+    "Inherited tests may run under another class",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Parent.swift",
+    true,
+    "XCTest cases may run under a subclass",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Combined.swift",
+    true,
+    "Class may inherit XCTest cases",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
     "managed/Setup.cs",
     true,
     "NUnit setup can affect other classes",

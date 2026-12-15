@@ -21,6 +21,7 @@ mod kafka_string_literals;
 mod kafka_subscription;
 mod kafka_topic_text;
 mod kotlin;
+pub(super) mod native_bases;
 mod partition;
 mod php;
 mod python;

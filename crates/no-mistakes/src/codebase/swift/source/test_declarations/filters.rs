@@ -2,6 +2,16 @@ use super::{super::SwiftFileFacts, annotated};
 use tree_sitter::Node;
 
 pub(super) fn record(file: &mut SwiftFileFacts, node: Node<'_>, source: &str, runnable: bool) {
+    if matches!(
+        node.kind(),
+        "inheritance_specifier" | "typealias_declaration"
+    ) {
+        crate::codebase::lang_frontends::native_bases::collect(
+            node,
+            source,
+            &mut file.possible_bases,
+        );
+    }
     if !matches!(node.kind(), "class_declaration" | "function_declaration") {
         return;
     }
@@ -34,6 +44,15 @@ pub(super) fn record(file: &mut SwiftFileFacts, node: Node<'_>, source: &str, ru
     } else if runnable {
         node
     } else {
+        if node
+            .child_by_field_name("declaration_kind")
+            .is_some_and(|kind| kind.kind() == "class")
+            && node
+                .named_children(&mut cursor)
+                .any(|child| child.kind() == "inheritance_specifier")
+        {
+            file.filter_blocker = Some("Class may inherit XCTest cases");
+        }
         return;
     };
     if !owner.parent().is_some_and(|p| p.kind() == "source_file") {

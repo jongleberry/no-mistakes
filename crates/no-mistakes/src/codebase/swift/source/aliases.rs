@@ -15,8 +15,18 @@ pub(in crate::codebase::swift) fn retain_shadowed_tests(facts: &mut SwiftFactMap
                 continue;
             }
             let aliases = visible_aliases(facts, package, target);
+            let bases: HashSet<_> = target
+                .members
+                .iter()
+                .filter_map(|path| facts.files.get(path))
+                .flat_map(|file| file.possible_bases.iter().cloned())
+                .collect();
             for path in &target.members {
                 if let Some(file) = facts.files.get_mut(path) {
+                    if file.test_classes.iter().any(|name| bases.contains(name)) {
+                        file.filter_blocker
+                            .get_or_insert("XCTest cases may run under a subclass");
+                    }
                     if file.test_classes.iter().any(|name| aliases.contains(name)) {
                         file.filter_blocker = Some("XCTest owner may be a type alias");
                     }

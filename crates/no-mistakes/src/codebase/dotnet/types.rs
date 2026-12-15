@@ -60,6 +60,7 @@ pub(crate) struct DotnetFactMap {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AttributeFacts {
+    pub possible_bases: BTreeSet<String>,
     pub globals: Vec<Import>,
     pub local: Vec<(std::ops::Range<usize>, Import)>,
     pub methods: Vec<MethodAttribute>,

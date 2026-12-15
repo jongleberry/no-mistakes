@@ -71,3 +71,35 @@ pub(super) fn is_test(raw: &str) -> bool {
             "TestMethod" | "DataTestMethod" | "STATestMethod"
         )
 }
+
+pub(in super::super) fn resolve_project_attributes(facts: &mut super::super::DotnetFactMap) {
+    // Linked sources can run in any compiling project. Keep pending names
+    // available for every membership and only ever clear the support flag.
+    for (project, paths) in &facts.files_by_project {
+        let owner = facts.projects.get(project);
+        let globals: Vec<_> = paths
+            .iter()
+            .filter_map(|path| facts.files.get(path))
+            .flat_map(|file| {
+                file.attributes
+                    .globals
+                    .iter()
+                    .filter_map(move |import| super::conditions::active(import, owner, &file.path))
+            })
+            .collect();
+        let bases: std::collections::HashSet<_> = paths
+            .iter()
+            .filter_map(|path| facts.files.get(path))
+            .flat_map(|file| file.attributes.possible_bases.iter().cloned())
+            .collect();
+        for path in paths {
+            if let Some(file) = facts.files.get_mut(path) {
+                super::resolve_pending(file, &globals);
+                if file.test_classes.iter().any(|name| bases.contains(name)) {
+                    file.filter_blocker
+                        .get_or_insert("Inherited tests may run under another class");
+                }
+            }
+        }
+    }
+}

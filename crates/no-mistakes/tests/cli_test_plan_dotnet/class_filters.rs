@@ -14,6 +14,9 @@ fn native_class_filters() {
         ("dotnet", "managed/Shared.cs"),
         ("dotnet", "managed/Broken.cs"),
         ("dotnet", "managed/Inherited.cs"),
+        ("dotnet", "managed/Parent.cs"),
+        ("swift", "suite/Tests/OrbitChecks/Parent.swift"),
+        ("swift", "suite/Tests/OrbitChecks/Combined.swift"),
         ("dotnet", "managed/Setup.cs"),
         ("swift", "suite/Tests/OrbitChecks/Alias.swift"),
     ] {
@@ -81,4 +84,37 @@ fn oversized_group_retains_project_command() {
         plan["execution_targets"][0]["runner_args"],
         json!(["managed/Checks.csproj", "--no-restore"])
     );
+}
+
+#[test]
+fn inherited_cases_keep_impacted_checks_broad() {
+    let root = saved_fixture::materialize("test-plan", "native-class-filters");
+    let swift = json!([
+        "swift",
+        "test",
+        "--package-path",
+        "suite",
+        "--filter",
+        "OrbitChecks"
+    ]);
+    for (file, command) in [
+        ("suite/Tests/OrbitChecks/Combined.swift", swift.clone()),
+        ("suite/Tests/OrbitChecks/Parent.swift", swift),
+        (
+            "managed/Parent.cs",
+            json!(["dotnet", "test", "managed/Checks.csproj", "--no-restore"]),
+        ),
+    ] {
+        let output = run(&[
+            "impacted-checks",
+            "--root",
+            root.path().to_str().unwrap(),
+            file,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["checks"][0]["command"], command, "{file}");
+    }
 }

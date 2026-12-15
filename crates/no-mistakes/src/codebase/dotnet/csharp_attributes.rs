@@ -3,6 +3,7 @@ mod resolve;
 
 use super::types::{AttributeFacts, Import, MethodAttribute};
 use resolve::candidates;
+pub(super) use resolve::resolve_project_attributes;
 use tree_sitter::Node;
 
 pub(super) struct AttributeFlags {
@@ -27,6 +28,15 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
     let mut imports = AttributeFacts::default();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
+        if node.kind() == "base_list"
+            || (node.kind() == "using_directive" && node.child_by_field_name("name").is_some())
+        {
+            crate::codebase::lang_frontends::native_bases::collect(
+                node,
+                source,
+                &mut imports.possible_bases,
+            );
+        }
         match node.kind() {
             "preproc_define" | "preproc_undef" => local_symbols = true,
             "class_declaration" => {
@@ -158,29 +168,6 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
         alias,
         target: attribute_name(target, source),
     })
-}
-
-pub(super) fn resolve_project_attributes(facts: &mut super::DotnetFactMap) {
-    // Linked sources can run in any compiling project. Keep pending names
-    // available for every membership and only ever clear the support flag.
-    for (project, paths) in &facts.files_by_project {
-        let owner = facts.projects.get(project);
-        let globals: Vec<_> = paths
-            .iter()
-            .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| {
-                file.attributes
-                    .globals
-                    .iter()
-                    .filter_map(move |import| conditions::active(import, owner, &file.path))
-            })
-            .collect();
-        for path in paths {
-            if let Some(file) = facts.files.get_mut(path) {
-                resolve_pending(file, &globals);
-            }
-        }
-    }
 }
 
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {

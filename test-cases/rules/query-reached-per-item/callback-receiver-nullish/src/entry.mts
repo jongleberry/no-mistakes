@@ -37,4 +37,5 @@ export async function run(rows: string[], flag: boolean, maybeRegistry?: Registr
     ((flag ? { cb: 0 as unknown as Callback } : null) || { cb: clean }).cb ||
       ((id: string) => write(id)),
   );
+  await runBatch(rows, await (maybeRegistry ?? { cb: clean }).cb);
 }

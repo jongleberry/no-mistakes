@@ -182,7 +182,9 @@ fn resolve_member_filtered(
                 && !is_reassigned_local(ctx.ts, name, *s)
                 && !has_receiver_mutation(ctx.ts, name, Some(*s)) =>
         {
-            let expr = local_binding_expr(ctx.ts, name, *s)?;
+            let Some(expr) = local_binding_expr(ctx.ts, name, *s) else {
+                return Some(resolve_member_on_expr(ctx, receiver, members, out));
+            };
             let next_ctx = ResolveContext { depth: ctx.depth + 1, ..*ctx };
             resolve_member_filtered(&next_ctx, expr, members, filter, out)
         }

@@ -420,6 +420,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, chosen.cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 40,
+              "sourceLine": "await runBatch(rows, await (maybeRegistry ?? { cb: clean }).cb);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 40,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await (maybeRegistry ?? { cb: clean }).cb);"
         }
       ],
       "codebase": [],

@@ -154,4 +154,9 @@ fn eval_receiver_and_member_paths_cover_branches_and_bounds() {
     ] {
         assert_eq!(resolve_member_filtered(&ctx, &expr, &["x"], filter, &mut out), Some(CallbackValue::scalar(true)));
     }
+    let mut param_out = ArgOutcome::default();
+    let await_ctx = ResolveContext { await_result: true, ..ctx };
+    let param_expr = ValueExpression::Named { name: "param".into(), scope: Some(1), offset: 0, context: None };
+    assert_eq!(resolve_member_filtered(&await_ctx, &param_expr, &["x"], ReceiverFilter::NonNullish, &mut param_out), Some(CallbackValue::UNKNOWN));
+    assert!(param_out.unresolved);
 }

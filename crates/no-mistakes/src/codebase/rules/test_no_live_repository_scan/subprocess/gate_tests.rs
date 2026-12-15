@@ -1,4 +1,4 @@
-use super::super::config::{AnalyzerCommand, Options};
+use no_mistakes_rules_testing::test_no_live_repository_scan::config::{AnalyzerCommand, Options};
 use super::Gate;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget, TsFactLookup};

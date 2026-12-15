@@ -67,7 +67,6 @@ impl SelectedRunners {
     pub(super) fn includes_all(self) -> bool {
         self.jest
     }
-
     pub(crate) fn includes_vitest(self) -> bool {
         self.vitest
     }
@@ -117,68 +116,5 @@ pub(in super::super) fn setup_contexts_for_test_precomputed(
     config_data: &[ConfigSetupData],
     selected: SelectedRunners,
 ) -> Vec<Vec<PathBuf>> {
-    let mut vitest_configs = Vec::new();
-    let mut jest_contexts = Vec::new();
-    let mut projects = Vec::new();
-    let mut playwright = false;
-    for data in config_data {
-        if !data.filter_matches(rel_path) {
-            continue;
-        }
-        if data.explicit_project {
-            projects.push(data);
-        } else if data.runner == super::discovery::Runner::Vitest {
-            vitest_configs.push(data);
-        } else if data.runner == super::discovery::Runner::Jest {
-            jest_contexts.push(data.setup_files.clone());
-        } else if data.runner == super::discovery::Runner::Playwright {
-            playwright = true;
-        }
-    }
-    let mut contexts = Vec::new();
-    if selected.vitest {
-        if projects.is_empty() {
-            contexts.extend(vitest_configs.iter().map(|data| data.setup_files.clone()));
-        } else {
-            contexts.extend(
-                vitest_configs
-                    .iter()
-                    .filter(|data| {
-                        (data.project_name.is_some() || selected.includes_all())
-                            && !projects
-                                .iter()
-                                .any(|project| project.project_name == data.project_name)
-                    })
-                    .map(|data| data.setup_files.clone()),
-            );
-            for project in projects {
-                let configs = vitest_configs
-                    .iter()
-                    .filter(|data| {
-                        data.project_name.is_none() || data.project_name == project.project_name
-                    })
-                    .collect::<Vec<_>>();
-                if configs.is_empty() {
-                    contexts.push(project.setup_files.clone());
-                }
-                for config in configs {
-                    let mut files = config.setup_files.clone();
-                    files.extend(project.setup_files.iter().cloned());
-                    let mut seen = std::collections::HashSet::new();
-                    files.retain(|path| seen.insert(path.clone()));
-                    contexts.push(files);
-                }
-            }
-        }
-    }
-    if selected.jest {
-        contexts.extend(jest_contexts);
-    }
-    if playwright {
-        contexts.push(Vec::new());
-    }
-    if contexts.is_empty() {
-        contexts.push(Vec::new());
-    }
-    contexts
+    no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::setup_contexts_for_test_precomputed(rel_path,config_data,selected.vitest,selected.jest)
 }

@@ -16,7 +16,7 @@ use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
 pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
-pub(crate) const TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID: &str = "test-no-live-repository-scan";
+pub(crate) use no_mistakes_rules_testing::test_no_live_repository_scan::RULE_ID as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 pub(crate) fn site_source_node(site: &ResolvedCallSite) -> NodeId {
     site.caller.as_deref().map_or_else(

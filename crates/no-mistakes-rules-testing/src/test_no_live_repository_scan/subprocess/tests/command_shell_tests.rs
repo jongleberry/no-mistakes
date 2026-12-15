@@ -1,4 +1,4 @@
-use super::{launches, matched, uses_shell, AnalyzerCommand, ArgumentValue, OptionsSlot, Token};
+use super::{launches, matched, AnalyzerCommand, ArgumentValue, OptionsSlot, Token};
 use serde_json::Value;
 
 fn invocation(values: &[ArgumentValue], shell: bool) -> Option<super::Invocation> {
@@ -12,16 +12,16 @@ fn analyzer() -> AnalyzerCommand {
     }
 }
 
-fn known(text: &str) -> ArgumentValue {
+pub(super) fn known(text: &str) -> ArgumentValue {
     ArgumentValue::Scalar(Value::String(text.to_string()))
 }
 
-fn argv(items: &[&str]) -> ArgumentValue {
+pub(super) fn argv(items: &[&str]) -> ArgumentValue {
     ArgumentValue::Array(items.iter().copied().map(known).collect())
 }
 
-fn shell_flag(value: bool) -> ArgumentValue {
-    let mut fields = crate::fx::FxHashMap::default();
+pub(super) fn shell_flag(value: bool) -> ArgumentValue {
+    let mut fields = no_mistakes_ts_facts::fx::FxHashMap::default();
     fields.insert(
         "shell".to_string(),
         ArgumentValue::Scalar(Value::Bool(value)),
@@ -36,7 +36,7 @@ fn launch(values: Vec<ArgumentValue>, shell: bool) -> String {
         .unwrap_or_default()
 }
 
-fn matched_dir(text: &str) -> Option<String> {
+pub(super) fn matched_dir(text: &str) -> Option<String> {
     launches(&[known(text)], true)
         .into_iter()
         .find(|parsed| matched(parsed, &[analyzer()]).is_some())
@@ -47,11 +47,11 @@ fn first_shell_dir(parsed: &super::Invocation) -> Option<&str> {
     parsed.shell_dirs.as_ref()?.first()?.as_deref()
 }
 
-fn matched_text(text: &str) -> String {
+pub(super) fn matched_text(text: &str) -> String {
     launch(vec![known(text)], true)
 }
 
-fn assert_matched(text: &str) {
+pub(super) fn assert_matched(text: &str) {
     assert_eq!(matched_text(text), "widget-audit check");
 }
 
@@ -187,88 +187,4 @@ fn quoted_arguments_match_on_static_text() {
     assert!(matched_text("widget-audit check $item --label 'nightly'").is_empty());
     assert!(matched_text("ITEM=\"$item\" widget-audit check").is_empty());
     assert!(matched_text("cd widgets \"&&\" widget-audit check").is_empty());
-}
-
-#[test]
-fn operators_and_quoted_executables_expose_each_simple_command() {
-    assert_matched("true && widget-audit check");
-    assert_matched("true&&widget-audit check");
-    assert_matched("true; widget-audit check");
-    assert_matched("true||widget-audit check");
-    assert_matched("\"widget-audit\" check");
-    assert_matched("widget-au''dit check");
-    assert_matched("cd && widget-audit check");
-    assert_matched("cd && && widget-audit check");
-    assert_matched("cd -widgets && widget-audit check");
-    assert_matched("cd widgets; widget-audit check");
-    assert_matched("cd widgets || widget-audit check");
-    assert_eq!(
-        matched_dir("cd widgets; widget-audit check").as_deref(),
-        Some("widgets")
-    );
-    assert_eq!(
-        matched_dir("cd \"widgets\" && widget-audit check").as_deref(),
-        Some("widgets")
-    );
-    assert_eq!(
-        matched_dir("cd widgets || widget-audit check").as_deref(),
-        None
-    );
-    assert_eq!(matched_dir("true && widget-audit check").as_deref(), None);
-    assert!(matched_text("cd fixtures/$DIR && widget-audit check").is_empty());
-    assert!(matched_text("cd fixtures/`item` && widget-audit check").is_empty());
-    assert!(matched_text("widget-audit check `date`").is_empty());
-    assert!(matched_text("ITEM=$item widget-audit check").is_empty());
-    assert!(matched_text("widget-audit check \\--json").is_empty());
-    assert!(matched_text("cd widgets | widget-audit check").is_empty());
-    assert!(matched_text("cd widgets & widget-audit check").is_empty());
-    assert_eq!(
-        matched_dir("cd 'fixtures/$item' && widget-audit check").as_deref(),
-        Some("fixtures/$item")
-    );
-}
-
-#[test]
-fn shell_mode_follows_the_launcher() {
-    let string = vec![known("pnpm exec widget-audit check")];
-    assert!(uses_shell("exec", &string));
-    assert!(uses_shell("execSync", &string));
-    assert!(!uses_shell("execFile", &string));
-    assert!(!uses_shell("execFileSync", &string));
-    assert!(!uses_shell("fork", &string));
-    assert!(!uses_shell("spawn", &string));
-    assert!(!uses_shell("spawnSync", &string));
-
-    let flagged = vec![known("pnpm exec widget-audit check"), shell_flag(true)];
-    assert!(uses_shell("spawn", &flagged));
-    assert!(uses_shell("spawnSync", &flagged));
-    assert!(!uses_shell(
-        "spawn",
-        &[known("pnpm exec widget-audit check"), shell_flag(false)]
-    ));
-
-    let mut path_shell = crate::fx::FxHashMap::default();
-    path_shell.insert("shell".to_string(), known("/bin/sh"));
-    assert!(!uses_shell(
-        "spawn",
-        &[
-            known("pnpm exec widget-audit check"),
-            ArgumentValue::Object(path_shell)
-        ]
-    ));
-
-    let argv_shell = vec![
-        known("pnpm"),
-        argv(&["exec", "widget-audit", "check"]),
-        shell_flag(true),
-    ];
-    assert!(!uses_shell("exec", &argv_shell));
-    assert!(!uses_shell("spawn", &argv_shell));
-    assert!(!uses_shell(
-        "spawn",
-        &[
-            known("pnpm exec widget-audit check"),
-            ArgumentValue::Unknown
-        ]
-    ));
 }

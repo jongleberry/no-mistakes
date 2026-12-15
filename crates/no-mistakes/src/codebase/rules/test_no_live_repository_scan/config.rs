@@ -1,5 +1,5 @@
 pub(in crate::codebase::rules) use no_mistakes_rules_testing::test_no_live_repository_scan::config::{
-    AnalyzerCommand, Enumerator, Language, Options, RuntimeAsset, UnresolvedRoot,
+    Enumerator, Language, Options, RuntimeAsset, UnresolvedRoot,
 };
 
 use super::RULE_ID;

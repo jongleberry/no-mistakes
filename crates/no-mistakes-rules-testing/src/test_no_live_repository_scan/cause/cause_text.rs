@@ -1,6 +1,6 @@
 //! Message text for one unproven parameter root.
 use super::{Cause, CauseKind};
-use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::path::Path;
 
 pub(super) fn detail(cause: &Cause, root: &Path) -> String {
@@ -65,7 +65,7 @@ pub(super) fn detail(cause: &Cause, root: &Path) -> String {
 pub(super) fn fix(kind: CauseKind) -> &'static str {
     match kind {
         CauseKind::LinkedDirectory => "disable symlink following or supply a clean directory",
-        CauseKind::ModulePattern => super::super::super::provenance::GLOB_FIX,
+        CauseKind::ModulePattern => super::GLOB_FIX,
         CauseKind::GlobSyntax => "remove braces, character classes, `..` and other unsupported glob syntax from the suffix",
         CauseKind::GlobSuffix => r#"pass the parameter unchanged or use native `join` or `resolve` with a plain parameter and verified relative strings such as `join(base, "*.json")`"#,
         CauseKind::LivePath | CauseKind::OmittedArgument | CauseKind::UnprovenVariable => {
@@ -145,6 +145,6 @@ fn route(place: &str, specifier: &str, form: &str) -> String {
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "cause_text/tests.rs"]
 mod tests;

@@ -1,5 +1,5 @@
 use super::{Invocation, OptionsSlot, Token};
-use crate::codebase::ts_source::module_facts::arguments::ArgumentValue;
+use no_mistakes_ts_facts::module_facts::arguments::ArgumentValue;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::mem::take;
@@ -111,6 +111,6 @@ fn options(values: &[ArgumentValue]) -> OptionsSlot {
     }
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 #[path = "tests/shell_split_tests.rs"]
 mod tests;

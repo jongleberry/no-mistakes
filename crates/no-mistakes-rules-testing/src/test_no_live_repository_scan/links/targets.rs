@@ -1,13 +1,13 @@
 //! Resolve link targets after indexing every write, including later writes.
-use super::{FxHashMap, PathOrigin};
-use crate::codebase::ts_source::module_facts::arguments::PathAnchor;
+use no_mistakes_ts_facts::module_facts::arguments::PathAnchor;
+use no_mistakes_ts_facts::{fx::FxHashMap, module_facts::arguments::PathOrigin};
 
 type Parts = Vec<String>;
 #[derive(Default)]
-pub(super) struct Index(FxHashMap<Parts, Vec<Option<Parts>>>);
+pub struct Index(FxHashMap<Parts, Vec<Option<Parts>>>);
 
 impl Index {
-    pub(super) fn record(
+    pub fn record(
         &mut self,
         destination: &PathOrigin,
         index: usize,
@@ -48,7 +48,7 @@ impl Index {
 
 // Factory-local writes belong to all calls. Caller writes belong only to
 // that invocation and descendants, never to sibling calls.
-pub(super) fn escaping(roots: &FxHashMap<Vec<u32>, Index>, id: &[u32]) -> Vec<Parts> {
+pub fn escaping(roots: &FxHashMap<Vec<u32>, Index>, id: &[u32]) -> Vec<Parts> {
     let indices: Vec<_> = (1..=id.len())
         .filter_map(|end| roots.get(&id[..end]))
         .collect();

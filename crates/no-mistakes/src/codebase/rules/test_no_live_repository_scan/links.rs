@@ -1,6 +1,6 @@
 //! A temporary directory can contain a link back into the live checkout.
-mod pattern;
-mod targets;
+use no_mistakes_rules_testing::test_no_live_repository_scan::links::targets;
+use no_mistakes_rules_testing::test_no_live_repository_scan::pattern;
 mod traversal;
 use super::{owned::path_provenance, reachable::Scope, site_source_node, DepGraph};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite, TsFactLookup};

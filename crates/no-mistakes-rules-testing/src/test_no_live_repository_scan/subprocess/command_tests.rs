@@ -136,7 +136,7 @@ fn incomplete_argv_does_not_match_the_configured_prefix() {
     let options_slot = invocation(
         &[
             known("widget-audit"),
-            ArgumentValue::Object(crate::fx::FxHashMap::default()),
+            ArgumentValue::Object(no_mistakes_ts_facts::fx::FxHashMap::default()),
         ],
         false,
     )

@@ -1,14 +1,14 @@
 //! Tinyglobby starts one crawl at the common directory of the positive patterns.
 //! The crawler opens that root directly and filters discovered entries before descent.
-use super::{ArgumentValue, PathOrigin};
+use no_mistakes_ts_facts::module_facts::arguments::{ArgumentValue, PathOrigin};
 #[path = "coordinate.rs"]
 mod coordinate;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::Value;
 
 #[derive(Default)]
-pub(super) struct Crawl {
-    pub(super) frame: coordinate::Frame,
+pub struct Crawl {
+    pub frame: coordinate::Frame,
     root: Vec<String>,
     no_globstar: bool,
     nocase: bool,
@@ -18,7 +18,7 @@ pub(super) struct Crawl {
 }
 
 impl Crawl {
-    pub(super) fn new(
+    pub fn new(
         pattern: &PathOrigin,
         options: Option<&ArgumentValue>,
         cwd: Option<&PathOrigin>,
@@ -86,7 +86,7 @@ impl Crawl {
             .map(|glob| glob.compile_matcher())
     }
 
-    pub(super) fn reaches(
+    pub fn reaches(
         &self,
         cwd: &[String],
         pattern: &[String],

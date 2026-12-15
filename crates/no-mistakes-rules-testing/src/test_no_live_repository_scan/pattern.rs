@@ -1,35 +1,35 @@
 //! Compose caller-supplied path suffixes with the glob they reach.
-use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathOrigin};
+use no_mistakes_ts_facts::module_facts::arguments::{ArgumentValue, PathOrigin};
 
-pub(in super::super) enum ScanLiteral<'a> {
+pub enum ScanLiteral<'a> {
     Rooted(&'a PathOrigin, &'a ArgumentValue),
     Cwd(&'a PathOrigin, &'a ArgumentValue),
 }
 
 impl<'a> ScanLiteral<'a> {
-    pub(super) fn pattern(&self, suffix: &[String]) -> PathOrigin {
+    pub fn pattern(&self, suffix: &[String]) -> PathOrigin {
         match self {
             Self::Rooted(pattern, _) => rooted(pattern, suffix),
             Self::Cwd(pattern, _) => cwd(pattern, suffix),
         }
     }
 
-    pub(super) fn value(&self) -> &'a ArgumentValue {
+    pub fn value(&self) -> &'a ArgumentValue {
         match self {
             Self::Rooted(_, value) | Self::Cwd(_, value) => value,
         }
     }
 }
 
-pub(super) fn rooted(pattern: &PathOrigin, suffix: &[String]) -> PathOrigin {
+pub fn rooted(pattern: &PathOrigin, suffix: &[String]) -> PathOrigin {
     compose(pattern, suffix, false)
 }
 
-pub(super) fn cwd(pattern: &PathOrigin, suffix: &[String]) -> PathOrigin {
+pub fn cwd(pattern: &PathOrigin, suffix: &[String]) -> PathOrigin {
     compose(pattern, suffix, true)
 }
 
-pub(super) fn scan(pattern: &PathOrigin, prefix: &[String]) -> PathOrigin {
+pub fn scan(pattern: &PathOrigin, prefix: &[String]) -> PathOrigin {
     if prefix.is_empty() {
         return pattern.clone();
     }
@@ -79,6 +79,6 @@ fn compose_atom(atom: &PathOrigin, suffix: &[String], cwd: bool) -> PathOrigin {
     atom
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[cfg(test)]
 #[path = "pattern/tests.rs"]
 mod tests;

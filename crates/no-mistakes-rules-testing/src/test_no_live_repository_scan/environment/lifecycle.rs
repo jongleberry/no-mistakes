@@ -1,15 +1,15 @@
 use super::owned_origin;
-use crate::codebase::ts_source::module_facts::arguments::{EnvWrite, PathProvenance, WriteScope};
-use crate::fx::FxHashSet;
+use no_mistakes_ts_facts::fx::FxHashSet;
+use no_mistakes_ts_facts::module_facts::arguments::{EnvWrite, PathProvenance, WriteScope};
 
 #[derive(Default)]
-pub(super) struct CleanupProof {
-    each: crate::fx::FxHashMap<(u32, u32), FxHashSet<String>>,
-    all: crate::fx::FxHashMap<(u32, u32), FxHashSet<String>>,
+pub struct CleanupProof {
+    each: no_mistakes_ts_facts::fx::FxHashMap<(u32, u32), FxHashSet<String>>,
+    all: no_mistakes_ts_facts::fx::FxHashMap<(u32, u32), FxHashSet<String>>,
 }
 
 impl CleanupProof {
-    pub(super) fn new(provenance: &PathProvenance, fixture_dirs: &[String]) -> Self {
+    pub fn new(provenance: &PathProvenance, fixture_dirs: &[String]) -> Self {
         let mut proof = Self::default();
         for write in &provenance.env_writes {
             if !owned_origin(&write.origin, fixture_dirs) {
@@ -49,12 +49,12 @@ impl CleanupProof {
         }
     }
 
-    pub(super) fn paired_cleanup(&self, cleanup: &EnvWrite) -> bool {
+    pub fn paired_cleanup(&self, cleanup: &EnvWrite) -> bool {
         self.names(cleanup.scope)
             .is_some_and(|names| names.contains(&cleanup.name))
     }
 
-    pub(super) fn constrain_resets(
+    pub fn constrain_resets(
         &self,
         provenance: &PathProvenance,
         allowed: &mut Option<FxHashSet<String>>,
@@ -70,11 +70,7 @@ impl CleanupProof {
     }
 }
 
-pub(in super::super::super) fn cleanup_read(
-    provenance: &PathProvenance,
-    name: &str,
-    offset: u32,
-) -> bool {
+pub fn cleanup_read(provenance: &PathProvenance, name: &str, offset: u32) -> bool {
     provenance
         .cleanup_callbacks
         .iter()
@@ -90,7 +86,7 @@ pub(in super::super::super) fn cleanup_read(
 }
 
 /// An unconditional owned write of `name` that must have run before `offset`.
-pub(in super::super::super) fn dominated(
+pub fn dominated(
     provenance: &PathProvenance,
     name: &str,
     offset: u32,

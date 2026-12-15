@@ -1,10 +1,12 @@
 //! Which `process.env` variables are only ever set to an owned temp root.
-mod lifecycle;
+pub(super) use no_mistakes_rules_testing::test_no_live_repository_scan::environment::{
+    json_text_poisons, lifecycle, owned_origin,
+};
 
 use super::super::provenance::GlobWrite;
 use super::path_provenance;
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
+use crate::codebase::ts_source::module_facts::arguments::PathAnchor;
 use crate::config::v2::schema::StringOrList;
 use crate::config::v2::NoMistakesConfig;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -123,22 +125,6 @@ impl EnvWrites {
 
 pub(in super::super) use lifecycle::{cleanup_read, dominated};
 
-pub(in super::super) fn owned_origin(origin: &PathOrigin, fixture_dirs: &[String]) -> bool {
-    if !origin.alternatives.is_empty() {
-        return origin
-            .atoms()
-            .iter()
-            .all(|atom| owned_origin(atom, fixture_dirs));
-    }
-    if origin.anchor == PathAnchor::Temp {
-        return origin.root_tails.is_empty()
-            && !origin.segments.iter().any(|segment| segment == "..");
-    }
-    origin
-        .fixed_components(false)
-        .any(|segment| fixture_dirs.iter().any(|dir| dir == segment))
-}
-
 pub(in super::super) fn json_configs_poison(root: &Path, config: &NoMistakesConfig) -> bool {
     let mut paths = config
         .tests
@@ -172,26 +158,6 @@ pub(in super::super) fn json_file_poisons(path: &Path) -> bool {
         Ok(source) => json_text_poisons(&source),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
         Err(_) => true,
-    }
-}
-
-pub(in super::super) fn json_text_poisons(source: &str) -> bool {
-    match jsonc_parser::parse_to_serde_value(source, &jsonc_parser::ParseOptions::default()) {
-        Ok(Some(value)) => contains_unstub(&value),
-        Ok(None) => false,
-        Err(_) => true,
-    }
-}
-
-fn contains_unstub(value: &serde_json::Value) -> bool {
-    match value {
-        serde_json::Value::Object(map) => {
-            map.keys()
-                .any(|key| matches!(key.as_str(), "unstubEnvs" | "unstubAllEnvs"))
-                || map.values().any(contains_unstub)
-        }
-        serde_json::Value::Array(items) => items.iter().any(contains_unstub),
-        _ => false,
     }
 }
 

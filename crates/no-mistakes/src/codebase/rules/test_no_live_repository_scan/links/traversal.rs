@@ -1,15 +1,13 @@
 //! A fixed directory is opened directly. Following links discovered below it
 //! depends on the glob provider, its options and the remaining pattern.
 use super::super::enumerators::node_callback_glob;
-#[path = "fast.rs"]
-mod fast;
-use fast::may_descend;
-#[path = "tiny.rs"]
-mod tiny;
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::rules::call_policy::call_argument_values;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
+use no_mistakes_rules_testing::test_no_live_repository_scan::links::{
+    fast, fast::may_descend, tiny,
+};
 
 #[derive(Default)]
 pub(super) struct Traversal<'a> {

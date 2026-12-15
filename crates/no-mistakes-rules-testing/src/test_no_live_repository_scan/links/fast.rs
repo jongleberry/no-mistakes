@@ -1,11 +1,11 @@
 //! Fast-glob filters directories separately from the files it returns.
 //! Globby also starts a separate fast-glob walk to find ignore files.
-use super::{ArgumentValue, PathOrigin};
+use no_mistakes_ts_facts::module_facts::arguments::{ArgumentValue, PathOrigin};
 use serde_json::Value;
 
 #[derive(Default)]
-pub(super) struct Fast {
-    pub(super) bypass: bool,
+pub struct Fast {
+    pub bypass: bool,
     deep: Option<f64>,
     ignored: Vec<Vec<String>>,
     expanded: Vec<Vec<String>>,
@@ -14,7 +14,7 @@ pub(super) struct Fast {
 }
 
 impl Fast {
-    pub(super) fn new(options: Option<&ArgumentValue>, globby: bool, bypass: bool) -> Self {
+    pub fn new(options: Option<&ArgumentValue>, globby: bool, bypass: bool) -> Self {
         let mut walk = Self {
             bypass,
             ..Self::default()
@@ -80,7 +80,7 @@ impl Fast {
         }
     }
 
-    pub(super) fn allows(&self, tail: &[String], relative: Option<&[String]>) -> bool {
+    pub fn allows(&self, tail: &[String], relative: Option<&[String]>) -> bool {
         self.deep.is_none_or(|depth| (tail.len() as f64) < depth)
             && relative.is_none_or(|path| {
                 !self
@@ -91,11 +91,11 @@ impl Fast {
             })
     }
 
-    pub(super) fn has_discovery(&self) -> bool {
+    pub fn has_discovery(&self) -> bool {
         !self.discovery.is_empty()
     }
 
-    pub(super) fn discovers(
+    pub fn discovers(
         &self,
         cwd: &[String],
         links: &[Vec<String>],
@@ -161,7 +161,7 @@ fn literal_directory(text: &str) -> Option<Vec<String>> {
 
 // A globstar can consume any number of directories. Only rule out a
 // discovered link when a simple component before it cannot match.
-pub(super) fn may_descend(pattern: &[String], tail: &[String], expands: bool) -> bool {
+pub fn may_descend(pattern: &[String], tail: &[String], expands: bool) -> bool {
     for (index, name) in tail.iter().enumerate() {
         let Some(part) = pattern.get(index) else {
             return expands;

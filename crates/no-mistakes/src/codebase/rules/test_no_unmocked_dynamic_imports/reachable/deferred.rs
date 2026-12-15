@@ -1,7 +1,7 @@
 use super::super::checker::{evaluate_dynamic_import, DynamicCheckContext};
 use super::super::runtime::runtime_deps_excluding_mocks;
 use super::super::{runtime_deps, RULE_ID};
-use super::{collect_outcome, get_or_cache_file, is_under_skipped_dir};
+use super::{get_or_cache_file, is_under_skipped_dir};
 use super::{ReachableContext, ReachableResult};
 use crate::codebase::ts_source::{has_disable_comment, has_disable_file_comment};
 use anyhow::Result;
@@ -17,89 +17,86 @@ pub(super) fn collect(
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
-    // A mock factory replaces this file's body. The graph cut must happen
-    // during traversal, before descendants enter a cached closure. Closures
-    // with per-test mocks are deliberately not shared by a path-only cache.
-    let test_reachable = if mocks.is_empty() {
-        dependency_cache
-            .entry(test_file.to_path_buf())
-            .or_insert_with(|| {
-                Arc::new(runtime_deps(
-                    ctx.graph,
-                    test_file.to_path_buf(),
-                    ctx.file_universe,
-                ))
-            })
-            .clone()
-    } else {
-        Arc::new(runtime_deps_excluding_mocks(
-            ctx.graph,
-            test_file.to_path_buf(),
-            ctx.file_universe,
+    reachable::collect(
+        &Adapter {
+            ctx,
             mocks,
-        ))
-    };
-    let mut result = ReachableResult {
-        findings: Vec::new(),
-        covered: HashSet::new(),
-    };
-    for file in test_reachable.iter() {
-        if !crate::codebase::dependencies::extract::is_indexable(file)
-            || is_under_skipped_dir(ctx.root, ctx.config, file)
-        {
-            continue;
+            dependency_cache,
+        },
+        ReachableResult {
+            findings: Vec::new(),
+            covered: HashSet::new(),
+        },
+        test_file,
+        mocks,
+        dependency_cache,
+        defer_suppression,
+    )
+}
+use super::super::ast;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::reachable;
+struct Adapter<'a> {
+    ctx: ReachableContext<'a>,
+    mocks: &'a HashSet<PathBuf>,
+    dependency_cache: &'a DashMap<PathBuf, Arc<Vec<PathBuf>>>,
+}
+impl reachable::Host for Adapter<'_> {
+    type Report = ReachableResult;
+    fn dependencies(&self, file: &Path, mocks: &HashSet<PathBuf>) -> Vec<PathBuf> {
+        if mocks.is_empty() {
+            runtime_deps(self.ctx.graph, file.to_path_buf(), self.ctx.file_universe)
+        } else {
+            runtime_deps_excluding_mocks(
+                self.ctx.graph,
+                file.to_path_buf(),
+                self.ctx.file_universe,
+                mocks,
+            )
         }
-        // Mock factories replace the target body, so its own imports are not
-        // reachable. This also prevents typed mock carriers from leaking.
-        if mocks.contains(file) {
-            continue;
-        }
+    }
+    fn selected(&self, file: &Path) -> bool {
+        crate::codebase::dependencies::extract::is_indexable(file)
+            && !is_under_skipped_dir(self.ctx.root, self.ctx.config, file)
+    }
+    fn with_imports(
+        &self,
+        file: &Path,
+        visit: impl FnOnce(&str, &[ast::DynamicImport]),
+    ) -> Result<()> {
+        let ctx = &self.ctx;
         if let Some(shared) = ctx.shared {
             let Some(file_facts) = shared.ts.get(file) else {
-                continue;
+                return Ok(());
             };
             if file_facts.parse_error.is_some() {
-                continue;
+                return Ok(());
             }
             // A prepared request is authoritative, including incomplete or
             // failed entries. Falling back to disk would violate one-pass
             // ownership and can produce findings from facts outside the
             // request's declared inventory.
             let Some(source) = file_facts.source.as_deref() else {
-                continue;
+                return Ok(());
             };
             let Some(facts) = file_facts.dynamic_imports.as_ref() else {
-                continue;
+                return Ok(());
             };
-            if !defer_suppression && has_disable_file_comment(source, RULE_ID) {
-                continue;
-            }
-            let mut local_findings = Vec::new();
-            let check_context = DynamicCheckContext {
-                root: ctx.root,
-                file,
-                resolver: ctx.resolver,
-                graph: ctx.graph,
-                graph_files: ctx.graph_files,
-                file_universe: ctx.file_universe,
-                mocks,
-                dependency_cache,
-                findings: &mut local_findings,
-            };
-            for import in &facts.dynamic_imports {
-                if defer_suppression || !has_disable_comment(source, import.line as u32, RULE_ID) {
-                    collect_outcome(
-                        &mut result,
-                        evaluate_dynamic_import(&check_context, import.clone()),
-                    );
-                }
-            }
-            continue;
+
+            visit(source, &facts.dynamic_imports);
+        } else {
+            let cached = get_or_cache_file(file, ctx.file_cache)?;
+            visit(&cached.source, &cached.facts.dynamic_imports);
         }
-        let cached = get_or_cache_file(file, ctx.file_cache)?;
-        if !defer_suppression && has_disable_file_comment(&cached.source, RULE_ID) {
-            continue;
+        Ok(())
+    }
+    fn disabled(&self, source: &str, line: Option<u32>) -> bool {
+        match line {
+            Some(line) => has_disable_comment(source, line, RULE_ID),
+            None => has_disable_file_comment(source, RULE_ID),
         }
+    }
+    fn evaluate(&self, file: &Path, import: ast::DynamicImport, result: &mut Self::Report) {
+        let ctx = &self.ctx;
         let mut local_findings = Vec::new();
         let check_context = DynamicCheckContext {
             root: ctx.root,
@@ -108,21 +105,10 @@ pub(super) fn collect(
             graph: ctx.graph,
             graph_files: ctx.graph_files,
             file_universe: ctx.file_universe,
-            mocks,
-            dependency_cache,
+            mocks: self.mocks,
+            dependency_cache: self.dependency_cache,
             findings: &mut local_findings,
         };
-        for import in &cached.facts.dynamic_imports {
-            if !defer_suppression
-                && has_disable_comment(&cached.source, import.line as u32, RULE_ID)
-            {
-                continue;
-            }
-            collect_outcome(
-                &mut result,
-                evaluate_dynamic_import(&check_context, import.clone()),
-            );
-        }
+        super::collect_outcome(result, evaluate_dynamic_import(&check_context, import));
     }
-    Ok(result)
 }

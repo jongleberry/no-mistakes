@@ -24,21 +24,7 @@ pub(super) use project_setups::{
 
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
 
-pub struct ConfigSetupData {
-    workspace: bool,
-    filter: TestFilter,
-    pub setup_files: Vec<PathBuf>,
-    explicit_project: bool,
-    runner: discovery::Runner,
-    project_name: Option<String>,
-}
-
-impl ConfigSetupData {
-    pub fn filter_matches(&self, rel_path: &str) -> bool {
-        self.filter.is_match(rel_path)
-    }
-}
-
+pub use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::ConfigSetupData;
 fn precompute_setup_data_from_config_files_from_visible(
     root: &Path,
     config_files: &[ConfigFile],
@@ -83,14 +69,15 @@ fn precompute_setup_data_from_config_files_inner(
             }
         }
         let source = match sources {
-            Some(sources) => {
-                no_mistakes_rule_kernel::source_access::read_language_source(sources, &config_file.path)
-                    .ok_or(anyhow::anyhow!(
-                        "failed to read {}",
-                        config_file.path.display()
-                    ))?
-                    .to_string()
-            }
+            Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(
+                sources,
+                &config_file.path,
+            )
+            .ok_or(anyhow::anyhow!(
+                "failed to read {}",
+                config_file.path.display()
+            ))?
+            .to_string(),
             None => std::fs::read_to_string(&config_file.path)?,
         };
         let base = config_file.path.parent().unwrap_or(root);
@@ -126,26 +113,9 @@ fn precompute_setup_data_from_config_files_inner(
     Ok(result)
 }
 
-fn normalize_matcher_patterns(root: &Path, base: &Path, patterns: Vec<String>) -> Vec<String> {
-    patterns
-        .into_iter()
-        .map(|pattern| normalize_matcher_pattern(root, base, pattern))
-        .collect()
-}
-
-fn normalize_matcher_pattern(root: &Path, base: &Path, pattern: String) -> String {
-    if pattern == "<rootDir>" {
-        return crate::codebase::ts_source::relative_slash_path(root, base);
-    }
-    if let Some(rest) = pattern.strip_prefix("<rootDir>/") {
-        return crate::codebase::ts_source::relative_slash_path(root, &base.join(rest));
-    }
-    if let Some(rest) = pattern.strip_prefix("./") {
-        return crate::codebase::ts_source::relative_slash_path(root, &base.join(rest));
-    }
-    pattern
-}
-
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::paths::{
+    normalize_matcher_patterns, resolve_setup_file,
+};
 fn setup_files_from_configs_inner(
     root: &Path,
     config_files: Vec<PathBuf>,
@@ -155,9 +125,11 @@ fn setup_files_from_configs_inner(
     let mut files = Vec::new();
     for config_file in config_files {
         let source = match sources {
-            Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(sources, &config_file)
-                .ok_or(anyhow::anyhow!("failed to read {}", config_file.display()))?
-                .to_string(),
+            Some(sources) => {
+                no_mistakes_rule_kernel::source_access::read_language_source(sources, &config_file)
+                    .ok_or(anyhow::anyhow!("failed to read {}", config_file.display()))?
+                    .to_string()
+            }
             None => std::fs::read_to_string(&config_file)?,
         };
         let base = config_file.parent().unwrap_or(root);
@@ -177,17 +149,11 @@ fn setup_files_from_configs_inner(
     Ok(files)
 }
 
-fn resolve_setup_file(base: &Path, setup: &str) -> PathBuf {
-    if setup == "<rootDir>" {
-        return base.to_path_buf();
-    }
-    if let Some(rest) = setup.strip_prefix("<rootDir>/") {
-        return base.join(rest);
-    }
-    crate::config::resolve(base, Path::new(setup))
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prepared_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "config_tests.rs"]
+mod setup_paths;

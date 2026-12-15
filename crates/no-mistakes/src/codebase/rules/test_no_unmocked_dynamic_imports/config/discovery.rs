@@ -1,21 +1,20 @@
 mod visible;
 
 use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
+
+pub(crate) use crate::codebase::testing_analysis::matcher_properties::{
+    extract_property_strings, extract_test_regexes,
+};
 pub(crate) use crate::codebase::testing_analysis::runner_filter::build_globset;
-pub(crate) use crate::codebase::testing_analysis::matcher_properties::{extract_property_strings, extract_test_regexes};
-use regex::Regex;
+
 use std::path::{Path, PathBuf};
 
 pub(super) use visible::{config_files_from_visible, runner_config_files_from_visible};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Runner {
-    Vitest,
-    Jest,
-    Playwright,
-}
-
+pub(super) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::matcher_properties::{
+    build_regexes, extract_test_property_strings,
+};
+pub(super) use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Runner;
 pub(super) struct ConfigFile {
     pub path: PathBuf,
     pub(super) runner: Runner,
@@ -51,55 +50,5 @@ pub(super) fn config_files(root: &Path, config: &NoMistakesConfig) -> Vec<Config
     config_files_from_visible(root, config, &visible_files)
 }
 
-pub(super) fn build_regexes(patterns: &[String]) -> Result<Vec<Regex>> {
-    let mut regexes = Vec::new();
-    for pattern in patterns {
-        regexes.push(Regex::new(pattern)?);
-    }
-    Ok(regexes)
-}
-
-pub(super) fn extract_test_property_strings(source: &str, property: &str) -> Vec<String> {
-    find_property_object(source, "test")
-        .map(|test| extract_property_strings(test, property))
-        .unwrap_or_default()
-}
-
-fn find_property_object<'a>(source: &'a str, property: &str) -> Option<&'a str> {
-    let re = Regex::new(&format!(r#"\b{}\s*:\s*\{{"#, regex::escape(property)))
-        .expect("object property regex compiles");
-    let mat = re.find(source)?;
-    let open = source[mat.start()..].find('{')? + mat.start();
-    let close = matching_brace(source, open)?;
-    source.get(open + 1..close)
-}
-
-fn matching_brace(source: &str, open: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (idx, ch) in source.char_indices().skip_while(|(idx, _)| *idx < open) {
-        if let Some(q) = quote {
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' {
-                escaped = true;
-            } else if ch == q {
-                quote = None;
-            }
-            continue;
-        }
-        match ch {
-            '\'' | '"' | '`' => quote = Some(ch),
-            '{' => depth += 1,
-            '}' => {
-                depth = depth.checked_sub(1)?;
-                if depth == 0 {
-                    return Some(idx);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
+#[cfg(test)]
+mod tests;

@@ -22,7 +22,7 @@ pub(super) fn collect(
         visible_files,
         excluded,
         |file| {
-            let facts = reachable::get_or_cache_file(&file.to_path_buf(), Some(file_cache))?;
+            let facts = reachable::get_or_cache_file(file, Some(file_cache))?;
             Ok(resolve_mock_specifiers(
                 &facts.facts.mock_specifiers,
                 file,
@@ -49,7 +49,7 @@ pub(super) fn collect_setup(
         visible_files,
         excluded,
         |file| {
-            let facts = reachable::get_or_cache_file(&file.to_path_buf(), Some(file_cache))?;
+            let facts = reachable::get_or_cache_file(file, Some(file_cache))?;
             Ok(resolve_mock_specifiers(
                 &facts.facts.mock_specifiers,
                 file,

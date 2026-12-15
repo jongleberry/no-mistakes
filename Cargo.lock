@@ -1965,6 +1965,7 @@ dependencies = [
  "globset",
  "htmlize",
  "ignore",
+ "jsonc-parser",
  "memchr",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",

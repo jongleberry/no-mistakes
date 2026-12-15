@@ -3,7 +3,7 @@
 use super::PathOrigin;
 
 #[derive(Default)]
-pub(in super::super) struct Frame {
+pub struct Frame {
     cwd: Option<(Vec<u32>, Vec<String>)>,
 }
 
@@ -18,7 +18,7 @@ impl Frame {
         }
     }
 
-    pub(in super::super) fn offset(&self, scan: &PathOrigin) -> Option<usize> {
+    pub fn offset(&self, scan: &PathOrigin) -> Option<usize> {
         if let Some(length) = scan.glob_cwd_len {
             return (length <= scan.segments.len()).then_some(length);
         }

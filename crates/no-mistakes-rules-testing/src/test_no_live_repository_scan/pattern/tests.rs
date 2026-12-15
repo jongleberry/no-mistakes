@@ -1,4 +1,4 @@
-use super::*;
+use super::{cwd, rooted, scan, PathOrigin};
 
 fn segments(origin: &PathOrigin) -> &[String] {
     &origin.segments

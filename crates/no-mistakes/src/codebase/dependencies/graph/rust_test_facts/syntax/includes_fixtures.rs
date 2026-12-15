@@ -34,7 +34,11 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
         Some("include") => record_include(parsed, mac),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
-                let prefix = if manifest_relative { "manifest:" } else { "file:" };
+                let prefix = if manifest_relative {
+                    "manifest:"
+                } else {
+                    "file:"
+                };
                 parsed.fixture_refs.push(format!("{prefix}{path}"));
             }
         }
@@ -80,7 +84,11 @@ fn extract_include_path(tokens: &proc_macro2::TokenStream) -> Option<(String, bo
 
 pub(super) fn is_manifest_env(expr: &Expr) -> bool {
     let Expr::Macro(mac) = expr else { return false };
-    mac.mac.path.segments.last().is_some_and(|s| s.ident == "env")
+    mac.mac
+        .path
+        .segments
+        .last()
+        .is_some_and(|s| s.ident == "env")
         && syn::parse2::<Expr>(mac.mac.tokens.clone())
             .ok()
             .and_then(|e| expr_lit_str(&e))
@@ -98,20 +106,36 @@ pub(super) fn expr_lit_str(expr: &Expr) -> Option<String> {
 }
 
 pub(super) fn strip_dotdot_fixture(raw: &str) -> Option<String> {
-    let mut rest = raw.replace('\\', "/");
-    while let Some(r) = rest.strip_prefix("../") { rest = r.to_string(); }
-    while let Some(r) = rest.strip_prefix("./") { rest = r.to_string(); }
+    let mut rest = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
+    while let Some(r) = rest.strip_prefix("../") {
+        rest = r.to_string();
+    }
+    while let Some(r) = rest.strip_prefix("./") {
+        rest = r.to_string();
+    }
     (rest.starts_with("test-cases/") || rest.starts_with("fixtures/")).then_some(rest)
 }
 
 pub(super) fn normalize_fixture_literal(raw: &str) -> Option<String> {
     let norm = normalize_path(Path::new(raw));
-    strip_dotdot_fixture(&norm.to_string_lossy())
+    let portable = no_mistakes_invocation::RepoPath::slash_portable_display(&norm);
+    strip_dotdot_fixture(&portable)
 }
 
 fn is_known_item_macro(name: Option<&str>) -> bool {
     matches!(
         name,
-        Some("include" | "include_str" | "include_bytes" | "ctor" | "declarative" | "thread_local" | "compile_error" | "cfg_if" | "lazy_static" | "bitflags")
+        Some(
+            "include"
+                | "include_str"
+                | "include_bytes"
+                | "ctor"
+                | "declarative"
+                | "thread_local"
+                | "compile_error"
+                | "cfg_if"
+                | "lazy_static"
+                | "bitflags"
+        )
     )
 }

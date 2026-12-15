@@ -34,16 +34,27 @@ pub(super) fn record_owner(
         .or_insert_with(|| Some(owner.to_path_buf()));
 }
 
+pub(super) struct OwnershipInput<'a, 'b> {
+    pub(super) files: &'a [PathBuf],
+    pub(super) inventory: &'a PathSet,
+    pub(super) roots: &'b PathSet,
+    pub(super) external: &'b [(PathBuf, PathBuf)],
+    pub(super) packages: &'a FxHashMap<PathBuf, Package>,
+}
+
 pub(super) fn owned_files<'a>(
-    files: &'a [PathBuf],
-    inventory: &'a PathSet,
-    roots: &PathSet,
-    external: &[(PathBuf, PathBuf)],
-    packages: &'a FxHashMap<PathBuf, Package>,
+    input: OwnershipInput<'a, '_>,
     owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
     sources: &SourceStore,
     plan_mode: bool,
 ) -> Vec<ParsedFile<'a>> {
+    let OwnershipInput {
+        files,
+        inventory,
+        roots,
+        external,
+        packages,
+    } = input;
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
@@ -96,7 +107,9 @@ pub(super) fn owned_files<'a>(
                     file.parent().unwrap_or(file).to_path_buf()
                 };
                 if let Some(child) = inventory
-                    .get(&crate::codebase::ts_resolver::normalize_path(&base.join(&inc.path)))
+                    .get(&crate::codebase::ts_resolver::normalize_path(
+                        &base.join(&inc.path),
+                    ))
                     .map(PathBuf::as_path)
                 {
                     pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));

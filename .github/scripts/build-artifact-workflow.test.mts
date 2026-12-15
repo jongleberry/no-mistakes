@@ -14,6 +14,7 @@ const producers = [
 const consumers = {
   "linux-api-tests": "linux-runtime",
   "ast-analysis": "linux-runtime",
+  "rust-test-plan": "linux-runtime",
   "native-rust-tests": "native-test-build",
   "rust-coverage-shards": "rust-coverage-build",
   "rust-coverage-shards-integration": "rust-coverage-build-integration",
@@ -68,6 +69,7 @@ test("test consumers download validated build sources while coverage profiles st
     if (
       name === "linux-api-tests" ||
       name === "ast-analysis" ||
+      name === "rust-test-plan" ||
       name.startsWith("native-api-tests")
     ) {
       assert.ok(

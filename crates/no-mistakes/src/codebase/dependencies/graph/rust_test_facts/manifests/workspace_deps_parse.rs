@@ -72,7 +72,10 @@ pub(super) fn resolve_dep_dir(
 ) -> Option<PathBuf> {
     if let Some(rel) = spec.get("path").and_then(toml::Value::as_str) {
         let resolved = normalize_path(&dir.join(rel));
-        return name_to_dir.values().any(|d| *d == resolved).then_some(resolved);
+        return name_to_dir
+            .values()
+            .any(|d| *d == resolved)
+            .then_some(resolved);
     }
     if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
         let raw_pkg = spec

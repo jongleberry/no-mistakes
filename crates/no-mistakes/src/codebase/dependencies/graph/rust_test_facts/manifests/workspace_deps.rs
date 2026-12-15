@@ -40,50 +40,83 @@ impl WorkspaceDepGraph {
         files: &PathSet,
     ) -> Self {
         let mut graph = Self::default();
-        let mut workspace_deps: FxHashMap<PathBuf, FxHashMap<String, parse::WorkspaceDep>> = fx_map();
+        let mut workspace_deps: FxHashMap<PathBuf, FxHashMap<String, parse::WorkspaceDep>> =
+            fx_map();
         let mut name_to_dir: FxHashMap<String, PathBuf> = fx_map();
         for (dir, raw) in raw_manifests {
             if let Some(ws) = raw.get("workspace") {
                 graph.workspace_manifests.insert(dir.join("Cargo.toml"));
                 if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
-                    let map = deps.iter().map(|(k, v)| (k.clone(), parse_ws_dep(dir, v))).collect();
+                    let map = deps
+                        .iter()
+                        .map(|(k, v)| (k.clone(), parse_ws_dep(dir, v)))
+                        .collect();
                     workspace_deps.insert(dir.clone(), map);
                 }
             }
             if let Some(pkg) = raw.get("package").and_then(toml::Value::as_table) {
                 if let Some(name) = pkg.get("name").and_then(toml::Value::as_str) {
                     name_to_dir.insert(name.to_string(), dir.clone());
-                    let library_name = raw.get("lib").and_then(|l| l.get("name")).and_then(toml::Value::as_str).unwrap_or(name).replace('-', "_");
-                    let proc_macro = raw.get("lib").and_then(|l| l.get("proc-macro")).and_then(toml::Value::as_bool) == Some(true);
-                    let targets = super::targets::extract_manifest_targets(dir, name, packages.get(dir), files, raw);
-                    graph.packages.insert(dir.clone(), RustPackageMeta {
-                        name: name.to_string(),
-                        library_name,
-                        manifest_path: dir.join("Cargo.toml"),
-                        build_script: detect_build_script(dir, pkg, files),
-                        proc_macro,
-                        dep_aliases: fx_map(),
-                        targets,
-                    });
+                    let library_name = raw
+                        .get("lib")
+                        .and_then(|l| l.get("name"))
+                        .and_then(toml::Value::as_str)
+                        .unwrap_or(name)
+                        .replace('-', "_");
+                    let proc_macro = raw
+                        .get("lib")
+                        .and_then(|l| l.get("proc-macro"))
+                        .and_then(toml::Value::as_bool)
+                        == Some(true);
+                    let targets = super::targets_extract::extract_manifest_targets(
+                        dir,
+                        name,
+                        packages.get(dir),
+                        files,
+                        raw,
+                    );
+                    graph.packages.insert(
+                        dir.clone(),
+                        RustPackageMeta {
+                            name: name.to_string(),
+                            library_name,
+                            manifest_path: dir.join("Cargo.toml"),
+                            build_script: detect_build_script(dir, pkg, files),
+                            proc_macro,
+                            dep_aliases: fx_map(),
+                            targets,
+                        },
+                    );
                 }
             }
         }
         for (dir, raw) in raw_manifests {
-            if !graph.packages.contains_key(dir) { continue; }
+            if !graph.packages.contains_key(dir) {
+                continue;
+            }
             let ws_root = find_workspace_root(dir, raw, &graph.workspace_manifests);
             let ws_map = ws_root.and_then(|root| workspace_deps.get(&root));
             let mut aliases = fx_map();
             for (alias_key, spec) in dep_entries(raw) {
-                let Some(target_dir) = resolve_dep_dir(dir, alias_key, spec, ws_map, &name_to_dir) else { continue };
+                let Some(target_dir) = resolve_dep_dir(dir, alias_key, spec, ws_map, &name_to_dir)
+                else {
+                    continue;
+                };
                 if target_dir != *dir {
                     aliases.insert(alias_key.replace('-', "_"), target_dir.clone());
                     let revs = graph.reverse_deps.entry(target_dir).or_default();
-                    if !revs.contains(dir) { revs.push(dir.clone()); }
+                    if !revs.contains(dir) {
+                        revs.push(dir.clone());
+                    }
                 }
             }
-            if let Some(meta) = graph.packages.get_mut(dir) { meta.dep_aliases = aliases; }
+            if let Some(meta) = graph.packages.get_mut(dir) {
+                meta.dep_aliases = aliases;
+            }
         }
-        for revs in graph.reverse_deps.values_mut() { revs.sort(); }
+        for revs in graph.reverse_deps.values_mut() {
+            revs.sort();
+        }
         let _ = normalize_path;
         graph
     }
@@ -96,7 +129,9 @@ impl WorkspaceDepGraph {
         while let Some(curr) = queue.pop_front() {
             if let Some(revs) = self.reverse_deps.get(&curr) {
                 for next in revs {
-                    if visited.insert(next.clone()) { queue.push_back(next.clone()); }
+                    if visited.insert(next.clone()) {
+                        queue.push_back(next.clone());
+                    }
                 }
             }
         }

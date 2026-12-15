@@ -127,7 +127,10 @@ fn is_nextest(base_command: &[String]) -> bool {
     base_command.iter().any(|arg| arg == "nextest")
 }
 
-fn split_cargo_filter(base_command: &[String], runner_args: &[String]) -> (Vec<String>, CargoFilter) {
+fn split_cargo_filter(
+    base_command: &[String],
+    runner_args: &[String],
+) -> (Vec<String>, CargoFilter) {
     if is_nextest(base_command) {
         if let Some(pos) = runner_args.windows(2).position(|w| w[0] == "-E") {
             let expr = &runner_args[pos + 1];
@@ -165,10 +168,18 @@ fn parse_nextest_mod_expr(expr: &str) -> Option<Vec<String>> {
 }
 
 fn collapse_module_prefixes(mut paths: Vec<String>) -> Vec<String> {
-    paths.sort_by(|a, b| a.matches("::").count().cmp(&b.matches("::").count()).then(a.cmp(b)));
+    paths.sort_by(|a, b| {
+        a.matches("::")
+            .count()
+            .cmp(&b.matches("::").count())
+            .then(a.cmp(b))
+    });
     let mut kept: Vec<String> = Vec::new();
     for path in paths {
-        if !kept.iter().any(|prefix| path.starts_with(&format!("{prefix}::"))) {
+        if !kept
+            .iter()
+            .any(|prefix| path.starts_with(&format!("{prefix}::")))
+        {
             kept.push(path);
         }
     }

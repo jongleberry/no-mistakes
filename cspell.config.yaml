@@ -205,6 +205,9 @@ words:
   - walkdir
   - worktree
   - worktrees
+  - nextest
+  - filterset
+  - filtersets
   - McCabe
   - hotspots
   - zeitwerk

@@ -97,10 +97,11 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   const integrationShards = ci.jobs["rust-tests-merge-group-integration"];
   assert.equal(libBuild.needs, "changes");
   assert.equal(integrationBuild.needs, "changes");
-  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build"]);
+  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build", "rust-test-plan"]);
   assert.deepEqual(integrationShards.needs, [
     "changes",
     "rust-tests-merge-group-build-integration",
+    "rust-test-plan",
   ]);
   assert.equal(libShards.strategy["fail-fast"], false);
   assert.equal(integrationShards.strategy["fail-fast"], false);
@@ -142,6 +143,32 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   ]) {
     assert.ok(ci.jobs["tests-gate"].needs.includes(jobId), jobId);
   }
+  const planJob = ci.jobs["rust-test-plan"];
+  assert.deepEqual(planJob.needs, ["changes", "linux-runtime"]);
+  assert.match(planJob.if, /!\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\)/);
+  assert.match(
+    planJob.steps.at(-1).run,
+    /\$EVENT_NAME" != pull_request && "\$EVENT_NAME" != merge_group/,
+  );
+  assert.equal(
+    ci.jobs["rust-coverage-shards"].steps.find(({ name }) => name === "Run Rust tests for coverage")
+      .env.CARGO_TEST_PLAN_FILTER,
+    "${{ needs.rust-test-plan.outputs.lib-filter }}",
+  );
+  assert.equal(
+    ci.jobs["rust-coverage-shards-integration"].steps.find(
+      ({ name }) => name === "Run Rust tests for coverage",
+    ).env.CARGO_TEST_PLAN_FILTER,
+    "${{ needs.rust-test-plan.outputs.integration-filter }}",
+  );
+  assert.equal(
+    libRun.env.CARGO_TEST_PLAN_FILTER,
+    "${{ needs.rust-test-plan.outputs.lib-filter }}",
+  );
+  assert.equal(
+    intRun.env.CARGO_TEST_PLAN_FILTER,
+    "${{ needs.rust-test-plan.outputs.integration-filter }}",
+  );
 });
 
 const js = readWorkflow(path.join(import.meta.dirname, "../workflows/javascript-main.yml")).jobs;

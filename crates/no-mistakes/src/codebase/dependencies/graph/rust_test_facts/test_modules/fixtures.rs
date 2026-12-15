@@ -1,5 +1,5 @@
-use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
 use super::super::modules::Modules;
+use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
@@ -16,7 +16,9 @@ pub(super) fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>
             facts.unjudgeable_include_files.insert(file.to_path_buf());
         }
         if parsed.unjudgeable_test_macro {
-            facts.unjudgeable_test_macro_files.insert(file.to_path_buf());
+            facts
+                .unjudgeable_test_macro_files
+                .insert(file.to_path_buf());
         }
     }
 }
@@ -72,14 +74,9 @@ fn emit_fixture_edges(
             continue;
         }
         for spec in &parsed.fixture_refs {
-            for target in resolve_fixture_spec(
-                file,
-                owner,
-                spec,
-                &suffix_index,
-                &dir_index,
-                &all_file_set,
-            ) {
+            for target in
+                resolve_fixture_spec(file, owner, spec, &suffix_index, &dir_index, &all_file_set)
+            {
                 edges.push((
                     NodeId::file_in(interner, file),
                     NodeId::file_in(interner, target),
@@ -92,41 +89,63 @@ fn emit_fixture_edges(
 
 fn build_fixture_indexes(
     all_files: &[PathBuf],
-) -> (FxHashMap<String, Vec<PathBuf>>, FxHashMap<PathBuf, Vec<PathBuf>>) {
+) -> (
+    FxHashMap<String, Vec<PathBuf>>,
+    FxHashMap<PathBuf, Vec<PathBuf>>,
+) {
     let mut suffix_index: FxHashMap<String, Vec<PathBuf>> = fx_map();
     let mut dir_index: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
     for file in all_files {
         let slash = no_mistakes_invocation::RepoPath::slash_portable_display(file);
-        let Some(rel) = extract_fixture_suffix(&slash) else {
+        let suffixes = extract_fixture_suffixes(&slash);
+        let Some(&innermost) = suffixes.last() else {
             continue;
         };
-        suffix_index.entry(rel.clone()).or_default().push(file.clone());
-        let mut cur_rel = rel.as_str();
+        for rel in suffixes {
+            suffix_index
+                .entry(rel.to_string())
+                .or_default()
+                .push(file.clone());
+            let mut cur_rel = rel;
+            while let Some((dir_rel, _)) = cur_rel.rsplit_once('/') {
+                if dir_rel.split('/').count() < 2 {
+                    break;
+                }
+                suffix_index
+                    .entry(dir_rel.to_string())
+                    .or_default()
+                    .push(file.clone());
+                cur_rel = dir_rel;
+            }
+        }
+        let mut cur_rel = innermost;
         let mut cur_abs = file.parent();
-        while let Some((dir_rel, _)) = cur_rel.rsplit_once('/') {
+        while let Some(((dir_rel, _), abs_dir)) = cur_rel.rsplit_once('/').zip(cur_abs) {
             if dir_rel.split('/').count() < 2 {
                 break;
             }
-            suffix_index.entry(dir_rel.to_string()).or_default().push(file.clone());
-            if let Some(abs_dir) = cur_abs {
-                dir_index.entry(abs_dir.to_path_buf()).or_default().push(file.clone());
-                cur_abs = abs_dir.parent();
-            }
+            dir_index
+                .entry(abs_dir.to_path_buf())
+                .or_default()
+                .push(file.clone());
+            cur_abs = abs_dir.parent();
             cur_rel = dir_rel;
         }
     }
     (suffix_index, dir_index)
 }
 
-fn extract_fixture_suffix(slash: &str) -> Option<String> {
+fn extract_fixture_suffixes(slash: &str) -> Vec<&str> {
+    let mut hits: Vec<(usize, &str)> = Vec::new();
     for marker in ["test-cases/", "fixtures/"] {
-        if let Some(pos) = slash.find(marker) {
+        for (pos, _) in slash.match_indices(marker) {
             if pos == 0 || slash.as_bytes()[pos - 1] == b'/' {
-                return Some(slash[pos..].to_string());
+                hits.push((pos, &slash[pos..]));
             }
         }
     }
-    None
+    hits.sort_unstable_by_key(|(pos, _)| *pos);
+    hits.into_iter().map(|(_, s)| s).collect()
 }
 
 fn resolve_fixture_spec(
@@ -159,9 +178,11 @@ fn resolve_fixture_spec(
         return dir_hits.clone();
     }
     let slash = no_mistakes_invocation::RepoPath::slash_portable_display(&abs);
-    if let Some(sfx) = extract_fixture_suffix(&slash) {
+    for sfx in extract_fixture_suffixes(&slash).into_iter().rev() {
         if sfx.split('/').count() >= 2 {
-            return suffix_index.get(&sfx).cloned().unwrap_or_default();
+            if let Some(hits) = suffix_index.get(sfx) {
+                return hits.clone();
+            }
         }
     }
     Vec::new()

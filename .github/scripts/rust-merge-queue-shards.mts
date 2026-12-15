@@ -219,23 +219,26 @@ function shard(
   }
   mkdirSync(dirname(build.target), { recursive: true });
   const archiveFile = join(directory, archiveName);
-  const listed = runStdout(
-    [
-      "nextest",
-      "list",
-      "--archive-file",
-      archiveFile,
-      "--extract-to",
-      dirname(build.target),
-      "--extract-overwrite",
-      "--workspace-remap",
-      build.workspace,
-      "--ignore-default-filter",
-      "--message-format",
-      "json",
-    ],
-    env,
-  );
+  const planFilter =
+    build.group === "lib" || build.group === "integration"
+      ? env.CARGO_TEST_PLAN_FILTER?.trim() || ""
+      : "";
+  const listArgs = [
+    "nextest",
+    "list",
+    "--archive-file",
+    archiveFile,
+    "--extract-to",
+    dirname(build.target),
+    "--extract-overwrite",
+    "--workspace-remap",
+    build.workspace,
+    "--ignore-default-filter",
+    "--message-format",
+    "json",
+  ];
+  if (planFilter) listArgs.push("--filterset", planFilter);
+  const listed = runStdout(listArgs, env);
   const inventory = JSON.parse(listed);
   const plan = weightedPartition(inventory, +index, +total, build.group);
   if (plan.cases.length === 0) {

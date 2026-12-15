@@ -145,8 +145,7 @@ fn merge_language_frontend_edges(
         sources,
         &inputs.interner,
         session,
-        inputs.plan.correspondence_frontends,
-        inputs.plan.rust_test_plan,
+        FrontendEdgeFlags::new(inputs.plan.correspondence_frontends, inputs.plan.rust_test_plan),
     );
     for (from, to, _) in &edges {
         forward.entry(from.clone()).or_default();

@@ -84,3 +84,54 @@ test("listed archives reject stale recorded tests before selecting hash or weigh
     );
   }
 });
+
+test("listedRunArgs passes CARGO_TEST_PLAN_FILTER, skips timing check on subset, and handles small/empty counts", () => {
+  const subsetInventory = {
+    "rust-suites": {
+      no_mistakes: { testcases: { only_one: {}, skip_me: { ignored: true } } },
+    },
+  };
+  const emptyInventory = {
+    "rust-suites": {
+      no_mistakes: { testcases: { skip_me: { ignored: true } } },
+    },
+  };
+  const calls = [];
+  const run = (_cmd, args) => {
+    calls.push(args);
+    return { status: 0, stdout: JSON.stringify(subsetInventory) };
+  };
+  const args = listedRunArgs(
+    "tests.tar.zst",
+    { group: "lib", packages: null, target: "coverage/target", workspace: "repo" },
+    1,
+    2,
+    { CARGO_TEST_PLAN_FILTER: "!package(=no-mistakes) | (binary_id(=no-mistakes) & (test(/^only_one$/)))" },
+    "hash:1/2",
+    run,
+  );
+  assert.ok(calls[0].includes("--filterset"));
+  assert.deepEqual(args.slice(-2), ["--filterset", "binary_id(=no_mistakes) & test(/^(?:only_one)$/)"]);
+
+  const excessShard = listedRunArgs(
+    "tests.tar.zst",
+    { group: "lib", packages: null, target: "coverage/target", workspace: "repo" },
+    2,
+    2,
+    { CARGO_TEST_PLAN_FILTER: "test(/^only_one$/)" },
+    "hash:2/2",
+    run,
+  );
+  assert.equal(excessShard, null);
+
+  const emptyShard = listedRunArgs(
+    "tests.tar.zst",
+    { group: "lib", packages: null, target: "coverage/target", workspace: "repo" },
+    1,
+    2,
+    { CARGO_TEST_PLAN_FILTER: "test(/^none$/)" },
+    "hash:1/2",
+    () => ({ status: 0, stdout: JSON.stringify(emptyInventory) }),
+  );
+  assert.equal(emptyShard, null);
+});

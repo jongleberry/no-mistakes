@@ -258,6 +258,34 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     assert.equal(command(["--version"], process.env), 0);
     assert.match(captureCargo(["--version"], process.env), /^cargo /);
     assert.throws(() => captureCargo(["not-a-cargo-subcommand-xyz"], process.env), /exited/);
+
+    const filteredBundle = path.join(root, "filtered-bundle");
+    const filteredEnv = baseEnv(root, {
+      MERGE_QUEUE_GROUP: "lib",
+      CARGO_TEST_PLAN_FILTER: "!package(=no-mistakes) | (binary_id(=no-mistakes) & (test(/^only::/)))",
+    });
+    archive(filteredBundle, filteredEnv, (args) => {
+      writeFileSync(args[args.indexOf("--archive-file") + 1], "fake-zst");
+      return 0;
+    });
+    const listCalls = [];
+    const filteredStatus = shard(
+      filteredBundle,
+      "1",
+      "3",
+      filteredEnv,
+      () => {
+        throw new Error("should not run empty filtered shard");
+      },
+      (listArgs) => {
+        listCalls.push(listArgs);
+        return JSON.stringify({ "rust-suites": {} });
+      },
+    );
+    assert.equal(filteredStatus, 0);
+    const fIdx = listCalls[0].indexOf("--filterset");
+    assert.notEqual(fIdx, -1);
+    assert.equal(listCalls[0][fIdx + 1], filteredEnv.CARGO_TEST_PLAN_FILTER);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

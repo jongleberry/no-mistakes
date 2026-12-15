@@ -1,6 +1,7 @@
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 mod targets;
+mod targets_extract;
 pub(super) mod workspace_deps;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};

@@ -78,10 +78,20 @@ The current validation graph is organized as follows:
   reverse dependencies. Changes that select `no-mistakes` split library and
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
-  The library or combined archive feeds two shards. The integration archive
-  feeds three independent shards, so integration
-  shards start as soon as integration compilation finishes instead of waiting for
-  the library build. Split archives use the slowest observed Nextest case times
+  The library or combined archive feeds two shards (`rust-coverage-shards`), and
+  the integration archive feeds three independent shards
+  (`rust-coverage-shards-integration`). When `rust-coverage-core` is `true` on
+  `pull_request` or `merge_group`, the `rust-test-plan` job runs
+  [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)
+  using the Linux CLI artifact from `linux-runtime` (`no-mistakes tests plan cargo`)
+  to narrow `no-mistakes` `--lib` and `--test`/`--bin` targets while preserving
+  all tests for sibling workspace crates (`!package(=no-mistakes) | ...`). Any
+  missing diff range, planner fallback, `cargo-target-unresolved` warning under
+  `crates/no-mistakes/`, or oversized filterset fails closed to the full
+  unfiltered suite; pushes to `main` and `.github/workflows/rust-backstop.yml`
+  never invoke the planner and always run full Rust test scope. The integration
+  shards start as soon as integration compilation and `rust-test-plan` finish
+  instead of waiting for the library build. Split archives use the slowest observed Nextest case times
   from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
   Combined archives keep hash partitioning. Their first shard checks timing keys
@@ -1569,7 +1579,8 @@ SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
 both groups sequentially (`--no-run`), trims test executables, and saves
 `merge-queue-workspace-v2` without uploading an archive. The shard runners
 (`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
-`rust-tests-merge-group-integration`) download only their own group's archive
+`rust-tests-merge-group-integration`) download only their own group's archive,
+apply any `CARGO_TEST_PLAN_FILTER` emitted by `rust-test-plan`,
 and run weighted `cargo nextest` partitions (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
 without recompiling. The `ci` profile names a slow test every minute and stops

@@ -156,8 +156,10 @@ function shard(
   mkdirSync(dirname(build.target), { recursive: true });
   const references = join(resolve(output), "references.txt");
   writeFileSync(references, "");
+  const filtered = Boolean(build.group && env.CARGO_TEST_PLAN_FILTER?.trim());
   const started = Date.now();
   let status = 1;
+  let empty = false;
   writeJson(join(output, "result.json"), {
     ...build,
     index: +index,
@@ -182,23 +184,28 @@ function shard(
             "--partition",
             bucket,
           ];
-    status = run(
-      [
-        "nextest",
-        "run",
-        ...selection,
-        "--no-fail-fast",
-        "--retries",
-        "0",
-        "--ignore-default-filter",
-      ],
-      {
-        ...env,
-        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: `bash ${join(import.meta.dirname, "libtest-argv-runner.sh")}`,
-        INSTA_SNAPSHOT_REFERENCES_FILE: references,
-        LLVM_PROFILE_FILE: join(resolve(output), "profiles", "no-mistakes-%9m.profraw"),
-      },
-    );
+    if (selection === null) {
+      status = 0;
+      empty = true;
+    } else {
+      status = run(
+        [
+          "nextest",
+          "run",
+          ...selection,
+          "--no-fail-fast",
+          "--retries",
+          "0",
+          "--ignore-default-filter",
+        ],
+        {
+          ...env,
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: `bash ${join(import.meta.dirname, "libtest-argv-runner.sh")}`,
+          INSTA_SNAPSHOT_REFERENCES_FILE: references,
+          LLVM_PROFILE_FILE: join(resolve(output), "profiles", "no-mistakes-%9m.profraw"),
+        },
+      );
+    }
   } finally {
     writeJson(join(output, "result.json"), {
       ...build,
@@ -206,6 +213,8 @@ function shard(
       total: +total,
       status,
       elapsedMs: Date.now() - started,
+      ...(empty && { empty: true }),
+      ...(filtered && { filteredPackages: ["no-mistakes"] }),
     });
   }
   return status;
@@ -320,6 +329,7 @@ function collect(directory, input, total, env = process.env) {
       "Coverage target already contains profile data; extract a fresh archive before collecting shards",
     );
   const errors = [];
+  const filteredPackages = new Set();
   const references = [];
   const rows = [];
   const profiles = [];
@@ -337,6 +347,7 @@ function collect(directory, input, total, env = process.env) {
       const result = readJson(join(folder, "result.json"));
       for (const [key, expected] of Object.entries({ ...build, index, total: +total }))
         if (!isDeepStrictEqual(result[key], expected)) throw new Error(`${key} mismatch`);
+      for (const pkg of result.filteredPackages || []) filteredPackages.add(pkg);
       const raw = readdirSync(join(folder, "profiles")).sort();
       for (const name of raw) {
         const file = join(folder, "profiles", name);
@@ -350,7 +361,7 @@ function collect(directory, input, total, env = process.env) {
       references.push(readFileSync(join(folder, "references.txt"), "utf8"));
       rows.push(`| ${id}/${total} | ${result.status} | ${raw.length} | ${result.elapsedMs} |`);
       if (result.status !== 0) errors.push(`Shard ${id} exited ${result.status}`);
-      if (raw.length === 0) errors.push(`Shard ${id} produced no raw profiles`);
+      if (raw.length === 0 && !result.empty) errors.push(`Shard ${id} produced no raw profiles`);
     } catch (error) {
       errors.push(`Shard ${id}: ${error.message}`);
     }
@@ -364,6 +375,9 @@ function collect(directory, input, total, env = process.env) {
     }
   }
   writeFileSync(join(input, "references.txt"), references.join("\n"));
+  if (filteredPackages.size > 0) {
+    writeJson(join(input, "filtered-packages.json"), [...filteredPackages].sort());
+  }
   const summary = `## Rust coverage shards\n\n| Shard | Exit | Profiles | Milliseconds |\n| --- | --- | --- | --- |\n${rows.join("\n")}\n\n${errors.join("\n")}\n`;
   writeFileSync(join(input, "summary.md"), summary);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);

@@ -5,6 +5,7 @@ mod bindings;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
+type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct Module<'a> {
@@ -23,7 +24,7 @@ pub(super) struct Modules<'a> {
     roots: &'a PathSet,
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
-    children_by_file: FxHashMap<&'a Path, Vec<(Vec<String>, &'a str, &'a Path)>>,
+    children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
     includes_by_file: FxHashMap<&'a Path, Vec<&'a Path>>,
@@ -84,9 +85,12 @@ impl<'a> Modules<'a> {
     }
 
     pub(super) fn attachments(&self) -> impl Iterator<Item = (&Path, &Path)> {
-        self.parents
-            .iter()
-            .flat_map(|(child, parents)| parents.iter().filter(|p| !p.include_only).map(|p| (p.module.file, child.as_path())))
+        self.parents.iter().flat_map(|(child, parents)| {
+            parents
+                .iter()
+                .filter(|p| !p.include_only)
+                .map(|p| (p.module.file, child.as_path()))
+        })
     }
 
     pub(super) fn includes(&self) -> &[(Module<'a>, &'a Path)] {
@@ -94,17 +98,26 @@ impl<'a> Modules<'a> {
     }
 
     pub(super) fn test_only_attachments(&self) -> impl Iterator<Item = (&Path, &Path)> {
-        self.parents
-            .iter()
-            .flat_map(|(child, parents)| parents.iter().filter(|p| p.test_only && !p.include_only).map(|p| (p.module.file, child.as_path())))
+        self.parents.iter().flat_map(|(child, parents)| {
+            parents
+                .iter()
+                .filter(|p| p.test_only && !p.include_only)
+                .map(|p| (p.module.file, child.as_path()))
+        })
     }
 
     pub(super) fn includes_for_file(&self, file: &Path) -> &[&'a Path] {
-        self.includes_by_file.get(file).map(Vec::as_slice).unwrap_or_default()
+        self.includes_by_file
+            .get(file)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 
     pub(super) fn child_file_links(&self, file: &Path) -> &[(Vec<String>, &'a str, &'a Path)] {
-        self.children_by_file.get(file).map(Vec::as_slice).unwrap_or_default()
+        self.children_by_file
+            .get(file)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
     }
 
     pub(super) fn parent(&self, mut module: Module<'a>) -> Option<Module<'a>> {

@@ -42,8 +42,10 @@ pub(crate) fn collect_language_frontend_edges_for_bench(
         &sources,
         &interner,
         &session,
-        false,
-        false,
+        FrontendEdgeFlags {
+            correspondence: false,
+            skip_rust: false,
+        },
     )
 }
 

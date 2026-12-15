@@ -10,8 +10,14 @@ fn cargo_workspace_fixture() -> PathBuf {
     )
 }
 
-fn plan_cargo(args: &[&str]) -> Value {
-    let root = cargo_workspace_fixture();
+fn includes_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/test-plan/cargo-workspace-plan/includes-fixture"),
+    )
+}
+
+fn plan_cargo_in(root: &std::path::Path, args: &[&str]) -> Value {
     let mut full = vec!["tests", "plan", "cargo", "--root", root.to_str().unwrap()];
     full.extend_from_slice(args);
     full.extend(["--format", "json"]);
@@ -22,6 +28,10 @@ fn plan_cargo(args: &[&str]) -> Value {
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn plan_cargo(args: &[&str]) -> Value {
+    plan_cargo_in(&cargo_workspace_fixture(), args)
 }
 
 fn commands_cargo(args: &[&str]) -> Vec<String> {
@@ -250,5 +260,48 @@ fn impacted_checks_integrates_cargo_test_plan_commands() {
                 "test(/^sub_a::/)",
             ]),
         "{cargo_commands:#?}"
+    );
+}
+
+#[test]
+fn included_files_trace_back_to_host_module() {
+    let root = includes_fixture();
+    for changed in ["src/included_part.rs", "src/manifest_inc.rs", "dep_pkg/src/lib.rs"] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], false, "for {changed}: {plan:#}");
+        assert!(
+            selected_files(&plan).contains(&"src/included_host.rs"),
+            "for {changed}: {plan:#}"
+        );
+    }
+}
+
+#[test]
+fn helper_calls_and_manifest_join_dir_select_helpers_host() {
+    let root = includes_fixture();
+    for changed in [
+        "fixtures/cat/case/data.txt",
+        "test-cases/codebase-analysis/demo/fixture/data.txt",
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], false, "for {changed}: {plan:#}");
+        assert_eq!(selected_files(&plan), vec!["src/helpers_host.rs"]);
+    }
+}
+
+#[test]
+fn unjudgeable_test_macro_triggers_fallback() {
+    let root = includes_fixture();
+    let plan = plan_cargo_in(&root, &["--changed-file", "src/macro_host.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let targets = plan["execution_targets"].as_array().unwrap();
+    assert!(!targets.is_empty(), "{plan:#}");
+    assert!(
+        !targets[0]["runner_args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|arg| arg == "-E"),
+        "{plan:#}"
     );
 }

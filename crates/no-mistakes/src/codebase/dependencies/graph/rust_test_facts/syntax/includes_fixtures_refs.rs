@@ -16,39 +16,47 @@ pub(in super::super) fn record_literal(parsed: &mut Parsed, raw: &str) {
     }
 }
 
-pub(in super::super) fn record_method_chain(parsed: &mut Parsed, call: &syn::ExprMethodCall) {
-    if call.method != "join" || call.args.len() != 1 {
-        return;
+pub(in super::super) fn record_method_chain(
+    parsed: &mut Parsed,
+    call: &syn::ExprMethodCall,
+) -> bool {
+    if let Some(parts) = collect_join_chain(call) {
+        push_manifest_fixture_ref(parsed, &parts);
+        return true;
     }
-    let Some(first) = expr_lit_str(&call.args[0]) else {
-        return;
-    };
-    let mut parts = vec![first];
+    false
+}
+
+fn collect_join_chain(call: &syn::ExprMethodCall) -> Option<Vec<String>> {
+    if call.method != "join" || call.args.len() != 1 {
+        return None;
+    }
+    let mut parts = vec![expr_lit_str(&call.args[0])?];
     let mut expr: &Expr = &call.receiver;
     loop {
         match expr {
             Expr::MethodCall(inner) if inner.method == "join" && inner.args.len() == 1 => {
-                let Some(s) = expr_lit_str(&inner.args[0]) else {
-                    return;
-                };
-                parts.push(s);
+                parts.push(expr_lit_str(&inner.args[0])?);
                 expr = &inner.receiver;
             }
             Expr::Call(root_call)
                 if root_call.args.len() == 1 && is_manifest_env(&root_call.args[0]) =>
             {
                 parts.reverse();
-                let combined = parts.join("/");
-                let stripped = combined.trim_start_matches("./");
-                if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
-                    parsed.fixture_refs.push(format!("repo:{repo_rel}"));
-                } else if !combined.contains("..") {
-                    parsed.fixture_refs.push(format!("manifest:{stripped}"));
-                }
-                return;
+                return Some(parts);
             }
-            _ => return,
+            _ => return None,
         }
+    }
+}
+
+fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
+    let combined = parts.join("/");
+    let stripped = combined.trim_start_matches("./");
+    if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
+        parsed.fixture_refs.push(format!("repo:{repo_rel}"));
+    } else if !combined.contains("..") {
+        parsed.fixture_refs.push(format!("manifest:{stripped}"));
     }
 }
 
@@ -74,7 +82,9 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
             if let (Some(cat), Some(name)) =
                 (expr_lit_str(&call.args[0]), expr_lit_str(&call.args[1]))
             {
-                parsed.fixture_refs.push(format!("repo:fixtures/{cat}/{name}"));
+                parsed
+                    .fixture_refs
+                    .push(format!("repo:fixtures/{cat}/{name}"));
             }
         }
         _ => {}

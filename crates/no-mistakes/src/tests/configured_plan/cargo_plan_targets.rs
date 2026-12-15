@@ -59,19 +59,13 @@ pub(super) fn build_cargo_plan_view(
         let scoped: Vec<&RustTestModuleTarget> = mod_targets
             .iter()
             .filter(|target| {
-                configured_packages.is_empty()
-                    || configured_packages.contains(&target.package_dir)
+                configured_packages.is_empty() || configured_packages.contains(&target.package_dir)
             })
             .collect();
         if scoped.is_empty() {
             continue;
         }
-        if scoped.len() > 1
-            && base
-                .targets_by_path
-                .get(file)
-                .is_some_and(Vec::is_empty)
-        {
+        if scoped.len() > 1 && base.targets_by_path.get(file).is_some_and(Vec::is_empty) {
             continue;
         }
         let rel = relative_path(root, file);

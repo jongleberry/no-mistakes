@@ -133,7 +133,9 @@ impl<'a> Resolver<'a, '_> {
                     if !self.plan_mode {
                         return None;
                     }
-                    let lib = self.modules.owner(current.file)
+                    let lib = self
+                        .modules
+                        .owner(current.file)
                         .and_then(|owner| self.packages.get(owner)?.library.as_deref())?;
                     Some(Module::root(self.modules.files.get(lib)?.as_path()))
                 })?;

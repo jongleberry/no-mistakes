@@ -60,23 +60,22 @@ function checkTimingKeys(inventory, weights, packages) {
 }
 
 function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSync) {
-  const result = run(
-    "cargo",
-    [
-      "nextest",
-      "list",
-      "--archive-file",
-      archive,
-      "--extract-to",
-      dirname(build.target),
-      "--workspace-remap",
-      build.workspace,
-      "--ignore-default-filter",
-      "--message-format",
-      "json",
-    ],
-    { env, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-  );
+  const planFilter = build.group ? env.CARGO_TEST_PLAN_FILTER?.trim() || "" : "";
+  const listArgs = [
+    "nextest",
+    "list",
+    "--archive-file",
+    archive,
+    "--extract-to",
+    dirname(build.target),
+    "--workspace-remap",
+    build.workspace,
+    "--ignore-default-filter",
+    "--message-format",
+    "json",
+  ];
+  if (planFilter) listArgs.push("--filterset", planFilter);
+  const result = run("cargo", listArgs, { env, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status !== 0)
     throw new Error("Could not list archived coverage tests: " + result.stderr);
@@ -97,9 +96,19 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
     return [...metadata, "--partition", bucket];
   }
   const weights = timings[build.group];
-  checkTimingKeys(inventory, weights, build.packages);
+  if (!planFilter) checkTimingKeys(inventory, weights, build.packages);
   const fallback = build.group === "lib" ? 40 : 250;
-  const plan = shards(inventory, +count, weights, fallback);
+  let shardCount = +count;
+  if (planFilter) {
+    const activeCount = Object.values(inventory["rust-suites"]).reduce(
+      (sum, suite) =>
+        sum + Object.values(suite.testcases).filter((test) => !test.ignored).length,
+      0,
+    );
+    if (activeCount === 0 || +index > activeCount) return null;
+    shardCount = Math.min(activeCount, +count);
+  }
+  const plan = shards(inventory, shardCount, weights, fallback);
   const shard = plan[+index - 1];
   console.log(
     "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",

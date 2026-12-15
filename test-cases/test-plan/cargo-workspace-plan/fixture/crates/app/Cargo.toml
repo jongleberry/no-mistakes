@@ -9,5 +9,5 @@ name = "suite"
 path = "tests/suite.rs"
 
 [dependencies]
-core = { path = "../core" }
+core = { workspace = true }
 proc_ext = { path = "../proc_ext" }

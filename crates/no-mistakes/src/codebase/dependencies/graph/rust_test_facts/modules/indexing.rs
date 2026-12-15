@@ -142,11 +142,20 @@ pub(in super::super) fn declared_file<'a>(
     };
     let base = base.join(&declaration.directory);
     if let Some(path) = &declaration.path {
-        let directory = if declaration.scope.is_empty() { parent } else { &base };
-        return files.get(&normalize_path(&directory.join(path))).map(std::path::PathBuf::as_path);
+        let directory = if declaration.scope.is_empty() {
+            parent
+        } else {
+            &base
+        };
+        return files
+            .get(&normalize_path(&directory.join(path)))
+            .map(std::path::PathBuf::as_path);
     }
     let stem = normalize_path(&base.join(&declaration.name));
-    match (files.get(&stem.with_extension("rs")), files.get(&stem.join("mod.rs"))) {
+    match (
+        files.get(&stem.with_extension("rs")),
+        files.get(&stem.join("mod.rs")),
+    ) {
         (Some(file), None) | (None, Some(file)) => Some(file.as_path()),
         _ => None,
     }

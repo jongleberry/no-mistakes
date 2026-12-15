@@ -1,0 +1,8 @@
+[package]
+name = "inc_pkg"
+version = "0.1.0"
+edition = "2021"
+build = false
+
+[target.'cfg(unix)'.dependencies]
+dep_alias = { path = "dep_pkg", package = "dep_pkg" }

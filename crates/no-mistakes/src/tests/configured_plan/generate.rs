@@ -40,8 +40,6 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let all_test_set: HashSet<PathBuf> = all_tests.iter().cloned().collect();
         let effective_limit = override_limit(env.limit.as_ref(), args);
         let has_global_limit = effective_limit.is_some();
-        let global_limit =
-            limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
         let dependency_triggers = dependency_triggers(
             root, config, framework, changed_files, &all_test_set, prepared,
         )?;
@@ -50,7 +48,8 @@ pub(crate) fn generate_configured_plan_with_prepared(
             args, framework, env: &env, global_config_fallback, changed_files,
             forced_fallback: forced_fallback.as_ref(),
             dependency_fallback: dependency_triggers.fallback.as_ref(),
-            limit: global_limit, has_limit: has_global_limit,
+            limit: limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len()),
+            has_limit: has_global_limit,
         }) {
             let mut plan = fallback_plan(root, &all_tests, request);
             plan.warnings.extend(vitest_setup_warnings);
@@ -59,13 +58,13 @@ pub(crate) fn generate_configured_plan_with_prepared(
             return Ok(Ok(plan));
         }
         Ok(Err((
-            env, all_tests, vitest_setup_warnings, all_test_set, has_global_limit, global_limit,
-            dependency_triggers, global_config_fallback,
+            env, effective_limit, all_tests, vitest_setup_warnings, all_test_set,
+            has_global_limit, dependency_triggers, global_config_fallback,
         )))
     })?;
     let (
-        env, _all_tests, vitest_setup_warnings, all_test_set, has_global_limit, global_limit,
-        dependency_triggers, global_config_fallback,
+        env, effective_limit, _all_tests, vitest_setup_warnings, all_test_set,
+        has_global_limit, dependency_triggers, global_config_fallback,
     ) = match early_outcome {
         Ok(plan) => return Ok(plan),
         Err(state) => state,
@@ -73,21 +72,13 @@ pub(crate) fn generate_configured_plan_with_prepared(
 
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let cargo_view = (framework == TestFramework::Cargo)
-        .then(|| {
-            build_cargo_plan_view(
-                args,
-                root,
-                config,
-                graph,
-                discovered_tests,
-                changed_files,
-            )
-        })
+        .then(|| build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files))
         .transpose()?;
     let discovered_tests = cargo_view
         .as_ref()
         .map_or(discovered_tests, |view| &view.filtered_discovered);
     let all_tests = discovered_tests.tests.clone();
+    let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
     let all_test_set = cargo_view
         .as_ref()
         .map_or_else(|| all_test_set, |view| view.candidate_test_set.clone());

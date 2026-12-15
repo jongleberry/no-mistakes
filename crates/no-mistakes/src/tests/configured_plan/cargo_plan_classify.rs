@@ -5,17 +5,26 @@ use no_mistakes::fx::{fx_set, PathSet};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-#[allow(clippy::too_many_arguments)]
+pub(super) struct CargoTriggerContext<'a> {
+    pub(super) root: &'a Path,
+    pub(super) facts: &'a RustTestFacts,
+    pub(super) view: &'a CargoPlanView,
+    pub(super) traced: &'a HashSet<String>,
+}
+
 pub(super) fn classify_cargo_trigger(
-    root: &Path,
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
+    ctx: &CargoTriggerContext<'_>,
     path: &Path,
     deleted: bool,
-    traced: &HashSet<String>,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 ) {
+    let CargoTriggerContext {
+        root,
+        facts,
+        view,
+        traced,
+    } = *ctx;
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
     let owner = owner_pkg_dir(facts, view, path);
@@ -54,59 +63,53 @@ pub(super) fn classify_cargo_trigger(
             .get(pkg)
             .is_some_and(|meta| meta.proc_macro)
     });
-    if is_build || is_proc_macro || facts.macro_export_files.contains(path) {
-        match owner {
-            Some(pkg) => {
-                let deps = facts.workspace_deps.transitive_dependents(&pkg);
-                pkg_triggers
-                    .entry(pkg)
-                    .or_insert_with(|| (format!("`{rel}` requires dependent crate rebuild"), deps));
-            }
-            None => full_suite_reasons.push(format!("`{rel}` requires workspace fallback")),
-        }
-        return;
-    }
-
-    if facts.macro_def_files.contains(path)
+    let reason = if is_build || is_proc_macro || facts.macro_export_files.contains(path) {
+        Some((
+            format!("`{rel}` requires dependent crate rebuild"),
+            format!("`{rel}` requires workspace fallback"),
+            false,
+        ))
+    } else if facts.macro_def_files.contains(path)
         || facts.unjudgeable_include_files.contains(path)
         || facts.unjudgeable_test_macro_files.contains(path)
         || facts.failed.contains(path)
     {
-        match owner {
-            Some(pkg) => {
-                let reason = format!("`{rel}` contains unjudgeable Cargo syntax");
-                pkg_triggers.entry(pkg.clone()).or_insert((reason, vec![pkg]));
-            }
-            None => full_suite_reasons.push(format!("`{rel}` could not be parsed statically")),
-        }
-        return;
-    }
-
-    let is_fixture = path
+        Some((
+            format!("`{rel}` contains unjudgeable Cargo syntax"),
+            format!("`{rel}` could not be parsed statically"),
+            true,
+        ))
+    } else if path
         .components()
-        .any(|c| matches!(c.as_os_str().to_str(), Some("test-cases" | "fixtures")));
-    if is_fixture && !traced.contains(&rel) {
-        match owner {
-            Some(pkg) => {
-                let reason = format!("fixture `{rel}` matched no static Cargo test reference");
-                pkg_triggers.entry(pkg.clone()).or_insert((reason, vec![pkg]));
-            }
-            None => full_suite_reasons.push(format!(
-                "fixture `{rel}` matched no static Cargo test reference"
-            )),
-        }
-        return;
-    }
+        .any(|c| matches!(c.as_os_str().to_str(), Some("test-cases" | "fixtures")))
+        && !traced.contains(&rel)
+    {
+        let msg = format!("fixture `{rel}` matched no static Cargo test reference");
+        Some((msg.clone(), msg, true))
+    } else if path.extension().is_some_and(|ext| ext == "rs")
+        && (deleted || owner.is_some())
+        && !traced.contains(&rel)
+    {
+        Some((
+            format!("`{rel}` did not trace to any specific Cargo test"),
+            format!("`{rel}` did not trace to a configured Cargo package"),
+            true,
+        ))
+    } else {
+        None
+    };
 
-    let is_rs = path.extension().is_some_and(|ext| ext == "rs");
-    if is_rs && (deleted || owner.is_some()) && !traced.contains(&rel) {
+    if let Some((pkg_reason, global_reason, self_only)) = reason {
         match owner {
             Some(pkg) => {
-                let reason = format!("`{rel}` did not trace to any specific Cargo test");
-                pkg_triggers.entry(pkg.clone()).or_insert((reason, vec![pkg]));
+                let list = if self_only {
+                    vec![pkg.clone()]
+                } else {
+                    facts.workspace_deps.transitive_dependents(&pkg)
+                };
+                pkg_triggers.entry(pkg).or_insert((pkg_reason, list));
             }
-            None => full_suite_reasons
-                .push(format!("`{rel}` did not trace to a configured Cargo package")),
+            None => full_suite_reasons.push(global_reason),
         }
     }
 }
@@ -116,15 +119,12 @@ pub(super) fn owner_pkg_dir(
     view: &CargoPlanView,
     path: &Path,
 ) -> Option<PathBuf> {
-    let dir = facts
-        .owner(path)
-        .map(Path::to_path_buf)
-        .or_else(|| {
-            path.ancestors()
-                .skip(1)
-                .find(|a| facts.workspace_deps.packages.contains_key(*a))
-                .map(Path::to_path_buf)
-        })?;
+    let dir = facts.owner(path).map(Path::to_path_buf).or_else(|| {
+        path.ancestors()
+            .skip(1)
+            .find(|a| facts.workspace_deps.packages.contains_key(*a))
+            .map(Path::to_path_buf)
+    })?;
     (view.configured_packages.is_empty() || view.configured_packages.contains(&dir)).then_some(dir)
 }
 
@@ -143,7 +143,10 @@ pub(super) fn tests_or_entries_in_packages(
         }
     }
     for dir in packages {
-        if out.iter().any(|p| owner_pkg_dir(facts, view, p).as_ref() == Some(dir)) {
+        if out
+            .iter()
+            .any(|p| owner_pkg_dir(facts, view, p).as_ref() == Some(dir))
+        {
             continue;
         }
         if let Some(meta) = facts.workspace_deps.packages.get(dir) {
@@ -169,7 +172,10 @@ pub(super) fn entry_targets_for_path(
             if target.enabled && target.entry == path {
                 let mut runner_args = vec![
                     "--manifest-path".into(),
-                    no_mistakes::codebase::ts_source::relative_slash_path(root, &meta.manifest_path),
+                    no_mistakes::codebase::ts_source::relative_slash_path(
+                        root,
+                        &meta.manifest_path,
+                    ),
                     "-p".into(),
                     meta.name.clone(),
                     target.flag.into(),

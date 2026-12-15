@@ -1,5 +1,6 @@
 use super::cargo_plan_classify::{
     classify_cargo_trigger, entry_targets_for_path, owner_pkg_dir, tests_or_entries_in_packages,
+    CargoTriggerContext,
 };
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
@@ -52,15 +53,18 @@ pub(super) fn cargo_fallback_selection(
         full_suite_reasons.push("Cargo manifest could not be parsed".to_string());
     }
 
+    let trigger_ctx = CargoTriggerContext {
+        root,
+        facts,
+        view,
+        traced: &traced,
+    };
     for path in changed_files.iter().chain(deleted_files.iter()) {
         let deleted = deleted_files.contains(path);
         classify_cargo_trigger(
-            root,
-            facts,
-            view,
+            &trigger_ctx,
             path,
             deleted,
-            &traced,
             &mut full_suite_reasons,
             &mut pkg_triggers,
         );

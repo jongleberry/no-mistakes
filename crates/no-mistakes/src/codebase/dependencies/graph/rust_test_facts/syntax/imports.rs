@@ -69,3 +69,19 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
     }
     parsed.paths.push(path);
 }
+
+pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
+    for (segments, alias) in collect_use(&usage.tree) {
+        let path = ScopedPath {
+            block: parsed.block,
+            scope: parsed.scope.clone(),
+            segments,
+            absolute: usage.leading_colon.is_some(),
+            import: Some(true),
+        };
+        if let Some(name) = alias {
+            parsed.add_binding(name, &path);
+        }
+        parsed.paths.push(path);
+    }
+}

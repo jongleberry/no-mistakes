@@ -52,10 +52,10 @@ pub use project_postgres::{
 pub use tests_config::{
     CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoConfig,
     HttpClientHelper, ImpactConfig, JavaConfig, JestConfig, KotlinConfig, PhpConfig,
-    PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper,
-    PlaywrightSelectors, PlaywrightTestConfig, PythonConfig, RailsConfig, RouteCoverageFramework,
-    RouteCoverageHelper, RouteCoverageSource, RustLangConfig, StorybookConfig, SwiftConfig,
-    TestProjectPolicy, Tests, VitestConfig,
+    PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper, PlaywrightSelectors,
+    PlaywrightTestConfig, PythonConfig, RailsConfig, RouteCoverageFramework, RouteCoverageHelper,
+    RouteCoverageSource, RustLangConfig, StorybookConfig, SwiftConfig, TestProjectPolicy, Tests,
+    VitestConfig,
 };
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

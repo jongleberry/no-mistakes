@@ -40,9 +40,7 @@ mod targeted_triggers;
 mod tests;
 pub(super) mod vitest_setup_fallback;
 mod vitest_setup_groups;
-use cargo_plan::{
-    cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
-};
+use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
 use cargo_plan_targets::build_cargo_plan_view;
 use dep_triggers::dependency_triggers;
 pub(crate) use direct_test_owner::generate_direct_test_owner_plan_with_prepared;

@@ -1,6 +1,6 @@
 use super::file_diagnostics::{application, sorted};
 use super::file_matching::matching_files;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use super::workflow_files::unreadable_finding;
 use crate::cache_setup_policy::{options, scan, RULE_ID};
 use anyhow::Result;
@@ -22,7 +22,10 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let options = options::compile(rule.try_rule_options()?)?;
-        let (selected, roots) = host.selected_rule_files_with_roots(rule, files)?;
+        let SelectedRuleFiles {
+            files: selected,
+            roots,
+        } = host.select_rule_files(rule, files, FileSelection::default())?;
         let selected = matching_files(root, &options.include, &selected, &roots)?;
         let findings = selected
             .par_iter()

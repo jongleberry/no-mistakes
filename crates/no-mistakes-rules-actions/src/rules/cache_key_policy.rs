@@ -1,5 +1,5 @@
 use super::file_diagnostics::sorted;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, unreadable_finding};
 use crate::cache_key_policy::{evaluate, hit, local_action_dir, options, RULE_ID};
 use anyhow::Result;
@@ -58,7 +58,9 @@ pub fn diagnostics_with_files_and_sources(
             unanalyzable: host.effective_rule_analysis(rule)?.unanalyzable,
         };
         options::validate(&application.options)?;
-        let selected = host.selected_rule_files(rule, files)?;
+        let selected = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         let batches: Vec<_> = selected
             .par_iter()
             .map(|path| check_path(host, path, &application, defer_suppression))

@@ -6,6 +6,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
+use no_mistakes_rules_actions::rules::host::{FileSelection, SelectedRuleFiles};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -26,58 +27,27 @@ impl NoMistakesActionsHost<'_> {
         Ok(path_filter::RulePathFilter::new(self.root, self.config, rule)?.into_kernel())
     }
 
-    pub(super) fn filter_rule_files_impl(
-        &self,
-        rule: &RuleDef,
-        files: &[PathBuf],
-    ) -> Result<Vec<PathBuf>> {
-        path_filter::filter_rule_files(self.root, self.config, rule, files)
-    }
-
-    pub(super) fn selected_rule_files_impl(
+    pub(super) fn select_rule_files_impl(
         &self,
         rule: &RuleDef,
         all_files: &[PathBuf],
-    ) -> Result<Vec<PathBuf>> {
-        rules::selected_rule_files(self.root, self.config, rule, all_files)
-    }
-
-    pub(super) fn selected_rule_files_with_roots_impl(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-        rules::selected_rule_files_with_roots(self.root, self.config, rule, all_files)
-    }
-
-    pub(super) fn selected_rule_files_with_roots_and_sources_impl(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-        rules::selected_rule_files_with_roots_and_sources(
-            self.root,
-            self.config,
-            rule,
-            all_files,
-            self.sources,
-        )
-    }
-
-    pub(super) fn selected_rule_files_matching_with_sources_impl(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-        matches: &(dyn Fn(&Path) -> bool + Sync),
-    ) -> Result<Vec<PathBuf>> {
-        rules::selected_rule_files_matching_with_sources(
-            self.root,
-            self.config,
-            rule,
-            all_files,
-            self.sources,
-            matches,
-        )
+        options: FileSelection<'_>,
+    ) -> Result<SelectedRuleFiles> {
+        let (mut files, roots) = if options.use_sources {
+            rules::selected_rule_files_with_roots_and_sources(
+                self.root,
+                self.config,
+                rule,
+                all_files,
+                self.sources,
+            )?
+        } else {
+            rules::selected_rule_files_with_roots(self.root, self.config, rule, all_files)?
+        };
+        if let Some(matches) = options.predicate {
+            files.retain(|path| matches(path));
+        }
+        Ok(SelectedRuleFiles { files, roots })
     }
 
     pub(super) fn allowed_by_roots_and_skip_impl(&self, path: &Path, roots: &[PathBuf]) -> bool {

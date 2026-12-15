@@ -1,6 +1,6 @@
 use super::file_diagnostics::run_rule_applications;
 use super::file_matching::{configured_includes, matching_files};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::composite_step_schema::{
     check_source, compile_options, CompiledOptions as InnerCompiledOptions, Options,
     DEFAULT_INCLUDE, RULE_ID,
@@ -35,7 +35,10 @@ pub fn check_with_files_and_sources_deferred(
             include,
             inner: compile_options(raw),
         };
-        let (files, target_roots) = host.selected_rule_files_with_roots(rule, all_files)?;
+        let SelectedRuleFiles {
+            files,
+            roots: target_roots,
+        } = host.select_rule_files(rule, all_files, FileSelection::default())?;
         if files.is_empty() {
             return Ok(Vec::new());
         }

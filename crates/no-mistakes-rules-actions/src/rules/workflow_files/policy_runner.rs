@@ -1,5 +1,5 @@
 use super::super::file_diagnostics::finish_diagnostics;
-use super::super::host::ActionsRuleHost;
+use super::super::host::{ActionsRuleHost, FileSelection};
 use super::unreadable_finding;
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
@@ -34,7 +34,10 @@ where
         let Some(compiled) = compile(&options)? else {
             continue;
         };
-        let selected = ctx.host.selected_rule_files(rule, ctx.files)?;
+        let selected = ctx
+            .host
+            .select_rule_files(rule, ctx.files, FileSelection::default())?
+            .files;
         let policy = ctx.host.effective_rule_analysis(rule)?.unanalyzable;
         let per_file: Vec<_> = selected
             .par_iter()

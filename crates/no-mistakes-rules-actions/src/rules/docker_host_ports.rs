@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, scan_yaml_files};
 use crate::docker_host_ports::{check_parsed, Options, RULE_ID};
 use anyhow::Result;
@@ -20,7 +20,9 @@ pub fn diagnostics_with_files_and_sources(
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let _options: Options = rule.try_rule_options()?;
-        let selected = host.selected_rule_files(rule, files)?;
+        let selected = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         let (mut findings, input_failures) = scan(host, &selected);
         if !defer_suppression {
             suppress_rule_findings_with_sources(root, &mut findings, host);

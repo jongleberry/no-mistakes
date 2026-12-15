@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use crate::no_insta_snapshot_updates::{check_workflow, is_workflow_file, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
@@ -25,7 +25,9 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let _opts: Options = rule.try_rule_options()?;
-        let files = host.selected_rule_files(rule, all_files)?;
+        let files = host
+            .select_rule_files(rule, all_files, FileSelection::default())?
+            .files;
         let findings: Vec<RuleFinding> = files
             .par_iter()
             .flat_map(|path| scan_workflow(host, path))

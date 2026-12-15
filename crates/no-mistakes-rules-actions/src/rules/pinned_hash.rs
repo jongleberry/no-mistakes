@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use crate::pinned_hash::{
     build_exclude_globset, build_patterns, check_malformed_yaml, check_parsed_yaml, Options,
     ParsedYamlCheck, RULE_ID,
@@ -27,7 +27,9 @@ pub fn diagnostics_with_files_and_sources(
         .into_par_iter()
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
-            let selected = host.selected_rule_files(rule, files)?;
+            let selected = host
+                .select_rule_files(rule, files, FileSelection::default())?
+                .files;
             let findings = scan(host, &opts, &selected);
             application(
                 host,

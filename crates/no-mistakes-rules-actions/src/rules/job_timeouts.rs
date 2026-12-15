@@ -1,6 +1,6 @@
 use super::file_diagnostics::run_rule_applications;
 use super::file_matching::FileMatcher;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::job_timeouts::{
     check_parsed, compile_options, CompiledOptions, Options, DEFAULT_INCLUDE, RULE_ID,
 };
@@ -27,7 +27,10 @@ pub fn check_with_files_and_sources_deferred(
     run_rule_applications(host, RULE_ID, |rule| {
         let raw: Options = rule.try_rule_options()?;
         let partner_cap = effort::certified_cap(host, rule)?;
-        let (selected, roots) = host.selected_rule_files_with_roots_and_sources(rule, all_files)?;
+        let SelectedRuleFiles {
+            files: selected,
+            roots,
+        } = host.select_rule_files(rule, all_files, FileSelection::with_sources())?;
         let defaults = raw.include.is_empty();
         let matcher = FileMatcher::new(
             root,

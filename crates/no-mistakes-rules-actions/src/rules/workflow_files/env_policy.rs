@@ -1,6 +1,6 @@
 use super::super::file_diagnostics::{self, sorted};
 use super::super::file_matching::{configured_includes, matching_files};
-use super::super::host::ActionsRuleHost;
+use super::super::host::{ActionsRuleHost, FileSelection};
 use crate::env_policy::{compile, Options, Policy, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
@@ -30,15 +30,9 @@ pub fn diagnostics_with_files_and_sources(
         if policy.required.is_empty() && policy.forbidden.is_empty() {
             continue;
         }
-        let roots = host.target_roots(rule);
-        let files: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|path| host.allowed_by_roots_and_skip(path, &roots))
-            .cloned()
-            .collect();
-        let files = host.filter_rule_files(rule, &files)?;
+        let selected = host.select_rule_files(rule, all_files, FileSelection::default())?;
         let include = configured_includes(opts.include.clone(), DEFAULT_INCLUDE);
-        let files = matching_files(root, &include, &files, &roots)?;
+        let files = matching_files(root, &include, &selected.files, &selected.roots)?;
         let chunks: Vec<_> = files
             .par_iter()
             .map(|path| scan::check_file(host, path, &policy, defer_suppression, unanalyzable))

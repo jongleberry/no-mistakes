@@ -6,7 +6,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_rule_kernel::suppression::{
-    suppress_domain_findings_with_sources, SuppressedFinding, SuppressionSources, SuppressionTarget,
+    retain_unsuppressed_with_index, suppress_domain_findings_with_sources, SuppressedFinding,
+    SuppressionIndex, SuppressionSources, SuppressionTarget,
 };
 use std::collections::BTreeSet;
 use std::fmt;
@@ -31,6 +32,31 @@ impl fmt::Display for YamlParseError {
     }
 }
 
+#[derive(Default)]
+pub struct FileSelection<'a> {
+    pub use_sources: bool,
+    pub predicate: Option<&'a (dyn Fn(&Path) -> bool + Sync)>,
+}
+
+impl<'a> FileSelection<'a> {
+    pub fn with_sources() -> Self {
+        Self {
+            use_sources: true,
+            predicate: None,
+        }
+    }
+
+    pub fn matching(mut self, predicate: &'a (dyn Fn(&Path) -> bool + Sync)) -> Self {
+        self.predicate = Some(predicate);
+        self
+    }
+}
+
+pub struct SelectedRuleFiles {
+    pub files: Vec<PathBuf>,
+    pub roots: Vec<PathBuf>,
+}
+
 pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn root(&self) -> &Path;
     fn resolve_path(&self, path: &Path) -> PathBuf;
@@ -38,24 +64,12 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
     fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis>;
     fn unanalyzable_override(&self) -> Option<Unanalyzable>;
     fn rule_path_filter(&self, rule: &RuleDef) -> Result<RulePathFilter>;
-    fn filter_rule_files(&self, rule: &RuleDef, files: &[PathBuf]) -> Result<Vec<PathBuf>>;
-    fn selected_rule_files(&self, rule: &RuleDef, all_files: &[PathBuf]) -> Result<Vec<PathBuf>>;
-    fn selected_rule_files_with_roots(
+    fn select_rule_files(
         &self,
         rule: &RuleDef,
         all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)>;
-    fn selected_rule_files_with_roots_and_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)>;
-    fn selected_rule_files_matching_with_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-        matches: &(dyn Fn(&Path) -> bool + Sync),
-    ) -> Result<Vec<PathBuf>>;
+        options: FileSelection<'_>,
+    ) -> Result<SelectedRuleFiles>;
     fn target_roots(&self, rule: &RuleDef) -> Vec<PathBuf>;
     fn allowed_by_roots_and_skip(&self, path: &Path, roots: &[PathBuf]) -> bool;
     fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, YamlParseError>;
@@ -108,10 +122,21 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
         option: &str,
         entries: &[(String, String)],
     ) -> Vec<RuleFinding>;
-    fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>);
+    fn suppression_index_for_path(&self, path: &Path) -> Option<Self::Index>;
+    fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>) {
+        if findings.is_empty() {
+            return;
+        }
+        if let Some(index) = self.suppression_index_for_path(path) {
+            retain_unsuppressed_with_index(findings, &index);
+        }
+    }
     fn suppress_with_source(&self, findings: &mut Vec<RuleFinding>, source: &str);
     fn has_disable_file_comment(&self, source: &str, rule_id: &str) -> bool;
-    fn file_disabled(&self, path: &Path, rule_id: &str) -> bool;
+    fn file_disabled(&self, path: &Path, rule_id: &str) -> bool {
+        self.suppression_index_for_path(path)
+            .is_some_and(|index| index.matching(rule_id, None, true).is_some())
+    }
     fn skip_empty_allow_audit(&self, rule: &RuleDef, allow_empty: bool) -> bool;
     fn validated_regular_path(&self, candidate: &Path) -> Option<PathBuf>;
     fn git_index_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>>;

@@ -1,5 +1,5 @@
 use super::file_matching::FileMatcher;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::test_timeout_literals::{
     check_source, compile_allow, CompiledOptions, Options, DEFAULT_INCLUDE, RULE_ID,
 };
@@ -25,7 +25,10 @@ pub fn check_with_files_and_sources(
     for rule in host.rule_applications(RULE_ID) {
         let raw: Options = rule.try_rule_options()?;
         validate_options(&raw)?;
-        let (selected, roots) = host.selected_rule_files_with_roots_and_sources(rule, all_files)?;
+        let SelectedRuleFiles {
+            files: selected,
+            roots,
+        } = host.select_rule_files(rule, all_files, FileSelection::with_sources())?;
         if selected.is_empty() && host.skip_empty_allow_audit(rule, raw.allow.is_empty()) {
             continue;
         }

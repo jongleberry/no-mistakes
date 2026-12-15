@@ -1,5 +1,5 @@
 use super::file_diagnostics::{finish_diagnostics, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::unreadable_finding;
 use crate::script_expressions::{check_source, compile_patterns, gha_kind, Options, RULE_ID};
 use anyhow::Result;
@@ -23,7 +23,9 @@ pub fn diagnostics_with_files_and_sources(
     for rule in host.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
         let patterns = compile_patterns(&options)?;
-        let selected = host.selected_rule_files(rule, files)?;
+        let selected = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         let policy = host.effective_rule_analysis(rule)?.unanalyzable;
         let per_file: Vec<_> = selected
             .par_iter()

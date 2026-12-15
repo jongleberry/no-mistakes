@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, unreadable_finding};
 use crate::local_action_checkout::{check_source, unresolved, Options, RULE_ID};
 use anyhow::Result;
@@ -20,7 +20,9 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;
-        let selected = host.selected_rule_files(rule, files)?;
+        let selected = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         let findings = selected
             .par_iter()
             .flat_map(|path| check_file(host, path, Unanalyzable::Report, true).findings)

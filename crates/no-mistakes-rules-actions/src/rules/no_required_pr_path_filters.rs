@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, sorted};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use crate::no_required_pr_path_filters::{
     check_parsed, collect_option_errors, unanalyzable, validate_configured_workflows, Options,
     RULE_ID,
@@ -52,9 +52,14 @@ pub fn diagnostics_with_files_and_sources(
     for rule in host.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
         let workflows: BTreeSet<String> = options.workflows.into_iter().collect();
-        let selected = host.selected_rule_files_matching_with_sources(rule, files, &|path| {
-            workflows.contains(&relative_slash_path(root, path))
-        })?;
+        let selected = host
+            .select_rule_files(
+                rule,
+                files,
+                FileSelection::with_sources()
+                    .matching(&|path| workflows.contains(&relative_slash_path(root, path))),
+            )?
+            .files;
         let present_paths: BTreeSet<String> = files
             .iter()
             .map(|path| relative_slash_path(root, path))

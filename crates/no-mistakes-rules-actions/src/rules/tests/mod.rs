@@ -4,7 +4,9 @@ mod config;
 mod directives;
 pub(crate) use config::*;
 
-use crate::rules::host::{ActionsRuleHost, PositionalYaml, YamlParseError};
+use crate::rules::host::{
+    ActionsRuleHost, FileSelection, PositionalYaml, SelectedRuleFiles, YamlParseError,
+};
 use crate::yaml_document::{Document, SingleDocumentError};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::{
@@ -224,50 +226,24 @@ impl ActionsRuleHost for TestActionsHost<'_> {
         )
     }
 
-    fn filter_rule_files(&self, rule: &RuleDef, files: &[PathBuf]) -> Result<Vec<PathBuf>> {
-        let filter = self.rule_path_filter(rule)?;
-        Ok(files
-            .iter()
-            .filter(|p| filter.is_match(p))
-            .cloned()
-            .collect())
-    }
-
-    fn selected_rule_files(&self, rule: &RuleDef, all_files: &[PathBuf]) -> Result<Vec<PathBuf>> {
-        self.selected_rule_files_with_roots(rule, all_files)
-            .map(|(files, _)| files)
-    }
-
-    fn selected_rule_files_with_roots(
+    fn select_rule_files(
         &self,
         rule: &RuleDef,
         all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
+        options: FileSelection<'_>,
+    ) -> Result<SelectedRuleFiles> {
         let roots = self.target_roots(rule);
-        let filtered = all_files
+        let filter = self.rule_path_filter(rule)?;
+        let files = all_files
             .iter()
-            .filter(|path| self.allowed_by_roots_and_skip(path, &roots))
+            .filter(|path| {
+                self.allowed_by_roots_and_skip(path, &roots)
+                    && filter.is_match(path)
+                    && options.predicate.is_none_or(|matches| matches(path))
+            })
             .cloned()
-            .collect::<Vec<_>>();
-        Ok((self.filter_rule_files(rule, &filtered)?, roots))
-    }
-
-    fn selected_rule_files_with_roots_and_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-        self.selected_rule_files_with_roots(rule, all_files)
-    }
-
-    fn selected_rule_files_matching_with_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-        matches: &(dyn Fn(&Path) -> bool + Sync),
-    ) -> Result<Vec<PathBuf>> {
-        let (files, _) = self.selected_rule_files_with_roots(rule, all_files)?;
-        Ok(files.into_iter().filter(|path| matches(path)).collect())
+            .collect();
+        Ok(SelectedRuleFiles { files, roots })
     }
 
     fn target_roots(&self, rule: &RuleDef) -> Vec<PathBuf> {
@@ -396,13 +372,8 @@ impl ActionsRuleHost for TestActionsHost<'_> {
         Vec::new()
     }
 
-    fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>) {
-        if findings.is_empty() {
-            return;
-        }
-        if let Some(index) = self.load_index(self.root, path, false) {
-            no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index(findings, &index);
-        }
+    fn suppression_index_for_path(&self, path: &Path) -> Option<Self::Index> {
+        self.load_index(self.root, path, false)
     }
 
     fn suppress_with_source(&self, findings: &mut Vec<RuleFinding>, source: &str) {
@@ -411,18 +382,6 @@ impl ActionsRuleHost for TestActionsHost<'_> {
 
     fn has_disable_file_comment(&self, source: &str, rule_id: &str) -> bool {
         directives::has_disable_file_comment(source, rule_id)
-    }
-
-    fn file_disabled(&self, path: &Path, rule_id: &str) -> bool {
-        no_mistakes_rule_kernel::suppression::SuppressionSources::load_index(
-            self, self.root, path, false,
-        )
-        .is_some_and(|index| {
-            no_mistakes_rule_kernel::suppression::SuppressionIndex::matching(
-                &index, rule_id, None, true,
-            )
-            .is_some()
-        })
     }
 
     fn skip_empty_allow_audit(&self, _rule: &RuleDef, allow_empty: bool) -> bool {

@@ -1,5 +1,5 @@
 use super::file_matching::FileMatcher;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use crate::step_timeouts::{
     compile_options, selector_file, yaml::finding, CompiledOptions, Options, DEFAULT_INCLUDE,
     RULE_ID,
@@ -29,7 +29,10 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let raw: Options = rule.try_rule_options()?;
-        let (selected, roots) = host.selected_rule_files_with_roots_and_sources(rule, all_files)?;
+        let SelectedRuleFiles {
+            files: selected,
+            roots,
+        } = host.select_rule_files(rule, all_files, FileSelection::with_sources())?;
         let defaults = raw.include.is_empty();
         let matcher = FileMatcher::new(
             root,

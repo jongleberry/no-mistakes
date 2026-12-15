@@ -1,5 +1,5 @@
 use super::file_diagnostics::{application, finish_diagnostics};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use super::workflow_files::{gha_kind, parse_yaml, read_workflow_source};
 use crate::download_integrity::{
     check_shell, check_workflow, compile_hosts, Options, Policy, RULE_ID,
@@ -27,7 +27,8 @@ pub fn diagnostics_with_files_and_sources(
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
-        let (files, roots) = host.selected_rule_files_with_roots(rule, files)?;
+        let SelectedRuleFiles { files, roots } =
+            host.select_rule_files(rule, files, FileSelection::default())?;
         let analysis = host.effective_rule_analysis(rule)?;
         let hosts = compile_hosts(&options)?;
         let policy = Policy {

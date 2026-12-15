@@ -5,7 +5,9 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
-use no_mistakes_rules_actions::rules::host::{ActionsRuleHost, PositionalYaml, YamlParseError};
+use no_mistakes_rules_actions::rules::host::{
+    ActionsRuleHost, FileSelection, PositionalYaml, SelectedRuleFiles, YamlParseError,
+};
 use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -69,33 +71,13 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     fn rule_path_filter(&self, rule: &RuleDef) -> Result<RulePathFilter> {
         self.rule_path_filter_impl(rule)
     }
-    fn filter_rule_files(&self, rule: &RuleDef, files: &[PathBuf]) -> Result<Vec<PathBuf>> {
-        self.filter_rule_files_impl(rule, files)
-    }
-    fn selected_rule_files(&self, rule: &RuleDef, all_files: &[PathBuf]) -> Result<Vec<PathBuf>> {
-        self.selected_rule_files_impl(rule, all_files)
-    }
-    fn selected_rule_files_with_roots(
+    fn select_rule_files(
         &self,
         rule: &RuleDef,
         all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-        self.selected_rule_files_with_roots_impl(rule, all_files)
-    }
-    fn selected_rule_files_with_roots_and_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-        self.selected_rule_files_with_roots_and_sources_impl(rule, all_files)
-    }
-    fn selected_rule_files_matching_with_sources(
-        &self,
-        rule: &RuleDef,
-        all_files: &[PathBuf],
-        matches: &(dyn Fn(&Path) -> bool + Sync),
-    ) -> Result<Vec<PathBuf>> {
-        self.selected_rule_files_matching_with_sources_impl(rule, all_files, matches)
+        options: FileSelection<'_>,
+    ) -> Result<SelectedRuleFiles> {
+        self.select_rule_files_impl(rule, all_files, options)
     }
     fn target_roots(&self, rule: &RuleDef) -> Vec<PathBuf> {
         rules::target_roots(self.root, self.config, rule)
@@ -150,17 +132,14 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     ) -> Vec<RuleFinding> {
         self.missing_file_findings_impl(rule, option, entries)
     }
-    fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>) {
-        self.suppress_for_path_impl(path, findings);
+    fn suppression_index_for_path(&self, path: &Path) -> Option<Self::Index> {
+        self.sources.suppressions_for_path(path)
     }
     fn suppress_with_source(&self, findings: &mut Vec<RuleFinding>, source: &str) {
         self.suppress_with_source_impl(findings, source);
     }
     fn has_disable_file_comment(&self, source: &str, rule_id: &str) -> bool {
         self.has_disable_file_comment_impl(source, rule_id)
-    }
-    fn file_disabled(&self, path: &Path, rule_id: &str) -> bool {
-        self.file_disabled_impl(path, rule_id)
     }
     fn skip_empty_allow_audit(&self, rule: &RuleDef, allow_empty: bool) -> bool {
         self.skip_empty_allow_audit_impl(rule, allow_empty)

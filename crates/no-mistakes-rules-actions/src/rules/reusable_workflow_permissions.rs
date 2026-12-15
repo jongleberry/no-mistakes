@@ -1,5 +1,5 @@
 use super::file_diagnostics::finish_diagnostics;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::runner_policy::workflows_needing_runner_document;
 use super::workflow_files::{gha_kind, parse_yaml, read_workflow_source};
 use crate::job_lines;
@@ -41,7 +41,9 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let _: Options = rule.try_rule_options()?;
-        let selected = host.selected_rule_files(rule, files)?;
+        let selected = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         let policy = host.effective_rule_analysis(rule)?.unanalyzable;
         let results: Vec<_> = selected
             .par_iter()

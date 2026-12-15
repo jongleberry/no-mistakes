@@ -1,5 +1,5 @@
 use super::file_diagnostics::run_rule_applications;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use super::workflow_files::{gha_kind, unreadable_finding};
 use crate::max_inline_script_lines::{check_parsed, finding, validate_options, Options, RULE_ID};
 use anyhow::Result;
@@ -21,7 +21,9 @@ pub fn check_with_files_sources_and_deferred_suppression(
     let mut findings = run_rule_applications(host, RULE_ID, |rule| {
         let opts: Options = rule.try_rule_options()?;
         validate_options(&opts)?;
-        let files = host.selected_rule_files(rule, files)?;
+        let files = host
+            .select_rule_files(rule, files, FileSelection::default())?
+            .files;
         Ok(files.par_iter().flat_map(|path| {
             let rel = relative_slash_path(root, path);
             let Some(action) = gha_kind(&rel) else {

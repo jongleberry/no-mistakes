@@ -1,5 +1,5 @@
 use super::super::file_diagnostics::{self, sorted};
-use super::super::host::ActionsRuleHost;
+use super::super::host::{ActionsRuleHost, FileSelection};
 use super::{gha_kind, scan_yaml_files};
 use crate::no_poll_wait_job::{check_parsed, compile, Options, RULE_ID};
 use anyhow::Result;
@@ -15,7 +15,9 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
-        let files = host.selected_rule_files(rule, all_files)?;
+        let files = host
+            .select_rule_files(rule, all_files, FileSelection::default())?
+            .files;
         let polls = compile(&opts)?;
         let (mut findings, failures) = scan_yaml_files(
             host,

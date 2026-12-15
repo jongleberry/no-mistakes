@@ -1,5 +1,5 @@
 use super::file_matching::{configured_includes, matching_files};
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use crate::action_input_policy::{policy, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
@@ -72,18 +72,13 @@ pub fn check_with_files_and_sources(
         if opts.actions.is_empty() {
             continue;
         }
-        opts.target_roots = host.target_roots(rule);
-        let files: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|path| host.allowed_by_roots_and_skip(path, &opts.target_roots))
-            .cloned()
-            .collect();
-        let files = host.filter_rule_files(rule, &files)?;
-        if files.is_empty() {
+        let selected = host.select_rule_files(rule, all_files, FileSelection::default())?;
+        opts.target_roots = selected.roots;
+        if selected.files.is_empty() {
             continue;
         }
         let include = configured_includes(opts.include.clone(), DEFAULT_INCLUDE);
-        let files = matching_files(root, &include, &files, &opts.target_roots)?;
+        let files = matching_files(root, &include, &selected.files, &opts.target_roots)?;
         findings.extend(scan_files(host, &opts, &files, defer_suppression));
     }
     sort_findings(&mut findings);

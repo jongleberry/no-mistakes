@@ -1,6 +1,6 @@
 use super::file_diagnostics::{self, sorted};
 use super::file_matching::matching_files;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection};
 use crate::action_timeout_pair::{compile_options, CompiledOptions, Options, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
@@ -40,17 +40,12 @@ pub fn diagnostics_with_files_and_sources(
         if opts.nested_below_step_timeout {
             opts.unanalyzable = host.effective_rule_analysis(rule)?.unanalyzable;
         }
-        opts.target_roots = host.target_roots(rule);
-        let files: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|path| host.allowed_by_roots_and_skip(path, &opts.target_roots))
-            .cloned()
-            .collect();
-        let files = host.filter_rule_files(rule, &files)?;
-        if files.is_empty() {
+        let selected = host.select_rule_files(rule, all_files, FileSelection::default())?;
+        opts.target_roots = selected.roots;
+        if selected.files.is_empty() {
             continue;
         }
-        let files = matching_files(root, &opts.include, &files, &opts.target_roots)?;
+        let files = matching_files(root, &opts.include, &selected.files, &opts.target_roots)?;
         let (mut application, input_failures) =
             scan::scan_files(host, &opts, &files, defer_suppression);
         if let Some(message) = rule

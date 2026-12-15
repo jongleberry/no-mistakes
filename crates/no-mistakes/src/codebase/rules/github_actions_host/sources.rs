@@ -5,7 +5,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::config::rules::{DisableDirectivePolicy, RuleDef};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use no_mistakes_rule_kernel::suppression::{SuppressionIndex, SuppressionSources};
+use no_mistakes_rule_kernel::suppression::SuppressionSources;
 use no_mistakes_rules_actions::rules::host::{PositionalYaml, YamlParseError};
 use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
 use std::path::{Path, PathBuf};
@@ -76,22 +76,12 @@ impl NoMistakesActionsHost<'_> {
         self.sources.parse_loaded_positional_yaml(path, source)
     }
 
-    pub(super) fn suppress_for_path_impl(&self, path: &Path, findings: &mut Vec<RuleFinding>) {
-        rules::suppress_rule_findings_for_path(self.sources, path, findings);
-    }
-
     pub(super) fn suppress_with_source_impl(&self, findings: &mut Vec<RuleFinding>, source: &str) {
         rules::suppress_rule_findings_with_source(findings, source);
     }
 
     pub(super) fn has_disable_file_comment_impl(&self, source: &str, rule_id: &str) -> bool {
         has_disable_file_comment(source, rule_id)
-    }
-
-    pub(super) fn file_disabled_impl(&self, path: &Path, rule_id: &str) -> bool {
-        self.sources
-            .suppressions_for_path(path)
-            .is_some_and(|index| index.matching(rule_id, None, true).is_some())
     }
 
     pub(super) fn skip_empty_allow_audit_impl(&self, rule: &RuleDef, allow_empty: bool) -> bool {

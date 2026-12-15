@@ -1,6 +1,6 @@
 use super::file_diagnostics::finish_diagnostics;
 use super::file_matching::matching_files;
-use super::host::ActionsRuleHost;
+use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use super::workflow_files::{gha_kind, unreadable_finding};
 use crate::run_command_policy::{
     options::{self, CompiledOptions, Options},
@@ -36,7 +36,10 @@ pub fn diagnostics_with_files_and_sources(
     for rule in host.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
         let compiled = options::compile(options)?;
-        let (selected, roots) = host.selected_rule_files_with_roots(rule, files)?;
+        let SelectedRuleFiles {
+            files: selected,
+            roots,
+        } = host.select_rule_files(rule, files, FileSelection::default())?;
         let unanalyzable = resolve_unanalyzable(host, rule)?;
         if !compiled.has_commands() {
             continue;

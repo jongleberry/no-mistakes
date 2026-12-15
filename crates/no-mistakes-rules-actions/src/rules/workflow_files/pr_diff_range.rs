@@ -1,4 +1,4 @@
-use super::super::host::ActionsRuleHost;
+use super::super::host::{ActionsRuleHost, FileSelection};
 use super::{gha_kind, parse_yaml, read_workflow_source};
 use crate::pr_diff_range::{options, runs, RULE_ID};
 use anyhow::Result;
@@ -44,7 +44,9 @@ pub fn diagnostics_with_files_and_sources(
         let raw_opts: options::Options = rule.strict_rule_options()?;
         let compiled = options::compile(&raw_opts)?;
         let policies = policies(host, rule, compiled.strict_enabled())?;
-        let files = host.selected_rule_files(rule, all_files)?;
+        let files = host
+            .select_rule_files(rule, all_files, FileSelection::default())?
+            .files;
         let chunks: Vec<AnalysisDiagnostics> = files
             .par_iter()
             .map(|path| scan_file(host, path, &compiled, defer_suppression, policies))

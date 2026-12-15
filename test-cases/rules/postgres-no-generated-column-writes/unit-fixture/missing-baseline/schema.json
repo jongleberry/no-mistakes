@@ -339,6 +339,36 @@
           "generatedExpression": "id+1"
         }
       }
+    },
+    "archive.stage": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
+    },
+    "public.scratch": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        },
+        "other": {
+          "ordinalPosition": 2,
+          "dataType": "integer",
+          "generated": "stored",
+          "generatedExpression": "id+1"
+        }
+      }
+    },
+    "archive.excluded": {
+      "columns": {
+        "id": {
+          "ordinalPosition": 1,
+          "dataType": "integer"
+        }
+      }
     }
   },
   "views": {

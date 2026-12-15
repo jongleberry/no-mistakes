@@ -14,6 +14,7 @@ use targets::{creation_key, permanent_target};
 
 #[derive(Default)]
 pub(super) struct MigrationChanges<'a> {
+    placements: BTreeMap<String, BTreeSet<String>>,
     exact: BTreeMap<String, TableChanges<'a>>,
     pending_sources: Vec<PendingMove<'a>>,
     refills: BTreeMap<String, &'a SqlTableSchemaEvent>,
@@ -139,6 +140,7 @@ impl<'a> MigrationChanges<'a> {
                     }
                 }
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
+                    changes.record_placement(event, &key, &visible);
                     changes.refills.remove(key.as_ref());
                     changes.possible_drops.remove(key.as_ref());
                     changes.vacated.remove(key.as_ref());

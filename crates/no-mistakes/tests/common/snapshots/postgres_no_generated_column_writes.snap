@@ -1660,6 +1660,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rename-guard.sql",
+          "import": "public.discarded_peer.computed",
+          "line": 61,
+          "message": "rename-guard.sql:61: do not write generated column `public.discarded_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.discarded_peer SET computed = 1;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "public.discarded_peer.computed",
+          "line": 63,
+          "message": "rename-guard.sql:63: do not write generated column `public.discarded_peer.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.discarded_peer SET computed = 2;",
+          "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
           "import": "public.discarded_peer.g",
           "line": 14,
           "message": "rename-guard.sql:14: do not write generated column `public.discarded_peer.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -1711,6 +1729,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.reuse SET computed = 1;",
           "target": "computed"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "public.scratch.other",
+          "line": 49,
+          "message": "rename-guard.sql:49: do not write generated column `public.scratch.other`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.scratch SET other = 1;",
+          "target": "other"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "public.scratch.other",
+          "line": 51,
+          "message": "rename-guard.sql:51: do not write generated column `public.scratch.other`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.scratch SET other = 1;",
+          "target": "other"
         }
       ],
       "warnings": []

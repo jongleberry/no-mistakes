@@ -69,7 +69,11 @@ impl<'a> MigrationChanges<'a> {
                 if let SqlSchemaTableMutation::RenameTable { new } = mutation {
                     if table.schema.is_none()
                         && visible.contains(&name)
-                        && super::super::super::live::rename::earlier_permanent(scope, |_| true)
+                        && super::super::super::live::rename::earlier_permanent(scope, |schema| {
+                            self.placements
+                                .get(&name)
+                                .is_none_or(|path| path.contains(schema))
+                        })
                     {
                         continue;
                     }

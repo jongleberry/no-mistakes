@@ -2,7 +2,7 @@ use no_mistakes_postgres_engine::SqlTableSchemaEvent;
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn creation_key<'a>(
     key: &'a str,
@@ -98,6 +98,38 @@ pub(super) fn permanent_target<'a>(
 }
 
 impl super::MigrationChanges<'_> {
+    // Keep the same placement evidence as live creation. A successful
+    // qualified CREATE excludes that schema even after a subsequent DROP.
+    pub(super) fn record_placement(
+        &mut self,
+        event: &SqlTableSchemaEvent,
+        key: &str,
+        visible: &BTreeSet<String>,
+    ) {
+        let SqlTableSchemaEvent::Create {
+            creation_namespace,
+            if_not_exists: false,
+            ..
+        } = event
+        else {
+            return;
+        };
+        let bare = relation_suffix_key(key);
+        if key == bare {
+            self.placements.remove(bare);
+            if let SqlCreationNamespace::Ordered(path) = creation_namespace {
+                let possible = path
+                    .iter()
+                    .filter(|schema| !visible.contains(&format!("{schema}.{bare}")))
+                    .cloned()
+                    .collect();
+                self.placements.insert(key.to_owned(), possible);
+            }
+        } else if let Some(path) = self.placements.get_mut(bare) {
+            path.retain(|schema| key != format!("{schema}.{bare}"));
+        }
+    }
+
     pub(super) fn record_guarded_create(
         &mut self,
         event: &SqlTableSchemaEvent,

@@ -52,14 +52,28 @@ impl PathOrigin {
     }
 
     fn proof(&self) -> Proof<'_> {
-        let Self {
+        macro_rules! proof_fields {
+            ($($field:ident),+ $(,)?) => {{
+                let Self {
+                    $($field,)+
+                    temp_sites,
+                    temp_choice,
+                    suffix_choice,
+                    env_diagnostic: _,
+                    captured_getter: _,
+                } = self;
+                Proof {
+                    $($field,)+
+                    temp_identity: (temp_sites, temp_choice),
+                    suffix_choice: Some(suffix_choice),
+                }
+            }};
+        }
+        proof_fields! {
             value_kind,
             require_scalar,
             relative,
             nullish,
-            temp_sites,
-            temp_choice,
-            suffix_choice,
             anchor,
             segments,
             dynamic,
@@ -77,45 +91,6 @@ impl PathOrigin {
             has_path_separator,
             trailing_path_separator,
             parameter_parent,
-            glob_array_pattern,
-            env,
-            captured_env,
-            getter,
-            root_tails,
-            param,
-            param_member,
-            param_owner,
-            owner_line,
-            reassigned_at,
-            alternatives,
-            param_default,
-            env_diagnostic: _,
-            captured_getter: _,
-        } = self;
-        Proof {
-            value_kind,
-            require_scalar,
-            relative,
-            nullish,
-            temp_identity: (temp_sites, temp_choice),
-            suffix_choice: Some(suffix_choice),
-            anchor,
-            segments,
-            dynamic,
-            known_join_suffix,
-            module_glob_parents,
-            glob_cwd_len,
-            ambiguous_segments,
-            raw_parent_steps,
-            unsafe_glob_segments,
-            unsafe_node_glob_segments,
-            inexact_components,
-            opaque_url_components,
-            url_query_or_fragment,
-            parameter_parent,
-            glob_match_base,
-            has_path_separator,
-            trailing_path_separator,
             glob_array_pattern,
             env,
             captured_env,

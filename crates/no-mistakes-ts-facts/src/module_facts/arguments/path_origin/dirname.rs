@@ -12,14 +12,14 @@ impl<'a> Projector<'a, '_> {
         let mut origin = self.origin(inner, depth + 1);
         let native = self.node_path_helper(callee, "dirname", &call.arguments);
         if native {
-            match self.module_file_reference(inner, depth + 1) {
-                Some(ModuleFileKind::Native) => return PathOrigin::anchored(PathAnchor::Module),
-                Some(ModuleFileKind::Url) => {
-                    let mut origin = PathOrigin::anchored(PathAnchor::Module);
-                    origin.mark_inexact();
-                    return origin;
-                }
-                None => {}
+            let module_file = self.module_file_reference(inner, depth + 1);
+            if matches!(module_file, Some(ModuleFileKind::Native)) {
+                return PathOrigin::anchored(PathAnchor::Module);
+            }
+            if matches!(module_file, Some(ModuleFileKind::Url))
+                || origin.module_url_dirname_depth.is_some()
+            {
+                return origin.module_url_dirname();
             }
         }
         if !native || self.dirname_has_lexical_dot(inner, depth) {

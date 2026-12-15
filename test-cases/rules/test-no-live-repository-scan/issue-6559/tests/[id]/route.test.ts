@@ -31,6 +31,7 @@ globSync(join(dirname(alias), "fixtures/*.json"));
 globSync(join(fileURLToPath(dirname(import.meta.url)), "fixtures/*.json"));
 const moduleUrl = import.meta.url;
 globSync(join(fileURLToPath(dirname(moduleUrl)), "fixtures/*.json"));
+globSync(join(fileURLToPath(dirname(dirname(import.meta.url))), "fixtures/*.json"));
 const here = () => `${import.meta.dirname}/.`;
 globSync(join(dirname(here()), "fixtures/*.json"));
 const self = () => __filename;

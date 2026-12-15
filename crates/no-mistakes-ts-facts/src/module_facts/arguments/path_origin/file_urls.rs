@@ -81,12 +81,14 @@ impl<'a> Projector<'a, '_> {
         call: &CallExpression<'a>,
         name: &str,
         input: &Expression<'a>,
+        module_url_directory: bool,
     ) -> bool {
         if !self.node_url_conversion(call, name) {
             return false;
         }
         match name {
             "pathToFileURL" => true,
+            "fileURLToPath" if module_url_directory => true,
             "fileURLToPath" => match input.get_inner_expression() {
                 Expression::NewExpression(url) => self.node_url_constructor(&url.callee),
                 Expression::CallExpression(call) => self.node_url_conversion(call, "pathToFileURL"),

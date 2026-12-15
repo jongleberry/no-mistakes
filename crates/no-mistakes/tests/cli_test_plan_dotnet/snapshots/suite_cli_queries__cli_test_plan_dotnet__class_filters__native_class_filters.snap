@@ -135,6 +135,15 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
     ]
   ],
   [
+    "managed/ConditionalSetup.cs",
+    true,
+    "NUnit setup can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
     "suite/Tests/OrbitChecks/Alias.swift",
     true,
     "XCTest owner may be a type alias",

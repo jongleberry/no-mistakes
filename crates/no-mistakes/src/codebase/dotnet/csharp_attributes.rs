@@ -72,8 +72,9 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                     let owner = node.parent().and_then(|list| list.parent());
                     let usages = match owner.map(|owner| owner.kind()) {
                         Some("method_declaration") => &mut imports.methods,
-                        Some("class_declaration" | "record_declaration") => &mut imports.classes,
-                        _ => continue,
+                        // A preprocessor branch can wrap just the attribute list.
+                        // Keep possible setup attributes even when the owner is unclear.
+                        _ => &mut imports.non_methods,
                     };
                     let last = name.child_by_field_name("name").unwrap_or(name);
                     usages.push(AttributeUsage {
@@ -166,7 +167,7 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {
     let facts = &file.attributes;
     // Class attributes can use aliases declared later in the traversal or in another file.
-    if facts.classes.iter().any(|usage| {
+    if facts.non_methods.iter().any(|usage| {
         candidates(usage, &facts.local, globals)
             .iter()
             .any(|target| resolve::is_setup_fixture(target))

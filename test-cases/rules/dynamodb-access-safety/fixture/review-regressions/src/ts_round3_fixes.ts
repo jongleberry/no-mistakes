@@ -775,3 +775,37 @@ export async function finallySendsScanBeforeLoopBreak(failed: boolean) {
     }
   }
 }
+
+export async function finallyAssignsLoopLocal() {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  while (true) {
+    let cmd: unknown;
+    try {
+      break;
+    } finally {
+      cmd = new QueryCommand({
+        TableName: "orders",
+        KeyConditionExpression: "pk = :p",
+        Limit: 1,
+      });
+    }
+  }
+  await client.send(cmd as never);
+}
+
+export async function finallySendsLoopLocalOnContinue(failed: boolean) {
+  do {
+    let cmd: unknown = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+    try {
+      if (failed) throw new Error("fail");
+      cmd = new ScanCommand({ TableName: "orders" });
+      continue;
+    } finally {
+      await client.send(cmd as never);
+    }
+  } while (false);
+}

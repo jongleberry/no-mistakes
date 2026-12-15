@@ -96,7 +96,7 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
         ts_scans,
         vec![
             136, 143, 152, 158, 165, 180, 215, 319, 416, 448, 506, 555, 572, 584, 614, 626, 640,
-            670, 679, 711, 727, 743, 758, 774,
+            670, 679, 711, 727, 743, 758, 774, 793, 808,
         ],
         "TS scans: {ts_scans:?}"
     );

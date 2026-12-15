@@ -11,6 +11,9 @@ pub(super) struct DeferredJump {
 
 pub(super) struct FinalizerJumpGate {
     outer_frames: usize,
+    const_depth: usize,
+    cmd_depth: usize,
+    client_depth: usize,
     pub(super) jumps: Vec<DeferredJump>,
 }
 
@@ -107,12 +110,13 @@ impl<'a> TsCollector<'a> {
         let Some(idx) = idx else {
             return;
         };
-        let (const_depth, cmd_depth, client_depth) = {
-            let frame = &self.break_exit_frames[idx];
-            (frame.const_depth, frame.cmd_depth, frame.client_depth)
-        };
-        let snap = self.snapshot_at_depth(const_depth, cmd_depth, client_depth);
-        if self.jump_leaves_finalizer(idx) {
+        // Keep bindings visible to finally until replay forwards the jump.
+        if let Some(gate) = self
+            .finalizer_jump_gates
+            .last()
+            .filter(|g| idx < g.outer_frames)
+        {
+            let snap = self.snapshot_at_depth(gate.const_depth, gate.cmd_depth, gate.client_depth);
             self.finalizer_jump_gates
                 .last_mut()
                 .expect("finalizer gate")
@@ -124,6 +128,8 @@ impl<'a> TsCollector<'a> {
                 });
             return;
         }
+        let frame = &self.break_exit_frames[idx];
+        let snap = self.snapshot_at_depth(frame.const_depth, frame.cmd_depth, frame.client_depth);
         if is_continue {
             self.break_exit_frames[idx].continue_exits.push(snap);
         } else {
@@ -134,6 +140,9 @@ impl<'a> TsCollector<'a> {
     pub(super) fn push_finalizer_jump_gate(&mut self) {
         self.finalizer_jump_gates.push(FinalizerJumpGate {
             outer_frames: self.break_exit_frames.len(),
+            const_depth: self.const_shadow_scopes.len(),
+            cmd_depth: self.command_var_scopes.len(),
+            client_depth: self.client_var_scopes.len(),
             jumps: Vec::new(),
         });
     }
@@ -143,12 +152,6 @@ impl<'a> TsCollector<'a> {
             .pop()
             .map(|gate| gate.jumps)
             .unwrap_or_default()
-    }
-
-    fn jump_leaves_finalizer(&self, idx: usize) -> bool {
-        self.finalizer_jump_gates
-            .last()
-            .is_some_and(|gate| idx < gate.outer_frames)
     }
 
     pub(super) fn record_break_exit(&mut self, label: Option<&str>) {

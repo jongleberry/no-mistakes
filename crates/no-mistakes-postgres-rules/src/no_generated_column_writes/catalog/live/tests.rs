@@ -390,3 +390,22 @@ fn ordered_moves_preserve_first_match_and_collision_in_both_catalogs() {
         .unresolved_adds
         .is_empty());
 }
+
+#[test]
+fn guarded_moves_keep_one_record_per_possible_destination() {
+    let facts = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/guarded-move/repeated.sql"
+    )));
+    let baseline = LiveTables::default();
+    let same = tables_before(&[&facts], &facts.path, 6, 1, &baseline);
+    assert_eq!(same.unresolved_adds.len(), 1);
+    let replayed = live_tables(&[&facts], &baseline);
+    assert_eq!(replayed.unresolved_adds.len(), 2);
+    for schema in ["public", "archive"] {
+        assert!(replayed
+            .unresolved_adds
+            .iter()
+            .any(|add| add.matches_schema(schema)));
+    }
+}

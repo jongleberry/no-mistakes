@@ -68,6 +68,10 @@ impl LiveTables<'_> {
                 _ => true,
             });
             self.unresolved_adds.extend(moved);
+            // Repeated moves can reach the same destination through multiple
+            // paths. Keep one copy of each distinct possibility.
+            self.unresolved_adds.sort_unstable();
+            self.unresolved_adds.dedup();
         }
         // A guarded move may match a CREATE whose placement is still unknown.
         // Its old identity and its destination can both shadow later peers.

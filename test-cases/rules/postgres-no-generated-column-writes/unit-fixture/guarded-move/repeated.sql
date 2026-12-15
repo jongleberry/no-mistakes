@@ -1,0 +1,10 @@
+ALTER TABLE IF EXISTS public.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+SET search_path TO public, pg_catalog, pg_temp;
+ALTER TABLE IF EXISTS items SET SCHEMA public;
+ALTER TABLE IF EXISTS items SET SCHEMA public;
+ALTER TABLE IF EXISTS items SET SCHEMA public;
+ALTER TABLE IF EXISTS items SET SCHEMA archive;
+SET search_path TO archive, public, pg_temp;
+ALTER TABLE IF EXISTS items SET SCHEMA public;
+ALTER TABLE IF EXISTS items SET SCHEMA archive;
+ALTER TABLE IF EXISTS items SET SCHEMA public;

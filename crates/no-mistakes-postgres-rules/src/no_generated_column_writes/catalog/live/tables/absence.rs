@@ -1,7 +1,7 @@
 use super::{relation_suffix_key, LiveTables, SqlCreationNamespace};
 
 use std::collections::BTreeSet;
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct UnresolvedAdd {
     pub(crate) bare: String,
     pub(crate) schemas: Option<Vec<String>>,

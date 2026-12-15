@@ -147,7 +147,11 @@ fn non_ts_duplication_reads_and_parses_each_file_once_in_source_store() {
     assert_eq!(sources.physical_read_count(), 1);
 
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let rule = config.rule_applications(RULE_ID).into_iter().next().unwrap();
+    let rule = config
+        .rule_applications(RULE_ID)
+        .into_iter()
+        .next()
+        .unwrap();
     let run_one = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
     let run_two = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
     assert_eq!(run_one.findings.len(), 1);
@@ -173,34 +177,118 @@ fn duplication_languages_cover_display_names_and_errors() {
         (Bash, "Bash"),
     ] {
         assert_eq!(lang.display_name(), expected);
-        assert_eq!(lang.tree_sitter_language().is_some(), !matches!(lang, JsTs | Rust));
+        assert_eq!(lang.tree_sitter_language().is_some(), lang != JsTs);
     }
     assert!(collect_tree_sitter_tokens(JsTs, "").is_err());
-    assert!(collect_tree_sitter_tokens(Rust, "").is_err());
+    assert!(collect_tree_sitter_tokens(Rust, "").unwrap().is_empty());
+    assert!(collect_tree_sitter_tokens(Rust, "pub fn broken( { let x = ; }").is_err());
     let root = fixture_root().with_file_name("languages").join("rust");
     let file = root.join("src/original.rs");
     let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
     assert!(sources.duplication_tokens(&file, JsTs).is_err());
 
-    let go_a = collect_tree_sitter_tokens(Go, "package p\nfunc f(x int) T { return T{ID: x} }").unwrap();
-    let go_b = collect_tree_sitter_tokens(Go, "package p\nfunc g(y int) T { return T{Code: y} }").unwrap();
+    let go_a =
+        collect_tree_sitter_tokens(Go, "package p\nfunc f(x int) T { return T{ID: x} }").unwrap();
+    let go_b =
+        collect_tree_sitter_tokens(Go, "package p\nfunc g(y int) T { return T{Code: y} }").unwrap();
     assert!(no_mistakes_metrics::duplication::detect(
         &[
-            DuplicationSource { file: "a.go", tokens: &go_a, suppressed: &[] },
-            DuplicationSource { file: "b.go", tokens: &go_b, suppressed: &[] },
+            DuplicationSource {
+                file: "a.go",
+                tokens: &go_a,
+                suppressed: &[]
+            },
+            DuplicationSource {
+                file: "b.go",
+                tokens: &go_b,
+                suppressed: &[]
+            },
         ],
         go_a.len(),
         0,
-    ).is_empty());
+    )
+    .is_empty());
 
-    let kt_a = collect_tree_sitter_tokens(Kotlin, "fun f(limit: Int) { for (i in 0..limit) {} }").unwrap();
-    let kt_b = collect_tree_sitter_tokens(Kotlin, "fun g(count: Int) { for (j in 0..count) {} }").unwrap();
+    let kt_a =
+        collect_tree_sitter_tokens(Kotlin, "fun f(limit: Int) { for (i in 0..limit) {} }").unwrap();
+    let kt_b =
+        collect_tree_sitter_tokens(Kotlin, "fun g(count: Int) { for (j in 0..count) {} }").unwrap();
     assert!(!no_mistakes_metrics::duplication::detect(
         &[
-            DuplicationSource { file: "a.kt", tokens: &kt_a, suppressed: &[] },
-            DuplicationSource { file: "b.kt", tokens: &kt_b, suppressed: &[] },
+            DuplicationSource {
+                file: "a.kt",
+                tokens: &kt_a,
+                suppressed: &[]
+            },
+            DuplicationSource {
+                file: "b.kt",
+                tokens: &kt_b,
+                suppressed: &[]
+            },
         ],
         kt_a.len(),
         0,
-    ).is_empty());
+    )
+    .is_empty());
+}
+
+#[test]
+fn rust_tree_sitter_fixes_field_and_path_names() {
+    let tokens = |source| collect_tree_sitter_tokens(DuplicationLanguage::Rust, source).unwrap();
+    let renamed = tokens(
+        "fn f(value: i32) -> bool { let row = Item { id: value, amount: value }; row.id == 0 || row.amount < 0 }",
+    );
+    let renamed_clone = tokens(
+        "fn g(other: i32) -> bool { let item = Item { id: other, amount: other }; item.id == 0 || item.amount < 0 }",
+    );
+    let other_fields = tokens(
+        "fn g(other: i32) -> bool { let item = Item { code: other, total: other }; item.code == 0 || item.total < 0 }",
+    );
+    use no_mistakes_metrics::duplication::SourceToken;
+    fn sources<'a>(
+        left: &'a [SourceToken],
+        right: &'a [SourceToken],
+    ) -> [DuplicationSource<'a>; 2] {
+        [
+            DuplicationSource {
+                file: "a.rs",
+                tokens: left,
+                suppressed: &[],
+            },
+            DuplicationSource {
+                file: "b.rs",
+                tokens: right,
+                suppressed: &[],
+            },
+        ]
+    }
+    assert!(
+        !no_mistakes_metrics::duplication::detect(
+            &sources(&renamed, &renamed_clone),
+            renamed.len(),
+            0
+        )
+        .is_empty(),
+        "renamed locals with the same field names should match"
+    );
+    assert!(
+        no_mistakes_metrics::duplication::detect(
+            &sources(&renamed, &other_fields),
+            renamed.len(),
+            0
+        )
+        .is_empty(),
+        "struct field names stay fixed"
+    );
+    let io_path = tokens(
+        "fn load(value: i32) -> bool { let row = std::io::Error; let item = Item { id: value }; item.id == 0 }",
+    );
+    let fmt_path = tokens(
+        "fn load(value: i32) -> bool { let row = std::fmt::Error; let item = Item { id: value }; item.id == 0 }",
+    );
+    assert!(
+        no_mistakes_metrics::duplication::detect(&sources(&io_path, &fmt_path), io_path.len(), 0)
+            .is_empty(),
+        "path segments after :: stay fixed"
+    );
 }

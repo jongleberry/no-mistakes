@@ -11,9 +11,8 @@ Dart, Ruby, PHP, Elixir, and Bash that should share an implementation.
 The rule compares parsed tokens within and across selected files of the same
 language (JavaScript and TypeScript share one language family; unrelated
 languages are never compared against each other). It uses prepared OXC tokens
-for JavaScript and TypeScript, `syn`/`proc-macro2` tokens for Rust, and pinned
-tree-sitter grammars for Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir,
-and Bash.
+for JavaScript and TypeScript, and one pinned tree-sitter parse per file for
+Rust, Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash.
 
 It ignores formatting and comments and tolerates consistent identifier renaming.
 Member and field names after `.`, `?.`, `&.`,`->`, `?->`, `::`, or `..`, static

@@ -70,7 +70,8 @@ impl DuplicationLanguage {
 
     pub(crate) fn tree_sitter_language(self) -> Option<tree_sitter::Language> {
         Some(match self {
-            Self::JsTs | Self::Rust => return None,
+            Self::JsTs => return None,
+            Self::Rust => tree_sitter_rust::LANGUAGE.into(),
             Self::Go => tree_sitter_go::LANGUAGE.into(),
             Self::Java => tree_sitter_java::LANGUAGE.into(),
             Self::Kotlin => tree_sitter_kotlin_ng::LANGUAGE.into(),

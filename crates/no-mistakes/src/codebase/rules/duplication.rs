@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 mod languages;
 mod suppression;
+mod tree_sitter_parser;
 mod tree_sitter_tokens;
 pub(crate) use languages::DuplicationLanguage;
 use suppression::DirectiveRanges;

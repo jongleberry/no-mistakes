@@ -11,9 +11,9 @@ The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS and Rust
 complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
-JavaScript and TypeScript (`oxc`, reusing the single shared parse), Rust
-(`syn`/`proc-macro2`), and Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP,
-Elixir, and Bash (pinned tree-sitter grammars) through Rust, CLI `check`,
+JavaScript and TypeScript (`oxc`, reusing the single shared parse) and Rust,
+Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
+tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions

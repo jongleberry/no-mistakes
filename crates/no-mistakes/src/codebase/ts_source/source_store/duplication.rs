@@ -1,7 +1,7 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::rules::duplication::{collect_tree_sitter_tokens, DuplicationLanguage};
 use dashmap::DashMap;
-use no_mistakes_metrics::duplication::{collect_rust_tokens, SourceToken};
+use no_mistakes_metrics::duplication::SourceToken;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -23,8 +23,6 @@ impl SourceStore {
                 .read_source_path(path)
                 .map_err(|error| format!("failed to read source: {error}"))?;
             let tokens = match language {
-                DuplicationLanguage::Rust => collect_rust_tokens(&source)
-                    .map_err(|_| "failed to parse Rust source".to_owned())?,
                 DuplicationLanguage::JsTs => {
                     return Err("prepared tokens are unavailable".to_owned());
                 }

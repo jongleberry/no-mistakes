@@ -1,24 +1,19 @@
 use super::languages::DuplicationLanguage;
+use super::tree_sitter_parser::parse_tree;
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 /// Parses a supported tree-sitter language once and projects leaf tokens for duplication.
 pub(crate) fn collect_tree_sitter_tokens(
     language: DuplicationLanguage,
     source: &str,
 ) -> Result<Vec<SourceToken>, String> {
-    let ts_language = language
-        .tree_sitter_language()
-        .ok_or_else(|| format!("{} does not use a tree-sitter tokenizer", language.display_name()))?;
-    let mut parser = Parser::new();
-    parser
-        .set_language(&ts_language)
-        .map_err(|error| format!("failed to load {} grammar: {error}", language.display_name()))?;
-    let tree = parser
-        .parse(source, None)
-        .ok_or_else(|| format!("failed to parse {} source", language.display_name()))?;
+    let tree = parse_tree(language, source)?;
     if tree.root_node().has_error() {
-        return Err(format!("failed to parse {} source", language.display_name()));
+        return Err(format!(
+            "failed to parse {} source",
+            language.display_name()
+        ));
     }
 
     let encoder = TokenEncoder::new(source);
@@ -38,7 +33,8 @@ pub(crate) fn collect_tree_sitter_tokens(
                 let range = node.byte_range();
                 if range.start < range.end {
                     if let Some(text) = source.get(range.start..range.end) {
-                        let (kind, fixed) = classify_leaf(language, node, text, prev_was_member_sep);
+                        let (kind, fixed) =
+                            classify_leaf(language, node, text, prev_was_member_sep);
                         tokens.push(encoder.encode(
                             kind,
                             text,
@@ -98,6 +94,9 @@ fn classify_leaf(
         };
         return (kind, false);
     }
+    if is_rust_keyword_leaf(language, node.kind()) {
+        return (DuplicationTokenKind::Keyword, false);
+    }
     if is_renamable_identifier(language, node) {
         let fixed = prev_was_member_sep || is_fixed_member_context(node);
         return (DuplicationTokenKind::Identifier, fixed);
@@ -137,18 +136,34 @@ fn is_renamable_identifier(language: DuplicationLanguage, node: Node<'_>) -> boo
         DuplicationLanguage::Bash => {
             kind == "variable_name"
                 || (kind == "word"
-                    && node
-                        .parent()
-                        .is_some_and(|parent| {
-                            parent.kind() == "function_definition"
-                                && parent.child_by_field_name("name") == Some(node)
-                        }))
+                    && node.parent().is_some_and(|parent| {
+                        parent.kind() == "function_definition"
+                            && parent.child_by_field_name("name") == Some(node)
+                    }))
         }
-        DuplicationLanguage::JsTs | DuplicationLanguage::Rust => false,
+        DuplicationLanguage::Rust => matches!(
+            kind,
+            "identifier" | "type_identifier" | "field_identifier" | "shorthand_field_identifier"
+        ),
+        DuplicationLanguage::JsTs => false,
     }
 }
 
+fn is_rust_keyword_leaf(language: DuplicationLanguage, kind: &str) -> bool {
+    language == DuplicationLanguage::Rust
+        && matches!(
+            kind,
+            "primitive_type" | "self" | "crate" | "super" | "mutable_specifier"
+        )
+}
+
 fn is_fixed_member_context(node: Node<'_>) -> bool {
+    if matches!(
+        node.kind(),
+        "field_identifier" | "shorthand_field_identifier"
+    ) {
+        return true;
+    }
     let Some(parent) = node.parent() else {
         return false;
     };
@@ -167,11 +182,9 @@ fn is_fixed_member_context(node: Node<'_>) -> bool {
             || matches!(parent_kind, "label" | "name_colon" | "argument_label");
     }
     if parent_kind == "literal_element"
-        && parent
-            .parent()
-            .is_some_and(|gp| {
-                gp.kind() == "keyed_element" && gp.child_by_field_name("key") == Some(parent)
-            })
+        && parent.parent().is_some_and(|gp| {
+            gp.kind() == "keyed_element" && gp.child_by_field_name("key") == Some(parent)
+        })
     {
         return true;
     }

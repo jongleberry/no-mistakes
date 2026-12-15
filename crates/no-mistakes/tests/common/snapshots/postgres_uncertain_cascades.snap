@@ -2,6 +2,20 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
   "array": {
     "exitCode": 1,
     "report": {
@@ -41,6 +55,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.summary AS SELECT 1 AS id;",
           "target": "materialized-view:summary"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:summary at schema.sql:4 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.sql",
+          "line": 1,
+          "message": "controls.sql: materialized-view:missing: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.missing AS SELECT 1 AS id;",
+          "target": "materialized-view:missing"
+        },
+        {
+          "file": "controls.sql",
+          "line": 1,
+          "message": "controls.sql: materialized-view:missing: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.missing AS SELECT 1 AS id;",
+          "target": "materialized-view:missing"
         }
       ],
       "warnings": [

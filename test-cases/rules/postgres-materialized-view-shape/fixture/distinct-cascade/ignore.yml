@@ -1,0 +1,7 @@
+unanalyzable: ignore
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql, controls.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository

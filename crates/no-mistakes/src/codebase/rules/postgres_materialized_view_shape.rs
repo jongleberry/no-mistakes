@@ -22,7 +22,11 @@ pub(crate) fn check_with_files_sources_and_facts(
         facts,
         RULE_ID,
         |rule| {
-            let compiled = compile(&rule.try_rule_options()?)?;
+            let mut compiled = compile(&rule.try_rule_options()?)?;
+            compiled.report_unknown_indexes = matches!(
+                config.effective_rule_analysis(rule)?.unanalyzable,
+                crate::config::v2::Unanalyzable::Report | crate::config::v2::Unanalyzable::Error
+            );
             Ok((compiled.path.clone(), (compiled, rule.message.clone())))
         },
         |(mut compiled, message), catalog, path| {

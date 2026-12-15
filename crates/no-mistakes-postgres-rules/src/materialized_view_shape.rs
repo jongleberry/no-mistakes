@@ -30,6 +30,7 @@ pub struct Options {
 
 pub struct Compiled {
     pub path: String,
+    pub report_unknown_indexes: bool,
     pub(super) additional: u64,
     pub(super) functions: Vec<String>,
     pub(super) base_tables: Vec<BaseTable>,
@@ -69,6 +70,7 @@ pub fn compile(options: &Options) -> Result<Compiled> {
         .collect::<Result<Vec<_>>>()?;
     Ok(Compiled {
         path: options.schema_catalog_path.clone(),
+        report_unknown_indexes: true,
         additional: options.min_additional_indexes.unwrap_or(1),
         functions,
         base_tables: options.allow_base_tables.clone(),

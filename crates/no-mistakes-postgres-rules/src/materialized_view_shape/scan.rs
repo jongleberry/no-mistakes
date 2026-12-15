@@ -20,7 +20,7 @@ pub fn evaluate(
     let findings_by_view: Vec<Vec<RuleFinding>> = views
         .par_iter()
         .map(|view| {
-            let mut messages = index_problems(catalog, view, compiled.additional);
+            let mut messages = index_problems(catalog, view, compiled);
             expand(
                 &view.name,
                 catalog,

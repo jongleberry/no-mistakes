@@ -6,11 +6,11 @@ pub fn usable(index: &CatalogIndexInfo) -> bool {
 pub(super) fn index_problems(
     catalog: &SchemaCatalog,
     view: &CatalogView,
-    minimum: u64,
+    compiled: &super::Compiled,
 ) -> BTreeSet<String> {
     let mut messages = BTreeSet::new();
     let Some(indexes) = &view.indexes else {
-        if catalog.from_migrations() {
+        if compiled.report_unknown_indexes && catalog.from_migrations() {
             messages.insert(
                 "cannot verify the required refresh and read indexes after migration replay; supply a complete schema catalog or a live database to verify which indexes remain"
                     .to_string(),
@@ -38,6 +38,7 @@ pub(super) fn index_problems(
         );
     }
     let additional = indexes.len().saturating_sub(usize::from(unique)) as u64;
+    let minimum = compiled.additional;
     if additional < minimum {
         messages.insert(format!(
             "has {additional} additional indexes, needs at least {minimum}; add read indexes for ranking queries"

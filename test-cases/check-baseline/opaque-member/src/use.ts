@@ -11,3 +11,6 @@ http.query(optionsOnly);
 client.query({ [key]: sql });
 const spread = { ...options };
 client.query(spread);
+const request = { resource: "http" };
+type Options = typeof request;
+http.query(request);

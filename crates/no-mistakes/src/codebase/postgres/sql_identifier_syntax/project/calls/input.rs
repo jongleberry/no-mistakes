@@ -84,24 +84,6 @@ pub(super) fn wanted_bindings(syntax: &mut Syntax, owners: &Owners<'_>) -> FxHas
         })
         .collect();
     if let Some(members) = syntax.ratchet_members.take() {
-        // A const binding does not freeze its object. Only trust the initial
-        // keys when every runtime reference is a direct query argument.
-        if !syntax.non_query_objects.is_empty() {
-            let direct: FxHashSet<_> = members
-                .iter()
-                .filter_map(|(_, input)| match input {
-                    Input::Reference(at) => Some(*at),
-                    _ => None,
-                })
-                .collect();
-            for (reference, owner) in owners {
-                if owner.runtime && !direct.contains(reference) {
-                    syntax
-                        .non_query_objects
-                        .remove(&(owner.span.start, owner.span.end));
-                }
-            }
-        }
         let mut expanded = Vec::with_capacity(members.len());
         for (call_span, input) in members {
             let Input::Reference(reference) = input else {

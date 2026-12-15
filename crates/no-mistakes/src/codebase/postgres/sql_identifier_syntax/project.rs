@@ -95,10 +95,19 @@ fn collect_prepared(
     super::choice::prepare(program, module, &mut selections, &mut syntax);
     syntax.visit_program(program);
     syntax.safe_parameterized = template_binds::safe_constants(module, &syntax.calls);
+    // A const object may change or escape through other runtime references.
+    // Type-only references cannot change the initial keys.
+    let direct = direct_member_arguments(&syntax);
     let mut owners = FxHashMap::default();
     for binding in &module.bindings {
         for usage in &binding.references {
-            owners.insert((usage.span.start, usage.span.end), binding);
+            let at = (usage.span.start, usage.span.end);
+            owners.insert(at, binding);
+            if usage.runtime && direct.as_ref().is_some_and(|args| !args.contains(&at)) {
+                syntax
+                    .non_query_objects
+                    .remove(&(binding.span.start, binding.span.end));
+            }
         }
     }
     let wanted = calls::wanted_bindings(&mut syntax, &owners);
@@ -153,3 +162,20 @@ fn collect_prepared(
 mod aliases;
 mod calls;
 mod demand;
+
+fn direct_member_arguments(syntax: &Syntax) -> Option<FxHashSet<Span>> {
+    if syntax.non_query_objects.is_empty() {
+        return None;
+    }
+    Some(
+        syntax
+            .ratchet_members
+            .as_ref()?
+            .iter()
+            .filter_map(|(_, input)| match input {
+                Input::Reference(at) => Some(*at),
+                _ => None,
+            })
+            .collect(),
+    )
+}

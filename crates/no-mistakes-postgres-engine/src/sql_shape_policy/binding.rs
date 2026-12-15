@@ -1,5 +1,7 @@
 use super::{relation_part_key, SchemaCatalog};
+use no_mistakes_postgres_sql::statement_facts::ColumnAction;
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlRelationPresence as Presence};
+use std::collections::BTreeMap;
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.
 pub(super) fn binding<'a>(
@@ -28,51 +30,48 @@ pub(super) fn binding<'a>(
         _ => relation_part_key(&change.table),
     };
     lookup(catalog, change, path, &name, &Default::default())
+        .ok()
+        .flatten()
 }
 
+// Ok(None) proves vacancy. An incomplete inventory cannot prove a guard skipped.
 fn lookup<'a>(
     catalog: &SchemaCatalog,
     change: &PendingChange,
     path: &'a [String],
     name: &str,
-    local: &std::collections::BTreeMap<&str, bool>,
-) -> Option<&'a str> {
+    local: &BTreeMap<String, Presence>,
+) -> Result<Option<&'a str>, ()> {
     use no_mistakes_postgres_sql::SearchPathResolution;
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
-        if let Some(present) = local.get(schema.as_str()) {
-            if *present {
-                return Some(schema);
-            }
-            continue;
-        }
-        match change.presence.get(&key) {
+        match local.get(&key).or_else(|| change.presence.get(&key)) {
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
             Some(Presence::IfPresent(from)) => {
                 let source = super::relation_suffix_key(from);
                 match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {
                     SearchPathResolution::Temporary => continue,
-                    SearchPathResolution::Unknown => return None,
+                    SearchPathResolution::Unknown => return Err(()),
                     SearchPathResolution::Physical(_) => {}
                 }
             }
-            Some(_) => return None,
+            Some(_) => return Err(()),
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}
             None => match catalog.resolve_before_temp(std::slice::from_ref(schema), name) {
                 SearchPathResolution::Temporary => continue,
-                SearchPathResolution::Unknown => return None,
+                SearchPathResolution::Unknown => return Err(()),
                 SearchPathResolution::Physical(_) => {}
             },
         }
-        return Some(schema);
+        return Ok(Some(schema));
     }
-    None
+    Ok(None)
 }
 
-// Bare and qualified entries can describe the same relation. Replay only
-// this source's lifetime, resolving each DDL on its own statement-time path.
+// Bare and qualified entries can describe the same relation. Replay
+// their lifetimes, resolving each DDL on its own statement-time path.
 pub(super) fn source_owner<'a>(
     catalog: &SchemaCatalog,
     change: &PendingChange,
@@ -81,48 +80,63 @@ pub(super) fn source_owner<'a>(
     earlier: &[PendingChange],
     defaults: &[String],
 ) -> Option<&'a str> {
-    let mut local = std::collections::BTreeMap::new();
+    let mut local = BTreeMap::new();
     if change.presence.contains_key(source) {
+        // Apply each rename as one move. Its source is resolved before either
+        // side is updated, so a chain can use any preceding bare creation.
         for item in earlier.iter().filter(|item| {
             (item.creates_table || item.column.is_none())
-                && relation_part_key(&item.table) == source
+                && item.action != ColumnAction::RenameSource
         }) {
-            let owner = if item.schema.is_some() || item.creates_table || item.rename.is_some() {
-                let Some(owner) = binding(catalog, item, defaults) else {
-                    if item.rename.is_some() {
-                        continue;
-                    }
-                    return None;
-                };
-                // A qualified IF EXISTS destination still depends on the
-                // source inventory. Leave it for lookup to resolve.
-                if item.rename.is_some()
-                    && matches!(
-                        change
-                            .presence
-                            .get(&format!("{}.{source}", relation_part_key(owner))),
-                        Some(Presence::IfPresent(_))
-                    )
-                {
-                    local.remove(owner);
-                    continue;
-                }
-                owner
-            } else {
-                let at_drop = match item.path.as_deref()? {
-                    [] => defaults,
-                    explicit => explicit,
-                };
-                // DROP IF EXISTS may find no source. It cannot erase a later CREATE.
-                let Some(owner) = lookup(catalog, item, at_drop, source, &local) else {
-                    continue;
-                };
-                owner
-            };
-            local.insert(owner, item.creates_table || item.rename.is_some());
+            record(catalog, item, defaults, &mut local);
         }
     }
-    lookup(catalog, change, path, source, &local)
+    lookup(catalog, change, path, source, &local).ok().flatten()
+}
+
+fn record(
+    catalog: &SchemaCatalog,
+    item: &PendingChange,
+    defaults: &[String],
+    local: &mut BTreeMap<String, Presence>,
+) {
+    use Presence::{Absent, Possible, Present};
+    let dest = relation_part_key(&item.table);
+    let key = |owner: &str, name: &str| format!("{}.{name}", relation_part_key(owner));
+    let source = item
+        .rename
+        .as_ref()
+        .map_or(dest.as_str(), |r| super::relation_suffix_key(&r.source));
+    let path = match (&item.schema, item.path.as_deref()) {
+        (Some(owner), _) => std::slice::from_ref(owner),
+        (_, Some([])) => defaults,
+        (_, Some(path)) => path,
+        _ => {
+            local.retain(|name, _| super::relation_suffix_key(name) != dest);
+            return;
+        }
+    };
+    let resolution = if item.creates_table || (item.schema.is_some() && item.rename.is_none()) {
+        binding(catalog, item, defaults).map(Some).ok_or(())
+    } else {
+        lookup(catalog, item, path, source, local)
+    };
+    match resolution {
+        Ok(Some(owner)) => {
+            if !item.creates_table {
+                local.insert(key(owner, source), Absent);
+            }
+            if item.creates_table || item.rename.is_some() {
+                local.insert(key(owner, &dest), Present);
+            }
+        }
+        Ok(None) => {}
+        Err(()) => {
+            for owner in path {
+                local.insert(key(owner, &dest), Possible);
+            }
+        }
+    }
 }
 
 pub(super) fn binding_at<'a>(

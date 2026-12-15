@@ -755,6 +755,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "ordered.sql",
+          "line": 103,
+          "message": "ordered.sql:103: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM first.staged;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "ordered.sql",
           "line": 33,
           "message": "ordered.sql:33: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",

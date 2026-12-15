@@ -1,3 +1,4 @@
+<!-- cspell:ignore proptest -->
 # `test-no-live-repository-scan`
 
 <!-- cspell:ignore fdir subshells -->

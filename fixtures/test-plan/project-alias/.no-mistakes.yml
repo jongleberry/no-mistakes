@@ -1,0 +1,10 @@
+tests:
+  dotnet:
+    solutions: [Both.sln]
+    projects:
+      first:
+        project: first/First.csproj
+        test: true
+      last:
+        project: last/./Last.csproj
+        test: true

@@ -461,3 +461,30 @@ fn transitive_project_impact_and_linked_test_membership_preserve_selection() {
     assert_eq!(targets.len(), 1, "{report}");
     assert_eq!(targets[0]["config"], "Parent.csproj");
 }
+
+#[test]
+fn solution_matches_project_aliases_without_rewriting_runner_arguments() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/project-alias");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "Both.sln",
+        "--global-config-fallback",
+        "false",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let targets = report["execution_targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 2, "{report}");
+    assert_eq!(targets[1]["runner_args"][0], "last/./Last.csproj");
+}

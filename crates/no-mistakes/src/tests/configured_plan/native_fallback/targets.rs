@@ -46,24 +46,6 @@ pub(super) fn dotnet_fallback_tests(
     dotnet::ScopedTests::default()
 }
 
-pub(super) fn tests_with_target_configs<I>(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: I,
-) -> Vec<PathBuf>
-where
-    I: IntoIterator<Item = String>,
-{
-    let configs: BTreeSet<String> = configs
-        .into_iter()
-        .map(|config| normalize_config_path(&config))
-        .collect();
-    if configs.is_empty() {
-        return Vec::new();
-    }
-    tests_with_target_config_set(all_tests, discovered, &configs)
-}
-
 fn tests_with_strict_target_configs<I>(
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
@@ -98,30 +80,21 @@ where
         .collect()
 }
 
-pub(super) fn tests_with_nonempty_target_configs<I>(
+pub(super) fn tests_with_target_configs(
+    root: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
-    configs: I,
-) -> Vec<PathBuf>
-where
-    I: IntoIterator<Item = String>,
-{
-    let configs: BTreeSet<String> = configs
+    configs: impl IntoIterator<Item = String>,
+) -> dotnet::ScopedTests {
+    use no_mistakes::codebase::dotnet::resolve_msbuild_path;
+    let projects: BTreeSet<_> = configs
         .into_iter()
-        .map(|config| normalize_config_path(&config))
+        .map(|config| resolve_msbuild_path(root, &config))
         .collect();
-    if configs.is_empty() {
-        return Vec::new();
+    if projects.is_empty() {
+        return dotnet::ScopedTests::default();
     }
-    tests_with_target_config_set(all_tests, discovered, &configs)
-}
-
-fn tests_with_target_config_set(
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    configs: &BTreeSet<String>,
-) -> Vec<PathBuf> {
-    all_tests
+    let files = all_tests
         .iter()
         .filter(|test| {
             discovered
@@ -129,13 +102,13 @@ fn tests_with_target_config_set(
                 .get(*test)
                 .is_some_and(|targets| {
                     targets.iter().any(|target| {
-                        target
-                            .config
-                            .as_ref()
-                            .is_none_or(|config| configs.contains(&normalize_config_path(config)))
+                        target.config.as_ref().is_none_or(|config| {
+                            projects.contains(&resolve_msbuild_path(root, config))
+                        })
                     })
                 })
         })
         .cloned()
-        .collect()
+        .collect();
+    dotnet::ScopedTests { files, projects }
 }

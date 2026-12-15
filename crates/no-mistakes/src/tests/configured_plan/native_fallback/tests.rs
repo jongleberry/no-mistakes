@@ -313,10 +313,12 @@ fn target_config_matching_normalizes_dot_prefixes() {
 
     assert_eq!(
         tests_with_target_configs(
+            root,
             &all_tests,
             &discovered,
             ["clients/tests/App.Tests/App.Tests.csproj".to_string()]
-        ),
+        )
+        .files,
         vec![test]
     );
 }
@@ -358,10 +360,12 @@ fn scoped_fallback_preserves_unscoped_discovered_tests() {
 
     assert_eq!(
         tests_with_target_configs(
+            root,
             &all_tests,
             &discovered,
             ["clients/tests/App.Tests/App.Tests.csproj".to_string()]
-        ),
+        )
+        .files,
         vec![scoped, unscoped]
     );
 }
@@ -388,7 +392,8 @@ fn empty_scoped_configs_do_not_select_unscoped_tests() {
     };
 
     assert!(
-        tests_with_nonempty_target_configs(&all_tests, &discovered, Vec::<String>::new())
+        tests_with_target_configs(root, &all_tests, &discovered, Vec::<String>::new())
+            .files
             .is_empty()
     );
 }

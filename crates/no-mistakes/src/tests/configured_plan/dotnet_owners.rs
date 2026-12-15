@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct Owners {
     pub(super) direct: HashSet<String>,
     pub(super) full_suite: bool,
-    pub(super) projects: BTreeSet<String>,
+    pub(super) projects: BTreeSet<PathBuf>,
 }
 
 /// A linked source has one graph node even when several projects compile it.
@@ -38,13 +38,14 @@ fn affected_owners(
     root: &Path,
     facts: &DotnetFactMap,
     test: &SelectedTest,
-    projects: &BTreeSet<String>,
+    projects: &BTreeSet<PathBuf>,
     scopes: &mut HashMap<PathBuf, BTreeSet<PathBuf>>,
 ) -> Option<BTreeSet<usize>> {
     let dependency = impact_reason_label(EdgeKind::DotnetProjectDependency);
     let mut selected = BTreeSet::new();
     for (index, target) in test.targets.iter().enumerate() {
-        let config = super::native_fallback::normalize_config_path(target.config.as_deref()?);
+        let config =
+            no_mistakes::codebase::dotnet::resolve_msbuild_path(root, target.config.as_deref()?);
         if projects.contains(&config) {
             selected.insert(index);
         }
@@ -59,7 +60,10 @@ fn affected_owners(
         let changed = crate::config::resolve(root, Path::new(&reason.changed_file));
         let mut matched = false;
         for (index, target) in test.targets.iter().enumerate() {
-            let owner = crate::config::resolve(root, Path::new(target.config.as_ref()?));
+            let owner = no_mistakes::codebase::dotnet::resolve_msbuild_path(
+                root,
+                target.config.as_deref()?,
+            );
             let owner = &facts.projects.get(&owner)?.project_path;
             let scope = scopes
                 .entry(owner.clone())

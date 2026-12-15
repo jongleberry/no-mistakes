@@ -1,6 +1,4 @@
-use super::{
-    relative_path, slash_path, tests_with_nonempty_target_configs, tests_with_target_configs,
-};
+use super::{relative_path, slash_path, tests_with_target_configs};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -53,7 +51,7 @@ fn project_config(root: &Path, project_path: &Path) -> String {
 #[derive(Default)]
 pub(super) struct ScopedTests {
     pub(super) files: Vec<PathBuf>,
-    pub(super) projects: BTreeSet<String>,
+    pub(super) projects: BTreeSet<PathBuf>,
 }
 
 pub(super) fn project_fallback_tests(
@@ -106,21 +104,7 @@ pub(super) fn project_fallback_tests(
         }
     }
 
-    if test_project_configs.is_empty() {
-        return ScopedTests::default();
-    }
-
-    ScopedTests {
-        files: tests_with_nonempty_target_configs(
-            all_tests,
-            discovered,
-            test_project_configs.iter().cloned(),
-        ),
-        projects: test_project_configs
-            .into_iter()
-            .map(|path| super::normalize_config_path(&path))
-            .collect(),
-    }
+    tests_with_target_configs(root, all_tests, discovered, test_project_configs)
 }
 
 pub(super) fn solution_fallback_tests(
@@ -140,17 +124,7 @@ pub(super) fn solution_fallback_tests(
     };
     let solution_dir = solution_path.parent().unwrap_or(root);
     let project_configs = parse_solution_projects(root, solution_dir, &source);
-    if project_configs.is_empty() {
-        return ScopedTests::default();
-    }
-
-    ScopedTests {
-        files: tests_with_target_configs(all_tests, discovered, project_configs.iter().cloned()),
-        projects: project_configs
-            .into_iter()
-            .map(|path| super::normalize_config_path(&path))
-            .collect(),
-    }
+    tests_with_target_configs(root, all_tests, discovered, project_configs)
 }
 
 pub(super) fn parse_solution_projects(

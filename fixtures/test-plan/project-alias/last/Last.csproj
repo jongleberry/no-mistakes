@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../first/First.cs" Link="First.cs" /></ItemGroup>
+</Project>

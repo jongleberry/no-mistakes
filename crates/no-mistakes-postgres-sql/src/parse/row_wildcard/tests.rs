@@ -113,3 +113,37 @@ fn handles_collisions_invalid_positions_and_keeps_other_dialects_unchanged() {
     assert!(Parser::parse_sql(&AnsiDialect {}, "SELECT (w).* FROM widgets w").is_err());
     assert!(Parser::parse_sql(&MySqlDialect {}, "SELECT (w).* FROM widgets w").is_err());
 }
+
+#[test]
+fn nested_row_wildcards_parse_once_per_site_in_linear_time() {
+    let mut sql = String::from("SELECT (ROW(1)).*");
+    for _ in 1..24 {
+        sql = format!("SELECT (ROW(({sql}))).*");
+    }
+    let mut tokens = sqlparser::tokenizer::Tokenizer::new(&PostgreSqlDialect {}, &sql)
+        .tokenize_with_location()
+        .unwrap();
+    let mut inner_calls = 0usize;
+    let prepared = super::prepare_counted(&mut tokens, &mut inner_calls);
+    assert_eq!(inner_calls, 24);
+    assert_eq!(prepared.entries.len(), 1);
+    let statements = parse_postgres_sql(&sql).unwrap_or_else(|e| panic!("depth 24 failed: {e}"));
+    assert_eq!(statements.len(), 1);
+    let Statement::Query(query) = &statements[0] else {
+        panic!("expected query");
+    };
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        panic!("expected select");
+    };
+    assert!(matches!(
+        select.projection.as_slice(),
+        [SelectItem::QualifiedWildcard(
+            SelectItemQualifiedWildcardKind::Expr(_),
+            _
+        )]
+    ));
+
+    // An unparseable outer expression preserves valid inner wildcards and still fails parse.
+    assert!(parse_postgres_sql("SELECT (1 + , (SELECT (w).* FROM widgets w)).*").is_err());
+    assert!(parse_postgres_sql("SELECT (1 + (SELECT (w).* FROM widgets w))").is_ok());
+}

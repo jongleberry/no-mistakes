@@ -2,7 +2,10 @@ use super::functions::{
     data_backed_projection, projection_can_expand, projection_traversal_boundary,
 };
 use crate::idents::visit_child_exprs;
-use sqlparser::ast::{Distinct, Expr, Function, OrderByKind, Query, Select, SelectItem, SetExpr};
+use sqlparser::ast::{
+    Distinct, Expr, Function, OrderByKind, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, SetExpr,
+};
 
 mod implicit_group;
 use implicit_group::contains_plain_aggregate;
@@ -158,7 +161,12 @@ fn projected(select: &Select) -> Vec<&Expr> {
         .projection
         .iter()
         .filter_map(|item| match item {
-            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => Some(expr),
+            SelectItem::UnnamedExpr(expr)
+            | SelectItem::ExprWithAlias { expr, .. }
+            | SelectItem::ExprWithAliases { expr, .. }
+            | SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::Expr(expr), _) => {
+                Some(expr)
+            }
             _ => None,
         })
         .collect()

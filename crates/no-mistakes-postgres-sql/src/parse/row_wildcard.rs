@@ -15,19 +15,18 @@ pub(crate) struct RowWildcards {
 }
 
 pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) -> RowWildcards {
+    let mut inner_parses = 0usize;
+    prepare_counted(tokens, &mut inner_parses)
+}
+
+pub(super) fn prepare_counted(
+    tokens: &mut Vec<TokenWithSpan>,
+    inner_parses: &mut usize,
+) -> RowWildcards {
     if !has_rparen_period_star(tokens) {
         return RowWildcards::default();
     }
     let prefix = collision_free_prefix(tokens);
-    let mut next_id = 0usize;
-    prepare_with(tokens, &prefix, &mut next_id)
-}
-
-fn prepare_with(
-    tokens: &mut Vec<TokenWithSpan>,
-    prefix: &str,
-    next_id: &mut usize,
-) -> RowWildcards {
     let significant: Vec<usize> = tokens
         .iter()
         .enumerate()
@@ -35,6 +34,7 @@ fn prepare_with(
         .collect();
     let opening = paren_pairs(tokens, &significant);
     let mut matches: Vec<(usize, usize, String, Expr)> = Vec::new();
+    let mut next_id = 0usize;
     for cursor in 0..significant.len().saturating_sub(2) {
         let is_site = tokens[significant[cursor]].token == Token::RParen
             && tokens[significant[cursor + 1]].token == Token::Period
@@ -48,49 +48,67 @@ fn prepare_with(
             continue;
         };
         let (start_tok, end_tok) = (significant[open_pos], significant[cursor]);
-        let Some(expr) = parse_inner_expr(&tokens[start_tok..=end_tok], prefix, next_id) else {
+        let child_start = matches.partition_point(|&(s, _, _, _)| s < start_tok);
+        let Some(expr) = parse_inner_expr(
+            tokens,
+            start_tok,
+            end_tok,
+            &matches[child_start..],
+            inner_parses,
+        ) else {
             continue;
         };
-        let name = format!("{prefix}{}", *next_id);
-        *next_id += 1;
-        // Inner sites wholly inside this outer span are already restored in `expr`.
-        while matches.last().is_some_and(|&(s, _, _, _)| s >= start_tok) {
-            matches.pop();
-        }
+        let name = format!("{prefix}{next_id}");
+        next_id += 1;
+        matches.truncate(child_start);
         matches.push((start_tok, end_tok, name, expr));
     }
     if matches.is_empty() {
         return RowWildcards::default();
     }
-    let entries = apply_replacements(tokens, matches);
+    let (out, entries) = substitute_tokens(tokens, 0..tokens.len(), &matches);
+    *tokens = out;
     RowWildcards { entries }
 }
 
-fn parse_inner_expr(slice: &[TokenWithSpan], prefix: &str, next_id: &mut usize) -> Option<Expr> {
-    let mut inner_tokens = slice.to_vec();
-    let nested = prepare_with(&mut inner_tokens, prefix, next_id);
+fn parse_inner_expr(
+    tokens: &[TokenWithSpan],
+    start_tok: usize,
+    end_tok: usize,
+    children: &[(usize, usize, String, Expr)],
+    inner_parses: &mut usize,
+) -> Option<Expr> {
+    *inner_parses += 1;
+    let (inner_tokens, nested_entries) = substitute_tokens(tokens, start_tok..=end_tok, children);
     let dialect = crate::source::dialect_for(&inner_tokens);
     let mut parser = Parser::new(dialect).with_tokens_with_locations(inner_tokens);
     let mut expr = parser.parse_expr().ok()?;
+    let nested = RowWildcards {
+        entries: nested_entries,
+    };
     if parser.peek_token().token != Token::EOF || !nested.restore(&mut expr) {
         return None;
     }
     Some(expr)
 }
 
-fn apply_replacements(
-    tokens: &mut Vec<TokenWithSpan>,
-    matches: Vec<(usize, usize, String, Expr)>,
-) -> Vec<(String, Expr)> {
-    let mut out = Vec::with_capacity(tokens.len());
+fn substitute_tokens<I: Iterator<Item = usize>>(
+    tokens: &[TokenWithSpan],
+    range: I,
+    matches: &[(usize, usize, String, Expr)],
+) -> (Vec<TokenWithSpan>, Vec<(String, Expr)>) {
+    let mut out = Vec::new();
     let mut entries = Vec::with_capacity(matches.len());
-    let mut iter = matches.into_iter().peekable();
-    let mut i = 0usize;
-    while i < tokens.len() {
-        if let Some((start, end, name, expr)) = iter.next_if(|&(s, _, _, _)| s == i) {
+    let mut iter = matches.iter().peekable();
+    let mut skip_until = 0usize;
+    for i in range {
+        if i < skip_until {
+            continue;
+        }
+        if let Some((start, end, name, expr)) = iter.next_if(|&(s, _, _, _)| *s == i) {
             let span = Span {
-                start: tokens[start].span.start,
-                end: tokens[end].span.end,
+                start: tokens[*start].span.start,
+                end: tokens[*end].span.end,
             };
             out.push(TokenWithSpan::new(
                 Token::Word(Word {
@@ -100,15 +118,13 @@ fn apply_replacements(
                 }),
                 span,
             ));
-            entries.push((name, expr));
-            i = end + 1;
+            entries.push((name.clone(), expr.clone()));
+            skip_until = *end + 1;
             continue;
         }
         out.push(tokens[i].clone());
-        i += 1;
     }
-    *tokens = out;
-    entries
+    (out, entries)
 }
 
 fn has_rparen_period_star(tokens: &[TokenWithSpan]) -> bool {

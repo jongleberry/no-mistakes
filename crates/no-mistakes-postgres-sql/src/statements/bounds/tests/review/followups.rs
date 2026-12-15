@@ -237,3 +237,17 @@ fn table_function_arguments_resolve_before_the_function_output_is_visible() {
     assert_eq!(shapes[10..12], ["delete: accounts"; 2], "{shapes:?}");
     assert!(shapes[12].contains("[id="), "{shapes:?}");
 }
+
+#[test]
+fn parenthesized_srf_row_wildcards_do_not_credit_result_limit() {
+    let expected = shape("SELECT unnest(items.pairs) FROM items LIMIT 10");
+    assert_eq!(expected, ["select: items opaque"]);
+    assert_eq!(
+        shape("SELECT (unnest(items.pairs)).* FROM items LIMIT 10"),
+        expected
+    );
+    assert_eq!(
+        shape("SELECT (items.pair).* FROM items LIMIT 10"),
+        ["select: capped items"]
+    );
+}

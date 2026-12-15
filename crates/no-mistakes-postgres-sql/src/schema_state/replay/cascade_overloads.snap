@@ -1,0 +1,3 @@
+early.status possibly removed=true
+early.f(integer, token) proven=true
+early.f(public.status, token) proven=false

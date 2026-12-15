@@ -113,3 +113,25 @@ fn drop_column_and_foreign_partition_sync_namespace_immediately() {
             .needs_explicit_validation
     );
 }
+
+#[test]
+fn replay_regression_partition_copies() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/namespace_partition_copies.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("copies.sql", &facts)]);
+    assert_namespace_index_consistent(&state);
+    let mut report = String::new();
+    for ((schema, name), relation) in &state.relations {
+        let indexes = relation
+            .indexes
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        report.push_str(&format!("{schema}.{name} [{indexes}]\n"));
+    }
+    assert_eq!(report, include_str!("partition_copies.snap"));
+}

@@ -41,6 +41,7 @@ pub(in crate::schema_state::replay) fn retain_candidates(
     state.retain_possible_inheritance_parent_rename(old, &new);
     state.relations.insert(new.clone(), renamed);
     for key in [old.clone(), new] {
+        state.sync_relation_namespace(&key);
         state.possibly_removed_tables.insert(key.clone());
         super::super::resolve::record_query_catalog_gap(state, key, &Cat::ALL, reason, provenance);
     }

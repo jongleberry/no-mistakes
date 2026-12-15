@@ -90,10 +90,13 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
         !targets.is_empty()
     });
     state.attachment_coverage = None;
-    state
-        .relations
-        .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
-    state.rebuild_namespace_index();
+    state.relations.retain(|key, relation| {
+        let remove = relation.temporary || key.0 == "pg_temp";
+        if remove {
+            state.namespace_index.clear_relation(key);
+        }
+        !remove
+    });
     state.retain_replayed_sequences(|(schema, _), _| schema != "pg_temp");
     state
         .possible_tables

@@ -60,6 +60,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
         mark_attachment_unknown(state, child, gap, provenance);
         mark_descendants_unknown(state, child, &children, gap, &mut occupied, provenance);
     }
+    state.sync_relation_namespace(child);
 }
 
 pub(in crate::schema_state::replay) fn propagate_index(
@@ -138,7 +139,10 @@ fn propagate(
                 occupied,
                 provenance,
             ) {
-                CopyIndex::Created(name) => pending.push((child, name)),
+                CopyIndex::Created(name) => {
+                    state.sync_relation_namespace(child);
+                    pending.push((child, name));
+                }
                 CopyIndex::Unknown => mark_descendants_unknown(
                     state,
                     child,

@@ -23,14 +23,23 @@ impl OccupiedIndexNames {
         let occupied = self
             .by_schema
             .entry(owner.0.clone())
-            .or_insert_with(|| schema_namespace(state, &owner.0));
+            .or_insert_with(|| IndexNamespace {
+                names: BTreeSet::new(),
+                uncertain: super::super::super::super::names::namespace_is_uncertain(
+                    state, &owner.0,
+                ),
+            });
         let relation = &state.relations[owner];
         let name = super::super::super::super::names::allocate_generated_name(
             &owner.1,
             columns,
             label,
             |candidate| {
+                // Pending copies share this reservation set until their owner is synced.
                 occupied.names.contains(candidate)
+                    || super::super::super::super::resolve::schema_name_taken(
+                        state, &owner.0, candidate,
+                    )
                     || (constraint_backed
                         && super::super::super::super::apply_constraints::constraint_name_taken(
                             relation, candidate,
@@ -48,29 +57,5 @@ impl OccupiedIndexNames {
         if let Some(namespace) = self.by_schema.get_mut(schema) {
             namespace.uncertain = true;
         }
-    }
-}
-
-fn schema_namespace(state: &SchemaState, schema: &str) -> IndexNamespace {
-    let first = (schema.to_owned(), String::new());
-    let mut occupied = BTreeSet::new();
-    for ((_, name), relation) in state
-        .relations
-        .range(first.clone()..)
-        .take_while(|((candidate, _), _)| candidate == schema)
-    {
-        occupied.insert(name.clone());
-        occupied.extend(relation.indexes.keys().cloned());
-    }
-    occupied.extend(
-        state
-            .sequences
-            .range(first..)
-            .take_while(|((candidate, _), _)| candidate == schema)
-            .map(|((_, name), _)| name.clone()),
-    );
-    IndexNamespace {
-        names: occupied,
-        uncertain: super::super::super::super::names::namespace_is_uncertain(state, schema),
     }
 }

@@ -42,6 +42,7 @@ pub(in crate::schema_state::replay) fn copy_indexes(
         mark_attachment_unknown(state, child, AttachmentGap::UnresolvedPrimary, provenance);
         occupied.mark_uncertain(&child.0);
     }
+    state.sync_relation_namespace(child);
 }
 
 fn indexes_in_creation_order(state: &SchemaState, parent: &RelationKey) -> Vec<SchemaIndex> {
@@ -170,6 +171,5 @@ fn copy_index(
     index.attachment_unknown = false;
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
-    state.sync_relation_namespace(child);
     CopyIndex::Created(new_name)
 }

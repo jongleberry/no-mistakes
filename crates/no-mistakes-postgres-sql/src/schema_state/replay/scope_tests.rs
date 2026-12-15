@@ -108,3 +108,63 @@ fn displaced_comments_follow_only_and_search_path_scope() {
         assert_eq!(uncertain, expected, "{table}");
     }
 }
+
+#[test]
+fn replay_regression_cascade_overloads() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture/replay-row-overload-cascade.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("cascade.sql", &facts)]);
+    let mut report = format!(
+        "early.status possibly removed={}\n",
+        state
+            .possibly_removed_tables
+            .contains(&("early".into(), "status".into()))
+    );
+    for (key, function) in &state.functions {
+        report.push_str(&format!(
+            "{}.{}({}) proven={}\n",
+            key.schema,
+            key.name,
+            key.argument_types.join(", "),
+            function.has_proven_definition()
+        ));
+    }
+    assert_eq!(report, include_str!("cascade_overloads.snap"));
+}
+
+#[test]
+fn replay_regression_partition_rename() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/namespace_partition_rename.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    // Inspect the live index before end-of-file cleanup can mask stale entries.
+    let mut state = super::steps::init_state(&[("rename.sql", &facts)]);
+    super::replay_file(
+        &mut state,
+        &mut super::columns::ReplayContext::default(),
+        "rename.sql",
+        facts.ddl_facts(),
+        0,
+    );
+    for name in ["original", "renamed"] {
+        assert!(state
+            .index_owner_names("public", "original_id_idx")
+            .unwrap()
+            .contains(name));
+    }
+    assert!(
+        state.relations[&("public".into(), "other_table".into())].indexes["other_table_id_idx"]
+            .name_uncertain
+    );
+    assert_eq!(
+        state.namespace_index,
+        crate::schema_state::namespace_index::SchemaNamespaceIndex::from_relations(
+            &state.relations
+        )
+    );
+}

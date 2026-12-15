@@ -55,6 +55,10 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
             .filter_map(|key| state.relations[key].rename_peer().cloned())
             .collect();
         possible.extend(peers);
+        // Row-type lookup must consider later search_path entries if this table disappears.
+        state
+            .possibly_removed_tables
+            .extend(possible.iter().cloned());
         let possible_set: BTreeSet<_> = possible.iter().cloned().collect();
         cascade::invalidate_row_type_columns(state, &possible_set, reason, provenance);
         dependencies::invalidate_possible_relation_dependencies(state, &possible_set, provenance);

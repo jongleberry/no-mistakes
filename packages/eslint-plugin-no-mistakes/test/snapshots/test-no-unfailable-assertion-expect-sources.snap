@@ -1,0 +1,40 @@
+[
+  {
+    "file": "invalid.test.ts",
+    "lines": [],
+    "options": null
+  },
+  {
+    "file": "invalid.test.ts",
+    "lines": [
+      6,
+      7,
+      8
+    ],
+    "options": {
+      "expectSources": [
+        "../../helpers/check.mts"
+      ]
+    }
+  },
+  {
+    "file": "valid.test.ts",
+    "lines": [],
+    "options": {
+      "expectSources": [
+        "../../helpers/check.mts"
+      ]
+    }
+  },
+  {
+    "file": "indexed.test.ts",
+    "lines": [
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "options": null
+  }
+]

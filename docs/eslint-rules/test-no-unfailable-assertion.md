@@ -11,6 +11,12 @@ Library `getBy*` query in `toBeDefined()` or `.not.toBeNull()`, discarding a
 Playwright `Locator` without asserting on it, or guarding a `!.` / `?.`
 dereference with an extra `toBeDefined()`.
 
+Teams often re-export `expect` from a shared helper. The rule trusts only
+helper modules a project lists in `expectSources`, so those assertions get the
+same definite findings while arbitrary helpers stay advisory. It also treats
+two reads of the same indexed value or the same simple comparison as one
+value, since neither can differ.
+
 This rule is opt-in and disabled by default in both presets.
 
 ## Disallowed
@@ -20,8 +26,11 @@ import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
 const expected = "ready";
+const key = "id";
 expect(expected).toBe("ready");
 expect(result.id).toBe(result.id);
+expect(result[key]).toBe(result[key]); // key is a const
+expect(count > 0).toBe(count > 0);
 expect(screen.getByText("Save")).not.toBeNull();
 
 expect(user).toBeDefined();

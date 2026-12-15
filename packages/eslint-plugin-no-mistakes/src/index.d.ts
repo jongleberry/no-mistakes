@@ -22,6 +22,9 @@ declare namespace plugin {
 
   export interface PaginationNoExactLimitHasNextOptions {
     names?: string[];
+    bounds?: string[];
+    rowProperties?: string[];
+    literalFetchSizes?: boolean;
   }
 
   export interface NoTopLevelAwaitOptions extends Policy.NoTopLevelAwaitOptions {}
@@ -180,6 +183,7 @@ declare namespace plugin {
     severities?: Partial<Record<TestNoUnfailableAssertionCode, TestNoUnfailableAssertionSeverity>>;
     report?: TestNoUnfailableAssertionReport;
     jestDomSetup?: boolean;
+    expectSources?: string[];
   }
 
   export interface NoLocaleLessDateFormatOptions {

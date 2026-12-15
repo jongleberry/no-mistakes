@@ -1,0 +1,12 @@
+{
+  "jsPlugins": ["../../../../../packages/eslint-plugin-no-mistakes"],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/test-no-unfailable-assertion": [
+      "error",
+      { "expectSources": ["../../helpers/check.mts"] }
+    ]
+  }
+}

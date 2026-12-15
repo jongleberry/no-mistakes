@@ -1,0 +1,93 @@
+[
+  {
+    "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+    "findings": [],
+    "options": null
+  },
+  {
+    "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+    "findings": [
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 3,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 3,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 7,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 7,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 50,
+        "endLine": 11,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 11,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 51,
+        "endLine": 15,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 15,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 38,
+        "endLine": 19,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 19,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      }
+    ],
+    "options": {
+      "bounds": [
+        "pageSize",
+        "options.limit",
+        "pageLimit"
+      ],
+      "literalFetchSizes": true,
+      "rowProperties": [
+        "rows"
+      ]
+    }
+  },
+  {
+    "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-valid.mjs",
+    "findings": [],
+    "options": {
+      "bounds": [
+        "pageSize",
+        "options.limit",
+        "pageLimit"
+      ],
+      "literalFetchSizes": true,
+      "rowProperties": [
+        "rows"
+      ]
+    }
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-valid.mjs"
+      ],
+      "rules": {
+        "no-mistakes/pagination-no-exact-limit-has-next": [
+          "error",
+          {
+            "bounds": ["pageSize", "options.limit", "pageLimit"],
+            "rowProperties": ["rows"],
+            "literalFetchSizes": true
+          }
+        ]
+      }
+    }
+  ]
+}

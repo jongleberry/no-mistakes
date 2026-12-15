@@ -1,0 +1,40 @@
+async function extraRow(pageSize) {
+  const rows = await read({ limit: pageSize + 1 });
+  return { hasNext: rows.length > pageSize };
+}
+async function extraRowOnPath(options) {
+  const rows = await read({ limit: options.limit + 1 });
+  return { hasNext: rows.length >= options.limit };
+}
+async function unrelatedBound(pageSize, other) {
+  const rows = await read({ limit: pageSize });
+  return { hasNext: rows.length >= other };
+}
+async function otherPath(options, other) {
+  const rows = await read({ limit: options.limit });
+  return { hasNext: rows.length === other.limit };
+}
+async function unrelatedLength(pageSize, items) {
+  const rows = await read({ limit: pageSize });
+  return { hasNext: items.length >= pageSize, count: rows.length };
+}
+async function unconfiguredRowProperty(pageLimit) {
+  const page = await read({ limit: pageLimit });
+  return { hasNext: page.items.length === pageLimit };
+}
+async function unrelatedField(pageSize) {
+  const rows = await read({ limit: pageSize });
+  return { isFull: rows.length >= pageSize };
+}
+async function literalOverfetch() {
+  const rows = await read({ limit: 26 });
+  return { hasNext: rows.length >= 25 };
+}
+async function literalWithoutFetchSize() {
+  const rows = await read({});
+  return { hasNext: rows.length >= 25 };
+}
+async function localSlice(pageSize, source) {
+  const rows = source.slice(0, pageSize);
+  return { hasNext: rows.length >= pageSize };
+}

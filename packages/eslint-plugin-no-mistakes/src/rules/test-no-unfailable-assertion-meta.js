@@ -56,6 +56,11 @@ const RULE_META = {
           additionalProperties: false,
         },
         jestDomSetup: { type: "boolean" },
+        expectSources: {
+          type: "array",
+          items: { type: "string", minLength: 1 },
+          uniqueItems: true,
+        },
         report: { enum: ["all", "error", "advisory"] },
       },
       additionalProperties: false,

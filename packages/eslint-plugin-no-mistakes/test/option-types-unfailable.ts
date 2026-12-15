@@ -19,6 +19,7 @@ export const unfailableOptions: TestNoUnfailableAssertionOptions = {
   },
   report,
   jestDomSetup: true,
+  expectSources: ["../helpers/test.mts"],
 };
 export const defaultUnfailableOptions: pluginRequire.TestNoUnfailableAssertionOptions = {};
 // @ts-expect-error Severity must be error, advisory, or off.

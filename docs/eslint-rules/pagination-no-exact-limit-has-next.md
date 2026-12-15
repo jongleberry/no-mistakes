@@ -4,6 +4,11 @@
 
 When a fetch returns exactly `limit` rows, the last row might be the last row in the dataset. A flag derived from equality can send callers to an empty page.
 
+A page size often has another name or lives on an options object. The rule
+matches only the bounds a project configures, so unrelated lengths and fields
+stay untouched. The `bounds`, `rowProperties`, and `literalFetchSizes` options
+opt in to page sizes other than `limit`.
+
 ## Disallowed
 
 ```js

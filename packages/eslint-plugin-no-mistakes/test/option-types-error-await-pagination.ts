@@ -11,6 +11,9 @@ export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
 export const sequentialAwaitOptions: NoSequentialIndependentAwaitsOptions = { minRun: 4 };
 export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions = {
   names: ["nextPage"],
+  bounds: ["pageSize", "options.limit"],
+  rowProperties: ["rows"],
+  literalFetchSizes: true,
 };
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 

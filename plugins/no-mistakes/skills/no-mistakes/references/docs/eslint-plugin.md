@@ -550,6 +550,13 @@ configures per-code severity for `defined-by-type`, `same-value`,
 `null-returning-query`, `throwing-query`, `unanalyzable`, `discarded-locator`,
 and `defined-then-deref`. `report?: "all" | "error" | "advisory"` defaults to
 `"all"` and filters reported findings by configured severity.
+`expectSources?: string[]` lists extra module specifiers (exact, as written in
+the import) whose named `expect` export counts as the framework `expect`, so a
+shared test helper that re-exports it gets definite findings. Import aliases
+and local shadowing are honored, other helpers stay untrusted, and no other
+file is read. `same-value` also reports repeated indexed reads that share a
+stable `const` key (`row[key]`) and identical side-effect-free comparisons
+(`count > 0`).
 `jestDomSetup?: boolean` explicitly declares matcher registration for the
 `throwing-query` autofix, including suites that use composed test config (and
 is required to autofix variable-bound queries to `.toBeInTheDocument()` when
@@ -800,7 +807,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
 - `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report.
-- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names.
+- `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed.
 
 ### `restricted-member-reads`
 

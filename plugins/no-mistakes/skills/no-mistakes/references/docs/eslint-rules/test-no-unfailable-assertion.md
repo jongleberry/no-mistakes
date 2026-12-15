@@ -222,8 +222,11 @@ import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
 const expected = "ready";
+const key = "id";
 expect(expected).toBe("ready");
 expect(result.id).toBe(result.id);
+expect(result[key]).toBe(result[key]); // key is a const
+expect(count > 0).toBe(count > 0);
 expect(screen.getByText("Save")).not.toBeNull();
 
 expect(user).toBeDefined();
@@ -300,6 +303,17 @@ autofixes.
 
 The rule is disabled by default in both presets.
 
+- `expectSources` is an opt-in list of module specifiers, matched exactly as
+  written in the import (`"../helpers/test.mts"`), whose named `expect` export
+  is trusted like the framework `expect`. Assertions through it get definite
+  findings instead of `unanalyzable`. Import aliases (`import { expect as
+  check }`) work, a local binding that shadows the import does not count, and
+  any helper not listed stays untrusted. The rule never opens the helper file.
+  Example: `["error", { "expectSources": ["../helpers/test.mts"] }]`.
+- `same-value` also reports `expect(row[key]).toBe(row[key])` when `key` is a
+  `const` bound to a value (not `let`, a bare `declare`, or reassigned), and
+  identical comparisons such as `expect(count > 0).toBe(count > 0)`. Calls,
+  updates, arithmetic, and differing operands are not reported.
 - `jestDomSetup` explicitly declares whether the test runner registered
   jest-dom matchers. Set it to `true` for files covered by a composed config
   that supplies the setup indirectly. Set it to `false` to use the

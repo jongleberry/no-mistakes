@@ -1,9 +1,17 @@
 "use strict";
 
+const { options } = require("../helpers");
 const { unwrapExpression } = require("./async-ast");
 const { EXPECT_MODULES, isExpectCallee, memberName, unwrap } = require("./test-message-expect");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { moduleLoad } = require("./module-load");
+const {
+  canonicalPath,
+  canonicalValue,
+  immutableConstDef,
+  samePath,
+  sameValue,
+} = require("./test-no-unfailable-assertion-paths");
 const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
 
 const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
@@ -31,9 +39,23 @@ const CONSTANT_VALUE_MATCHERS = new Set([
   "toBeInstanceOf",
 ]);
 
+// Configured `expectSources` extend the framework modules for this file only.
+const moduleSets = new WeakMap();
+function assertionModules(context) {
+  const sources = options(context).expectSources;
+  if (!sources?.length) return ASSERTION_MODULES;
+  let modules = moduleSets.get(context);
+  if (!modules) {
+    modules = new Set([...ASSERTION_MODULES, ...sources]);
+    moduleSets.set(context, modules);
+  }
+  return modules;
+}
+
 function isFrameworkExpect(node, context) {
+  const modules = assertionModules(context);
   if (
-    isExpectCallee(node, context, new Set(), ASSERTION_MODULES, {
+    isExpectCallee(node, context, new Set(), modules, {
       allowForwarding: false,
       allowPoll: false,
     })
@@ -41,7 +63,7 @@ function isFrameworkExpect(node, context) {
     return true;
   }
   const member = moduleMember(unwrap(node), context);
-  return member?.name === "expect" && ASSERTION_MODULES.has(member.source);
+  return member?.name === "expect" && modules.has(member.source);
 }
 
 function relativeExport(node, context) {
@@ -106,22 +128,6 @@ function parseAssertion(node, context, allowUnresolvedExpect = false) {
   };
 }
 
-function immutableConstDef(identifier, context, allowLet = false) {
-  const variable = resolveVariable(identifier, context);
-  if (variable?.defs.length !== 1) return null;
-  const [def] = variable.defs;
-  if (
-    def.type !== "Variable" ||
-    (def.parent.kind !== "const" && !(allowLet && def.parent.kind === "let")) ||
-    !def.node.init ||
-    def.node.init.range[1] > identifier.range[0] ||
-    variable.references.some((ref) => ref.isWrite() && !ref.init)
-  ) {
-    return null;
-  }
-  return def.node;
-}
-
 function isConstPrimitiveLiteral(node, context, allowUndefined = true) {
   const current = unwrapExpression(node);
   if (current.type === "Literal") return !current.regex;
@@ -144,36 +150,6 @@ function isConstPrimitiveLiteral(node, context, allowUndefined = true) {
   );
 }
 
-function canonicalPath(node, context) {
-  const current = unwrapExpression(node);
-  if (current.type === "Identifier") {
-    return { rootVar: resolveVariable(current, context), rootName: current.name, segments: [] };
-  }
-  if (current.type === "ThisExpression") {
-    return { rootVar: null, rootName: "this", segments: [] };
-  }
-  if (
-    current.type !== "MemberExpression" ||
-    unwrapExpression(current.property)?.type === "SequenceExpression"
-  ) {
-    return null;
-  }
-  const segment = memberName(current);
-  if (segment === null) return null;
-  const base = canonicalPath(current.object, context);
-  return base ? { ...base, segments: [...base.segments, segment] } : null;
-}
-
-function samePath(left, right) {
-  if (!left || !right || left.segments.length !== right.segments.length) return false;
-  if (left.rootVar || right.rootVar) {
-    if (left.rootVar !== right.rootVar) return false;
-  } else if (left.rootName !== right.rootName) {
-    return false;
-  }
-  return left.segments.every((segment, index) => segment === right.segments[index]);
-}
-
 function isSameValueAssertion(assertion, context) {
   if (assertion.asyncModifier) return false;
   if (
@@ -190,9 +166,9 @@ function isSameValueAssertion(assertion, context) {
     assertion.matcherArgs.length === 1 &&
     assertion.matcherArgs[0].type !== "SpreadElement"
   ) {
-    return samePath(
-      canonicalPath(assertion.actual, context),
-      canonicalPath(assertion.matcherArgs[0], context),
+    return sameValue(
+      canonicalValue(assertion.actual, context),
+      canonicalValue(assertion.matcherArgs[0], context),
     );
   }
   return false;

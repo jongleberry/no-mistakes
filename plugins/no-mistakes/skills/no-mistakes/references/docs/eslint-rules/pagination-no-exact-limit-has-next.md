@@ -26,6 +26,20 @@ async function page(limit) {
 
 Enable this rule explicitly. The optional `names` array replaces the default flag names `hasNext` and `hasMore`. The rule checks variable initializers, assignments, and object properties comparing a fetched list's length to the identifier `limit` with equality or greater-than-or-equal, including reversed operands. It looks for a local constant initialized by a call and leaves array literals and local slices alone. It recognizes a fetch for one extra row when the list is a local constant initialized by a call that takes `limit + 1` directly, via a `limit` or `take` option, or via a corresponding query builder method. It follows `offset`, `skip`, and `orderBy` modifiers while looking for the nearest limit.
 
+Page bounds beyond `limit` are opt-in:
+
+- `bounds` replaces the default `["limit"]` with exact identifiers or static
+  dotted paths, for example `["pageSize", "options.limit"]`. Both operand orders
+  match. The `+ 1` overfetch check uses the same bound, so
+  `rows.length > pageSize` after fetching `pageSize + 1` stays allowed.
+- `rowProperties` lists properties that hold the fetched rows on a result
+  object, for example `["rows"]` so `page.rows.length === pageLimit` matches a
+  `page` initialized by the fetch call.
+- `literalFetchSizes` (boolean) also matches a positive integer such as `25`, but
+  only when the fetch call asks for exactly that many rows (`limit: 25`).
+
+Example: `["error", { "bounds": ["pageSize"], "rowProperties": ["rows"] }]`.
+
 ## Fix
 
 Fetch one extra row, derive the flag with `rows.length > limit`, then slice the result to the requested size.

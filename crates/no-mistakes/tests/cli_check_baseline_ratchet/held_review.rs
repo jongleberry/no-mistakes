@@ -262,3 +262,17 @@ fn member_allowances_survive_refresh_and_retention_warnings_are_advisory() {
         assert_eq!(after, before, "{name}");
     }
 }
+
+#[test]
+fn member_object_populated_after_initialization_keeps_allowances() {
+    let root = crate::saved_fixture::materialize_path(&fixture("mutated-member"));
+    let path = root.path().join(".no-mistakes-baseline.json");
+    let before: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 1, "{report}");
+    let baseline = &report["baselineRatchet"];
+    assert_eq!(baseline["new"][0]["line"], 3, "{report}");
+    assert_eq!(baseline["stale"], json!([]));
+    let after: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(after, before);
+}

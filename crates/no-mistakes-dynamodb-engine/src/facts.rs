@@ -20,6 +20,18 @@ pub struct DynamoTransactionTarget {
     pub is_item: bool,
 }
 
+impl DynamoTransactionTarget {
+    pub(crate) fn same_key_as(&self, other: &Self) -> bool {
+        self.table.known().is_some()
+            && self.table == other.table
+            && ((!self.is_item
+                && !other.is_item
+                && self.key_fingerprint.known().is_some()
+                && self.key_fingerprint == other.key_fingerprint)
+                || (!self.attributes.is_empty() && self.attributes == other.attributes))
+    }
+}
+
 /// Normalized static fact for one DynamoDB SDK operation.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

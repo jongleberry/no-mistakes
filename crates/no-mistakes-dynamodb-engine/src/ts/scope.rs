@@ -72,10 +72,15 @@ impl<'a> TsCollector<'a> {
                 self.assign_client_var(name, is_client);
             }
             AssignmentTarget::StaticMemberExpression(m) => {
-                self.invalidate_member_const(&m.object);
+                self.invalidate_member_target(
+                    &m.object,
+                    Some(m.property.name.as_str().to_owned()),
+                    false,
+                );
             }
             AssignmentTarget::ComputedMemberExpression(m) => {
-                self.invalidate_member_const(&m.object);
+                let prop = super::member_mut::computed_prop_name(&m.expression);
+                self.invalidate_member_target(&m.object, prop, false);
             }
             _ => {}
         }
@@ -84,30 +89,23 @@ impl<'a> TsCollector<'a> {
     pub(super) fn with_function_scope(
         &mut self,
         params: &FormalParameters<'a>,
+        propagate: bool,
         walk_fn: impl FnOnce(&mut Self),
     ) {
-        let saved_consts = self.consts.clone();
-        let saved_shadows = std::mem::take(&mut self.const_shadow_scopes);
-        let saved_cmds = self.command_var_scopes.clone();
-        let saved_clients = self.client_var_scopes.clone();
-        self.push_command_scope();
-        self.push_client_scope();
-        let patterns = params
-            .items
-            .iter()
-            .map(|param| &param.pattern)
-            .chain(params.rest.iter().map(|rest| &rest.rest.argument));
-        for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
-            let name = id.name.as_str().to_owned();
-            self.consts.insert(name.clone(), StaticExpr::Dynamic);
-            self.bind_command_var(name.clone(), None);
-            self.bind_client_var(name, false);
-        }
-        walk_fn(self);
-        self.client_var_scopes = saved_clients;
-        self.command_var_scopes = saved_cmds;
-        self.const_shadow_scopes = saved_shadows;
-        self.consts = saved_consts;
+        self.with_fn_scope_inner(propagate, |this| {
+            let patterns = params
+                .items
+                .iter()
+                .map(|param| &param.pattern)
+                .chain(params.rest.iter().map(|rest| &rest.rest.argument));
+            for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
+                let name = id.name.as_str().to_owned();
+                this.bind_local_const(name.clone(), StaticExpr::Dynamic);
+                this.bind_command_var(name.clone(), None);
+                this.bind_client_var(name, false);
+            }
+            walk_fn(this);
+        });
     }
 
     pub(super) fn push_paginator_scope(&mut self) {

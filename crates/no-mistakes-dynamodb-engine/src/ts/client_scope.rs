@@ -3,15 +3,23 @@ use super::scope::CommandVarEntry;
 use super::visit::TsCollector;
 use rustc_hash::FxHashMap;
 
-fn join_table_name(expr: &StaticExpr) -> Option<String> {
+const SHARED_SCALAR_FIELDS: &[&str] = &[
+    "TableName",
+    "IndexName",
+    "ConsistentRead",
+    "KeyConditionExpression",
+    "FilterExpression",
+    "Limit",
+];
+
+fn effective_prop<'b>(expr: &'b StaticExpr, key: &str) -> Option<&'b StaticExpr> {
     let StaticExpr::Object { entries, .. } = expr else {
         return None;
     };
     for entry in entries.iter().rev() {
         match entry {
             ObjectEntry::DynamicSpread => return None,
-            ObjectEntry::Prop(k, StaticExpr::Str(s)) if k == "TableName" => return Some(s.clone()),
-            ObjectEntry::Prop(k, _) if k == "TableName" => return None,
+            ObjectEntry::Prop(k, val) if k == key => return Some(val),
             ObjectEntry::Prop(_, _) => {}
         }
     }
@@ -20,12 +28,13 @@ fn join_table_name(expr: &StaticExpr) -> Option<String> {
 
 fn merge_command_input(a: Option<&StaticExpr>, b: Option<&StaticExpr>) -> Option<StaticExpr> {
     let mut entries = vec![ObjectEntry::DynamicSpread];
-    if let (Some(ta), Some(tb)) = (a.and_then(join_table_name), b.and_then(join_table_name)) {
-        if ta == tb {
-            entries.push(ObjectEntry::Prop(
-                "TableName".to_owned(),
-                StaticExpr::Str(ta),
-            ));
+    if let (Some(oa), Some(ob)) = (a, b) {
+        for &key in SHARED_SCALAR_FIELDS {
+            if let (Some(va), Some(vb)) = (effective_prop(oa, key), effective_prop(ob, key)) {
+                if va == vb && !matches!(va, StaticExpr::Dynamic) {
+                    entries.push(ObjectEntry::Prop(key.to_owned(), va.clone()));
+                }
+            }
         }
     }
     Some(StaticExpr::Object {

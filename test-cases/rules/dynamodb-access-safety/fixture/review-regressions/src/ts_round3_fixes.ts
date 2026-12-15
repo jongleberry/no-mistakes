@@ -227,3 +227,44 @@ export async function batchGetSpreadBeforeKeys(readOpts: Record<string, unknown>
     }),
   );
 }
+
+export async function joinedSingleItemQueryPreservesLimit(flag: boolean) {
+  let cmd = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p1",
+    Limit: 1,
+  });
+  if (flag) {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p2",
+      Limit: 1,
+    });
+  }
+  const res = await client.send(cmd);
+  return res.Items?.[0];
+}
+
+export async function nestedExprAttrWritePreservesLimit(pk: string) {
+  const input = {
+    TableName: "orders",
+    KeyConditionExpression: "pk = :pk",
+    ExpressionAttributeValues: { ":pk": { S: "initial" } },
+    Limit: 1,
+  };
+  input.ExpressionAttributeValues[":pk"] = { S: pk };
+  const res = await client.send(new QueryCommand(input));
+  return res.Items?.[0];
+}
+
+export async function iifeReplacesScanWithQuery() {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  })();
+  await client.send(cmd as never);
+}

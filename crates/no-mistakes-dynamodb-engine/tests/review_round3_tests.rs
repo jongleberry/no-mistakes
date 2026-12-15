@@ -97,6 +97,19 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
         .unwrap();
     assert_eq!(spread_batch.batch_size, StaticValue::Known(2));
     assert_eq!(spread_batch.table, StaticValue::Known("orders".into()));
+    assert_eq!(
+        ts_ops.iter().find(|op| op.line == 244).unwrap().limit,
+        StaticValue::Known(1)
+    );
+    assert_eq!(
+        ts_ops.iter().find(|op| op.line == 256).unwrap().limit,
+        StaticValue::Known(1)
+    );
+    assert!(
+        ts_findings("dropped-continuation-token").is_empty(),
+        "shared/preserved Limit: 1 must not trigger dropped-continuation-token: {:?}",
+        ts_findings("dropped-continuation-token")
+    );
 
     // Rust regressions evaluated WITHOUT allow_scans so scans from sibling_real_repo_scan, nested calls,
     // match guards, and branch-override scans are all directly observed.
@@ -149,10 +162,15 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
         "Rust scans: {all_rs_scans:?}"
     );
 
-    // Transaction duplicates: Put+Update (78) and two-branch dup (105); mutually exclusive clean_tx
-    // and >16-branch truncated tx2 (clean 17th branch) do not fire.
+    // Transaction duplicates: Put+Update (78), two-branch dup (105), and truncated >16-branch tx with
+    // unconditional Put+Delete (482); mutually exclusive clean_tx and clean-17th-branch tx2 do not fire.
     let rs_dups = rs_findings(&raw_out, "duplicate-transaction-target");
-    assert_eq!(rs_dups, vec![78, 105], "Rust tx dups: {rs_dups:?}");
+    assert_eq!(rs_dups, vec![78, 105, 482], "Rust tx dups: {rs_dups:?}");
+    assert_eq!(
+        rs_findings(&raw_out, "invalid-key-condition"),
+        vec![428, 434],
+        "expected invalid-key-condition after index_name / set_index_name overrides"
+    );
     assert!(
         rs_ops
             .iter()

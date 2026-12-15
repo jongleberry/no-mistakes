@@ -66,16 +66,12 @@ fn merge_tx_branches(
 }
 
 fn merge_tx_targets(targets: &mut Vec<DynamoTransactionTarget>, other: &[DynamoTransactionTarget]) {
-    let mut remaining: Vec<&DynamoTransactionTarget> = other.iter().collect();
-    targets.retain(|target| {
-        if let Some(pos) = remaining.iter().position(|candidate| {
-            candidate.table == target.table && candidate.key_fingerprint == target.key_fingerprint
-        }) {
-            remaining.swap_remove(pos);
-            true
-        } else {
-            false
-        }
+    let mut rem: Vec<&DynamoTransactionTarget> = other.iter().collect();
+    targets.retain(|t| {
+        rem.iter()
+            .position(|c| t.same_key_as(c))
+            .map(|i| rem.swap_remove(i))
+            .is_some()
     });
 }
 

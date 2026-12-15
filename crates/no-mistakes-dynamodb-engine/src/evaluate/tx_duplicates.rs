@@ -47,7 +47,7 @@ pub(super) fn check_tx_duplicates(
     schema: Option<&DynamoSchema>,
     emit: &mut impl FnMut(&str, usize, String),
 ) {
-    if fact.transaction_target_branches.is_empty() {
+    if fact.transaction_target_branches.is_empty() || fact.transaction_branches_truncated {
         for (tbl, line, first_line) in collect_duplicates(&fact.transaction_targets, schema) {
             emit(
                 "duplicate-transaction-target",
@@ -57,9 +57,6 @@ pub(super) fn check_tx_duplicates(
                 ),
             );
         }
-        return;
-    }
-    if fact.transaction_branches_truncated {
         return;
     }
 

@@ -27,6 +27,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) loop_header: Option<Span>,
     pub(super) for_await_paginator: bool,
     pub(super) direct_return_call_start: Option<u32>,
+    pub(super) immediate_callee_start: Option<u32>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
@@ -39,7 +40,8 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         if let Some(id) = &func.id {
             self.current_fn = Some(id.name.as_str().to_owned());
         }
-        self.with_function_scope(&func.params, |this| {
+        let propagate = self.immediate_callee_start.take() == Some(func.span.start);
+        self.with_function_scope(&func.params, propagate, |this| {
             walk::walk_function(this, func, flags);
         });
         self.current_fn = prev;
@@ -50,7 +52,8 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         if let Some(expr) = arrow.body.as_expression() {
             self.direct_return_call_start = unwrap_call_start(expr);
         }
-        self.with_function_scope(&arrow.params, |this| {
+        let propagate = self.immediate_callee_start.take() == Some(arrow.span.start);
+        self.with_function_scope(&arrow.params, propagate, |this| {
             walk::walk_arrow_function_expression(this, arrow);
         });
         self.direct_return_call_start = prev;
@@ -98,7 +101,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
         if expr.operator == UnaryOperator::Delete {
-            self.invalidate_member_const(&expr.argument);
+            self.invalidate_delete_expr(&expr.argument);
         }
         walk::walk_unary_expression(self, expr);
     }
@@ -184,7 +187,10 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if !self.handle_call(call) {
+            let prev = self.immediate_callee_start;
+            self.immediate_callee_start = super::member_mut::sync_iife_start(&call.callee);
             walk::walk_call_expression(self, call);
+            self.immediate_callee_start = prev;
         }
     }
 }

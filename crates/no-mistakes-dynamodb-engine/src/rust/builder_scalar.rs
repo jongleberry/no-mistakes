@@ -99,6 +99,7 @@ pub(super) fn apply_scalar_setter(
         }
         "index_name" => {
             fact.index_name_specified = true;
+            fact.index_name_uncertain = false;
             set_str_opt(
                 first.and_then(eval_rust_str),
                 &mut fact.index_name,
@@ -108,14 +109,17 @@ pub(super) fn apply_scalar_setter(
         "set_index_name" => match eval_rust_opt(first, eval_rust_str) {
             OptEval::None => {
                 fact.index_name_specified = false;
+                fact.index_name_uncertain = false;
                 fact.index_name = StaticValue::Unknown;
             }
             OptEval::Some(s) => {
                 fact.index_name_specified = true;
+                fact.index_name_uncertain = false;
                 fact.index_name = StaticValue::Known(s);
             }
             OptEval::Dynamic => {
                 fact.index_name_specified = true;
+                fact.index_name_uncertain = true;
                 fact.index_name = StaticValue::Unknown;
                 fact.unresolved_builder = true;
             }

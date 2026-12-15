@@ -5,6 +5,7 @@ mod control_flow;
 mod expr;
 mod imports;
 mod literals;
+mod member_mut;
 mod scope;
 mod visit;
 mod visit_calls;
@@ -88,6 +89,7 @@ fn analyze_program(
         loop_header: None,
         for_await_paginator: false,
         direct_return_call_start: None,
+        immediate_callee_start: None,
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,

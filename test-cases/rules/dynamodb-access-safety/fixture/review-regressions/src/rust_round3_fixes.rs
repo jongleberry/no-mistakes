@@ -420,3 +420,76 @@ pub async fn rust_tx_over_16_branches_with_clean_tail(
     }
     let _ = tx2.send().await;
 }
+
+pub async fn rust_set_index_override_clears_uncertainty(
+    client: &aws_sdk_dynamodb::Client,
+    flag: bool,
+) {
+    let mut q1 = client.query().table_name("orders").key_condition_expression("bogus = :p").limit(1);
+    if flag {
+        q1 = q1.index_name("by-customer");
+    }
+    let _ = q1.set_index_name(None).send().await;
+
+    let mut q2 = client.query().table_name("orders").key_condition_expression("bogus = :p").limit(1);
+    if flag {
+        q2 = q2.index_name("by-customer");
+    }
+    let _ = q2.index_name("by-customer").send().await;
+}
+
+pub async fn rust_tx_over_16_branches_with_unconditional_dup(
+    client: &aws_sdk_dynamodb::Client,
+    flags: [bool; 5],
+) {
+    let mut tx3 = client.transact_write_items().transact_items(
+        TransactWriteItem::builder()
+            .put(
+                Put::builder()
+                    .table_name("orders")
+                    .item("pk", AttributeValue::S("UNCOND".into()))
+                    .item("sk", AttributeValue::S("S1".into()))
+                    .build(),
+            )
+            .build(),
+    );
+    if flags[0] {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A0".into())).build()).build());
+    } else {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B0".into())).build()).build());
+    }
+    if flags[1] {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A1".into())).build()).build());
+    } else {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B1".into())).build()).build());
+    }
+    if flags[2] {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A2".into())).build()).build());
+    } else {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B2".into())).build()).build());
+    }
+    if flags[3] {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A3".into())).build()).build());
+    } else {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B3".into())).build()).build());
+    }
+    if flags[4] {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("A4".into())).build()).build());
+    } else {
+        tx3 = tx3.transact_items(TransactWriteItem::builder().put(Put::builder().table_name("orders").item("pk", AttributeValue::S("B4".into())).build()).build());
+    }
+    let _ = tx3
+        .transact_items(
+            TransactWriteItem::builder()
+                .delete(
+                    Delete::builder()
+                        .table_name("orders")
+                        .key("pk", AttributeValue::S("UNCOND".into()))
+                        .key("sk", AttributeValue::S("S1".into()))
+                        .build(),
+                )
+                .build(),
+        )
+        .send()
+        .await;
+}

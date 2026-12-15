@@ -5,7 +5,10 @@ use oxc_ast::{
 };
 
 impl<'a> Writes<'_, 'a> {
-    pub(super) fn parameters(&self, callee: &Expression<'_>) -> Option<&'a FormalParameters<'a>> {
+    pub(super) fn parameters(
+        &self,
+        callee: &Expression<'_>,
+    ) -> Option<(&'a FormalParameters<'a>, bool)> {
         let Expression::Identifier(id) = callee else {
             return None;
         };
@@ -15,12 +18,11 @@ impl<'a> Writes<'_, 'a> {
             return None;
         }
         match self.semantic.symbol_declaration(symbol).kind() {
-            // A generator can expose an argument through yield without writing it locally.
-            AstKind::Function(function) if !function.generator => Some(&function.params),
+            AstKind::Function(function) => Some((&function.params, function.generator)),
             AstKind::VariableDeclarator(decl) => match decl.init.as_ref()?.get_inner_expression() {
-                Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),
-                Expression::FunctionExpression(function) if !function.generator => {
-                    Some(&function.params)
+                Expression::ArrowFunctionExpression(arrow) => Some((&arrow.params, false)),
+                Expression::FunctionExpression(function) => {
+                    Some((&function.params, function.generator))
                 }
                 _ => None,
             },
@@ -40,7 +42,7 @@ impl<'a> Writes<'_, 'a> {
 
     pub(super) fn link_arguments(&mut self, call: &CallExpression<'_>) {
         let callee = call.callee.get_inner_expression();
-        if let Some(params) = self.parameters(callee) {
+        if let Some((params, generator)) = self.parameters(callee) {
             for (index, arg) in call.arguments.iter().enumerate() {
                 let Some(expr) = arg.as_expression() else {
                     self.unknown_arguments(&call.arguments[index..]);
@@ -49,6 +51,11 @@ impl<'a> Writes<'_, 'a> {
                 let Some(argument) = self.root(expr) else {
                     continue;
                 };
+                // Yield can expose an argument even without a local write. Preserve
+                // parameter links too, since nested writes can reach shared settings.
+                if generator && !self.primitive_property(expr) {
+                    self.pending.push((argument.clone(), super::Mutation::Call));
+                }
                 let param = params
                     .items
                     .get(index)

@@ -87,6 +87,23 @@ impl<'a> Writes<'_, 'a> {
         decl.init.as_ref().map(Expression::get_inner_expression)
     }
 
+    pub(super) fn primitive_property(&self, value: &Expression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = value.get_inner_expression() else {
+            return false;
+        };
+        let Some(Expression::ObjectExpression(object)) = self.initializer(&member.object) else {
+            return false;
+        };
+        matches!(
+            lookup(object, &Default::default(), member.property.name.as_str()),
+            Property::Value(property, _) if matches!(
+                property.value.get_inner_expression(),
+                Expression::StringLiteral(_) | Expression::BooleanLiteral(_) |
+                Expression::NumericLiteral(_) | Expression::NullLiteral(_) | Expression::BigIntLiteral(_)
+            )
+        )
+    }
+
     // Replacing a field on an inline metadata object cannot mutate a project
     // stored in that field. Stop at aliases, accessors and dynamic receivers.
     pub(super) fn metadata_write(

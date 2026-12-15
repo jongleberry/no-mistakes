@@ -384,7 +384,7 @@ fn named_selection_needs_a_proven_config_identity() {
 #[test]
 fn generator_arguments_can_escape_through_yield() {
     let dir = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
-    for file in ["generator.ts", "expression.ts"] {
+    for file in ["generator.ts", "expression.ts", "nested.ts"] {
         let error = load(&dir, &dir.join(file)).err().expect(file);
         assert!(
             error.to_string().contains("A call may mutate"),
@@ -402,4 +402,22 @@ fn helper_parameters_do_not_imply_a_config_merge() {
         .to_string();
     assert!(error.contains("Keep helper parameters separate"), "{error}");
     assert!(!error.contains("Combine"), "{error}");
+}
+
+#[test]
+fn generator_calls_preserve_nested_writes_and_callback_checks() {
+    let dir = fixture_path(&["codebase-analysis", "playwright-readonly-validators"]);
+    for file in ["reporter.ts", "unsafe-callback.ts"] {
+        let error = load(&dir, &dir.join(file)).err().expect(file);
+        assert!(
+            error
+                .to_string()
+                .contains("cannot determine Playwright projects"),
+            "{file}: {error}"
+        );
+    }
+    for file in ["primitive.ts", "callback.ts"] {
+        let config = load(&dir, &dir.join(file)).expect(file);
+        assert_eq!(config.projects[0].test_dir, "browser", "{file}");
+    }
 }

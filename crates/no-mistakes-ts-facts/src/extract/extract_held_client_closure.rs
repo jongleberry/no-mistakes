@@ -90,13 +90,12 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
                 state,
                 |arm| {
                     let _ = walk_statement(&if_stmt.consequent, guard, arm);
-                    arm.exited
-                        .extend(return_arm_span(&if_stmt.consequent, guard));
+                    arm.note_exit(&if_stmt.consequent, guard);
                 },
                 |arm| {
                     if let Some(alt) = &if_stmt.alternate {
                         let _ = walk_statement(alt, guard, arm);
-                        arm.exited.extend(return_arm_span(alt, guard));
+                        arm.note_exit(alt, guard);
                     }
                 },
             );
@@ -170,6 +169,15 @@ fn join_arms(
 }
 
 impl PathState {
+    /// A branch that releases, or can `break`/`continue` past its final
+    /// `return`, may still carry a replaced client to later code.
+    fn note_exit(&mut self, arm: &Statement<'_>, guard: &Guard<'_>) {
+        let escapes = |exit: &Exit| matches!(exit, Exit::Break(_) | Exit::Continue(_));
+        if self.last_release == 0 && !self.pending.iter().any(escapes) {
+            self.exited.extend(return_arm_span(arm, guard));
+        }
+    }
+
     fn branch(&self) -> Self {
         Self {
             released: self.released,

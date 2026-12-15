@@ -363,3 +363,33 @@ export async function returningInTry(early, other, url) {
   }
   await finish();
 }
+
+export async function returningRelease(early, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (early) {
+      client = other;
+      client.release();
+      await fetch(url);
+      return;
+    }
+    client.release();
+  }
+  await finish();
+}
+
+export async function breakingReturn(items, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    for (const item of items) {
+      if (item) {
+        client = other;
+        if (item.skip) break;
+        return;
+      }
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}

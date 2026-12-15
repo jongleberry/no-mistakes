@@ -306,7 +306,7 @@ fn postgres_held_client_captured_write_json_matches_snapshot() {
     let rules = reports["captured_write"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(rules.len(), 16);
+    assert_eq!(rules.len(), 18);
 }
 
 #[test]

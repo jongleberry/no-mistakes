@@ -6,6 +6,8 @@ pub mod duplicates;
 pub mod fetch_coverage;
 pub mod helper_references;
 pub mod output;
+pub mod pipeline_finish;
+pub mod pipeline_test_analysis;
 pub mod routes_index;
 pub mod selectors_index;
 pub mod test_occurrence_edges;

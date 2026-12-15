@@ -1,15 +1,15 @@
+use super::ModuleResolution;
 use super::{
     literals::{literal, route_literal},
     receivers::Receivers,
     RouteOccurrence,
 };
-use crate::codebase::check_facts::PlaywrightModuleResolution;
-use crate::codebase::dependencies::extract::ImportedBinding;
-use crate::config::v2::schema::RouteCoverageSource;
-use crate::playwright::{
+use crate::schema::RouteCoverageSource;
+use crate::{
     ast,
     playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus},
 };
+use no_mistakes_ts_facts::extract::ImportedBinding;
 use oxc_ast::ast::{
     Argument, ArrowFunctionExpression, CallExpression, Function, IfStatement, Program,
 };
@@ -101,8 +101,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             let Some(name) = call.arguments.first().and_then(literal) else {
                 return;
             };
-            let Some(index) = crate::playwright::playwright_tests::callback_argument_index(call)
-            else {
+            let Some(index) = crate::playwright_tests::callback_argument_index(call) else {
                 return;
             };
             if describe {

@@ -1,8 +1,8 @@
 use super::Runtime;
-use crate::playwright::test_flow::Trial;
+use crate::test_flow::Trial;
 
 pub(super) fn resolve_trial(
-    bindings: &crate::fx::FxHashMap<oxc_semantic::SymbolId, Runtime<'_>>,
+    bindings: &no_mistakes_ts_facts::fx::FxHashMap<oxc_semantic::SymbolId, Runtime<'_>>,
     trial: Trial,
 ) -> Option<bool> {
     match trial {

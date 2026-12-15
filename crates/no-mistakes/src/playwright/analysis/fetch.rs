@@ -3,7 +3,6 @@ use crate::fetch::resolve::relative_string;
 use crate::fetch::route_analysis::collect_route_fetches_from_visible;
 use crate::playwright::analysis::types::FetchIndex;
 use crate::routes::Route;
-pub(crate) use no_mistakes_playwright::analysis::fetch_coverage::expand_fetch_edges;
 use std::path::Path;
 
 pub(crate) fn collect_fetches_for_routes_from_snapshot(

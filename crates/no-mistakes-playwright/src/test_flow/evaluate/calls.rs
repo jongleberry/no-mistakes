@@ -1,6 +1,6 @@
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
-use crate::playwright::test_flow::{Value, ACTIONS, MATCHERS};
+use crate::test_flow::{Value, ACTIONS, MATCHERS};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -9,7 +9,7 @@ impl<'a> Frame<'a> {
         args: &[Value],
         awaited: bool,
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
@@ -31,7 +31,7 @@ impl<'a> Frame<'a> {
         method: &str,
         invocation: (&[Runtime<'a>], bool),
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;

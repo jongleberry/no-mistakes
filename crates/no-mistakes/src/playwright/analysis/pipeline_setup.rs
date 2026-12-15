@@ -9,12 +9,7 @@ use anyhow::Result;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(crate) struct PlaywrightSetup {
-    pub(crate) routes: Arc<Vec<routes::Route>>,
-    pub(crate) require_routes: bool,
-    pub(crate) app_selectors: Vec<AppSelector>,
-    pub(crate) app_selector_occurrences: Arc<Vec<AppSelector>>,
-}
+pub(crate) use no_mistakes_playwright::analysis::pipeline_finish::PlaywrightSetup;
 
 pub(crate) struct AppSelectorSetup {
     pub(crate) app_selectors: Vec<AppSelector>,

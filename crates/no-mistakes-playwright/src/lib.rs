@@ -18,6 +18,7 @@ mod edges_tests;
 #[cfg(test)]
 #[path = "tests/helper_reference_tests.rs"]
 mod helper_reference_tests;
+pub mod integration_routes;
 pub mod playwright_urls;
 pub mod routes;
 pub mod rule_findings;

@@ -1,3 +1,4 @@
+use anyhow::{Context, Result};
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::disable_comments::{
     has_disable_file_comment, has_disable_line_comment,
@@ -5,6 +6,7 @@ use no_mistakes_rule_kernel::disable_comments::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_ts_facts::extract::is_indexable;
+use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "nextjs-no-api-routes";
@@ -79,3 +81,51 @@ fn route_handler_filename(name: &str) -> bool {
 fn is_pages_api_route(rel: &RepoPath) -> bool {
     rel.starts_with_dir("pages/api") || rel.starts_with_dir("src/pages/api")
 }
+
+pub struct LoadedSourceItem {
+    pub path: PathBuf,
+    pub source: String,
+}
+
+pub fn load_routes(files: &[PathBuf], target_roots: &[PathBuf]) -> Result<Vec<LoadedSourceItem>> {
+    files
+        .par_iter()
+        .filter(|path| {
+            target_roots
+                .iter()
+                .any(|target_root| path.starts_with(target_root))
+                && is_nextjs_api_route(path, target_roots)
+        })
+        .map(|path| -> Result<LoadedSourceItem> {
+            let source = std::fs::read_to_string(path)
+                .with_context(|| format!("failed to read {}", path.display()))?;
+            Ok(LoadedSourceItem {
+                path: path.clone(),
+                source,
+            })
+        })
+        .collect::<Result<Vec<_>>>()
+}
+pub fn evaluate_routes<T: Sync>(
+    root: &Path,
+    target_roots: &[PathBuf],
+    items: &[T],
+    path_for: &(impl Fn(&T) -> &Path + Sync),
+    source_for: &(impl Fn(&T) -> &str + Sync),
+    matches: impl Fn(&Path) -> bool + Sync,
+    defer_suppression: bool,
+) -> Vec<RuleFinding> {
+    items
+        .par_iter()
+        .filter_map(|item| {
+            let path = path_for(item);
+            let source = source_for(item);
+            matches(path)
+                .then(|| finding_for_file(root, target_roots, path, source, defer_suppression))
+                .flatten()
+        })
+        .collect::<Vec<_>>()
+}
+
+#[cfg(test)]
+mod evaluation_tests;

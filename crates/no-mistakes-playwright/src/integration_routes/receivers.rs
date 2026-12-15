@@ -1,4 +1,4 @@
-use crate::playwright::ast;
+use crate::ast;
 use oxc_ast::ast::{
     AssignmentExpression, BindingIdentifier, Expression, Program, VariableDeclarator,
 };
@@ -29,7 +29,7 @@ include!("receivers_scope.rs");
 impl Receivers {
     pub(super) fn collect(
         program: &Program<'_>,
-        imports: &[crate::codebase::dependencies::extract::ImportedBinding],
+        imports: &[no_mistakes_ts_facts::extract::ImportedBinding],
     ) -> Self {
         let mut census = Self {
             initialization_context: true,

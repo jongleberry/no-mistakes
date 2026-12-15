@@ -1,5 +1,5 @@
 use super::Runtime;
-use crate::playwright::test_flow::LOCATORS;
+use crate::test_flow::LOCATORS;
 use std::rc::Rc;
 use std::sync::Arc;
 

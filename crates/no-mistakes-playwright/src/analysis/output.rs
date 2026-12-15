@@ -188,3 +188,6 @@ pub fn print_related_text(report: &RelatedReport) {
 fn related_input_file(root: &Path, file: &Path) -> String {
     relative_string(root, &no_mistakes_rule_kernel::paths::resolve(root, file))
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,11 +1,11 @@
-pub(crate) fn collect(
+pub fn collect(
     root: &Path,
     path: &Path,
     program: &Program<'_>,
     source: &str,
     imports: &[ImportedBinding],
     config: &RouteCoverageSource,
-    resolution: &PlaywrightModuleResolution,
+    resolution: &dyn ModuleResolution,
 ) -> Vec<RouteOccurrence> {
     let receivers = Receivers::collect(program, imports);
     let mut visitor = Collector {
@@ -24,7 +24,7 @@ struct Collector<'a, 'p> {
     source: &'a str,
     imports: &'p [ImportedBinding],
     config: &'p RouteCoverageSource,
-    resolution: &'p PlaywrightModuleResolution,
+    resolution: &'p dyn ModuleResolution,
     receivers: &'p Receivers,
     scope: super::receivers::RegistrationScope,
     test: Option<String>,

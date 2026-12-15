@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod app_tests;
 mod call_shapes;
 mod code_only_text;
 mod css;

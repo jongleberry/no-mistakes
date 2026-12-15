@@ -1,20 +1,24 @@
 use super::context::{DiscoveredTestFile, TestAnalysisContext};
-use super::pipeline_occurrences::PreparedTestFile;
 use super::test_occurrence_edges::analyze_direct_test_occurrences;
 use super::text_edges::{append_locator_text_edges, AppTextIndex, TextEdgeContext};
 use super::types::TestFileAnalysis;
-use crate::playwright::fsutil::relative_string;
-use crate::playwright::test_file_occurrences::TestFileOccurrences;
+use crate::facts::paths::relative_string;
+use crate::facts::test_file_occurrences::TestFileOccurrences;
 use rayon::prelude::*;
 use std::sync::Arc;
 
-pub(crate) struct PendingTestFileAnalysis {
+pub struct PreparedTestFile {
+    pub test_file: DiscoveredTestFile,
+    pub occurrences: TestFileOccurrences,
+}
+
+pub struct PendingTestFileAnalysis {
     test_file: DiscoveredTestFile,
     analysis: TestFileAnalysis,
     occurrences: TestFileOccurrences,
 }
 
-pub(crate) fn analyze_direct_test_files(
+pub fn analyze_direct_test_files(
     prepared: Vec<PreparedTestFile>,
     context: &TestAnalysisContext<'_>,
 ) -> Vec<PendingTestFileAnalysis> {
@@ -35,17 +39,16 @@ pub(crate) fn analyze_direct_test_files(
         .collect()
 }
 
-pub(crate) fn has_text_locator_candidate(
+pub fn has_text_locator_candidate(
     pending: &[PendingTestFileAnalysis],
     app_text_targets: &[super::text_types::AppTextTarget],
     app_text_index: &AppTextIndex,
-    test_policy: crate::playwright::playwright_tests::TestPolicy,
+    test_policy: crate::playwright_tests::TestPolicy,
 ) -> bool {
     pending.iter().any(|file| {
         file.occurrences.text_locators().iter().any(|locator| {
             test_policy.allows(locator.status)
-                && locator.scope
-                    != crate::playwright::playwright_tests::TestOccurrenceScope::TeardownHook
+                && locator.scope != crate::playwright_tests::TestOccurrenceScope::TeardownHook
                 && super::text_edges::locator_has_app_text_candidate(
                     app_text_targets,
                     app_text_index,
@@ -55,19 +58,18 @@ pub(crate) fn has_text_locator_candidate(
     })
 }
 
-pub(crate) fn has_route_reachability_demand(
+pub fn has_route_reachability_demand(
     root: &std::path::Path,
     pending: &[PendingTestFileAnalysis],
     app_text_targets: &[super::text_types::AppTextTarget],
     app_text_index: &AppTextIndex,
-    test_policy: crate::playwright::playwright_tests::TestPolicy,
+    test_policy: crate::playwright_tests::TestPolicy,
 ) -> bool {
     pending.iter().any(|file| {
         let test_file = relative_string(root, &file.test_file.path);
         file.occurrences.text_locators().iter().any(|locator| {
             test_policy.allows(locator.status)
-                && locator.scope
-                    != crate::playwright::playwright_tests::TestOccurrenceScope::TeardownHook
+                && locator.scope != crate::playwright_tests::TestOccurrenceScope::TeardownHook
                 && super::text_edges::locator_has_app_text_candidate(
                     app_text_targets,
                     app_text_index,
@@ -87,7 +89,7 @@ pub(crate) fn has_route_reachability_demand(
     })
 }
 
-pub(crate) fn finish_test_file_analysis(
+pub fn finish_test_file_analysis(
     pending: Vec<PendingTestFileAnalysis>,
     context: &TestAnalysisContext<'_>,
     text_context: Option<&TextEdgeContext<'_>>,

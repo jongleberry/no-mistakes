@@ -4,6 +4,7 @@ use oxc_semantic::SymbolId;
 
 mod classes;
 mod containers;
+pub mod evaluate;
 mod extract;
 mod syntax;
 mod tags;

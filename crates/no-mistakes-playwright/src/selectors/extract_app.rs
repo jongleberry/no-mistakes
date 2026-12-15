@@ -185,3 +185,6 @@ fn extract_app_selectors_from_program(
 }
 
 include!("extract_app_visitor.rs");
+
+#[cfg(test)]
+mod tests;

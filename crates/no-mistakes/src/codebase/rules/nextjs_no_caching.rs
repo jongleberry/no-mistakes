@@ -1,16 +1,12 @@
 use crate::codebase::dependencies::extract::is_indexable;
-use crate::codebase::ts_source::{
-    has_disable_comment, has_disable_file_comment, relative_slash_path,
-};
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::{bail, Result};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_playwright::nextjs_no_caching::{
     extract, extract_program, finish_visitor, low, prepare_visitor, rendering,
     NextjsCachingFinding, NextjsCachingVisitor, RULE_ID,
 };
-use rayon::prelude::*;
-use rendering::{findings_for_file, project_finding};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
 use std::path::{Path, PathBuf};
 
 pub(crate) mod effort;
@@ -79,20 +75,15 @@ pub(crate) fn diagnostics_with_facts_for_aggregate(
                     path.display()
                 );
             };
-            let file = relative_slash_path(&root, path);
-            if !defer_suppression && has_disable_file_comment(source, RULE_ID) {
-                continue;
-            }
-            for raw in cache_facts.iter().filter(|raw| {
-                defer_suppression || !has_disable_comment(source, raw.line as u32, RULE_ID)
-            }) {
-                let finding = project_finding(&file, raw);
-                if raw.unanalyzable {
-                    diagnostics.unanalyzable(policy.unanalyzable, finding);
-                } else {
-                    diagnostics.findings.push(finding);
-                }
-            }
+            rendering::append_diagnostics(
+                &mut diagnostics,
+                &root,
+                path,
+                source,
+                cache_facts,
+                policy,
+                defer_suppression,
+            );
         }
     }
     super::sort_findings(&mut diagnostics.findings);
@@ -118,39 +109,13 @@ fn check_files(
             &mut inferred_roots,
         );
         let filter = filter?;
-        findings.extend(
-            files
-                .par_iter()
-                .filter(|path| {
-                    target_roots
-                        .iter()
-                        .any(|target_root| path.starts_with(target_root))
-                        && filter.is_match(path)
-                })
-                .flat_map(|path| {
-                    let Ok(source) = std::fs::read_to_string(path) else {
-                        return Vec::new();
-                    };
-                    let Ok(cache_facts) = (if policy.effort == crate::config::v2::Effort::Low {
-                        no_mistakes_ts_facts::ast::with_program(path, &source, |program, _| {
-                            low::extract_program(path, &source, program)
-                        })
-                    } else {
-                        extract(path, &source)
-                    }) else {
-                        return Vec::new();
-                    };
-                    let selected = cache_facts
-                        .into_iter()
-                        .filter(|fact| {
-                            !fact.unanalyzable
-                                || policy.unanalyzable == crate::config::v2::Unanalyzable::Report
-                        })
-                        .collect::<Vec<_>>();
-                    findings_for_file(root, path, &source, &selected, false)
-                })
-                .collect::<Vec<_>>(),
-        );
+        findings.extend(no_mistakes_playwright::nextjs_no_caching::evaluate_files(
+            root,
+            files,
+            &target_roots,
+            |path| filter.is_match(path),
+            policy,
+        ));
     }
     super::sort_findings(&mut findings);
     Ok(findings)

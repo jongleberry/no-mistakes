@@ -45,7 +45,7 @@ impl Receivers {
         Some((
             local.clone(),
             kind.clone(),
-            crate::playwright::playwright_tests::callback_argument_index(call)?,
+            crate::playwright_tests::callback_argument_index(call)?,
         ))
     }
 

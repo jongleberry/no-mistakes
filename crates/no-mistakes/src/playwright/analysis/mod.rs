@@ -13,7 +13,7 @@ pub mod pipeline_routes;
 pub mod pipeline_selectors;
 mod pipeline_selectors_core;
 pub mod pipeline_setup;
-pub mod pipeline_test_analysis;
+pub use no_mistakes_playwright::analysis::pipeline_test_analysis;
 pub mod pipeline_text_setup;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub mod pipeline_text_test_support;

@@ -18,7 +18,8 @@ mod module;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub const RULE_ID: &str = "playwright-test-flow";
+use no_mistakes_playwright::test_flow::evaluate::finding;
+pub use no_mistakes_playwright::test_flow::evaluate::RULE_ID;
 
 pub(super) type Filters = [Arc<RulePathFilter>];
 pub(super) type Scopes = BTreeMap<Option<String>, Vec<Arc<RulePathFilter>>>;
@@ -63,19 +64,6 @@ impl RuleSelection {
             || self.unique_test_ids
             || self.unique_html_ids
             || self.prefer_test_id_locators
-    }
-}
-
-fn finding(root: &Path, file: &Path, line: u32, message: &str) -> RuleFinding {
-    RuleFinding {
-        rule: RULE_ID.to_string(),
-        file: crate::playwright::fsutil::relative_string(root, file),
-        line: line as usize,
-        message: message.to_string(),
-        import: None,
-        target: None,
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
     }
 }
 

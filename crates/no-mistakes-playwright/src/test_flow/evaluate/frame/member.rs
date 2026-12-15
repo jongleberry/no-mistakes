@@ -6,7 +6,7 @@ impl<'a> Frame<'a> {
         receiver: Runtime<'a>,
         name: &str,
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {

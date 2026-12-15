@@ -1,7 +1,7 @@
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
-use crate::fx::FxHashMap;
-use crate::playwright::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
-use no_mistakes_playwright::schema::ImportRef;
+use crate::schema::ImportRef;
+use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
+use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
 
 mod member;
@@ -18,7 +18,7 @@ impl<'a> Frame<'a> {
     pub(super) fn run(
         &mut self,
         statements: &[Statement],
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
         for statement in statements {
@@ -45,7 +45,7 @@ impl<'a> Frame<'a> {
         &self,
         value: &Value,
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
@@ -114,7 +114,7 @@ impl<'a> Frame<'a> {
         import: Option<&ImportRef>,
         args: &[Value],
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let args = self.arguments(args, line, modules, effects)?;
@@ -161,7 +161,7 @@ impl<'a> Frame<'a> {
         &self,
         args: &[Value],
         line: Option<u32>,
-        modules: &Modules<'a>,
+        modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Vec<Runtime<'a>>, &'static str> {
         args.iter()

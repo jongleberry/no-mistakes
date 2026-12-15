@@ -100,3 +100,6 @@ fn fetch_edge(
         cached: occ.cached,
     }
 }
+
+#[cfg(test)]
+mod tests;

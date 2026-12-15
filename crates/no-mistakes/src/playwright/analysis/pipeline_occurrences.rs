@@ -1,4 +1,5 @@
 use super::context::DiscoveredTestFile;
+pub(crate) use super::pipeline_test_analysis::PreparedTestFile;
 use crate::codebase::check_facts::PlaywrightOccurrenceKey;
 use crate::playwright::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestPolicy};
 use crate::playwright::selectors::SelectorRegexes;
@@ -8,11 +9,6 @@ use crate::playwright::test_file_occurrences::{
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use std::sync::Arc;
-
-pub(crate) struct PreparedTestFile {
-    pub(crate) test_file: DiscoveredTestFile,
-    pub(crate) occurrences: TestFileOccurrences,
-}
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct TestOccurrenceDemand {

@@ -1,8 +1,8 @@
-use super::{finding_for_file, is_nextjs_api_route, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::{is_nextjs_api_route, RULE_ID};
 use crate::config::v2::schema::NoMistakesConfig;
-use anyhow::{bail, Context, Result};
-use rayon::prelude::*;
+use anyhow::{bail, Result};
+use no_mistakes_playwright::nextjs_no_api_routes::{evaluate_routes, load_routes};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn check_with_facts_for_aggregate(
@@ -59,34 +59,13 @@ struct SourceItem<'a> {
     source: &'a str,
 }
 
-struct LoadedSourceItem {
-    path: PathBuf,
-    source: String,
-}
-
 pub(super) fn check_files(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let target_roots = target_roots(root, config, None);
-    let items: Vec<_> = files
-        .par_iter()
-        .filter(|path| {
-            target_roots
-                .iter()
-                .any(|target_root| path.starts_with(target_root))
-                && is_nextjs_api_route(path, &target_roots)
-        })
-        .map(|path| -> Result<LoadedSourceItem> {
-            let source = std::fs::read_to_string(path)
-                .with_context(|| format!("failed to read {}", path.display()))?;
-            Ok(LoadedSourceItem {
-                path: path.clone(),
-                source,
-            })
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let items = load_routes(files, &target_roots)?;
     check_items(
         root,
         config,
@@ -126,21 +105,15 @@ where
             &mut inferred_roots,
         );
         let filter = filter?;
-        findings.extend(
-            items
-                .par_iter()
-                .filter_map(|item| {
-                    let path = path_for(item);
-                    let source = source_for(item);
-                    filter
-                        .is_match(path)
-                        .then(|| {
-                            finding_for_file(root, &target_roots, path, source, defer_suppression)
-                        })
-                        .flatten()
-                })
-                .collect::<Vec<_>>(),
-        );
+        findings.extend(evaluate_routes(
+            root,
+            &target_roots,
+            items,
+            &path_for,
+            &source_for,
+            |path| filter.is_match(path),
+            defer_suppression,
+        ));
     }
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)

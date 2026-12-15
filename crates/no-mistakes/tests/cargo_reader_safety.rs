@@ -275,6 +275,7 @@ fn cargo_selection_recall() {
         ("shadowed-standard", "src/hidden.rs"),
         ("legacy-bench", "src/bench.rs"),
         ("legacy-main-bench", "src/main.rs"),
+        ("legacy-bin", "src/checks.rs"),
         ("static-arguments", "src/lib.rs"),
     ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);

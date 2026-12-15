@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "bare": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 11,
+          "message": "queries.sql:11: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(other) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.items;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "commit": {
     "exitCode": 1,
     "report": {

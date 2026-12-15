@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "items": {
+      "columns": {
+        "active": { "dataType": "boolean", "ordinalPosition": 1 },
+        "other": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

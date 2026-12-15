@@ -11,31 +11,39 @@ pub(super) enum ColumnType {
 pub(super) fn last_change(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
+    read_name: &str,
     column: &str,
     pending: &PendingDdl,
     defaults: &[String],
 ) -> Option<ColumnType> {
-    pending
+    // A schema-less catalog can return a bare key for a qualified read.
+    let name = if relation_suffix_key(read_name) == read_name {
+        &table.name
+    } else {
+        read_name
+    };
+    let mut uncertain = false;
+    for change in pending
         .changes
         .iter()
         .rev()
         .filter(|change| change.column.as_deref().is_none_or(|name| name == column))
-        .find_map(|change| {
-            let owner = binding(catalog, change, defaults);
-            if !matches_relation(catalog, &table.name, change, owner)
-                && !change
-                    .recursive
-                    .as_ref()
-                    .is_some_and(|links| pending_ancestor(catalog, table, change, links, owner))
-            {
-                return None;
-            }
-            Some(match (owner, change.boolean) {
-                (Some(_), Some(boolean)) => ColumnType::Known(boolean),
-                (None, Some(true)) => ColumnType::PossibleBoolean,
-                _ => ColumnType::Unknown,
-            })
-        })
+    {
+        let owner = binding(catalog, change, defaults);
+        let target = matches_relation(catalog, name, change, owner).or_else(|| {
+            pending_ancestor(catalog, table, change, change.recursive.as_ref()?, owner)
+        });
+        let Some(definite) = target else { continue };
+        // An ambiguous mutation may have missed this table. Keep looking for
+        // an earlier boolean addition or conversion absent from the catalog.
+        match (definite, change.boolean) {
+            (true, Some(value)) if !uncertain => return Some(ColumnType::Known(value)),
+            (_, Some(true)) => return Some(ColumnType::PossibleBoolean),
+            (true, Some(false)) => return Some(ColumnType::Known(false)),
+            _ => uncertain = true,
+        }
+    }
+    uncertain.then_some(ColumnType::Unknown)
 }
 
 fn matches_relation(
@@ -43,7 +51,7 @@ fn matches_relation(
     name: &str,
     change: &PendingChange,
     owner: Option<&str>,
-) -> bool {
+) -> Option<bool> {
     let parts = no_mistakes_postgres_sql::decoded_parts(name);
     let schema = parts
         .iter()
@@ -51,7 +59,13 @@ fn matches_relation(
         .nth(1)
         .map(String::as_str)
         .or(catalog.declared_schema());
-    parts.last() == Some(&change.table) && owner.zip(schema).is_none_or(|(a, b)| a == b)
+    if parts.last() != Some(&change.table) {
+        return None;
+    }
+    match owner.zip(schema) {
+        Some((a, b)) => (a == b).then_some(true),
+        None => Some(false),
+    }
 }
 
 fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
@@ -73,7 +87,8 @@ fn pending_ancestor(
     change: &PendingChange,
     links: &BTreeMap<String, SqlParentLinks>,
     owner: Option<&str>,
-) -> bool {
+) -> Option<bool> {
+    let mut matched = None;
     let mut work = vec![table];
     let mut visited = BTreeSet::new();
     while let Some(child) = work.pop() {
@@ -99,15 +114,18 @@ fn pending_ancestor(
             if !visited.insert(name) {
                 continue;
             }
-            if matches_relation(catalog, name, change, owner) {
-                return true;
+            if let Some(definite) = matches_relation(catalog, name, change, owner) {
+                if definite {
+                    return Some(true);
+                }
+                matched = Some(false);
             }
             if let Some(parent) = catalog.bounded_relation(name) {
                 work.push(parent);
             }
         }
     }
-    false
+    matched
 }
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.
@@ -133,7 +151,8 @@ fn binding<'a>(
             Some(Presence::Absent) => continue,
             Some(Presence::Present) => {}
             Some(_) => return None,
-            None if catalog.bounded_relation(&key).is_some() => {}
+            None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
+                && catalog.bounded_relation(&key).is_some() => {}
             None => match catalog.resolve_before_temp(std::slice::from_ref(schema), &name) {
                 SearchPathResolution::Temporary => continue,
                 SearchPathResolution::Unknown => return None,

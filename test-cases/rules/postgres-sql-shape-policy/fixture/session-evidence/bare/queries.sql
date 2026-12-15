@@ -1,0 +1,21 @@
+BEGIN;
+ALTER TABLE audit.items ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.items;
+SELECT COUNT(active) FROM audit.items;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.items ALTER COLUMN other TYPE boolean USING other <> 0;
+SET LOCAL search_path TO "$user", public;
+ALTER TABLE items ALTER COLUMN other TYPE integer USING other::integer;
+SELECT COUNT(other) FROM public.items;
+ALTER TABLE public.items ALTER COLUMN other TYPE integer USING other::integer;
+SELECT COUNT(other) FROM public.items;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.items ALTER COLUMN active TYPE integer USING active::integer;
+SET LOCAL search_path TO "$user", public;
+ALTER TABLE items ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.items;
+ROLLBACK;

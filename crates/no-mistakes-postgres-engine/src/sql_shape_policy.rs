@@ -38,6 +38,7 @@ pub fn count_message(
         return matches!(shape, SqlQueryShape::CountBooleanExpression).then_some(BOOLEAN);
     };
     let catalog = catalog?;
+    let read_name = table;
     let (table, message) = if possible_temporary.is_none()
         && relation_suffix_key(table) == table
         && (pending_ddl.restored_default || !default_path.is_empty())
@@ -51,12 +52,13 @@ pub fn count_message(
     };
     use pending::ColumnType;
     const PENDING: &str = "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.";
-    let message = match pending::last_change(catalog, table, column, pending_ddl, default_path) {
-        Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
-        Some(ColumnType::PossibleBoolean) => return Some(PENDING),
-        Some(ColumnType::Unknown) => PENDING,
-        None => message,
-    };
+    let message =
+        match pending::last_change(catalog, table, read_name, column, pending_ddl, default_path) {
+            Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
+            Some(ColumnType::PossibleBoolean) => return Some(PENDING),
+            Some(ColumnType::Unknown) => PENDING,
+            None => message,
+        };
     table
         .columns
         .iter()

@@ -7,8 +7,31 @@ pub(crate) fn default_features(manifest: &toml::Value) -> BTreeSet<&str> {
     let Some(features) = manifest.get("features").and_then(toml::Value::as_table) else {
         return active;
     };
+    let mut implicit: BTreeSet<_> = super::manifests::workspace_deps::dep_entries(manifest)
+        .into_iter()
+        .filter(|(_, spec)| spec.get("optional").and_then(toml::Value::as_bool) == Some(true))
+        .map(|(alias, _)| alias)
+        .collect();
+    // Any explicit dep: use suppresses Cargo's implicit feature of the same name.
+    for item in features
+        .values()
+        .filter_map(toml::Value::as_array)
+        .flatten()
+    {
+        if let Some(alias) = item.as_str().and_then(|s| s.strip_prefix("dep:")) {
+            if !features.contains_key(alias) {
+                implicit.remove(alias);
+            }
+        }
+    }
     let mut pending = vec!["default"];
     while let Some(name) = pending.pop() {
+        // A weak dep?/feature only forwards the feature if dep is already active.
+        if let Some((alias, _)) = name.split_once('/') {
+            if implicit.contains(alias) {
+                pending.push(alias);
+            }
+        }
         if active.insert(name) {
             if let Some(items) = features.get(name).and_then(toml::Value::as_array) {
                 pending.extend(items.iter().filter_map(toml::Value::as_str));

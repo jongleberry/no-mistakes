@@ -41,7 +41,7 @@ pub(super) fn find_workspace_root(
         .map(Path::to_path_buf)
 }
 
-pub(super) fn dep_entries(raw: &toml::Value) -> Vec<(&str, &toml::Value)> {
+pub(in super::super::super) fn dep_entries(raw: &toml::Value) -> Vec<(&str, &toml::Value)> {
     fn push_table<'a>(out: &mut Vec<(&'a str, &'a toml::Value)>, table: Option<&'a toml::Value>) {
         if let Some(map) = table.and_then(toml::Value::as_table) {
             for (k, v) in map {

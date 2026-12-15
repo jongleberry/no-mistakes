@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "workspace_deps_parse.rs"]
 mod parse;
-use parse::{dep_entries, detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dir};
+pub(in super::super) use parse::dep_entries;
+use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dir};
 
 #[derive(Clone, Default)]
 pub struct RustPackageMeta {

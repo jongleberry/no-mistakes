@@ -63,10 +63,22 @@ pub(super) fn cargo_fallback_selection(
     };
     // An opaque include may read any input, even one with another exact reader.
     let changes = changed_files.iter().chain(deleted_files);
-    let uncertain = facts
-        .unresolved_fixture_readers
-        .iter()
-        .filter(|_| !changed_files.is_empty() || !deleted_files.is_empty());
+    let mut uncertain = BTreeSet::new();
+    if !changed_files.is_empty() || !deleted_files.is_empty() {
+        uncertain.extend(&facts.unresolved_fixture_readers);
+        // An unknown test macro affects the target filter, but is not itself
+        // a file read. Only opaque includes and parse failures hide inputs.
+        uncertain.extend(
+            facts
+                .unjudgeable_include_files
+                .iter()
+                .chain(&facts.failed)
+                .filter(|path| {
+                    facts.test_module_targets.contains_key(*path)
+                        || facts.explicit_test_helper(path)
+                }),
+        );
+    }
     for path in changes.chain(uncertain) {
         let deleted = deleted_files.contains(path);
         classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);

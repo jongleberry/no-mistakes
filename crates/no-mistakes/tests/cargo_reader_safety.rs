@@ -59,3 +59,34 @@ fn thread_joins_and_parsed_macro_arguments_preserve_narrow_selection() {
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
     assert_eq!(selected_files(&plan), ["tests/exact.rs"]);
 }
+
+#[test]
+fn default_dependency_features_enable_only_strong_optional_targets() {
+    let root = cargo_workspace_fixture().with_file_name("optional-deps");
+    let plan = plan_cargo_in(&root, &["--changed-file", "Cargo.toml"]);
+    assert_eq!(
+        selected_files(&plan),
+        ["tests/enabled.rs", "tests/explicit.rs"],
+        "{plan:#}"
+    );
+    let direct = plan_cargo_in(&root, &["--changed-file", "tests/enabled.rs"]);
+    assert_eq!(selected_files(&direct), ["tests/enabled.rs"], "{direct:#}");
+    assert_eq!(
+        direct["execution_targets"][0]["runner_args"][5], "enabled",
+        "{direct:#}"
+    );
+}
+
+#[test]
+fn unchanged_opaque_source_include_keeps_its_test_alongside_an_exact_reader() {
+    let root = cargo_workspace_fixture().with_file_name("opaque-source");
+    let plan = plan_cargo_in(&root, &["--changed-file", "tests/common/shared.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let targets: Vec<_> = plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| target["runner_args"][5].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["exact", "indirect"], "{plan:#}");
+}

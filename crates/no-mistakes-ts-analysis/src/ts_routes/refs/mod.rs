@@ -56,4 +56,16 @@ include!("helper_refs_context_summary.rs");
 include!("helper_refs_assignment_aliases.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_context_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_exports_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_imports_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_optional_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_shapes_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod helper_facts_summary_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

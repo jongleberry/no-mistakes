@@ -1,4 +1,5 @@
-use super::{route_fixture_source, *};
+use super::tests::route_fixture_source;
+use super::*;
 
 #[test]
 fn records_all_helper_calls_inside_route_context_expressions() {

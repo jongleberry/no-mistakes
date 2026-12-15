@@ -1,9 +1,10 @@
-use super::*;
+use super::tests::facts;
+use super::{ResourceCallKind, ResourceDiagnosticKind};
 
 #[test]
 fn aligns_exported_and_member_scopes_and_keeps_lexical_shadows_local() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-semantics.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-semantics.ts"
     ));
     let scope_for = |path: &str| {
         facts
@@ -30,7 +31,7 @@ fn aligns_exported_and_member_scopes_and_keeps_lexical_shadows_local() {
 #[test]
 fn supports_commonjs_member_aliases_and_conservative_glob_cwd_options() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-semantics.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-semantics.ts"
     ));
     for path in [
         "member-alias.json",
@@ -64,7 +65,7 @@ fn supports_commonjs_member_aliases_and_conservative_glob_cwd_options() {
 #[test]
 fn respects_hoisted_and_loop_lexical_shadows_without_leaking_them() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-final-semantics.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-final-semantics.ts"
     ));
     let paths = facts
         .calls
@@ -109,7 +110,7 @@ fn respects_hoisted_and_loop_lexical_shadows_without_leaking_them() {
 #[test]
 fn namespace_bindings_shadow_locally_without_escaping_or_crossing_nested_modules() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-namespace-scopes.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-namespace-scopes.ts"
     ));
     let paths = facts
         .calls

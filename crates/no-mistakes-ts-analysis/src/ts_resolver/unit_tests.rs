@@ -75,53 +75,53 @@ fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
     assert!(cache.raw_entries.get(&local).is_some());
 }
 
-fn saved_resolver_fixture(name: &str) -> TempDir {
+pub(super) fn saved_resolver_fixture(name: &str) -> TempDir {
     let source = crate::test_support::fixture_root("ts-resolver").join(name);
     crate::test_support::materialize_saved_fixture(&source)
 }
 
-fn fixture(name: &str) -> PathBuf {
+pub(super) fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/ts-resolver/fixture")
         .join(name)
 }
 
-fn workspace_tsconfig_fixture() -> PathBuf {
+pub(super) fn workspace_tsconfig_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/tsconfig/workspace-resolution"),
     )
 }
 
-fn absolute_glob_rules_fixture() -> PathBuf {
+pub(super) fn absolute_glob_rules_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/tsconfig/absolute-glob-rules"),
     )
 }
 
-fn exact_include_files_fixture() -> PathBuf {
+pub(super) fn exact_include_files_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/tsconfig/exact-include-files"),
     )
 }
 
-fn include_config_directory_fixture() -> PathBuf {
+pub(super) fn include_config_directory_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/tsconfig/include-config-directory"),
     )
 }
 
-fn trailing_directory_include_tsconfig_fixture() -> PathBuf {
+pub(super) fn trailing_directory_include_tsconfig_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/tsconfig/trailing-directory-include"),
     )
 }
 
-fn paths_precedence_tsconfig_fixture() -> PathBuf {
+pub(super) fn paths_precedence_tsconfig_fixture() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/paths-precedence"),
     )
@@ -148,12 +148,3 @@ fn exact_scope_cache_binds_to_the_first_catalog_and_refuses_another() {
     assert!(attached(&first, &ordinary));
     assert!(attached(&second, &ordinary));
 }
-
-#[path = "tests/aliases.rs"]
-mod aliases;
-#[path = "tests/catalog_config.rs"]
-mod catalog_config;
-#[path = "tests/config_loading_and_relative.rs"]
-mod config_loading_and_relative;
-#[path = "tests/extends.rs"]
-mod extends;

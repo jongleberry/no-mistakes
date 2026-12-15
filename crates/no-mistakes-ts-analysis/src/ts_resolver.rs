@@ -51,8 +51,8 @@ pub mod catalog_membership_work;
 pub mod scoped_test_support;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "ts_resolver/tests/apply_own_errors.rs"]
-mod catalog_apply_own_errors;
+#[path = "ts_resolver/apply_own_errors_tests.rs"]
+mod apply_own_errors_tests;
 #[doc(hidden)]
 #[path = "ts_resolver/import_classification_support.rs"]
 pub mod import_classification_test_support;
@@ -61,6 +61,30 @@ pub mod import_classification_test_support;
 #[path = "ts_resolver/unit_tests.rs"]
 mod unit_tests;
 
+#[cfg(test)]
+#[path = "ts_resolver/tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/aliases_tests.rs"]
+mod aliases_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/extends_tests.rs"]
+mod extends_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/normalize_path_tests.rs"]
+mod normalize_path_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_effective_config_tests.rs"]
+mod catalog_effective_config_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_matcher_tests.rs"]
+mod catalog_matcher_tests;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "ts_resolver/tests/parallel_catalog.rs"]
+#[path = "ts_resolver/parallel_catalog_tests.rs"]
 mod parallel_catalog_tests;

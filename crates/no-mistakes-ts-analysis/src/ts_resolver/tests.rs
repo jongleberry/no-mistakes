@@ -1,3 +1,4 @@
+use super::unit_tests::{fixture, saved_resolver_fixture};
 use super::*;
 
 #[test]

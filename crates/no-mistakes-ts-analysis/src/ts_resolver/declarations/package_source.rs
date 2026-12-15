@@ -135,5 +135,5 @@ fn collect_strings(value: &Value, out: &mut Vec<String>) {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "package_source_match_tests.rs"]
-mod match_tests;
+#[path = "package_source_tests.rs"]
+mod package_source_tests;

@@ -1,3 +1,4 @@
+use super::unit_tests::{paths_precedence_tsconfig_fixture, saved_resolver_fixture};
 use super::*;
 
 #[test]

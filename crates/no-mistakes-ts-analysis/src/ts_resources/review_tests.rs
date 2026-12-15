@@ -1,9 +1,10 @@
-use super::*;
+use super::tests::facts;
+use super::ResourcePathBase;
 
 #[test]
 fn preserves_arrow_hoisting_assignment_invalidation_and_nested_object_scopes() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-review-regressions.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-review-regressions.ts"
     ));
 
     assert!(facts.diagnostics.is_empty());
@@ -70,7 +71,7 @@ fn preserves_arrow_hoisting_assignment_invalidation_and_nested_object_scopes() {
 #[test]
 fn supports_nested_require_aliases_and_named_url_constructor_bindings() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/binding-regressions-consumer.ts"
+        "../../../../fixtures/test-plan/resource-impact/binding-regressions-consumer.ts"
     ));
     let paths = facts
         .calls

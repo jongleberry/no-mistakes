@@ -1,4 +1,5 @@
-use super::{route_fixture_source, *};
+use super::tests::route_fixture_source;
+use super::*;
 use std::collections::HashMap;
 
 #[test]

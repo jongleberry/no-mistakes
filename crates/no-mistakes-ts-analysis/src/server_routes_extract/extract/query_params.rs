@@ -175,5 +175,4 @@ include!("query_params_objects.rs");
 mod query_params_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "query_params_object_tests.rs"]
-mod query_params_object_tests;
+mod object_tests;

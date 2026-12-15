@@ -1,10 +1,11 @@
-use super::super::paths::decode_module_url_path;
-use super::*;
+use super::paths::decode_module_url_path;
+use super::tests::facts;
+use super::{ResourceCallKind, ResourceDiagnosticKind, ResourcePathBase};
 
 #[test]
 fn extracts_bound_fs_glob_and_url_calls() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-bindings.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-bindings.ts"
     ));
     assert_eq!(facts.calls.len(), 7);
     assert_eq!(facts.calls[0].kind, ResourceCallKind::ReadFile);
@@ -18,7 +19,7 @@ fn extracts_bound_fs_glob_and_url_calls() {
 #[test]
 fn supports_require_aliases_and_rejects_dynamic_calls() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-dynamic.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-dynamic.ts"
     ));
     assert_eq!(facts.calls.len(), 1);
     assert_eq!(facts.calls[0].kind, ResourceCallKind::ReadDirectory);
@@ -36,7 +37,7 @@ fn supports_require_aliases_and_rejects_dynamic_calls() {
 #[test]
 fn ignores_shadowed_and_reassigned_bindings() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-shadowed.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-shadowed.ts"
     ));
     assert!(facts.calls.is_empty());
 }
@@ -70,7 +71,7 @@ fn module_url_paths_decode_but_reject_encoded_separators() {
 #[test]
 fn unnamed_default_function_uses_the_default_scope() {
     let facts = facts(include_str!(
-        "../../../../../fixtures/test-plan/resource-impact/extractor-unnamed-default.ts"
+        "../../../../fixtures/test-plan/resource-impact/extractor-unnamed-default.ts"
     ));
     assert_eq!(facts.calls.len(), 1);
     assert_eq!(facts.calls[0].path.value, "unnamed-default.json");
@@ -82,13 +83,13 @@ fn parenthesized_default_functions_keep_the_default_scope() {
     for (source, path) in [
         (
             include_str!(
-                "../../../../../fixtures/test-plan/resource-impact/extractor-parenthesized-default-arrow.ts"
+                "../../../../fixtures/test-plan/resource-impact/extractor-parenthesized-default-arrow.ts"
             ),
             "parenthesized-default-arrow.json",
         ),
         (
             include_str!(
-                "../../../../../fixtures/test-plan/resource-impact/extractor-parenthesized-default-function.ts"
+                "../../../../fixtures/test-plan/resource-impact/extractor-parenthesized-default-function.ts"
             ),
             "parenthesized-default-function.json",
         ),

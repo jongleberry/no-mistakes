@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
-import { filterArgs, shards } from "./rust-coverage-partition.mts";
+import { filterArgs, isActiveTestCase, shards } from "./rust-coverage-partition.mts";
 import { parseCoveragePackages } from "./rust-crate-scope.mts";
 import { hasTestTargets, packageArgs } from "./rust-package-args.mts";
 
@@ -187,11 +187,11 @@ function verify(directory, env = process.env) {
   return build;
 }
 
-function weightedPartition(inventory, index, total, group) {
+function weightedPartition(inventory, index, total, group, filtered = false) {
   partitionBounds(index, total);
   const activeCount = Object.values(inventory["rust-suites"] || {}).reduce(
     (sum, suite) =>
-      sum + Object.values(suite.testcases || {}).filter((test) => !test.ignored).length,
+      sum + Object.values(suite.testcases || {}).filter((test) => isActiveTestCase(test, filtered)).length,
     0,
   );
   if (activeCount === 0 || +index > activeCount) {
@@ -200,7 +200,7 @@ function weightedPartition(inventory, index, total, group) {
   const bucketCount = Math.min(activeCount, +total);
   const weights = timings[group] || {};
   const fallback = group === "lib" ? 40 : 250;
-  return shards(inventory, bucketCount, weights, fallback)[+index - 1];
+  return shards(inventory, bucketCount, weights, fallback, filtered)[+index - 1];
 }
 
 function shard(
@@ -240,7 +240,7 @@ function shard(
   if (planFilter) listArgs.push("--filterset", planFilter);
   const listed = runStdout(listArgs, env);
   const inventory = JSON.parse(listed);
-  const plan = weightedPartition(inventory, +index, +total, build.group);
+  const plan = weightedPartition(inventory, +index, +total, build.group, Boolean(planFilter));
   if (plan.cases.length === 0) {
     console.log("Merge-queue shard has no assigned tests; nothing to run.");
     return 0;

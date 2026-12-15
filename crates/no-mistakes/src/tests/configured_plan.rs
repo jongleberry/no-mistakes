@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 mod cargo_plan;
 mod cargo_plan_classify;
+mod cargo_plan_entries;
 mod cargo_plan_targets;
 mod coverage_support;
 pub(super) mod dep_triggers;

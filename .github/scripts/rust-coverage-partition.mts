@@ -5,10 +5,16 @@ import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" 
 const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
 const escape = (value) => value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 
-function shards(inventory, count, weights, fallback) {
+function isActiveTestCase(test, filtered = false) {
+  if (test.ignored) return false;
+  const status = test["filter-match"]?.status;
+  return filtered ? status === "matches" : status !== "mismatch";
+}
+
+function shards(inventory, count, weights, fallback, filtered = false) {
   const cases = Object.entries(inventory["rust-suites"]).flatMap(([binary, suite]) =>
     Object.entries(suite.testcases)
-      .filter(([, test]) => !test.ignored)
+      .filter(([, test]) => isActiveTestCase(test, filtered))
       .map(([name]) => {
         const id = binary + " " + name;
         return { binary, name, id, cost: weights[id] ?? fallback };
@@ -96,19 +102,20 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
     return [...metadata, "--partition", bucket];
   }
   const weights = timings[build.group];
-  if (!planFilter) checkTimingKeys(inventory, weights, build.packages);
+  const filtered = Boolean(planFilter);
+  if (!filtered) checkTimingKeys(inventory, weights, build.packages);
   const fallback = build.group === "lib" ? 40 : 250;
   let shardCount = +count;
-  if (planFilter) {
+  if (filtered) {
     const activeCount = Object.values(inventory["rust-suites"]).reduce(
       (sum, suite) =>
-        sum + Object.values(suite.testcases).filter((test) => !test.ignored).length,
+        sum + Object.values(suite.testcases).filter((test) => isActiveTestCase(test, true)).length,
       0,
     );
     if (activeCount === 0 || +index > activeCount) return null;
     shardCount = Math.min(activeCount, +count);
   }
-  const plan = shards(inventory, shardCount, weights, fallback);
+  const plan = shards(inventory, shardCount, weights, fallback, filtered);
   const shard = plan[+index - 1];
   console.log(
     "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
@@ -116,4 +123,4 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
   return ["--profile", "coverage", ...metadata, ...filterArgs(shard.cases)];
 }
 
-export { shards, filterArgs, checkTimingKeys, listedRunArgs };
+export { isActiveTestCase, shards, filterArgs, checkTimingKeys, listedRunArgs };

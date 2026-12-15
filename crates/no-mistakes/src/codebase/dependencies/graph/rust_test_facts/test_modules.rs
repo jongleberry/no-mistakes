@@ -92,7 +92,7 @@ fn collect_test_module_targets(
             for &file in modules.inventory.keys() {
                 if !seen.contains(file) {
                     if let Some(kind) = pkg.inferred_directory(file, dir) {
-                        if let Some(name) = inferred_target_name(file) {
+                        if let Some(name) = inferred_target_name(file, dir, kind) {
                             let flag = if kind == "tests" { "--test" } else { "--bin" };
                             seeds.push((file, flag, name));
                         }
@@ -123,9 +123,9 @@ fn collect_test_module_targets(
 fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &Modules<'_>) {
     let mut visited = fx_set();
     let mut queue = VecDeque::new();
-    queue.push_back((seed.entry, Vec::<String>::new(), false));
-    while let Some((file, segs, in_test_mod)) = queue.pop_front() {
-        if !visited.insert(file) {
+    queue.push_back((seed.entry, Vec::<String>::new(), false, vec![seed.entry]));
+    while let Some((file, segs, in_test_mod, ancestors)) = queue.pop_front() {
+        if !visited.insert((file, segs.clone())) {
             continue;
         }
         let parsed = modules.inventory.get(file).map(|(_, p)| *p);
@@ -147,16 +147,26 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
                 .push(target);
         }
         for (inline_scope, mod_name, child) in child_links {
+            if ancestors.contains(child) {
+                continue;
+            }
             let child_test = in_test_mod
                 || parsed
                     .is_some_and(|p| p.modules.iter().any(|m| m.name == *mod_name && m.test_only));
             let mut next_segs = segs.clone();
             next_segs.extend(inline_scope.iter().cloned());
             next_segs.push((*mod_name).to_string());
-            queue.push_back((*child, next_segs, child_test));
+            let mut next_ancestors = ancestors.clone();
+            next_ancestors.push(*child);
+            queue.push_back((*child, next_segs, child_test, next_ancestors));
         }
         for &child in include_links {
-            queue.push_back((child, segs.clone(), in_test_mod));
+            if ancestors.contains(&child) {
+                continue;
+            }
+            let mut next_ancestors = ancestors.clone();
+            next_ancestors.push(child);
+            queue.push_back((child, segs.clone(), in_test_mod, next_ancestors));
         }
     }
 }

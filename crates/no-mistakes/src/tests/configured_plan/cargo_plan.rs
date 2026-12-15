@@ -1,7 +1,7 @@
 use super::cargo_plan_classify::{
-    classify_cargo_trigger, entry_targets_for_path, owner_pkg_dir, tests_or_entries_in_packages,
-    CargoTriggerContext,
+    classify_cargo_trigger, owner_pkg_dir, tests_or_entries_in_packages, CargoTriggerContext,
 };
+use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
 use crate::tests::plan::relative_path;

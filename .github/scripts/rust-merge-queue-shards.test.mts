@@ -259,6 +259,19 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     assert.match(captureCargo(["--version"], process.env), /^cargo /);
     assert.throws(() => captureCargo(["not-a-cargo-subcommand-xyz"], process.env), /exited/);
 
+    const filteredInventory = {
+      "rust-suites": {
+        "no-mistakes": {
+          testcases: {
+            "only::match": { ignored: false, "filter-match": { status: "matches" } },
+            "other::mismatch": {
+              ignored: false,
+              "filter-match": { status: "mismatch", reason: "expression" },
+            },
+          },
+        },
+      },
+    };
     const filteredBundle = path.join(root, "filtered-bundle");
     const filteredEnv = baseEnv(root, {
       MERGE_QUEUE_GROUP: "lib",
@@ -269,23 +282,39 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
       return 0;
     });
     const listCalls = [];
-    const filteredStatus = shard(
+    const filteredRunCalls = [];
+    const matchedStatus = shard(
       filteredBundle,
       "1",
       "3",
       filteredEnv,
-      () => {
-        throw new Error("should not run empty filtered shard");
+      (args) => {
+        filteredRunCalls.push(args);
+        return 0;
       },
       (listArgs) => {
         listCalls.push(listArgs);
-        return JSON.stringify({ "rust-suites": {} });
+        return JSON.stringify(filteredInventory);
       },
     );
-    assert.equal(filteredStatus, 0);
+    assert.equal(matchedStatus, 0);
     const fIdx = listCalls[0].indexOf("--filterset");
     assert.notEqual(fIdx, -1);
     assert.equal(listCalls[0][fIdx + 1], filteredEnv.CARGO_TEST_PLAN_FILTER);
+    assert.equal(filteredRunCalls.length, 1);
+    assert.ok(filteredRunCalls[0].includes("binary_id(=no-mistakes) & test(/^(?:only::match)$/)"));
+
+    const excessFilteredStatus = shard(
+      filteredBundle,
+      "2",
+      "3",
+      filteredEnv,
+      () => {
+        throw new Error("excess filtered shard should not invoke cargo nextest run");
+      },
+      () => JSON.stringify(filteredInventory),
+    );
+    assert.equal(excessFilteredStatus, 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

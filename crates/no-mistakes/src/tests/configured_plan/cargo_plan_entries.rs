@@ -1,0 +1,105 @@
+use no_mistakes::codebase::dependencies::graph::rust_test_facts::{
+    RustTestFacts, RustTestModuleTarget,
+};
+use no_mistakes::codebase::test_discovery::{cargo_base_command, TestExecutionTarget};
+use no_mistakes::codebase::ts_source::relative_slash_path;
+use no_mistakes::config::v2::schema::CargoTestRunner;
+use std::path::Path;
+
+pub(super) struct CargoTargetSpec<'a> {
+    pub(super) pkg_dir: &'a Path,
+    pub(super) pkg_name: &'a str,
+    pub(super) manifest_path: &'a Path,
+    pub(super) flag: &'static str,
+    pub(super) target_name: &'a str,
+    pub(super) module_path: Option<&'a str>,
+}
+
+pub(super) fn build_cargo_target_entry(
+    root: &Path,
+    runner: CargoTestRunner,
+    spec: CargoTargetSpec<'_>,
+) -> TestExecutionTarget {
+    let manifest = relative_slash_path(root, spec.manifest_path);
+    let scope = relative_slash_path(root, spec.pkg_dir);
+    let config = if scope.is_empty() { ".".into() } else { scope };
+    let mut runner_args = vec![
+        "--manifest-path".into(),
+        manifest,
+        "-p".into(),
+        spec.pkg_name.to_string(),
+        spec.flag.into(),
+    ];
+    if spec.flag != "--lib" {
+        runner_args.push(spec.target_name.to_string());
+    }
+    if let Some(mod_path) = spec.module_path {
+        match runner {
+            CargoTestRunner::Nextest => {
+                runner_args.extend(["-E".into(), format!("test(/^{mod_path}::/)")]);
+            }
+            CargoTestRunner::CargoTest => {
+                runner_args.extend(["--".into(), format!("{mod_path}::")])
+            }
+        }
+    }
+    TestExecutionTarget {
+        runner: "cargo".into(),
+        config: Some(config),
+        workspace: false,
+        project: Some(spec.pkg_name.to_string()),
+        base_command: cargo_base_command(runner),
+        runner_args,
+    }
+}
+
+pub(super) fn build_cargo_target(
+    root: &Path,
+    runner: CargoTestRunner,
+    target: &RustTestModuleTarget,
+    with_filter: bool,
+) -> TestExecutionTarget {
+    build_cargo_target_entry(
+        root,
+        runner,
+        CargoTargetSpec {
+            pkg_dir: &target.package_dir,
+            pkg_name: &target.package_name,
+            manifest_path: &target.manifest_path,
+            flag: target.target_flag,
+            target_name: &target.target_name,
+            module_path: with_filter
+                .then_some(target.module_path.as_deref())
+                .flatten()
+                .filter(|_| !target.unjudgeable_macro),
+        },
+    )
+}
+
+pub(super) fn entry_targets_for_path(
+    root: &Path,
+    runner: CargoTestRunner,
+    facts: &RustTestFacts,
+    path: &Path,
+) -> Vec<TestExecutionTarget> {
+    let mut out = Vec::new();
+    for (dir, meta) in &facts.workspace_deps.packages {
+        for target in &meta.targets {
+            if target.enabled && target.entry == path {
+                out.push(build_cargo_target_entry(
+                    root,
+                    runner,
+                    CargoTargetSpec {
+                        pkg_dir: dir,
+                        pkg_name: &meta.name,
+                        manifest_path: &meta.manifest_path,
+                        flag: target.flag,
+                        target_name: &target.name,
+                        module_path: None,
+                    },
+                ));
+            }
+        }
+    }
+    out
+}

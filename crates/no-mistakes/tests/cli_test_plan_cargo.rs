@@ -305,3 +305,86 @@ fn unjudgeable_test_macro_triggers_fallback() {
         "{plan:#}"
     );
 }
+
+#[test]
+fn mixed_local_and_exported_macro_fallback_preserves_dependents_in_any_order() {
+    for args in [
+        [
+            "--changed-file",
+            "crates/core/src/macros.rs",
+            "--changed-file",
+            "crates/core/src/exported_macros.rs",
+        ],
+        [
+            "--changed-file",
+            "crates/core/src/exported_macros.rs",
+            "--changed-file",
+            "crates/core/src/macros.rs",
+        ],
+    ] {
+        let plan = plan_cargo(&args);
+        assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+        let cmds = commands_cargo(&args);
+        assert!(cmds.iter().any(|c| c.contains(" -p core ")), "{cmds:#?}");
+        assert!(cmds.iter().any(|c| c.contains(" -p app ")), "{cmds:#?}");
+    }
+}
+
+#[test]
+fn cargo_fallback_respects_include_glob_exclusions() {
+    let plan = plan_cargo(&[
+        "--changed-file",
+        "Cargo.lock",
+        "--include-glob",
+        "crates/core/src/beta/tests.rs",
+    ]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let projects: Vec<&str> = plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["project"].as_str())
+        .collect();
+    assert_eq!(projects, vec!["core"]);
+}
+
+#[test]
+fn flat_and_nested_main_test_targets_and_multi_attached_module_keep_exact_filters() {
+    let root = includes_fixture();
+    let flat = plan_cargo_in(&root, &["--changed-file", "tests/main.rs"]);
+    assert_eq!(flat["fallback_triggered"], false, "{flat:#}");
+    assert_eq!(
+        flat["execution_targets"][0]["runner_args"],
+        serde_json::json!(["--manifest-path", "Cargo.toml", "-p", "inc_pkg", "--test", "main"])
+    );
+
+    let nested = plan_cargo_in(&root, &["--changed-file", "tests/nested_suite/main.rs"]);
+    assert_eq!(nested["fallback_triggered"], false, "{nested:#}");
+    assert_eq!(
+        nested["execution_targets"][0]["runner_args"],
+        serde_json::json!([
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "inc_pkg",
+            "--test",
+            "nested_suite"
+        ])
+    );
+
+    let shared = plan_cargo_in(&root, &["--changed-file", "tests/common/shared_case.rs"]);
+    assert_eq!(shared["fallback_triggered"], false, "{shared:#}");
+    assert_eq!(
+        shared["execution_targets"][0]["runner_args"],
+        serde_json::json!([
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "inc_pkg",
+            "--test",
+            "multi_attach",
+            "-E",
+            "test(/^(?:first|second)::/)"
+        ])
+    );
+}

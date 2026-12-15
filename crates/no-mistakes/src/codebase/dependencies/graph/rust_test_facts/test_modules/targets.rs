@@ -50,11 +50,21 @@ pub(super) fn target_for_node(
     })
 }
 
-pub(super) fn inferred_target_name(file: &Path) -> Option<String> {
-    let node = if file.file_name().is_some_and(|n| n == "main.rs") {
-        file.parent()?.file_name()?
+pub(super) fn inferred_target_name(file: &Path, pkg_dir: &Path, kind: &str) -> Option<String> {
+    let base = if kind == "tests" {
+        pkg_dir.join("tests")
     } else {
-        file.file_stem()?
+        pkg_dir.join("src").join("bin")
     };
-    node.to_str().map(str::to_string)
+    let rel = file.strip_prefix(&base).ok()?;
+    let parts: Vec<_> = rel.components().collect();
+    match parts.as_slice() {
+        [_] if file.extension().is_some_and(|e| e == "rs") => {
+            file.file_stem()?.to_str().map(str::to_string)
+        }
+        [folder, _] if file.file_name().is_some_and(|n| n == "main.rs") => {
+            folder.as_os_str().to_str().map(str::to_string)
+        }
+        _ => None,
+    }
 }

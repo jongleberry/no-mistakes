@@ -1,3 +1,4 @@
+use super::cargo_plan_entries::build_cargo_target;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::tests::configured_plan::{compile_globset, configured_environment};
 use crate::tests::plan::relative_path;
@@ -6,11 +7,8 @@ use crate::tests::TestFramework;
 use anyhow::Result;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestModuleTarget;
 use no_mistakes::codebase::dependencies::graph::DepGraph;
-use no_mistakes::codebase::test_discovery::{
-    cargo_base_command, DiscoveredTests, TestExecutionTarget,
-};
-use no_mistakes::codebase::ts_resolver::normalize_path;
-use no_mistakes::config::v2::schema::{CargoTestRunner, NoMistakesConfig};
+use no_mistakes::codebase::test_discovery::{DiscoveredTests, TestExecutionTarget};
+use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::fx::PathSet;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -20,6 +18,7 @@ pub(super) struct CargoPlanView {
     pub(super) unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
     pub(super) configured_packages: PathSet,
+    pub(super) allowed_fallback_entries: PathSet,
 }
 
 pub(super) fn build_cargo_plan_view(
@@ -54,6 +53,23 @@ pub(super) fn build_cargo_plan_view(
         .targets_by_path
         .retain(|path, _| helper_retain(path));
 
+    let is_allowed = |path: &Path| {
+        let rel = relative_path(root, path);
+        include.as_ref().is_none_or(|set| set.is_match(&rel))
+            && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
+            && (requested.is_empty() || requested.is_match(&rel))
+    };
+    let mut allowed_fallback_entries = PathSet::default();
+    for dir in &configured_packages {
+        if let Some(meta) = facts.workspace_deps.packages.get(dir) {
+            for target in &meta.targets {
+                if target.enabled && is_allowed(&target.entry) {
+                    allowed_fallback_entries.insert(target.entry.clone());
+                }
+            }
+        }
+    }
+
     let runner = config.tests.rust.runner;
     for (file, mod_targets) in &facts.test_module_targets {
         let scoped: Vec<&RustTestModuleTarget> = mod_targets
@@ -65,14 +81,14 @@ pub(super) fn build_cargo_plan_view(
         if scoped.is_empty() {
             continue;
         }
-        if scoped.len() > 1 && base.targets_by_path.get(file).is_some_and(Vec::is_empty) {
+        let distinct_targets: BTreeSet<(&PathBuf, &str, &str)> = scoped
+            .iter()
+            .map(|t| (&t.package_dir, t.target_flag, t.target_name.as_str()))
+            .collect();
+        if distinct_targets.len() > 1 && base.targets_by_path.get(file).is_some_and(Vec::is_empty) {
             continue;
         }
-        let rel = relative_path(root, file);
-        let allowed = include.as_ref().is_none_or(|set| set.is_match(&rel))
-            && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
-            && (requested.is_empty() || requested.is_match(&rel));
-        if !allowed {
+        if !is_allowed(file) {
             continue;
         }
         let unfiltered: Vec<TestExecutionTarget> = scoped
@@ -117,6 +133,7 @@ pub(super) fn build_cargo_plan_view(
         unfiltered_discovered,
         candidate_test_set,
         configured_packages,
+        allowed_fallback_entries,
     })
 }
 
@@ -135,54 +152,11 @@ fn configured_package_dirs(root: &Path, config: &NoMistakesConfig, graph: &DepGr
         .rust
         .packages
         .iter()
-        .map(|dir| normalize_path(&crate::config::resolve(root, Path::new(dir))))
+        .map(|dir| {
+            no_mistakes::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                root,
+                Path::new(dir),
+            ))
+        })
         .collect()
-}
-
-fn build_cargo_target(
-    root: &Path,
-    runner: CargoTestRunner,
-    target: &RustTestModuleTarget,
-    with_filter: bool,
-) -> TestExecutionTarget {
-    let manifest =
-        no_mistakes::codebase::ts_source::relative_slash_path(root, &target.manifest_path);
-    let scope = no_mistakes::codebase::ts_source::relative_slash_path(root, &target.package_dir);
-    let config = if scope.is_empty() {
-        ".".to_string()
-    } else {
-        scope
-    };
-    let mut runner_args = vec![
-        "--manifest-path".into(),
-        manifest,
-        "-p".into(),
-        target.package_name.clone(),
-        target.target_flag.into(),
-    ];
-    if target.target_flag != "--lib" {
-        runner_args.push(target.target_name.clone());
-    }
-    if with_filter && !target.unjudgeable_macro {
-        if let Some(mod_path) = &target.module_path {
-            match runner {
-                CargoTestRunner::Nextest => {
-                    runner_args.push("-E".into());
-                    runner_args.push(format!("test(/^{mod_path}::/)"));
-                }
-                CargoTestRunner::CargoTest => {
-                    runner_args.push("--".into());
-                    runner_args.push(format!("{mod_path}::"));
-                }
-            }
-        }
-    }
-    TestExecutionTarget {
-        runner: "cargo".into(),
-        config: Some(config),
-        workspace: false,
-        project: Some(target.package_name.clone()),
-        base_command: cargo_base_command(runner),
-        runner_args,
-    }
 }

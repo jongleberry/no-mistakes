@@ -88,12 +88,23 @@ test("listed archives reject stale recorded tests before selecting hash or weigh
 test("listedRunArgs passes CARGO_TEST_PLAN_FILTER, skips timing check on subset, and handles small/empty counts", () => {
   const subsetInventory = {
     "rust-suites": {
-      no_mistakes: { testcases: { only_one: {}, skip_me: { ignored: true } } },
+      no_mistakes: {
+        testcases: {
+          only_one: { "filter-match": { status: "matches" } },
+          excluded_by_expr: { "filter-match": { status: "mismatch", reason: "expression" } },
+          skip_me: { ignored: true, "filter-match": { status: "matches" } },
+        },
+      },
     },
   };
   const emptyInventory = {
     "rust-suites": {
-      no_mistakes: { testcases: { skip_me: { ignored: true } } },
+      no_mistakes: {
+        testcases: {
+          excluded_by_expr: { "filter-match": { status: "mismatch", reason: "expression" } },
+          skip_me: { ignored: true, "filter-match": { status: "matches" } },
+        },
+      },
     },
   };
   const calls = [];

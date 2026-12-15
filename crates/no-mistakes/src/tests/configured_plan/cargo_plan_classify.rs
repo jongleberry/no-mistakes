@@ -40,9 +40,7 @@ pub(super) fn classify_cargo_trigger(
     if name == Some("Cargo.toml") {
         if let Some(pkg) = owner {
             let deps = facts.workspace_deps.transitive_dependents(&pkg);
-            pkg_triggers
-                .entry(pkg)
-                .or_insert_with(|| (format!("`{rel}` manifest changed"), deps));
+            record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
         }
         return;
     }
@@ -107,11 +105,29 @@ pub(super) fn classify_cargo_trigger(
                 } else {
                     facts.workspace_deps.transitive_dependents(&pkg)
                 };
-                pkg_triggers.entry(pkg).or_insert((pkg_reason, list));
+                record_pkg_trigger(pkg_triggers, pkg, pkg_reason, list);
             }
             None => full_suite_reasons.push(global_reason),
         }
     }
+}
+
+fn record_pkg_trigger(
+    pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    pkg: PathBuf,
+    reason: String,
+    list: Vec<PathBuf>,
+) {
+    pkg_triggers
+        .entry(pkg)
+        .and_modify(|(_, existing)| {
+            for dep in &list {
+                if !existing.contains(dep) {
+                    existing.push(dep.clone());
+                }
+            }
+        })
+        .or_insert((reason, list));
 }
 
 pub(super) fn owner_pkg_dir(
@@ -151,47 +167,12 @@ pub(super) fn tests_or_entries_in_packages(
         }
         if let Some(meta) = facts.workspace_deps.packages.get(dir) {
             for target in &meta.targets {
-                if target.enabled && seen.insert(target.entry.clone()) {
+                if target.enabled
+                    && view.allowed_fallback_entries.contains(&target.entry)
+                    && seen.insert(target.entry.clone())
+                {
                     out.push(target.entry.clone());
                 }
-            }
-        }
-    }
-    out
-}
-
-pub(super) fn entry_targets_for_path(
-    root: &Path,
-    runner: no_mistakes::config::v2::schema::CargoTestRunner,
-    facts: &RustTestFacts,
-    path: &Path,
-) -> Vec<no_mistakes::codebase::test_discovery::TestExecutionTarget> {
-    let mut out = Vec::new();
-    for (dir, meta) in &facts.workspace_deps.packages {
-        for target in &meta.targets {
-            if target.enabled && target.entry == path {
-                let mut runner_args = vec![
-                    "--manifest-path".into(),
-                    no_mistakes::codebase::ts_source::relative_slash_path(
-                        root,
-                        &meta.manifest_path,
-                    ),
-                    "-p".into(),
-                    meta.name.clone(),
-                    target.flag.into(),
-                ];
-                if target.flag != "--lib" {
-                    runner_args.push(target.name.clone());
-                }
-                let scope = no_mistakes::codebase::ts_source::relative_slash_path(root, dir);
-                out.push(no_mistakes::codebase::test_discovery::TestExecutionTarget {
-                    runner: "cargo".into(),
-                    config: Some(if scope.is_empty() { ".".into() } else { scope }),
-                    workspace: false,
-                    project: Some(meta.name.clone()),
-                    base_command: no_mistakes::codebase::test_discovery::cargo_base_command(runner),
-                    runner_args,
-                });
             }
         }
     }

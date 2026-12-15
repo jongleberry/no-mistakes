@@ -18,6 +18,9 @@ pub(crate) struct DotnetProjectFacts {
     pub assembly_name: String,
     pub root_namespace: String,
     pub is_test: bool,
+    pub defines: Option<BTreeSet<String>>,
+    pub speculative_files: BTreeSet<PathBuf>,
+    pub xml_error: Option<String>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
@@ -62,6 +65,8 @@ pub(crate) struct AttributeFacts {
 
 #[derive(Debug, Clone)]
 pub(crate) struct Import {
+    pub conditions: Vec<(String, bool)>,
+    pub speculative: bool,
     pub alias: Option<String>,
     pub target: String,
 }

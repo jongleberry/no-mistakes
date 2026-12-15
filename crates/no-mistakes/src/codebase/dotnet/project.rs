@@ -1,3 +1,4 @@
+mod symbols;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -110,7 +111,7 @@ pub(in crate::codebase::dotnet) fn msbuild_command(
     command
         .arg("msbuild")
         .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks")
+        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants")
         .arg("-getItem:Compile,ProjectReference,PackageReference")
         .current_dir(project_path.parent().unwrap_or_else(|| Path::new(".")));
     command
@@ -154,6 +155,7 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
             .is_some_and(|value| value.eq_ignore_ascii_case("true")),
         ..Default::default()
     };
+    facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = item_names(items, "PackageReference");

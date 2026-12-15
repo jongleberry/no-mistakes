@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::ts_source::relative_slash_path;
 
 pub(super) fn generate_framework_plan(
     args: &PlanArgs,
@@ -133,6 +134,23 @@ pub(super) fn generate_framework_plan(
             timing,
         },
     )?;
+    if let Some(facts) = prepared
+        .dotnet_facts()
+        .filter(|_| framework == crate::tests::TestFramework::Dotnet)
+    {
+        plan.warnings
+            .extend(facts.projects.values().filter_map(|project| {
+                let error = project.xml_error.as_ref()?;
+                Some(Warning {
+                    r#type: "dotnet-incomplete-project".into(),
+                    file: relative_slash_path(root, &project.project_path),
+                    line: None,
+                    message: format!(
+                        "Incomplete project analysis. Fix the malformed MSBuild XML: {error}"
+                    ),
+                })
+            }));
+    }
     crate::perf_trace::trace("tests_plan.assemble", || {
         let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
         let dependency_warnings = javascript_dependencies

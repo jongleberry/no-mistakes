@@ -28,10 +28,14 @@ pub(super) fn candidates(
             // Static fallback can admit competing aliases. A speculative
             // global must never hide a runnable spelling by file sort order.
             let tail = name[head.len()..].replace("::", ".");
+            let mut definite = false;
             for (_, import) in bindings.filter(|(size, _)| *size == scope) {
+                definite |= !import.speculative;
                 targets.insert(format!("{}{tail}", import.target));
             }
-            continue;
+            if definite {
+                continue;
+            }
         }
         // Keep source spellings for projects with implicit SDK imports.
         targets.insert(name.to_owned());

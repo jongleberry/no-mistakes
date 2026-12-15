@@ -1,3 +1,31 @@
+// Computed source lists can give one file multiple owners. Use the same
+// package-scoped membership for both endpoints instead of a primary name.
+fn swift_target_members<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    package: &'a crate::codebase::swift::SwiftPackageFacts,
+    target: &'a crate::codebase::swift::SwiftTargetFacts,
+) -> std::collections::BTreeSet<&'a PathBuf> {
+    let owned = |path: &&PathBuf| {
+        swift_owning_package(facts, path)
+            .is_some_and(|owner| owner.package_root == package.package_root)
+    };
+    if target.members.is_empty() {
+        return facts
+            .files
+            .values()
+            .filter(|file| file.target.as_ref() == Some(&target.name))
+            .map(|file| &file.path)
+            .filter(owned)
+            .collect();
+    }
+    target
+        .members
+        .iter()
+        .filter(|path| facts.files.contains_key(*path))
+        .filter(owned)
+        .collect()
+}
+
 fn collect_swift_package_edges(
     facts: &crate::codebase::swift::SwiftFactMap,
     edges: &mut Vec<Edge>,
@@ -5,55 +33,28 @@ fn collect_swift_package_edges(
 ) {
     for package in &facts.packages {
         for target in package.targets.values() {
-            let source_files: Vec<_> = if target.members.is_empty() {
-                facts
-                    .files
-                    .values()
-                    .filter(|file| file.target.as_ref() == Some(&target.name))
-                    .collect()
-            } else {
-                target
-                    .members
-                    .iter()
-                    .filter_map(|path| facts.files.get(path))
-                    .collect()
-            };
-            let source_files: Vec<_> = source_files
-                .into_iter()
-                .filter(|file| {
-                    swift_owning_package(facts, &file.path)
-                        .is_some_and(|owner| owner.package_root == package.package_root)
-                })
-                .collect();
+            let source_files = swift_target_members(facts, package, target);
             if source_files.is_empty() {
                 continue;
             }
+            let mut dependencies = std::collections::BTreeSet::new();
             for dependency in &target.dependencies {
-                let dependency_targets =
-                    swift_dependency_targets(facts, package, target, dependency);
-                let dep_files: Vec<_> = facts
-                    .files
-                    .values()
-                    .filter(|file| {
-                        dependency_targets.iter().any(|(root, names)| {
-                            swift_owning_package(facts, &file.path)
-                                .is_some_and(|owner| owner.package_root == *root)
-                                && file
-                                    .target
-                                    .as_ref()
-                                    .is_some_and(|name| names.contains(name))
-                        })
-                    })
-                    .collect();
-                for source in &source_files {
-                    for dependency in &dep_files {
-                        if source.path != dependency.path {
-                            edges.push((
-                                NodeId::file_in(interner, &source.path),
-                                NodeId::file_in(interner, &dependency.path),
-                                EdgeKind::SwiftPackageDependency,
-                            ));
+                for (root, names) in swift_dependency_targets(facts, package, target, dependency) {
+                    if let Some(owner) = facts.packages.iter().find(|p| p.package_root == root) {
+                        for member in names.iter().filter_map(|name| owner.targets.get(name)) {
+                            dependencies.extend(swift_target_members(facts, owner, member));
                         }
+                    }
+                }
+            }
+            for source in source_files {
+                for dependency in &dependencies {
+                    if source != *dependency {
+                        edges.push((
+                            NodeId::file_in(interner, source),
+                            NodeId::file_in(interner, dependency),
+                            EdgeKind::SwiftPackageDependency,
+                        ));
                     }
                 }
             }

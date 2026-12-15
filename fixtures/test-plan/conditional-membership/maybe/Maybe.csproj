@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../library/Lib.csproj" />
+    <Compile Remove="Aliases.cs" />
+    <Compile Include="$(OptionalSources)" />
+  </ItemGroup>
+</Project>

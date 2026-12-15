@@ -473,7 +473,7 @@ all candidate execution targets.
 When a test target path is computed, conventional test paths in that package
 remain eligible for fallback unless explicitly excluded.
 Resolved targets take precedence over guessed directories. A YAML override changes
-the file filters for the matching package and target. It keeps the SwiftPM
+the file filters for the matching package and target. Dependencies use each target’s source membership even in shared directories. It keeps the SwiftPM
 selector and leaves same-named targets in other packages alone.
 Broad patterns apply only to that target’s members. When its root is computed,
 an explicit include can identify unassigned files or correct a guessed owner
@@ -527,6 +527,12 @@ Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.
+
+For `dotnet-incomplete-project`, repair the indicated project XML and rerun
+the plan. Static discovery can recover complete earlier item groups.
+For conditional aliases, check the project's evaluated `DefineConstants`.
+Unknown conditions and speculative compile items cannot establish that
+a competing test attribute is hidden.
 
 For `[Fact]`, the planner looks up both `Fact` and `FactAttribute`. Each can
 resolve through a local or project-wide alias or namespace import. With

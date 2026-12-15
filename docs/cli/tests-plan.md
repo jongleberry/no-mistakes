@@ -20,6 +20,14 @@ set in the project body cannot undo a linked file already added by
 `Directory.Build.targets`. If that import is conditional, the planner keeps
 tests that could run in either configuration.
 
+When MSBuild reports the active compilation symbols, the planner can rule
+out inactive C# test aliases. An uncertain alias or source inclusion keeps
+possible tests eligible. Malformed project XML produces a warning while
+complete earlier item groups can still identify linked tests.
+
+A Swift package consumer depends on every source in its declared dependency,
+even when several targets share a directory.
+
 Swift plans keep helper files in the dependency paths while marking them as
 support so class filters can skip them. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as

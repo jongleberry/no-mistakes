@@ -180,3 +180,43 @@ fn swift_inherited_alias_preserves_xctest_class_candidates() {
             .any(|r| r["path"] == serde_json::json!([path])));
     }
 }
+
+#[test]
+fn secondary_swift_owner_reaches_the_whole_consumer_target() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-secondary-owner");
+    let output = run(&[
+        "tests",
+        "plan",
+        "swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "Checks/Second.swift",
+        "--global-config-fallback",
+        "false",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    let selected = report["selected_tests"].as_array().unwrap();
+    for path in [
+        "Tests/Consumer/Independent.swift",
+        "Tests/Consumer/Use.swift",
+    ] {
+        assert_eq!(
+            selected
+                .iter()
+                .filter(|file| file["test_file"] == path)
+                .count(),
+            1,
+            "{report}"
+        );
+    }
+}

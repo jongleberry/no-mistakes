@@ -40,13 +40,23 @@ pub(super) fn parse_with_sources(
             .unwrap_or("Project")
             .to_string()
     });
+    let mut metadata = compile_items::Metadata::default();
     DotnetProjectFacts {
         project_path: project_path.to_path_buf(),
         project_dir: project_dir.to_path_buf(),
         assembly_name: assembly_name.clone(),
         root_namespace: xml_tag(source, "RootNamespace").unwrap_or(assembly_name),
         is_test: is_test_project(source),
-        compile_files: static_compile_files(project_dir, xml, source, all_files, sources),
+        compile_files: static_compile_files(
+            project_dir,
+            xml,
+            source,
+            all_files,
+            sources,
+            &mut metadata,
+        ),
+        speculative_files: metadata.speculative,
+        xml_error: metadata.error,
         project_references: static_project_references(project_dir, source),
         package_references: static_package_references(source),
         ..Default::default()
@@ -65,13 +75,14 @@ fn static_compile_files(
     source: &str,
     all_files: &[PathBuf],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    metadata: &mut compile_items::Metadata,
 ) -> BTreeSet<PathBuf> {
     let mut files = if default_compile_items_enabled(source) {
         default_compile_files(all_files, project_dir)
     } else {
         BTreeSet::new()
     };
-    compile_items::apply(xml, project_dir, all_files, sources, &mut files);
+    compile_items::apply(xml, project_dir, all_files, sources, &mut files, metadata);
     files
 }
 

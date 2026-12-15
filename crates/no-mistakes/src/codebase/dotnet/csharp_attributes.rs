@@ -1,3 +1,4 @@
+mod conditions;
 mod resolve;
 
 use super::types::{AttributeFacts, Import, MethodAttribute};
@@ -19,11 +20,13 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         .parse(source, None)
         .expect("tree-sitter-c-sharp produces a syntax tree");
     let is_support = !tree.root_node().has_error();
+    let mut local_symbols = false;
     let mut has_assembly = false;
     let mut imports = AttributeFacts::default();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         match node.kind() {
+            "preproc_define" | "preproc_undef" => local_symbols = true,
             "using_directive" => {
                 if let Some(import) = using_import(node, source) {
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
@@ -63,6 +66,15 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         }
         let mut cursor = node.walk();
         stack.extend(node.named_children(&mut cursor));
+    }
+    // Project symbols alone cannot decide a file with local directives.
+    if local_symbols {
+        for import in &mut imports.globals {
+            import
+                .conditions
+                .iter_mut()
+                .for_each(|(name, _)| name.clear());
+        }
     }
     AttributeFlags {
         has_assembly,
@@ -109,6 +121,8 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
         .filter(|n| !n.is_extra())
         .last()?;
     Some(Import {
+        conditions: conditions::guards(node, source),
+        speculative: false,
         alias,
         target: attribute_name(target, source),
     })
@@ -117,11 +131,17 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
 pub(super) fn resolve_project_attributes(facts: &mut super::DotnetFactMap) {
     // Linked sources can run in any compiling project. Keep pending names
     // available for every membership and only ever clear the support flag.
-    for paths in facts.files_by_project.values() {
+    for (project, paths) in &facts.files_by_project {
+        let owner = facts.projects.get(project);
         let globals: Vec<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| file.attributes.globals.iter().cloned())
+            .flat_map(|file| {
+                file.attributes
+                    .globals
+                    .iter()
+                    .filter_map(move |import| conditions::active(import, owner, &file.path))
+            })
             .collect();
         for path in paths {
             if let Some(file) = facts.files.get_mut(path) {

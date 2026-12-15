@@ -83,3 +83,53 @@ fn xml_entities_are_decoded_before_compile_lists_are_split() {
         ["checks/D/Current.cs", "checks/A&B/Included.cs"].into()
     );
 }
+
+#[test]
+fn static_incomplete_and_speculative_projects_keep_possible_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/conditional-membership");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", &root)
+        .args(["tests", "plan", "dotnet", "--root"])
+        .arg(&root)
+        .args([
+            "--changed-file",
+            "known/Known.cs",
+            "--changed-file",
+            "library/Lib.cs",
+            "--changed-file",
+            "Linked.cs",
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    for path in ["known/Known.cs", "maybe/Possible.cs", "Linked.cs"] {
+        assert!(
+            report["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|test| test["test_file"] == path && test["kind"].is_null()),
+            "{report}"
+        );
+    }
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "dotnet-incomplete-project"
+                && w["file"] == "broken/Broken.csproj"
+                && w["message"].as_str().unwrap().contains("XML")),
+        "{report}"
+    );
+}

@@ -1,0 +1,15 @@
+tests:
+  dotnet:
+    projects:
+      library:
+        project: library/Lib.csproj
+        test: false
+      known:
+        project: known/Known.csproj
+        test: true
+      maybe:
+        project: maybe/Maybe.csproj
+        test: true
+      broken:
+        project: broken/Broken.csproj
+        test: true

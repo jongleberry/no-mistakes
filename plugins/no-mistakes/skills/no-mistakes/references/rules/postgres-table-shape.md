@@ -538,7 +538,9 @@ the application’s repository or project file inventory. Use
   When migration replay cannot prove a view definition, the application
   reports the missing evidence and skips its write-only checks. The view
   could read selected columns even if its migration is outside the rule's
-  `include` or `exclude` scope. The finding keeps its diagnostic text under
+  `include` or `exclude` scope. Read the full view identity from `import`.
+  The application-wide gap leaves `target` unset.
+  The finding keeps its diagnostic text under
   a custom `message` and fails the check at error severity. Rewrite the view
   so its definition can be replayed, supply a matching saved
   `schemaCatalogPath`, or connect to the matching database with

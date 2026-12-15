@@ -34,6 +34,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "view:setting_names",
           "line": 3,
           "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
           "rule": "postgres-table-shape",
@@ -54,6 +55,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "view:setting_names",
           "line": 3,
           "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",

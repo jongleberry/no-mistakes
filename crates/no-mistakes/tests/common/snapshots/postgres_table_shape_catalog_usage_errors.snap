@@ -111,6 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "views.sql",
+          "import": "view:event_magnitudes",
           "line": 1,
           "message": "views.sql: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",

@@ -153,7 +153,9 @@ pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> V
             );
         }
         // Missing reads affect this rule application even when the view is outside its file scope.
-        finding.target = None;
+        // Keep the referenced view as the dependency, separate from the
+        // scoped target. The baseline ratchet needs its exact quoted name.
+        finding.import = finding.target.take();
         findings.push(finding);
     }
     findings

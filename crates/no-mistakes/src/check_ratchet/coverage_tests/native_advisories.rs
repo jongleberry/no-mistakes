@@ -144,8 +144,8 @@ fn table_shape_view_gaps_and_same_owner_subjects_stay_distinct() {
         rule: "postgres-table-shape".into(),
         file: "<postgres-schema>".into(),
         line: 1,
-        message: format!("<postgres-schema>: view:{view}: {text}"),
-        import: None,
+        message: text.into(),
+        import: Some(format!("view:{view}")),
         target: None,
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -164,12 +164,12 @@ fn table_shape_view_gaps_and_same_owner_subjects_stay_distinct() {
         .clone()
     };
     let v1 = gap(
-        "public.\"first view\"",
+        "public.\"first view: left\"",
         "write-only columns cannot be checked",
     );
-    let v1_reworded = gap("public.\"first view\"", "different prose wording");
+    let v1_reworded = gap("public.\"first view: left\"", "different prose wording");
     let v2 = gap(
-        "public.\"second view\"",
+        "public.\"first view: right\"",
         "write-only columns cannot be checked",
     );
     assert_eq!(fp(&v1), fp(&v1_reworded));

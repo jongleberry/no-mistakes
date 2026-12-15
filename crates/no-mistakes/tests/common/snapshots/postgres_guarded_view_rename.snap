@@ -13,6 +13,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "later-column.sql",
+          "import": "view:summary",
           "line": 5,
           "message": "later-column.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -62,6 +63,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "cascade.sql",
+          "import": "view:summary",
           "line": 6,
           "message": "cascade.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -84,6 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "view:summary",
           "line": 4,
           "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -246,6 +249,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "keys.sql",
+          "import": "view:summary",
           "line": 4,
           "message": "keys.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -308,6 +312,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "occupied.sql",
+          "import": "view:summary",
           "line": 5,
           "message": "occupied.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -328,6 +333,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "view:summary",
           "line": 4,
           "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -427,6 +433,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "shadowed.sql",
+          "import": "view:summary",
           "line": 4,
           "message": "shadowed.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -468,6 +475,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
+          "import": "view:summary",
           "line": 4,
           "message": "schema.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -488,6 +496,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "using.sql",
+          "import": "view:summary",
           "line": 5,
           "message": "using.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",
@@ -508,6 +517,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "rows.sql",
+          "import": "view:summary",
           "line": 5,
           "message": "rows.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape",

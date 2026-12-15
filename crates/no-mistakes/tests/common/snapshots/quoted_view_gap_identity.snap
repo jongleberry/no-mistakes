@@ -1,0 +1,65 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<postgres-schema>",
+          "import": "view:\"first view: left\"",
+          "line": 1,
+          "message": "<postgres-schema>: view:\"first view: left\": write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape"
+        },
+        {
+          "file": "<postgres-schema>",
+          "import": "view:\"first view: right\"",
+          "line": 1,
+          "message": "<postgres-schema>: view:\"first view: right\": write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": "write-only-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "advisory:postgres-table-shape": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "<postgres-schema>",
+            "fingerprint": "2c1aff20cde60f15cb48ec2d235d9eb7",
+            "kind": "advisory:postgres-table-shape",
+            "line": 1,
+            "message": "<postgres-schema>: view:\"first view: right\": write-only columns cannot be checked because replay could not prove this view definition"
+          },
+          {
+            "file": "<postgres-schema>",
+            "fingerprint": "3b27a31bc62153d6ce5bd87f26f609ed",
+            "kind": "advisory:postgres-table-shape",
+            "line": 1,
+            "message": "<postgres-schema>: view:\"first view: left\": write-only columns cannot be checked because replay could not prove this view definition"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

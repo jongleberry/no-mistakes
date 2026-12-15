@@ -40,6 +40,9 @@ Moving a view aside preserves its dependents. Dropping it with `CASCADE`
 removes them.
 A view that may have survived a cascade remains a write-only evidence gap
 until a catalog establishes its absence or supplies a compatible definition.
+The baseline tracks each unresolved view by its full catalog identity, so
+quoted names such as `"first view: left"` and `"first view: right"` remain
+distinct even when both findings share the same location.
 A view that reads only system relations outside the catalog projection
 and makes no routine calls contributes no direct reads for same-named
 application columns.

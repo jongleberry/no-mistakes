@@ -60,13 +60,15 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     };
     let scope = if input.line.is_some() { "line" } else { "file" };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-    let target = input.target.or_else(|| {
-        (input.rule == "postgres-table-shape")
-            .then(|| table_shape_object_identity(&input.file, input.message))
-            .flatten()
-    });
-    let target = normalized_target(input.rule, target, input.import);
-    let import = input.import.unwrap_or("");
+    // Preserve the historical fingerprint slot for catalog objects, including
+    // application-wide gaps whose view does not constrain file selection.
+    let (target, import) = if input.rule == "postgres-table-shape" && input.target.is_none() {
+        (input.import, None)
+    } else {
+        (input.target, input.import)
+    };
+    let target = normalized_target(input.rule, target, import);
+    let import = import.unwrap_or("");
     let (fp, legacy_fingerprints) = match input.sql {
         Some((fp, legacy)) => (fp, legacy),
         None => (
@@ -91,16 +93,4 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
         exemption: input.exemption,
         message: Some(input.message.to_owned()),
     }
-}
-
-fn table_shape_object_identity<'a>(file: &str, message: &'a str) -> Option<&'a str> {
-    let rest = message.strip_prefix(file)?.strip_prefix(": ")?;
-    let (object, _) = rest.split_once(": ")?;
-    let (kind, name) = object.split_once(':')?;
-    (!kind.is_empty()
-        && kind
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || matches!(byte, b'_' | b'-'))
-        && !name.is_empty())
-    .then_some(object)
 }

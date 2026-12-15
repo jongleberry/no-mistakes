@@ -54,3 +54,27 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
     assert_eq!(report["baselineRatchet"]["new"], json!([]));
     assert_eq!(report["baselineRatchet"]["baselined"][0], *pending);
 }
+
+#[test]
+fn quoted_view_gap_check_json_snapshot() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-table-shape",
+        "fixture",
+        "quoted-view-gaps",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "quoted_view_gap_identity",
+        &[("gaps", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["gaps"]["report"];
+    let sites = report["baselineRatchet"]["new"].as_array().unwrap();
+    assert_eq!(sites.len(), 2);
+    assert_ne!(sites[0]["fingerprint"], sites[1]["fingerprint"]);
+    assert!(report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|gap| gap["target"].is_null()));
+}

@@ -1,0 +1,270 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "proof-cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-cascade-queries.sql",
+          "line": 1,
+          "message": "proof-cascade-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.items (proof-cascade.sql:6), public.v (proof-cascade.sql:6) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-caught": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.control (proof-caught.sql:16) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-exit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.direct (proof-exit.sql:4, proof-exit.sql:6), public.executed (proof-exit.sql:10, proof-exit.sql:12) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-guard": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-guard-queries.sql",
+          "line": 1,
+          "message": "proof-guard-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.old (proof-guard.sql:6) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-json": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "proof-json-queries.sql",
+          "line": 2,
+          "message": "proof-json-queries.sql:2: key \"accountId\" written into invoices.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.invoices (details) VALUES (jsonb_build_object('accountId', $1));",
+          "target": "column:invoices.details"
+        },
+        {
+          "file": "proof-json-queries.sql",
+          "line": 3,
+          "message": "proof-json-queries.sql:3: key \"accountId\" written into public.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.orders (details) VALUES (jsonb_build_object('accountId', $1));",
+          "target": "column:public.orders.details"
+        },
+        {
+          "file": "proof-json.sql",
+          "line": 12,
+          "message": "proof-json.sql:12: column events.fingerprint matches fingerprintNamePattern and is part of UNIQUE key events_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "CREATE TABLE public.events (fingerprint text UNIQUE);",
+          "target": "column:events.fingerprint"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped public.orders (proof-json.sql:8) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-plain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-plain-queries.sql",
+          "line": 1,
+          "message": "proof-plain-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "proof-repeat": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-repeat-queries.sql",
+          "line": 1,
+          "message": "proof-repeat-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "proof-replace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-replace-queries.sql",
+          "line": 1,
+          "message": "proof-replace-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.inner_v (proof-replace.sql:6) because migrations were uncertain"
+      ]
+    }
+  },
+  "proof-routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-routine-queries.sql",
+          "line": 1,
+          "message": "proof-routine-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "proof-sequence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-sequence-queries.sql",
+          "line": 1,
+          "message": "proof-sequence-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "proof-shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-shadow.sql",
+          "line": 6,
+          "message": "proof-shadow.sql: materialized-view:report: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.report AS SELECT NULL::_state_code AS states;",
+          "target": "materialized-view:report"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schema evidence unavailable at proof-shadow.sql:7: view may be removed by a named type cascade",
+        "postgres-materialized-view-shape: materialized-view:report at proof-shadow.sql:6 has no proven definition (view definition could not be bound or preserved during replay); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "proof-type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "proof-type-queries.sql",
+          "line": 1,
+          "message": "proof-type-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

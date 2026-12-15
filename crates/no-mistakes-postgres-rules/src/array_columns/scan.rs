@@ -8,6 +8,15 @@ use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec<RuleFinding> {
+    evaluate_with_deferred(catalog, compiled, path, &mut crate::Deferred::default())
+}
+
+pub fn evaluate_with_deferred(
+    catalog: &SchemaCatalog,
+    compiled: &Compiled,
+    path: &str,
+    warning: &mut crate::Deferred,
+) -> Vec<RuleFinding> {
     let local_enum_names = compiled.allow_enums.then(|| {
         catalog
             .schema_enums()
@@ -30,19 +39,28 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     let mut never_types = BTreeMap::new();
     for table in catalog.logical_tables() {
         for column in &table.columns {
-            let type_known = catalog.shape_column_type_known(&table.name, &column.name);
+            let origin = catalog.unknown_shape_column_type(&table.name, &column.name);
             let element = element_type(&column.data_type);
             let shadowed_exemption =
                 element.is_some() && compiled.allow_enums && column.uncertain_type_owner();
-            if shadowed_exemption
-                || (!type_known
-                    && deferral(
-                        &column.data_type,
-                        compiled.allow_enums,
-                        &compiled.allow_types,
-                    )
-                    .is_some())
-            {
+            let pending = origin.and_then(|_| {
+                deferral(
+                    &column.data_type,
+                    compiled.allow_enums,
+                    &compiled.allow_types,
+                )
+            });
+            if shadowed_exemption || pending.is_some() {
+                if let (Some(origin), Some(reason)) = (origin, pending) {
+                    if reason.warns(|| {
+                        audit_targets
+                            && allow
+                                .matching_objects([&column_object(&table.name, &column.name)])
+                                .any(|matched| matched)
+                    }) {
+                        warning.record(origin);
+                    }
+                }
                 // The audit matches deferred objects against individual entries.
                 if audit_targets {
                     deferred.push(column_object(&table.name, &column.name));

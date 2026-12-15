@@ -63,9 +63,6 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
 ) {
     let needed = consumed_categories(rule);
     let unresolved_column = match rule.rule.as_str() {
-        "postgres-array-columns" => rule.try_rule_options().ok().and_then(|options| {
-            no_mistakes_postgres_rules::array_columns::first_unknown_array_type(catalog, &options)
-        }),
         "postgres-finite-text-columns" => {
             use no_mistakes_postgres_rules::finite_text_columns::{compile, first_unknown_type};
             rule.try_rule_options()
@@ -77,22 +74,6 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         | "postgres-column-naming"
         | "postgres-relational-storage"
         | "postgres-table-shape" => catalog.first_unknown_shape_column_type(),
-        "postgres-key-column-types" => {
-            let enabled = |option| {
-                rule.options
-                    .get(option)
-                    .and_then(serde_yaml::Value::as_bool)
-                    .unwrap_or(true)
-            };
-            no_mistakes_postgres_rules::key_column_types::first_unknown_key_type(
-                catalog,
-                enabled("checkPrimaryKeys"),
-                enabled("checkForeignKeys"),
-            )
-        }
-        "postgres-required-comments" => rule.try_rule_options().ok().and_then(|options| {
-            no_mistakes_postgres_rules::required_comments::first_unknown_comment(catalog, &options)
-        }),
         _ => None,
     };
     if let Some(origin) = unresolved_column {

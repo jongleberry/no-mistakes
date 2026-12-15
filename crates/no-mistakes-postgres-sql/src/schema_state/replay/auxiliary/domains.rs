@@ -3,6 +3,8 @@ use crate::schema_state::type_identity::qualified_type_identity;
 use crate::schema_state::{DomainKey, SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod reuse;
+use reuse::forget_reused_casts;
 mod candidates;
 pub(super) use candidates::{possible_bases, RoleDomain};
 mod drops;
@@ -13,9 +15,29 @@ pub(super) fn create(
     name: &SqlQualifiedName,
     base: Option<&SqlQualifiedName>,
     base_type: &str,
+    conditional: bool,
 ) {
     let schema = resolve::creation_schema(state, name.schema.as_deref());
     let key = (schema, name.name.clone());
+    if conditional {
+        state.dropped_type_names.remove(&key);
+        state.domains.insert(key.clone(), false);
+        state.uncertain_domains.insert(key.clone());
+        if let Some(base) = base {
+            let candidates = possible_bases(state, base, true);
+            state
+                .domain_base_candidates
+                .entry(key)
+                .or_default()
+                .extend(candidates);
+        }
+        return;
+    }
+    // A successful redeclaration proves the previous identity is gone, even
+    // when the intervening ALTER TYPE was opaque. Old casts cannot bind to it.
+    if state.domains.contains_key(&key) {
+        forget_reused_casts(state, &key);
+    }
     state.dropped_type_names.remove(&key);
     let base_key = base.and_then(|base| {
         qualified_type_identity(

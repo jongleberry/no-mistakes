@@ -48,6 +48,7 @@ pub enum SqlSchemaAuxiliaryEvent {
         handler_free: bool,
     },
     CreateDomain {
+        conditional: bool,
         name: SqlQualifiedName,
         base: Option<SqlQualifiedName>,
         base_type: String,
@@ -138,7 +139,13 @@ impl SqlSchemaAuxiliaryEvent {
                 vec![Cat::Columns, Cat::Indexes]
             }
             Self::DropDomain { cascade: true, .. } => Cat::ALL.to_vec(),
-            Self::CreateDomain { .. }
+            Self::ConditionalRoutineMutation {
+                replace: false,
+                cascade: false,
+                ..
+            }
+            | Self::ConditionalEnumMutation { cascade: false, .. }
+            | Self::CreateDomain { .. }
             | Self::DropDomain { .. }
             | Self::CreateUnmodeledType { .. }
             | Self::CreateEnum { .. }

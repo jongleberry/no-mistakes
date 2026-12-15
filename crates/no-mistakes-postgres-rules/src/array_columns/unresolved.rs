@@ -1,6 +1,5 @@
-use super::scan::{column_object, element_type};
-use super::{Compiled, Options, RULE_ID};
-use no_mistakes_postgres_engine::{AllowList, SchemaCatalog};
+use super::scan::element_type;
+use super::Compiled;
 use no_mistakes_postgres_sql::decoded_parts;
 
 pub(super) enum Deferral {
@@ -24,34 +23,8 @@ pub(super) fn deferral(data_type: &str, allow_enums: bool, allowed: &[String]) -
     }
 }
 
-pub fn first_unknown_array_type<'a>(
-    catalog: &'a SchemaCatalog,
-    options: &Options,
-) -> Option<&'a no_mistakes_postgres_sql::SchemaProvenance> {
-    let allow = (!options.allow.is_empty() && catalog.can_audit_shape_inventory_allowances())
-        .then(|| AllowList::compile(RULE_ID, options.allow.clone()).ok())
-        .flatten()
-        .map(|allow| allow.bind_catalog_columns(catalog));
-    catalog
-        .logical_tables()
-        .flat_map(|table| {
-            let allow = allow.as_ref();
-            table.columns.iter().filter_map(move |column| {
-                let origin = catalog.unknown_shape_column_type(&table.name, &column.name)?;
-                let deferred = match deferral(
-                    &column.data_type,
-                    options.allow_enum_elements,
-                    &options.allow_element_types,
-                )? {
-                    Deferral::Policy => true,
-                    Deferral::MatchingAllowance => allow.is_some_and(|allow| {
-                        allow
-                            .matching_objects([&column_object(&table.name, &column.name)])
-                            .any(|matched| matched)
-                    }),
-                };
-                deferred.then_some(origin)
-            })
-        })
-        .min()
+impl Deferral {
+    pub(super) fn warns(self, matches_allowance: impl FnOnce() -> bool) -> bool {
+        matches!(self, Self::Policy) || matches_allowance()
+    }
 }

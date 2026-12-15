@@ -42,6 +42,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             compiled.schema_catalog_path = path.to_owned();
             let columns_checked = compiled.objects.contains(&ObjectKind::Column);
             let evaluation = evaluate(&compiled, catalog);
+            facts.report_deferred_type(RULE_ID, catalog, evaluation.deferred);
             audit
                 .usage
                 .suppress(evaluation.used_exempt_column_name_patterns.into_iter());

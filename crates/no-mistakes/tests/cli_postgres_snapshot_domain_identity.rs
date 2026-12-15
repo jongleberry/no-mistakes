@@ -71,3 +71,30 @@ fn statement_type_bindings_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_replay_proofs_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture");
+    let cases = [
+        "proof-cascade",
+        "proof-caught",
+        "proof-exit",
+        "proof-guard",
+        "proof-json",
+        "proof-plain",
+        "proof-repeat",
+        "proof-replace",
+        "proof-routine",
+        "proof-sequence",
+        "proof-type",
+        "proof-shadow",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_replay_proofs",
+        &cases,
+        &[],
+        &[],
+    );
+}

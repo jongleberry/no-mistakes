@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [proof-sequence.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [proof-sequence-queries.sql]

@@ -82,8 +82,8 @@ pub(super) fn apply_object_event(
             cascade,
             ..
         } => {
-            // An exception handler can roll back a drop inside a DO block.
-            if event.source_order.len() == 1 && table.schema.as_deref() == Some("pg_temp") {
+            // Rollback-capable and skipped drops have already been made conditional.
+            if table.schema.as_deref() == Some("pg_temp") {
                 state.unmodeled_temp_names.remove(&table.name);
             }
             apply_table::drop_table(state, table, *if_exists, *cascade, provenance);

@@ -39,7 +39,8 @@ pub(super) fn utility_start(tokens: &[Token], index: usize, procedural_body: boo
             return guarded_prefix(&tokens[..index], true);
         }
     }
-    let recognized = word(0, "COMMENT") && word(1, "ON")
+    let recognized = procedural_body && word(0, "DROP") && (word(1, "FUNCTION") || word(1, "TYPE"))
+        || word(0, "COMMENT") && word(1, "ON")
         || word(0, "ALTER") && (word(1, "INDEX") || word(1, "TEXT") && word(2, "SEARCH"))
         || word(0, "CREATE") && creates_utility(&code, word, procedural_body);
     recognized && guarded_prefix(&tokens[..index], false)
@@ -58,7 +59,7 @@ fn creates_utility(
             && word(2, "TABLE")
             && procedural_boundary::find(code.iter().copied().enumerate(), "AS").is_some()
         || word(1, "TYPE")
-        || procedural_body && (word(1, "DOMAIN") || creates_routine)
+        || procedural_body && (word(1, "DOMAIN") || word(1, "SEQUENCE") || creates_routine)
         || word(1, "SCHEMA")
         || word(1, "TRIGGER")
         || word(1, "TEXT") && word(2, "SEARCH")

@@ -119,6 +119,19 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
     at: &SchemaProvenance,
     visited: &mut super::named::CascadeVisited,
 ) {
+    let all = &[Cat::Columns, Cat::Indexes, Cat::Triggers];
+    invalidate_categories(state, roots, cascade, reason, at, visited, all)
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_categories(
+    state: &mut SchemaState,
+    roots: &[RelationKey],
+    cascade: bool,
+    reason: &str,
+    at: &SchemaProvenance,
+    visited: &mut super::named::CascadeVisited,
+    categories: &[Cat],
+) {
     if roots.is_empty() {
         return;
     }
@@ -158,7 +171,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
                 schema: Some(key.0.clone()),
                 name: key.1.clone(),
             }),
-            &[Cat::Columns, Cat::Indexes, Cat::Triggers],
+            categories,
             reason,
             at,
         );

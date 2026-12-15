@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [proof-exit.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [proof-exit-queries.sql]

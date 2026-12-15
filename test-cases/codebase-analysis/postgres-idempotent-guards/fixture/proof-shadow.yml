@@ -1,0 +1,10 @@
+version: 2
+unanalyzable: advise
+postgresCatalog:
+  schema: public
+  sqlInclude: [proof-shadow.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0

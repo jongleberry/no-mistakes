@@ -1,14 +1,16 @@
-use super::{compile_patterns, Compiled, ObjectKind, Options, RULE_ID};
+use super::{Compiled, ObjectKind, RULE_ID};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub struct Evaluation {
+    pub deferred: crate::Deferred,
     pub findings: Vec<RuleFinding>,
     pub used_exempt_column_name_patterns: Vec<bool>,
 }
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
     let mut findings = Vec::new();
+    let mut deferred = crate::Deferred::default();
     let mut used_exempt_column_name_patterns =
         vec![false; compiled.exempt_column_name_patterns.len()];
     let tables = compiled.objects.contains(&ObjectKind::Table);
@@ -27,6 +29,20 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
             }
             if columns {
                 for column in &table.columns {
+                    if !column_selected(&compiled.column_name_patterns, &column.name) {
+                        continue;
+                    }
+                    if let Some(origin) =
+                        catalog.unknown_shape_column_comment(&table.name, &column.name)
+                    {
+                        if !compiled
+                            .exempt_column_name_patterns
+                            .iter()
+                            .any(|pattern| pattern.is_match(&column.name))
+                        {
+                            deferred.record(origin);
+                        }
+                    }
                     // Ordering-coverage rows never carry comments, so a missing
                     // comment on a purely ordering-sourced column is unknown
                     // rather than absent.
@@ -34,7 +50,6 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
                         continue;
                     }
                     if catalog.shape_column_comment_known(&table.name, &column.name)
-                        && column_selected(&compiled.column_name_patterns, &column.name)
                         && comment_text(column.comment.as_deref(), compiled.min_length).is_some()
                     {
                         let mut suppressed = false;
@@ -102,40 +117,10 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
         .apply_objects(&compiled.schema_catalog_path, findings);
     sort_findings(&mut findings);
     Evaluation {
+        deferred,
         findings,
         used_exempt_column_name_patterns,
     }
-}
-
-pub fn first_unknown_comment<'a>(
-    catalog: &'a SchemaCatalog,
-    options: &Options,
-) -> Option<&'a no_mistakes_postgres_sql::SchemaProvenance> {
-    let objects = super::compile_objects(options.objects.as_deref()).ok()?;
-    if !objects.contains(&ObjectKind::Column) {
-        return None;
-    }
-    let patterns = compile_patterns("columnNamePatterns", &options.column_name_patterns).ok()?;
-    let exemptions = compile_patterns(
-        "exemptColumnNamePatterns",
-        &options.exempt_column_name_patterns,
-    )
-    .ok()?;
-    catalog
-        .logical_tables()
-        .flat_map(|table| {
-            table.columns.iter().filter_map(|column| {
-                catalog
-                    .unknown_shape_column_comment(&table.name, &column.name)
-                    .filter(|_| {
-                        column_selected(&patterns, &column.name)
-                            && !exemptions
-                                .iter()
-                                .any(|pattern| pattern.is_match(&column.name))
-                    })
-            })
-        })
-        .min()
 }
 
 fn column_selected(patterns: &[regex::Regex], name: &str) -> bool {

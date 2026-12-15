@@ -22,6 +22,15 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             | Kind::DiscardTemp { conditional }
             | Kind::ForeignServer { conditional, .. }
             | Kind::DropTable {
+                cascade: true,
+                table:
+                    crate::schema_state::SqlQualifiedName {
+                        schema: Some(_), ..
+                    },
+                conditional,
+                ..
+            }
+            | Kind::DropTable {
                 foreign: true,
                 conditional,
                 ..
@@ -136,6 +145,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     | Auxiliary::SetViewSchema { conditional, .. }
                     | Auxiliary::DropView { conditional, .. }
                     | Auxiliary::RenameFunction { conditional, .. }
+                    | Auxiliary::CreateDomain { conditional, .. }
                     | Auxiliary::DropDomain { conditional, .. } = auxiliary.as_mut()
                     {
                         *conditional = true;

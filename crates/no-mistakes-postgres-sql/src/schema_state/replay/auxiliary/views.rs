@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod aggregates;
 mod binding;
 pub(super) mod columns;
-mod dependents;
+pub(super) mod dependents;
 mod drop_candidates;
 pub(in super::super) use dependents::{cascade_relation_dependents, invalidate_possible_removals};
 pub(super) use dependents::{cascade_relation_dependents_in, invalidate_possible_removals_in};

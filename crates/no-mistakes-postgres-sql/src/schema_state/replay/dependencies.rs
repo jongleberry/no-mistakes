@@ -5,7 +5,9 @@ use crate::schema_state::{
 pub(super) mod expressions;
 mod possible_relations;
 pub(super) use possible_relations::invalidate as invalidate_possible_relation_dependencies;
+mod incoming;
 mod partitions;
+pub(super) use incoming::invalidate_matching_constraints;
 pub(super) use partitions::possible_partition_descendants;
 
 pub(super) fn invalidate_referencing_constraints(
@@ -16,28 +18,12 @@ pub(super) fn invalidate_referencing_constraints(
 ) {
     match dropped_owner {
         Some((owner_schema, owner_table)) => {
-            let affected: Vec<_> = state
-                .relations
-                .iter()
-                .filter(|(_, rel)| {
-                    rel.foreign_keys.values().any(|fk| {
-                        fk.referenced_schema == owner_schema && fk.referenced_table == owner_table
-                    })
-                })
-                .map(|((s, t), _)| SqlQualifiedName {
-                    schema: Some(s.clone()),
-                    name: t.clone(),
-                })
-                .collect();
-            for target in affected {
-                super::resolve::apply_opaque(
-                    state,
-                    Some(&target),
-                    &[SchemaCoverageCategory::Constraints],
-                    reason,
-                    provenance,
-                );
-            }
+            invalidate_matching_constraints(
+                state,
+                |schema, table| schema == &owner_schema && table == &owner_table,
+                reason,
+                provenance,
+            );
         }
         None => super::resolve::poison_all_defined(
             state,

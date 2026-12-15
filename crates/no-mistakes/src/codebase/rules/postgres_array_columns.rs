@@ -1,6 +1,6 @@
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_postgres_rules::array_columns::{compile, evaluate, Options};
+use no_mistakes_postgres_rules::array_columns::{compile, evaluate_with_deferred, Options};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -25,7 +25,12 @@ pub(crate) fn check_with_files_sources_and_facts(
             let compiled = compile(&options, rule.message.clone())?;
             Ok((options.schema_catalog_path, compiled))
         },
-        |compiled, catalog, path| evaluate(catalog, &compiled, path),
+        |compiled, catalog, path| {
+            let mut deferred = Default::default();
+            let findings = evaluate_with_deferred(catalog, &compiled, path, &mut deferred);
+            facts.report_deferred_type(RULE_ID, catalog, deferred);
+            findings
+        },
     )
 }
 

@@ -24,7 +24,18 @@ pub(in crate::schema_state::replay) fn drop_index(
             .take_while(|schema| *schema != &owner.0)
             .any(|schema| state.possibly_moved_index(schema, &name.name))
         {
-            withhold_drop(state, owner, name, cascade, provenance);
+            // A moved index may win lookup. Follow only actual attachments.
+            if super::conditional_drop::mark_tree(
+                state,
+                owner.clone(),
+                &name.name,
+                cascade,
+                provenance,
+            )
+            .is_none()
+            {
+                index_names::mark_uncertain_drop(state, owners, cascade, provenance);
+            }
             return;
         }
     }
@@ -61,31 +72,6 @@ pub(in crate::schema_state::replay) fn drop_index(
             state,
             dropped_owner,
             "DROP INDEX CASCADE may drop dependent foreign keys",
-            provenance,
-        );
-    }
-}
-
-fn withhold_drop(
-    state: &mut SchemaState,
-    owner: &(String, String),
-    name: &SqlQualifiedName,
-    cascade: bool,
-    provenance: &SchemaProvenance,
-) {
-    let reason = "index drop may resolve to an index from a conditional view move";
-    let index = state
-        .relations
-        .get_mut(owner)
-        .and_then(|relation| relation.indexes.get_mut(&name.name))
-        .expect("resolved index");
-    index.proven = false;
-    resolve::apply_additive_index_opaque(state, owner.clone(), reason, provenance);
-    if cascade {
-        super::super::dependencies::invalidate_referencing_constraints(
-            state,
-            Some(owner.clone()),
-            reason,
             provenance,
         );
     }

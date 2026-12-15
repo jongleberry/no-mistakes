@@ -80,7 +80,9 @@ fn drop_ddl_start(tokens: &[Token], index: usize, procedural_body: bool) -> Opti
         Some(Keyword::MATERIALIZED) => {
             follows_keyword(tokens, next, Keyword::VIEW).then_some(index)
         }
-        Some(Keyword::FOREIGN) => utility_start(tokens, index, procedural_body).then_some(index),
+        Some(Keyword::FOREIGN | Keyword::FUNCTION | Keyword::TYPE) => {
+            utility_start(tokens, index, procedural_body).then_some(index)
+        }
         _ => None,
     }
 }

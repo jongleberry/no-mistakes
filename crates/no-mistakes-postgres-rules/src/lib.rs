@@ -1,6 +1,8 @@
 //! PostgreSQL rule evaluation over borrowed, request-scoped SQL facts.
 
 pub mod array_columns;
+mod deferred;
+pub use deferred::Deferred;
 pub mod bounded_statements;
 pub mod column_check_constraints;
 pub mod column_naming;

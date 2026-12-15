@@ -43,6 +43,17 @@ fn apply_resolved_drop(
         resolve::mark_resolved_gap(state, owner, &[Cat::Indexes], REASON, at);
         return Some(());
     }
+    mark_tree(state, owner, &name.name, cascade, at)
+}
+
+pub(super) fn mark_tree(
+    state: &mut SchemaState,
+    owner: RelationKey,
+    name: &str,
+    cascade: bool,
+    at: &SchemaProvenance,
+) -> Option<()> {
+    let index = &state.relations[&owner].indexes[name];
     let indexes = attached_indexes(state, owner, index)?;
     let mut constraints: BTreeSet<_> = indexes
         .iter()

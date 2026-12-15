@@ -98,10 +98,9 @@ pub(in crate::schema_state::replay) fn propagate_index(
 pub(super) fn has_unresolved_primary_index(state: &SchemaState, parent: &RelationKey) -> bool {
     let relation = &state.relations[parent];
     (!relation.coverage.primary_key_proven() && relation.coverage.non_primary_constraints_proven())
-        || relation
-            .primary_key
-            .as_ref()
-            .is_some_and(|primary| primary.uncertain_name_base.is_some())
+        || relation.primary_key.as_ref().is_some_and(|primary| {
+            primary.uncertain_name_base.is_some() || !relation.indexes.contains_key(&primary.name)
+        })
 }
 
 fn partition_children(state: &SchemaState) -> PartitionChildren {

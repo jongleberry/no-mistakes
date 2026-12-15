@@ -68,11 +68,14 @@ pub fn json_finding(
         positional_column(&table?.columns, index)
     });
     let mapped = opts.key_column_map.get(&write.key);
-    if mapped.is_some()
-        && catalog.is_some_and(|catalog| {
-            catalog.is_migration_only() && catalog.has_skipped_table(&write.table)
-        })
-    {
+    // An explicit omission needs no catalog evidence. Positional writes and
+    // named writes including the mapped column still need foreign-key proof.
+    if mapped.is_some_and(|name| {
+        !matches!(&write.written_columns,
+        no_mistakes_postgres_engine::SqlWriteColumns::Named(names) if !names.contains(name))
+    }) && catalog.is_some_and(|catalog| {
+        catalog.is_migration_only() && catalog.has_skipped_table(&write.table)
+    }) {
         return None;
     }
     if mapped.is_some_and(|mapped| {

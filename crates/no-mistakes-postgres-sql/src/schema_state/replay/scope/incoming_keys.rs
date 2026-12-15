@@ -17,7 +17,11 @@ pub(in crate::schema_state::replay) fn invalidate_incoming_keys(
     } else {
         targets.into_iter().collect()
     };
-    for target in targets {
-        dependencies::invalidate_referencing_constraints(state, Some(target), reason, provenance);
-    }
+    let names: std::collections::BTreeSet<_> = targets.iter().map(|(s, t)| (s, t)).collect();
+    dependencies::invalidate_matching_constraints(
+        state,
+        |schema, table| names.contains(&(schema, table)),
+        reason,
+        provenance,
+    );
 }

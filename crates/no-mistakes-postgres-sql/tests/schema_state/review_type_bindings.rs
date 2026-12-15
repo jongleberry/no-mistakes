@@ -94,3 +94,95 @@ fn generated_arrays_can_shadow_later_domains_without_proving_a_dependency() {
         assert_eq!(state.relation("public", name).unwrap().columns.len(), 1);
     }
 }
+
+#[test]
+fn proof_conditional_domain_shadows_enum() {
+    let state = replay("proof_types.sql");
+    assert_eq!(
+        state.domains.get(&("app".into(), "mood".into())),
+        Some(&false)
+    );
+    let column = &state.relation("public", "t").unwrap().columns[0];
+    assert!(column.enum_type.is_none() && column.type_uncertainty.is_some());
+}
+
+#[test]
+fn proof_reused_domain_does_not_own_existing_cast() {
+    let state = replay("proof_types.sql");
+    assert_eq!(
+        state
+            .relation("public", "generated_values")
+            .unwrap()
+            .columns
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn proof_ambiguous_drop_withholds_nullability() {
+    let state = replay("proof_keys.sql");
+    assert!(!state
+        .relation("archive", "jobs")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+}
+
+#[test]
+fn proof_renaming_does_not_create_a_backing_index() {
+    let state = replay("proof_keys.sql");
+    let child = state.relation("archive", "tasks_child").unwrap();
+    assert!(!child.coverage.indexes.is_proven());
+    assert!(!child.coverage.constraints.is_proven());
+}
+
+#[test]
+fn proof_attached_indexes_follow_possible_drop() {
+    let state = replay("proof_indexes.sql");
+    let child = state.relation("app", "child").unwrap();
+    assert!(child.indexes["independent"].proven);
+    assert_eq!(child.indexes.len(), 2);
+    assert_eq!(
+        child.indexes.values().filter(|index| index.proven).count(),
+        1
+    );
+}
+
+#[test]
+fn proof_absent_view_cannot_move_indexes() {
+    let state = replay("proof_absent.sql");
+    assert!(state.relation("archive", "jobs").unwrap().indexes["jobs_idx"].proven);
+}
+
+#[test]
+fn proof_incoming_partition_references() {
+    let state = replay("proof_incoming.sql");
+    let gaps = state
+        .opaque_statements
+        .iter()
+        .filter(|gap| gap.target.as_ref().is_some_and(|(_, name)| name == "both"));
+    assert_eq!(gaps.count(), 1);
+    assert!(!state
+        .relation("public", "both")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "control")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+}
+
+#[test]
+fn proof_relocated_array_can_lose_its_collision_digits() {
+    use no_mistakes_postgres_sql::schema_state::may_name_generated_array;
+    let name = "a".repeat(59);
+    assert!(may_name_generated_array(&format!("___{name}_"), &name));
+    assert!(!may_name_generated_array(&format!("__{name}_"), &name));
+    assert!(!may_name_generated_array(&format!("_{name}_0"), &name));
+}

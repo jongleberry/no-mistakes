@@ -45,13 +45,17 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_view_removal
             .then(|| key.clone())
         })
         .collect();
-    super::super::views::invalidate_possible_removals_in(
+    use crate::schema_state::SchemaCoverageCategory as Cat;
+    // A named-type cascade can remove the whole view. On the surviving
+    // path its index inventory is unchanged, even for an ambiguous cast.
+    super::super::views::dependents::invalidate_categories(
         state,
         &targets,
         true,
         "view may be removed by a named type cascade",
         at,
         visited,
+        &[Cat::Columns, Cat::Triggers],
     );
 }
 

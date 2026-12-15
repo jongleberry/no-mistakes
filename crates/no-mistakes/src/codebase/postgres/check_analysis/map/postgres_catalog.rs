@@ -1,6 +1,32 @@
 use crate::codebase::check_facts::CheckFactMap;
 
 impl CheckFactMap {
+    pub(crate) fn report_deferred_type(
+        &self,
+        rule: &str,
+        catalog: &crate::codebase::postgres::SchemaCatalog,
+        deferred: no_mistakes_postgres_rules::Deferred,
+    ) {
+        if let Some(origin) = deferred
+            .0
+            .filter(|_| catalog.migration_anchor().is_some() && self.has_catalog_projections())
+        {
+            self.postgres_map().deferred_warnings.lock().expect("projection warnings").insert(format!(
+                "{rule} skipped checks with unresolved PostgreSQL column types (first at {}:{}); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+                origin.file,origin.line));
+        }
+    }
+
+    pub fn deferred_postgres_warnings(&self) -> Vec<String> {
+        self.postgres_map()
+            .deferred_warnings
+            .lock()
+            .expect("projection warnings")
+            .iter()
+            .cloned()
+            .collect()
+    }
+
     pub(crate) fn validate_saved_catalog_version(&self, path: &str) -> anyhow::Result<()> {
         let normalized = no_mistakes_invocation::RepoPath::slash_os_display(
             &crate::codebase::postgres::normalize_schema_catalog_path(path)?,
@@ -81,6 +107,7 @@ impl CheckFactMap {
     ) -> Self {
         let mut facts = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
         let mut postgres = self.postgres_map().clone();
+        postgres.deferred_warnings = Default::default();
         postgres
             .catalog_projection_paths
             .extend(projection_paths.clone());

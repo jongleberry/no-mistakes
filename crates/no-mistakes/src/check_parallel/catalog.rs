@@ -62,6 +62,9 @@ pub fn run_domain_checks_with_catalogs(
             rules.findings.extend(projection.unresolved);
         }
         rules.analysis_warnings.extend(projection.warnings);
+        rules
+            .analysis_warnings
+            .extend(projection.facts.deferred_postgres_warnings());
         if !projection.errors.is_empty() {
             rules.warning = Some(
                 rules

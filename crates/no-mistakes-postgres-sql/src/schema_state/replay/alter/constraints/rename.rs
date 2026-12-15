@@ -28,11 +28,10 @@ pub(in crate::schema_state::replay::alter) fn rename(
         .is_some_and(|index| index.constraint_backed)
     {
         index_constraints::rename_on_relation(state, &key, old, new);
-    } else if let Some(primary) = local
-        .primary_key
-        .as_mut()
-        .filter(|primary| unmodeled::could_name_primary_key(primary, old))
-    {
+    } else if let Some(primary) = local.primary_key.as_mut().filter(|primary| {
+        unmodeled::could_name_primary_key(primary, old)
+            || (primary.uncertain_name_base.is_none() && primary.name == old)
+    }) {
         primary.name = new.to_owned();
         primary.uncertain_name_base = None;
         primary.possible_names = None;

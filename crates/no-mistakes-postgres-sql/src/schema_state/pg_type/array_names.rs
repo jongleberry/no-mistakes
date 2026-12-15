@@ -32,7 +32,12 @@ fn matches_stem(mut stem: &str, name_len: usize, element: &str, rounds: usize) -
         let Some((base, suffix)) = stem.rsplit_once('_') else {
             return false;
         };
-        if suffix.starts_with(['0', '+', '-']) || suffix.parse::<i32>().is_err() {
+        // A later relocation adds another underscore and can clip every
+        // digit from a previous collision suffix at NAMEDATALEN - 1.
+        let clipped_suffix = name_len == 63 && remaining > 1 && suffix.is_empty();
+        if !clipped_suffix
+            && (suffix.starts_with(['0', '+', '-']) || suffix.parse::<i32>().is_err())
+        {
             return false;
         }
         stem = base;

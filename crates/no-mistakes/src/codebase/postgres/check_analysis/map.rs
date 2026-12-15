@@ -20,6 +20,7 @@ pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 
 #[derive(Clone, Default)]
 pub(crate) struct PostgresMapFacts {
+    pub(crate) deferred_warnings: Arc<std::sync::Mutex<std::collections::BTreeSet<String>>>,
     pub(crate) prepared: PreparedPostgresFacts,
     pub(crate) catalog_projection_paths: BTreeMap<String, Option<String>>,
     pub(crate) partial_catalogs: std::collections::BTreeSet<String>,

@@ -18,10 +18,10 @@ pub(super) fn skip_event(
         Kind::AddConstraint {
             table,
             table_if_exists: true,
-            guard: Some(_),
+            guard: Some(guard),
             ..
         } if !unknown_path || table.schema.is_some() => {
-            super::apply_table::is_proven_absent(state, table)
+            guard.relation.is_none() && super::apply_table::is_proven_absent(state, table)
         }
         Kind::CreateIndex(index)
             if index.catalog_guard == Some(CatalogGuardBinding::SearchPath)

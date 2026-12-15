@@ -1,10 +1,9 @@
 use super::compile::Compiled;
+use super::evidence::allowed;
 use super::text::{allowed_description, display_type};
 use super::RULE_ID;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
-};
+use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
@@ -13,7 +12,16 @@ pub fn evaluate(
     compiled: &Compiled,
     path: &str,
 ) -> Result<Vec<RuleFinding>> {
-    let mut findings = Vec::new();
+    evaluate_with_deferred(catalog, compiled, path, &mut crate::Deferred::default())
+}
+
+pub fn evaluate_with_deferred(
+    catalog: &SchemaCatalog,
+    compiled: &Compiled,
+    path: &str,
+    warning: &mut crate::Deferred,
+) -> Result<Vec<RuleFinding>> {
+    let mut scan = super::evidence::Scan::default();
     for table in eligible_tables(catalog) {
         if compiled.check_primary_keys {
             if let Some(columns) = &table.primary_key {
@@ -29,7 +37,7 @@ pub fn evaluate(
                         table,
                         columns,
                         KeyKind::Primary(name),
-                        &mut findings,
+                        &mut scan,
                     );
                 } else if catalog.shape_category_known(&table.name, Category::Indexes) {
                     bail!("schemaCatalogPath {path}: table {} has a primary key but no primary index name; regenerate the schema catalog", table.name);
@@ -51,11 +59,15 @@ pub fn evaluate(
                         name: &key.name,
                         referenced_table: &key.referenced_table,
                     },
-                    &mut findings,
+                    &mut scan,
                 );
             }
         }
     }
+    let allow = compiled.allow.clone().bind_catalog_columns(catalog);
+    let unseen = scan.allowances(&allow);
+    *warning = scan.warning;
+    let mut findings = scan.findings;
     if let Some(message) = compiled
         .message
         .as_deref()
@@ -70,8 +82,6 @@ pub fn evaluate(
         }
     }
     sort_findings(&mut findings);
-    let allow = compiled.allow.clone().bind_catalog_columns(catalog);
-    let unseen = super::evidence::unresolved_allowances(catalog, compiled, &allow);
     let audit_unused = catalog.can_audit_shape_inventory_allowances()
         || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
     let mut findings = allow.with_unused_audit(audit_unused).apply_with(
@@ -115,16 +125,24 @@ fn add_key_finding(
     table: &CatalogTable,
     names: &[String],
     key_kind: KeyKind<'_>,
-    findings: &mut Vec<RuleFinding>,
+    scan: &mut super::evidence::Scan,
 ) {
     let covered = match key_kind {
         KeyKind::Primary(_) => None,
         KeyKind::Foreign { name, .. } => catalog.covered_key_columns(&table.name, name),
     };
+    let mut unresolved = false;
     let failures = names
         .iter()
+        .filter(|name| {
+            if let Some(origin) = catalog.unknown_shape_column_type(&table.name, name) {
+                scan.warning.record(origin);
+                unresolved = true;
+                return false;
+            }
+            true
+        })
         .filter(|name| !covered.is_some_and(|columns| columns.contains(*name)))
-        .filter(|name| catalog.shape_column_type_known(&table.name, name))
         .filter_map(|name| {
             let column = table.columns.iter().find(|column| column.name == *name);
             if column.is_some_and(|column| {
@@ -143,7 +161,7 @@ fn add_key_finding(
             }
         })
         .collect::<Vec<_>>();
-    if failures.is_empty() {
+    if !unresolved && failures.is_empty() {
         return;
     }
     let constraint_name = match key_kind {
@@ -154,6 +172,12 @@ fn add_key_finding(
         table: table.name.clone(),
         name: constraint_name.to_string(),
     };
+    if unresolved {
+        scan.defer(&object);
+        if failures.is_empty() {
+            return;
+        }
+    }
     let descriptions = failures
         .iter()
         .map(|(name, column)| {
@@ -170,36 +194,6 @@ fn add_key_finding(
         KeyKind::Primary(_) => format!("primary key uses {descriptions}; use one of {}, and keep any natural key as a separate unique constraint", allowed_description(compiled)),
         KeyKind::Foreign { referenced_table, .. } => format!("foreign key uses {descriptions} (references {referenced_table}); review the referenced key's type and use a compatible configured type"),
     };
-    findings.push(catalog_finding(RULE_ID, path, &object, &text));
-}
-
-fn allowed(
-    catalog: &SchemaCatalog,
-    compiled: &Compiled,
-    column: &CatalogColumn,
-    is_domain: bool,
-) -> bool {
-    let data_type = column.authored_data_type();
-    compiled
-        .allowed_types
-        .iter()
-        .any(|value| value.eq_ignore_ascii_case(data_type))
-        || (!is_domain
-            && column.authored_array_type.is_none()
-            && allowed_enum_type(catalog, compiled, data_type))
-        || (compiled.allow_enum_types
-            && !is_domain
-            && column.authored_array_type.is_none()
-            && catalog.enum_type(data_type).is_some())
-}
-
-fn allowed_enum_type(catalog: &SchemaCatalog, compiled: &Compiled, data_type: &str) -> bool {
-    let Some(data_enum) = catalog.enum_type_strict(data_type) else {
-        return false;
-    };
-    compiled
-        .allowed_types
-        .iter()
-        .filter_map(|value| catalog.enum_type_strict(value))
-        .any(|allowed_enum| allowed_enum.name == data_enum.name)
+    scan.findings
+        .push(catalog_finding(RULE_ID, path, &object, &text));
 }

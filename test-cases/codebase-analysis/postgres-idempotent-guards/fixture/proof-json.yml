@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [proof-json.sql]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      fingerprintNamePattern: '^fingerprint$'
+      executorNames: []
+      idKeyPattern: 'Id$'
+      keyColumnMap: {accountId: account_id}
+      sqlInclude: [proof-json-queries.sql]

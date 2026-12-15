@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [proof-replace.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [proof-replace-queries.sql]

@@ -64,7 +64,8 @@ pub(super) fn apply(
             name,
             base,
             base_type,
-        } => domains::create(state, name, base.as_ref(), base_type),
+            conditional,
+        } => domains::create(state, name, base.as_ref(), base_type, *conditional),
         Event::DropDomain {
             name,
             cascade,

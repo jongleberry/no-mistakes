@@ -94,6 +94,12 @@ pub(super) fn conditional_scope(
             Cat::ALL.to_vec(),
             OpaqueTablePresence::DroppedTable,
         ),
+        Kind::CreateSequence {
+            name,
+            owned_by: None | Some(None),
+            temporary: false,
+            ..
+        } => (Some(name), vec![], OpaqueTablePresence::None),
         Kind::DropTable { cascade: true, .. }
         | Kind::DropSequence { .. }
         | Kind::CreateSequence { .. }

@@ -15,6 +15,7 @@ pub(super) fn drop(
     provenance: &SchemaProvenance,
 ) {
     if unmodeled::withhold_ambiguous_primary_drop(state, &key, name, cascade, provenance) {
+        mark_unmodeled_nullability(state, &key, only, if_exists.then_some(name), provenance);
         return;
     }
     let relation = state

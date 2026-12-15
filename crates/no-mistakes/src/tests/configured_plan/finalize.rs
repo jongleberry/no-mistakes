@@ -82,13 +82,22 @@ pub(super) fn append_native_fallback_picks(
     selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
     group_results: &mut Vec<TestPlanGroupResult>,
 ) {
+    // Existing picks still need fallback evidence but consume no additional slots.
+    let mut candidates = candidates;
+    candidates.retain(|test| {
+        let path = crate::config::resolve(root, Path::new(&test.test_file));
+        if let Some(existing) = selected_map.get_mut(&path) {
+            merge_selected(existing, test);
+            return false;
+        }
+        true
+    });
     let count = candidates.len();
     let picked = stable_take(candidates, limit.unwrap_or(count));
     for test in &picked {
         used.insert(test.test_file.clone());
         selected_map
             .entry(crate::config::resolve(root, Path::new(&test.test_file)))
-            .and_modify(|entry| merge_selected(entry, test))
             .or_insert_with(|| test.clone());
     }
     if count > 0 {

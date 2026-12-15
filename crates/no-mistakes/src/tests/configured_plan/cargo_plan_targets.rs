@@ -14,6 +14,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct CargoPlanView {
+    pub(super) workspace_config_fallback: bool,
     pub(super) filtered_discovered: DiscoveredTests,
     pub(super) unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
@@ -155,6 +156,10 @@ pub(super) fn build_cargo_plan_view(
         .collect();
 
     Ok(CargoPlanView {
+        workspace_config_fallback: args
+            .global_config_fallback
+            .or(env.global_config_fallback)
+            .unwrap_or(true),
         filtered_discovered,
         unfiltered_discovered,
         candidate_test_set,

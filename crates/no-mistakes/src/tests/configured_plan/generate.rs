@@ -83,7 +83,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         .as_ref()
         .map_or_else(|| all_test_set, |view| view.candidate_test_set.clone());
     let (
-        native_traceable_changed_files, native_semantic_seeds, lockfile_seed_result,
+        native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,
     ) = crate::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
@@ -116,7 +116,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         warnings.extend(vitest_setup_warnings);
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let native_traceable_used = HashSet::new();
-        let native_traceable_changed_files = native_traceable_changed_files(
+        let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
                 root, changed_files, graph, all_tests: &all_tests, all_test_set: &all_test_set,
@@ -157,7 +157,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
         Ok((
-            native_traceable_changed_files, native_semantic_seeds, lockfile_seed_result,
+            native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
             vitest_setup_fallback, selection,
         ))
     })?;
@@ -177,7 +177,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         discovered_tests,
         graph,
         cargo_view: cargo_view.as_ref(),
-        native_traceable_changed_files,
+        native_dependency_candidates,
         native_semantic_seeds,
         root_visible_paths: prepared.root_visible_paths(),
         global_config_fallback,

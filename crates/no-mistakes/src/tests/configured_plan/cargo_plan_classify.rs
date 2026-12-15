@@ -33,7 +33,9 @@ pub(super) fn classify_cargo_trigger(
         || facts.workspace_deps.workspace_manifests.contains(path)
         || (name == Some("Cargo.toml") && owner.is_none())
     {
-        full_suite_reasons.push(format!("`{rel}` affects Cargo workspace dependencies"));
+        if view.workspace_config_fallback {
+            full_suite_reasons.push(format!("`{rel}` affects Cargo workspace dependencies"));
+        }
         return;
     }
 

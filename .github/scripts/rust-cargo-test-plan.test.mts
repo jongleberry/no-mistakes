@@ -63,6 +63,14 @@ test("parseTargetClause parses lib, test, bin, and invalid runner_args", () => {
   assert.deepEqual(parseTargetClause({ runner_args: ["--example", "demo"] }), { kind: "unknown" });
 });
 
+test("a CLI binary hit keeps integration suites that launch it as a subprocess", () => {
+  const file = new URL("./fixtures/rust-cargo-test-plan/subprocess.json", import.meta.url);
+  const plan = buildCargoFilterPlan(JSON.parse(readFileSync(file, "utf8")));
+  assert.equal(plan.integrationFilter, "");
+  assert.equal(plan.libFilter, "!package(=no-mistakes)");
+  assert.equal(plan.fallbackReason, "integration-unresolved");
+});
+
 test("buildCargoFilterPlan narrows lib and integration filters while preserving sibling crates", () => {
   const plan = buildCargoFilterPlan({
     fallback_triggered: false,
@@ -77,7 +85,6 @@ test("buildCargoFilterPlan narrows lib and integration filters while preserving 
         project: "no-mistakes",
         runner_args: ["--test", "suite_cli_queries", "-E", "test(/^cli_/)"],
       },
-      { runner: "cargo", project: "no-mistakes", runner_args: ["--bin", "no-mistakes"] },
     ],
   });
   assert.equal(plan.active, true);
@@ -87,7 +94,7 @@ test("buildCargoFilterPlan narrows lib and integration filters while preserving 
   );
   assert.equal(
     plan.integrationFilter,
-    "!package(=no-mistakes) | (binary_id(=no-mistakes::suite_cli_queries) & (test(/^cli_/))) | binary_id(=no-mistakes::bin/no-mistakes)",
+    "!package(=no-mistakes) | (binary_id(=no-mistakes::suite_cli_queries) & (test(/^cli_/)))",
   );
   assert.equal(plan.fallbackReason, "");
 

@@ -1,0 +1,11 @@
+{
+  "changed_files": ["crates/no-mistakes/src/check.rs"],
+  "fallback_triggered": false,
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "project": "no-mistakes",
+      "runner_args": ["--bin", "no-mistakes", "-E", "test(/^check::tests::/)"]
+    }
+  ]
+}

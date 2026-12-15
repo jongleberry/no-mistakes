@@ -12,7 +12,7 @@ use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::CargoTestRunner;
 use no_mistakes::fx::PathSet;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use traces::collect_traced_changed_files;
 
@@ -23,8 +23,8 @@ pub(super) struct CargoFallbackInputs<'a> {
     pub(super) view: &'a CargoPlanView,
     pub(super) changed_files: &'a [PathBuf],
     pub(super) deleted_files: &'a [PathBuf],
-    pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
-    pub(super) traced_changed_files: &'a HashSet<String>,
+    pub(super) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub(super) dependencies: Vec<SelectedTest>,
 }
 
 pub(super) struct CargoFallbackPlan {
@@ -44,11 +44,10 @@ pub(super) fn cargo_fallback_selection(
         changed_files,
         deleted_files,
         selected_map,
-        traced_changed_files,
+        dependencies,
     } = inputs;
     let facts = graph.rust_test_facts();
-    let traced =
-        collect_traced_changed_files(root, view, selected_map, traced_changed_files, graph);
+    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts);
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
 

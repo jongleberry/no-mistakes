@@ -40,12 +40,12 @@ pub(super) struct NativeFallbackSelectionInputs<'a> {
     pub(super) used: &'a HashSet<String>,
 }
 
-pub(super) fn native_traceable_changed_files(
+pub(super) fn native_dependency_candidates(
     framework: TestFramework,
     context: CandidateContext<'_>,
-) -> HashSet<String> {
+) -> Vec<SelectedTest> {
     if !super::native_fallback_lang::is_native_framework(framework) {
-        return HashSet::new();
+        return Vec::new();
     }
     let mut warnings: Vec<Warning> = Vec::new();
     let mut warnings_seen = HashSet::new();
@@ -56,9 +56,6 @@ pub(super) fn native_traceable_changed_files(
         &mut warnings,
         &mut warnings_seen,
     )
-    .into_iter()
-    .flat_map(|test| test.reasons.into_iter().map(|reason| reason.changed_file))
-    .collect()
 }
 
 pub(super) fn native_fallback_selection(

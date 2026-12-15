@@ -1,40 +1,45 @@
 use super::{CargoPlanView, SelectedTest};
 use crate::tests::plan::relative_path;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect_traced_changed_files(
     root: &Path,
     view: &CargoPlanView,
-    selected_map: &BTreeMap<PathBuf, SelectedTest>,
-    traced_changed_files: &HashSet<String>,
-    graph: &DepGraph,
+    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
+    dependencies: Vec<SelectedTest>,
+    facts: &RustTestFacts,
 ) -> HashSet<String> {
-    let mut traced = traced_changed_files.clone();
-    // A computed edge selects a candidate. Only a confirmed path to a
-    // runnable test can suppress fallback for the same changed fixture.
-    let possible = &graph.rust_test_facts().computed_fixture_readers;
+    let mut traced = HashSet::new();
+    let possible = &facts.computed_fixture_readers;
     let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
     let targets = &view.filtered_discovered.targets_by_path;
-    // Direct selection consumes the reader before dependency reasons are
-    // attached. Recover only a confirmed edge to a selected runnable reader.
-    traced.retain(|file| {
-        let fixture = resolve(file);
-        let Some(computed) = possible.get(&fixture) else {
-            return true;
-        };
-        graph
-            .dependents_of_node(&NodeId::file(&fixture))
-            .into_iter()
-            .flatten()
-            .any(|(node, kind)| {
-                matches!(node, NodeId::File(reader) if *kind == EdgeKind::Resource
-                && !computed.contains(reader.as_ref())
-                && selected_map.contains_key(reader.as_ref())
-                && targets.get(reader.as_ref()).is_some_and(|items| !items.is_empty()))
-            })
-    });
+    // The dependency pass precedes direct selection. Preserve its exact
+    // runnable reasons on the selected test for both fallback and CI accounting.
+    for candidate in dependencies {
+        let path = resolve(&candidate.test_file);
+        for reason in candidate.reasons {
+            let Some(computed) = possible.get(&resolve(&reason.changed_file)) else {
+                traced.insert(reason.changed_file);
+                continue;
+            };
+            if reason
+                .path
+                .get(1)
+                .map(resolve)
+                .is_none_or(|p| computed.contains(&p))
+                || targets.get(&path).is_none_or(Vec::is_empty)
+            {
+                continue;
+            }
+            if let Some(test) = selected_map.get_mut(&path) {
+                if !test.reasons.contains(&reason) {
+                    test.reasons.push(reason);
+                }
+            }
+        }
+    }
     traced.extend(view.disabled_changes.iter().cloned());
     let tests = &view.candidate_test_set;
     traced.extend(tests.iter().map(|p| relative_path(root, p)));

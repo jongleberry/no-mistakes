@@ -68,6 +68,12 @@ function buildCargoFilterPlan(plan, { maxFilterLength = 4000 } = {}) {
   const integrationClauses = new Set();
   for (const target of Array.isArray(plan.execution_targets) ? plan.execution_targets : []) {
     if (target?.runner !== "cargo" || target?.project !== "no-mistakes") continue;
+    // Integration tests can run the CLI via CARGO_BIN_EXE without importing
+    // its Rust modules. A binary hit cannot bound those subprocess consumers.
+    if (Array.isArray(target.runner_args) && target.runner_args.includes("--bin")) {
+      integrationFull = true;
+      continue;
+    }
     const parsed = parseTargetClause(target);
     if (parsed.kind === "lib") {
       if (parsed.expr) libExprs.add(parsed.expr);

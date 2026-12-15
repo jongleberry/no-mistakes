@@ -8,7 +8,7 @@ struct FinalizeInputs<'a> {
     discovered_tests: &'a DiscoveredTests,
     graph: &'a no_mistakes::codebase::dependencies::graph::DepGraph,
     cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
-    native_traceable_changed_files: HashSet<String>,
+    native_dependency_candidates: Vec<SelectedTest>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,
     root_visible_paths: &'a [PathBuf],
     global_config_fallback: bool,
@@ -30,7 +30,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
         discovered_tests,
         graph,
         cargo_view,
-        native_traceable_changed_files,
+        native_dependency_candidates,
         native_semantic_seeds,
         root_visible_paths,
         global_config_fallback,
@@ -117,8 +117,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 view,
                 changed_files,
                 deleted_files,
-                selected_map: &selected_map,
-                traced_changed_files: &native_traceable_changed_files,
+                selected_map: &mut selected_map,
+                dependencies: native_dependency_candidates,
             }) {
                 append_native_fallback_picks(
                     root, all_tests, has_global_limit.then_some(remaining_global),
@@ -131,6 +131,9 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 fallback_reasons.push(fallback.reason);
             }
         } else if !all_tests.is_empty() {
+            let native_traceable_changed_files = native_dependency_candidates.into_iter()
+                .flat_map(|test| test.reasons.into_iter().map(|reason| reason.changed_file))
+                .collect();
             if let Some((reason, candidates)) = native_fallback_selection(NativeFallbackSelectionInputs {
                 owners,
                 scope: NativeFallbackScope {

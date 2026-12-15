@@ -79,7 +79,9 @@ function memberWrites(variable) {
       const assigned = parent?.type === "AssignmentExpression" && parent.left === node;
       const updated = parent?.type === "UpdateExpression" && parent.argument === node;
       const deleted =
-        parent?.type === "UnaryExpression" && parent.operator === "delete" && parent.argument === node;
+        parent?.type === "UnaryExpression" &&
+        parent.operator === "delete" &&
+        parent.argument === node;
       if (assigned || updated || deleted) {
         writes.push({ target: node, assignment: assigned ? parent : null });
       }

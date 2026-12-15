@@ -90,3 +90,33 @@ fn unchanged_opaque_source_include_keeps_its_test_alongside_an_exact_reader() {
         .collect();
     assert_eq!(targets, ["exact", "indirect"], "{plan:#}");
 }
+
+#[test]
+fn mixed_modules_keep_external_siblings_at_the_entry_and_below_it() {
+    let root = cargo_workspace_fixture().with_file_name("mixed-modules");
+    for (file, expected) in [
+        ("src/lib.rs", vec!["--lib"]),
+        ("src/outer.rs", vec!["--lib", "--", "outer::"]),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", file]);
+        let targets = plan["execution_targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 1, "{file}: {plan:#}");
+        assert_eq!(
+            &targets[0]["runner_args"].as_array().unwrap()[4..],
+            expected,
+            "{file}: {plan:#}"
+        );
+    }
+}
+
+#[test]
+fn opaque_item_can_define_the_only_library_test_and_hide_its_input() {
+    let root = cargo_workspace_fixture().with_file_name("cfg-reader");
+    let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let targets = plan["execution_targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 2, "{plan:#}");
+    assert_eq!(targets[0]["runner_args"][4], "--lib");
+    assert_eq!(targets[0]["runner_args"].as_array().unwrap().len(), 5);
+    assert_eq!(targets[1]["runner_args"][5], "exact");
+}

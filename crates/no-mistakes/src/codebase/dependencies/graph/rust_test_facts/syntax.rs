@@ -21,6 +21,7 @@ pub(super) struct Parsed {
     pub(super) unresolved_fixture_read: bool,
     pub(super) unjudgeable_include: bool,
     pub(super) unjudgeable_test_macro: bool,
+    pub(super) opaque_item: bool,
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) includes: Vec<IncludeDecl>,
@@ -142,7 +143,8 @@ impl<'ast> Visit<'ast> for Parsed {
             .attrs
             .iter()
             .any(|a| a.path().segments.last().is_some_and(|s| s.ident == "test"));
-        self.has_test_functions |= self.scope.is_empty() && self.block.is_none() && top_level_test;
+        self.has_test_functions |=
+            self.test_module_depth == 0 && self.block.is_none() && top_level_test;
         visit::visit_item_fn(self, f);
     }
     fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {

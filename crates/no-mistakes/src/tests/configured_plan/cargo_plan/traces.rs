@@ -20,18 +20,20 @@ pub(super) fn collect_traced_changed_files(
     for candidate in dependencies {
         let path = resolve(&candidate.test_file);
         for reason in candidate.reasons {
-            let Some(computed) = possible.get(&resolve(&reason.changed_file)) else {
-                traced.insert(reason.changed_file);
+            if targets.get(&path).is_none_or(Vec::is_empty) {
                 continue;
-            };
-            if reason
-                .path
-                .get(1)
-                .map(resolve)
-                .is_none_or(|p| computed.contains(&p))
-                || targets.get(&path).is_none_or(Vec::is_empty)
-            {
-                continue;
+            }
+            if let Some(computed) = possible.get(&resolve(&reason.changed_file)) {
+                if reason
+                    .path
+                    .get(1)
+                    .map(resolve)
+                    .is_none_or(|p| computed.contains(&p))
+                {
+                    continue;
+                }
+            } else {
+                traced.insert(reason.changed_file.clone());
             }
             if let Some(test) = selected_map.get_mut(&path) {
                 if !test.reasons.contains(&reason) {

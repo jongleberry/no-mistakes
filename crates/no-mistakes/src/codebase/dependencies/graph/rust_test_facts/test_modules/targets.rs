@@ -12,14 +12,29 @@ pub(super) fn target_for_node(
     let is_entry = file == seed.entry;
     let is_test = (is_entry && seed.flag == "--test")
         || parsed.is_some_and(|p| {
-            p.test_only || p.has_test_functions || !p.inline.is_empty() || in_test_mod
+            p.opaque_item
+                || p.unjudgeable_include
+                || p.test_only
+                || p.has_test_functions
+                || !p.inline.is_empty()
+                || in_test_mod
         });
     if !is_test {
         return None;
     }
-    let unjudgeable_macro = parsed.is_some_and(|p| p.unjudgeable_test_macro);
+    let unjudgeable_macro =
+        parsed.is_some_and(|p| p.unjudgeable_test_macro || p.unjudgeable_include);
+    // A file can own sibling tests through external modules, include! or
+    // ordinary inline modules. Only a sole, closed test module proves a filter.
     let single_inline = parsed.and_then(|p| match p.inline.as_slice() {
-        [s] if s.parent.is_empty() => Some(s.name.as_str()),
+        [s] if s.parent.is_empty()
+            && p.modules.is_empty()
+            && p.includes.is_empty()
+            && p.inline_modules.len() == 1
+            && !p.has_test_functions =>
+        {
+            Some(s.name.as_str())
+        }
         _ => None,
     });
     let module_path = if unjudgeable_macro

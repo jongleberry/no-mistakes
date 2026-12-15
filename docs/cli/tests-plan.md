@@ -66,5 +66,9 @@ An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could
 not resolve. Those readers keep their package in the plan without a module
 filter, even when an exact reference points to the same changed file.
+An item macro can generate a test even when the file has no visible test
+function. A filter for a single inline test module is safe only when it
+covers all the tests the file can contribute. Otherwise the planner
+keeps the enclosing module or the whole target.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md)

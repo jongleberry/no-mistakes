@@ -101,12 +101,13 @@ fn eval_runtime_loads(
     summary: &mut ModuleEvalSummary,
 ) {
     for (dep, kind, end_offset) in &info.runtime_loads {
-        // A load that finishes at or after the suspending await runs after the write.
+        // The awaited import itself finishes at the boundary. Its initializer
+        // runs before this module resumes and replaces Promise.resolve.
         if info.writes.post_await_top_level
             && info
                 .writes
                 .unconditional_await_end
-                .is_none_or(|boundary| *end_offset >= boundary)
+                .is_none_or(|boundary| *end_offset > boundary)
         {
             state.sync_override_active = true;
         }

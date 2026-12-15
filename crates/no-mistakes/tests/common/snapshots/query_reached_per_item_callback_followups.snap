@@ -167,6 +167,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/early-sibling-entry.mts:7)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/import-before-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "src/import-before-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/import-before-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
         }
       ],
       "codebase": [],
@@ -209,6 +227,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);",
           "target": "postgres: run → runBatch → callback (src/iife-entry.mts:7) → registry/<anonymous:1> → write"
+        },
+        {
+          "file": "src/import-after-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/import-after-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (src/import-after-entry.mts:7) → registry/<anonymous:1> → write"
         },
         {
           "file": "src/in-fn-entry.mts",

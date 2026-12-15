@@ -11,7 +11,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const RULE_ID: &str = "postgres-no-test-state-mutation";
+pub use no_mistakes_postgres_rules::no_test_state_mutation::RULE_ID;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

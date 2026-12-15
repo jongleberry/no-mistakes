@@ -1,10 +1,8 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{
-    statements::SqlFactSite, SqlBranchJudgment, SqlStatementFileFacts,
-};
+use crate::codebase::postgres::SqlBranchJudgment;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_postgres_rules::no_test_state_mutation::{evaluate, unknown, violates};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -68,112 +66,11 @@ pub(super) fn scan(
                     );
                 }
             }
-            for (index, kind) in statement.statement_kinds.iter().enumerate() {
-                if banned_kind(&kind.kind) {
-                    dedup.push(
-                        &mut findings,
-                        statement,
-                        SqlFactSite::StatementKind(index),
-                        source.as_deref(),
-                        finding(&rel, kind.line, &kind.kind),
-                    );
-                }
-            }
-            for (index, setting) in statement.setting_uses.iter().enumerate() {
-                if setting.name == "session_replication_role" {
-                    dedup.push(
-                        &mut findings,
-                        statement,
-                        SqlFactSite::Setting(index),
-                        source.as_deref(),
-                        finding(&rel, setting.line, "session_replication_role"),
-                    );
-                }
-            }
-            for (index, call) in statement.function_calls.iter().enumerate() {
-                if is_pg_sleep(&call.name_parts) {
-                    dedup.push(
-                        &mut findings,
-                        statement,
-                        SqlFactSite::Function(index),
-                        source.as_deref(),
-                        finding(&rel, call.line, "pg_sleep"),
-                    );
-                }
-            }
+            evaluate(&rel, statement, |site, finding| {
+                dedup.push(&mut findings, statement, site, source.as_deref(), finding);
+            });
         }
     }
     findings.sort();
     Ok(findings)
-}
-
-fn violates(facts: &SqlStatementFileFacts) -> bool {
-    facts
-        .statement_kinds
-        .iter()
-        .any(|item| banned_kind(&item.kind))
-        || facts
-            .setting_uses
-            .iter()
-            .any(|item| item.name == "session_replication_role")
-        || facts
-            .function_calls
-            .iter()
-            .any(|item| is_pg_sleep(&item.name_parts))
-}
-
-pub(super) fn banned_kind(kind: &str) -> bool {
-    if kind == "TRUNCATE" || kind == "ALTER SYSTEM" {
-        return true;
-    }
-    let Some((verb, object)) = kind.split_once(' ') else {
-        return false;
-    };
-    matches!(verb, "CREATE" | "ALTER" | "DROP")
-        && matches!(
-            object,
-            "DATABASE"
-                | "SCHEMA"
-                | "TABLE"
-                | "VIEW"
-                | "MATERIALIZED VIEW"
-                | "TRIGGER"
-                | "FUNCTION"
-                | "PROCEDURE"
-                | "INDEX"
-                | "TYPE"
-        )
-}
-
-pub(super) fn is_pg_sleep(parts: &[String]) -> bool {
-    matches!(parts, [name] if name == "pg_sleep")
-        || matches!(parts, [schema, name] if schema == "pg_catalog" && name == "pg_sleep")
-}
-
-fn finding(file: &str, line: usize, operation: &str) -> RuleFinding {
-    let line = line.max(1);
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.into(),
-        line,
-        message: format!(
-            "{file}:{line}: executed test SQL uses {operation}; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests"
-        ),
-        import: None,
-        target: Some(operation.into()), uncovered_lines: Vec::new()
-    }
-}
-
-fn unknown(file: &str, line: usize) -> RuleFinding {
-    let line = line.max(1);
-    RuleFinding { causes: Vec::new(),
-        rule: RULE_ID.into(),
-        file: file.into(),
-        line,
-        message: format!(
-            "{file}:{line}: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template"
-        ),
-        import: None,
-        target: Some("unanalyzable-sql".into()), uncovered_lines: Vec::new()
-    }
 }

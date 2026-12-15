@@ -354,6 +354,9 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-contract
       include:
+        - "crates/no-mistakes/src/codebase/rules/postgres_no_test_state_mutation{.rs,/**}"
+        - "test-cases/rules/postgres-no-test-state-mutation/configs/executed-without-helpers.yml"
+        - "test-cases/rules/postgres-no-test-state-mutation/fixture/**"
         - "test-cases/rules/postgres-lock-reason/fixture/{callback-semicolons,pass}/**"
         - "crates/no-mistakes/src/codebase/rules/postgres_lock_reason{.rs,/**}"
         - "test-cases/rules/postgres-required-predicates/fixture/{fail,pass}/**"

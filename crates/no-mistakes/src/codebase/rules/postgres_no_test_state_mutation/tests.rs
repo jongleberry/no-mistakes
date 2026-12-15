@@ -16,36 +16,6 @@ use std::sync::Arc;
 // Output cases moved to cli_postgres_snapshot_no_test_state_mutation.
 // Verdict ledger fields stay here: check --format json omits them.
 
-#[test]
-fn only_requested_database_mutations_match() {
-    for kind in [
-        "CREATE FUNCTION",
-        "ALTER TYPE",
-        "DROP MATERIALIZED VIEW",
-        "ALTER SYSTEM",
-        "TRUNCATE",
-    ] {
-        assert!(super::scan::banned_kind(kind), "{kind}");
-    }
-    for kind in ["INSERT", "UPDATE", "COMMENT", "CREATE ROLE", "DROP POLICY"] {
-        assert!(!super::scan::banned_kind(kind), "{kind}");
-    }
-}
-
-#[test]
-fn pg_sleep_requires_the_builtin_name() {
-    assert!(super::scan::is_pg_sleep(&["pg_sleep".into()]));
-    assert!(super::scan::is_pg_sleep(&[
-        "pg_catalog".into(),
-        "pg_sleep".into(),
-    ]));
-    assert!(!super::scan::is_pg_sleep(&["PG_SLEEP".into()]));
-    assert!(!super::scan::is_pg_sleep(&[
-        "custom".into(),
-        "pg_sleep".into(),
-    ]));
-}
-
 fn fixture() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

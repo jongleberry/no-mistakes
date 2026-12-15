@@ -16,6 +16,7 @@ pub mod generated_replay;
 pub mod hooks;
 pub mod lock_inventory;
 pub mod lock_reason;
+pub mod no_test_state_mutation;
 pub mod on_conflict;
 pub mod options;
 pub mod rule_options;

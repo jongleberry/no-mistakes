@@ -1,6 +1,42 @@
 use super::{run_filesystem_rules, Path};
 
 #[test]
+fn prepared_test_mutations_keep_source_sites_and_builtin_identity() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-no-test-state-mutation");
+    let config = root.join("configs/executed-without-helpers.yml");
+    let findings = run_filesystem_rules(&root.join("fixture"), Some(&config)).unwrap();
+    let sites: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding.rule, "postgres-no-test-state-mutation");
+            (
+                finding.file.as_str(),
+                finding.line,
+                finding.target.as_deref(),
+            )
+        })
+        .collect();
+    let test = "tests/mutations.test.ts";
+    assert_eq!(
+        sites,
+        [
+            ("helpers/schema-sql.ts", 3, Some("CREATE TABLE")),
+            (test, 4, Some("CREATE TABLE")),
+            (test, 5, Some("ALTER TABLE")),
+            (test, 6, Some("CREATE VIEW")),
+            (test, 7, Some("DROP VIEW")),
+            (test, 8, Some("CREATE VIEW")),
+            (test, 9, Some("ALTER SYSTEM")),
+            (test, 10, Some("session_replication_role")),
+            (test, 11, Some("pg_sleep")),
+            (test, 12, Some("pg_sleep")),
+            (test, 15, Some("TRUNCATE")),
+        ]
+    );
+}
+
+#[test]
 fn prepared_locks_keep_the_directive_local_to_the_exempt_call() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-lock-ordering/fixture/fail");

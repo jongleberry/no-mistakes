@@ -41,12 +41,18 @@ pub(super) fn build_cargo_plan_view(
     // Exclude standalone helper modules under `tests/` (`common/mod.rs`, etc.)
     // discovered by path fallback so editing them traces to tests that use them
     // instead of selecting the helper as a self-test with unresolved targets.
+    // Only suppress inference inside the declaring package. External entries
+    // keep their catalog ownership and unresolved-target diagnostics.
     let disabled: PathSet = facts
         .workspace_deps
         .packages
-        .values()
-        .flat_map(|package| &package.targets)
-        .filter(|target| !target.enabled)
+        .iter()
+        .flat_map(|(dir, package)| {
+            package
+                .targets
+                .iter()
+                .filter(move |target| !target.enabled && target.entry.starts_with(dir))
+        })
         .map(|target| target.entry.clone())
         .collect();
     let helper_retain = |path: &PathBuf| {

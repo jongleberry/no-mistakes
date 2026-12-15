@@ -478,3 +478,17 @@ fn implicit_workspace_member_selects_its_integration_test() {
         assert_eq!(plan["execution_targets"][0]["project"], package);
     }
 }
+
+#[test]
+fn disabled_external_entries_do_not_force_workspace_fallback() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/cargo-external-targets"),
+    );
+    for file in ["shared/tests/disabled.rs", "shared/tests/feature.rs"] {
+        let plan = plan_cargo_in(&root, &["--changed-file", file]);
+        assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+        assert!(plan.get("execution_targets").is_none());
+        assert_eq!(plan["warnings"][0]["type"], "cargo-target-unresolved");
+    }
+}

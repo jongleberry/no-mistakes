@@ -210,3 +210,31 @@ fn positional_defaults_and_guarded_drops_preserve_policy_specific_verdicts() {
         );
     }
 }
+
+#[test]
+fn only_optional_table_lookup_can_leave_the_column_order_unknown() {
+    use crate::no_generated_column_writes::{catalog, Policy};
+    use no_mistakes_postgres_engine::extract_sql_statement_facts;
+    use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/replay-drop-order/replay.sql"
+    ));
+    let file = no_mistakes_postgres_sql::extract_migration_facts(sql);
+    let tables = catalog::live_tables(&[&file], &Default::default());
+    let mut snapshot = Catalogs::build(&tables, &Policy::default());
+    snapshot.search_path = Some(SqlCreationNamespace::Ordered(vec!["a".into(), "b".into()]));
+    for (line, expected) in [
+        (6, SqlVerdictStatus::Abstain),
+        (8, SqlVerdictStatus::ProvenClear),
+        (10, SqlVerdictStatus::ProvenClear),
+    ] {
+        let statement = extract_sql_statement_facts(sql.lines().nth(line - 1).unwrap());
+        assert_eq!(
+            judge("generated-write", &statement, &|_, _| &snapshot).status,
+            expected,
+            "line {line}"
+        );
+        assert!(!snapshot.uncertain_write_target(&snapshot.combined, &statement.writes[0]));
+    }
+}

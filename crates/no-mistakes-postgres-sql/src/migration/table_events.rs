@@ -77,14 +77,13 @@ pub(super) fn record(
             // PostgreSQL executes AT_PASS_DROP before AT_PASS_ADD_COL within one ALTER TABLE.
             for operation in &alter.operations {
                 if let AlterTableOperation::DropColumn {
-                    if_exists,
                     column_names,
                     drop_behavior,
                     ..
                 } = operation
                 {
                     out.push(SqlTableSchemaEvent::DropColumn {
-                        if_exists: alter.if_exists || *if_exists,
+                        if_exists: alter.if_exists,
                         cascade: *drop_behavior == Some(DropBehavior::Cascade),
                         line: positions.line(&source_order),
                         position_column: positions.column(&source_order),

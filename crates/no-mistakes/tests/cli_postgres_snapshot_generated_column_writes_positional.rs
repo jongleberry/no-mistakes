@@ -69,11 +69,18 @@ fn postgres_generated_replay_default_drop_snapshot() {
     let rule = "postgres-no-generated-column-writes";
     assert_saved_fixture_report(
         "postgres_generated_replay_default_drop",
-        &[(
-            "replay",
-            rules_path(rule, "unit-fixture", "replay-default-drop"),
-            rules_path(rule, "configs", "replay-default-drop.yml"),
-        )],
+        &[
+            (
+                "order",
+                rules_path(rule, "unit-fixture", "replay-drop-order"),
+                rules_path(rule, "configs", "replay-default-drop.yml"),
+            ),
+            (
+                "replay",
+                rules_path(rule, "unit-fixture", "replay-default-drop"),
+                rules_path(rule, "configs", "replay-default-drop.yml"),
+            ),
+        ],
         &[],
         &[],
     );

@@ -129,7 +129,6 @@ impl LiveTables<'_> {
             });
         }
     }
-
     pub(super) fn note_guarded_drop(&mut self, key: &str, guarded: bool, whole_table: bool) {
         if !guarded || self.relations.contains_key(key) {
             return;
@@ -142,6 +141,7 @@ impl LiveTables<'_> {
                 .is_some_and(|path| path.iter().any(|schema| key == format!("{schema}.{bare}")))
             {
                 table.possibly_dropped |= whole_table;
+                table.ordered &= whole_table;
                 table.complete = false;
                 table.guarded_drop = true;
             }

@@ -70,7 +70,14 @@ pub fn mutation_key<'a, T: Relation>(
     key: &'a str,
 ) -> Option<Cow<'a, str>> {
     let target =
-        SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))?;
+        SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))
+            .or_else(|| {
+                // An unchanged ordered path sees its own bare CREATE when no
+                // qualified relation or temporary table took precedence.
+                let path = tables.get(key)?.identity().ordered_path()?;
+                matches!(scope, Some(SqlCreationNamespace::Ordered(schemas)) if schemas == path)
+                    .then_some(Cow::Borrowed(key))
+            })?;
     if T::RESOLVE_UNIQUE_SCHEMA && target == key && relation_suffix_key(key) == key {
         let temp = format!("pg_temp.{key}");
         if tables.contains_key(&temp) {

@@ -87,9 +87,17 @@ impl Catalogs {
                 .relation_key(&write.table)
                 .is_some_and(|key| self.guarded_drops.contains(&key))
         {
-            return self
-                .metadata(catalog, &write.table)
-                .is_some_and(|table| candidate::may_write(write, &table));
+            return self.metadata(catalog, &write.table).is_some_and(|table| {
+                // Unknown order already produces a positional diagnostic.
+                if matches!(
+                    write.columns,
+                    no_mistakes_postgres_engine::SqlWriteColumns::Positional(_)
+                ) && table.column_order.is_none()
+                {
+                    return false;
+                }
+                candidate::may_write(write, &table)
+            });
         }
         let Some(path) = self.write_search_path(&write.table) else {
             return false;

@@ -129,7 +129,8 @@ pub(super) fn drop_server_tables(
         state.dropped_tables.remove(&key);
         state.possibly_removed_tables.insert(key.clone());
         resolve::record_query_catalog_gap(state, key.clone(), &Cat::ALL, reason, provenance);
-        state.relations.insert(key, replacement);
+        state.relations.insert(key.clone(), replacement);
+        state.sync_relation_namespace(&key);
     }
 }
 

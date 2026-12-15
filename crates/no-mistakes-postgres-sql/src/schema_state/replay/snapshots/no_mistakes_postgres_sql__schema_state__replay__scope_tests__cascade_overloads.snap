@@ -1,3 +1,7 @@
+---
+source: crates/no-mistakes-postgres-sql/src/schema_state/replay/scope_tests.rs
+expression: report
+---
 early.status possibly removed=true
 early.f(integer, token) proven=true
 early.f(public.status, token) proven=false

@@ -41,4 +41,5 @@ serde_json = { version = "1", features = ["raw_value"] }
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
+insta = "1.49.0"
 serde_yaml = "0.9"

@@ -132,7 +132,7 @@ fn replay_regression_cascade_overloads() {
             function.has_proven_definition()
         ));
     }
-    assert_eq!(report, include_str!("cascade_overloads.snap"));
+    insta::assert_snapshot!("cascade_overloads", report);
 }
 
 #[test]

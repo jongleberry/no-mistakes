@@ -1847,6 +1847,7 @@ name = "no-mistakes-postgres-sql"
 version = "0.109.140"
 dependencies = [
  "anyhow",
+ "insta",
  "no-mistakes-invocation",
  "num_cpus",
  "rayon",

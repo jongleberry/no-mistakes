@@ -1,3 +1,7 @@
+---
+source: crates/no-mistakes-postgres-sql/src/schema_state/namespace_index/tests.rs
+expression: report
+---
 public.events [events_code_id_idx, events_code_idx, events_id_code_idx, events_id_idx]
 public.part_0 [part_0_code_id_idx, part_0_code_idx, part_0_id_code_idx, part_0_id_idx1]
 public.part_1 [part_1_code_id_idx, part_1_code_idx1, part_1_id_code_idx, part_1_id_idx]

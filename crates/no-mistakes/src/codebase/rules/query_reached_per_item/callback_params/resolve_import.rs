@@ -75,6 +75,19 @@ fn callable_import_nodes(
         .resolve_exported_callable_root(target_file, export)
 }
 
+pub(super) fn stable_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>) -> bool {
+    if let Some(scope) = scope {
+        if is_reassigned_local(ctx.ts, name, scope) {
+            return false;
+        }
+        if exact_local_callable(ctx.ts, name, scope).is_some() {
+            return true;
+        }
+    }
+    named_import(ctx.ts, name, scope)
+        .is_some_and(|(specifier, export)| stable_imported_callable(ctx, specifier, export))
+}
+
 pub(super) fn stable_imported_callable(
     ctx: &ResolveContext<'_>,
     specifier: &str,

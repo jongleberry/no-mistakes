@@ -32,6 +32,7 @@ fn resolve_exported_namespace_reexport_member(
                 ExportedCallableResolution::ExternalModuleExport(specifier, member.to_string())
             }
             ExportedCallableResolution::Unknown => ExportedCallableResolution::Unknown,
+            _ if file.exported.contains_key(namespace) => ExportedCallableResolution::Absent,
             _ => resolve_star_export(
                 edge_inputs,
                 facts,
@@ -45,32 +46,30 @@ fn resolve_exported_namespace_reexport_member(
     if member.contains('.') {
         return ExportedCallableResolution::Absent;
     }
-    let Some(binding) = file
-        .exported
-        .get(namespace)
-        .filter(|binding| binding.local == "*" && binding.specifier.is_some())
-    else {
-        return ExportedCallableResolution::Absent;
+    let mut ns_visited = FxHashSet::default();
+    let lookup = NamespaceResolveEnv {
+        edge_inputs,
+        facts,
+        resolver,
+        indexes,
     };
-    let specifier = binding.specifier.as_ref().expect("checked above");
-    let visible_target = resolver
-        .resolve(specifier, path)
-        .and_then(|target_path| edge_inputs.graph_files.visible_path(&target_path));
-    if let Some(target_path) = visible_target {
-        return resolve_exported_callable(
+    match resolve_namespace_source(&lookup, path, namespace, visited, &mut ns_visited) {
+        NamespaceSource::Namespace(target_path) => resolve_exported_callable(
             edge_inputs,
             facts,
             resolver,
-            target_path,
+            &target_path,
             member,
             indexes,
             visited,
-        );
-    }
-    if external_module_specifier(specifier) {
-        ExportedCallableResolution::ExternalModuleExport(specifier.clone(), member.to_string())
-    } else {
-        ExportedCallableResolution::Unknown
+        ),
+        NamespaceSource::ExternalNamespace(specifier) => {
+            ExportedCallableResolution::ExternalModuleExport(specifier, member.to_string())
+        }
+        NamespaceSource::Unknown => ExportedCallableResolution::Unknown,
+        NamespaceSource::Absent | NamespaceSource::NonNamespace(..) => {
+            ExportedCallableResolution::Absent
+        }
     }
 }
 
@@ -156,3 +155,5 @@ fn exported_local_callable(
         .or_else(|| file.resolve_local_callable_id(Some(0), &local));
     ExportedCallableResolution::Callable(path.to_path_buf(), local, callable_id)
 }
+
+include!("export_resolution_namespace_stars.rs");

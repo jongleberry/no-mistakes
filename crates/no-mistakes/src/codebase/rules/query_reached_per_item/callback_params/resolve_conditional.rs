@@ -1,4 +1,7 @@
-use super::{is_reassigned_local, resolve_arg, ArgOutcome, ResolveContext, ValueExpression};
+use super::has_callable_mutation;
+use super::{
+    exact_local_callable, is_reassigned_local, resolve_arg, ArgOutcome, ResolveContext,
+};
 
 pub(super) fn resolve_binding(
     ctx: &ResolveContext<'_>,
@@ -7,21 +10,21 @@ pub(super) fn resolve_binding(
     out: &mut ArgOutcome,
 ) -> Option<super::CallbackValue> {
     let scope = scope.filter(|_| ctx.depth < 4)?;
+    if exact_local_callable(ctx.ts, name, scope).is_some() {
+        return None;
+    }
     let flow = &ctx.ts.value_flow;
-    let Some(alternative @ ValueExpression::Either(..)) = flow
+    let alternative = flow
         .callbacks
         .bindings
         .get(&scope)
-        .and_then(|bindings| bindings.get(name))
-    else {
-        return None;
-    };
-    let binding = flow
-        .bindings
-        .iter()
-        .find(|binding| binding.scope == scope && binding.name == name && binding.immutable)?;
-    if !matches!(binding.value, ValueExpression::Derived(_))
-        || is_reassigned_local(ctx.ts, name, scope)
+        .and_then(|bindings| bindings.get(name))?;
+    if !flow.bindings.iter().any(|binding| {
+        binding.scope == scope
+            && binding.name == name
+            && binding.immutable
+            && binding.invalidated_at.is_none()
+    }) || is_reassigned_local(ctx.ts, name, scope)
     {
         return None;
     }
@@ -35,5 +38,11 @@ pub(super) fn resolve_binding(
         .get(&scope)
         .and_then(|bindings| bindings.get(name))
         .unwrap_or(alternative);
-    Some(resolve_arg(&next, selected, out))
+    let mut value = resolve_arg(&next, selected, out);
+    if has_callable_mutation(ctx.ts, name, scope) {
+        value.thenable = true;
+        value.preserved_callable = false;
+        out.unresolved |= ctx.await_result;
+    }
+    Some(value)
 }

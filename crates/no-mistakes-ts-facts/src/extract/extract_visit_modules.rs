@@ -105,6 +105,23 @@ fn record_runtime_require_import(
         // A created-require binding keeps the call site, so loader rules still
         // name that callee. The literal span is the specifier fact.
         if shared_edge {
+            if collector.collect_value_flow
+                && kind == ImportKind::Require
+                && collector.function_stack.is_empty()
+                && collector.current_function_id().is_none()
+                && !collector.conditional_execution
+                && !collector.receiver_write_is_conditional
+                && collector.repeat_depth == 0
+                && collector
+                    .unreachable_value_binding_after
+                    .is_none_or(|cutoff| call.span.start < cutoff)
+            {
+                collector.value_flow.callbacks.top_level_runtime_loads.push((
+                    specifier.clone(),
+                    ImportKind::Require,
+                    call.span.end,
+                ));
+            }
             collector.push(&specifier, kind, call.span.start as usize);
         } else if kind == ImportKind::Require {
             collector.namespace.facts.created_require_specifiers.push(specifier);

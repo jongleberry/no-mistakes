@@ -1,33 +1,15 @@
 use super::resolve::ResolveContext;
 use super::resolve_import::find_import_binding;
 use super::resolve_member::has_receiver_mutation;
-use super::{exact_local_callable, is_reassigned_local};
-use crate::codebase::dependencies::extract::ValueExpression;
-use crate::codebase::dependencies::graph::EdgeKind;
+use super::is_reassigned_local;
+use crate::codebase::dependencies::extract::{CallableId, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
-use std::collections::{BTreeSet, HashSet};
-use std::path::{Path, PathBuf};
-
-pub(super) fn promise_override_importers(graph: &DepGraph, writers: Vec<NodeId>) -> BTreeSet<PathBuf> {
-    if writers.is_empty() {
-        return BTreeSet::new();
-    }
-    let runtime = HashSet::from([EdgeKind::Import, EdgeKind::Require, EdgeKind::WorkspaceImport]);
-    let importers = graph.dependents_of(&writers, None, Some(&runtime));
-    writers
-        .iter()
-        .chain(importers.iter().map(|entry| &entry.node))
-        .filter_map(NodeId::as_file)
-        .map(Path::to_path_buf)
-        .collect()
-}
 
 pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, end: u32) -> bool {
     let Some(call) = ctx.calls.call_at(ctx.file, ctx.ts, start, "Promise.resolve") else {
         return false;
     };
-    !ctx.calls.promise_override_importers.contains(ctx.entry)
-        && !ctx.calls.promise_override_importers.contains(ctx.file)
+    !ctx.calls.promise_overrides.is_overridden(ctx.entry, ctx.file, start)
         && call.end == end
         && matches!(&call.callee, ValueExpression::Member(base, method)
             if method == "resolve" && matches!(base.as_ref(),
@@ -36,26 +18,60 @@ pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, en
         && !has_receiver_mutation(ctx.ts, "Promise", None)
 }
 
+pub(super) fn exact_local_callable(
+    ts: &TsFileFacts,
+    name: &str,
+    scope: usize,
+) -> Option<CallableId> {
+    let cb_id = ts
+        .callable_bindings
+        .iter()
+        .find(|(binding_scope, binding_name, _)| *binding_scope == scope && binding_name == name)
+        .map(|(_, _, cb_id)| *cb_id)?;
+    let is_callable = ts
+        .value_flow
+        .bindings
+        .iter()
+        .find(|b| b.scope == scope && b.name == name)
+        .is_none_or(|b| matches!(b.value, ValueExpression::Callable(_)));
+    is_callable.then_some(cb_id)
+}
+
 pub(super) fn is_plain_awaited_binding(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
     exact_local_callable(ts, name, scope).is_some()
         && !is_reassigned_local(ts, name, scope)
         && !has_callable_mutation(ts, name, scope)
-        && ts
-            .value_flow
-            .bindings
-            .iter()
-            .find(|binding| binding.scope == scope && binding.name == name)
-            .is_none_or(|binding| matches!(binding.value, ValueExpression::Callable(_)))
 }
 
-fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+pub(super) fn object_is_thenable(expr: &ValueExpression) -> bool {
+    match expr {
+        ValueExpression::Object(props, _) => {
+            props
+                .get("__proto__")
+                .is_some_and(|v| !matches!(v, ValueExpression::Null))
+                || props.get("then").is_some_and(|v| {
+                    !matches!(
+                        v,
+                        ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_)
+                    )
+                })
+        }
+        ValueExpression::OpenObject(..) => true,
+        ValueExpression::Array(..) => false,
+        _ => true,
+    }
+}
+
+pub(super) fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
     has_receiver_mutation(ts, name, Some(scope))
         || ts.value_flow.calls.iter().any(|call| {
             let ValueExpression::Member(base, method) = &call.callee else {
                 return false;
             };
-            method == "assign"
-                && matches!(base.as_ref(), ValueExpression::Named { name, scope: None, .. } if name == "Object")
+            let target_call = matches!(base.as_ref(), ValueExpression::Named { name: obj, scope: None, .. }
+                if (obj == "Object" && matches!(method.as_str(), "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"))
+                    || (obj == "Reflect" && matches!(method.as_str(), "set" | "defineProperty" | "setPrototypeOf")));
+            target_call
                 && matches!(
                     call.arguments.first(),
                     Some(ValueExpression::Named { name: target, scope: Some(target_scope), .. })
@@ -64,7 +80,7 @@ fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
         })
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct CallbackValue {
     pub(super) nullish: bool,
     pub(super) falsy_non_nullish: bool,
@@ -90,6 +106,11 @@ impl CallbackValue {
     };
     pub(super) const OBJECT: Self = Self {
         thenable: true,
+        preserved_callable: false,
+        ..Self::FRESH_FUNCTION
+    };
+    pub(super) const NON_THENABLE_OBJECT: Self = Self {
+        thenable: false,
         preserved_callable: false,
         ..Self::FRESH_FUNCTION
     };
@@ -163,4 +184,7 @@ impl CallbackValue {
         }
     }
 }
-use super::super::{DepGraph, NodeId};
+
+#[cfg(test)]
+#[path = "value_proof_tests.rs"]
+mod tests;

@@ -1,0 +1,69 @@
+use super::super::super::check_json_snapshot::assert_saved_fixture;
+use super::rule;
+
+#[test]
+fn query_reached_per_item_callback_init_paths_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_init_paths",
+        &[
+            rule(
+                "sibling",
+                "query-reached-per-item/callback-init-sibling",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "workspace",
+                "query-reached-per-item/callback-init-workspace",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "awaited",
+                "query-reached-per-item/callback-init-awaited",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_alias_proofs_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_alias_proofs",
+        &[
+            rule(
+                "aliases",
+                "query-reached-per-item/callback-receiver-aliases",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "conditionals",
+                "query-reached-per-item/callback-conditional-bindings",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "nullish",
+                "query-reached-per-item/callback-receiver-nullish",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_namespace_and_thenables_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_callback_namespace_and_thenables",
+        &[
+            rule(
+                "star_namespace",
+                "query-reached-per-item/callback-star-namespace",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "await_thenables",
+                "query-reached-per-item/callback-await-thenables",
+                ".no-mistakes.yml",
+            ),
+        ],
+    );
+}

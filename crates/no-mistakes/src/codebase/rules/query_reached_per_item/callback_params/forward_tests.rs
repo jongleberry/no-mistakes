@@ -82,7 +82,13 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
             ..Default::default()
         },
     );
-    let index = PerItemParamIndex::build(&graph, &facts);
+    let index = PerItemParamIndex::build(
+        &root,
+        &crate::config::v2::NoMistakesConfig::default(),
+        &graph,
+        &facts,
+        None,
+    );
     let params = incomplete_params(&PropagateCtx {
         repetition: &super::super::repetition::Repetition::build(
             &graph,

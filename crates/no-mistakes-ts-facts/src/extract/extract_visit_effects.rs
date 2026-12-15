@@ -2,6 +2,28 @@ fn visit_await_expression_with_capture<'a>(
     collector: &mut ImportCollector,
     expression: &oxc_ast::ast::AwaitExpression<'a>,
 ) {
+    if collector.collect_value_flow
+        && collector.function_stack.is_empty()
+        && collector.current_function_id().is_none()
+        && !collector.conditional_execution
+        && !collector.receiver_write_is_conditional
+        && collector.repeat_depth == 0
+        && collector
+            .unreachable_value_binding_after
+            .is_none_or(|cutoff| expression.span.start < cutoff)
+    {
+        if let Expression::ImportExpression(import) =
+            crate::syntax_helpers::unwrap_ts_wrappers(&expression.argument)
+        {
+            if let Some(specifier) = static_import_specifier(&import.source) {
+                collector.value_flow.callbacks.top_level_runtime_loads.push((
+                    specifier,
+                    ImportKind::Dynamic,
+                    expression.span.end,
+                ));
+            }
+        }
+    }
     collector.invalidate_replacement_expression();
     collector.record_unknown_fresh_call(expression.span.end);
     collector.record_await_end(expression.span.end);

@@ -1,10 +1,10 @@
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::resolve_awaited::resolve_awaited_reference;
-use super::resolve_import::{
-    check_imported, named_import, stable_imported_callable, ImportOutcome,
-};
+use super::resolve_import::{check_imported, named_import, stable_named, ImportOutcome};
 use super::resolve_member_import::resolve_member;
-use super::value_proof::{is_native_promise_resolve, CallbackValue};
+use super::value_proof::{
+    has_callable_mutation, is_native_promise_resolve, object_is_thenable, CallbackValue,
+};
 use super::{
     exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks, PerItemParamIndex,
 };
@@ -57,22 +57,7 @@ pub(super) fn resolve_arg(
             offset,
             ..
         } => {
-            let mut matched = false;
-            for cb_site in ctx.graph.call_sites_in_file(ctx.file) {
-                if cb_site.offset == *offset
-                    && cb_site.invocation == InvocationKind::Callback
-                    && cb_site.source_callee == *name
-                {
-                    if let Some(tx) = ctx.sinks.current.match_site(cb_site) {
-                        matched = true;
-                        out.merge_direct(name, tx);
-                    }
-                    for node in cb_site.target_nodes() {
-                        matched = true;
-                        out.push_node(ctx.excluded, node.clone());
-                    }
-                }
-            }
+            let matched = resolve_named_sites(ctx, name, *offset, out);
             resolve_named(ctx, name, *scope, matched, out)
         }
         ValueExpression::Member(base, member) => resolve_member(ctx, base, member, out),
@@ -120,7 +105,14 @@ pub(super) fn resolve_arg(
         ValueExpression::Scalar(truthy) => CallbackValue::scalar(*truthy),
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
-        | ValueExpression::Array(..) => CallbackValue::OBJECT,
+        | ValueExpression::Array(..) => {
+            if object_is_thenable(arg) {
+                out.unresolved |= ctx.await_result;
+                CallbackValue::OBJECT
+            } else {
+                CallbackValue::NON_THENABLE_OBJECT
+            }
+        }
         ValueExpression::Call(start, end) => {
             out.unresolved = true;
             if ctx.await_result && is_native_promise_resolve(ctx, *start, *end) {
@@ -133,17 +125,24 @@ pub(super) fn resolve_arg(
     }
 }
 
-fn stable_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>) -> bool {
-    if let Some(scope) = scope {
-        if is_reassigned_local(ctx.ts, name, scope) {
-            return false;
-        }
-        if exact_local_callable(ctx.ts, name, scope).is_some() {
-            return true;
+fn resolve_named_sites(ctx: &ResolveContext<'_>, name: &str, offset: u32, out: &mut ArgOutcome) -> bool {
+    let mut matched = false;
+    for cb_site in ctx.graph.call_sites_in_file(ctx.file) {
+        if cb_site.offset == offset
+            && cb_site.invocation == InvocationKind::Callback
+            && cb_site.source_callee == name
+        {
+            if let Some(tx) = ctx.sinks.current.match_site(cb_site) {
+                matched = true;
+                out.merge_direct(name, tx);
+            }
+            for node in cb_site.target_nodes() {
+                matched = true;
+                out.push_node(ctx.excluded, node.clone());
+            }
         }
     }
-    named_import(ctx.ts, name, scope)
-        .is_some_and(|(specifier, export)| stable_imported_callable(ctx, specifier, export))
+    matched
 }
 
 fn resolve_named(
@@ -177,7 +176,13 @@ fn resolve_named(
                     depth: ctx.depth + 1,
                     ..*ctx
                 };
-                return resolve_arg(&next_ctx, &b.value, out);
+                let mut value = resolve_arg(&next_ctx, &b.value, out);
+                if has_callable_mutation(ctx.ts, name, s) {
+                    value.thenable = true;
+                    value.preserved_callable = false;
+                    out.unresolved |= ctx.await_result;
+                }
+                return value;
             }
         }
     }

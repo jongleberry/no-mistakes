@@ -21,6 +21,9 @@ pub struct CallbackFacts {
     pub dynamic_member_arguments: FxHashSet<(u32, u32, usize)>,
     /// The module writes to the global Promise constructor or its resolve method.
     pub writes_promise_resolve: bool,
+    /// Unconditional top-level `await import("literal")` and `require("literal")`
+    /// loads in source order, recording `(specifier, kind, completed_end_offset)`.
+    pub top_level_runtime_loads: Vec<(String, ImportKind, u32)>,
     /// Invocation overrides for expressions whose escape facts include dynamic receivers.
     pub invocation_arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
     pub invocation_bindings: FxHashMap<usize, FxHashMap<String, ValueExpression>>,

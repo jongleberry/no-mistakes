@@ -24,30 +24,34 @@ fn assert_prepared_per_item_projection(fixture: &str) {
 
 #[test]
 fn per_item_alone_resolves_callback_initialization_imports() {
-    for (fixture, importer, specifier, writer) in [
+    for (fixture, importer, specifier, writer, expected_findings) in [
         (
             "callback-init-workspace",
             "src/registry.mts",
             "@fixture/setup",
             "packages/setup/override.mjs",
+            3,
         ),
         (
             "callback-init-awaited",
             "src/registry.mts",
             "./override.mjs",
             "src/override.mjs",
+            5,
         ),
         (
             "callback-init-sibling",
             "src/start.mts",
             "./override.mjs",
             "src/override.mjs",
+            3,
         ),
     ] {
         let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/query-reached-per-item")
             .join(fixture);
-        assert_prepared_projection(saved, false, |root, graph, _| {
+        assert_prepared_projection(saved, false, |root, graph, count| {
+            assert_eq!(count, expected_findings, "{fixture}");
             assert_eq!(
                 graph.resolved_import_file(&root.join(importer), specifier),
                 Some(root.join(writer).as_path()),

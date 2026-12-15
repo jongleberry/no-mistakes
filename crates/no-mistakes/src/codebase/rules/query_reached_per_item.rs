@@ -48,7 +48,7 @@ pub(crate) fn check_with_graph_and_session(
         );
         prerequisites::require_sources(graph, facts, &filter, session)?;
         let scoped_sites = candidates::select(graph, facts, &filter);
-        let param_index = callback_params::PerItemParamIndex::build(graph, facts);
+        let param_index = callback_params::PerItemParamIndex::build(root, config, graph, facts, session);
         let observer = crate::diagnostics::current();
         let effects = if scoped_sites.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
             if let Some(observer) = &observer {

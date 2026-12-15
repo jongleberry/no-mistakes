@@ -147,23 +147,6 @@ impl ImportCollector {
                     self.callback_arm(&value.right, preserve_nullishness, projection),
                 )
             }
-            Expression::ComputedMemberExpression(member)
-                if write_targets::static_key(&member.expression).is_none() =>
-            {
-                let receiver = self.callback_escape_value(&member.object);
-                if matches!(projection, Projection::Invocation) {
-                    return Some(ValueExpression::OpaqueMember(std::sync::Arc::new(receiver)));
-                }
-                if preserve_nullishness {
-                    // The receiver is a potential callback source. A missing key
-                    // can still produce undefined even when the receiver exists.
-                    return Some(ValueExpression::Either(
-                        std::sync::Arc::new(receiver),
-                        std::sync::Arc::new(ValueExpression::Unknown),
-                    ));
-                }
-                return Some(receiver);
-            }
             Expression::AwaitExpression(awaited) => {
                 let inner = self
                     .callback_alternative_inner(&awaited.argument, preserve_nullishness, projection)
@@ -180,7 +163,9 @@ impl ImportCollector {
                     projection,
                 );
             }
-            _ => return None,
+            other => {
+                return self.callback_member_alternative(other, preserve_nullishness, projection);
+            }
         };
         Some(value)
     }

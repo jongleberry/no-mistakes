@@ -1,1 +1,1 @@
-{"name":"@fixture/setup","type":"module","exports":"./override.mjs"}
+{"name":"@fixture/setup","type":"module","exports":{".":"./override.mjs","./noop":"./noop.mjs"}}

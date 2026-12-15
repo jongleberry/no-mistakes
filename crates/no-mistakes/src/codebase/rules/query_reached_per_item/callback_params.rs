@@ -10,10 +10,12 @@ mod defaults;
 mod eager;
 mod effect_index;
 mod emit;
+mod export_lookup;
 mod forward;
 mod index;
 mod page_reads;
 mod positions;
+mod promise_init;
 mod propagate;
 mod repetition;
 mod resolve;
@@ -21,12 +23,14 @@ mod resolve_awaited;
 mod resolve_import;
 mod resolve_member;
 mod resolve_member_import;
+mod resolve_receiver;
 mod value_proof;
 
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
+use value_proof::exact_local_callable;
 
 pub(super) struct DirectParamSite {
     pub file: PathBuf,
@@ -47,7 +51,7 @@ pub(super) struct PerItemParamIndex {
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
     callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
-    promise_override_importers: BTreeSet<PathBuf>,
+    promise_overrides: promise_init::PromiseOverrideIndex,
     file_eager: index::FileEagerParents,
     mutated_exported_objects: BTreeSet<(PathBuf, String)>,
 }
@@ -149,17 +153,6 @@ pub(super) fn direct_param_at(
         let scope = fc.callee_binding_scope?;
         param_map.get(&(scope, position.callee.clone())).copied()
     }
-}
-
-pub(super) fn exact_local_callable(
-    ts: &TsFileFacts,
-    name: &str,
-    scope: usize,
-) -> Option<CallableId> {
-    ts.callable_bindings
-        .iter()
-        .find(|(binding_scope, binding_name, _)| *binding_scope == scope && binding_name == name)
-        .map(|(_, _, cb_id)| *cb_id)
 }
 
 pub(super) fn is_reassigned_local(ts: &TsFileFacts, name: &str, scope: usize) -> bool {

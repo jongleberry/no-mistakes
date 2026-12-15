@@ -1,4 +1,5 @@
 use super::super::{CheckFactMap, DepGraph};
+use super::export_lookup::{lookup_exported_binding, ExportLookup};
 use super::resolve::{resolve_arg, ResolveContext};
 use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
@@ -44,65 +45,22 @@ pub(super) fn resolve_exported_value(
     facts: &CheckFactMap,
     file: &Path,
     export_name: &str,
-    depth: u8,
+    _depth: u8,
 ) -> Option<(PathBuf, String)> {
-    if depth >= 4 {
-        return None;
-    }
-    let ts = usable_ts(facts, file)?;
-    if let Some((namespace, member)) = export_name.split_once('.') {
-        let binding = ts
-            .exported_bindings
-            .iter()
-            .find(|binding| binding.exported == namespace && binding.local == "*")?;
-        let next = static_import_file(graph, file, binding.specifier.as_deref()?)?;
-        return resolve_exported_value(graph, facts, next, member, depth + 1);
-    }
-    if let Some(binding) = ts
-        .exported_bindings
-        .iter()
-        .find(|b| b.exported == export_name)
-    {
-        if let Some(spec) = &binding.specifier {
-            if binding.local == "*" {
-                return None;
+    let mut current_file = file.to_path_buf();
+    let mut segments = export_name.split('.').peekable();
+    while let Some(segment) = segments.next() {
+        match lookup_exported_binding(graph, facts, &current_file, segment, 0) {
+            ExportLookup::Namespace(next) if segments.peek().is_some() => {
+                current_file = next;
             }
-            let next = static_import_file(graph, file, spec)?;
-            return resolve_exported_value(graph, facts, next, &binding.local, depth + 1);
+            ExportLookup::Target(def_file, local) if segments.peek().is_none() => {
+                return Some((def_file, local));
+            }
+            _ => return None,
         }
-        if let Some(imp) = ts.imported_bindings.iter().find(|imp| {
-            !imp.is_type_only
-                && imp.kind != ImportedBindingKind::Namespace
-                && imp.local == binding.local
-        }) {
-            let next = static_import_file(graph, file, &imp.specifier)?;
-            let next_export = match imp.kind {
-                ImportedBindingKind::Named => imp.imported.as_str(),
-                ImportedBindingKind::Default => "default",
-                ImportedBindingKind::Namespace => return None,
-            };
-            return resolve_exported_value(graph, facts, next, next_export, depth + 1);
-        }
-        return Some((file.to_path_buf(), binding.local.clone()));
     }
-    if export_name == "default" {
-        return None;
-    }
-    let mut found = None;
-    for spec in &ts.star_reexport_specifiers {
-        let Some(next) = static_import_file(graph, file, spec) else {
-            continue;
-        };
-        let Some(target) = resolve_exported_value(graph, facts, next, export_name, depth + 1)
-        else {
-            continue;
-        };
-        if found.as_ref().is_some_and(|prev| prev != &target) {
-            return None;
-        }
-        found = Some(target);
-    }
-    found
+    None
 }
 
 pub(super) fn collect_mutated_exported_objects(
@@ -151,7 +109,8 @@ pub(super) fn resolve_exported_object_member(
     out: &mut ArgOutcome,
 ) -> Option<CallbackValue> {
     let target_file = static_import_file(ctx.graph, ctx.file, &binding.specifier)?;
-    let (root_export, tail) = match binding.kind {
+    let mut current_file = target_file.to_path_buf();
+    let (mut root_export, mut tail) = match binding.kind {
         ImportedBindingKind::Named => (binding.imported.as_str(), members),
         ImportedBindingKind::Default => ("default", members),
         ImportedBindingKind::Namespace => match members.split_first() {
@@ -159,8 +118,21 @@ pub(super) fn resolve_exported_object_member(
             _ => return None,
         },
     };
-    let (def_file, local_name) =
-        resolve_exported_value(ctx.graph, ctx.facts, target_file, root_export, 0)?;
+    let (def_file, local_name) = loop {
+        match lookup_exported_binding(ctx.graph, ctx.facts, &current_file, root_export, 0) {
+            ExportLookup::Namespace(next) => {
+                let (first, rest) = tail.split_first()?;
+                if rest.is_empty() {
+                    return None;
+                }
+                current_file = next;
+                root_export = first;
+                tail = rest;
+            }
+            ExportLookup::Target(def_file, local_name) => break (def_file, local_name),
+            ExportLookup::Missing | ExportLookup::Ambiguous => return None,
+        }
+    };
     let def_ts = usable_ts(ctx.facts, &def_file)?;
     if ctx
         .mutated_exported_objects

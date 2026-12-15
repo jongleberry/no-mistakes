@@ -2,6 +2,8 @@ use super::super::check_json_snapshot::assert_saved_fixture_report;
 use super::rule;
 #[path = "cli_rrb_callback_factory.rs"]
 mod cli_rrb_callback_factory;
+#[path = "cli_rrb_callback_proofs.rs"]
+mod cli_rrb_callback_proofs;
 
 #[test]
 fn query_reached_per_item_language_call_policy() {

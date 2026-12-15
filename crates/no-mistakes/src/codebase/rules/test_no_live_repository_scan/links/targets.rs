@@ -31,48 +31,59 @@ impl Index {
             paths.extend(atoms.iter().map(|src| parts(src, dest, value)));
         }
     }
+}
 
-    pub(super) fn escaping(&self) -> Vec<Parts> {
-        self.0
+// Factory-local writes belong to all calls. Caller writes belong only to
+// that invocation and descendants, never to sibling calls.
+pub(super) fn escaping(roots: &FxHashMap<Vec<u32>, Index>, id: &[u32]) -> Vec<Parts> {
+    let indices: Vec<_> = (1..=id.len())
+        .filter_map(|end| roots.get(&id[..end]))
+        .collect();
+    indices
+        .iter()
+        .flat_map(|index| &index.0)
+        .filter(|(_, paths)| {
+            let mut budget = 64;
+            paths
+                .iter()
+                .any(|path| escapes(&indices, path.as_deref(), &mut budget))
+        })
+        .map(|(dest, _)| dest.clone())
+        .collect()
+}
+
+// Resolve a linked prefix before consuming the suffix, especially "..".
+// A cycle or exhausted traversal budget cannot prove containment.
+fn escapes(indices: &[&Index], path: Option<&[String]>, budget: &mut usize) -> bool {
+    let Some(path) = path else { return true };
+    let mut prefix = Vec::new();
+    for (i, part) in path.iter().enumerate() {
+        if part == ".." {
+            if prefix.pop().is_none() {
+                return true;
+            }
+            continue;
+        }
+        prefix.push(part.clone());
+        let mut links = indices
             .iter()
-            .filter(|(_, paths)| {
-                let mut budget = 64;
-                paths
-                    .iter()
-                    .any(|path| self.escapes(path.as_deref(), &mut budget))
-            })
-            .map(|(dest, _)| dest.clone())
-            .collect()
-    }
-
-    // Resolve a linked prefix before consuming the suffix, especially "..".
-    // A cycle or exhausted traversal budget cannot prove containment.
-    fn escapes(&self, path: Option<&[String]>, budget: &mut usize) -> bool {
-        let Some(path) = path else { return true };
-        let mut prefix = Vec::new();
-        for (i, part) in path.iter().enumerate() {
-            if part == ".." {
-                if prefix.pop().is_none() {
+            .filter_map(|index| index.0.get(&prefix))
+            .flatten()
+            .peekable();
+        if links.peek().is_some() {
+            return links.any(|link| {
+                if *budget == 0 {
                     return true;
                 }
-                continue;
-            }
-            prefix.push(part.clone());
-            if let Some(links) = self.0.get(&prefix) {
-                return links.iter().any(|link| {
-                    if *budget == 0 {
-                        return true;
-                    }
-                    *budget -= 1;
-                    let next = link
-                        .as_ref()
-                        .map(|target| [target.as_slice(), &path[i + 1..]].concat());
-                    self.escapes(next.as_deref(), budget)
-                });
-            }
+                *budget -= 1;
+                let next = link
+                    .as_ref()
+                    .map(|target| [target.as_slice(), &path[i + 1..]].concat());
+                escapes(indices, next.as_deref(), budget)
+            });
         }
-        false
     }
+    false
 }
 
 fn parts(src: &PathOrigin, dest: &PathOrigin, value: Option<&ArgumentValue>) -> Option<Parts> {
@@ -89,6 +100,10 @@ fn parts(src: &PathOrigin, dest: &PathOrigin, value: Option<&ArgumentValue>) -> 
                     .map(str::to_owned),
             );
         } else {
+            // Folding can cancel a linked prefix before a parent step.
+            if src.raw_parent_steps {
+                return None;
+            }
             path.extend_from_slice(&src.segments);
         }
         return Some(path);

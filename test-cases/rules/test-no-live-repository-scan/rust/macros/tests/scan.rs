@@ -21,3 +21,10 @@ fn wrapped() {
     let _ = std::process::Command::new("no-mistakes")
         .arg("check").arg("--root").arg(common::repo_root());
 }
+
+#[test]
+fn unknown_format_keeps_live_cwd() {
+    let _ = std::process::Command::new("no-mistakes")
+        .arg("check").arg("--format").arg(common::output_format())
+        .current_dir(env!("CARGO_MANIFEST_DIR")).output();
+}

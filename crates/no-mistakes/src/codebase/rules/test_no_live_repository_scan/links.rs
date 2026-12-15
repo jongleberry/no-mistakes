@@ -77,8 +77,8 @@ impl Links {
                     (
                         file,
                         roots
-                            .into_iter()
-                            .map(|(id, links)| (id, links.escaping()))
+                            .keys()
+                            .map(|id| (id.clone(), targets::escaping(&roots, id)))
                             .collect(),
                     )
                 })

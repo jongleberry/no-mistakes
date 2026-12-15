@@ -53,6 +53,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/scan.rs",
+          "line": 29,
+          "message": "test passes live repository path (CARGO_MANIFEST_DIR) to subprocess analyzer `no-mistakes` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": ".current_dir(env!(\"CARGO_MANIFEST_DIR\")).output();",
+          "target": "analyzer:no-mistakes"
+        },
+        {
+          "file": "tests/scan.rs",
           "line": 8,
           "message": "test passes live repository path (CARGO_MANIFEST_DIR) to directory enumerator `read_dir` — pass a saved fixture directory under configured `fixtureDirs` or a temporary workspace instead",
           "rule": "test-no-live-repository-scan",

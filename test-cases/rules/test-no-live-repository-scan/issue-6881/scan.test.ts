@@ -49,3 +49,36 @@ const mixed = mkdtempSync(join(tmpdir(), "mixed-"));
 symlinkSync(process.cwd(), join(mixed, "DATA"));
 globSync("d*/*.ts", { cwd: mixed, caseSensitiveMatch: flag });
 globSync("d*/*.ts", { cwd: mixed, caseSensitiveMatch: true });
+
+const leaf = "src";
+symlinkSync(`live/../${leaf}`, join(root, "folded"));
+fg("folded/**/*.ts", { cwd: root });
+
+function makeWorkspace() {
+  const local = mkdtempSync(join(tmpdir(), "factory-"));
+  symlinkSync(process.cwd(), join(local, "live"));
+  return local;
+}
+const fromFactory = makeWorkspace();
+symlinkSync("live", join(fromFactory, "alias"));
+fg("alias/**/*.ts", { cwd: fromFactory });
+fg("alias/**/*.ts", { cwd: makeWorkspace() });
+
+function twice(run: (dir: string) => void) {
+  const first = mkdtempSync(join(tmpdir(), "first-"));
+  try {
+    run(first);
+  } finally {
+    rmSync(first, { recursive: true, force: true });
+  }
+  const second = mkdtempSync(join(tmpdir(), "second-"));
+  try {
+    run(second);
+  } finally {
+    rmSync(second, { recursive: true, force: true });
+  }
+}
+twice(dir => {
+  symlinkSync(join(dir, "data"), join(dir, "internal"));
+  fg("internal/**/*.ts", { cwd: dir });
+});

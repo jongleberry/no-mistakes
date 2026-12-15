@@ -43,6 +43,14 @@ impl<'a> Projector<'a, '_> {
         self.callback_invocations(kind, position, index, asynchronous)
             .map(|mut origin| {
                 origin.remap_factory(kind.span(), supply.span.start);
+                // Uses of one parameter select the same allocation in each invocation.
+                for atom in &mut origin.alternatives {
+                    atom.temp_choice = vec![
+                        supply.span.start,
+                        nodes.kind(owner).span().start,
+                        index as u32,
+                    ];
+                }
                 origin
             })
             .or_else(|| {

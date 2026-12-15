@@ -29,9 +29,9 @@ pub(super) fn matched_analyzer<'a>(
     };
     let (line, origin) = track
         .live_origins
-        .iter().min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)
-        .copied()
-        .or_else(|| (!explicit_non_live).then_some(track.cwd_live_origin).flatten())?;
+        .iter().copied()
+        .chain(track.cwd_live_origin.filter(|_| !explicit_non_live))
+        .min_by_key(|(_, origin)| *origin == super::provenance::UNRESOLVED)?;
     let analyzer = analyzers.iter().find(|analyzer| {
         analyzer.command == track.name
             && track.args.len() >= analyzer.args.len()

@@ -252,7 +252,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 116,
+          "line": 118,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1)",
@@ -261,7 +261,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 124,
+          "line": 126,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 2)",
@@ -270,7 +270,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 131,
+          "line": 133,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 3)",
@@ -279,7 +279,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 138,
+          "line": 140,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 4)",
@@ -288,7 +288,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 145,
+          "line": 147,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 5)",
@@ -297,7 +297,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 152,
+          "line": 154,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 6)",
@@ -306,7 +306,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 160,
+          "line": 162,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 7)",
@@ -315,7 +315,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 167,
+          "line": 169,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 8)",
@@ -324,7 +324,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 174,
+          "line": 176,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 9)",
@@ -333,7 +333,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 181,
+          "line": 183,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 10)",
@@ -342,7 +342,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 192,
+          "line": 194,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 12)",
@@ -351,7 +351,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 201,
+          "line": 203,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 13)",
@@ -360,7 +360,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 212,
+          "line": 214,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 14)",
@@ -369,7 +369,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 219,
+          "line": 221,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 15)",
@@ -378,7 +378,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 226,
+          "line": 228,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 16)",
@@ -387,7 +387,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 233,
+          "line": 235,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 17)",
@@ -396,7 +396,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 271,
+          "line": 273,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 22)",
@@ -405,7 +405,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 301,
+          "line": 303,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 26)",
@@ -414,7 +414,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 311,
+          "line": 313,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 27)",
@@ -423,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 321,
+          "line": 323,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 28)",
@@ -432,7 +432,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 331,
+          "line": 333,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 29)",
@@ -441,7 +441,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 343,
+          "line": 345,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 30)",
@@ -450,7 +450,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/js-sub.mjs",
           "import": "setTimeout",
-          "line": 74,
+          "line": 76,
           "message": "forbidden call (application #1): global `setTimeout`",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 11)",

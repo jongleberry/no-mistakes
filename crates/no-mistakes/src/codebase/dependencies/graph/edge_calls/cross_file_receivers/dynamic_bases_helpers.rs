@@ -19,9 +19,29 @@ impl ResolvedBases {
     }
 }
 
+#[derive(Clone, Copy)]
+struct ParamEnv<'a> {
+    args: &'a [ResolvedBases],
+    spread_at: Option<usize>,
+}
+
+impl ParamEnv<'static> {
+    const EMPTY: Self = Self { args: &[], spread_at: None };
+}
+
 enum MemberLookup<'a> {
     Namespace(&'a IndexedImportedBinding, String),
     Field(&'a crate::codebase::dependencies::extract::ValueExpression),
+}
+
+fn is_live(
+    invalidated_at: Option<u32>,
+    mutation_contexts: &FxHashSet<Option<CallableId>>,
+    offset: u32,
+    context: Option<CallableId>,
+) -> bool {
+    invalidated_at.is_none_or(|cutoff| offset < cutoff)
+        && mutation_contexts.iter().all(|writer| *writer == context)
 }
 
 fn binding_is_live(
@@ -29,9 +49,7 @@ fn binding_is_live(
     offset: u32,
     context: Option<CallableId>,
 ) -> bool {
-    binding.immutable
-        || (binding.invalidated_at.is_none_or(|cutoff| offset < cutoff)
-            && binding.mutation_contexts.iter().all(|writer| *writer == context))
+    binding.immutable || is_live(binding.invalidated_at, &binding.mutation_contexts, offset, context)
 }
 
 impl HeritageResolver<'_, '_> {
@@ -41,7 +59,7 @@ impl HeritageResolver<'_, '_> {
         offset: u32,
         end: u32,
         active_callee: Option<CallableId>,
-        param_env: &[ResolvedBases],
+        param_env: ParamEnv<'_>,
         depth: usize,
     ) -> ResolvedBases {
         use crate::codebase::dependencies::extract::ValueExpression;
@@ -55,11 +73,12 @@ impl HeritageResolver<'_, '_> {
         if callees.is_empty() {
             return ResolvedBases::default();
         }
-        let arg_envs: Vec<ResolvedBases> = call
-            .arguments
+        let fixed_len = call.spread_at.unwrap_or(call.arguments.len());
+        let arg_envs: Vec<ResolvedBases> = call.arguments[..fixed_len]
             .iter()
             .map(|arg| self.resolve_bases(file, arg, active_callee, param_env, depth + 1))
             .collect();
+        let callee_env = ParamEnv { args: &arg_envs, spread_at: call.spread_at };
         let mut out = ResolvedBases::default();
         for (callee_file, callee_id) in callees {
             let (Some(callee_facts), Some(callee_index)) = (
@@ -77,7 +96,7 @@ impl HeritageResolver<'_, '_> {
             {
                 out.bases.extend(
                     self.resolve_class_chain(
-                        &callee_file, class_id, Some(callee_id), &arg_envs, depth + 1,
+                        &callee_file, class_id, Some(callee_id), callee_env, depth + 1,
                     )
                     .into_iter()
                     .flatten(),
@@ -92,7 +111,7 @@ impl HeritageResolver<'_, '_> {
                 .filter(|v| !matches!(v, ValueExpression::Unknown))
             {
                 let res =
-                    self.resolve_bases(&callee_file, value, Some(callee_id), &arg_envs, depth + 1);
+                    self.resolve_bases(&callee_file, value, Some(callee_id), callee_env, depth + 1);
                 out.bases.extend(res.bases);
                 out.may_be_undefined |= res.may_be_undefined;
                 out.may_be_nullish |= res.may_be_nullish;
@@ -106,7 +125,7 @@ impl HeritageResolver<'_, '_> {
         file: &std::path::Path,
         class_id: CallableId,
         active_callee: Option<CallableId>,
-        param_env: &[ResolvedBases],
+        param_env: ParamEnv<'_>,
         depth: usize,
     ) -> Option<Vec<ResolvedBase>> {
         let heritage = self
@@ -140,7 +159,7 @@ impl HeritageResolver<'_, '_> {
                 may_be_nullish: false,
             },
             Some(ExportedCallableResolution::Value(target_file, local)) => self.resolve_named_bases(
-                &target_file, &local, (Some(0), u32::MAX, None), None, &[], depth + 1,
+                &target_file, &local, (Some(0), u32::MAX, None), None, ParamEnv::EMPTY, depth + 1,
             ),
             _ => ResolvedBases::default(),
         }
@@ -152,7 +171,7 @@ impl HeritageResolver<'_, '_> {
         base: &crate::codebase::dependencies::extract::ValueExpression,
         member: &str,
         active_callee: Option<CallableId>,
-        param_env: &[ResolvedBases],
+        param_env: ParamEnv<'_>,
         depth: usize,
     ) -> ResolvedBases {
         let Some(index) = self.indexes.file(self.facts, file) else {

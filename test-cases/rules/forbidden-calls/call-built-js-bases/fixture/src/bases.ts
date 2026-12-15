@@ -168,3 +168,13 @@ export abstract class NestedNamedMixinOutbox {
   private items() { return ['base'] }
   run() { return this.items() }
 }
+
+export abstract class SpreadCoalesceOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}
+
+export abstract class ReassignedParamOutbox {
+  private items() { return ['base'] }
+  run() { return this.items() }
+}

@@ -29,7 +29,10 @@ fn collect_dynamic_chains(
             if static_derived.contains(&(path.clone(), heritage.class_id)) {
                 continue;
             }
-            for mut base in helper.resolve_bases(path, &heritage.expression, None, &[], 0).bases {
+            for mut base in helper
+                .resolve_bases(path, &heritage.expression, None, ParamEnv::EMPTY, 0)
+                .bases
+            {
                 base.intermediates
                     .push((path.clone(), heritage.scope.clone(), heritage.class_id));
                 let chain = base.intermediates;
@@ -57,7 +60,7 @@ impl HeritageResolver<'_, '_> {
         file: &std::path::Path,
         expression: &crate::codebase::dependencies::extract::ValueExpression,
         active_callee: Option<CallableId>,
-        param_env: &[ResolvedBases],
+        param_env: ParamEnv<'_>,
         depth: usize,
     ) -> ResolvedBases {
         use crate::codebase::dependencies::extract::ValueExpression;
@@ -125,7 +128,7 @@ impl HeritageResolver<'_, '_> {
         name: &str,
         (scope, offset, context): (Option<usize>, u32, Option<CallableId>),
         active_callee: Option<CallableId>,
-        param_env: &[ResolvedBases],
+        param_env: ParamEnv<'_>,
         depth: usize,
     ) -> ResolvedBases {
         let Some(index) = self.indexes.file(self.facts, file) else {
@@ -133,10 +136,13 @@ impl HeritageResolver<'_, '_> {
         };
         if let Some(scope) = scope {
             if let Some(param) = scoped_name(&index.values.parameters, scope, name) {
-                if active_callee != Some(param.owner) {
+                if active_callee != Some(param.owner)
+                    || param_env.spread_at.is_some_and(|at| param.index >= at)
+                    || !is_live(param.invalidated_at, &param.mutation_contexts, offset, context)
+                {
                     return ResolvedBases::default();
                 }
-                let mut out = param_env.get(param.index).cloned().unwrap_or(ResolvedBases {
+                let mut out = param_env.args.get(param.index).cloned().unwrap_or(ResolvedBases {
                     bases: Vec::new(),
                     may_be_undefined: true,
                     may_be_nullish: true,

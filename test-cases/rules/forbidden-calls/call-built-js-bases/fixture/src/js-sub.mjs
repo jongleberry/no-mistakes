@@ -26,10 +26,12 @@ import {
   OtherBase,
   PassthroughOutbox,
   ReassignedOutbox,
+  ReassignedParamOutbox,
   RecursiveMixinOutbox,
   RegistryOutbox,
   SharedAOutbox,
   SharedBOutbox,
+  SpreadCoalesceOutbox,
   withMixinOwnedRun,
 } from './bases'
 import * as Mixins from './mixins.mjs'
@@ -345,6 +347,27 @@ class JsNestedNamedSub extends withNestedNamed(NestedNamedMixinOutbox) {
   }
 }
 
+function chooseSpread(_opts, Base) {
+  return Base ?? SpreadCoalesceOutbox
+}
+class JsSpreadCoalesceSub extends chooseSpread(...[{}, OtherBase]) {
+  items() {
+    setTimeout(() => {}, 31)
+    return ['spread-coalesce']
+  }
+}
+
+function chooseReassigned(Base, override) {
+  if (override) Base = override
+  return Base ?? ReassignedParamOutbox
+}
+class JsReassignedParamSub extends chooseReassigned(undefined, OtherBase) {
+  items() {
+    setTimeout(() => {}, 32)
+    return ['reassigned-param']
+  }
+}
+
 new JsFactorySub().run()
 new JsArrowSub().run()
 new JsPassthroughSub().run()
@@ -376,3 +399,5 @@ new JsCoalesceOmittedSub().run()
 new JsCoalesceUndefinedSub().run()
 new JsBareReturnSub().run()
 new JsNestedNamedSub().run()
+new JsSpreadCoalesceSub().run()
+new JsReassignedParamSub().run()

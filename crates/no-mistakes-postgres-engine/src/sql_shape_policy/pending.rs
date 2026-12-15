@@ -25,10 +25,10 @@ pub(super) fn last_change<'a>(
     let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
     let mut uncertain = false;
     let mut unknown_column_type = false;
-    let mut guarded = GuardedAdd::default();
     let mut source = None;
     let mut saved = None;
     let replayed = catalog.replayed_file(file);
+    let mut guarded = GuardedAdd::new(replayed);
     let start = if replayed { pending.committed_len } else { 0 };
     let mut changes = pending.changes[start..].iter().rev().peekable();
     while let Some(change) = changes.next() {
@@ -39,7 +39,7 @@ pub(super) fn last_change<'a>(
         let owner = super::binding::binding(catalog, change, defaults);
         let Some(definite) = targets::target(
             catalog,
-            table,
+            guarded.relation(catalog, table, &name),
             &name,
             change,
             owner,

@@ -8,7 +8,11 @@ use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
 
 impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
-    pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
+    pub(in crate::statements) fn track_pending_ddl(
+        &mut self,
+        statement: &Statement,
+        tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    ) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
@@ -157,7 +161,7 @@ impl TemporaryRelations {
                 }
             }
             Statement::CreateTable(table) => {
-                if let Some(action) = copied_columns(table) {
+                if let Some(action) = copied_columns(table, tokens) {
                     record(&table.name, None, None, None, None, action);
                 }
                 for column in &table.columns {

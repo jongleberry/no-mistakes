@@ -2,6 +2,13 @@ use super::{names, CatalogCoverage, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory;
 
 impl SchemaCatalog {
+    pub(crate) fn observed_columns(&self, name: &str) -> bool {
+        self.has_column_inventory(name)
+            && !self
+                .unknown_columns
+                .contains(&names::normalize_table_name(name))
+    }
+
     /// Whether this catalog supplies final-schema evidence for one replay coverage category.
     /// Ordering coverage proves column and key metadata for the target table; it never proves
     /// the remaining object inventories it omits.

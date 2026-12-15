@@ -206,3 +206,40 @@ CREATE TABLE public.free (LIKE public.unobserved);
 ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
 SELECT COUNT(active) FROM public.free;
 ROLLBACK;
+
+BEGIN;
+DROP TABLE public.free;
+CREATE TABLE public.free (LIKE public.old_items) INHERITS (public.base);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+DROP TABLE public.free;
+CREATE TABLE public.free (LIKE public.old_items, LIKE public.base);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.base ALTER COLUMN other TYPE boolean USING other <> 0;
+DROP TABLE public.free;
+CREATE TABLE public.free (LIKE public.inherited);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS other integer;
+SELECT COUNT(other) FROM public.free;
+ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.base RENAME COLUMN active TO flag;
+DROP TABLE public.items;
+CREATE TABLE public.items (LIKE public.base);
+ALTER TABLE public.items ADD COLUMN IF NOT EXISTS flag integer;
+SELECT COUNT(flag) FROM public.items;
+ROLLBACK;
+
+BEGIN;
+DROP TABLE public.free;
+CREATE TABLE public.free (LIKE public.template);
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;

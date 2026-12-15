@@ -41,6 +41,7 @@ fn postgres_session_evidence_check_json_snapshot() {
             ("bare", root.join("bare"), Default::default()),
             ("supplement", root.join("supplement"), Default::default()),
             ("pending", root.join("pending"), Default::default()),
+            ("copy", root.join("copy"), Default::default()),
             (
                 "guards",
                 root.join("shadow"),

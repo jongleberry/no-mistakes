@@ -57,7 +57,7 @@ pub(super) fn collect(
                 });
             }
             let reads = temporary.view_relation_reads(executed);
-            temporary.track_pending_ddl(executed);
+            temporary.track_pending_ddl(executed, tokens);
             prepared.apply(
                 statement,
                 executed,

@@ -8,9 +8,29 @@ pub(super) struct GuardedAdd {
     possible_boolean: Option<bool>,
     dropped_parent: Option<String>,
     followed: bool,
+    replayed: bool,
 }
 
 impl GuardedAdd {
+    pub(super) fn new(replayed: bool) -> Self {
+        Self {
+            replayed,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn relation<'a>(
+        &self,
+        catalog: &'a SchemaCatalog,
+        table: &'a CatalogTable,
+        name: &str,
+    ) -> &'a CatalogTable {
+        if self.followed {
+            return catalog.bounded_relation(name).unwrap_or(table);
+        }
+        table
+    }
+
     pub(super) fn record(&mut self, change: &PendingChange, definite: bool) {
         self.possible_boolean = Some(!definite || change.boolean != Some(false));
     }
@@ -110,7 +130,7 @@ impl GuardedAdd {
         {
             return Some(added_type(possible || !definite || unknown_type));
         }
-        if definite && change.column.is_some() {
+        if definite && change.column.is_some() && change.rename.is_none() {
             self.possible_boolean = None;
         }
         None
@@ -126,6 +146,11 @@ impl GuardedAdd {
     ) -> Option<ColumnType<'static>> {
         let possible = self.possible_boolean?;
         if self.followed {
+            // A replayed source describes the final schema, which can change
+            // after the copy. Only statement-time writes can settle its type.
+            if self.replayed {
+                return Some(ColumnType::PossibleBoolean);
+            }
             let Some(origin) = catalog.bounded_relation(name) else {
                 return Some(ColumnType::PossibleBoolean);
             };
@@ -134,11 +159,14 @@ impl GuardedAdd {
                     ColumnType::Known(c.data_type == "boolean")
                 }
                 Some(_) => ColumnType::PossibleBoolean,
-                None => added_type(possible || unknown_type),
+                None if catalog.observed_columns(&origin.name) => {
+                    added_type(possible || unknown_type)
+                }
+                None => ColumnType::PossibleBoolean,
             });
         }
         (!table.columns.iter().any(|c| c.name == wanted))
-            .then(|| added_type(possible || unknown_type))
+            .then(|| added_type(possible || unknown_type || !catalog.observed_columns(&table.name)))
     }
 }
 

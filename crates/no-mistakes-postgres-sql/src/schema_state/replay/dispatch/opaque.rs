@@ -74,6 +74,12 @@ pub(super) fn apply_opaque(
             provenance,
         );
     } else if let Some(target) = target {
+        if matches!(table_presence, OpaqueTablePresence::CreatedSequence) {
+            let schema = resolve::creation_schema(state, target.schema.as_deref());
+            state
+                .uncertain_sequence_names
+                .insert((schema, target.name.clone()));
+        }
         if matches!(table_presence, OpaqueTablePresence::DroppedTable) {
             apply_table::record_conditional_drop(
                 state,

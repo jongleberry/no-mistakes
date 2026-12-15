@@ -71,7 +71,9 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
     unknown_path: bool,
 ) {
     match presence {
-        OpaqueTablePresence::None | OpaqueTablePresence::DroppedTable => {}
+        OpaqueTablePresence::None
+        | OpaqueTablePresence::CreatedSequence
+        | OpaqueTablePresence::DroppedTable => {}
         OpaqueTablePresence::All => {
             state.has_unmodeled_temp_tables = true;
             state.dropped_tables.clear();

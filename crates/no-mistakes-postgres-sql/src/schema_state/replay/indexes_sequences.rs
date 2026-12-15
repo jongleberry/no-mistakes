@@ -59,6 +59,21 @@ pub(super) fn create_index(
     };
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
     let name_bound = resolve::schema_name_taken(state, &key.0, &name);
+    if conditional
+        && !name_bound
+        && state
+            .uncertain_sequence_names
+            .contains(&(key.0.clone(), name.clone()))
+    {
+        resolve::record_query_catalog_gap(
+            state,
+            key,
+            &[SchemaCoverageCategory::Indexes],
+            "guarded index name may be occupied by a conditional sequence",
+            provenance,
+        );
+        return;
+    }
     if (index.name.is_none() || (conditional && !name_bound))
         && state.possibly_moved_relation_name(&key.0, &name)
     {

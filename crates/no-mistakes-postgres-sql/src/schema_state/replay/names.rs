@@ -176,7 +176,9 @@ fn generated_name(first: &str, second: Option<&str>, label: &str) -> String {
 }
 pub(super) fn possibly_occupied(state: &SchemaState, schema: &str, name: &str) -> bool {
     let key = (schema.to_owned(), name.to_owned());
-    state.possible_tables.contains_key(&key) || state.possibly_moved_index(schema, name)
+    state.uncertain_sequence_names.contains(&key)
+        || state.possible_tables.contains_key(&key)
+        || state.possibly_moved_index(schema, name)
 }
 
 pub(super) fn could_name_generated_primary_key(table: &str, name: &str) -> bool {

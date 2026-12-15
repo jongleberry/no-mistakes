@@ -68,7 +68,14 @@ pub(in crate::schema_state::replay) fn bind_type(
         &name.name,
         &state.search_path,
     ) {
-        let is_enum = state.enums.contains_key(&key);
+        let enumeration = state.enums.get(&key);
+        if enumeration.is_some_and(|item| item.possibly_dropped) {
+            return TypeBinding {
+                possible_schemas: Some(unresolved_schemas(state)),
+                ..TypeBinding::default()
+            };
+        }
+        let is_enum = enumeration.is_some();
         if is_enum && name.schema.is_none() {
             let mut possible: Vec<_> = state
                 .search_path

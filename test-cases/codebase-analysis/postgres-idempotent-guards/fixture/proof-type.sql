@@ -5,3 +5,20 @@ DO $$ BEGIN
     DROP TYPE public.mood RESTRICT;
   END IF;
 END $$;
+CREATE DOMAIN public.customer_id AS integer;
+DO $$ BEGIN
+  IF to_regtype('public.customer_id') IS NULL THEN
+    CREATE DOMAIN public.customer_id AS integer;
+  END IF;
+END $$;
+CREATE TABLE public.customers (id public.customer_id PRIMARY KEY);
+CREATE SCHEMA app;
+CREATE TYPE app.status AS ENUM ('a');
+CREATE TYPE public.status AS ENUM ('b');
+DO $$ BEGIN
+  IF current_setting('app.test', true) = 'on' THEN
+    DROP TYPE app.status RESTRICT;
+  END IF;
+END $$;
+SET search_path TO app, public;
+CREATE TABLE public.orders (id status PRIMARY KEY);

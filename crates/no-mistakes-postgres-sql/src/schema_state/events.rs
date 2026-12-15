@@ -177,7 +177,6 @@ pub enum CatalogGuardBinding {
     Qualified,
     SearchPath,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConstraintGuard {
     pub relation: Option<SqlQualifiedName>,
@@ -191,6 +190,7 @@ pub enum OpaqueTablePresence {
     TempTable(Option<String>),
     Schema(String),
     DroppedTable,
+    CreatedSequence,
     CreatedTable {
         table: SqlQualifiedName,
         if_not_exists: bool,

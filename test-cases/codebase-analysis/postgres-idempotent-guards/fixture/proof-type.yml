@@ -7,3 +7,8 @@ rules:
     options:
       executorNames: []
       sqlInclude: [proof-type-queries.sql]
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      allowEnumTypes: true

@@ -12,16 +12,16 @@ pub struct SchemaEnum {
     pub values: Vec<String>,
     #[serde(default)]
     pub(crate) values_uncertain: bool,
+    #[serde(skip)]
+    pub(crate) possibly_dropped: bool,
     pub comment: Option<String>,
     pub provenance: SchemaProvenance,
 }
-
 impl SchemaEnum {
     pub fn has_proven_values(&self) -> bool {
         !self.values_uncertain
     }
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaView {
     /// Original identity creation, which can precede a replacement definition.

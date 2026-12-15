@@ -99,7 +99,7 @@ pub(super) fn conditional_scope(
             owned_by: None | Some(None),
             temporary: false,
             ..
-        } => (Some(name), vec![], OpaqueTablePresence::None),
+        } => (Some(name), vec![], OpaqueTablePresence::CreatedSequence),
         Kind::DropTable { cascade: true, .. }
         | Kind::DropSequence { .. }
         | Kind::CreateSequence { .. }

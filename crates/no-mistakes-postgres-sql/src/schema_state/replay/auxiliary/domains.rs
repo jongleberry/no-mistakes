@@ -2,7 +2,6 @@ use super::super::{columns::bind_type, resolve};
 use crate::schema_state::type_identity::qualified_type_identity;
 use crate::schema_state::{DomainKey, SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod reuse;
 use reuse::forget_reused_casts;
 mod candidates;
@@ -19,6 +18,9 @@ pub(super) fn create(
 ) {
     let schema = resolve::creation_schema(state, name.schema.as_deref());
     let key = (schema, name.name.clone());
+    if conditional && state.domains.contains_key(&key) && !state.uncertain_domains.contains(&key) {
+        return;
+    }
     if conditional {
         state.dropped_type_names.remove(&key);
         state.domains.insert(key.clone(), false);

@@ -7,3 +7,7 @@ rules:
     options:
       executorNames: []
       sqlInclude: [proof-sequence-queries.sql]
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0

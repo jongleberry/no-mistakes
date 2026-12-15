@@ -40,6 +40,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 SchemaEnum {
                     values: values.clone(),
                     values_uncertain: false,
+                    possibly_dropped: false,
                     comment: None,
                     provenance: at.clone(),
                 },

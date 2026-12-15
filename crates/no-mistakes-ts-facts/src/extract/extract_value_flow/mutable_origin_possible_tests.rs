@@ -101,7 +101,6 @@ fn root_possible_fullfacts_and_foreign_prefix_oracle() {
             assert_eq!(old, new, "full ImportFacts {name}, demand={demand}");
             if name == "mutable-root-range-sparse.mts" && demand {
                 eprintln!("ACTUAL_POSSIBLE_SPARSE {counts:?}");
-                assert_eq!(counts[4], counts[3], "one buffer per sparse promotion");
                 // Module providers now use shared interval preparation instead
                 // of replaying the acquisition's foreign-origin prefix.
                 assert!(
@@ -162,4 +161,46 @@ fn root_possible_overflow_is_checked_before_mutation() {
     assert!(result.is_err());
     assert_eq!(actual.before(usize::MAX).collect::<Vec<_>>(), vec![5]);
     assert_eq!(size_of::<PossibleOrigins>(), size_of::<Vec<usize>>());
+}
+#[test]
+fn sparse_origin_stores_vec_header_inline_without_boxing() {
+    let _mode = Mode(LEGACY.with(|v| v.replace(false)));
+    COUNTS.with(|v| *v.borrow_mut() = [0; 8]);
+    ACTIVE.with(|v| v.set(true));
+
+    let mut origins = PossibleOrigins::default();
+    origins.push(1);
+    origins.push(3);
+    let PossibleOrigins::Sparse(ref values) = origins else {
+        panic!("expected sparse promotion after gap");
+    };
+    // Deref coercion to `&Vec<usize>` points inside `origins` for an inline
+    // `Sparse(Vec<usize>)`, but onto the heap outside `origins` if a
+    // `Box<Vec<usize>>` wrapper is reintroduced.
+    let header: &Vec<usize> = values;
+    let outer_start = std::ptr::from_ref(&origins).addr();
+    let outer_end = outer_start + size_of::<PossibleOrigins>();
+    let header_start = std::ptr::from_ref(header).addr();
+    let header_end = header_start + size_of::<Vec<usize>>();
+    assert!(
+        header_start >= outer_start && header_end <= outer_end,
+        "sparse Vec header must live inline inside PossibleOrigins ({outer_start:#x}..{outer_end:#x}), got {header_start:#x}..{header_end:#x}"
+    );
+    assert_eq!(size_of::<PossibleOrigins>(), size_of::<Vec<usize>>());
+    assert!(
+        header.capacity() >= 4,
+        "sparse promotion should pre-size short histories to at least 4"
+    );
+
+    origins.push(5);
+    origins.push(7);
+    let counts = COUNTS.with(|v| *v.borrow());
+    assert_eq!(
+        counts[4], 1,
+        "short sparse history should allocate one leaf buffer without growing: {counts:?}"
+    );
+    assert_eq!(
+        origins.before(usize::MAX).collect::<Vec<_>>(),
+        vec![1, 3, 5, 7]
+    );
 }

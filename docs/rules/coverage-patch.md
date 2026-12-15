@@ -131,9 +131,12 @@ overload preserves the allowance. The same distinction applies to C# generic
 arity and event accessors, Python property roles, qualified Rust impl paths,
 and anonymous JS or TS classes returned from different conditional branches.
 Rust closure ordinals are omitted so inserting a covered closure does not move
-existing debt; same-named functions in sibling Rust closures instead report
-incomplete declaration analysis and block baseline refresh. A uniquely named
-function nested inside one of those parents keeps its own scope. Python
+existing debt. Any two Rust declarations in the same file that collapse to the
+same normalized declaration scope — including same-named functions in sibling
+closures, `#[cfg]`-gated same-named functions, or same-named local functions in
+sibling blocks — report incomplete declaration analysis and block baseline
+refresh instead of sharing one allowance. A uniquely named function nested
+inside one of those parents keeps its own scope. Python
 definitions include their enclosing if or match arm, so adding a fallback or changing
 quote style leaves existing allowances intact.
 

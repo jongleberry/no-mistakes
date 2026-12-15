@@ -16,6 +16,9 @@ pub(super) fn from_report(report: &RustComplexityReport) -> FileDeclarations {
     }
 }
 
+// Any normalized Rust declaration name that appears more than once in a file
+// (sibling closures after ordinal stripping, `#[cfg]`-gated duplicates, or
+// sibling block-scoped locals) cannot be distinguished safely by scope name.
 fn ambiguous_declaration_names(declarations: &[DeclarationSpan]) -> FxHashSet<String> {
     let mut counts: FxHashMap<&str, usize> = fx_map();
     for declaration in declarations {

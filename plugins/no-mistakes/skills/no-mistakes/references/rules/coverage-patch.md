@@ -123,10 +123,13 @@ baseline. Swift parameter types, C# generic arity and event names, Python
 property roles, qualified Rust impl paths, and the surrounding if, conditional
 or switch branch of anonymous JS/TS classes now contribute to identity.
 Rust closure ordinals do not contribute because inserting a covered closure
-would otherwise move existing debt. When two sibling Rust closures declare
-the same function name, the affected misses report incomplete declaration
-analysis and block baseline refresh instead of sharing one allowance. A uniquely
-named function nested inside one of those parents keeps its own scope.
+would otherwise move existing debt. When two Rust declarations in the same file
+collapse to the same normalized declaration scope — such as same-named
+functions in sibling closures, `#[cfg]`-gated same-named functions, or
+same-named local functions in sibling blocks — the affected misses report
+incomplete declaration analysis and block baseline refresh instead of sharing
+one allowance. A uniquely named function nested inside one of those parents
+keeps its own scope.
 Python getters retain the ordinary method name regardless of decorator
 aliases. Setter and deleter declarations have distinct identities.
 For Python declarations, the check includes

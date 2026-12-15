@@ -127,6 +127,8 @@ fn record_failure(
 }
 
 #[cfg(test)]
+mod rust_tests;
+#[cfg(test)]
 mod tests;
 
 // Tree-sitter exposes whitespace as gaps and comments as extras. Use leaves

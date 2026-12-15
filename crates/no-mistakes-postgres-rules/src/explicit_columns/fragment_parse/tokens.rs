@@ -123,6 +123,7 @@ fn push_bare(
             within_function: func,
             line: pos.0,
             column: pos.1,
+            kind: Default::default(),
         });
         return;
     }
@@ -138,6 +139,7 @@ fn push_bare(
             within_function: func,
             line: pos.0,
             column: pos.1,
+            kind: Default::default(),
         });
         return;
     }
@@ -153,6 +155,7 @@ fn push_bare(
             within_function: func.clone(),
             line: pos.0,
             column: pos.1,
+            kind: Default::default(),
         });
     }
 }

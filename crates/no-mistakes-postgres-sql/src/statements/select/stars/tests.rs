@@ -234,3 +234,93 @@ fn quoted_dotted_relation_names_preserve_quotes_in_star_projections() {
         vec![("pg_catalog.pg_class".to_string(), false, None, 1)]
     );
 }
+
+#[test]
+fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
+    use crate::statements::SqlStarTargetKind;
+
+    let all_stars = |sql: &str| {
+        extract_sql_statement_facts(sql)
+            .selects
+            .into_iter()
+            .flat_map(|select| select.star_projections)
+            .collect::<Vec<_>>()
+    };
+
+    let explicit_col_alias = all_stars("SELECT (w).* FROM widgets AS w(w, label)");
+    let star = &explicit_col_alias[0];
+    assert_eq!(star.relation, "widgets");
+    assert_eq!(
+        star.target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            ident: "w".to_string(),
+            scope_relations: vec!["widgets".to_string()],
+            scope_explicit_columns: vec!["w".to_string(), "label".to_string()],
+            has_opaque_scope_relation: false,
+        }
+    );
+
+    let derived_star = all_stars("SELECT (x).* FROM (SELECT * FROM widgets) AS sub");
+    assert!(matches!(
+        &derived_star
+            .iter()
+            .find(|s| matches!(s.target_kind, SqlStarTargetKind::ParenthesizedIdent { .. }))
+            .unwrap()
+            .target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            has_opaque_scope_relation: true,
+            ..
+        }
+    ));
+
+    let derived_cols = all_stars("SELECT (a).* FROM (SELECT 1, 2) AS sub(a, b)");
+    assert_eq!(
+        derived_cols[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            ident: "a".to_string(),
+            scope_relations: Vec::new(),
+            scope_explicit_columns: vec!["a".to_string(), "b".to_string()],
+            has_opaque_scope_relation: false,
+        }
+    );
+
+    let table_fn = all_stars("SELECT (x).* FROM unnest(ARRAY[1]) AS t(x)");
+    assert_eq!(
+        table_fn[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            ident: "x".to_string(),
+            scope_relations: Vec::new(),
+            scope_explicit_columns: vec!["x".to_string()],
+            has_opaque_scope_relation: true,
+        }
+    );
+
+    let cte_peer = all_stars("WITH c AS (SELECT 1 AS a) SELECT (a).* FROM widgets JOIN c ON true");
+    assert!(matches!(
+        &cte_peer[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            scope_relations,
+            has_opaque_scope_relation: true,
+            ..
+        } if scope_relations == &vec!["widgets".to_string()]
+    ));
+
+    let upd = extract_sql_statement_facts("UPDATE widgets AS w SET id = 1 RETURNING (w).*");
+    assert!(matches!(
+        &upd.returning_stars[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent { ident, scope_relations, .. }
+        if ident == "w" && scope_relations == &vec!["widgets".to_string()]
+    ));
+    let del = extract_sql_statement_facts("DELETE FROM widgets AS w RETURNING (w).*");
+    assert_eq!(del.returning_stars[0].relation, "widgets");
+
+    let cast = all_stars("SELECT (w::widgets).* FROM widgets AS w");
+    assert_eq!(cast[0].relation, "widgets");
+    assert_eq!(cast[0].target_kind, SqlStarTargetKind::StaticCast);
+
+    let call_star = all_stars("SELECT (make_row()).* FROM widgets");
+    assert_eq!(
+        call_star[0].target_kind,
+        SqlStarTargetKind::UnrecognizedExpr
+    );
+}

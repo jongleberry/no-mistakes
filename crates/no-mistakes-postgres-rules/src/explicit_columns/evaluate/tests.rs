@@ -261,3 +261,230 @@ fn native_parse_failures_verdict_checks_and_foreign_source_are_handled() {
             .is_empty()
     );
 }
+
+#[test]
+fn parenthesized_row_wildcard_resolution_covers_static_cast_shadowing_and_uncertainty() {
+    let root = fixture("parenthesized-row-wildcards");
+    let catalog = load_catalog(&root);
+    for (policy, findings_len, advisories_len, status) in [
+        ("fail", 1, 0, SqlVerdictStatus::Abstain),
+        ("advise", 0, 1, SqlVerdictStatus::Abstain),
+        ("ignore", 0, 0, SqlVerdictStatus::Abstain),
+    ] {
+        let opts = compile(&format!(
+            "schemaCatalogPath: schema.json\nmaxColumns: 0\nunanalyzableSql: {policy}\n"
+        ));
+        let mut unknown = extract_sql_statement_facts("SELECT (make_row()).*;");
+        unknown.path = root.join("sql/unknown.sql");
+        let eval = evaluate_statement_file(&root, &unknown, true, &opts, &catalog, &FsSources);
+        assert_eq!(eval.findings.len(), findings_len, "{policy}");
+        assert_eq!(eval.advisories.len(), advisories_len, "{policy}");
+        assert_eq!(
+            judge("select-star", &unknown, &opts.policy, &catalog).status,
+            status
+        );
+    }
+
+    let opts = compile("schemaCatalogPath: schema.json\nmaxColumns: 0\nunanalyzableSql: fail\n");
+    let mut cast = extract_sql_statement_facts("SELECT (w::widgets).* FROM widgets AS w;");
+    cast.path = root.join("sql/cast.sql");
+    let cast_eval = evaluate_statement_file(&root, &cast, true, &opts, &catalog, &FsSources);
+    assert_eq!(cast_eval.findings.len(), 1);
+    assert_eq!(
+        cast_eval.findings[0].finding.target.as_deref(),
+        Some("widgets")
+    );
+    assert_eq!(
+        judge("select-star", &cast, &opts.policy, &catalog).status,
+        SqlVerdictStatus::Violation
+    );
+
+    let mut shadowed = extract_sql_statement_facts("SELECT (address).* FROM contacts AS address;");
+    shadowed.path = root.join("sql/shadowed.sql");
+    let shadowed_eval =
+        evaluate_statement_file(&root, &shadowed, true, &opts, &catalog, &FsSources);
+    assert!(shadowed_eval.findings.is_empty());
+    assert!(shadowed_eval.advisories.is_empty());
+    assert_eq!(
+        judge("select-star", &shadowed, &opts.policy, &catalog).status,
+        SqlVerdictStatus::ProvenClear
+    );
+
+    let mut row_col = extract_sql_statement_facts("SELECT (payload).* FROM envelopes AS payload;");
+    row_col.path = root.join("sql/row_col.sql");
+    let row_col_eval = evaluate_statement_file(&root, &row_col, true, &opts, &catalog, &FsSources);
+    assert_eq!(row_col_eval.findings.len(), 1);
+    assert_eq!(
+        row_col_eval.findings[0].finding.target.as_deref(),
+        Some("widgets")
+    );
+
+    let mut derived_alias = extract_sql_statement_facts("SELECT (x).* FROM (SELECT 1 AS x) AS x;");
+    derived_alias.path = root.join("sql/derived.sql");
+    let derived_eval =
+        evaluate_statement_file(&root, &derived_alias, true, &opts, &catalog, &FsSources);
+    assert!(derived_eval.findings.is_empty());
+
+    let mut explicit_col_alias =
+        extract_sql_statement_facts("SELECT (w).* FROM widgets AS w(w, label);");
+    explicit_col_alias.path = root.join("sql/explicit-col-alias.sql");
+    let explicit_eval = evaluate_statement_file(
+        &root,
+        &explicit_col_alias,
+        true,
+        &opts,
+        &catalog,
+        &FsSources,
+    );
+    assert_eq!(explicit_eval.findings.len(), 1);
+    assert_eq!(
+        explicit_eval.findings[0].finding.target.as_deref(),
+        Some("unanalyzable")
+    );
+
+    let mut missing = extract_sql_statement_facts("SELECT (missing).* FROM widgets;");
+    missing.path = root.join("sql/missing-ident.sql");
+    let missing_eval = evaluate_statement_file(&root, &missing, true, &opts, &catalog, &FsSources);
+    assert_eq!(
+        missing_eval.findings[0].finding.target.as_deref(),
+        Some("unanalyzable")
+    );
+
+    let mut builtin_col =
+        extract_sql_statement_facts("SELECT (relname).* FROM pg_catalog.pg_class;");
+    builtin_col.path = root.join("sql/builtin-col.sql");
+    let builtin_eval =
+        evaluate_statement_file(&root, &builtin_col, true, &opts, &catalog, &FsSources);
+    assert!(builtin_eval.findings.is_empty());
+
+    let frag_opts =
+        compile("importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\n");
+    let frag_path = root.join("src/fragments.ts");
+    let frag_source = std::fs::read_to_string(&frag_path).unwrap();
+    let frag_facts =
+        extract_embedded_sql_from_source(&frag_path, &frag_source, &frag_opts.policy.embedded);
+    let frag_eval = evaluate_fragments(
+        &frag_facts,
+        "src/fragments.ts",
+        Some(&frag_source),
+        &frag_opts.policy,
+        &catalog,
+    );
+    assert!(!frag_eval.findings.is_empty());
+    assert!(frag_eval.advisories.iter().any(|adv| adv
+        .residual_reasons
+        .iter()
+        .any(|r| r.contains("unknown-row-wildcard"))));
+
+    let dml_source = r#"import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+export function f(extra?: SQLStatement) {
+  const q = sql`UPDATE widgets AS w SET name = 'a' RETURNING (w).*`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+export function castFrags(extra?: SQLStatement) {
+  const a = sql`SELECT (w::widgets).* FROM widgets AS w WHERE 1 = 1`;
+  if (extra) a.append(extra);
+  const b = sql`SELECT (NULL::unknown_row).* FROM widgets WHERE 1 = 1`;
+  if (extra) b.append(extra);
+  const c = sql`WITH seed AS (SELECT id FROM widgets) UPDATE envelopes AS payload SET id = 1 FROM seed RETURNING (payload).*`;
+  if (extra) c.append(extra);
+  return [query(a), query(b), query(c)];
+}"#;
+    let dml_facts = extract_embedded_sql_from_source(
+        &root.join("src/dml.ts"),
+        dml_source,
+        &frag_opts.policy.embedded,
+    );
+    let dml_eval = evaluate_fragments(
+        &dml_facts,
+        "src/dml.ts",
+        Some(dml_source),
+        &frag_opts.policy,
+        &catalog,
+    );
+    assert!(dml_eval.findings.len() >= 2);
+    assert!(dml_eval.advisories.iter().any(|adv| adv
+        .residual_reasons
+        .iter()
+        .any(|r| r.contains("unknown-row-wildcard"))));
+
+    let mut bad_cast = extract_sql_statement_facts("SELECT (NULL::unknown_row).* FROM widgets;");
+    bad_cast.path = root.join("sql/bad-cast.sql");
+    let bad_cast_eval =
+        evaluate_statement_file(&root, &bad_cast, true, &opts, &catalog, &FsSources);
+    assert_eq!(
+        bad_cast_eval.findings[0].finding.target.as_deref(),
+        Some("unanalyzable")
+    );
+
+    let ignore_opts = compile(
+        "importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\nunanalyzableSql: ignore\n",
+    );
+    let mut embedded_unknown = extract_embedded_sql_from_source(
+        &root.join("src/embedded.ts"),
+        r#"import { query } from "@example/db"; query("SELECT (make_row()).*");"#,
+        &ignore_opts.policy.embedded,
+    );
+    embedded_unknown.path = root.join("src/embedded.ts");
+    let stmts = embedded_call_facts_with_locations(&embedded_unknown, false, false, true);
+    let emb_eval =
+        evaluate_statement_file(&root, &stmts[0], false, &ignore_opts, &catalog, &FsSources);
+    assert_eq!(emb_eval.advisories.len(), 1);
+
+    let cfg_opts = compile("relations: [\"custom_widgets\"]\nmaxColumns: 0\n");
+    let mut cfg_cast =
+        extract_sql_statement_facts("SELECT (w::custom_widgets).* FROM custom_widgets AS w;");
+    cfg_cast.path = root.join("sql/cfg-cast.sql");
+    let cfg_eval = evaluate_statement_file(&root, &cfg_cast, true, &cfg_opts, &catalog, &FsSources);
+    assert_eq!(
+        cfg_eval.findings[0].finding.target.as_deref(),
+        Some("custom_widgets")
+    );
+}
+
+#[test]
+fn fragment_token_fallback_and_row_wildcard_uncertainty_branches() {
+    let root = fixture("parenthesized-row-wildcards");
+    let catalog = load_catalog(&root);
+    let frag_opts =
+        compile("importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\n");
+    let source = r#"import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+export function extraBranches(extra?: SQLStatement) {
+  const u = sql`SELECT (address).* FROM contacts AS c WHERE 1 = 1`; if (extra) u.append(extra);
+  const e = sql`SELECT (w).* WHERE 1 = 1`; if (extra) e.append(extra);
+  const tc = sql`SELECT (w::widgets).* FROM widgets WHERE `; if (extra) tc.append(extra);
+  const te = sql`SELECT (make_row()).* FROM widgets WHERE `; if (extra) te.append(extra);
+  const mr = sql`SELECT missing.* WHERE 1 = 1`; if (extra) mr.append(extra);
+  return [query(u), query(e), query(tc), query(te), query(mr)];
+}"#;
+    let facts = extract_embedded_sql_from_source(
+        &root.join("src/branches.ts"),
+        source,
+        &frag_opts.policy.embedded,
+    );
+    let eval = evaluate_fragments(
+        &facts,
+        "src/branches.ts",
+        Some(source),
+        &frag_opts.policy,
+        &catalog,
+    );
+    assert!(!eval.findings.is_empty() && !eval.advisories.is_empty());
+
+    let ignore_opts = compile(
+        "importSpecifier: '@example/db'\nschemaCatalogPath: schema.json\nmaxColumns: 0\nunanalyzableSql: ignore\n",
+    );
+    let mut ret_unknown = extract_embedded_sql_from_source(
+        &root.join("src/ret_unknown.ts"),
+        r#"import { query } from "@example/db"; query("UPDATE widgets SET id = 1 RETURNING (make_row()).*");"#,
+        &ignore_opts.policy.embedded,
+    );
+    ret_unknown.path = root.join("src/ret_unknown.ts");
+    let stmts = embedded_call_facts_with_locations(&ret_unknown, false, false, true);
+    let emb_eval =
+        evaluate_statement_file(&root, &stmts[0], false, &ignore_opts, &catalog, &FsSources);
+    assert_eq!(emb_eval.advisories.len(), 1);
+}

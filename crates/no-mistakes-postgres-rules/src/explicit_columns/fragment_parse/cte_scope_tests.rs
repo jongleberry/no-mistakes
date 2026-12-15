@@ -23,6 +23,7 @@ fn check_ctes(ctx: &str, frag: &str, positions: &[(usize, usize)], opaque: bool,
             within_function: None,
             line,
             column,
+            kind: Default::default(),
         })
         .collect();
     let got = visible_ctes_for_stars(ctx, frag, &stars, opaque);

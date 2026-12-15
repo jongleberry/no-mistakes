@@ -1,4 +1,17 @@
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(in crate::explicit_columns) enum FragmentStarKind {
+    #[default]
+    Relation,
+    ParenthesizedIdent {
+        ident: String,
+        scope_relations: Vec<String>,
+        has_opaque_scope_relation: bool,
+    },
+    StaticCast,
+    UnrecognizedExpr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(in crate::explicit_columns) struct FragmentStar {
     pub(in crate::explicit_columns) returning: bool,
     pub(in crate::explicit_columns) physical_target: bool,
@@ -7,6 +20,7 @@ pub(in crate::explicit_columns) struct FragmentStar {
     pub(in crate::explicit_columns) within_function: Option<String>,
     pub(in crate::explicit_columns) line: usize,
     pub(in crate::explicit_columns) column: usize,
+    pub(in crate::explicit_columns) kind: FragmentStarKind,
 }
 
 pub(in crate::explicit_columns) fn span_pos(

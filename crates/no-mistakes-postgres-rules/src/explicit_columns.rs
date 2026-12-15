@@ -6,6 +6,7 @@ mod fragment_ast;
 mod fragment_parse;
 mod fragments;
 mod options;
+mod resolve;
 #[cfg(test)]
 mod tests;
 mod verdict;

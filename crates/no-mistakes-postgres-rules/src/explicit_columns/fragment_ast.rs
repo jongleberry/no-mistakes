@@ -8,6 +8,7 @@ mod dml;
 mod exprs;
 mod factors;
 mod items;
+mod row_wildcard;
 pub(super) mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
 use exprs::walk_subqueries;

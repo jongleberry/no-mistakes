@@ -1,9 +1,7 @@
-use super::exprs::walk_expr_stars;
-use super::{FragmentStar, Rel, Scope, SYNTHETIC_TARGET};
+pub(super) use super::exprs::walk_expr_stars;
+use super::types::FragmentStarKind;
+use super::{row_wildcard, FragmentStar, Rel, Scope, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::idents::{object_name_identity, relation_suffix_key};
-use no_mistakes_postgres_sql::star_projection::{
-    classify_qualified_wildcard, QualifiedWildcardTarget,
-};
 use sqlparser::ast::{ObjectName, SelectItem, Spanned};
 
 pub(super) fn collect_items(
@@ -17,19 +15,9 @@ pub(super) fn collect_items(
         let pos = super::types::span_pos(item.span().start, (1, 1));
         match item {
             SelectItem::Wildcard(_) => emit_bare(rels, returning, None, pos, out),
-            SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
-                QualifiedWildcardTarget::ObjectName(name) => {
-                    emit_qualified(rels, scope.outer_rels, name, returning, None, pos, out);
-                }
-                QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
-                    let name = ObjectName::from(vec![ident.clone()]);
-                    emit_qualified(rels, scope.outer_rels, &name, returning, None, pos, out);
-                }
-                QualifiedWildcardTarget::FixedRow(expr)
-                | QualifiedWildcardTarget::OtherExpr(expr) => {
-                    walk_expr_stars(expr, rels, scope, returning, None, pos, out);
-                }
-            },
+            SelectItem::QualifiedWildcard(kind, _) => {
+                row_wildcard::collect_qualified(kind, rels, scope, returning, pos, out);
+            }
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
             | SelectItem::ExprWithAliases { expr, .. } => {
@@ -55,6 +43,7 @@ pub(super) fn emit_bare(
             within_function: func,
             line: pos.0,
             column: pos.1,
+            kind: FragmentStarKind::Relation,
         });
         return;
     }
@@ -68,6 +57,7 @@ pub(super) fn emit_bare(
                 within_function: func.clone(),
                 line: pos.0,
                 column: pos.1,
+                kind: FragmentStarKind::Relation,
             });
         }
     }
@@ -102,6 +92,7 @@ pub(super) fn emit_qualified(
         within_function: func,
         line: pos.0,
         column: pos.1,
+        kind: FragmentStarKind::Relation,
     });
 }
 
@@ -138,6 +129,7 @@ fn resolve_in(
                 within_function: func.clone(),
                 line: pos.0,
                 column: pos.1,
+                kind: FragmentStarKind::Relation,
             });
         }
         return true;
@@ -160,6 +152,7 @@ fn resolve_in(
                     within_function: func.clone(),
                     line: pos.0,
                     column: pos.1,
+                    kind: FragmentStarKind::Relation,
                 });
             }
         }

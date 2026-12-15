@@ -1,56 +1,25 @@
-use super::super::{fragment_uncertainty, sql_finding, CompiledOptions, StarPolicy, RULE_ID};
-use super::{StarEnv, StatementEvaluation, StatementSiteFinding};
-use no_mistakes_postgres_engine::{
-    EmbeddedSqlFileFacts, SqlObligationVerdict, SqlStatementFileFacts, SqlVerdictStatus,
+use super::super::finding::star_finding_for_relation;
+use super::super::{
+    executed_unresolved_star, fragment_uncertainty, sql_finding, ExecutedStarContext,
 };
+use super::advice::{native_advisory, LineSpans};
+use super::{StarEnv, StatementEvaluation, StatementSiteFinding};
 use no_mistakes_postgres_sql::statements::{SqlFactSite, SqlStarProjectionFact};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::paths::relative_slash_path;
-use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
-use std::path::Path;
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::sync::Arc;
 
-pub fn verdict_checks(opts: &CompiledOptions) -> Vec<String> {
-    let mut checks = vec!["select-star".to_string()];
-    if opts.policy.check_returning {
-        checks.push("returning-star".to_string());
-    }
-    checks
-}
-
-pub fn evaluate_unanalyzable_calls(
-    root: &Path,
-    opts: &CompiledOptions,
-    embedded: &[&EmbeddedSqlFileFacts],
-    unanalyzable_message: &str,
-) -> Vec<RuleFinding> {
-    if !opts.fail_unanalyzable {
-        return Vec::new();
-    }
-    let mut findings = Vec::new();
-    for file in embedded {
-        let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
-            if call.is_unanalyzable() {
-                findings.push(sql_finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    unanalyzable_message,
-                    "unanalyzable",
-                ));
-            }
-        }
-    }
-    findings
+pub(super) struct PhysicalStarSite<'a> {
+    pub(super) site: &'a SqlFactSite,
+    pub(super) file: &'a str,
+    pub(super) source: &'a Option<Arc<str>>,
 }
 
 pub(super) fn record_width_uncertainty<S: RuleSources>(
     env: &StarEnv<'_, S>,
-    site: &SqlFactSite,
+    loc: &PhysicalStarSite<'_>,
     star: &SqlStarProjectionFact,
+    relation: &str,
     returning: bool,
-    file: &str,
-    source: &Option<Arc<str>>,
     evaluation: &mut StatementEvaluation,
 ) -> bool {
     if env
@@ -61,18 +30,52 @@ pub(super) fn record_width_uncertainty<S: RuleSources>(
         return false;
     }
     let kind = if returning { "RETURNING *" } else { "SELECT *" };
-    let Some(detail) = fragment_uncertainty(
-        env.catalog,
-        &star.relation,
-        env.opts.policy.max_columns,
-        kind,
-    ) else {
+    let Some(detail) =
+        fragment_uncertainty(env.catalog, relation, env.opts.policy.max_columns, kind)
+    else {
         return false;
     };
     if !detail.starts_with("unknown-relation-width:") {
         return false;
     }
-    let line = star.line.max(1);
+    emit_uncertainty(env, loc, star.line.max(1), returning, &detail, evaluation)
+}
+
+pub(super) fn record_star_uncertainty<S: RuleSources>(
+    env: &StarEnv<'_, S>,
+    loc: &PhysicalStarSite<'_>,
+    line: usize,
+    returning: bool,
+    detail: &str,
+    evaluation: &mut StatementEvaluation,
+) {
+    if !emit_uncertainty(env, loc, line, returning, detail, evaluation)
+        && !env.is_native
+        && env.file.variant_locations.is_some()
+    {
+        let subcheck = if returning {
+            "returning-star"
+        } else {
+            "select-star"
+        };
+        evaluation.advisories.push(native_advisory(
+            &env.opts.policy,
+            loc.file,
+            LineSpans::new(loc.source.as_deref().unwrap_or_default()).span(line),
+            subcheck,
+            detail,
+        ));
+    }
+}
+
+fn emit_uncertainty<S: RuleSources>(
+    env: &StarEnv<'_, S>,
+    loc: &PhysicalStarSite<'_>,
+    line: usize,
+    returning: bool,
+    detail: &str,
+    evaluation: &mut StatementEvaluation,
+) -> bool {
     if env.is_native && env.opts.advise_unanalyzable {
         let subcheck = if returning {
             "returning-star"
@@ -81,88 +84,71 @@ pub(super) fn record_width_uncertainty<S: RuleSources>(
         };
         evaluation.advisories.push(native_advisory(
             &env.opts.policy,
-            file,
-            LineSpans::new(source.as_deref().unwrap_or_default()).span(line),
+            loc.file,
+            LineSpans::new(loc.source.as_deref().unwrap_or_default()).span(line),
             subcheck,
-            &detail,
+            detail,
         ));
     }
     if !env.opts.fail_unanalyzable {
         return false;
     }
     evaluation.findings.push(StatementSiteFinding {
-        site: site.clone(),
-        source: source.clone(),
-        finding: sql_finding(file, line, &detail, "unanalyzable"),
+        site: loc.site.clone(),
+        source: loc.source.clone(),
+        finding: sql_finding(loc.file, line, detail, "unanalyzable"),
         baseline_position: None,
     });
     true
 }
 
-pub(super) fn physical_source(
-    root: &Path,
-    sources: &impl RuleSources,
-    facts: &SqlStatementFileFacts,
-    site: &SqlFactSite,
-    fallback_rel: &str,
-    fallback_source: Option<&Arc<str>>,
-) -> (String, Option<Arc<str>>) {
-    let Some(path) = facts
-        .variant_locations
-        .as_ref()
-        .and_then(|locations| locations.position(site.clone()))
-        .and_then(|position| position.source_path.as_ref())
-    else {
-        return (fallback_rel.to_string(), fallback_source.cloned());
+pub(super) fn emit_resolved_star<S: RuleSources>(
+    env: &StarEnv<'_, S>,
+    loc: &PhysicalStarSite<'_>,
+    star: &SqlStarProjectionFact,
+    returning: bool,
+    resolved_relation: &str,
+    evaluation: &mut StatementEvaluation,
+) {
+    let (kind, verb) = if returning {
+        ("RETURNING *", "returns")
+    } else {
+        ("SELECT *", "reads")
     };
-    (
-        relative_slash_path(root, path),
-        read_language_source(sources, path),
-    )
-}
-
-pub(super) struct LineSpans {
-    starts: Vec<usize>,
-    length: usize,
-}
-
-impl LineSpans {
-    pub(super) fn new(source: &str) -> Self {
-        Self {
-            starts: std::iter::once(0)
-                .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
-                .collect(),
-            length: source.len(),
+    if let Some(finding) = star_finding_for_relation(
+        loc.file,
+        star.line,
+        kind,
+        verb,
+        resolved_relation,
+        &env.opts.policy,
+        env.catalog,
+    ) {
+        evaluation.findings.push(StatementSiteFinding {
+            site: loc.site.clone(),
+            source: loc.source.clone(),
+            finding,
+            baseline_position: env
+                .is_native
+                .then_some((star.line.max(1), star.column.max(1))),
+        });
+        return;
+    }
+    let emitted =
+        record_width_uncertainty(env, loc, star, resolved_relation, returning, evaluation);
+    if !emitted && !env.is_native {
+        if let Some(advisory) = executed_unresolved_star(
+            &env.opts.policy,
+            env.catalog,
+            ExecutedStarContext {
+                rel: loc.file,
+                source: loc.source.as_deref(),
+                returning,
+                from_variant: env.file.variant_locations.is_some(),
+            },
+            star,
+        ) {
+            evaluation.advisories.push(advisory);
         }
-    }
-
-    pub(super) fn span(&self, line: usize) -> (u32, u32) {
-        let index = line.saturating_sub(1).min(self.starts.len() - 1);
-        let start = self.starts[index];
-        let end = self.starts.get(index + 1).copied().unwrap_or(self.length);
-        (start as u32, end as u32)
-    }
-}
-
-pub(super) fn native_advisory(
-    opts: &StarPolicy,
-    file: &str,
-    span: (u32, u32),
-    subcheck: &str,
-    reason: &str,
-) -> SqlObligationVerdict {
-    SqlObligationVerdict {
-        profile: opts.embedded.clone(),
-        rule: RULE_ID.into(),
-        application: None,
-        subcheck: subcheck.into(),
-        file: file.into(),
-        span,
-        status: SqlVerdictStatus::Abstain,
-        advisory: true,
-        evidence: None,
-        known_prefix: None,
-        helper_lines: Vec::new(),
-        residual_reasons: vec![reason.into()],
     }
 }

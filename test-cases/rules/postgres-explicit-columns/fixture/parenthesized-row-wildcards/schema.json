@@ -7,6 +7,18 @@
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
         "label": { "dataType": "text", "ordinalPosition": 2 }
       }
+    },
+    "contacts": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "address": { "dataType": "address_record", "ordinalPosition": 2 }
+      }
+    },
+    "envelopes": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "payload": { "dataType": "widgets", "ordinalPosition": 2 }
+      }
     }
   }
 }

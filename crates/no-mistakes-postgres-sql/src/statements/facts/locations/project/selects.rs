@@ -80,7 +80,12 @@ pub(super) fn collect(
                             candidate.qualifier.is_some() == star.qualified
                                 && candidate.function == star.within_function
                                 && candidate.qualifier.as_ref().is_none_or(|qualifier| {
-                                    matches_relation(&node.relations, &star.relation, qualifier)
+                                    star.relation.is_empty()
+                                        || matches_relation(
+                                            &node.relations,
+                                            &star.relation,
+                                            qualifier,
+                                        )
                                 })
                         })
                         .nth(*occurrence)

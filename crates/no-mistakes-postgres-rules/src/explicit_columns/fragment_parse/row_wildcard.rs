@@ -1,19 +1,24 @@
+use super::super::fragment_ast::types::FragmentStarKind;
 use super::super::fragment_ast::FragmentStar;
 use super::readers::read_qualified_name_backwards;
 use super::token_scopes::{
-    enclosing_function, is_known_cte_or_derived, resolve_qualified_relations,
+    enclosing_function, is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
 };
 use super::FragmentContext;
-use no_mistakes_postgres_sql::idents::{ident_key, relation_part_key};
-use no_mistakes_postgres_sql::parse::parse_postgres_sql;
+use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity, relation_part_key};
 use no_mistakes_postgres_sql::star_projection::{
     classify_qualified_wildcard, QualifiedWildcardTarget,
 };
-use sqlparser::ast::{SelectItem, SetExpr, Statement};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
+#[path = "row_wildcard/span.rs"]
+mod span;
+
 enum QualifiedTarget {
-    Resolved(Option<String>),
+    Relation(Option<String>),
+    ParenthesizedIdent { qualifier: String, ident: String },
+    StaticCast(String),
+    UnrecognizedExpr,
     SkipOuter,
 }
 
@@ -26,11 +31,60 @@ pub(super) fn push_qualified(
     pos: (usize, usize),
     out: &mut Vec<FragmentStar>,
 ) {
-    let qualifier = match resolve_qualifier(sql, tokens, prev_prev_idx, index) {
-        QualifiedTarget::Resolved(qualifier) => qualifier,
-        QualifiedTarget::SkipOuter => return,
-    };
+    let target = resolve_qualifier(sql, tokens, prev_prev_idx, index);
     let func = enclosing_function(tokens, index);
+    match target {
+        QualifiedTarget::SkipOuter => {}
+        QualifiedTarget::UnrecognizedExpr => {
+            out.push(FragmentStar {
+                returning,
+                physical_target: false,
+                qualifier: None,
+                relation: None,
+                within_function: func,
+                line: pos.0,
+                column: pos.1,
+                kind: FragmentStarKind::UnrecognizedExpr,
+            });
+        }
+        QualifiedTarget::StaticCast(type_name) => {
+            out.push(FragmentStar {
+                returning,
+                physical_target: true,
+                qualifier: None,
+                relation: Some(type_name),
+                within_function: func,
+                line: pos.0,
+                column: pos.1,
+                kind: FragmentStarKind::StaticCast,
+            });
+        }
+        QualifiedTarget::ParenthesizedIdent { qualifier, ident } => {
+            push_resolved_name(ctx, Some(qualifier), func, returning, pos, Some(ident), out);
+        }
+        QualifiedTarget::Relation(qualifier) => {
+            push_resolved_name(ctx, qualifier, func, returning, pos, None, out);
+        }
+    }
+}
+
+fn push_resolved_name(
+    ctx: &FragmentContext,
+    qualifier: Option<String>,
+    func: Option<String>,
+    returning: bool,
+    pos: (usize, usize),
+    paren_ident: Option<String>,
+    out: &mut Vec<FragmentStar>,
+) {
+    let make_kind = || match &paren_ident {
+        Some(ident) => FragmentStarKind::ParenthesizedIdent {
+            ident: ident.clone(),
+            scope_relations: token_scope_relations(ctx, returning),
+            has_opaque_scope_relation: token_scope_is_opaque(ctx),
+        },
+        None => FragmentStarKind::Relation,
+    };
     let resolved = qualifier.as_deref().map_or_else(Vec::new, |name| {
         resolve_qualified_relations(ctx, name, returning)
     });
@@ -45,6 +99,7 @@ pub(super) fn push_qualified(
                     within_function: func.clone(),
                     line: pos.0,
                     column: pos.1,
+                    kind: make_kind(),
                 });
             }
         }
@@ -60,8 +115,33 @@ pub(super) fn push_qualified(
             within_function: func,
             line: pos.0,
             column: pos.1,
+            kind: make_kind(),
         });
     }
+}
+
+fn token_scope_relations(ctx: &FragmentContext, returning: bool) -> Vec<String> {
+    let mut relations = Vec::new();
+    if returning {
+        if let Some((target, _)) = &ctx.mutation_target {
+            relations.push(target.clone());
+        }
+    }
+    for (rel, _) in &ctx.from_relations {
+        if !is_cte_relation(&ctx.ctes, rel) && !relations.iter().any(|r| r == rel) {
+            relations.push(rel.clone());
+        }
+    }
+    relations
+}
+
+fn token_scope_is_opaque(ctx: &FragmentContext) -> bool {
+    !ctx.derived_aliases.is_empty()
+        || ctx.has_derived_from
+        || ctx
+            .from_relations
+            .iter()
+            .any(|(rel, _)| is_cte_relation(&ctx.ctes, rel))
 }
 
 fn resolve_qualifier(
@@ -71,10 +151,10 @@ fn resolve_qualifier(
     star_idx: usize,
 ) -> QualifiedTarget {
     let Some(idx) = prev_prev_idx else {
-        return QualifiedTarget::Resolved(None);
+        return QualifiedTarget::Relation(None);
     };
     if !matches!(tokens[idx].token, Token::RParen) {
-        return QualifiedTarget::Resolved(read_qualified_name_backwards(tokens, idx, true));
+        return QualifiedTarget::Relation(read_qualified_name_backwards(tokens, idx, true));
     }
     classify_parenthesized(sql, tokens, idx, star_idx)
 }
@@ -85,79 +165,22 @@ fn classify_parenthesized(
     rparen_idx: usize,
     star_idx: usize,
 ) -> QualifiedTarget {
-    match parse_parenthesized_kind(sql, tokens, rparen_idx, star_idx)
+    match span::parse_parenthesized_kind(sql, tokens, rparen_idx, star_idx)
         .as_ref()
         .map(classify_qualified_wildcard)
     {
         Some(QualifiedWildcardTarget::ParenthesizedIdent(ident)) => {
-            QualifiedTarget::Resolved(Some(relation_part_key(&ident_key(ident))))
-        }
-        Some(QualifiedWildcardTarget::FixedRow(_) | QualifiedWildcardTarget::OtherExpr(_)) => {
-            QualifiedTarget::SkipOuter
-        }
-        _ => QualifiedTarget::Resolved(None),
-    }
-}
-
-fn parse_parenthesized_kind(
-    sql: &str,
-    tokens: &[TokenWithSpan],
-    rparen_idx: usize,
-    star_idx: usize,
-) -> Option<sqlparser::ast::SelectItemQualifiedWildcardKind> {
-    let open_idx = matching_lparen(tokens, rparen_idx)?;
-    let start = byte_offset(
-        sql,
-        tokens[open_idx].span.start.line,
-        tokens[open_idx].span.start.column,
-    )?;
-    let end = byte_offset(
-        sql,
-        tokens[star_idx].span.end.line,
-        tokens[star_idx].span.end.column,
-    )?;
-    let expr_star = sql.get(start..end)?;
-    let statements = parse_postgres_sql(&format!("SELECT {expr_star}")).ok()?;
-    let [Statement::Query(query)] = statements.as_slice() else {
-        return None;
-    };
-    let SetExpr::Select(select) = query.body.as_ref() else {
-        return None;
-    };
-    let [SelectItem::QualifiedWildcard(kind, _)] = select.projection.as_slice() else {
-        return None;
-    };
-    Some(kind.clone())
-}
-
-fn matching_lparen(tokens: &[TokenWithSpan], rparen_idx: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for idx in (0..=rparen_idx).rev() {
-        match tokens[idx].token {
-            Token::RParen => depth += 1,
-            Token::LParen => {
-                depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    return Some(idx);
-                }
+            let ident_norm = ident_key(ident);
+            QualifiedTarget::ParenthesizedIdent {
+                qualifier: relation_part_key(&ident_norm),
+                ident: ident_norm,
             }
-            _ => {}
         }
+        Some(QualifiedWildcardTarget::StaticCast { type_name, .. }) => {
+            QualifiedTarget::StaticCast(object_name_identity(type_name))
+        }
+        Some(QualifiedWildcardTarget::FixedRow(_)) => QualifiedTarget::SkipOuter,
+        Some(QualifiedWildcardTarget::OtherExpr(_)) => QualifiedTarget::UnrecognizedExpr,
+        _ => QualifiedTarget::Relation(None),
     }
-    None
-}
-
-fn byte_offset(sql: &str, line: u64, column: u64) -> Option<usize> {
-    let target_line = usize::try_from(line).ok()?.checked_sub(1)?;
-    let target_col = usize::try_from(column).ok()?.checked_sub(1)?;
-    let line_start: usize = sql
-        .split_inclusive('\n')
-        .take(target_line)
-        .map(str::len)
-        .sum();
-    let rest = sql.get(line_start..)?;
-    rest.char_indices()
-        .nth(target_col)
-        .map(|(col_offset, _)| line_start + col_offset)
-        .or_else(|| (rest.chars().count() == target_col).then_some(sql.len()))
 }

@@ -33,9 +33,15 @@ the rule skips that inner projection's star. This also applies through chains
 of non-recursive CTEs when every reference narrows the output. A whole-row use
 such as `cte.*` or `(cte).*` keeps the source star subject to the catalog and `relations`
 checks, even when another consumer selects named columns. A relation row projection
-such as `(w).*` expands with its table schema, whereas an explicit row constructor
-such as `(ROW(...)).*` or `(a, b).*` has fixed width and keeps a sibling
-`UNION ALL` arm's stars visible to the rule. A fixed-width
+such as `(w).*` resolves column names in scope before falling back to table
+aliases (so a composite column sharing an alias name does not produce a false
+whole-table finding, a column typed as a catalog table reports that table, and
+incomplete catalog coverage preserves uncertainty). A static custom cast such as
+`(w::widgets).*` resolves to the cast relation when known, whereas an explicit
+row constructor such as `(ROW(...)).*` or `(a, b).*` has fixed width and keeps a
+sibling `UNION ALL` arm's stars visible to the rule; other parenthesized row
+expressions whose columns cannot be proven are reported as unanalyzable rather
+than passed silently. A fixed-width
 `UNION ALL` arm keeps forwarded stars visible to the rule. A `NATURAL JOIN`
 uses whole rows from its operands, including inside a parenthesized join.
 Other relations keep their own projection demand. Recursive WITH makes

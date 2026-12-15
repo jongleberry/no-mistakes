@@ -36,3 +36,27 @@ export function fragmentWrappedSelectItems(extra?: SQLStatement) {
   q.append(sql` FROM widgets AS w`);
   return query(q);
 }
+
+export function fragmentStaticCast(extra?: SQLStatement) {
+  const q = sql`SELECT (w::widgets).* FROM widgets AS w WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentUnrecognizedExpr(extra?: SQLStatement) {
+  const q = sql`SELECT (make_row()).* FROM widgets AS w WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentColumnShadowsAlias(extra?: SQLStatement) {
+  const q = sql`SELECT (address).* FROM contacts AS address WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentParenthesizedIdentUncatalogedPeer(extra?: SQLStatement) {
+  const q = sql`SELECT (w).* FROM widgets AS w JOIN uncataloged AS u ON u.id = w.id WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

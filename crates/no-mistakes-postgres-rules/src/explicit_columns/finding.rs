@@ -17,6 +17,19 @@ pub fn sql_finding(file: &str, line: usize, message: &str, target: &str) -> Rule
     }
 }
 
+pub(super) fn star_finding_for_relation(
+    file: &str,
+    line: usize,
+    kind: &str,
+    verb: &str,
+    relation: &str,
+    opts: &StarPolicy,
+    catalog: &SchemaCatalog,
+) -> Option<RuleFinding> {
+    let text = relation_message(kind, verb, relation, opts, catalog)?;
+    Some(sql_finding(file, line.max(1), &text, relation))
+}
+
 pub fn star_findings(
     file: &str,
     stars: &[SqlStarProjectionFact],

@@ -38,6 +38,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&direct, &ctx),
@@ -52,6 +53,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&ret_qualified, &ctx),
@@ -66,6 +68,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&ret_target, &ctx),
@@ -80,6 +83,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&ret_bare, &ctx),
@@ -94,6 +98,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&sel_qualified, &ctx),
@@ -108,6 +113,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&sel_cte, &ctx),
@@ -122,6 +128,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&sel_derived, &ctx),
@@ -136,6 +143,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert!(resolved_relations(&sel_unknown, &ctx).is_empty());
 
@@ -147,6 +155,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&ret_cte, &ctx),
@@ -161,6 +170,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert!(resolved_relations(&ret_missing, &ctx).is_empty());
 
@@ -172,6 +182,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert!(resolved_relations(&ret_bare_none, &FragmentContext::default()).is_empty());
 
@@ -183,6 +194,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&sel_bare, &ctx),
@@ -203,6 +215,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&dotted_star, &dotted_ctx),
@@ -220,6 +233,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&join_ret, &join_ctx),
@@ -233,6 +247,7 @@ fn placeholder_and_resolved_relations_cover_all_branches() {
         within_function: None,
         line: 1,
         column: 1,
+        kind: Default::default(),
     };
     assert_eq!(
         resolved_relations(&join_sel, &join_ctx),
@@ -252,6 +267,7 @@ fn executed_unresolved_star_records_advisories_and_respects_exemptions() {
         within_function: within_function.map(str::to_string),
         line,
         column: 1,
+        target_kind: Default::default(),
     };
 
     assert!(executed_unresolved_star(

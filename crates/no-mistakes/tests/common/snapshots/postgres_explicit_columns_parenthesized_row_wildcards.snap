@@ -45,6 +45,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 36,
+          "message": "src/queries.ts:36: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (w::widgets).* FROM widgets AS w`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 38,
+          "message": "src/queries.ts:38: unknown-row-wildcard: SELECT * casts to `unknown_row` which is not a known relation in the schema catalog; list explicit columns or add the relation to the catalog",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (NULL::unknown_row).*`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 40,
+          "message": "src/queries.ts:40: unknown-row-wildcard: SELECT * expands a row expression whose columns cannot be determined statically; expand a known relation or list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (make_row()).*`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 46,
+          "message": "src/queries.ts:46: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (payload).* FROM envelopes AS payload`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 48,
+          "message": "src/queries.ts:48: unknown-row-wildcard: SELECT * on `(w).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (w).* FROM widgets AS w JOIN uncataloged AS u ON u.id = w.id`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 9,
           "message": "src/queries.ts:9: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -77,10 +117,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/fragments.ts",
+          "line": 47,
+          "message": "src/fragments.ts:47: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * expands a row expression whose columns cannot be determined statically; expand a known relation or list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (make_row()).* FROM widgets AS w WHERE 1 = 1`;",
+          "target": "select-star"
+        },
+        {
+          "file": "src/fragments.ts",
           "line": 5,
           "message": "src/fragments.ts:5: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (w).* FROM widgets AS w) SELECT id`;",
+          "target": "select-star"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 59,
+          "message": "src/fragments.ts:59: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * on `(w).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (w).* FROM widgets AS w JOIN uncataloged AS u ON u.id = w.id WHERE 1 = 1`;",
           "target": "select-star"
         }
       ],
@@ -103,6 +159,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/fragments.ts:19: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT (w).* FROM widgets AS w WHERE 1 = 1`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 41,
+          "message": "src/fragments.ts:41: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (w::widgets).* FROM widgets AS w WHERE 1 = 1`;",
           "target": "widgets"
         }
       ],

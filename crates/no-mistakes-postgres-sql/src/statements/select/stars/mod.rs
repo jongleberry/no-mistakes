@@ -3,12 +3,13 @@ pub(in crate::statements) use expr::arg_expr;
 use expr::{span_position, walk_expr};
 
 mod dml;
+mod scope;
 
-use super::super::predicates::base_table;
-use super::super::SqlStarProjectionFact;
+use super::super::{SqlStarProjectionFact, SqlStarTargetKind};
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use crate::star_projection::{classify_qualified_wildcard, QualifiedWildcardTarget};
-use sqlparser::ast::{ObjectName, Select, SelectItem, Spanned, TableFactor, TableWithJoins};
+use scope::StarScope;
+use sqlparser::ast::{ObjectName, Select, SelectItem, Spanned};
 
 pub(super) fn returning(
     sql: &str,
@@ -29,17 +30,17 @@ pub(super) fn collect(
     line: usize,
     narrowed: bool,
 ) -> Vec<SqlStarProjectionFact> {
-    let rels = base_relations(&select.from, ctes);
+    let scope = StarScope::from_from(&select.from, ctes);
     let mut out = Vec::new();
     for item in crate::star_projection::visible_items(select, narrowed) {
-        collect_items(std::slice::from_ref(item), &rels, (line, 1), &mut out);
+        collect_items(std::slice::from_ref(item), &scope, (line, 1), &mut out);
     }
     out
 }
 
 fn collect_items(
     items: &[SelectItem],
-    rels: &[BaseRel],
+    scope: &StarScope,
     position: (usize, usize),
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
@@ -47,72 +48,77 @@ fn collect_items(
         let position = span_position(item.span(), position);
         match item {
             SelectItem::Wildcard(_) => {
-                for rel in rels {
-                    push(out, &rel.table, false, None, position);
+                for rel in &scope.rels {
+                    push(
+                        out,
+                        &rel.table,
+                        false,
+                        None,
+                        position,
+                        SqlStarTargetKind::Relation,
+                    );
                 }
             }
             SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
                 QualifiedWildcardTarget::ObjectName(name) => {
-                    record_qualified(rels, name, None, position, out);
+                    record_qualified(&scope.rels, name, None, position, out);
                 }
                 QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
-                    record_qualified(
-                        rels,
-                        &ObjectName::from(vec![ident.clone()]),
+                    let ident_norm = ident_key(ident);
+                    let key = relation_part_key(&ident_norm);
+                    let matched = resolve(&scope.rels, &ObjectName::from(vec![ident.clone()]));
+                    if matched.is_none()
+                        && scope.local_non_base_names.iter().any(|name| name == &key)
+                    {
+                        continue;
+                    }
+                    push(
+                        out,
+                        matched.map_or("", |rel| rel.table.as_str()),
+                        true,
                         None,
                         position,
-                        out,
+                        SqlStarTargetKind::ParenthesizedIdent {
+                            ident: ident_norm,
+                            scope_relations: scope.relation_names(),
+                            scope_explicit_columns: scope.explicit_columns.clone(),
+                            has_opaque_scope_relation: scope.has_opaque_relation,
+                        },
                     );
                 }
-                QualifiedWildcardTarget::FixedRow(expr)
-                | QualifiedWildcardTarget::OtherExpr(expr) => walk_expr(expr, rels, position, out),
+                QualifiedWildcardTarget::StaticCast { expr, type_name } => {
+                    walk_expr(expr, &scope.rels, position, out);
+                    let rel = object_name_identity(type_name);
+                    push(
+                        out,
+                        &rel,
+                        false,
+                        None,
+                        position,
+                        SqlStarTargetKind::StaticCast,
+                    );
+                }
+                QualifiedWildcardTarget::FixedRow(expr) => {
+                    walk_expr(expr, &scope.rels, position, out);
+                }
+                QualifiedWildcardTarget::OtherExpr(expr) => {
+                    walk_expr(expr, &scope.rels, position, out);
+                    push(
+                        out,
+                        "",
+                        false,
+                        None,
+                        position,
+                        SqlStarTargetKind::UnrecognizedExpr,
+                    );
+                }
             },
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
-            | SelectItem::ExprWithAliases { expr, .. } => walk_expr(expr, rels, position, out),
-        }
-    }
-}
-
-fn base_relations(from: &[TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
-    let mut rels = Vec::new();
-    for table in from {
-        push_factor(&table.relation, ctes, &mut rels);
-        for join in &table.joins {
-            push_factor(&join.relation, ctes, &mut rels);
-        }
-    }
-    rels
-}
-
-fn push_factor(factor: &TableFactor, ctes: &[String], rels: &mut Vec<BaseRel>) {
-    match factor {
-        TableFactor::Table {
-            name,
-            alias,
-            args: None,
-            ..
-        } => {
-            let Some(_) = base_table(name, ctes) else {
-                return;
-            };
-            let table = object_name_identity(name);
-            if table.is_empty() {
-                return;
+            | SelectItem::ExprWithAliases { expr, .. } => {
+                walk_expr(expr, &scope.rels, position, out)
             }
-            rels.push(BaseRel {
-                table,
-                alias: alias
-                    .as_ref()
-                    .map(|alias| relation_part_key(&ident_key(&alias.name))),
-            });
         }
-        TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => {
-            rels.extend(base_relations(std::slice::from_ref(table_with_joins), ctes));
-        }
-        _ => {}
     }
 }
 
@@ -126,7 +132,14 @@ fn record_qualified(
     let Some(rel) = resolve(rels, name) else {
         return;
     };
-    push(out, &rel.table, true, within_function, position);
+    push(
+        out,
+        &rel.table,
+        true,
+        within_function,
+        position,
+        SqlStarTargetKind::Relation,
+    );
 }
 
 fn resolve<'a>(rels: &'a [BaseRel], name: &ObjectName) -> Option<&'a BaseRel> {
@@ -150,6 +163,7 @@ fn push(
     qualified: bool,
     within_function: Option<String>,
     (line, column): (usize, usize),
+    target_kind: SqlStarTargetKind,
 ) {
     out.push(SqlStarProjectionFact {
         relation: relation.to_string(),
@@ -157,6 +171,7 @@ fn push(
         within_function,
         line,
         column: column.max(1),
+        target_kind,
     });
 }
 

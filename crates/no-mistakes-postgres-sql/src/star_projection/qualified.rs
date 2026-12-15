@@ -1,11 +1,15 @@
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName, ObjectNamePart,
-    SelectItemQualifiedWildcardKind,
+    CastKind, DataType, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectName,
+    ObjectNamePart, SelectItemQualifiedWildcardKind,
 };
 
 pub enum QualifiedWildcardTarget<'a> {
     ObjectName(&'a ObjectName),
     ParenthesizedIdent(&'a Ident),
+    StaticCast {
+        expr: &'a Expr,
+        type_name: &'a ObjectName,
+    },
     FixedRow(&'a Expr),
     OtherExpr(&'a Expr),
 }
@@ -25,10 +29,24 @@ pub fn classify_qualified_wildcard(
                 }
             }
             if is_fixed_width_row_constructor(inner) {
-                QualifiedWildcardTarget::FixedRow(expr)
-            } else {
-                QualifiedWildcardTarget::OtherExpr(expr)
+                return QualifiedWildcardTarget::FixedRow(expr);
             }
+            if let Expr::Cast {
+                kind: CastKind::Cast | CastKind::DoubleColon,
+                expr: cast_inner,
+                data_type: DataType::Custom(type_name, modifiers),
+                format: None,
+                ..
+            } = inner
+            {
+                if modifiers.is_empty() {
+                    return QualifiedWildcardTarget::StaticCast {
+                        expr: cast_inner,
+                        type_name,
+                    };
+                }
+            }
+            QualifiedWildcardTarget::OtherExpr(expr)
         }
     }
 }

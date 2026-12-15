@@ -123,6 +123,7 @@ fn non_recursive_cte_body_does_not_hide_same_named_physical_table() {
         within_function: None,
         line: 1,
         column: 10,
+        kind: Default::default(),
     };
     let empty: Vec<String> = Vec::new();
     // Unfinished nested CTE definitions are invalidated across opaque appends and raw holes.

@@ -111,6 +111,7 @@ pub(super) fn collect_table_expr(table: &Table, ctes: &[String], out: &mut Vec<F
             within_function: None,
             line,
             column,
+            kind: Default::default(),
         });
     }
 }

@@ -32,3 +32,17 @@ query(`WITH seed AS (SELECT * FROM widgets),
 query(`SELECT (ROW(NULL::uuid, 'label'::text)).*`);
 
 query(`UPDATE widgets AS w SET label = 'ok' RETURNING (w).*`);
+
+query(`SELECT (w::widgets).* FROM widgets AS w`);
+
+query(`SELECT (NULL::unknown_row).*`);
+
+query(`SELECT (make_row()).*`);
+
+query(`SELECT (address).* FROM contacts AS address`);
+
+query(`SELECT (address).* FROM contacts AS c`);
+
+query(`SELECT (payload).* FROM envelopes AS payload`);
+
+query(`SELECT (w).* FROM widgets AS w JOIN uncataloged AS u ON u.id = w.id`);

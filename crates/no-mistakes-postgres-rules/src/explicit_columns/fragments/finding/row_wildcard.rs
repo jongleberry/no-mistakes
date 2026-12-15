@@ -1,0 +1,127 @@
+use super::super::super::{
+    fragment_ast::FragmentStar,
+    fragment_parse::FragmentContext,
+    resolve::{
+        resolve_known_relation, resolve_parenthesized_ident, ParenthesizedIdentQuery,
+        ResolvedStarTarget,
+    },
+};
+use super::super::advisory::resolved_relations;
+use super::super::{FileScanner, JoinedPieces};
+use super::FragmentStarKind;
+
+impl FileScanner<'_> {
+    pub(super) fn resolve_static_cast(
+        &mut self,
+        star: &FragmentStar,
+        line: usize,
+        origin: u32,
+        kind: &str,
+        verb: &str,
+    ) {
+        let rel = star.relation.as_deref().unwrap_or_default();
+        if let Some(resolved_rel) = resolve_known_relation(rel, self.opts, self.catalog) {
+            self.emit_for_relation(origin, line, star.returning, &resolved_rel, kind, verb);
+        } else {
+            self.emit_advisory(
+                origin,
+                line,
+                &format!("unknown-row-wildcard:cast:{rel}"),
+                star.returning,
+                format!(
+                    "unknown-row-wildcard: {kind} casts to `{rel}` which is not a known relation in the schema catalog; list explicit columns or add the relation to the catalog"
+                ),
+            );
+        }
+    }
+
+    pub(super) fn resolve_parenthesized_star(
+        &mut self,
+        star: &FragmentStar,
+        ctx: &FragmentContext,
+        pieces: &JoinedPieces,
+        (index, line, origin): (usize, usize, u32),
+        (kind, verb): (&str, &str),
+    ) {
+        let FragmentStarKind::ParenthesizedIdent {
+            ident,
+            scope_relations,
+            has_opaque_scope_relation,
+        } = &star.kind
+        else {
+            return;
+        };
+        let candidates: Vec<_> = resolved_relations(star, ctx)
+            .into_iter()
+            .filter(|(rel, phys)| {
+                !self.is_local_relation_alias(star, ctx, pieces, index, rel, *phys)
+            })
+            .map(|(rel, _)| rel)
+            .collect();
+        let mut all_scope = scope_relations.to_vec();
+        for (rel, _) in &ctx.from_relations {
+            if !ctx.ctes.iter().any(|c| c == rel) && !all_scope.iter().any(|r| r == rel) {
+                all_scope.push(rel.clone());
+            }
+        }
+        if star.returning {
+            if let Some((target, _)) = &ctx.mutation_target {
+                if !all_scope.iter().any(|r| r == target) {
+                    all_scope.push(target.clone());
+                }
+            }
+        }
+        let has_opaque = *has_opaque_scope_relation
+            || !ctx.derived_aliases.is_empty()
+            || ctx.has_derived_from
+            || ctx
+                .from_relations
+                .iter()
+                .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
+
+        if candidates.is_empty() && all_scope.is_empty() && !has_opaque {
+            if star
+                .qualifier
+                .as_deref()
+                .is_some_and(|q| pieces.declares(q))
+            {
+                return;
+            }
+            self.emit_advisory(
+                origin,
+                line,
+                &format!("unresolved:{kind}"),
+                star.returning,
+                format!("unresolved relation `{ident}` for {kind} in SQL fragment"),
+            );
+            return;
+        }
+        let matched = (candidates.len() == 1).then(|| candidates[0].as_str());
+        match resolve_parenthesized_ident(
+            &ParenthesizedIdentQuery {
+                ident,
+                matched_relation: matched,
+                scope_relations: &all_scope,
+                scope_explicit_columns: &[],
+                has_opaque_scope_relation: has_opaque,
+                kind,
+            },
+            self.opts,
+            self.catalog,
+        ) {
+            ResolvedStarTarget::NonTableColumn => {}
+            ResolvedStarTarget::Relation(relation) => {
+                self.emit_for_relation(origin, line, star.returning, &relation, kind, verb);
+            }
+            ResolvedStarTarget::Uncertain(detail) => {
+                self.emit_advisory(
+                    origin,
+                    line,
+                    &format!("unknown-row-wildcard:{ident}"),
+                    star.returning,
+                    detail,
+                );
+            }
+        }
+    }
+}

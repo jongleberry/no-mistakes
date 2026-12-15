@@ -1,4 +1,4 @@
-use super::{base_relations, collect_items, BaseRel};
+use super::{collect_items, scope::StarScope, BaseRel};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statements::SqlStarProjectionFact;
 use sqlparser::ast::{
@@ -29,7 +29,12 @@ fn collect(
                         .as_ref()
                         .map(|alias| relation_part_key(&ident_key(&alias.alias))),
                 };
-                emit(&target, &[], insert.returning.as_deref(), out);
+                emit(
+                    &target,
+                    StarScope::default(),
+                    insert.returning.as_deref(),
+                    out,
+                );
             }
             if let Some(source) = insert.source.as_deref() {
                 collect_query(sql, source, ctes, out);
@@ -44,18 +49,19 @@ fn collect(
                     ) => tables.as_slice(),
                     None => &[],
                 };
-                let mut peers = base_relations(from, ctes);
+                let mut peers = StarScope::from_from(from, ctes);
                 for join in &update.table.joins {
-                    super::push_factor(&join.relation, ctes, &mut peers);
+                    peers.push_factor(&join.relation, ctes);
                 }
-                emit(&target, &peers, update.returning.as_deref(), out);
+                emit(&target, peers, update.returning.as_deref(), out);
             }
         }
         Statement::Delete(delete) => {
             if let Some(table) = delete_target(&delete.from) {
                 if let Some(target) = target_factor(&table.relation) {
-                    let peers = base_relations(delete.using.as_deref().unwrap_or_default(), ctes);
-                    emit(&target, &peers, delete.returning.as_deref(), out);
+                    let peers =
+                        StarScope::from_from(delete.using.as_deref().unwrap_or_default(), ctes);
+                    emit(&target, peers, delete.returning.as_deref(), out);
                 }
             }
         }
@@ -102,23 +108,23 @@ fn collect_set(sql: &str, expr: &SetExpr, ctes: &[String], out: &mut Vec<SqlStar
 
 fn emit(
     target: &BaseRel,
-    peers: &[BaseRel],
+    peers: StarScope,
     items: Option<&[SelectItem]>,
     out: &mut Vec<SqlStarProjectionFact>,
 ) {
     let Some(items) = items else {
         return;
     };
-    let rels: Vec<_> = std::iter::once(target)
-        .chain(peers.iter())
-        .cloned()
-        .collect();
+    let mut target_only = StarScope::default();
+    target_only.rels.push(target.clone());
+    let mut all = peers;
+    all.rels.insert(0, target.clone());
     for item in items {
         // Bare RETURNING * expands only the mutation target; qualified stars see FROM/USING peers.
         let visible = if matches!(item, SelectItem::Wildcard(_)) {
-            std::slice::from_ref(target)
+            &target_only
         } else {
-            &rels
+            &all
         };
         collect_items(std::slice::from_ref(item), visible, (1, 1), out);
     }

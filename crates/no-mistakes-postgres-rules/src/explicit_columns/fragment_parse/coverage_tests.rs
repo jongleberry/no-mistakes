@@ -96,7 +96,11 @@ fn parenthesized_row_wildcard_token_fallback_edges() {
         ),
         ("SELECT ).* FROM wide w WHERE id =", vec![None]),
         ("SELECT )(w).* FROM wide w WHERE id =", vec![Some("wide")]),
-        ("SELECT (make_row()).* FROM wide w WHERE id =", vec![]),
+        ("SELECT (make_row()).* FROM wide w WHERE id =", vec![None]),
+        (
+            "SELECT (w::wide).* FROM wide w WHERE id =",
+            vec![Some("wide")],
+        ),
         (
             "SELECT (\n  w\n).* FROM wide w WHERE id =",
             vec![Some("wide")],

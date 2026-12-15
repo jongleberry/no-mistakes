@@ -1,8 +1,9 @@
+mod advice;
 mod support;
 
-use super::{
-    executed_unresolved_star, sql_finding, star_findings, CompiledOptions, ExecutedStarContext,
-};
+use super::resolve::{resolve_star_target, ResolvedStarTarget};
+use super::{sql_finding, CompiledOptions};
+use advice::{native_advisory, physical_source, LineSpans};
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlObligationVerdict, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statements::{SqlFactSite, SqlStarProjectionFact};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -10,9 +11,9 @@ use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
 use std::path::Path;
 use std::sync::Arc;
-use support::{native_advisory, physical_source, record_width_uncertainty, LineSpans};
+use support::{emit_resolved_star, record_star_uncertainty, PhysicalStarSite};
 
-pub use support::{evaluate_unanalyzable_calls, verdict_checks};
+pub use advice::{evaluate_unanalyzable_calls, verdict_checks};
 
 #[derive(Debug)]
 pub struct StatementSiteFinding {
@@ -121,11 +122,14 @@ impl<S: RuleSources> StarEnv<'_, S> {
         returning: bool,
         evaluation: &mut StatementEvaluation,
     ) {
-        let (kind, verb) = if returning {
-            ("RETURNING *", "returns")
-        } else {
-            ("SELECT *", "reads")
-        };
+        if self
+            .opts
+            .policy
+            .allows_whole_row(star.within_function.as_deref())
+        {
+            return;
+        }
+        let kind = if returning { "RETURNING *" } else { "SELECT *" };
         let (physical_rel, physical_source) = physical_source(
             self.root,
             self.sources,
@@ -134,51 +138,28 @@ impl<S: RuleSources> StarEnv<'_, S> {
             self.rel,
             self.source,
         );
-        let produced = star_findings(
-            &physical_rel,
-            std::slice::from_ref(star),
-            kind,
-            verb,
-            &self.opts.policy,
-            self.catalog,
-        );
-        if produced.is_empty() {
-            let emitted = record_width_uncertainty(
-                self,
-                &site,
-                star,
-                returning,
-                &physical_rel,
-                &physical_source,
-                evaluation,
-            );
-            if !emitted && !self.is_native {
-                if let Some(advisory) = executed_unresolved_star(
-                    &self.opts.policy,
-                    self.catalog,
-                    ExecutedStarContext {
-                        rel: &physical_rel,
-                        source: physical_source.as_deref(),
+        let loc = PhysicalStarSite {
+            site: &site,
+            file: &physical_rel,
+            source: &physical_source,
+        };
+        let resolved_relation =
+            match resolve_star_target(star, kind, &self.opts.policy, self.catalog) {
+                ResolvedStarTarget::NonTableColumn => return,
+                ResolvedStarTarget::Uncertain(detail) => {
+                    record_star_uncertainty(
+                        self,
+                        &loc,
+                        star.line.max(1),
                         returning,
-                        from_variant: self.file.variant_locations.is_some(),
-                    },
-                    star,
-                ) {
-                    evaluation.advisories.push(advisory);
+                        &detail,
+                        evaluation,
+                    );
+                    return;
                 }
-            }
-            return;
-        }
-        for finding in produced {
-            evaluation.findings.push(StatementSiteFinding {
-                site: site.clone(),
-                source: physical_source.clone(),
-                finding,
-                baseline_position: self
-                    .is_native
-                    .then_some((star.line.max(1), star.column.max(1))),
-            });
-        }
+                ResolvedStarTarget::Relation(rel) => rel,
+            };
+        emit_resolved_star(self, &loc, star, returning, &resolved_relation, evaluation);
     }
 }
 

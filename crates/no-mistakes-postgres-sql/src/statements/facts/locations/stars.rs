@@ -26,8 +26,19 @@ pub(super) fn items(items: &[SelectItem]) -> Vec<Star> {
                     function: None,
                     at: at(item.span()),
                 }),
-                QualifiedWildcardTarget::FixedRow(expr)
+                QualifiedWildcardTarget::StaticCast { expr, .. }
                 | QualifiedWildcardTarget::OtherExpr(expr) => {
+                    out.push(Star {
+                        qualifier: None,
+                        function: None,
+                        at: at(item.span()),
+                    });
+                    let _: ControlFlow<()> = expr.visit_erased(&mut Functions {
+                        out: &mut out,
+                        depth: 0,
+                    });
+                }
+                QualifiedWildcardTarget::FixedRow(expr) => {
                     let _: ControlFlow<()> = expr.visit_erased(&mut Functions {
                         out: &mut out,
                         depth: 0,

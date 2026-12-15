@@ -45,6 +45,24 @@ fn classifies_object_names_parenthesized_idents_fixed_rows_and_other_exprs() {
         QualifiedWildcardTarget::FixedRow(_)
     ));
     assert!(matches!(
+        classify_qualified_wildcard(&first_qualified_kind(
+            "SELECT (w::widgets).* FROM widgets w"
+        )),
+        QualifiedWildcardTarget::StaticCast { type_name, .. } if type_name.to_string() == "widgets"
+    ));
+    assert!(matches!(
+        classify_qualified_wildcard(&first_qualified_kind(
+            "SELECT (CAST(w AS public.widgets)).* FROM widgets w"
+        )),
+        QualifiedWildcardTarget::StaticCast { type_name, .. } if type_name.to_string() == "public.widgets"
+    ));
+    assert!(matches!(
+        classify_qualified_wildcard(&first_qualified_kind(
+            "SELECT (w::widgets[]).* FROM widgets w"
+        )),
+        QualifiedWildcardTarget::OtherExpr(_)
+    ));
+    assert!(matches!(
         classify_qualified_wildcard(&first_qualified_kind("SELECT (ROW(w.*)).* FROM widgets w")),
         QualifiedWildcardTarget::OtherExpr(_)
     ));

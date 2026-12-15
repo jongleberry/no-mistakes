@@ -85,7 +85,9 @@ impl WholeRowUses {
                 QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
                     self.note(ident_key(ident));
                 }
-                QualifiedWildcardTarget::FixedRow(_) | QualifiedWildcardTarget::OtherExpr(_) => {}
+                QualifiedWildcardTarget::StaticCast { .. }
+                | QualifiedWildcardTarget::FixedRow(_)
+                | QualifiedWildcardTarget::OtherExpr(_) => {}
             },
             _ => {}
         }

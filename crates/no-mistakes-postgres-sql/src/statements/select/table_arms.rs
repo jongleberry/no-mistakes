@@ -111,6 +111,7 @@ fn set_arms(
                         within_function: None,
                         line,
                         column: source.at.1.max(1),
+                        target_kind: Default::default(),
                     })
                     .into_iter()
                     .collect(),

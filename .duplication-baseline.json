@@ -48,7 +48,7 @@
     },
     {
       "file": "crates/no-mistakes-postgres-engine/src/embedded/dml_kind/lex.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/scan/analysis/sql.rs#b74cd1f4eb40f3f4:b74cd1f4eb40f3f4",
+      "symbol": "crates/no-mistakes-postgres-rules/src/conflict_ordering/analysis/sql.rs#b74cd1f4eb40f3f4:b74cd1f4eb40f3f4",
       "max": 26
     },
     {
@@ -68,82 +68,92 @@
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#2341a3c5c1202427:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#029f2c2c1624d41f:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#2b695714f6aa9583:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#2801b833346a7b6c:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#2fa613193f0c4b94:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#2a2da1e18c25a5cc:d18589e6dcf9de0c",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#34fa21c90f601275:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#335db17d389d83a5:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#46ffc33eaca3e077:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#4b028f301c0bd156:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#602dc67f4dc55b87:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#4e6e9d7f052cc9cc:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#69be25b832cf586a:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#5e398693b406a600:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#8327336cd660434a:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#6667c70184fdf04c:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#8c96e18165846049:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#6bd695cd9ffc18f7:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#9b24e6b1290f90cc:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#830399587f62b06e:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#a0515e948d0b3747:d18589e6dcf9de0c",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#a4df3777c36fe7c4:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#b414e06fe1770189:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#c82f5055e88e4f6b:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#d13cd8e6b52f633a:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#c9732549853ba23d:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#eccbc49022a74df1:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#d3f111dfcf76b100:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#f2526d0d1fb1901a:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#d516c65989785cc0:9eccf11a23aee14d",
       "max": 31
     },
     {
       "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#f72e60716e646f27:9eccf11a23aee14d",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#dc945ba5dfb8389c:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#ddb16bfcd38f820b:9eccf11a23aee14d",
+      "max": 31
+    },
+    {
+      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/mod_postgres.rs#dffb640662eaabbf:9eccf11a23aee14d",
       "max": 31
     },
     {
@@ -789,6 +799,11 @@
     {
       "file": "crates/no-mistakes/src/codebase/rules/postgres_column_naming.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/postgres_finite_text_columns.rs#bc36452453fb17fd:bc36452453fb17fd",
+      "max": 20
+    },
+    {
+      "file": "crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/scan.rs",
+      "symbol": "crates/no-mistakes/src/codebase/rules/postgres_lock_ordering/scan.rs#b3edfd87a006cfee:b3edfd87a006cfee",
       "max": 20
     },
     {

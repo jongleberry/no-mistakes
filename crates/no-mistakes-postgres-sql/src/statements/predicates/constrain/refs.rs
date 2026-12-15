@@ -68,9 +68,13 @@ impl Visitor for RowDependentScan<'_> {
 fn row_dependent_node(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     match expr {
         Expr::Identifier(ident) if is_placeholder(ident, ctx.positions) => false,
-        Expr::Identifier(ident) => ctx
-            .outputs
-            .row_dependent_bare(&crate::idents::ident_key(ident)),
+        Expr::Identifier(ident) => {
+            let name = crate::idents::ident_key(ident);
+            // A bare subquery reference can bind to an outer positional alias.
+            // Until local ownership is proven, it cannot certify an independent bound.
+            ctx.outputs.row_dependent_bare(&name)
+                || ctx.instances[ctx.index].column_aliases.contains(&name)
+        }
         Expr::CompoundIdentifier(parts) => qualifier_and_column(parts)
             .is_some_and(|(qualifier, _)| ctx.outputs.row_dependent_qualifier(&qualifier)),
         _ => false,

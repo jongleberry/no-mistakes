@@ -7,6 +7,7 @@ fn postgres_required_predicates_runtime_tables_check_json_snapshot() {
     let embedded = rules_path(RULE, "fixture", "runtime-tables-embedded");
     let cases = [
         ("sql", root.clone(), root.join(".no-mistakes.yml")),
+        ("subquery", root.clone(), root.join("subquery.yml")),
         (
             "embedded",
             embedded.clone(),

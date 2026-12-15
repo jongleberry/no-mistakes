@@ -32,22 +32,42 @@ pub(super) fn node_label(node: &NodeId) -> String {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Reach {
     pub(super) path: Vec<String>,
+    pub(super) cross_file_hops: usize,
     pub(super) transaction: bool,
 }
+pub(super) fn cross_file_hops(path: &[NodeId]) -> usize {
+    path.windows(2)
+        .filter(|pair| pair[0].as_file() != pair[1].as_file())
+        .count()
+}
 pub(super) fn prefer_nontransaction(left: Reach, right: Reach) -> Reach {
-    if left.transaction && !right.transaction {
-        right
-    } else {
+    if (left.transaction, left.path.len(), left.cross_file_hops, &left.path)
+        <= (right.transaction, right.path.len(), right.cross_file_hops, &right.path)
+    {
         left
+    } else {
+        right
     }
 }
+pub(super) fn select_transitive_reach<'a>(
+    site_file: &std::path::Path,
+    nodes: impl Iterator<Item = &'a NodeId>,
+    excluded: &[NodeId],
+    reachable: &BTreeMap<NodeId, Option<Reach>>,
+) -> Option<Reach> {
+    nodes
+        .filter(|node| excluded.binary_search(node).is_err())
+        .filter_map(|node| {
+            let mut reach = reachable.get(node).cloned().flatten()?;
+            reach.cross_file_hops += usize::from(node.as_file() != Some(site_file));
+            Some(reach)
+        })
+        .reduce(prefer_nontransaction)
+}
 pub(super) fn shortest(values: impl Iterator<Item = Reach>) -> Option<Reach> {
-    values.min_by(|left, right| {
-        (left.path.len(), &left.path, left.transaction).cmp(&(
-            right.path.len(),
-            &right.path,
-            right.transaction,
-        ))
+    values.min_by(|l, r| {
+        (l.path.len(), l.cross_file_hops, &l.path, l.transaction)
+            .cmp(&(r.path.len(), r.cross_file_hops, &r.path, r.transaction))
     })
 }
 
@@ -86,6 +106,7 @@ pub(super) fn reachable(
                             labels.push(site.source_callee.clone());
                             Reach {
                                 path: labels,
+                                cross_file_hops: cross_file_hops(&path),
                                 transaction: *transaction,
                             }
                         })
@@ -125,12 +146,7 @@ pub(super) struct Pending {
 
 impl Pending {
     pub(super) fn new(caller: u32, finding: super::RuleFinding) -> Self {
-        Self {
-            caller,
-            finding,
-            invocation: None,
-            downstream: None,
-        }
+        Self { caller, finding, invocation: None, downstream: None }
     }
 }
 

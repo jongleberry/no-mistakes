@@ -4,6 +4,15 @@ pub struct ReceiverDispatch {
     pub super_access: FxHashMap<usize, (bool, bool)>,
     pub getters: FxHashMap<CallableId, FxHashSet<String>>,
     pub setters: FxHashMap<CallableId, FxHashSet<String>>,
+    pub heritage_bases: Vec<ClassHeritageBase>,
+    pub returned_classes: FxHashMap<CallableId, Vec<CallableId>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClassHeritageBase {
+    pub class_id: CallableId,
+    pub scope: String,
+    pub expression: ValueExpression,
 }
 
 // A function callback takes its receiver from the second argument. An
@@ -41,6 +50,41 @@ impl ImportCollector {
                 .super_access
                 .insert(index, (read, write));
         }
+    }
+
+    fn note_returned_class_expressions(
+        &mut self,
+        owner: CallableId,
+        expression: &Expression<'_>,
+    ) {
+        let mut classes = Vec::new();
+        collect_returned_class_expressions(expression, &mut classes);
+        if !classes.is_empty() {
+            self.receiver_dispatch
+                .returned_classes
+                .entry(owner)
+                .or_default()
+                .extend(classes);
+        }
+    }
+}
+
+fn collect_returned_class_expressions(expression: &Expression<'_>, out: &mut Vec<CallableId>) {
+    match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
+        Expression::ClassExpression(class)
+            if class.id.is_some() || class.heritage_expression().is_some() =>
+        {
+            out.push(CallableId(class.span.start));
+        }
+        Expression::ConditionalExpression(conditional) => {
+            collect_returned_class_expressions(&conditional.consequent, out);
+            collect_returned_class_expressions(&conditional.alternate, out);
+        }
+        Expression::LogicalExpression(logical) => {
+            collect_returned_class_expressions(&logical.left, out);
+            collect_returned_class_expressions(&logical.right, out);
+        }
+        _ => {}
     }
 }
 

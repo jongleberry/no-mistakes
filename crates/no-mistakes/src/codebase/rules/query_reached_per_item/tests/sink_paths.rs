@@ -41,6 +41,7 @@ pub(crate) fn legacy_reachable(
                             labels.push(site.source_callee.clone());
                             Reach {
                                 path: labels,
+                                cross_file_hops: super::super::traces::cross_file_hops(&path),
                                 transaction: *transaction,
                             }
                         })

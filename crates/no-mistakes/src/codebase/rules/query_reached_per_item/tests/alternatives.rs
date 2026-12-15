@@ -112,10 +112,12 @@ fn mixed_alternatives_override_transaction_spelling_in_either_order() {
 fn direct_transaction_and_reached_query_keep_nontransaction_evidence() {
     let direct = || Reach {
         path: vec!["transaction".into()],
+        cross_file_hops: 0,
         transaction: true,
     };
     let helper = || Reach {
         path: vec!["helper".into(), "query".into()],
+        cross_file_hops: 0,
         transaction: false,
     };
     for paths in [vec![direct(), helper()], vec![helper(), direct()]] {

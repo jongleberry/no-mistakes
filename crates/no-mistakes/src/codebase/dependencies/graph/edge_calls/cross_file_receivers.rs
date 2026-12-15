@@ -1,6 +1,18 @@
 type SubclassEntry = (std::path::PathBuf, String, CallableId);
 type SubclassMap = FxHashMap<(std::path::PathBuf, CallableId), Vec<SubclassEntry>>;
 
+struct SubclassGraph {
+    direct: SubclassMap,
+    chains: DynamicChainMap,
+}
+
+impl SubclassGraph {
+    fn has_descendants(&self, file: &std::path::Path, id: CallableId) -> bool {
+        let key = (file.to_path_buf(), id);
+        self.direct.contains_key(&key) || self.chains.contains_key(&key)
+    }
+}
+
 struct CrossFileOverrideCollect<'a> {
     base_file: &'a std::path::Path,
     member: &'a str,
@@ -24,10 +36,13 @@ struct ReceiverSiteSeed<'a> {
 fn project_cross_file_receivers(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     pass: &mut CallPass,
 ) {
-    let Some(subclasses) = build_subclass_map(&pass.constructor_bases) else {
+    let Some(subclasses) =
+        build_subclass_graph(edge_inputs, facts, resolver, indexes, &pass.constructor_bases)
+    else {
         return;
     };
     let mut extra_edges = Vec::new();
@@ -44,9 +59,16 @@ fn project_cross_file_receivers(
     pass.edges.extend(extra_edges);
 }
 
-fn build_subclass_map(constructor_bases: &[(NodeId, NodeId)]) -> Option<SubclassMap> {
+fn build_subclass_graph(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+    indexes: &CallableResolutionIndexes,
+    constructor_bases: &[(NodeId, NodeId)],
+) -> Option<SubclassGraph> {
     let mut has_cross_file = false;
-    let mut map: SubclassMap = fx_map();
+    let mut direct: SubclassMap = fx_map();
+    let mut static_derived = fx_set();
     for (derived, base) in constructor_bases {
         let (
             NodeId::Symbol {
@@ -64,23 +86,27 @@ fn build_subclass_map(constructor_bases: &[(NodeId, NodeId)]) -> Option<Subclass
             continue;
         };
         has_cross_file |= child_file != base_file;
-        map.entry((base_file.to_path_buf(), *base_id))
+        static_derived.insert((child_file.to_path_buf(), *child_id));
+        direct
+            .entry((base_file.to_path_buf(), *base_id))
             .or_default()
             .push((child_file.to_path_buf(), child_scope.to_string(), *child_id));
     }
-    if !has_cross_file {
+    let (chains, dynamic_cross_file) =
+        collect_dynamic_chains(edge_inputs, facts, resolver, indexes, &static_derived);
+    if !(has_cross_file || dynamic_cross_file) {
         return None;
     }
-    for children in map.values_mut() {
+    for children in direct.values_mut() {
         children.sort();
         children.dedup();
     }
-    Some(map)
+    Some(SubclassGraph { direct, chains })
 }
 
 fn extend_site_with_cross_file_overrides(
     site: &mut ResolvedCallSite,
-    subclasses: &SubclassMap,
+    subclasses: &SubclassGraph,
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
@@ -114,7 +140,7 @@ fn extend_site_with_cross_file_overrides(
 
 fn cross_file_receiver_site<'a>(
     site: &'a ResolvedCallSite,
-    subclasses: &SubclassMap,
+    subclasses: &SubclassGraph,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
 ) -> Option<ReceiverSiteSeed<'a>> {
@@ -143,7 +169,7 @@ fn cross_file_receiver_site<'a>(
     else {
         return None;
     };
-    if !subclasses.contains_key(&(site.file.clone(), owner.class_id)) {
+    if !subclasses.has_descendants(&site.file, owner.class_id) {
         return None;
     }
     let direct_base_constructor = caller == "constructor"
@@ -164,5 +190,7 @@ fn cross_file_receiver_site<'a>(
     })
 }
 
+include!("cross_file_receivers/dynamic_bases.rs");
+include!("cross_file_receivers/dynamic_bases_helpers.rs");
 include!("cross_file_receivers/helpers.rs");
 include!("cross_file_receivers/overrides.rs");

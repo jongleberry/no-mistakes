@@ -229,6 +229,11 @@ fn query_reached_per_item_receiver_dispatch() {
                 "query-reached-per-item/receiver-dispatch-controls",
                 ".no-mistakes.yml",
             ),
+            rule(
+                "tie_breaking",
+                "query-reached-per-item/receiver-tie-breaking",
+                ".no-mistakes.yml",
+            ),
         ],
         &[],
         &[],
@@ -334,4 +339,45 @@ fn query_reached_per_item_receiver_dispatch() {
         .as_str()
         .unwrap()
         .contains("Child/read"));
+    let mut tie_targets: Vec<_> = reports["tie_breaking"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+                finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("transaction client only"),
+            )
+        })
+        .collect();
+    tie_targets.sort_unstable();
+    assert_eq!(
+        tie_targets,
+        [
+            (
+                6,
+                "storage: EqualHopBase/run → EqualHopBase/read → write",
+                false
+            ),
+            (
+                12,
+                "storage: LongerLocalBase/run → AaaShorterSub/read → write",
+                false
+            ),
+            (
+                17,
+                "storage: TxLocalBase/run → AaaNonTxSub/read → write",
+                false
+            ),
+            (
+                22,
+                "storage: QuietBase/run → AaaOnlySinkSub/read → write",
+                false
+            ),
+        ]
+    );
 }

@@ -116,11 +116,13 @@ fn shortest_path_and_spelling_helpers_are_deterministic() {
             [
                 Reach {
                     path: vec!["z".into()],
-                    transaction: true
+                    cross_file_hops: 0,
+                    transaction: true,
                 },
                 Reach {
                     path: vec!["a".into(), "b".into()],
-                    transaction: false
+                    cross_file_hops: 0,
+                    transaction: false,
                 }
             ]
             .into_iter()
@@ -128,6 +130,26 @@ fn shortest_path_and_spelling_helpers_are_deterministic() {
         .unwrap()
         .path,
         ["z"]
+    );
+    assert_eq!(
+        shortest(
+            [
+                Reach {
+                    path: vec!["Remote/read".into(), "write".into()],
+                    cross_file_hops: 1,
+                    transaction: false,
+                },
+                Reach {
+                    path: vec!["Source/read".into(), "write".into()],
+                    cross_file_hops: 0,
+                    transaction: false,
+                },
+            ]
+            .into_iter()
+        )
+        .unwrap()
+        .path,
+        ["Source/read", "write"]
     );
 }
 

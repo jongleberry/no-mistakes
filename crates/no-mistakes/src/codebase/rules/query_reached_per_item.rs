@@ -17,7 +17,9 @@ mod languages;
 mod traces;
 pub(crate) use config::graph_plan;
 use config::{exempt, Options, Sinks};
-use traces::{build_finding, prefer_nontransaction, source_node, Reach, SiteFinding};
+use traces::{
+    build_finding, prefer_nontransaction, select_transitive_reach, source_node, Reach, SiteFinding,
+};
 pub const RULE_ID: &str = "query-reached-per-item";
 const SINK_SITES_METRIC: &str = "query_reached_per_item.sink_sites";
 pub(crate) fn check_with_graph_and_session(
@@ -139,13 +141,11 @@ pub(crate) fn check_with_graph_and_session(
                 }
                 let direct = configured_sinks.match_site(site).map(|transaction| Reach {
                     path: vec![site.source_callee.clone()],
+                    cross_file_hops: 0,
                     transaction,
                 });
-                let transitive = site
-                    .target_nodes()
-                    .filter(|node| excluded.binary_search(node).is_err())
-                    .filter_map(|node| reachable.get(node).cloned().flatten())
-                    .reduce(prefer_nontransaction);
+                let transitive =
+                    select_transitive_reach(&site.file, site.target_nodes(), &excluded, &reachable);
                 let reach = if site.targets().len() > 1 {
                     direct.into_iter().chain(transitive).reduce(prefer_nontransaction)
                 } else {

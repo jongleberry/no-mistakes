@@ -23,6 +23,19 @@ fn record_class_base_construction_inner(
     let Some(expression) = class.heritage_expression() else {
         return;
     };
+    if collector.collect_value_flow {
+        let value = collector.value_expression(expression);
+        if !matches!(value, ValueExpression::Unknown) {
+            collector
+                .receiver_dispatch
+                .heritage_bases
+                .push(ClassHeritageBase {
+                    class_id,
+                    scope: class_name.to_string(),
+                    expression: value,
+                });
+        }
+    }
     // A dynamic base still declares ancestry. Do not infer that a factory
     // preserves an Error argument, or pretend its result is a global root.
     let (base, target_identity) = match simple_callee_name(expression) {
@@ -117,7 +130,10 @@ fn visit_anonymous_subclass_expression<'a>(
     collector: &mut ImportCollector,
     class: &Class<'a>,
 ) -> bool {
-    if class.heritage_expression().and_then(simple_callee_name).is_none() {
+    let Some(heritage) = class.heritage_expression() else {
+        return false;
+    };
+    if simple_callee_name(heritage).is_none() && !collector.collect_value_flow {
         return false;
     }
     let name = format!("<class@{}>", class.span.start);

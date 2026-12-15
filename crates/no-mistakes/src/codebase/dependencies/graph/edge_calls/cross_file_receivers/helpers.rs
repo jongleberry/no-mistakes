@@ -56,3 +56,33 @@ fn merge_receiver_alternatives(
 fn is_javascript_file(path: &std::path::Path) -> bool {
     oxc_span::SourceType::from_path(path).is_ok_and(|source| source.is_javascript())
 }
+
+fn step_child_override(
+    (child_file, child_scope, child_id): &SubclassEntry,
+    entry: &str,
+    access: (bool, bool),
+    facts: &dyn TsFactLookup,
+    indexes: &CallableResolutionIndexes,
+    collect: &mut CrossFileOverrideCollect<'_>,
+    edges: &mut Vec<Edge>,
+) -> Vec<(String, (bool, bool))> {
+    let (Some(child_facts), Some(child_index)) =
+        (facts.get_ts_facts(child_file), indexes.file(facts, child_file))
+    else {
+        return Vec::new();
+    };
+    let next_entries =
+        cross_file_next_entries(child_facts, &child_index, *child_id, child_scope, entry, access);
+    if next_entries.is_empty() {
+        return Vec::new();
+    }
+    let applies = if collect.is_private {
+        is_javascript_file(child_file)
+    } else {
+        child_file != collect.base_file
+    };
+    if applies {
+        record_child_member_override(child_file, &child_index, *child_id, child_scope, collect, edges);
+    }
+    next_entries
+}

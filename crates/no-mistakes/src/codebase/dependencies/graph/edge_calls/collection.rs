@@ -128,7 +128,7 @@ fn collect_call_edges_for_core(
         module_files.entry(module).or_default().insert(file);
     }
     if plan.calls {
-        project_cross_file_receivers(edge_inputs, facts, &indexes, &mut pass);
+        project_cross_file_receivers(edge_inputs, facts, resolver, &indexes, &mut pass);
         value_flow::prepare_constructor_routes(&mut pass, plan.assertion_owners);
         refine_value_calls(edge_inputs, facts, resolver, &indexes, &mut pass);
         value_flow::project_defaults(edge_inputs, facts, resolver, &indexes, &mut pass);

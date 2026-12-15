@@ -1,0 +1,282 @@
+import { opaqueMixin } from '@external/mixins'
+import * as Bases from './bases'
+import {
+  AnonExprOutbox,
+  AnonOutbox,
+  BlockedMixinOutbox,
+  BoundOutbox,
+  BranchAOutbox,
+  BranchBOutbox,
+  ChainedOutbox,
+  CoalesceOutbox,
+  DefaultParamOutbox,
+  DerivedSubOutbox,
+  FactoryOutbox,
+  IgnoredArgOutbox,
+  MixinOutbox,
+  MixinOwnOverrideOutbox,
+  NamedMixinOutbox,
+  OpaqueMixinOutbox,
+  OtherBase,
+  PassthroughOutbox,
+  RecursiveMixinOutbox,
+  RegistryOutbox,
+  SharedAOutbox,
+  SharedBOutbox,
+} from './bases'
+import * as Mixins from './mixins.mjs'
+import { aliasedMixin, ExportedBuilt, makeArrowBase, makeOpenBase } from './mixins.mjs'
+
+function makeBase() {
+  return FactoryOutbox
+}
+
+function makeAnonBase() {
+  return AnonExprOutbox
+}
+
+function passthrough(Base) {
+  return Base
+}
+
+function withLogging(Base, flag = true) {
+  return flag ? class extends Base {
+    log() { return 'logged' }
+  } : Base
+}
+
+function withNamedClass(Base) {
+  class Mixed extends Base {
+    tag() { return 'named' }
+  }
+  return Mixed
+}
+
+const withOuter = (Base) => class extends Base {
+  outer() { return 1 }
+}
+
+const withInner = (Base) => class extends Base {
+  inner() { return 2 }
+}
+
+function withOverride(Base) {
+  return class extends Base {
+    items() {
+      setTimeout(() => {}, 11)
+      return ['mixin-own']
+    }
+  }
+}
+
+function withDefault(Base = DefaultParamOutbox) {
+  return class extends Base {}
+}
+
+function pickBase(flag) {
+  return flag ? BranchAOutbox : BranchBOutbox
+}
+
+function coalesceBase(candidate) {
+  return candidate ?? CoalesceOutbox
+}
+
+function withBlockedRun(Base) {
+  return class extends Base {
+    run() { return [] }
+  }
+}
+
+function ignoreBase(_Base) {
+  return OtherBase
+}
+
+function loopMixin(Base) {
+  return loopMixin(Base)
+}
+
+class JsFactorySub extends makeBase() {
+  items() {
+    setTimeout(() => {}, 1)
+    return ['factory']
+  }
+}
+
+const arrowAlias = makeArrowBase
+class JsArrowSub extends arrowAlias() {
+  items() {
+    setTimeout(() => {}, 2)
+    return ['arrow']
+  }
+}
+
+class JsPassthroughSub extends passthrough(PassthroughOutbox) {
+  items() {
+    setTimeout(() => {}, 3)
+    return ['passthrough']
+  }
+}
+
+class JsMixinSub extends withLogging(MixinOutbox) {
+  items() {
+    setTimeout(() => {}, 4)
+    return ['mixin']
+  }
+}
+
+class JsNamedMixinSub extends withNamedClass(NamedMixinOutbox) {
+  items() {
+    setTimeout(() => {}, 5)
+    return ['named-mixin']
+  }
+}
+
+class JsChainedSub extends withOuter(withInner(ChainedOutbox)) {
+  items() {
+    setTimeout(() => {}, 6)
+    return ['chained']
+  }
+}
+
+const Built = withLogging(BoundOutbox)
+class JsBoundSub extends Built {
+  items() {
+    setTimeout(() => {}, 7)
+    return ['bound']
+  }
+}
+
+class JsCrossBoundSub extends ExportedBuilt {
+  items() {
+    setTimeout(() => {}, 8)
+    return ['cross-bound']
+  }
+}
+
+new (class extends withLogging(AnonOutbox) {
+  items() {
+    setTimeout(() => {}, 9)
+    return ['anon']
+  }
+})().run()
+
+export const AnonExprSub = class extends makeAnonBase() {
+  items() {
+    setTimeout(() => {}, 10)
+    return ['anon-expr']
+  }
+}
+
+class JsInheritMixinSub extends withOverride(MixinOwnOverrideOutbox) {}
+
+export class JsOpenFactorySub extends makeOpenBase() {}
+
+class JsNsSub extends aliasedMixin(Mixins.withNsLogging(Bases.NamespaceOutbox)) {
+  items() {
+    setTimeout(() => {}, 12)
+    return ['ns']
+  }
+}
+
+const registry = { nested: { Base: RegistryOutbox } }
+const wrappers = { wrap: withLogging }
+class JsRegistrySub extends wrappers.wrap(registry.nested.Base) {
+  items() {
+    setTimeout(() => {}, 13)
+    return ['registry']
+  }
+}
+
+class JsIifeSub extends ((Base) => class extends Base {})(DerivedSubOutbox) {
+  extra() { return 0 }
+}
+
+class JsDefaultParamSub extends withDefault() {
+  items() {
+    setTimeout(() => {}, 14)
+    return ['default-param']
+  }
+}
+
+class JsBranchSub extends pickBase(true) {
+  items() {
+    setTimeout(() => {}, 15)
+    return ['branch']
+  }
+}
+
+class JsCoalesceSub extends coalesceBase(null) {
+  items() {
+    setTimeout(() => {}, 16)
+    return ['coalesce']
+  }
+}
+
+class JsSharedASub extends withLogging(SharedAOutbox) {
+  items() {
+    setTimeout(() => {}, 17)
+    return ['shared-a']
+  }
+}
+
+class JsSharedBSub extends withLogging(SharedBOutbox) {}
+
+class JsBlockedSub extends withBlockedRun(BlockedMixinOutbox) {
+  items() {
+    setTimeout(() => {}, 18)
+    return ['blocked']
+  }
+}
+
+class JsIgnoredSub extends ignoreBase(IgnoredArgOutbox) {
+  items() {
+    setTimeout(() => {}, 19)
+    return ['ignored']
+  }
+}
+
+class JsOpaqueSub extends opaqueMixin(OpaqueMixinOutbox) {
+  items() {
+    setTimeout(() => {}, 20)
+    return ['opaque']
+  }
+}
+
+class JsLoopSub extends loopMixin(RecursiveMixinOutbox) {
+  items() {
+    setTimeout(() => {}, 21)
+    return ['loop']
+  }
+}
+
+class JsMidDynamic extends withLogging(DerivedSubOutbox) {}
+class JsLeafStatic extends JsMidDynamic {
+  items() {
+    setTimeout(() => {}, 22)
+    return ['derived-leaf']
+  }
+}
+
+new JsFactorySub().run()
+new JsArrowSub().run()
+new JsPassthroughSub().run()
+new JsMixinSub().run()
+new JsNamedMixinSub().run()
+new JsChainedSub().run()
+new JsBoundSub().run()
+new JsCrossBoundSub().run()
+new AnonExprSub().run()
+new JsInheritMixinSub().run()
+new JsOpenFactorySub().run()
+new JsNsSub().run()
+new JsRegistrySub().run()
+new JsDefaultParamSub().run()
+new JsBranchSub().run()
+new JsCoalesceSub().run()
+new JsSharedASub().run()
+new JsSharedBSub().run()
+new JsBlockedSub().run()
+new JsIgnoredSub().run()
+new JsOpaqueSub().run()
+new JsLoopSub().run()
+new JsLeafStatic().run()

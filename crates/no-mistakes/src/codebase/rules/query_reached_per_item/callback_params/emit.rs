@@ -1,7 +1,9 @@
 use super::super::allow as allow_rules;
 use super::super::config::{Allowance, Options};
 use super::super::traces::Pending;
-use super::super::traces::{build_finding, prefer_nontransaction, shortest, Reach, SiteFinding};
+use super::super::traces::{
+    build_finding, prefer_nontransaction, select_transitive_reach, Reach, SiteFinding,
+};
 use super::super::NodeId;
 use super::{ArgOutcome, CallbackArgCandidate};
 use crate::codebase::analysis_session::AnalysisSession;
@@ -40,11 +42,11 @@ pub(in super::super) fn emit_findings(
         let unresolved = candidate.known.unresolved || candidate.incomplete.unresolved;
         if let Some(session) = ctx
             .session
-            .filter(|_| ctx.effect(candidate.incomplete).is_some())
+            .filter(|_| ctx.effect(&candidate.site.file, candidate.incomplete).is_some())
         {
             session.record_check_file_analysis_gap(super::super::RULE_ID, &candidate.site.file);
         }
-        let reach = ctx.effect(candidate.known);
+        let reach = ctx.effect(&candidate.site.file, candidate.known);
         if reach.is_none() && !unresolved {
             continue;
         }
@@ -145,16 +147,17 @@ impl EmitContext<'_> {
             })
     }
 
-    fn effect(&self, args: ArgOutcome) -> Option<Reach> {
+    fn effect(&self, site_file: &Path, args: ArgOutcome) -> Option<Reach> {
         let direct = args.direct_sink.map(|(name, transaction)| Reach {
             path: vec![name],
+            cross_file_hops: 0,
             transaction,
         });
-        let transitive = shortest(
-            args.arg_nodes
-                .iter()
-                .filter(|node| self.excluded.binary_search(node).is_err())
-                .filter_map(|node| self.reachable.get(node).cloned().flatten()),
+        let transitive = select_transitive_reach(
+            site_file,
+            args.arg_nodes.iter(),
+            self.excluded,
+            self.reachable,
         );
         direct
             .into_iter()

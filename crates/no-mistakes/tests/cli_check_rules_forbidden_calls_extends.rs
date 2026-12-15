@@ -175,3 +175,57 @@ fn forbidden_calls_super_class_aliases_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn forbidden_calls_call_built_js_bases_check_json_snapshot() {
+    use super::check_json_snapshot::assert_saved_fixture_report;
+    let fixture = git_tracked_rule::materialize_rule("forbidden-calls", "call-built-js-bases");
+    let root = fixture.path().to_path_buf();
+    let reports = assert_saved_fixture_report(
+        "forbidden_calls_call_built_js_bases",
+        &[
+            ("transitive", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "open_receivers",
+                root.clone(),
+                root.join("open-receivers.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let mut open_lines: Vec<_> = reports["open_receivers"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["import"] == "this.items")
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    open_lines.sort_unstable();
+    // All 19 positive call-built JS subclass/open cases are reported;
+    // SharedBOutbox (98), BlockedMixinOutbox (103), IgnoredArgOutbox (108),
+    // OpaqueMixinOutbox (113), and RecursiveMixinOutbox (118) stay closed.
+    assert_eq!(
+        open_lines,
+        vec![3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58, 63, 68, 73, 78, 83, 88, 93, 123]
+    );
+    let mut transitive_lines: Vec<_> = reports["transitive"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap().to_owned(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    transitive_lines.sort();
+    // 18 JS override bodies in src/js-sub.mjs (BranchA/BranchB share JsBranchSub;
+    // OpenFactoryOutbox has no override; SharedBOutbox, Blocked, Ignored, Opaque,
+    // and Loop stay excluded).
+    assert_eq!(transitive_lines.len(), 18, "{transitive_lines:#?}");
+    assert!(transitive_lines
+        .iter()
+        .all(|(file, _)| file == "src/js-sub.mjs"));
+}

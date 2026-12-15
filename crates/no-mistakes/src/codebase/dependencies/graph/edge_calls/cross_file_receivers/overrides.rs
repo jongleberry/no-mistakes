@@ -1,6 +1,6 @@
 fn walk_cross_file_descendants(
     seed: &ReceiverSiteSeed<'_>,
-    subclasses: &SubclassMap,
+    subclasses: &SubclassGraph,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
     collect: &mut CrossFileOverrideCollect<'_>,
@@ -17,43 +17,39 @@ fn walk_cross_file_descendants(
         if !visited.insert((cur_file.clone(), cur_id, entry.clone(), access)) {
             continue;
         }
-        let Some(children) = subclasses.get(&(cur_file, cur_id)) else {
-            continue;
-        };
-        for (child_file, child_scope, child_id) in children {
-            let (Some(child_facts), Some(child_index)) =
-                (facts.get_ts_facts(child_file), indexes.file(facts, child_file))
-            else {
-                continue;
-            };
-            let next_entries = cross_file_next_entries(
-                child_facts,
-                &child_index,
-                *child_id,
-                child_scope,
-                &entry,
-                access,
-            );
-            if next_entries.is_empty() {
-                continue;
+        let key = (cur_file, cur_id);
+        if let Some(children) = subclasses.direct.get(&key) {
+            for child in children {
+                let next_entries =
+                    step_child_override(child, &entry, access, facts, indexes, collect, edges);
+                for (next, next_access) in next_entries {
+                    pending.push((child.0.clone(), child.2, next, next_access));
+                }
             }
-            for (next, next_access) in next_entries {
-                pending.push((child_file.clone(), *child_id, next, next_access));
-            }
-            let applies = if collect.is_private {
-                is_javascript_file(child_file)
-            } else {
-                child_file != collect.base_file
-            };
-            if applies {
-                record_child_member_override(
-                    child_file,
-                    &child_index,
-                    *child_id,
-                    child_scope,
-                    collect,
-                    edges,
-                );
+        }
+        if let Some(chains) = subclasses.chains.get(&key) {
+            for chain in chains {
+                let mut active = vec![(entry.clone(), access)];
+                for step in chain {
+                    let mut next_active = Vec::new();
+                    for &(ref cur_entry, cur_access) in &active {
+                        let next = step_child_override(
+                            step, cur_entry, cur_access, facts, indexes, collect, edges,
+                        );
+                        for item in next {
+                            if !next_active.contains(&item) {
+                                next_active.push(item);
+                            }
+                        }
+                    }
+                    active = next_active;
+                    if active.is_empty() {
+                        break;
+                    }
+                }
+                if let Some(last) = chain.last() {
+                    pending.extend(active.into_iter().map(|(n, a)| (last.0.clone(), last.2, n, a)));
+                }
             }
         }
     }

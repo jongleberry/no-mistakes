@@ -60,6 +60,9 @@ impl ImportCollector {
                 .spread_array_returns
                 .insert(self.value_flow.returns.len());
         }
+        if let Some(expr) = expression {
+            self.note_returned_class_expressions(owner, expr);
+        }
         self.value_flow.returns.push((owner, value));
     }
 

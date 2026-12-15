@@ -377,6 +377,12 @@ fn mixed_conditional_members_keep_only_uncertain_files_on_refresh() {
     let refreshed: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(
         files(&refreshed["entries"]),
-        ["src/mixed.ts", "src/nested.ts", "src/parameter.ts"]
+        [
+            "src/mixed.ts",
+            "src/mutated.ts",
+            "src/nested.ts",
+            "src/parameter.ts",
+            "src/static.ts"
+        ]
     );
 }

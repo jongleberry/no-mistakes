@@ -9,10 +9,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "baselineRatchet": {
         "baselineFile": ".no-mistakes-baseline.json",
         "baselineUpdated": false,
-        "baselined": [],
+        "baselined": [
+          {
+            "file": "src/static.ts",
+            "fingerprint": "2243275e952f4c380e42f5c4769933cc",
+            "kind": "unproven-query",
+            "line": 5,
+            "sourceLine": "client.query(joined);"
+          }
+        ],
         "counts": {
           "unproven-query": {
-            "baselined": 0,
+            "baselined": 1,
             "exempted": 0,
             "new": 6,
             "stale": 2
@@ -36,6 +44,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "sourceLine": "client.query(sql);"
           },
           {
+            "file": "src/mutated.ts",
+            "fingerprint": "2750d5516d0998ee7ba924f590ded791",
+            "kind": "unproven-query",
+            "line": 3,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(options);"
+          },
+          {
             "file": "src/nested.ts",
             "fingerprint": "230ba304c73752b6f251e1ab6d6683f5",
             "kind": "unproven-query",
@@ -50,13 +66,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "line": 3,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
             "sourceLine": "client.query(sql);"
-          },
-          {
-            "file": "src/static.ts",
-            "fingerprint": "0564036d4b16e1245d9393f8e229f188",
-            "kind": "unproven-query",
-            "line": 5,
-            "sourceLine": "client.query(joined);"
           },
           {
             "file": "src/static.ts",
@@ -88,6 +97,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "src/mixed.ts:2: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/mutated.ts:3: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
         "src/nested.ts:2: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
         "src/parameter.ts:3: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
       ]

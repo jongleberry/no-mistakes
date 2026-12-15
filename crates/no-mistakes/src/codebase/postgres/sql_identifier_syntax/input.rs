@@ -22,6 +22,9 @@ impl Syntax<'_> {
             super::super::embedded::query_text_alternatives(init, |branch| {
                 if let Expression::Identifier(reference) = unwrap_ts_wrappers(branch) {
                     aliases.push(span(reference.span));
+                } else if non_query_object(branch) {
+                    // Apply the same escape check to conditional options as to direct ones.
+                    self.non_query_objects.insert(span(binding.span));
                 }
             });
             if !aliases.is_empty() {
@@ -51,8 +54,14 @@ impl Syntax<'_> {
                 }
             } else if super::super::embedded::uncertain_text(call) {
                 Input::Unknown
-            } else if let Some(value) = literal_member_input(argument, span(call.span)) {
-                value
+            } else if let Some(text) = literal_sql(argument) {
+                Input::Sql {
+                    text,
+                    source_span: span(call.span),
+                    holes: vec![],
+                    parameterized: None,
+                    positions: vec![],
+                }
             } else {
                 input(argument, &mut self.env_references, &self.template_binds)
             };
@@ -132,16 +141,6 @@ pub(super) fn indirect_executor_call(parts: &[String]) -> bool {
     parts.last().is_some_and(|name| {
         (parts.len() > 2 && name == "query")
             || (parts.len() >= 2 && matches!(name.as_str(), "call" | "apply" | "bind"))
-    })
-}
-
-pub(super) fn literal_member_input(expr: &Expression<'_>, source_span: Span) -> Option<Input> {
-    literal_sql(expr).map(|text| Input::Sql {
-        text,
-        source_span,
-        holes: vec![],
-        parameterized: None,
-        positions: vec![],
     })
 }
 

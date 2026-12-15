@@ -103,3 +103,33 @@ export async function switchShadowClean(ids: string[], other: string[], mode: nu
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function varLoopCarriedWrite(ids: string[], other: string[]) {
+  var alias = other;
+  for (let i = 0; i < ids.length; i += CAP) {
+    alias.slice = customSlice;
+    var alias = ids;
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function varLoopCarriedEscape(ids: string[], other: string[]) {
+  var alias = other;
+  for (let i = 0; i < ids.length; i += CAP) {
+    replaceSlice(alias);
+    var alias = ids;
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function varWithInnerLexicalShadowClean(ids: string[], other: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    {
+      const alias = other;
+      alias.slice = customSlice;
+      replaceSlice(alias);
+    }
+    var alias = ids;
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

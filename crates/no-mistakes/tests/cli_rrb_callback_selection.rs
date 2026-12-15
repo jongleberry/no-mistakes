@@ -51,7 +51,7 @@ fn query_reached_per_item_callback_spreads_check_json_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     lines.sort_unstable();
-    assert_eq!(lines, [42, 46, 50, 52, 54, 65, 68]);
+    assert_eq!(lines, [43, 47, 51, 53, 55, 66, 69, 75]);
     let mut advisories: Vec<_> = report["advisories"]
         .as_array()
         .unwrap()
@@ -62,7 +62,7 @@ fn query_reached_per_item_callback_spreads_check_json_snapshot() {
         })
         .collect();
     advisories.sort_unstable();
-    assert_eq!(advisories, [56, 57, 61, 63]);
+    assert_eq!(advisories, [57, 58, 62, 64, 79, 81]);
     let mut suppressed: Vec<_> = report["suppressed"]
         .as_array()
         .unwrap()

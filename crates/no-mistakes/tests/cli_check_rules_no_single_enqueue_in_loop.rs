@@ -246,11 +246,12 @@ fn chunk_shadow_check_json_snapshot() {
         &[],
     );
     assert_eq!(reports["default"]["exitCode"], 1);
-    let lines: Vec<_> = reports["default"]["report"]["rules"]
+    let mut lines: Vec<_> = reports["default"]["report"]["rules"]
         .as_array()
         .unwrap()
         .iter()
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(lines, [32, 44, 67, 78, 88]);
+    lines.sort_unstable();
+    assert_eq!(lines, [32, 44, 67, 78, 88, 112, 121]);
 }

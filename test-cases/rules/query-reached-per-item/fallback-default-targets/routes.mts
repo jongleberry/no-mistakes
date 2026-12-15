@@ -24,16 +24,9 @@ function boundSuppliedTarget(page = load(write)) {
   return page;
 }
 
-function fallbackTwo(page = load(write)) {
-  return page;
-}
-
-export function chooseBoundSuppliedAndFallback(
-  ids: number[],
-  override?: () => Promise<void>,
-) {
+export function chooseOverrideOrBoundSupplied(ids: number[], override?: () => Promise<void>) {
   const bound = boundSuppliedTarget.bind(null, Promise.resolve());
-  const fetch = (override ?? bound) ?? fallbackTwo;
+  const fetch = override ?? bound;
   for (const id of ids) fetch();
 }
 
@@ -41,16 +34,12 @@ function boundSuppliedExplicitTarget(page = load(write)) {
   return page;
 }
 
-function fallbackExplicit(page = load(write)) {
-  return page;
-}
-
-export function chooseExplicitUndefined(
+export function chooseOverrideOrBoundSuppliedExplicitUndefined(
   ids: number[],
   override?: (page?: Promise<void>) => Promise<void>,
 ) {
   const bound = boundSuppliedExplicitTarget.bind(null, Promise.resolve());
-  const fetch = (override ?? bound) ?? fallbackExplicit;
+  const fetch = override ?? bound;
   for (const id of ids) fetch(undefined);
 }
 
@@ -58,17 +47,54 @@ function boundUndefinedTarget(page = load(write)) {
   return page;
 }
 
-function fallbackSupplied(page = load(write)) {
-  return page;
-}
-
-export function chooseBoundUndefinedAndSuppliedFallback(
+export function chooseOverrideOrBoundUndefinedSuppliedCall(
   ids: number[],
   override?: (page?: Promise<void>) => Promise<void>,
 ) {
   const bound = boundUndefinedTarget.bind(null, undefined);
-  const fetch = (override ?? bound) ?? fallbackSupplied;
+  const fetch = override ?? bound;
   for (const id of ids) fetch(Promise.resolve());
+}
+
+function nestedBoundTarget(page = load(write)) {
+  return page;
+}
+
+function unreachableFallback(page = load(write)) {
+  return page;
+}
+
+export function nestedCoalesceUnreachableFallback(
+  ids: number[],
+  override?: () => Promise<void>,
+) {
+  const bound = nestedBoundTarget.bind(null, Promise.resolve());
+  const fetch = (override ?? bound) ?? unreachableFallback;
+  for (const id of ids) fetch();
+}
+
+function chainedFallback(page = load(write)) {
+  return page;
+}
+
+export function chainedUnknownOverridesFallback(
+  ids: number[],
+  primary?: () => Promise<void>,
+  secondary?: () => Promise<void>,
+) {
+  const fetch = (primary ?? secondary) ?? chainedFallback;
+  for (const id of ids) fetch();
+}
+
+export function forOfDistinctDefaultSlots(ids: number[]) {
+  const preset = Promise.resolve();
+  const entries = [
+    { run: (page = load(write)) => page },
+    { run: (_supplied: Promise<void>, page = load(write)) => page },
+  ];
+  for (const id of ids) {
+    for (const entry of entries) entry.run(preset);
+  }
 }
 
 function singleOmitted(page = load(write)) {

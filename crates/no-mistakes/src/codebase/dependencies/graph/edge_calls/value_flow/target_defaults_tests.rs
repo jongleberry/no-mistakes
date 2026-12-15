@@ -52,3 +52,35 @@ fn target_bound_arguments_handle_wrappers_binds_and_target_kinds() {
     let non_written = apply_bound_prefix(BoundArgument::Unknown, &[]);
     assert!(matches!(non_written, BoundArgument::Unknown));
 }
+
+#[test]
+fn choice_nullishness_preserves_non_nullish_branches() {
+    let target = FlowValue::Bound {
+        target: Box::new(FlowValue::Target(ResolvedCallTarget::RepositoryFunction {
+            file: PathBuf::from("entry.mts"),
+            scope: "fallback".into(),
+        })),
+        arguments: vec![],
+    };
+    let non_nullish = FlowValue::Choice(vec![FlowValue::NonNullishUnknown, target]);
+    assert!(!non_nullish.may_be_nullish());
+
+    let nested = FlowValue::Choice(vec![FlowValue::NonNullishUnknown, FlowValue::Unknown]);
+    assert!(nested.may_be_nullish());
+    assert!(!nested.without_nullish().may_be_nullish());
+
+    let stripped = FlowValue::Choice(vec![
+        FlowValue::NonNullishUnknown,
+        FlowValue::Undefined,
+    ])
+    .without_nullish();
+    assert!(!stripped.may_be_nullish());
+    let FlowValue::Choice(branches) = stripped else {
+        panic!("expected Choice");
+    };
+    assert_eq!(branches.len(), 1);
+
+    let possible = FlowValue::Possible(Box::new(FlowValue::Unknown)).without_nullish();
+    assert!(!possible.may_be_nullish());
+    assert!(matches!(possible, FlowValue::Possible(_)));
+}

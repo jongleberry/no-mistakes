@@ -55,6 +55,7 @@ pub(super) enum FlowValue {
     Undefined,
     Null,
     Unknown,
+    NonNullishUnknown,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -104,6 +105,26 @@ impl FlowValue {
     }
     pub(super) fn is_undefined(&self) -> bool {
         matches!(self.executor(), Self::Undefined)
+    }
+    pub(super) fn may_be_nullish(&self) -> bool {
+        match self.executor() {
+            Self::Undefined | Self::Null | Self::Unknown => true,
+            Self::Choice(values) => values.iter().any(Self::may_be_nullish),
+            _ => false,
+        }
+    }
+    pub(super) fn without_nullish(self) -> Self {
+        self.map_executor(|value| match value {
+            Self::Unknown => Self::NonNullishUnknown,
+            Self::Choice(values) => Self::Choice(
+                values
+                    .into_iter()
+                    .filter(|value| !matches!(value.executor(), Self::Undefined | Self::Null))
+                    .map(Self::without_nullish)
+                    .collect(),
+            ),
+            value => value,
+        })
     }
     pub(super) fn awaited(self) -> Self {
         self.map_executor(|value| match value {

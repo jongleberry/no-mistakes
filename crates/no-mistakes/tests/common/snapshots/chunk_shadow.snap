@@ -14,6 +14,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "import": "readRows",
+          "line": 112,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via varLoopCarriedWrite → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: varLoopCarriedWrite → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
+          "line": 121,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via varLoopCarriedEscape → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: varLoopCarriedEscape → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
           "line": 32,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via escapedAfter → readRows",
           "rule": "query-reached-per-item",

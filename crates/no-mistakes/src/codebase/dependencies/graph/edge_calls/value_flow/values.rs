@@ -68,11 +68,11 @@ impl ValueFlowResolution<'_, '_> {
                 if matches!(left.executor(), FlowValue::Undefined | FlowValue::Null) {
                     return self.value(path, right);
                 }
-                if !matches!(left.executor(), FlowValue::Unknown | FlowValue::Choice(_)) {
+                if !left.may_be_nullish() {
                     return left;
                 }
                 let right = self.value(path, right);
-                FlowValue::Choice(vec![left, right])
+                FlowValue::Choice(vec![left.without_nullish(), right])
             }
             ValueExpression::Default(value, fallback) => {
                 let value = self.value(path, value);

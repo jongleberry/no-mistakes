@@ -101,7 +101,12 @@ impl ImportCollector {
     }
 
     fn slice_source_written(&self, guards: &CursorGuards<'_>) -> bool {
-        guards.source_written || guards.source_escaped
+        guards.source_written
+            || guards.source_escaped
+            || guards
+                .hoisted_var_sources
+                .iter()
+                .any(|name| guards.unshadowed_uses.contains(name))
     }
 }
 
@@ -135,6 +140,9 @@ impl CursorGuards<'_> {
             self.source_escaped = true;
         }
         self.escaped.insert(id.name.to_string());
+        if !self.is_lexically_shadowed(id.name.as_str()) {
+            self.unshadowed_uses.insert(id.name.to_string());
+        }
         self.shadow_lexical_pattern(&declaration.id);
     }
 

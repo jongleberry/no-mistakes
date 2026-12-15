@@ -32,7 +32,13 @@ impl CursorGuards<'_> {
 
     fn note_escaped_names(&mut self, names: &FxHashSet<String>) {
         if self.chunk_source.is_some() {
-            self.source_escaped |= names.iter().any(|name| self.is_source(name));
+            for name in names {
+                if self.is_source(name) {
+                    self.source_escaped = true;
+                } else if !self.is_lexically_shadowed(name) {
+                    self.unshadowed_uses.insert(name.clone());
+                }
+            }
         }
     }
 
@@ -77,12 +83,25 @@ impl CursorGuards<'_> {
         self.source_alias_scopes.push(scope);
     }
 
+    fn is_lexically_shadowed(&self, name: &str) -> bool {
+        self.source_alias_scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name))
+            == Some(&false)
+    }
+
     fn note_source_write(&mut self, target: &str) {
         let (root, property) = target
             .split_once('.')
             .map_or((target, None), |(root, property)| (root, Some(property)));
-        if !property.is_some_and(array_index_property) && self.is_source(root) {
+        if property.is_some_and(array_index_property) {
+            return;
+        }
+        if self.is_source(root) {
             self.source_written = true;
+        } else if !self.is_lexically_shadowed(root) {
+            self.unshadowed_uses.insert(root.to_string());
         }
     }
 
@@ -92,6 +111,7 @@ impl CursorGuards<'_> {
                 scope.insert(name, is_source);
             }
         } else if is_source {
+            self.hoisted_var_sources.insert(name.clone());
             if let Some(scope) = self.source_alias_scopes.first_mut() {
                 scope.insert(name, true);
             }

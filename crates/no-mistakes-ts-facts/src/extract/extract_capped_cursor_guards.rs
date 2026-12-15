@@ -8,6 +8,8 @@ struct CursorGuards<'c> {
     chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
     source_alias_scopes: Vec<FxHashMap<String, bool>>,
+    hoisted_var_sources: FxHashSet<String>,
+    unshadowed_uses: FxHashSet<String>,
     lexical_declaration: bool,
     source_written: bool,
     source_escaped: bool,
@@ -81,8 +83,8 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
             &update.argument
         {
-            if self.chunk_source.is_some() && self.is_source(id.name.as_str()) {
-                self.source_written = true;
+            if self.chunk_source.is_some() {
+                self.note_source_write(id.name.as_str());
             }
             self.writes
                 .entry(id.name.to_string())

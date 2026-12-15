@@ -41,9 +41,14 @@ pub(super) fn expanded_argument_at<'a>(
             }
             Some(false) => return ExpandedArg::UnknownSpread,
             Some(true) => {
-                let Some(elements) = callbacks
-                    .arguments
-                    .get(&key)
+                let Some(elements) = (!callbacks.dynamic_member_arguments.contains(&key))
+                    .then(|| {
+                        callbacks
+                            .invocation_arguments
+                            .get(&key)
+                            .or_else(|| callbacks.arguments.get(&key))
+                    })
+                    .flatten()
                     .and_then(|expr| known_spread_elements(ts, expr))
                 else {
                     return ExpandedArg::UnknownSpread;
@@ -116,14 +121,23 @@ fn tuple_binding_elements<'a>(
     {
         return None;
     }
-    let expr = ts
+    let expr = if let Some(inv) = ts
         .value_flow
         .callbacks
-        .bindings
+        .invocation_bindings
         .get(&scope)
         .and_then(|map| map.get(name))
-        .filter(|val| matches!(val, ValueExpression::Array(_)))
-        .unwrap_or(&binding.value);
+    {
+        inv
+    } else {
+        ts.value_flow
+            .callbacks
+            .bindings
+            .get(&scope)
+            .and_then(|map| map.get(name))
+            .filter(|val| matches!(val, ValueExpression::Array(_)))
+            .unwrap_or(&binding.value)
+    };
     let ValueExpression::Array(fields) = expr else {
         return None;
     };
@@ -133,40 +147,48 @@ fn tuple_binding_elements<'a>(
 fn binding_escapes_file(ts: &TsFileFacts, scope: usize, name: &str) -> bool {
     let vf = &ts.value_flow;
     vf.calls.iter().any(|call| {
-        expr_references(&call.callee, scope, name)
-            || call.arguments.iter().any(|arg| expr_references(arg, scope, name))
+        expr_references(&call.callee, scope, name, false)
+            || call.arguments.iter().any(|arg| expr_references(arg, scope, name, true))
     }) || vf.bindings.iter().any(|b| {
-        !(b.scope == scope && b.name == name) && expr_references(&b.value, scope, name)
-    }) || vf.returns.iter().any(|(_, expr)| expr_references(expr, scope, name))
-        || vf.parameters.iter().any(|p| expr_references(&p.default, scope, name))
-        || vf.callbacks.escapes.values().flatten().any(|e| expr_references(&e.value, scope, name))
-        || vf.callbacks.written_member_values.values().flatten().any(|w| expr_references(&w.value, scope, name))
+        !(b.scope == scope && b.name == name) && expr_references(&b.value, scope, name, true)
+    }) || vf.returns.iter().any(|(_, expr)| expr_references(expr, scope, name, true))
+        || vf.parameters.iter().any(|p| expr_references(&p.default, scope, name, true))
+        || vf.callbacks.escapes.values().flatten().any(|e| expr_references(&e.value, scope, name, true))
+        || vf.callbacks.written_member_values.values().flatten().any(|w| expr_references(&w.value, scope, name, true))
 }
 
-fn expr_references(expr: &ValueExpression, scope: usize, name: &str) -> bool {
+fn expr_references(expr: &ValueExpression, scope: usize, name: &str, allow_length: bool) -> bool {
     match expr {
         ValueExpression::Named {
             name: n,
             scope: Some(s),
             ..
         } => *s == scope && n == name,
-        ValueExpression::Derived(parts) => parts.iter().any(|p| expr_references(p, scope, name)),
+        ValueExpression::Member(inner, prop) if allow_length && prop == "length" => {
+            !matches!(
+                inner.as_ref(),
+                ValueExpression::Named { name: n, scope: Some(s), .. } if *s == scope && n == name
+            ) && expr_references(inner, scope, name, false)
+        }
+        ValueExpression::Derived(parts) => {
+            parts.iter().any(|p| expr_references(p, scope, name, allow_length))
+        }
         ValueExpression::Awaited(inner)
         | ValueExpression::Member(inner, _)
-        | ValueExpression::OpaqueMember(inner) => expr_references(inner, scope, name),
+        | ValueExpression::OpaqueMember(inner) => expr_references(inner, scope, name, false),
         ValueExpression::Either(l, r)
         | ValueExpression::Nullish(l, r)
         | ValueExpression::Default(l, r)
         | ValueExpression::ShortCircuit(_, l, r) => {
-            expr_references(l, scope, name) || expr_references(r, scope, name)
+            expr_references(l, scope, name, false) || expr_references(r, scope, name, false)
         }
         ValueExpression::Object(fields, _) | ValueExpression::Array(fields) => {
-            fields.values().any(|v| expr_references(v, scope, name))
+            fields.values().any(|v| expr_references(v, scope, name, false))
         }
         ValueExpression::OpenObject(fields, spreads, dynamic) => {
-            fields.values().any(|v| expr_references(v, scope, name))
-                || spreads.iter().any(|v| expr_references(v, scope, name))
-                || dynamic.iter().any(|v| expr_references(v, scope, name))
+            fields.values().any(|v| expr_references(v, scope, name, false))
+                || spreads.iter().any(|v| expr_references(v, scope, name, false))
+                || dynamic.iter().any(|v| expr_references(v, scope, name, false))
         }
         _ => false,
     }

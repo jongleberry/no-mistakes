@@ -2,6 +2,7 @@ import { write } from './db.mjs';
 
 type Callback = (id: string) => Promise<void>;
 declare const ROWS: string[];
+declare function logCount(count: number): void;
 
 async function noop(_id: string) {}
 
@@ -67,4 +68,15 @@ export async function cases(
 
   await forwardViaSpread(write);
   await forwardViaSpread(noop);
+
+  const measured = [write] as const;
+  logCount(measured.length);
+  logCount(unknown.length);
+  await run(...measured);
+}
+
+export async function indexedSpread(index: 1) {
+  await run(...([write, [noop]] as const)[index]);
+  const selected = ([write, [noop]] as const)[index];
+  await run(...selected);
 }

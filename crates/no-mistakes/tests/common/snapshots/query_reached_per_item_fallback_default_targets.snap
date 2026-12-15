@@ -14,6 +14,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
+          "line": 100,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleOmitted → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function singleOmitted(page = load(write)) {",
+          "target": "postgres: singleOmitted → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 108,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleExplicitUndefined → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function singleExplicitUndefined(page = load(write)) {",
+          "target": "postgres: singleExplicitUndefined → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
           "line": 14,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via fallback → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
@@ -23,25 +41,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
-          "line": 27,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via fallbackTwo → load → pages → execute (pages.mts:5) → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "function fallbackTwo(page = load(write)) {",
-          "target": "postgres: fallbackTwo → load → pages → execute (pages.mts:5) → write"
-        },
-        {
-          "file": "routes.mts",
-          "import": "load",
-          "line": 44,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via fallbackExplicit → load → pages → execute (pages.mts:5) → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "function fallbackExplicit(page = load(write)) {",
-          "target": "postgres: fallbackExplicit → load → pages → execute (pages.mts:5) → write"
-        },
-        {
-          "file": "routes.mts",
-          "import": "load",
-          "line": 57,
+          "line": 46,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via boundUndefinedTarget → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceLine": "function boundUndefinedTarget(page = load(write)) {",
@@ -50,23 +50,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "routes.mts",
           "import": "load",
-          "line": 74,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleOmitted → load → pages → execute (pages.mts:5) → write",
+          "line": 76,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via chainedFallback → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
-          "sourceLine": "function singleOmitted(page = load(write)) {",
-          "target": "postgres: singleOmitted → load → pages → execute (pages.mts:5) → write"
+          "sourceLine": "function chainedFallback(page = load(write)) {",
+          "target": "postgres: chainedFallback → load → pages → execute (pages.mts:5) → write"
         },
         {
           "file": "routes.mts",
           "import": "load",
-          "line": 82,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleExplicitUndefined → load → pages → execute (pages.mts:5) → write",
+          "line": 93,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via forOfDistinctDefaultSlots/run → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
-          "sourceLine": "function singleExplicitUndefined(page = load(write)) {",
-          "target": "postgres: singleExplicitUndefined → load → pages → execute (pages.mts:5) → write"
+          "sourceLine": "{ run: (_supplied: Promise<void>, page = load(write)) => page },",
+          "target": "postgres: forOfDistinctDefaultSlots/run → load → pages → execute (pages.mts:5) → write"
         }
       ],
       "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 104,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleSupplied → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "function singleSupplied(page = load(write)) {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 112,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleBoundSupplied → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "function singleBoundSupplied(page = load(write)) {"
+        },
         {
           "directive": {
             "kind": "file",
@@ -87,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "rules",
           "file": "routes.mts",
-          "line": 40,
+          "line": 33,
           "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via boundSuppliedExplicitTarget → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
@@ -100,11 +126,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "rules",
           "file": "routes.mts",
-          "line": 61,
-          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via fallbackSupplied → load → pages → execute (pages.mts:5) → write",
+          "line": 59,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via nestedBoundTarget → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
-          "sourceLine": "function fallbackSupplied(page = load(write)) {"
+          "sourceLine": "function nestedBoundTarget(page = load(write)) {"
         },
         {
           "directive": {
@@ -113,11 +139,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "rules",
           "file": "routes.mts",
-          "line": 78,
-          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleSupplied → load → pages → execute (pages.mts:5) → write",
+          "line": 63,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via unreachableFallback → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
-          "sourceLine": "function singleSupplied(page = load(write)) {"
+          "sourceLine": "function unreachableFallback(page = load(write)) {"
         },
         {
           "directive": {
@@ -126,11 +152,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "rules",
           "file": "routes.mts",
-          "line": 86,
-          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via singleBoundSupplied → load → pages → execute (pages.mts:5) → write",
+          "line": 92,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via forOfDistinctDefaultSlots/run → load → pages → execute (pages.mts:5) → write",
           "rule": "query-reached-per-item",
           "sourceFile": "pages.mts",
-          "sourceLine": "function singleBoundSupplied(page = load(write)) {"
+          "sourceLine": "{ run: (page = load(write)) => page },"
         }
       ],
       "warnings": []

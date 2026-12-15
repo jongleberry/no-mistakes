@@ -139,3 +139,6 @@ fn story_suppressed(shared: &CheckFactMap, path: &Path) -> bool {
                 || crate::codebase::ts_source::has_disable_line_comment(source, 1, super::RULE_ID)
         })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

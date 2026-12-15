@@ -1,4 +1,9 @@
-use super::*;
+use super::malformed_stories;
+use super::super::coverage;
+use super::super::findings;
+use super::super::tests::{empty_resolver, fixture};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::ts_resolver::normalize_path;
 
 #[test]
 fn prepared_story_errors_use_authoritative_causes_and_sources() {
@@ -32,8 +37,7 @@ fn prepared_story_errors_use_authoritative_causes_and_sources() {
         std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
             .unwrap()
             .parse_error = Some(cause.clone());
-        let (incomplete, findings) =
-            diagnostics::malformed_stories(&root, &shared, &stories, false);
+        let (incomplete, findings) = malformed_stories(&root, &shared, &stories, false);
         assert!(incomplete);
         assert_eq!(findings.len(), 1);
         assert!(findings[0].message.contains(expected), "{findings:#?}");
@@ -50,53 +54,14 @@ fn prepared_story_errors_use_authoritative_causes_and_sources() {
     std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
         .unwrap()
         .source = source;
-    let (incomplete, findings) = diagnostics::malformed_stories(&root, &shared, &stories, false);
+    let (incomplete, findings) = malformed_stories(&root, &shared, &stories, false);
     assert!(incomplete);
     assert!(findings.is_empty());
-    assert_eq!(
-        diagnostics::malformed_stories(&root, &shared, &stories, true)
-            .1
-            .len(),
-        1
-    );
+    assert_eq!(malformed_stories(&root, &shared, &stories, true).1.len(), 1);
     std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
         .unwrap()
         .source = None;
-    assert_eq!(
-        diagnostics::malformed_stories(&root, &shared, &stories, false)
-            .1
-            .len(),
-        1
-    );
-}
-
-#[test]
-fn invalid_encoded_story_reports_repo_relative_parse_error_through_public_checks() {
-    let root = fixture("unreadable-story");
-    let cfg = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let direct = check(&root, &cfg, None).unwrap_err();
-    let source = direct
-        .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
-        .unwrap();
-    assert!(source.file.as_ref().unwrap().ends_with("Card.stories.tsx"));
-    assert!(crate::codebase::rules::run_check(&root, None, None).is_err());
-    let json = crate::test_support::check_json(
-        serde_json::json!({ "root": root }).to_string(),
-    )
-    .unwrap();
-    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
-    let diagnostics = report["rules"].as_array().unwrap();
-    assert_eq!(diagnostics.len(), 1, "{report}");
-    assert_eq!(diagnostics[0]["file"], "Card.stories.tsx");
-    assert!(diagnostics[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("parsing Card.stories.tsx:"));
-    assert!(!diagnostics[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains(root.to_str().unwrap()));
-    assert!(!report["incomplete"].as_array().unwrap().is_empty());
+    assert_eq!(malformed_stories(&root, &shared, &stories, false).1.len(), 1);
 }
 
 #[test]
@@ -139,14 +104,12 @@ fn malformed_recovered_story_facts_cannot_prove_coverage_or_namespace_errors() {
         &root, &shared, &stories, &resolver, &keys, None
     )
     .is_empty());
-    assert!(
-        !diagnostics::malformed_stories(&root, &shared, &stories, false)
-            .1
-            .is_empty()
-    );
+    assert!(!malformed_stories(&root, &shared, &stories, false)
+        .1
+        .is_empty());
     std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap())
         .unwrap()
         .parse_error = None;
-    assert!(!diagnostics::malformed_stories(&root, &shared, &stories, false).0);
-    assert!(!diagnostics::malformed_stories(&root, &CheckFactMap::default(), &stories, false).0);
+    assert!(!malformed_stories(&root, &shared, &stories, false).0);
+    assert!(!malformed_stories(&root, &CheckFactMap::default(), &stories, false).0);
 }

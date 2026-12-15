@@ -108,3 +108,6 @@ fn resolve_storybook_config_path(root: &Path, project_root: &Path, config_path: 
         crate::config::resolve(root, path)
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

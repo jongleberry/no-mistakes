@@ -52,3 +52,6 @@ pub(crate) fn prepare_low_config(
         root, RULE_ID, config, files, sources,
     )
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -1,4 +1,5 @@
-use super::*;
+use super::tests::fixture;
+use super::RULE_ID;
 use std::collections::BTreeSet;
 
 fn report(root: &std::path::Path, config: &std::path::Path) -> serde_json::Value {

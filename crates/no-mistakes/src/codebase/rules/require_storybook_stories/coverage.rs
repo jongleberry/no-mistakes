@@ -150,3 +150,6 @@ pub(super) fn all_react_component_keys(
 
 mod resolve;
 use resolve::resolve_component_key;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

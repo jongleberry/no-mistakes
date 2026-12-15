@@ -160,3 +160,6 @@ pub(super) fn file_disabled(shared: &CheckFactMap, file: &Path) -> bool {
         .and_then(|facts| facts.source.as_deref())
         .is_some_and(|source| has_disable_file_comment(source, RULE_ID))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

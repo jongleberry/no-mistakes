@@ -7,7 +7,7 @@ use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use std::path::Path;
 
-mod colocated_tests;
+mod colocated;
 mod config;
 mod coverage;
 mod coverage_graph;
@@ -24,7 +24,7 @@ mod source_failures;
 mod suppression;
 pub(in crate::codebase::rules) mod types;
 
-use colocated_tests::covered_components as colocated_test_covered_components;
+use colocated::covered_components as colocated_test_covered_components;
 pub(crate) use config::configured_story_files;
 use config::effective_story_patterns;
 use coverage::{all_react_component_keys, directly_covered_components, reachable_story_files};
@@ -181,3 +181,5 @@ fn tsconfig_catalog(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod partial_tests;

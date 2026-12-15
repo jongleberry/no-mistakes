@@ -32,3 +32,6 @@ fn has_colocated_test(files: &HashSet<PathBuf>, component_file: &Path) -> bool {
         .map(|suffix| parent.join(format!("{stem}.{suffix}")))
         .any(|test_file| files.contains(&normalize_path(&test_file)))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

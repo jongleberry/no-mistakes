@@ -1,6 +1,5 @@
 no-mistakes-1.2.3/src/lib.rs
 no-mistakes-1.2.3/src/codebase/rules/markdown_eval_tests.rs
-no-mistakes-1.2.3/src/codebase/rules/require_storybook_stories/colocated_tests.rs
 no-mistakes-1.2.3/src/codebase/testing_analysis/discovered_tests.rs
 no-mistakes-1.2.3/src/integration_tests.rs
 no-mistakes-1.2.3/src/integration_tests/runner_config/mod.rs

@@ -1,4 +1,8 @@
-use super::*;
+use super::{selected_components, SelectionOptions};
+use super::super::tests::{config, fixture};
+use super::super::types::{GlobMatcher, Options};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::ts_resolver::normalize_path;
 
 #[test]
 fn malformed_selection_uses_only_prepared_source_and_never_recovers_exports() {
@@ -21,11 +25,11 @@ fn malformed_selection_uses_only_prepared_source_and_never_recovers_exports() {
     let cfg = config("");
     let test_filter = crate::codebase::testing_analysis::test_filter::TestFileFilter::new(&root, &cfg);
     let select = |facts: &CheckFactMap| {
-        selection::selected_components(
+        selected_components(
             &root,
             &root,
             facts,
-            selection::SelectionOptions {
+            SelectionOptions {
                 options: &opts,
                 defer_suppression: false,
                 demand: None,

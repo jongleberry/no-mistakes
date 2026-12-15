@@ -109,3 +109,6 @@ pub(super) fn dynamic_or_mock_boundary_files(
     }
     out
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

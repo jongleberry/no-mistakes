@@ -155,3 +155,6 @@ pub(super) fn allow_scope(
         .collect::<Vec<_>>();
     super::super::allow_audit::CheckedScope::new(root, Some(sources), &files)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -107,3 +107,6 @@ pub(in crate::codebase::rules) fn validate_options(opts: &Options) -> Result<()>
     GlobMatcher::new(opts.allow_files.keys()).context("options.allowFiles")?;
     Ok(())
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

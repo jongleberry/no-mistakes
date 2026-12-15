@@ -45,12 +45,8 @@ impl TemporaryRelations {
                         // Table identity changes cannot alter descendants' column types.
                         recursive: (recursive && column.is_some()).then(|| pending.parents.clone()),
                         column,
-                        first_schema: self
-                            .state
-                            .search_path
-                            .as_ref()
-                            .and_then(|p| p.first())
-                            .cloned(),
+                        path: self.state.search_path.clone().unwrap_or_default(),
+                        presence: pending.presence.clone(),
                         boolean: boolean.filter(|_| temp.is_none()),
                     });
                 }

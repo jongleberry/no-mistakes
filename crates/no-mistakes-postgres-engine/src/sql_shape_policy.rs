@@ -49,16 +49,13 @@ pub fn count_message(
             BOOLEAN,
         )
     };
-    let change = pending::last_change(catalog, table, column, pending_ddl);
-    if let Some(boolean) =
-        change.and_then(|change| pending::known_type(catalog, change, default_path))
-    {
-        return boolean.then_some(message);
-    }
-    let message = if change.is_some() {
-        "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting."
-    } else {
-        message
+    use pending::ColumnType;
+    const PENDING: &str = "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.";
+    let message = match pending::last_change(catalog, table, column, pending_ddl, default_path) {
+        Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
+        Some(ColumnType::PossibleBoolean) => return Some(PENDING),
+        Some(ColumnType::Unknown) => PENDING,
+        None => message,
     };
     table
         .columns

@@ -12,7 +12,8 @@ pub struct SqlParentLinks {
 pub struct PendingChange {
     pub table: String,
     pub schema: Option<String>,
-    pub first_schema: Option<String>,
+    pub path: Vec<String>,
+    pub presence: Arc<BTreeMap<String, SqlRelationPresence>>,
     pub column: Option<String>,
     pub boolean: Option<bool>,
     /// Freeze the links when ALTER runs. A later detach cannot undo a

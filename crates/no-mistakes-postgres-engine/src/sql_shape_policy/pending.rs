@@ -2,20 +2,41 @@ use super::{relation_part_key, relation_suffix_key, CatalogTable, PendingDdl, Sc
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlParentLinks};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn last_change<'a>(
+pub(super) enum ColumnType {
+    Known(bool),
+    PossibleBoolean,
+    Unknown,
+}
+
+pub(super) fn last_change(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     column: &str,
-    pending: &'a PendingDdl,
-) -> Option<&'a PendingChange> {
-    pending.changes.iter().rev().find(|change| {
-        change.column.as_deref().is_none_or(|name| name == column)
-            && (matches_relation(catalog, &table.name, change)
-                || change
-                    .recursive
-                    .as_ref()
-                    .is_some_and(|links| pending_ancestor(catalog, table, change, links)))
-    })
+    pending: &PendingDdl,
+    defaults: &[String],
+) -> Option<ColumnType> {
+    pending
+        .changes
+        .iter()
+        .rev()
+        .filter(|change| {
+            change.column.as_deref().is_none_or(|name| name == column)
+                && (matches_relation(catalog, &table.name, change)
+                    || change
+                        .recursive
+                        .as_ref()
+                        .is_some_and(|links| pending_ancestor(catalog, table, change, links)))
+        })
+        .find_map(|change| match binding(catalog, change, defaults) {
+            Binding::Other => None,
+            Binding::Unknown if change.boolean == Some(true) => Some(ColumnType::PossibleBoolean),
+            Binding::Unknown => Some(ColumnType::Unknown),
+            Binding::Selected => Some(
+                change
+                    .boolean
+                    .map_or(ColumnType::Unknown, ColumnType::Known),
+            ),
+        })
 }
 
 fn matches_relation(catalog: &SchemaCatalog, name: &str, change: &PendingChange) -> bool {
@@ -89,24 +110,44 @@ fn pending_ancestor(
     false
 }
 
-/// A bare mutation can prove a type only when its target schema is known.
-/// A catalog match in the first search-path schema rules out later namesakes.
-pub(super) fn known_type(
-    catalog: &SchemaCatalog,
-    change: &PendingChange,
-    defaults: &[String],
-) -> Option<bool> {
-    if change.schema.is_none() {
-        let first = change.first_schema.as_ref().or_else(|| defaults.first())?;
-        if catalog.declared_schema()? != first {
-            return None;
-        }
-        let key = format!(
-            "{}.{}",
-            relation_part_key(first),
-            relation_part_key(&change.table)
-        );
-        catalog.bounded_relation(&key)?;
+enum Binding {
+    Selected,
+    Other,
+    Unknown,
+}
+
+/// Resolve against the inventories at ALTER, even if the read uses another path.
+fn binding(catalog: &SchemaCatalog, change: &PendingChange, defaults: &[String]) -> Binding {
+    use no_mistakes_postgres_sql::{
+        statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
+    };
+    if change.schema.is_some() {
+        return Binding::Selected;
     }
-    change.boolean
+    let path = if change.path.is_empty() {
+        defaults
+    } else {
+        &change.path
+    };
+    let name = relation_part_key(&change.table);
+    for schema in path {
+        let key = format!("{}.{name}", relation_part_key(schema));
+        match change.presence.get(&key) {
+            Some(Presence::Absent) => continue,
+            Some(Presence::Present) => {}
+            Some(_) => return Binding::Unknown,
+            None if catalog.bounded_relation(&key).is_some() => {}
+            None => match catalog.resolve_before_temp(std::slice::from_ref(schema), &name) {
+                SearchPathResolution::Temporary => continue,
+                SearchPathResolution::Unknown => return Binding::Unknown,
+                SearchPathResolution::Physical(_) => {}
+            },
+        }
+        return if catalog.declared_schema() == Some(schema.as_str()) {
+            Binding::Selected
+        } else {
+            Binding::Other
+        };
+    }
+    Binding::Unknown
 }

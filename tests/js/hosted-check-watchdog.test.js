@@ -112,7 +112,8 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
         stdio: "ignore",
         snapshotPath: fastPath,
         deadlineSeconds: 1,
-        snapshotDelayMs: 300,
+        // Longer than any --fast run, so startup latency cannot fire the snapshot.
+        snapshotDelayMs: 10 * 60 * 1000,
         readProcessTable: () => {
           reads += 1;
           return "";

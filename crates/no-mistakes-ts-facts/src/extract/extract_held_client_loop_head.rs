@@ -1,3 +1,4 @@
+use super::super::extract_held_client_release::release_expression;
 use super::{reset_at, Exit, Exits, Flow, Hold};
 use crate::extract::assignment_target_names;
 use crate::extract::extract_held_client_flow::lexical_names;
@@ -110,7 +111,12 @@ impl Flow<'_> {
             }
             return;
         }
-        if self.track_throws && expression_may_throw(expr) {
+        let release = release_expression(expr);
+        let release_arguments_may_throw = release.is_some_and(|(_, may_throw)| may_throw);
+        if self.track_throws
+            && expression_may_throw(expr)
+            && (release.is_none() || release_arguments_may_throw)
+        {
             exits.add(Exit::Throw, active, expr.span().start);
         }
         let end = expr.span().end;

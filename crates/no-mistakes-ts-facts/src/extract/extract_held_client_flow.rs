@@ -121,7 +121,7 @@ impl Flow<'_> {
     ) {
         let mut completed = false;
         for item in &decl.declarations {
-            if completed && self.track_throws && item.init.is_some() {
+            if completed && self.track_throws && declarator_may_throw(item) {
                 exits.add(Exit::Throw, active, item.span.start);
             }
             let end = item.span.end;
@@ -132,6 +132,14 @@ impl Flow<'_> {
             completed = true;
         }
     }
+}
+
+fn declarator_may_throw(item: &oxc_ast::ast::VariableDeclarator<'_>) -> bool {
+    let Some(init) = &item.init else {
+        return false;
+    };
+    !matches!(&item.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
+        || !crate::syntax_helpers::unwrap_ts_wrappers(init).is_literal()
 }
 
 pub(super) fn statement_locals<'a>(statements: &'a [Statement<'a>]) -> Vec<&'a str> {

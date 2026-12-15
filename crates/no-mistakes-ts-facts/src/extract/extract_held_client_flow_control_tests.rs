@@ -117,6 +117,28 @@ async function breakSkipsUpdate(pool: any) {
         await pool.query("break-skips-update");
     }
 }
+
+async function loopRelease(pool: any) {
+    let client: any;
+    try {
+        for (client = await pool.connect(), client.release();;) {
+            break;
+        }
+    } catch {
+        await pool.query("loop-release-quiet");
+    }
+}
+
+async function loopReleaseArgumentsThrow(pool: any) {
+    let client: any;
+    try {
+        for (client = await pool.connect(), client.release(fail());;) {
+            break;
+        }
+    } catch {
+        await pool.query("loop-release-arguments-throw");
+    }
+}
 "#;
     let facts = extract_held_client(source);
     assert!(covers_query(
@@ -139,50 +161,14 @@ async function breakSkipsUpdate(pool: any) {
         source,
         "pool.query(\"break-skips-update\")"
     ));
-}
-
-#[test]
-fn switch_cases_share_one_lexical_scope_until_switch_exit() {
-    let source = r#"
-async function switchFallthrough(pool: any, other: any) {
-    const client = await pool.connect();
-    var alias = client;
-    switch (0) {
-        case 0:
-            const { alias } = other;
-        case 1:
-            alias.release();
-            await pool.query("switch-shadowed");
-            break;
-    }
-    client.release();
-}
-
-
-async function switchUnmodified(pool: any) {
-    const client = await pool.connect();
-    var alias = client;
-    switch (0) {
-        case 0:
-            ;
-        case 1:
-            alias.release();
-            await pool.query("switch-unmodified");
-            break;
-    }
-    client.release();
-}
-"#;
-    let facts = extract_held_client(source);
-    assert!(covers_query(
-        &facts,
-        source,
-        "pool.query(\"switch-shadowed\")"
-    ));
-
     assert!(!covers_query(
         &facts,
         source,
-        "pool.query(\"switch-unmodified\")"
+        "pool.query(\"loop-release-quiet\")"
+    ));
+    assert!(covers_query(
+        &facts,
+        source,
+        "pool.query(\"loop-release-arguments-throw\")"
     ));
 }

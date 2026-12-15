@@ -47,6 +47,15 @@ async function declaratorUnmodified(pool: any) {
     }
     client.release();
 }
+
+async function declaratorLiteral(pool: any) {
+    try {
+        const held = await pool.connect(), retries = 0;
+        held.release();
+    } catch {
+        await pool.query("declarator-literal");
+    }
+}
 "#;
     let facts = extract_held_client(source);
     assert!(covers_query(
@@ -58,5 +67,10 @@ async function declaratorUnmodified(pool: any) {
         &facts,
         source,
         "pool.query(\"declarator-unmodified\")"
+    ));
+    assert!(!covers_query(
+        &facts,
+        source,
+        "pool.query(\"declarator-literal\")"
     ));
 }

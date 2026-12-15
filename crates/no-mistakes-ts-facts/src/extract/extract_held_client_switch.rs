@@ -40,3 +40,7 @@ impl Flow<'_> {
         normal || broke || no_match
     }
 }
+
+#[cfg(test)]
+#[path = "extract_held_client_switch_tests.rs"]
+mod switch_tests;

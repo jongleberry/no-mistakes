@@ -1,3 +1,4 @@
+use super::extract_held_client_promise_join::suspension_while_held;
 use super::extract_held_client_tests::extract_held_client;
 
 fn schedule_call(source: &str, fn_name: &str) -> (u32, u32) {
@@ -186,4 +187,9 @@ async function schedule() {
 }
 "#;
     assert!(!awaits_schedule(source, "nested"));
+}
+
+#[test]
+fn suspension_without_a_checkout_is_not_a_join() {
+    assert!(!suspension_while_held(10, None, &[], &[20]));
 }

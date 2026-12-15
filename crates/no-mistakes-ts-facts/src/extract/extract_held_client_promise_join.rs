@@ -37,7 +37,7 @@ impl ImportCollector {
     }
 }
 
-fn suspension_while_held(
+pub(super) fn suspension_while_held(
     call_at: u32,
     owner: Option<crate::extract::CallableId>,
     checkouts: &[HeldClientCheckout],

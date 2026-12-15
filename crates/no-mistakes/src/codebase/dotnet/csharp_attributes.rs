@@ -49,10 +49,13 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                 }
             }
             "using_directive" => {
-                if let Some(import) = using_import(node, source) {
+                if let Some(mut import) = using_import(node, source) {
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
                         imports.globals.push(import);
                     } else if let Some(scope) = node.parent() {
+                        // Local aliases bypass project symbol evaluation. An inactive
+                        // branch must not hide the original attribute spelling.
+                        import.speculative = !import.conditions.is_empty();
                         imports.local.push((scope.byte_range(), import));
                     }
                 }

@@ -18,26 +18,69 @@ pub fn check_key_condition(
     partition_key: &str,
     sort_key: Option<&str>,
 ) -> KeyConditionCheck {
+    check_key_condition_with_uncertainty(
+        expression,
+        attribute_names,
+        false,
+        partition_key,
+        sort_key,
+    )
+}
+
+/// Validate `KeyConditionExpression`, preserving errors on known clauses when aliases are uncertain.
+pub fn check_key_condition_with_uncertainty(
+    expression: &str,
+    attribute_names: &BTreeMap<String, String>,
+    names_uncertain: bool,
+    partition_key: &str,
+    sort_key: Option<&str>,
+) -> KeyConditionCheck {
     let clauses = split_top_level_and(expression);
-    if clauses.is_empty() {
+    let clause_count = clauses.len();
+    if clause_count == 0 {
         return invalid("KeyConditionExpression is empty".to_owned());
     }
-    if clauses.len() > 2 {
+    if clause_count > 2 {
         return invalid(format!(
-            "KeyConditionExpression has {} AND clauses; at most partition key and sort key are allowed",
-            clauses.len()
+            "KeyConditionExpression has {clause_count} AND clauses; at most partition key and sort key are allowed"
         ));
     }
 
     let mut seen_pk = false;
     let mut seen_sk = false;
+    let mut unknown_eq = 0usize;
+    let mut unknown_range = 0usize;
+    let mut seen_unknown_alias: Option<String> = None;
     for clause in clauses {
-        let Some((attr, op)) = parse_clause_attr_and_op(clause, attribute_names) else {
+        let Some((attr, op, raw_unresolved)) = parse_clause_attr_and_op(clause, attribute_names)
+        else {
             return invalid(format!(
                 "KeyConditionExpression clause `{}` is not a valid key condition",
                 clause.trim()
             ));
         };
+        if names_uncertain && raw_unresolved {
+            if seen_unknown_alias.as_deref() == Some(attr.as_str()) {
+                return invalid(format!("attribute alias `{attr}` appears multiple times"));
+            }
+            seen_unknown_alias = Some(attr);
+            if op == KeyOp::Eq {
+                unknown_eq += 1;
+            } else {
+                if sort_key.is_none() {
+                    return invalid(format!(
+                        "KeyConditionExpression uses range condition without a declared sort key on `{partition_key}`"
+                    ));
+                }
+                if seen_sk || unknown_range > 0 {
+                    return invalid(
+                        "KeyConditionExpression has multiple sort-key range conditions".to_owned(),
+                    );
+                }
+                unknown_range += 1;
+            }
+            continue;
+        }
         if attr == partition_key {
             if seen_pk {
                 return invalid(format!(
@@ -51,7 +94,7 @@ pub fn check_key_condition(
             }
             seen_pk = true;
         } else if Some(attr.as_str()) == sort_key {
-            if seen_sk {
+            if seen_sk || unknown_range > 0 {
                 return invalid(format!("sort key `{attr}` appears multiple times"));
             }
             seen_sk = true;
@@ -66,7 +109,12 @@ pub fn check_key_condition(
         }
     }
 
-    if !seen_pk {
+    if sort_key.is_none() && clause_count > 1 {
+        return invalid(format!(
+            "KeyConditionExpression has {clause_count} clauses, expected `{partition_key}` (no sort key declared)"
+        ));
+    }
+    if !seen_pk && unknown_eq == 0 {
         return invalid(format!(
             "KeyConditionExpression must include an `=` condition on partition key `{partition_key}`"
         ));
@@ -74,7 +122,9 @@ pub fn check_key_condition(
 
     KeyConditionCheck {
         valid: true,
-        has_sort_key_condition: seen_sk,
+        has_sort_key_condition: seen_sk
+            || unknown_range > 0
+            || (clause_count == 2 && sort_key.is_some()),
         reason: None,
     }
 }
@@ -94,27 +144,6 @@ pub fn referenced_attributes(
 ) -> BTreeSet<String> {
     split_top_level_and(expression)
         .into_iter()
-        .filter_map(|clause| parse_clause_attr_and_op(clause, attribute_names).map(|(a, _)| a))
+        .filter_map(|clause| parse_clause_attr_and_op(clause, attribute_names).map(|(a, _, _)| a))
         .collect()
-}
-
-/// Return true if `expression` uses an attribute-name placeholder (`#alias`) absent from `names`.
-pub fn has_unresolved_name_alias(expression: &str, names: &BTreeMap<String, String>) -> bool {
-    let bytes = expression.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'#' {
-            let start = i;
-            i += 1;
-            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
-                i += 1;
-            }
-            if i > start + 1 && !names.contains_key(&expression[start..i]) {
-                return true;
-            }
-        } else {
-            i += 1;
-        }
-    }
-    false
 }

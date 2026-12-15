@@ -1,9 +1,9 @@
 use super::imports::map_paginator_symbol;
-use super::literals::StaticExpr;
+use super::literals::{capture_static_expr, StaticExpr};
 use super::visit::TsCollector;
 use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{
-    AssignmentTarget, Expression, ForStatement, ForStatementLeft, IfStatement, Statement,
+    AssignmentTarget, BindingPattern, Expression, ForStatementLeft, Statement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -50,56 +50,57 @@ impl<'a> TsCollector<'a> {
         self.consts.insert(name, value);
     }
 
-    pub(super) fn with_loop_scope(
-        &mut self,
-        span: Span,
-        header: Option<Span>,
-        walk_fn: impl FnOnce(&mut Self),
-    ) {
-        let before = self.snapshot_scopes();
-        self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = header;
-        self.push_const_scope();
-        self.push_command_scope();
-        self.push_client_scope();
-        self.scope_stack.push(span);
-        walk_fn(self);
-        self.scope_stack.pop();
-        self.pop_client_scope();
-        self.pop_command_scope();
-        self.pop_const_scope();
-        self.join_snapshot(before);
-        self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
-    }
-
-    pub(super) fn walk_c_style_for(&mut self, stmt: &ForStatement<'a>) {
-        self.push_const_scope();
-        self.push_command_scope();
-        self.push_client_scope();
-        if let Some(init) = &stmt.init {
-            self.visit_for_statement_init(init);
+    pub(super) fn walk_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
+        if let BindingPattern::BindingIdentifier(id) = &decl.id {
+            let name = id.name.as_str().to_owned();
+            let Some(init) = &decl.init else {
+                self.bind_client_var(name.clone(), false);
+                self.bind_command_var(name.clone(), Vec::new());
+                let val = if self.in_for_left {
+                    StaticExpr::Dynamic
+                } else {
+                    StaticExpr::Undefined
+                };
+                self.bind_local_const(name, val);
+                walk::walk_variable_declarator(self, decl);
+                return;
+            };
+            let is_client = super::is_client_init(init, &self.imports)
+                || matches!(init, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
+            self.bind_client_var(name.clone(), is_client);
+            if let Expression::CallExpression(call) = init {
+                if let Some(op) = self.match_paginator_call(call) {
+                    self.bind_command_var(name.clone(), Vec::new());
+                    let captured = call
+                        .arguments
+                        .get(1)
+                        .and_then(|a| a.as_expression())
+                        .map(|e| capture_static_expr(e, &self.consts));
+                    self.insert_local_paginator(name, (op, call.span, captured));
+                    return;
+                }
+            }
+            self.record_command_binding(&name, init);
+            let captured = capture_static_expr(init, &self.consts);
+            self.bind_local_const(name.clone(), captured);
+            let prev = self.current_fn.clone();
+            if matches!(
+                init,
+                Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+            ) {
+                self.current_fn = Some(name);
+            }
+            walk::walk_variable_declarator(self, decl);
+            self.current_fn = prev;
+            return;
         }
-        let after_init = self.snapshot_scopes();
-        self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = stmt.test.as_ref().map(|t| t.span());
-        self.scope_stack.push(stmt.span);
-        if let Some(test) = &stmt.test {
-            self.visit_expression(test);
+        for id in decl.id.get_binding_identifiers() {
+            let name = id.name.as_str();
+            self.bind_client_var(name.to_owned(), false);
+            self.bind_command_var(name.to_owned(), Vec::new());
+            self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
         }
-        if let Some(update) = &stmt.update {
-            self.visit_expression(update);
-        }
-        self.visit_statement(&stmt.body);
-        self.scope_stack.pop();
-        self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
-        self.join_snapshot(after_init);
-        self.pop_client_scope();
-        self.pop_command_scope();
-        self.pop_const_scope();
+        walk::walk_variable_declarator(self, decl);
     }
 
     pub(super) fn walk_for_left(&mut self, left: &ForStatementLeft<'a>) {
@@ -114,19 +115,6 @@ impl<'a> TsCollector<'a> {
         self.in_for_left = true;
         walk::walk_for_statement_left(self, left);
         self.in_for_left = prev;
-    }
-
-    pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {
-        self.visit_expression(&stmt.test);
-        let before = self.snapshot_scopes();
-        self.visit_statement(&stmt.consequent);
-        if let Some(alt) = &stmt.alternate {
-            let after_then = self.swap_snapshot(before);
-            self.visit_statement(alt);
-            self.join_snapshot(after_then);
-        } else {
-            self.join_snapshot(before);
-        }
     }
 
     pub(super) fn walk_for_collection(

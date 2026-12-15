@@ -64,10 +64,17 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     // Spread & dynamic scalar override regressions: only resolved spread (line 29) & post-spread (line 38) fire.
     let gsi_lines = ts_findings("gsi-strong-read");
     assert_eq!(gsi_lines, vec![29, 38], "TS gsi-strong-read: {gsi_lines:?}");
-    assert!(
-        ts_findings("invalid-key-condition").is_empty(),
-        "uncertain IndexName after spread must not fire invalid-key-condition: {:?}",
-        ts_findings("invalid-key-condition")
+    let ts_kce = ts_findings("invalid-key-condition");
+    assert_eq!(
+        ts_kce,
+        vec![343, 401],
+        "expected invalid-key-condition only on bad literal pk (343) and joined wrong key alias (401): {ts_kce:?}"
+    );
+    let ts_idx = ts_findings("invalid-index");
+    assert_eq!(
+        ts_idx,
+        vec![416],
+        "expected invalid-index from mixed Scan/Query IIFE: {ts_idx:?}"
     );
 
     // TS transaction primary-key identity: Put+Update (line 62) and dynamic extra attr + Delete (line 85) fire;
@@ -76,12 +83,44 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     assert_eq!(ts_dups, vec![62, 85], "TS tx dups: {ts_dups:?}");
 
     // TS lexical client scope, block reassignments, for-init assignment, for-of shadow, nested scan,
-    // uncalled helper isolation (180), differing-input Scan branch join (215), and guarded IIFE scan (319).
+    // uncalled helper isolation (180), differing-input Scan branch join (215), guarded IIFE scan (319),
+    // mixed Scan/Query IIFE (416), and IIFE try/return/finally pending return scan (448);
+    // returning-if-arm (366, 377) and try/finally Query replacement (432) stay silent.
     let ts_scans = ts_findings("scan");
     assert_eq!(
         ts_scans,
-        vec![136, 143, 152, 158, 165, 180, 215, 319],
+        vec![136, 143, 152, 158, 165, 180, 215, 319, 416, 448, 506],
         "TS scans: {ts_scans:?}"
+    );
+
+    let ts_allow_opts = DynamodbAccessSafetyOptions {
+        warnings: DynamoWarningPolicy::Ignore,
+        custom_wrappers: vec!["custom_exec".to_owned()],
+        allow_scans: vec![DynamoScanAllowEntry {
+            file: Some("src/ts_round3_fixes.ts".into()),
+            glob: None,
+            table: Some("orders".into()),
+            reason: "allowed orders TS scan".into(),
+        }],
+        ..Default::default()
+    };
+    let ts_allow_out = evaluate_facts(
+        "dynamodb-access-safety",
+        &facts,
+        Some(&schema),
+        &ts_allow_opts,
+    )
+    .unwrap();
+    let allowed_scan_iife: Vec<(&str, usize)> = ts_allow_out
+        .findings
+        .iter()
+        .filter(|f| f.file == "src/ts_round3_fixes.ts" && f.line == 416)
+        .filter_map(|f| f.target.as_deref().map(|t| (t, f.line)))
+        .collect();
+    assert_eq!(
+        allowed_scan_iife,
+        vec![("invalid-index", 416)],
+        "allowed Scan in mixed IIFE must still report invalid Query index: {allowed_scan_iife:?}"
     );
 
     let ts_ops = &facts
@@ -194,4 +233,61 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
         vec![292],
         "Rust discarded async block: {rs_discarded:?}"
     );
+}
+
+#[test]
+fn partial_key_condition_validation_handles_uncertain_aliases() {
+    use no_mistakes_dynamodb_engine::key_condition::check_key_condition_with_uncertainty;
+    use std::collections::BTreeMap;
+
+    let names = BTreeMap::from([("#pk".into(), "pk".into())]);
+    assert!(
+        !check_key_condition_with_uncertainty(
+            "pk > :p AND #sk = :s",
+            &names,
+            true,
+            "pk",
+            Some("sk")
+        )
+        .valid
+    );
+    assert!(
+        !check_key_condition_with_uncertainty("pk = :p AND #a = :s", &names, true, "pk", None)
+            .valid
+    );
+    assert!(
+        !check_key_condition_with_uncertainty("pk = :p AND #a > :s", &names, true, "pk", None)
+            .valid
+    );
+    assert!(
+        !check_key_condition_with_uncertainty(
+            "#a = :p AND #a > :s",
+            &names,
+            true,
+            "pk",
+            Some("sk")
+        )
+        .valid
+    );
+    assert!(
+        !check_key_condition_with_uncertainty(
+            "#a > :1 AND #b < :2",
+            &names,
+            true,
+            "pk",
+            Some("sk")
+        )
+        .valid
+    );
+    let ok = check_key_condition_with_uncertainty(
+        "#pk = :p AND #sk = :s",
+        &names,
+        true,
+        "pk",
+        Some("sk"),
+    );
+    assert!(ok.valid && ok.has_sort_key_condition);
+    let two_unknown =
+        check_key_condition_with_uncertainty("#a = :p AND #b > :s", &names, true, "pk", Some("sk"));
+    assert!(two_unknown.valid && two_unknown.has_sort_key_condition);
 }

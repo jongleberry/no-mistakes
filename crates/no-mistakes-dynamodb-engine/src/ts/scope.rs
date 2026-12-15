@@ -5,7 +5,8 @@ use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, FormalPar
 use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 
-pub(super) type CommandVarEntry = (DynamoOpKind, Option<StaticExpr>);
+pub(super) type CommandAlternative = (DynamoOpKind, Option<StaticExpr>);
+pub(super) type CommandVarEntry = Vec<CommandAlternative>;
 
 impl<'a> TsCollector<'a> {
     pub(super) fn push_command_scope(&mut self) {
@@ -16,13 +17,13 @@ impl<'a> TsCollector<'a> {
         self.command_var_scopes.pop();
     }
 
-    pub(super) fn bind_command_var(&mut self, name: String, entry: Option<CommandVarEntry>) {
+    pub(super) fn bind_command_var(&mut self, name: String, entry: CommandVarEntry) {
         if let Some(scope) = self.command_var_scopes.last_mut() {
             scope.insert(name, entry);
         }
     }
 
-    pub(super) fn assign_command_var(&mut self, name: &str, entry: Option<CommandVarEntry>) {
+    pub(super) fn assign_command_var(&mut self, name: &str, entry: CommandVarEntry) {
         for scope in self.command_var_scopes.iter_mut().rev() {
             if let Some(slot) = scope.get_mut(name) {
                 *slot = entry;
@@ -35,24 +36,25 @@ impl<'a> TsCollector<'a> {
     pub(super) fn invalidate_outer_command_var(&mut self, name: &str) {
         for scope in self.command_var_scopes.iter_mut().rev() {
             if let Some(slot) = scope.get_mut(name) {
-                *slot = None;
+                slot.clear();
                 break;
             }
         }
     }
 
-    pub(super) fn lookup_command_var(&self, name: &str) -> Option<CommandVarEntry> {
+    pub(super) fn lookup_command_var(&self, name: &str) -> CommandVarEntry {
         for scope in self.command_var_scopes.iter().rev() {
             if let Some(entry) = scope.get(name) {
                 return entry.clone();
             }
         }
-        None
+        Vec::new()
     }
 
-    fn eval_command_binding(&self, init: &Expression<'_>) -> Option<CommandVarEntry> {
+    fn eval_command_binding(&self, init: &Expression<'_>) -> CommandVarEntry {
         self.match_command_new(init)
-            .map(|(op, input)| (op, input.map(|e| capture_static_expr(e, &self.consts))))
+            .map(|(op, input)| vec![(op, input.map(|e| capture_static_expr(e, &self.consts)))])
+            .unwrap_or_default()
     }
 
     pub(super) fn record_command_binding(&mut self, name: &str, init: &Expression<'_>) {
@@ -101,7 +103,7 @@ impl<'a> TsCollector<'a> {
             for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
                 let name = id.name.as_str().to_owned();
                 this.bind_local_const(name.clone(), StaticExpr::Dynamic);
-                this.bind_command_var(name.clone(), None);
+                this.bind_command_var(name.clone(), Vec::new());
                 this.bind_client_var(name, false);
             }
             walk_fn(this);

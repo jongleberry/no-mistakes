@@ -64,11 +64,12 @@ fn is_ident_char(byte: u8) -> bool {
 pub(super) fn parse_clause_attr_and_op(
     clause: &str,
     attribute_names: &BTreeMap<String, String>,
-) -> Option<(String, KeyOp)> {
+) -> Option<(String, KeyOp, bool)> {
     let trimmed = strip_outer_parens(clause.trim());
     if let Some(inner) = strip_begins_with(trimmed) {
         let (attr_raw, _) = inner.split_once(',')?;
-        return Some((resolve_attr(attr_raw.trim(), attribute_names), KeyOp::Range));
+        let (attr, unresolved) = resolve_attr(attr_raw.trim(), attribute_names);
+        return Some((attr, KeyOp::Range, unresolved));
     }
     let bytes = trimmed.as_bytes();
     for i in 0..bytes.len() {
@@ -77,7 +78,8 @@ pub(super) fn parse_clause_attr_and_op(
             if attr_raw.is_empty() {
                 return None;
             }
-            return Some((resolve_attr(attr_raw, attribute_names), KeyOp::Range));
+            let (attr, unresolved) = resolve_attr(attr_raw, attribute_names);
+            return Some((attr, KeyOp::Range, unresolved));
         }
     }
     for (op, kind) in [
@@ -93,10 +95,12 @@ pub(super) fn parse_clause_attr_and_op(
             if lhs.is_empty() || rhs.is_empty() {
                 return None;
             }
-            if lhs.starts_with(':') && !rhs.starts_with(':') {
-                return Some((resolve_attr(rhs, attribute_names), kind));
-            }
-            return Some((resolve_attr(lhs, attribute_names), kind));
+            let (attr, unresolved) = if lhs.starts_with(':') && !rhs.starts_with(':') {
+                resolve_attr(rhs, attribute_names)
+            } else {
+                resolve_attr(lhs, attribute_names)
+            };
+            return Some((attr, kind, unresolved));
         }
     }
     None
@@ -129,10 +133,18 @@ fn strip_begins_with(s: &str) -> Option<&str> {
     rest.strip_prefix('(')?.strip_suffix(')')
 }
 
-fn resolve_attr(raw: &str, attribute_names: &BTreeMap<String, String>) -> String {
+fn is_alias_token(token: &str) -> bool {
+    token.starts_with('#')
+        && token.len() > 1
+        && token[1..]
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn resolve_attr(raw: &str, attribute_names: &BTreeMap<String, String>) -> (String, bool) {
     let token = raw.trim();
-    attribute_names
-        .get(token)
-        .cloned()
-        .unwrap_or_else(|| token.to_owned())
+    match attribute_names.get(token) {
+        Some(mapped) => (mapped.clone(), false),
+        None => (token.to_owned(), is_alias_token(token)),
+    }
 }

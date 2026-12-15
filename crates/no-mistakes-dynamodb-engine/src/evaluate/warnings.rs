@@ -2,7 +2,7 @@ use super::options::DynamodbAccessSafetyOptions;
 use crate::facts::{
     DynamoOpKind, DynamoOperationFact, DynamoPaginationState, DynamoRetryState, StaticValue,
 };
-use crate::key_condition::check_key_condition;
+use crate::key_condition::check_key_condition_with_uncertainty;
 use crate::schema::DynamoSchema;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -55,7 +55,9 @@ pub(super) fn check_warnings(
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
     ) && matches!(fact.filter_expression, StaticValue::Known(_))
     {
-        let index_arg = if !fact.index_name_specified {
+        let index_arg = if fact.index_name_uncertain {
+            None
+        } else if !fact.index_name_specified {
             Some(None)
         } else {
             fact.index_name.known().map(|s| Some(s.as_str()))
@@ -68,8 +70,14 @@ pub(super) fn check_warnings(
         ) {
             (Some(s), Some(tbl), Some(kce), Some(idx)) => {
                 s.resolve_key_pair(tbl, idx).is_some_and(|(pk, sk)| {
-                    !check_key_condition(kce, &fact.expression_attribute_names, pk, sk)
-                        .has_sort_key_condition
+                    !check_key_condition_with_uncertainty(
+                        kce,
+                        &fact.expression_attribute_names,
+                        fact.expression_attribute_names_uncertain,
+                        pk,
+                        sk,
+                    )
+                    .has_sort_key_condition
                 })
             }
             (_, _, Some(kce), _) => !kce.to_ascii_uppercase().contains(" AND "),

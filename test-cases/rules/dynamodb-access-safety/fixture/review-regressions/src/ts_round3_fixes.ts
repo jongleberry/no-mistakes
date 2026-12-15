@@ -338,3 +338,202 @@ export async function iifeAllPathsReturnQueryClearsScan(useQuery: boolean) {
   })();
   await client.send(cmd as never);
 }
+
+export async function partialUnknownAliasStillRejectsBadPk(sortKeyName: string) {
+  const res = await client.send(
+    new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk > :p AND #range = :r",
+      ExpressionAttributeNames: { "#range": sortKeyName },
+      ExpressionAttributeValues: { ":p": { S: "1" }, ":r": { S: "2" } },
+      Limit: 1,
+    }),
+  );
+  return res.Items?.[0];
+}
+
+export async function returningIfArmDoesNotLeakScan(enabled: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  if (!enabled) {
+    return;
+  } else {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  }
+  await client.send(cmd as never);
+
+  let cmd2: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  if (!enabled) {
+    cmd2 = new ScanCommand({ TableName: "orders" });
+    return;
+  }
+  await client.send(cmd2 as never);
+}
+
+export async function joinedAliasMapPreservesSharedWrongKeyAlias(flag: boolean) {
+  let cmd = new QueryCommand({
+    TableName: "orders",
+    IndexName: "by-customer",
+    KeyConditionExpression: "#customer = :id",
+    ExpressionAttributeNames: { "#customer": "status", "#projected": "a" },
+    ProjectionExpression: "#projected",
+    ExpressionAttributeValues: { ":id": { S: "c1" } },
+    Limit: 1,
+  });
+  if (flag) {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      IndexName: "by-customer",
+      KeyConditionExpression: "#customer = :id",
+      ExpressionAttributeNames: { "#customer": "status", "#projected": "b" },
+      ProjectionExpression: "#projected",
+      ExpressionAttributeValues: { ":id": { S: "c2" } },
+      Limit: 1,
+    });
+  }
+  const res = await client.send(cmd);
+  return res.Items?.[0];
+}
+
+export async function allowedScanIifeStillFlagsInvalidQuery(exportAll: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    if (exportAll) return;
+    cmd = new QueryCommand({
+      TableName: "orders",
+      IndexName: "missing-index",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  })();
+  await client.send(cmd as never);
+}
+
+export async function iifeTryFinallyReplacesScanWithQuery(flag: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    try {
+      return;
+    } finally {
+      cmd = new QueryCommand({
+        TableName: "orders",
+        KeyConditionExpression: "pk = :p",
+        Limit: 1,
+      });
+    }
+  })();
+  await client.send(cmd as never);
+
+  let cmd2: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    try {
+      if (flag) return;
+      cmd2 = new ScanCommand({ TableName: "orders" });
+    } finally {
+      void flag;
+    }
+    cmd2 = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  })();
+  await client.send(cmd2 as never);
+}
+
+export async function branchAndTryCatchJoinCoverage(
+  flag: boolean,
+  sortKeyName: string,
+  extraNames: Record<string, string>,
+  dynamicCmd: unknown,
+) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  if (flag) {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  } else {
+    return;
+  }
+  await client.send(cmd as never);
+
+  let catchCmd: unknown = new ScanCommand({ TableName: "orders" });
+  try {
+    catchCmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  } catch {
+    return;
+  } finally {
+    void flag;
+  }
+  await client.send(catchCmd as never);
+
+  let multiExitCmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    try {
+      if (flag) {
+        const inner = "orders";
+        void inner;
+        return;
+      }
+      return;
+    } finally {
+      multiExitCmd = new QueryCommand({
+        TableName: "orders",
+        KeyConditionExpression: "pk = :p",
+        Limit: 1,
+      });
+    }
+  })();
+  await client.send(multiExitCmd as never);
+
+  let mixedDyn: unknown = dynamicCmd;
+  if (flag) {
+    mixedDyn = new ScanCommand({ TableName: "orders" });
+  }
+  await client.send(mixedDyn as never);
+
+  let aliasSpread = new QueryCommand({
+    TableName: "orders",
+    IndexName: "by-customer",
+    KeyConditionExpression: "#customer = :id",
+    ExpressionAttributeNames: { "#customer": "customerId", "#dyn": sortKeyName },
+    Limit: 1,
+  });
+  if (flag) {
+    aliasSpread = new QueryCommand({
+      TableName: "orders",
+      IndexName: "by-customer",
+      KeyConditionExpression: "#customer = :id",
+      ExpressionAttributeNames: { ...extraNames, "#customer": "customerId" },
+      Limit: 1,
+    });
+  }
+  await client.send(aliasSpread);
+
+  let throwCmd: unknown = new ScanCommand({ TableName: "orders" });
+  try {
+    (() => {
+      throw new Error("abort");
+    })();
+  } catch {
+    throwCmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  }
+  await client.send(throwCmd as never);
+}

@@ -1,11 +1,11 @@
 use super::const_scope::unwrap_call_start;
 use super::imports::TsDynamoImports;
-use super::literals::{capture_static_expr, ConstBindings, StaticExpr};
+use super::literals::StaticExpr;
 use super::scope::CommandVarEntry;
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, BindingPattern, BlockStatement, CallExpression,
-    Expression, ForInStatement, ForOfStatement, FunctionBody, IfStatement, ReturnStatement,
+    ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, ForInStatement,
+    ForOfStatement, FunctionBody, IfStatement, ReturnStatement, ThrowStatement, TryStatement,
     UnaryExpression, UnaryOperator, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -17,10 +17,10 @@ pub(super) struct TsCollector<'a> {
     pub(super) rel_path: &'a str,
     pub(super) source: &'a str,
     pub(super) imports: TsDynamoImports,
-    pub(super) consts: ConstBindings,
+    pub(super) consts: FxHashMap<String, StaticExpr>,
     pub(super) const_shadow_scopes: Vec<FxHashMap<String, Option<StaticExpr>>>,
     pub(super) in_for_left: bool,
-    pub(super) command_var_scopes: Vec<FxHashMap<String, Option<CommandVarEntry>>>,
+    pub(super) command_var_scopes: Vec<FxHashMap<String, CommandVarEntry>>,
     pub(super) client_var_scopes: Vec<FxHashMap<String, bool>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
@@ -28,7 +28,13 @@ pub(super) struct TsCollector<'a> {
     pub(super) for_await_paginator: bool,
     pub(super) direct_return_call_start: Option<u32>,
     pub(super) immediate_callee_start: Option<u32>,
-    pub(super) iife_return_exits: Option<(usize, Vec<super::client_scope::BranchSnapshot>)>,
+    pub(super) reachable: bool,
+    pub(super) return_exit_frames: Vec<(
+        usize,
+        usize,
+        usize,
+        Vec<super::client_scope::BranchSnapshot>,
+    )>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
@@ -65,7 +71,19 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         self.direct_return_call_start = stmt.argument.as_ref().and_then(unwrap_call_start);
         walk::walk_return_statement(self, stmt);
         self.direct_return_call_start = prev;
-        self.record_iife_return_exit();
+        if self.reachable {
+            self.record_iife_return_exit();
+            self.reachable = false;
+        }
+    }
+
+    fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
+        walk::walk_throw_statement(self, stmt);
+        self.reachable = false;
+    }
+
+    fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
+        self.walk_try_statement(stmt);
     }
 
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
@@ -109,56 +127,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let BindingPattern::BindingIdentifier(id) = &decl.id {
-            let name = id.name.as_str().to_owned();
-            let Some(init) = &decl.init else {
-                self.bind_client_var(name.clone(), false);
-                self.bind_command_var(name.clone(), None);
-                let val = if self.in_for_left {
-                    StaticExpr::Dynamic
-                } else {
-                    StaticExpr::Undefined
-                };
-                self.bind_local_const(name, val);
-                walk::walk_variable_declarator(self, decl);
-                return;
-            };
-            let is_client = super::is_client_init(init, &self.imports)
-                || matches!(init, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
-            self.bind_client_var(name.clone(), is_client);
-            if let Expression::CallExpression(call) = init {
-                if let Some(op) = self.match_paginator_call(call) {
-                    self.bind_command_var(name.clone(), None);
-                    let captured = call
-                        .arguments
-                        .get(1)
-                        .and_then(|a| a.as_expression())
-                        .map(|e| capture_static_expr(e, &self.consts));
-                    self.insert_local_paginator(name, (op, call.span, captured));
-                    return;
-                }
-            }
-            self.record_command_binding(&name, init);
-            let captured = capture_static_expr(init, &self.consts);
-            self.bind_local_const(name.clone(), captured);
-            let prev = self.current_fn.clone();
-            if matches!(
-                init,
-                Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-            ) {
-                self.current_fn = Some(name);
-            }
-            walk::walk_variable_declarator(self, decl);
-            self.current_fn = prev;
-            return;
-        }
-        for id in decl.id.get_binding_identifiers() {
-            let name = id.name.as_str();
-            self.bind_client_var(name.to_owned(), false);
-            self.bind_command_var(name.to_owned(), None);
-            self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
-        }
-        walk::walk_variable_declarator(self, decl);
+        self.walk_variable_declarator(decl);
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {

@@ -77,27 +77,45 @@ impl<'a> TsCollector<'a> {
         }
     }
 
+    pub(super) fn push_return_exit_frame(&mut self) {
+        self.return_exit_frames.push((
+            self.const_shadow_scopes.len(),
+            self.command_var_scopes.len(),
+            self.client_var_scopes.len(),
+            Vec::new(),
+        ));
+    }
+
+    pub(super) fn pop_return_exit_frame(&mut self) -> Vec<super::client_scope::BranchSnapshot> {
+        self.return_exit_frames
+            .pop()
+            .map(|(_, _, _, exits)| exits)
+            .unwrap_or_default()
+    }
+
     pub(super) fn record_iife_return_exit(&mut self) {
-        if let Some((base_depth, _)) = self.iife_return_exits {
-            let snap = self.snapshot_for_iife_return(base_depth);
-            if let Some((_, exits)) = &mut self.iife_return_exits {
+        if let Some(&(const_d, cmd_d, client_d, _)) = self.return_exit_frames.last() {
+            let snap = self.snapshot_at_depth(const_d, cmd_d, client_d);
+            if let Some((_, _, _, exits)) = self.return_exit_frames.last_mut() {
                 exits.push(snap);
             }
         }
     }
 
     pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
+        let prev_reachable = self.reachable;
+        self.reachable = true;
         let saved = (!propagate).then(|| {
             (
                 self.consts.clone(),
                 std::mem::take(&mut self.const_shadow_scopes),
                 self.command_var_scopes.clone(),
                 self.client_var_scopes.clone(),
+                std::mem::take(&mut self.return_exit_frames),
             )
         });
-        let prev_exits = self.iife_return_exits.take();
         if propagate {
-            self.iife_return_exits = Some((self.const_shadow_scopes.len(), Vec::new()));
+            self.push_return_exit_frame();
             self.push_const_scope();
         }
         self.push_command_scope();
@@ -105,19 +123,34 @@ impl<'a> TsCollector<'a> {
         let prev_immediate = self.immediate_callee_start.take();
         walk_fn(self);
         self.immediate_callee_start = prev_immediate;
-        let exits = self.iife_return_exits.take();
-        self.iife_return_exits = prev_exits;
-        if let Some((consts, shadows, cmds, clients)) = saved {
+        if let Some((consts, shadows, cmds, clients, frames)) = saved {
+            self.return_exit_frames = frames;
             self.client_var_scopes = clients;
             self.command_var_scopes = cmds;
             self.const_shadow_scopes = shadows;
             self.consts = consts;
+            self.reachable = prev_reachable;
         } else {
             self.pop_client_scope();
             self.pop_command_scope();
             self.pop_const_scope();
-            for snap in exits.map(|(_, v)| v).unwrap_or_default() {
-                self.join_snapshot(snap);
+            let exits = self.pop_return_exit_frame();
+            if self.reachable {
+                for snap in exits {
+                    self.join_snapshot(snap);
+                }
+                self.reachable = prev_reachable;
+            } else {
+                let mut iter = exits.into_iter();
+                if let Some(first) = iter.next() {
+                    self.swap_snapshot(first);
+                    for snap in iter {
+                        self.join_snapshot(snap);
+                    }
+                    self.reachable = prev_reachable;
+                } else {
+                    self.reachable = false;
+                }
             }
         }
     }

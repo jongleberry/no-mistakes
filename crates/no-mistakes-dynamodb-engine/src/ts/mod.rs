@@ -1,5 +1,7 @@
 mod batch_expr;
+mod branch_flow;
 mod client_scope;
+mod command_join;
 mod const_scope;
 mod control_flow;
 mod expr;
@@ -90,7 +92,8 @@ fn analyze_program(
         for_await_paginator: false,
         direct_return_call_start: None,
         immediate_callee_start: None,
-        iife_return_exits: None,
+        reachable: true,
+        return_exit_frames: Vec::new(),
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,

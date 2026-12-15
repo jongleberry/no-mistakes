@@ -1,0 +1,162 @@
+use super::literals::{ObjectEntry, StaticExpr};
+use super::scope::CommandVarEntry;
+use crate::facts::DynamoOpKind;
+use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
+
+const SHARED_SCALAR_FIELDS: &[&str] = &[
+    "TableName",
+    "IndexName",
+    "ConsistentRead",
+    "KeyConditionExpression",
+    "FilterExpression",
+    "Limit",
+];
+
+fn prop_or_absent<'b>(expr: &'b StaticExpr, key: &str) -> Option<Option<&'b StaticExpr>> {
+    let StaticExpr::Object { entries, .. } = expr else {
+        return None;
+    };
+    for entry in entries.iter().rev() {
+        match entry {
+            ObjectEntry::DynamicSpread => return None,
+            ObjectEntry::Prop(k, val) if k == key => return Some(Some(val)),
+            ObjectEntry::Prop(_, _) => {}
+        }
+    }
+    Some(None)
+}
+
+fn effective_attr_names(expr: &StaticExpr) -> Option<(BTreeMap<String, String>, bool)> {
+    match expr {
+        StaticExpr::Undefined => Some((BTreeMap::new(), false)),
+        StaticExpr::Object { entries, .. } => {
+            let mut map = BTreeMap::new();
+            let mut uncertain = false;
+            for entry in entries {
+                match entry {
+                    ObjectEntry::DynamicSpread => {
+                        map.clear();
+                        uncertain = true;
+                    }
+                    ObjectEntry::Prop(k, StaticExpr::Str(s)) => {
+                        map.insert(k.clone(), s.clone());
+                    }
+                    ObjectEntry::Prop(k, _) => {
+                        map.remove(k);
+                        uncertain = true;
+                    }
+                }
+            }
+            Some((map, uncertain))
+        }
+        _ => None,
+    }
+}
+
+fn merge_attr_names(va: &StaticExpr, vb: &StaticExpr) -> Option<StaticExpr> {
+    let (ma, ua) = effective_attr_names(va)?;
+    let (mb, ub) = effective_attr_names(vb)?;
+    let has_diff = ua || ub || ma != mb;
+    let mut entries = Vec::new();
+    if has_diff {
+        entries.push(ObjectEntry::DynamicSpread);
+    }
+    for (k, v) in ma {
+        if mb.get(&k) == Some(&v) {
+            entries.push(ObjectEntry::Prop(k, StaticExpr::Str(v)));
+        }
+    }
+    Some(StaticExpr::Object {
+        entries,
+        has_spread: has_diff,
+        pk_literal: None,
+    })
+}
+
+fn merge_command_input(a: Option<&StaticExpr>, b: Option<&StaticExpr>) -> Option<StaticExpr> {
+    let mut entries = vec![ObjectEntry::DynamicSpread];
+    if let (Some(oa), Some(ob)) = (a, b) {
+        for &key in SHARED_SCALAR_FIELDS {
+            if let (Some(Some(va)), Some(Some(vb))) =
+                (prop_or_absent(oa, key), prop_or_absent(ob, key))
+            {
+                if va == vb && !matches!(va, StaticExpr::Dynamic) {
+                    entries.push(ObjectEntry::Prop(key.to_owned(), va.clone()));
+                }
+            }
+        }
+        if let (Some(None), Some(None)) = (
+            prop_or_absent(oa, "IndexName"),
+            prop_or_absent(ob, "IndexName"),
+        ) {
+            entries.push(ObjectEntry::Prop(
+                "IndexName".to_owned(),
+                StaticExpr::Undefined,
+            ));
+        }
+        match (
+            prop_or_absent(oa, "ExpressionAttributeNames"),
+            prop_or_absent(ob, "ExpressionAttributeNames"),
+        ) {
+            (Some(None), Some(None)) => {
+                entries.push(ObjectEntry::Prop(
+                    "ExpressionAttributeNames".to_owned(),
+                    StaticExpr::Undefined,
+                ));
+            }
+            (Some(Some(va)), Some(Some(vb))) => {
+                if let Some(merged) = merge_attr_names(va, vb) {
+                    entries.push(ObjectEntry::Prop(
+                        "ExpressionAttributeNames".to_owned(),
+                        merged,
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(StaticExpr::Object {
+        entries,
+        has_spread: true,
+        pk_literal: None,
+    })
+}
+
+fn is_scan_op(op: DynamoOpKind) -> bool {
+    matches!(op, DynamoOpKind::Scan | DynamoOpKind::PaginateScan)
+}
+
+pub(super) fn join_command_scopes(
+    curr: &mut [FxHashMap<String, CommandVarEntry>],
+    other: &[FxHashMap<String, CommandVarEntry>],
+) {
+    for (scope, other_scope) in curr.iter_mut().zip(other.iter()) {
+        for (name, slot) in scope.iter_mut() {
+            let Some(other_entries) = other_scope.get(name) else {
+                slot.retain(|(op, _)| is_scan_op(*op));
+                continue;
+            };
+            if slot.is_empty() || other_entries.is_empty() {
+                slot.retain(|(op, _)| is_scan_op(*op));
+                for (op_b, in_b) in other_entries {
+                    if is_scan_op(*op_b) && !slot.iter().any(|(op_a, _)| op_a == op_b) {
+                        slot.push((*op_b, in_b.clone()));
+                    }
+                }
+                slot.sort_by_key(|(op, _)| *op);
+                continue;
+            }
+            for (op_b, in_b) in other_entries {
+                if let Some((_, in_a)) = slot.iter_mut().find(|(op_a, _)| op_a == op_b) {
+                    if in_a != in_b {
+                        *in_a = merge_command_input(in_a.as_ref(), in_b.as_ref());
+                    }
+                } else {
+                    slot.push((*op_b, in_b.clone()));
+                }
+            }
+            slot.sort_by_key(|(op, _)| *op);
+        }
+    }
+}

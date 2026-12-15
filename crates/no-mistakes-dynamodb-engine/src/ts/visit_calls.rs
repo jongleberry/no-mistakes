@@ -120,8 +120,11 @@ impl<'a> TsCollector<'a> {
             return true;
         }
         if let Expression::Identifier(id) = arg {
-            if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
-                self.record_captured_op(call.span, op, captured, via);
+            let entries = self.lookup_command_var(id.name.as_str());
+            if !entries.is_empty() {
+                for (op, captured) in entries {
+                    self.record_captured_op(call.span, op, captured, via.clone());
+                }
                 self.walk_nested_call_args(call);
                 return true;
             }

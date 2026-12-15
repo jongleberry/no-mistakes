@@ -1,9 +1,11 @@
 use super::LiveTable;
+mod suffix;
 use no_mistakes_postgres_engine::SqlTableSchemaEvent;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(super) struct TableChanges<'a> {
+    suffix: suffix::Suffix<'a>,
     events: Vec<(usize, &'a SqlTableSchemaEvent)>,
     pub(super) recreated: bool,
     pub(super) moved_here: bool,
@@ -32,7 +34,10 @@ impl<'a> TableChanges<'a> {
         let bare = alias.events.iter().map(|&(n, event)| (n, event, false));
         let mut events: Vec<_> = exact.chain(bare).collect();
         events.sort_unstable_by_key(|(ordinal, _, _)| *ordinal);
-        let mut changes = Self::default();
+        let mut changes = Self {
+            suffix: self.suffix.clone(),
+            ..Default::default()
+        };
         for (ordinal, event, qualified) in events {
             // A qualified drop ends the old lifetime even if a later bare
             // addition could refer to several schemas.
@@ -96,6 +101,7 @@ impl<'a> TableChanges<'a> {
     // An addition before a deferred move is already present at activation.
     // Its later removal cannot obscure the pre-existing positional prefix.
     pub(super) fn at_move(&mut self) {
+        self.suffix = suffix::Suffix::collect(&self.events);
         self.events.clear();
         self.first_drop.clear();
         self.added.retain(|_, kind| {
@@ -145,6 +151,7 @@ impl<'a> TableChanges<'a> {
             }
             true
         });
+        self.suffix.restore(table);
         true
     }
 }

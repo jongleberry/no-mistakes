@@ -1,3 +1,15 @@
+ALTER TABLE suffix_order ADD COLUMN scratch int;
+ALTER TABLE suffix_order ADD COLUMN g int GENERATED ALWAYS AS (id+1) STORED;
+DROP TABLE IF EXISTS archive.suffix_order;
+ALTER TABLE IF EXISTS suffix_order SET SCHEMA archive;
+INSERT INTO archive.suffix_order VALUES (1, 2);
+INSERT INTO archive.suffix_order VALUES (1, 2, 3);
+ALTER TABLE archive.suffix_order DROP COLUMN scratch;
+ALTER TABLE guarded_suffix ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id+1) STORED;
+DROP TABLE IF EXISTS archive.guarded_suffix;
+ALTER TABLE IF EXISTS guarded_suffix SET SCHEMA archive;
+UPDATE archive.guarded_suffix SET g = 1;
+ALTER TABLE archive.guarded_suffix DROP COLUMN g;
 ALTER TABLE appended ADD COLUMN scratch int;
 DROP TABLE IF EXISTS archive.appended;
 ALTER TABLE IF EXISTS appended SET SCHEMA archive;

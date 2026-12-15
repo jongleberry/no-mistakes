@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [alias-shadow.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: alias-shadow.json
+      sqlInclude: [row-writes.sql]
+      reportWriteOnlyColumns: true

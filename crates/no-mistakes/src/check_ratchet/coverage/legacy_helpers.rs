@@ -38,6 +38,7 @@ impl BaselineCoverage {
         live_catalog: bool,
     ) {
         if let Self::Complete { scopes, .. } = self {
+            scopes.deferred_shapes.clone_from(&facts.baseline_sql_gaps);
             scopes.recovered_ownerless = recover(
                 scopes,
                 config,

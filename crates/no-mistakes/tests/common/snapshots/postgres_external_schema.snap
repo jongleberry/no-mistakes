@@ -551,6 +551,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "recovered_function_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/20_trigger.sql",
+          "line": 6,
+          "message": "migrations/20_trigger.sql: function:public.audit_account(): function name does not match pattern ^fn_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE FUNCTION audit_account() RETURNS trigger LANGUAGE plpgsql AS $body$",
+          "target": "function:public.audit_account()"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "relational_storage_declared_enum": {
     "exitCode": 0,
     "report": {
@@ -586,6 +607,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "schema_independent_exclusion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/130_trigger_exclusion_schemaless.sql",
+          "line": 1,
+          "message": "bare: count decreased from 1 to 0; lower the baseline; removed objects: public.audit_write()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE SCHEMA audit;",
+          "target": "bare"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema_independent_with_writer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/150_writer.sql",
+          "line": 1,
+          "message": "crossWrites: count increased from 0 to 1; added objects: public.new_writer()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE FUNCTION public.new_writer() RETURNS trigger LANGUAGE plpgsql AS $$",
+          "target": "crossWrites"
+        }
+      ],
       "warnings": []
     }
   },
@@ -699,6 +762,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-required-comments skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-table-shape skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "unknown_primary_storage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/140_unknown_pk.sql",
+          "line": 1,
+          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage aliases entry: column:accounts.id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
+          "target": "column:accounts.id"
+        },
+        {
+          "file": "migrations/140_unknown_pk.sql",
+          "line": 1,
+          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage opaqueIds entry: column:accounts.id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
+          "target": "column:accounts.id"
+        }
+      ],
+      "warnings": [
+        "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/140_unknown_pk.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },

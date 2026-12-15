@@ -1,5 +1,5 @@
 use super::{BTreeSet, RelationKey};
-use crate::schema_state::{SchemaProvenance, SchemaRelation, SchemaState};
+use crate::schema_state::{SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState};
 use sqlparser::ast::{Query, SelectItem, SetExpr, TableFactor};
 
 mod dependents;
@@ -57,6 +57,9 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
     super::named::rename_relation(state, old, new);
     super::super::domains::rename_relation_base(state, old, new);
     super::super::relations::invalidate_policy_relation_references(state, [old], at);
+    let moved = (old.0 != new.0)
+        .then_some(new)
+        .and_then(|key| state.relations.get(key)?.view.as_ref()?.creation_step);
     for rel in state.relations.values_mut() {
         for col in &mut rel.columns {
             if col.row_type.as_ref() == Some(old) {
@@ -64,6 +67,10 @@ pub(in crate::schema_state::replay) fn rename_relation_dependency(
             }
         }
         if let Some(view) = &mut rel.view {
+            if matches!((moved, rel.provenance.replay_step), (Some(start), Some(end)) if start <= end)
+            {
+                view.move_candidate(old, &new.0);
+            }
             if view.dependencies.remove(old) {
                 view.dependencies.insert(new.clone());
                 view.definition_stale = true;
@@ -127,4 +134,56 @@ pub(in crate::schema_state::replay) fn rename_column_dependency(
             view.definition_stale = true;
         }
     }
+}
+
+pub(super) fn view_kind(materialized: bool) -> SchemaRelationKind {
+    match materialized {
+        true => SchemaRelationKind::MaterializedView,
+        false => SchemaRelationKind::View,
+    }
+}
+
+// A bare qualifier binds to a column first. Freeze that decision before
+// later DDL can add or drop a shadowing column on either input.
+pub(super) fn row_names(
+    state: &SchemaState,
+    query: &Query,
+    dependencies: &BTreeSet<RelationKey>,
+    complete: bool,
+) -> BTreeSet<String> {
+    use crate::idents::ident_key;
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return BTreeSet::new();
+    };
+    if !complete
+        || dependencies
+            .iter()
+            .any(|key| !state.relations[key].coverage.columns.is_proven())
+    {
+        return BTreeSet::new();
+    }
+    select
+        .from
+        .iter()
+        .flat_map(|from| {
+            std::iter::once(&from.relation).chain(from.joins.iter().map(|join| &join.relation))
+        })
+        .filter_map(|factor| {
+            let TableFactor::Table { alias, name, .. } = factor else {
+                return None;
+            };
+            Some(ident_key(match alias {
+                Some(alias) => &alias.name,
+                None => name.0.last()?.as_ident()?,
+            }))
+        })
+        .filter(|name| {
+            dependencies.iter().all(|key| {
+                state.relations[key]
+                    .columns
+                    .iter()
+                    .all(|col| &col.name != name)
+            })
+        })
+        .collect()
 }

@@ -9,10 +9,11 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 mod duplicate_columns;
 mod partitions;
 
-pub fn evaluate(
+pub fn evaluate_with_deferrals(
     compiled: Compiled,
     catalog: &SchemaCatalog,
     usage: Option<&SqlCatalogUsage>,
+    deferred: impl Fn(&str),
 ) -> Result<Vec<RuleFinding>> {
     let gaps = super::usage::write_only_gaps(&compiled, catalog);
     let findings = if compiled.usage_active() {
@@ -23,7 +24,7 @@ pub fn evaluate(
     } else {
         Vec::new()
     };
-    let mut findings = scan(compiled, catalog, findings);
+    let mut findings = scan(compiled, catalog, findings, deferred);
     findings.extend(gaps);
     Ok(findings)
 }
@@ -32,6 +33,7 @@ fn scan(
     compiled: Compiled,
     catalog: &SchemaCatalog,
     mut findings: Vec<RuleFinding>,
+    deferred: impl Fn(&str),
 ) -> Vec<RuleFinding> {
     let mut deferred_allowances = Vec::new();
     if compiled.report_duplicate_count_owners {
@@ -95,6 +97,9 @@ fn scan(
             }
         }
         if deferred_type {
+            if let Some(origin) = catalog.migration_object_location(&object.to_string()) {
+                deferred(&origin.file);
+            }
             deferred_allowances.extend(
                 compiled
                     .allow

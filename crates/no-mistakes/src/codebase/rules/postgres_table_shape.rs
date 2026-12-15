@@ -5,7 +5,9 @@ use crate::codebase::postgres::{
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{ensure, Context, Result};
-use no_mistakes_postgres_rules::table_shape::{compile, evaluate, Compiled, Options};
+use no_mistakes_postgres_rules::table_shape::{
+    compile, evaluate_with_deferrals, Compiled, Options,
+};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
@@ -37,7 +39,8 @@ pub(crate) fn check_with_files_sources_and_facts(
     for rule in config.rule_applications(RULE_ID) {
         let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path)) {
+        if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path))
+        {
             continue;
         }
         let catalog = facts.postgres_schema_catalog(compiled.schema_catalog_path())?;
@@ -49,13 +52,23 @@ pub(crate) fn check_with_files_sources_and_facts(
         } else {
             None
         };
-        let located = evaluate(
+        let located = evaluate_with_deferrals(
             compiled.with_report_path(report_path.clone()),
             catalog,
             usage.as_ref(),
+            |file| {
+                if let Some(evidence) = &facts.baseline_sql_gaps {
+                    evidence.deferred_shapes.insert(file.to_owned());
+                }
+            },
         )?;
         findings.extend(super::catalog_rule::locate_shape_findings(
-            root, config, rule, catalog, &report_path, located,
+            root,
+            config,
+            rule,
+            catalog,
+            &report_path,
+            located,
         )?);
     }
     super::sort_findings(&mut findings);

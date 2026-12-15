@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "notes": {"columns": {"source_v2": {"nullable": true, "dataType": "text", "ordinalPosition": 1}}},
+    "items": {"columns": {
+      "id": {"nullable": true, "dataType": "integer", "ordinalPosition": 1},
+      "note": {"nullable": true, "dataType": "text", "ordinalPosition": 2}
+    }}
+  },
+  "views": {
+    "summary": {
+      "columns": {"payload": {"nullable": true, "dataType": "json", "ordinalPosition": 1}},
+      "definition": " SELECT to_json(s.*) AS payload\n   FROM items i\n     JOIN reporting.source_v2 s ON i.id = s.id;"
+    }
+  }
+}

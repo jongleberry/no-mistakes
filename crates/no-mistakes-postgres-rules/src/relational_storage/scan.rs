@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
-    let (raw, unresolved) = raw_columns(compiled, catalog);
+    let (raw, unresolved, unknown_ids) = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
     let audit_aliases = [
         Category::Columns,
@@ -25,7 +25,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         compiled,
         &raw,
         &shaped,
-        &unresolved,
+        &unknown_ids,
         &path,
         audit_aliases,
     ));
@@ -37,7 +37,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
             "opaqueIds",
             &compiled.opaque_ids,
             &raw,
-            &unresolved,
+            &unknown_ids,
             |policy| matches!(policy, Policy::Identifier(_)),
             &path,
         ));
@@ -57,14 +57,25 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
 fn raw_columns(
     compiled: &Compiled,
     catalog: &SchemaCatalog,
-) -> (BTreeMap<String, RawColumn>, BTreeSet<String>) {
+) -> (
+    BTreeMap<String, RawColumn>,
+    BTreeSet<String>,
+    BTreeSet<String>,
+) {
     let enums = types::enum_keys(catalog);
     let mut raw = BTreeMap::new();
     let mut unresolved = BTreeSet::new();
+    let mut unknown_ids = BTreeSet::new();
     for table in catalog.logical_tables() {
         for column in &table.columns {
             if !catalog.shape_column_type_known(&table.name, &column.name) {
-                unresolved.insert(findings::object_key(&table.name, &column.name));
+                let object = findings::object_key(&table.name, &column.name);
+                // Primary keys cannot be identifier exceptions or aliases, but
+                // their unknown type could still be a JSON storage exception.
+                if !alias::is_primary_key(table, &column.name) {
+                    unknown_ids.insert(object.clone());
+                }
+                unresolved.insert(object);
                 continue;
             }
             let Some(policy) = types::classify(
@@ -90,7 +101,7 @@ fn raw_columns(
             );
         }
     }
-    (raw, unresolved)
+    (raw, unresolved, unknown_ids)
 }
 
 fn identifier_exempt(

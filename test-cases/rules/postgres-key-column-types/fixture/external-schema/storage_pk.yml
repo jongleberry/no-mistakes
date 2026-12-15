@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/140_unknown_pk.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases: [{object: 'column:accounts.id', reason: 'Imported alias'}]
+      opaqueIds: [{object: 'column:accounts.id', reason: 'External identifier'}]
+      opaqueJson: [{object: 'column:accounts.id', reason: 'External payload'}]

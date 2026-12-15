@@ -14,7 +14,9 @@ optional saved catalog or live database supplement. Product-specific types and
 reviewed exceptions are parameters. The rule is off until configured. See the
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior. When a migration column's type cannot be
-resolved, the rule warns and defers that column's storage and alias checks.
+resolved, the rule warns and defers that column's storage and alias checks. A proven primary key
+cannot use an `aliases` or `opaqueIds` exception, so those entries can still be
+stale. An `opaqueJson` exception waits for the column type.
 
 ## Valid example
 

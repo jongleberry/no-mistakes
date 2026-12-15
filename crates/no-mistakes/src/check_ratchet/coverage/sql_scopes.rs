@@ -2,6 +2,16 @@ use super::*;
 use crate::codebase::rules::postgres_unanalyzable_schema::uses_ddl_projection;
 
 impl SqlScopes {
+    // A baseline stores a rule, file and opaque fingerprint. A deferred
+    // table check cannot prove an old site in that file stale.
+    pub(super) fn shape_deferred(&self, entry: &super::BaselineEntry) -> bool {
+        entry.kind == "advisory:postgres-table-shape"
+            && self
+                .deferred_shapes
+                .as_ref()
+                .is_some_and(|gaps| gaps.deferred_shapes.contains(&entry.file))
+    }
+
     pub(super) fn profile_covers(
         &self,
         kind: &str,

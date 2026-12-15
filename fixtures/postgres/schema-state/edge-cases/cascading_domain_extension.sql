@@ -7,10 +7,13 @@ $$;
 CREATE DOMAIN disposable AS integer;
 DROP DOMAIN disposable RESTRICT;
 
+CREATE SCHEMA fallback;
+CREATE DOMAIN fallback.contingent_addr AS integer;
+SET search_path = public, fallback;
 CREATE DOMAIN contingent_addr AS text;
 DO $$
 BEGIN
-    IF current_setting('server_version_num')::integer < 1 THEN
+    IF current_setting('app.drop_address', true) = 'on' THEN
         EXECUTE 'DROP DOMAIN contingent_addr';
     END IF;
 END;

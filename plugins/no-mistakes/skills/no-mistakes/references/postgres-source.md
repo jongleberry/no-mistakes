@@ -395,6 +395,14 @@ domains, enum types, functions, or comments. Put each declaration where the
 migration order would create the object. Types must appear before columns that
 use them, and comments must follow the objects they describe.
 
+Replay sorts relative directories lexically, regardless of glob order. Within
+a directory, the first number in each filename sets the order when both
+names contain a version number. Ties and unversioned comparisons use filename
+order. For example, put a type in `db/declarations/01_types.sql`, its table in
+`db/migrations/2_accounts.sql`, and the table comment in
+`db/migrations/10_comments.sql`. A comment in `db/declarations/99_comments.sql`
+would run before the table exists.
+
 ```yaml
 postgresCatalog:
   sqlInclude: [db/declarations/*.sql, db/migrations/*.sql]

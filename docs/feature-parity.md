@@ -1589,7 +1589,9 @@ async Node `check()`, and prepared `analyzeProject()` check reports. It flags
 resolved types outside the storage policy, `uuid[]` columns, UUID and encoded-id
 columns without a foreign key, `json` / `jsonb` columns that have not been
 reviewed, and stale exceptions. An unresolved migration type produces a warning
-and defers storage and alias checks for that column.
+and defers storage and alias checks for that column. A proven primary key
+cannot use an `aliases` or `opaqueIds` exception, so those entries can still be
+stale. An `opaqueJson` exception waits for the column type.
 
 The opt-in [grouping advice](rules/postgres-grouping-not-aggregation.md) shares
 prepared catalog and statement facts between selected raw PostgreSQL and embedded

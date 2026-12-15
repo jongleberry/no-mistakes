@@ -8,7 +8,15 @@ mod scan;
 mod usage;
 
 pub use compile::{compile, Compiled};
-pub use scan::evaluate;
+pub use scan::evaluate_with_deferrals;
+
+pub fn evaluate(
+    compiled: Compiled,
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    usage: Option<&no_mistakes_postgres_sql::usage::SqlCatalogUsage>,
+) -> anyhow::Result<Vec<no_mistakes_rule_kernel::finding::RuleFinding>> {
+    evaluate_with_deferrals(compiled, catalog, usage, |_| {})
+}
 
 pub const RULE_ID: &str = "postgres-table-shape";
 

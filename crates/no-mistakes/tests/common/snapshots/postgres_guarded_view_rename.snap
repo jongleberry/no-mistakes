@@ -2,6 +2,56 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "alias.sql",
+          "line": 2,
+          "message": "alias.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "alias.sql",
+          "line": 3,
+          "message": "alias.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "alias_shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "alias-shadow.sql",
+          "import": "view:summary",
+          "line": 5,
+          "message": "alias-shadow.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "bare_later": {
     "exitCode": 1,
     "report": {
@@ -372,6 +422,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "relocated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "relocated.sql",
+          "line": 4,
+          "message": "relocated.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "renamed": {
     "exitCode": 1,
     "report": {
@@ -459,6 +530,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unchanged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.sql",
+          "line": 2,
+          "message": "rows.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        },
+        {
+          "file": "rows.sql",
+          "line": 3,
+          "message": "rows.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmoved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unmoved.sql",
+          "import": "view:summary",
+          "line": 12,
+          "message": "unmoved.sql: view:summary: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.summary AS SELECT id FROM events;"
         }
       ],
       "warnings": []

@@ -70,6 +70,10 @@ fn replay_external_schema_check_json_snapshot() {
     let fixture = rules_path("postgres-key-column-types", "fixture", "external-schema");
     let cases = [
         ("undeclared_types", ".no-mistakes.yml"),
+        ("unknown_primary_storage", "storage_pk.yml"),
+        ("schema_independent_exclusion", "trigger_all.yml"),
+        ("schema_independent_with_writer", "trigger_writer.yml"),
+        ("recovered_function_name", "trigger_naming.yml"),
         ("declared_types", "declared.yml"),
         ("do_block_trigger_function", "trigger.yml"),
         ("altered_types", "altered.yml"),

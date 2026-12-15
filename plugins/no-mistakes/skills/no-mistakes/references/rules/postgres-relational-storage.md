@@ -37,7 +37,9 @@ migration scope, omit the example's `schemaCatalogPath` unless you need to
 supplement unknown facts. If the rule warns about an unresolved migration
 column type, include its declaration in `postgresCatalog.sqlInclude` or supply a
 compatible catalog. Type-dependent policy and alias checks wait for that
-evidence.
+evidence. A proven primary key
+cannot use an `aliases` or `opaqueIds` exception, so those entries can still be
+stale. An `opaqueJson` exception waits for the column type.
 
 ```yaml
 rules:

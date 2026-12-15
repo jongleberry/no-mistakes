@@ -30,6 +30,7 @@ pub struct SqlScopes {
     low: BTreeMap<String, Vec<SqlIdentifierScan>>,
     native: std::sync::Arc<Vec<crate::codebase::postgres_analysis::scans::NativeSqlRatchetScope>>,
     rules: BTreeMap<String, Vec<RulePathFilter>>,
+    deferred_shapes: Option<crate::codebase::postgres_analysis::SqlGapSink>,
     native_scopes_planned: bool,
     catalogs: BTreeMap<String, BTreeSet<PathBuf>>,
     observed_advisories: advisory_scope::ObservedAdvisories,
@@ -71,6 +72,7 @@ impl BaselineCoverage {
                     .map(|(profile, scans)| (profile_id(profile, true), scans.clone()))
                     .collect(),
                 native: std::sync::Arc::clone(&plan.postgres_native_ratchet_scopes),
+                deferred_shapes: None,
                 native_scopes_planned: plan.baseline_ratchet,
                 rules,
                 catalogs: advisory_scope::catalogs(root, config, plan)?,
@@ -116,6 +118,9 @@ impl BaselineCoverage {
         else {
             return false;
         };
+        if scopes.shape_deferred(entry) {
+            return false;
+        }
         if !entry.analysis_profiles.is_empty() {
             return entry
                 .analysis_profiles

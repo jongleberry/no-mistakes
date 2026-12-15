@@ -143,7 +143,13 @@ fn source(
     if authored {
         key = bindings.renames.get(&key).cloned().unwrap_or(key);
     }
-    let row = alias.is_none() && bindings.row_sources.contains(&key);
+    let row = if authored || alias.is_some() || bindings.renames.is_empty() {
+        bindings
+            .qualifiers
+            .is_some_and(|names| names.contains(&qualifier))
+    } else {
+        bindings.row_sources.contains(&key)
+    };
     Some((qualifier, key, row))
 }
 

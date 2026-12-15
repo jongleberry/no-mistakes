@@ -9,6 +9,10 @@ index, trigger, function, view, and enum names. It keeps abbreviations from
 collapsing into initialisms and keeps plural, spelling, and `__` conventions
 in one place.
 
+Replay also checks routines recovered from unconditional `DO` blocks. A
+function pattern of `^fn_` flags the recovered trigger function
+`audit_account()` at its declaration, while `fn_audit_account()` passes.
+
 ## What it catches/requires
 
 Each configured `patterns` kind is applied with `Regex::is_match`. Unset kinds

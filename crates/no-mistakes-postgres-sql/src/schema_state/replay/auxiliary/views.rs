@@ -5,6 +5,7 @@ use crate::schema_state::{
     SchemaRelation, SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName,
     SqlSchemaCreateView,
 };
+use columns::view_kind;
 use std::collections::{BTreeMap, BTreeSet};
 mod aggregates;
 mod binding;
@@ -94,6 +95,8 @@ pub(in crate::schema_state::replay) fn create(
         || function_calls.has_unbound_call();
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
+    let unshadowed_qualifiers =
+        columns::row_names(state, &create.query, &dependencies, dependencies_complete);
     let direct_columns = dependencies
         .first()
         .filter(|_| dependencies.len() == 1)
@@ -169,6 +172,8 @@ pub(in crate::schema_state::replay) fn create(
                 grouping_unproven: error == Some(definition::RelabelError::Grouping),
                 unsupported_grouping: error == Some(definition::RelabelError::Expression),
                 unavailable_wildcard,
+                moved_source_paths: BTreeMap::new(),
+                unshadowed_qualifiers,
                 dependencies,
                 conditional_renames: BTreeSet::new(),
                 unresolved_source_path,
@@ -191,10 +196,4 @@ pub(in crate::schema_state::replay) fn create(
             row_security_forced: false,
         },
     );
-}
-fn view_kind(materialized: bool) -> SchemaRelationKind {
-    match materialized {
-        true => SchemaRelationKind::MaterializedView,
-        false => SchemaRelationKind::View,
-    }
 }

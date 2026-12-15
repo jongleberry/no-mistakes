@@ -130,3 +130,15 @@ fn baseline_ratchet_prunes_resolved_catalog_advisory() {
         "{report}"
     );
 }
+
+#[test]
+fn baseline_ratchet_preserves_deferred_shapes_and_prunes_resolved_tables() {
+    let root = super::saved_fixture::materialize_path(&fixture("deferred-table-shape"));
+    let path = root.path().join("baseline.json");
+    let seed: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 0, "{report}");
+    assert!(report["warnings"][0].as_str().unwrap().contains("schema.sql:1"));
+    let updated: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(updated["entries"], json!([seed["entries"][1]]));
+}

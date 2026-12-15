@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/20_trigger.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      patterns:
+        function: '^fn_'

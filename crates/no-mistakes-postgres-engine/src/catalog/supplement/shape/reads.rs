@@ -57,7 +57,10 @@ pub(super) fn recovered_definition(
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
-    let matching_columns = if bindings.renames.is_empty() && view.natural_join_columns.is_none() {
+    let exact = bindings.renames.is_empty() && view.natural_join_columns.is_none();
+    let matching_columns = if exact
+        && (authored_columns == &observed.usage.columns || bindings.qualifiers.is_none())
+    {
         authored_columns == &observed.usage.columns
     } else {
         renamed::matching_reads(
@@ -107,15 +110,19 @@ type RelationKey = (String, String);
 struct Bindings<'a> {
     schemas: BTreeMap<&'a str, &'a str>,
     renames: BTreeMap<RelationKey, RelationKey>,
+    qualifiers: Option<&'a BTreeSet<String>>,
     row_sources: BTreeSet<RelationKey>,
 }
 
 fn matching_relations<'a>(
-    view: &SchemaView,
+    view: &'a SchemaView,
     observed: &'a BTreeSet<(String, String)>,
     snapshot: &Snapshot,
 ) -> Option<Bindings<'a>> {
     let mut bindings = Bindings::default();
+    if !view.conditional_renames().is_empty() {
+        bindings.qualifiers = Some(&view.unshadowed_qualifiers);
+    }
     let mut matched = BTreeSet::new();
     for source in &view.dependencies {
         let actual = if let Some(exact) = observed.get(source) {

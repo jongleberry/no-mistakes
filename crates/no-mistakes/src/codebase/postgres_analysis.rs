@@ -116,6 +116,7 @@ type AdvisoryOwners = std::collections::BTreeSet<(SqlAdvisoryOwner, String, Opti
 
 #[derive(Default)]
 pub(crate) struct BaselineSqlEvidence {
+    pub(crate) deferred_shapes: dashmap::DashSet<String>,
     pub(crate) consumed: std::sync::Mutex<ConsumedDirectives>,
     pub(crate) gaps: dashmap::DashMap<std::path::PathBuf, SqlGapSites>,
     pub(crate) offsets:

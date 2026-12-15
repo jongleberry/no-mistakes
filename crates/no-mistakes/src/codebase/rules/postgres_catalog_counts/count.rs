@@ -89,7 +89,9 @@ pub(super) fn complete(catalog: &SchemaCatalog, shape: &Shape) -> anyhow::Result
     use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
     if shape.kind.is_trigger_body() {
         return Ok(catalog.shape_inventory_complete(Category::Triggers)
-            && !catalog.migration_trigger_functions_unresolved(|name| excluded(shape, name))?);
+            && !catalog.migration_trigger_functions_unresolved(|name, bare| {
+                excluded_function(shape, name, bare)
+            })?);
     }
     let categories: &[Category] = match shape.kind {
         Kind::ColumnName { .. } | Kind::TableColumns { .. } => &[Category::Columns],
@@ -107,7 +109,9 @@ pub(crate) fn trigger_functions_unresolved(catalog: &SchemaCatalog, rule: &RuleD
     super::options::trigger_body_shapes(rule).is_ok_and(|shapes| {
         shapes.iter().any(|shape| {
             matches!(
-                catalog.migration_trigger_functions_unresolved(|name| excluded(shape, name)),
+                catalog.migration_trigger_functions_unresolved(|name, bare| excluded_function(
+                    shape, name, bare
+                )),
                 Ok(true)
             )
         })
@@ -138,4 +142,20 @@ pub(super) fn location<'a>(
         })
         .min()
         .map(|origin| (origin.file.clone(), origin.line))
+}
+
+fn excluded_function(shape: &Shape, name: &str, unknown_owner: bool) -> bool {
+    // Starting the search at the dot forbids consuming any schema bytes.
+    // Rust regex can inspect the preceding character only through anchors
+    // and word boundaries. Cover both word and non-word endings, with no
+    // start-of-line assumption, as well as the unqualified key.
+    excluded(shape, name)
+        && (!unknown_owner
+            || ["x", "$"].iter().all(|prefix| {
+                let qualified = format!("{prefix}.{name}");
+                shape
+                    .exclude
+                    .iter()
+                    .any(|pattern| pattern.is_match_at(&qualified, prefix.len()))
+            }))
 }

@@ -1271,7 +1271,9 @@ and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
 and `opaqueJson` entries. It reports resolved types outside the storage policy,
 `uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
 that have not been reviewed, and stale exceptions. An unresolved migration type
-produces a warning and defers storage and alias checks for that column.
+produces a warning and defers storage and alias checks for that column. A proven primary key
+cannot use an `aliases` or `opaqueIds` exception, so those entries can still be
+stale. An `opaqueJson` exception waits for the column type.
 
 `postgres-bounded-statements.options.materializedBodies` is `ignore` by default.
 `require-bound` / `advise` adds non-failing advisories for unbounded MATERIALIZED

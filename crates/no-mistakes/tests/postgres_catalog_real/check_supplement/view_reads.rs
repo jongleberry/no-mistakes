@@ -174,17 +174,22 @@ fn guarded_view_rename_preserves_other_source_checks() {
         ("wrong_owner", "wrong-owner.yml"),
         ("predicate", "predicate.yml"),
         ("rows", "rows.yml"),
+        ("alias", "alias.yml"),
+        ("alias_shadow", "alias-shadow.yml"),
+        ("unchanged", "unchanged.yml"),
+        ("relocated", "relocated.yml"),
+        ("unmoved", "unmoved.yml"),
         ("shadowed", "shadowed.yml"),
     ]
     .map(|(case, config)| (case, root.clone(), root.join(config)));
     let report = assert_saved_fixture_report("postgres_guarded_view_rename", &cases, &[], &[]);
-    for case in ["rows", "bare_row", "qualified_row", "later_column", "grouped"] {
+    for case in ["alias", "unchanged", "rows", "bare_row", "qualified_row", "later_column", "grouped"] {
         assert_eq!(report[case]["report"]["rules"][1]["target"], "column:notes.source_v2");
     }
-    for case in ["renamed", "skipped", "rows", "freed", "moved", "natural", "complete_keys", "merged", "merged_renamed"] {
+    for case in ["alias", "unchanged", "relocated", "renamed", "skipped", "rows", "freed", "moved", "natural", "complete_keys", "merged", "merged_renamed"] {
         assert_eq!(report[case]["report"]["rules"][0]["target"], "column:items.note");
     }
-    for case in ["unrelated", "changed_join", "occupied", "predicate", "shadowed", "cascade", "using", "bare_later", "wrong_owner", "missing_key"] {
+    for case in ["alias_shadow", "unmoved", "unrelated", "changed_join", "occupied", "predicate", "shadowed", "cascade", "using", "bare_later", "wrong_owner", "missing_key"] {
         let message = report[case]["report"]["rules"][0]["message"].as_str().unwrap();
         assert!(message.contains("could not prove this view definition"), "{report}");
     }

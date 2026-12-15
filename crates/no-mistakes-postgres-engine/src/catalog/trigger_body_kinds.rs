@@ -21,7 +21,7 @@ pub struct CatalogTriggerBodyKind {
 #[derive(Debug)]
 pub(super) struct TriggerBodyKinds {
     kinds: Vec<CatalogTriggerBodyKind>,
-    unresolved: BTreeSet<Option<String>>,
+    unresolved: BTreeSet<Option<(String, bool)>>,
 }
 
 impl SchemaCatalog {
@@ -31,14 +31,13 @@ impl SchemaCatalog {
 
     pub fn migration_trigger_functions_unresolved(
         &self,
-        excluded: impl Fn(&str) -> bool,
+        excluded: impl Fn(&str, bool) -> bool,
     ) -> anyhow::Result<bool> {
         Ok(self.migration_anchor().is_some()
-            && self
-                .trigger_body_analysis()?
-                .unresolved
-                .iter()
-                .any(|name| name.as_deref().is_none_or(|name| !excluded(name))))
+            && self.trigger_body_analysis()?.unresolved.iter().any(|name| {
+                name.as_ref()
+                    .is_none_or(|(key, bare)| !excluded(key, *bare))
+            }))
     }
 
     fn trigger_body_analysis(&self) -> anyhow::Result<&TriggerBodyKinds> {
@@ -52,9 +51,9 @@ impl SchemaCatalog {
                 for table in self.logical_tables() {
                     for trigger in &table.triggers {
                         let Some(function) = bindings.resolve(table, trigger) else {
-                            unresolved.insert(bindings.identity(table, trigger).and_then(
-                                |identity| trigger_function_key(identity, self.declared_schema()),
-                            ));
+                            unresolved.insert(bindings.identity(table, trigger).map(|identity| {
+                                trigger_function_key(identity, self.declared_schema())
+                            }));
                             continue;
                         };
                         let activity = parsed
@@ -85,11 +84,14 @@ impl SchemaCatalog {
     }
 }
 
-fn trigger_function_key(identity: &str, selected_schema: Option<&str>) -> Option<String> {
+fn trigger_function_key(identity: &str, selected_schema: Option<&str>) -> (String, bool) {
     let (schema, name) = split_key(identity);
     // A bare reference from a saved catalog does not establish the function's owner.
-    let name = format_scoped_reference(schema.as_deref()?, &name, selected_schema);
-    Some(format!("{name}()"))
+    let key = schema.as_deref().map_or_else(
+        || no_mistakes_postgres_sql::idents::pg_quote_ident(&name),
+        |schema| format_scoped_reference(schema, &name, selected_schema),
+    );
+    (format!("{key}()"), schema.is_none())
 }
 
 fn writes_other_table(catalog: &SchemaCatalog, table: &str, relation: &str) -> bool {

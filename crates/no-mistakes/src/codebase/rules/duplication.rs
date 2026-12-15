@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod languages;
+mod rust_tokens;
 mod suppression;
 mod tree_sitter_parser;
 mod tree_sitter_tokens;

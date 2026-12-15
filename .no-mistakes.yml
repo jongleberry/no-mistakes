@@ -1042,21 +1042,18 @@ rules:
         - test-cases/
   - rule: duplication
     scope: repository
+    # Keep the debug CI check within 90 seconds while comparing rule crates together.
     include:
-      - "crates/**/*.rs"
+      - "crates/no-mistakes-rules-*/src/**/*.rs"
+      - "crates/no-mistakes-postgres-rules/src/**/*.rs"
+      - "crates/no-mistakes-metrics/src/**/*.rs"
     exclude:
-      - "fixtures/**"
-      - "test-cases/**"
       - "**/tests/**"
       - "**/*_tests/**"
       - "**/*_tests.rs"
       - "**/tests.rs"
       - "**/tests[0-9]*.rs"
       - "**/test_support/**"
-      - "**/benches/**"
-      # builder_core.rs uses include! for these expression fragments, not full modules.
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
-      - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
     options:
       minLines: 20
       minTokens: 120

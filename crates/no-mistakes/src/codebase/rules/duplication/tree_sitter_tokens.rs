@@ -3,6 +3,8 @@ use super::tree_sitter_parser::parse_tree;
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
 
+use super::rust_tokens;
+
 /// Parses a supported tree-sitter language once and projects leaf tokens for duplication.
 pub(crate) fn collect_tree_sitter_tokens(
     language: DuplicationLanguage,
@@ -29,10 +31,16 @@ pub(crate) fn collect_tree_sitter_tokens(
                 descending = false;
                 continue;
             }
-            if node.child_count() == 0 {
+            if node.child_count() == 0
+                || (language == DuplicationLanguage::Rust && node.kind() == "raw_string_literal")
+            {
                 let range = node.byte_range();
                 if range.start < range.end {
                     if let Some(text) = source.get(range.start..range.end) {
+                        if language == DuplicationLanguage::Rust && matches!(text, "*" | "+" | "?")
+                        {
+                            tokens.extend(rust_tokens::separator(node, source, &encoder));
+                        }
                         let (kind, fixed) =
                             classify_leaf(language, node, text, prev_was_member_sep);
                         tokens.push(encoder.encode(
@@ -76,7 +84,8 @@ fn is_comment_kind(kind: &str) -> bool {
 }
 
 fn is_member_separator(text: &str, language: DuplicationLanguage) -> bool {
-    matches!(text, "." | "?." | "&." | "->" | "?->" | "::")
+    matches!(text, "." | "?." | "&." | "?->" | "::")
+        || (language != DuplicationLanguage::Rust && text == "->")
         || (language == DuplicationLanguage::Dart && matches!(text, ".." | "?.."))
 }
 
@@ -94,8 +103,8 @@ fn classify_leaf(
         };
         return (kind, false);
     }
-    if is_rust_keyword_leaf(language, node.kind()) {
-        return (DuplicationTokenKind::Keyword, false);
+    if language == DuplicationLanguage::Rust {
+        return rust_tokens::classify(node, text, prev_was_member_sep);
     }
     if is_renamable_identifier(language, node) {
         let fixed = prev_was_member_sep || is_fixed_member_context(node);
@@ -141,29 +150,11 @@ fn is_renamable_identifier(language: DuplicationLanguage, node: Node<'_>) -> boo
                             && parent.child_by_field_name("name") == Some(node)
                     }))
         }
-        DuplicationLanguage::Rust => matches!(
-            kind,
-            "identifier" | "type_identifier" | "field_identifier" | "shorthand_field_identifier"
-        ),
-        DuplicationLanguage::JsTs => false,
+        DuplicationLanguage::Rust | DuplicationLanguage::JsTs => false,
     }
-}
-
-fn is_rust_keyword_leaf(language: DuplicationLanguage, kind: &str) -> bool {
-    language == DuplicationLanguage::Rust
-        && matches!(
-            kind,
-            "primitive_type" | "self" | "crate" | "super" | "mutable_specifier"
-        )
 }
 
 fn is_fixed_member_context(node: Node<'_>) -> bool {
-    if matches!(
-        node.kind(),
-        "field_identifier" | "shorthand_field_identifier"
-    ) {
-        return true;
-    }
     let Some(parent) = node.parent() else {
         return false;
     };

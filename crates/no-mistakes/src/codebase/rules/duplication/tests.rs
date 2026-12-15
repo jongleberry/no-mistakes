@@ -292,3 +292,68 @@ fn rust_tree_sitter_fixes_field_and_path_names() {
         "path segments after :: stay fixed"
     );
 }
+
+#[test]
+fn rust_tree_sitter_preserves_literal_keys_and_macro_separators() {
+    for (left, right) in [
+        (
+            r##"fn a() { consume(r#"abc"#); }"##,
+            r##"fn a() { consume(br#"abc"#); }"##,
+        ),
+        (r#"fn a() { consume(r""); }"#, "fn a() { consume(); }"),
+        (
+            "fn a() { Entry { id, ..rest }; }",
+            "fn a() { Entry { name, ..rest }; }",
+        ),
+        ("fn a() { Self::new(); }", "fn a() { Other::new(); }"),
+        ("fn a(x: &'static str) {}", "fn a(x: &'inner str) {}"),
+        (
+            "macro_rules! m { ($($x:expr),*) => {} }",
+            "macro_rules! m { ($($x:expr);*) => {} }",
+        ),
+        (
+            "macro_rules! m { ($($x:expr)*) => { $($x),* } }",
+            "macro_rules! m { ($($x:expr)*) => { $($x);* } }",
+        ),
+    ] {
+        assert!(!rust_matches(left, right), "{left} and {right}");
+    }
+}
+
+#[test]
+fn rust_tree_sitter_allows_consistent_renames() {
+    for (left, right) in [
+        (
+            "fn a() -> Foo { Foo::new() }",
+            "fn b() -> Bar { Bar::new() }",
+        ),
+        (
+            "fn a() { 'first: loop { break 'first; } }",
+            "fn b() { 'second: loop { break 'second; } }",
+        ),
+        (
+            "macro_rules! a { ($($x:expr),*) => { $($x),* } }",
+            "macro_rules! b { ($($y:expr),*) => { $($y),* } }",
+        ),
+    ] {
+        assert!(rust_matches(left, right), "{left} and {right}");
+    }
+}
+
+fn rust_matches(left: &str, right: &str) -> bool {
+    let [a, b] =
+        [left, right].map(|s| collect_tree_sitter_tokens(DuplicationLanguage::Rust, s).unwrap());
+    let files = [
+        DuplicationSource {
+            file: "a.rs",
+            tokens: &a,
+            suppressed: &[],
+        },
+        DuplicationSource {
+            file: "b.rs",
+            tokens: &b,
+            suppressed: &[],
+        },
+    ];
+    !no_mistakes_metrics::duplication::detect(&files, a.len().max(b.len()), 0).is_empty()
+}

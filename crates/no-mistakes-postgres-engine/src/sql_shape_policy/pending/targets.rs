@@ -134,10 +134,15 @@ pub(super) fn replacement(
         .into_iter()
         .rev()
         .nth(1)?;
-    let allowed = match change.path.as_deref() {
-        Some([]) => defaults.is_empty() || defaults.contains(&schema),
-        Some(path) => path.contains(&schema),
-        None => true,
-    };
+    let allowed = on_path(change, defaults, &schema);
     Some((schema, allowed))
+}
+
+pub(super) fn on_path(change: &PendingChange, defaults: &[String], schema: &str) -> bool {
+    let path = match change.path.as_deref() {
+        Some([]) => defaults,
+        Some(path) => path,
+        None => return true,
+    };
+    path.is_empty() || path.iter().any(|entry| entry == schema)
 }

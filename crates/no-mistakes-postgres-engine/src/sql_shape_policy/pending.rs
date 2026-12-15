@@ -1,3 +1,4 @@
+mod creation;
 mod guarded;
 use super::{relation_part_key, relation_suffix_key, CatalogTable, PendingDdl, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::ColumnAction;
@@ -51,9 +52,17 @@ pub(super) fn last_change<'a>(
         ) else {
             continue;
         };
-        if change.action == ColumnAction::GuardedAdd {
-            guarded.record(change, definite);
-            continue;
+        match creation::decision(
+            catalog,
+            change,
+            &pending.changes[..changes.len()],
+            defaults,
+            &mut guarded,
+            definite,
+        ) {
+            creation::Decision::Skip => continue,
+            creation::Decision::Uncertain => return Some(ColumnType::PossibleBoolean),
+            creation::Decision::Apply => {}
         }
         if guarded.may_survive(change, definite, &name) {
             // The added branch is integer. Check the surviving branch too.
@@ -86,12 +95,7 @@ pub(super) fn last_change<'a>(
                 // source frees the old name only for an independent lookup.
                 changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
                 guarded.follow();
-                name = match owner {
-                    Some(schema) if relation_suffix_key(&rename.source) == rename.source => {
-                        format!("{}.{}", relation_part_key(schema), rename.source).into()
-                    }
-                    _ => rename.source.as_str().into(),
-                };
+                name = source_name(owner, &rename.source);
                 continue;
             }
             if !definite {
@@ -170,4 +174,13 @@ fn mutation(
         }
     }
     None
+}
+
+fn source_name<'a>(owner: Option<&str>, source: &'a str) -> std::borrow::Cow<'a, str> {
+    match owner {
+        Some(schema) if relation_suffix_key(source) == source => {
+            format!("{}.{source}", relation_part_key(schema)).into()
+        }
+        _ => source.into(),
+    }
 }

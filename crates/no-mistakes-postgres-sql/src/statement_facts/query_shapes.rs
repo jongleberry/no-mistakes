@@ -30,6 +30,7 @@ pub enum ColumnAction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
     pub creates_table: bool,
+    pub guarded_create: bool,
     pub action: ColumnAction,
     pub table: String,
     pub schema: Option<String>,

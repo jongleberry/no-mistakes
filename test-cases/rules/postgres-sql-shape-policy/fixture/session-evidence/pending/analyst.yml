@@ -5,5 +5,5 @@ rules:
       executorNames: []
       defaultSearchPath: [analyst]
       schemaCatalogPath: schema.json
-      sqlInclude: [off-path.sql]
+      sqlInclude: [off-path.sql, copies.sql]
       bannedShapes: [count-boolean-expression]

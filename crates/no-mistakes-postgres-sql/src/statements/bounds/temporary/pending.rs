@@ -16,7 +16,7 @@ impl TemporaryRelations {
         if self.blocked_rename(statement) {
             return;
         }
-        let mut create_action = Other;
+        let mut guarded_create = false;
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
             if table.temporary {
@@ -31,8 +31,7 @@ impl TemporaryRelations {
                 }
                 use crate::statement_facts::SqlRelationPresence as Presence;
                 match self.state.pending_ddl.presence.get(&name) {
-                    Some(Presence::Absent) => {}
-                    Some(Presence::RenameCandidate) => create_action = GuardedAdd,
+                    Some(Presence::Absent | Presence::RenameCandidate) => guarded_create = true,
                     _ => return self.track_parents(statement),
                 }
             }
@@ -74,6 +73,7 @@ impl TemporaryRelations {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
+                    guarded_create,
                     action,
                     table: table.clone(),
                     schema: schema.clone(),
@@ -174,7 +174,7 @@ impl TemporaryRelations {
                         Some(ident_key(&column.name)),
                         boolean_type(&column.data_type),
                         None,
-                        create_action.clone(),
+                        Other,
                     );
                 }
             }

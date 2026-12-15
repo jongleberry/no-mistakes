@@ -54,7 +54,7 @@ impl GuardedAdd {
             change.action,
             ColumnAction::CopiedColumns | ColumnAction::Like(_) | ColumnAction::Inherited(_)
         ) {
-            return self.possible_boolean.is_some();
+            return change.guarded_create || self.possible_boolean.is_some();
         }
         change.column.as_deref().is_none_or(|name| name == wanted)
             || self.renamed_away(change, wanted)

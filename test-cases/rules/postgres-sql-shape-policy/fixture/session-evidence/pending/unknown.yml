@@ -4,5 +4,5 @@ rules:
     options:
       executorNames: []
       schemaCatalogPath: schema.json
-      sqlInclude: [rename.sql]
+      sqlInclude: [rename.sql, branches.sql]
       bannedShapes: [count-boolean-expression]

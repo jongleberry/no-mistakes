@@ -148,3 +148,44 @@ export function singleControls(ids: number[]) {
     bound();
   }
 }
+
+function emptyOptionsFallback({ page = load(write) }: { page?: Promise<void> }) {
+  return page;
+}
+
+export function fallbackEmptyOptions(
+  ids: number[],
+  override?: (input: { page?: Promise<void> }) => Promise<void>,
+  options?: { page?: Promise<void> },
+) {
+  const fetch = override ?? emptyOptionsFallback;
+  for (const id of ids) fetch(options ?? {});
+}
+
+function nestedChoiceFallback(
+  { opts: { page = load(write) } = {} }: { opts?: { page?: Promise<void> } },
+) {
+  return page;
+}
+
+export function fallbackNestedChoice(
+  ids: number[],
+  override?: (input: { opts?: { page?: Promise<void> } }) => Promise<void>,
+  opts?: { page?: Promise<void> },
+) {
+  const fetch = override ?? nestedChoiceFallback;
+  for (const id of ids) fetch({ opts: opts ?? undefined });
+}
+
+function suppliedOptionsControl({ page = load(write) }: { page?: Promise<void> }) {
+  return page;
+}
+
+export function fallbackSuppliedOptionsControl(
+  ids: number[],
+  override?: (input: { page?: Promise<void> }) => Promise<void>,
+  options?: { page?: Promise<void> },
+) {
+  const fetch = override ?? suppliedOptionsControl;
+  for (const id of ids) fetch(options ?? { page: Promise.resolve() });
+}

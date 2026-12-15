@@ -36,23 +36,47 @@ fn layout_executes_default(
             written_argument(Some(call), slot, |argument| flow.value(caller, argument))
         }
     };
-    let argument = if path.is_empty() {
-        argument
-    } else {
-        let mut value = argument.unwrap_or(FlowValue::Undefined);
-        for (key, fallback) in path {
-            if value.is_undefined() {
-                let Some(expr) = fallback else {
-                    value = FlowValue::Unknown;
-                    break;
-                };
-                value = flow.value(target_file, expr);
+    value_executes_default(
+        flow,
+        target_file,
+        argument.unwrap_or(FlowValue::Undefined),
+        path,
+    )
+}
+
+fn value_executes_default(
+    flow: &mut ValueFlowResolution<'_, '_>,
+    target_file: &std::path::Path,
+    mut value: FlowValue,
+    path: &[(String, Option<ValueExpression>)],
+) -> bool {
+    let value = loop {
+        value = match value {
+            FlowValue::Choice(values) => {
+                return values
+                    .into_iter()
+                    .any(|branch| value_executes_default(flow, target_file, branch, path));
             }
-            value = flow.member(value, key);
-        }
-        Some(value)
+            FlowValue::Possible(inner)
+            | FlowValue::Provenance {
+                executor: inner, ..
+            }
+            | FlowValue::TypedObject {
+                executor: inner, ..
+            } => *inner,
+            other => break other,
+        };
     };
-    argument.as_ref().is_none_or(FlowValue::is_undefined)
+    let Some(((key, fallback), rest)) = path.split_first() else {
+        return value.is_undefined();
+    };
+    let next = match (value.is_undefined(), fallback) {
+        (true, Some(expr)) => flow.value(target_file, expr),
+        (true, None) => return false,
+        (false, _) => value,
+    };
+    let member = flow.member(next, key);
+    value_executes_default(flow, target_file, member, rest)
 }
 
 fn target_bound_arguments<'a>(

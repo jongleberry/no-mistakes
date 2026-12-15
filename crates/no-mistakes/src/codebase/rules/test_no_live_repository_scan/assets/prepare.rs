@@ -1,5 +1,8 @@
 use super::super::{config::Options, enumerators::scan_of, provenance::scan_origin};
-use super::*;
+use super::{
+    contains, is_glob, scan_base, uses_node_glob_syntax, AssetPaths, Path, RepoPath,
+    ResolvedCallSite,
+};
 use crate::codebase::dependencies::graph::TsFactLookup;
 
 impl AssetPaths<'_> {

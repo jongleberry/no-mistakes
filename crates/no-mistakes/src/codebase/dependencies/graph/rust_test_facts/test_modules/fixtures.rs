@@ -98,7 +98,7 @@ fn build_fixture_indexes(
     for file in all_files {
         let slash = no_mistakes_invocation::RepoPath::slash_portable_display(file);
         let suffixes = extract_fixture_suffixes(&slash);
-        let Some(&innermost) = suffixes.last() else {
+        let Some(&outermost) = suffixes.first() else {
             continue;
         };
         for rel in suffixes {
@@ -108,9 +108,6 @@ fn build_fixture_indexes(
                 .push(file.clone());
             let mut cur_rel = rel;
             while let Some((dir_rel, _)) = cur_rel.rsplit_once('/') {
-                if dir_rel.split('/').count() < 2 {
-                    break;
-                }
                 suffix_index
                     .entry(dir_rel.to_string())
                     .or_default()
@@ -118,12 +115,10 @@ fn build_fixture_indexes(
                 cur_rel = dir_rel;
             }
         }
-        let mut cur_rel = innermost;
+        // A nested fixture root still belongs to every enclosing directory.
+        let mut cur_rel = outermost;
         let mut cur_abs = file.parent();
         while let Some(((dir_rel, _), abs_dir)) = cur_rel.rsplit_once('/').zip(cur_abs) {
-            if dir_rel.split('/').count() < 2 {
-                break;
-            }
             dir_index
                 .entry(abs_dir.to_path_buf())
                 .or_default()
@@ -158,9 +153,6 @@ fn resolve_fixture_spec(
 ) -> Vec<PathBuf> {
     if let Some(repo_rel) = spec.strip_prefix("repo:") {
         let trimmed = repo_rel.trim_end_matches('/');
-        if trimmed.split('/').count() < 2 {
-            return Vec::new();
-        }
         return suffix_index.get(trimmed).cloned().unwrap_or_default();
     }
     let (base, rel) = if let Some(r) = spec.strip_prefix("manifest:") {

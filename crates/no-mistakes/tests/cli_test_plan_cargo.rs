@@ -277,7 +277,7 @@ fn included_files_trace_back_to_host_module() {
 }
 
 #[test]
-fn helper_calls_and_manifest_join_dir_select_helpers_host() {
+fn fixture_edits_select_helper_file_and_root_readers_without_fallback() {
     let root = includes_fixture();
     for changed in [
         "fixtures/cat/case/data.txt",
@@ -285,7 +285,10 @@ fn helper_calls_and_manifest_join_dir_select_helpers_host() {
     ] {
         let plan = plan_cargo_in(&root, &["--changed-file", changed]);
         assert_eq!(plan["fallback_triggered"], false, "for {changed}: {plan:#}");
-        assert_eq!(selected_files(&plan), vec!["src/helpers_host.rs"]);
+        assert_eq!(
+            selected_files(&plan),
+            ["src/helpers_host.rs", "tests/file_reader.rs", "tests/root_reader.rs"]
+        );
     }
 }
 

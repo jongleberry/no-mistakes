@@ -81,3 +81,8 @@ async function literalDirectSliceStaysSilent() {
   const rows = (await read({ limit: 26 })).slice(0, 25);
   return { hasNext: rows.length >= 25 };
 }
+async function literalCursorRowRemoved() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(1);
+  return { hasNext: page.rows.length === 25 };
+}

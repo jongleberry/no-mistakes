@@ -38,10 +38,17 @@ function fetchedListCall(rows, context, bounds) {
       staticPath(written) === path &&
       assignment?.operator === "=" &&
       value?.type === "CallExpression" &&
-      memberPropertyName(unwrapExpression(value.callee)) === "slice"
+      memberPropertyName(unwrapExpression(value.callee)) === "slice" &&
+      startsAtZero(value)
     );
   });
   return sliced ? { call, trimmed: true } : null;
+}
+
+// Only `slice(0, n)` cuts a page down to its size; `slice(1)` drops a cursor row instead.
+function startsAtZero(call) {
+  const [start, end] = call.arguments.map((argument) => unwrapExpression(argument));
+  return start?.type === "Literal" && start.value === 0 && end !== undefined;
 }
 
 function directListCall(rows, context) {

@@ -96,7 +96,16 @@ fn generated_schema_move_check_json_snapshot() {
         .join("../../fixtures/postgres-generated-replay/move");
     check_json_snapshot::assert_saved_fixture(
         "generated_schema_move",
-        &["writes", "moved", "ignore", "review", "unresolved"]
-            .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+        &[
+            "writes",
+            "moved",
+            "ignore",
+            "review",
+            "unresolved",
+            "shadow",
+            "transient",
+            "dropped",
+        ]
+        .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
     );
 }

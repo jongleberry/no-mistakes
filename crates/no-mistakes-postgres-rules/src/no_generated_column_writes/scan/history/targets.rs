@@ -5,11 +5,26 @@ use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::borrow::Cow;
 
 impl Catalogs {
+    pub(super) fn pending_on_path(&self, name: &str, path: &SqlCreationNamespace) -> bool {
+        self.candidates(name, path, true).iter().any(|key| {
+            !self.known_tables.contains_key(key)
+                && !self.occupied_views.contains(key)
+                && self.pending_sources.contains(key)
+        })
+    }
+
     // Stop at the first definite survivor. A possibly dropped table can
     // shadow later entries only in executions where it survived.
     fn reachable(&self, name: &str, path: &SqlCreationNamespace) -> Vec<String> {
-        let present =
-            |key: &str| self.known_tables.contains_key(key) || self.occupied_views.contains(key);
+        self.candidates(name, path, false)
+    }
+
+    fn candidates(&self, name: &str, path: &SqlCreationNamespace, pending: bool) -> Vec<String> {
+        let present = |key: &str| {
+            self.known_tables.contains_key(key)
+                || self.occupied_views.contains(key)
+                || (pending && self.pending_sources.contains(key))
+        };
         let first = SqlCreationNamespace::mutation_key(Some(path), name, None, present);
         // An ordered CREATE can be the only candidate, with no qualified
         // entry for mutation_key to find.

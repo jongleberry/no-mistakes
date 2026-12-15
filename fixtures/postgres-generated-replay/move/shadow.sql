@@ -1,0 +1,13 @@
+SET search_path TO public, app;
+UPDATE app.t SET g = 1;
+UPDATE t SET g = 1;
+ALTER TABLE t SET SCHEMA archive;
+UPDATE u SET g = 1;
+SET search_path TO app, public;
+UPDATE u SET g = 2;
+SET search_path TO app;
+UPDATE u SET g = 3;
+ALTER TABLE IF EXISTS public.u SET SCHEMA archive;
+UPDATE public.chain SET g = 1;
+ALTER TABLE IF EXISTS public.chain SET SCHEMA staging;
+ALTER TABLE IF EXISTS staging.chain SET SCHEMA archive;

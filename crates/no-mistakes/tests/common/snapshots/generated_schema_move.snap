@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "dropped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dropped.sql",
+          "line": 3,
+          "message": "dropped.sql:3: WHERE filters public.t.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.t WHERE g = 'x';",
+          "target": "g"
+        },
+        {
+          "file": "dropped.sql",
+          "line": 5,
+          "message": "dropped.sql:5: WHERE filters audit.t.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM audit.t WHERE g = 'x';",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 1,
     "report": {
@@ -642,6 +671,72 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "ALTER TABLE audit.retired SET SCHEMA archive;",
           "target": "ALTER TABLE audit.retired SET SCHEMA archive"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shadow.sql",
+          "line": 11,
+          "message": "shadow.sql:11: a later SET SCHEMA leaves the definition of `public.chain` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.chain SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shadow.sql",
+          "line": 3,
+          "message": "shadow.sql:3: a later SET SCHEMA leaves the definition of `t` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE t SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shadow.sql",
+          "line": 5,
+          "message": "shadow.sql:5: a later SET SCHEMA leaves the definition of `u` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE u SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "transient": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "transient.sql",
+          "line": 7,
+          "message": "transient.sql:7: WHERE filters audit.t.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM t WHERE t.g = 'x';",
+          "target": "g"
+        },
+        {
+          "file": "transient.sql",
+          "line": 9,
+          "message": "transient.sql:9: WHERE filters public.t.g, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.t WHERE g = 'x';",
+          "target": "g"
         }
       ],
       "warnings": []

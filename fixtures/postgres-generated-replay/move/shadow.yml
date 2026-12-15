@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include: [shadow.sql]
+    options:
+      schemaCatalogPath: shadow.json
+      unanalyzableSql: fail
+      executorNames: []
+      sqlInclude: [shadow.sql]

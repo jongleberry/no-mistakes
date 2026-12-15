@@ -125,6 +125,11 @@ impl Catalogs {
         if self.pending_sources.is_empty() {
             return false;
         }
+        if let Some(path) = self.write_search_path(name) {
+            if self.pending_on_path(name, path) {
+                return true;
+            }
+        }
         let resolved = self.relation_key(name);
         let key = resolved.as_deref().unwrap_or(name);
         !key.starts_with("pg_temp.")

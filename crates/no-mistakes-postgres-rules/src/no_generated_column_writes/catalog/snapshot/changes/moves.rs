@@ -50,6 +50,37 @@ pub(super) fn initial_names<'a>(
     names
 }
 
+// A guarded chain may end at a surviving table without proving that
+// any intermediate name ever existed. Keep that evidence out of visible.
+pub(super) fn possible_sources<'a>(
+    reversed: impl Iterator<Item = (&'a SqlSchemaFileFacts, &'a SqlTableSchemaEvent)>,
+    catalog: &LiveTables<'_>,
+    namespace: Option<&str>,
+) -> BTreeSet<String> {
+    let mut possible = BTreeSet::new();
+    for (file, event) in reversed {
+        if let SqlTableSchemaEvent::SetSchema {
+            relation_key,
+            schema,
+            if_exists: true,
+            ..
+        } = event
+        {
+            let scope = event
+                .search_path()
+                .or_else(|| file.search_path_before(event.position()));
+            if let Some((source, destination)) =
+                identities(relation_key, schema, scope, namespace, &possible)
+            {
+                if catalog.contains_key(&destination) || possible.contains(&destination) {
+                    possible.insert(source);
+                }
+            }
+        }
+    }
+    possible
+}
+
 pub(super) fn identities(
     relation: &str,
     schema: &str,
@@ -73,11 +104,42 @@ pub(super) fn identities(
 }
 
 impl<'a> MigrationChanges<'a> {
+    // A surviving peer is not evidence that the earlier path entries
+    // were absent before this move. A replayed CREATE establishes the source.
+    pub(super) fn ordered_candidates(
+        &self,
+        relation: &str,
+        scope: Option<&SqlCreationNamespace>,
+        visible: &BTreeSet<String>,
+        (source, destination): &(String, String),
+    ) -> Option<Vec<String>> {
+        let Some(SqlCreationNamespace::Ordered(path)) = scope else {
+            return None;
+        };
+        if relation_suffix_key(relation) != relation
+            || !visible.contains(destination)
+            || self
+                .exact
+                .get(source)
+                .is_some_and(|history| history.recreated && !history.table_dropped)
+        {
+            return None;
+        }
+        Some(
+            path.iter()
+                .map(|schema| format!("{schema}.{relation}"))
+                .take_while(|key| key != source)
+                .filter(|key| !self.vacated.contains(key))
+                .collect(),
+        )
+    }
+
     pub(super) fn record_move(
         &mut self,
         event: &'a SqlTableSchemaEvent,
         (source, destination): (String, String),
         guarded: bool,
+        possible: &BTreeSet<String>,
         visible: &mut BTreeSet<String>,
     ) {
         // The final destination alone cannot prove that IF EXISTS found a source.
@@ -87,7 +149,9 @@ impl<'a> MigrationChanges<'a> {
                 .get(&source)
                 .is_some_and(|history| history.recreated && !history.table_dropped)
         {
-            if source != destination && visible.contains(&destination) {
+            if source != destination
+                && (visible.contains(&destination) || possible.contains(&source))
+            {
                 self.pending_sources.push((event, source));
             }
             return;

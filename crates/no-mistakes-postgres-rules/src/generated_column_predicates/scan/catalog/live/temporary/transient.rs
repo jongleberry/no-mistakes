@@ -36,3 +36,30 @@ impl TemporaryCursor<'_> {
         })
     }
 }
+
+// The last DROP can empty the final index without erasing earlier uses.
+pub(super) fn tracks_permanent(
+    prefix: Option<&std::collections::BTreeMap<String, super::LiveEntry>>,
+    file: &super::SqlSchemaFileFacts,
+    opts: &super::CompiledOptions,
+) -> bool {
+    let mut tables = prefix.cloned().unwrap_or_default();
+    let tracked = |key: &str, entry: &super::LiveEntry| {
+        if key.starts_with("pg_temp.") {
+            return false;
+        }
+        let table = super::LiveTable {
+            display: entry.display.clone(),
+            columns: entry.columns.clone(),
+            created_unqualified: entry.identity.visible_by_bare,
+        };
+        let mut items = Vec::new();
+        super::tracked_for_table(key, &table, opts, &mut items);
+        !items.is_empty()
+    };
+    tables.iter().any(|(key, entry)| tracked(key, entry))
+        || file.table_events.iter().any(|event| {
+            apply_event(&mut tables, event, file)
+                .is_some_and(|key| tables.get(&key).is_some_and(|entry| tracked(&key, entry)))
+        })
+}

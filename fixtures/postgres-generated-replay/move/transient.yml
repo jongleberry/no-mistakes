@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: [transient.sql]
+    options:
+      executorNames: []
+      unanalyzableSql: fail
+      sqlInclude: [transient.sql]
+      functions: [lower]

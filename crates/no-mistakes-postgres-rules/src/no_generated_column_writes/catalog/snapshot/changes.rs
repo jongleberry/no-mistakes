@@ -29,6 +29,7 @@ impl<'a> MigrationChanges<'a> {
         let events = ordered_schema(schema)
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
+        let possible = moves::possible_sources(events.clone().rev(), catalog, namespace);
         let mut visible = moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
             if let SqlTableSchemaEvent::Create {
@@ -58,7 +59,15 @@ impl<'a> MigrationChanges<'a> {
                 if let Some(pair) =
                     moves::identities(relation_key, schema, scope, namespace, &visible)
                 {
-                    changes.record_move(event, pair, *if_exists, &mut visible);
+                    let uncertain =
+                        changes.ordered_candidates(relation_key, scope, &visible, &pair);
+                    if let Some(uncertain) = uncertain {
+                        changes
+                            .pending_sources
+                            .extend(uncertain.into_iter().map(|key| (event, key)));
+                    } else {
+                        changes.record_move(event, pair, *if_exists, &possible, &mut visible);
+                    }
                 } else {
                     let bare = relation_suffix_key(relation_key);
                     let schema = no_mistakes_postgres_sql::idents::relation_part_key(schema);

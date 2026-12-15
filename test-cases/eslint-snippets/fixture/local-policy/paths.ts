@@ -107,3 +107,17 @@ function cleanedClosure() {
   try { return pick; } finally { captured = local; }
 }
 cleanedClosure()()();
+
+function acrossBlocks() {
+  let factory = spin;
+  { factory = local; }
+  { return factory; }
+}
+acrossBlocks()();
+
+function nestedBlocks() {
+  let factory = local;
+  { { factory = spin; } }
+  { return factory; }
+}
+nestedBlocks()();

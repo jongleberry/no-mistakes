@@ -44,6 +44,13 @@ function definite(ref, ancestors, returns) {
     const parent = current.parent;
     if (parent.type === "Program" || parent.type === "BlockStatement") {
       if (ancestors.includes(parent)) return true;
+      if (
+        parent.type === "BlockStatement" &&
+        ["BlockStatement", "Program"].includes(parent.parent.type)
+      ) {
+        current = parent;
+        continue;
+      }
       if (!immediate(parent.parent)) return false;
       if (returns.get(parent.parent)?.some((exit) => exit.range[0] < current.range[0]))
         return false;

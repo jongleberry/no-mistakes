@@ -77,3 +77,23 @@ pub(super) fn bare_copy(action: &super::ColumnAction) -> Option<&str> {
         _ => None,
     }
 }
+
+/// Bare copies consult only namesakes, including the bare replay marker.
+/// Keeping the whole Arc would copy the growing inventory on every CREATE.
+pub(super) fn inventory(
+    presence: &std::collections::BTreeMap<String, crate::statement_facts::SqlRelationPresence>,
+    source: Option<&str>,
+    target: Option<&str>,
+) -> std::sync::Arc<std::collections::BTreeMap<String, crate::statement_facts::SqlRelationPresence>>
+{
+    // An unresolved CREATE also needs evidence of pre-existing targets.
+    let mut snapshot = std::collections::BTreeMap::new();
+    for name in source.into_iter().chain(target) {
+        for (key, value) in presence {
+            if key.ends_with(name) && crate::idents::relation_suffix_key(key) == name {
+                snapshot.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    snapshot.into()
+}

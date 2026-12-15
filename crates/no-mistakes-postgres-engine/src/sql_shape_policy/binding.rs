@@ -1,6 +1,8 @@
 use super::{relation_part_key, SchemaCatalog};
-use no_mistakes_postgres_sql::statement_facts::ColumnAction;
+mod replay;
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlRelationPresence as Presence};
+pub(super) use replay::already_present;
+use replay::replay;
 use std::collections::BTreeMap;
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.
@@ -84,71 +86,12 @@ pub(super) fn source_owner<'a>(
     earlier: &[PendingChange],
     defaults: &[String],
 ) -> Option<&'a str> {
-    let mut local = BTreeMap::new();
-    if change.presence.contains_key(source) {
-        // Apply each rename as one move. Its source is resolved before either
-        // side is updated, so a chain can use any preceding bare creation.
-        for item in earlier.iter().filter(|item| {
-            (item.creates_table || item.column.is_none())
-                && item.action != ColumnAction::RenameSource
-        }) {
-            record(catalog, item, defaults, &mut local);
-        }
-    }
-    lookup(catalog, change, path, source, &local).ok().flatten()
-}
-
-fn record(
-    catalog: &SchemaCatalog,
-    item: &PendingChange,
-    defaults: &[String],
-    local: &mut BTreeMap<String, Presence>,
-) {
-    use Presence::{Absent, Possible, Present};
-    let dest = relation_part_key(&item.table);
-    let key = |owner: &str, name: &str| format!("{}.{name}", relation_part_key(owner));
-    let source = item
-        .rename
-        .as_ref()
-        .map_or(dest.as_str(), |r| super::relation_suffix_key(&r.source));
-    let path = match (&item.schema, item.path.as_deref()) {
-        (Some(owner), _) => std::slice::from_ref(owner),
-        (_, Some([])) => defaults,
-        (_, Some(path)) => path,
-        _ => {
-            // A role-dependent path may touch any namesake. A later
-            // qualified statement can override this only for its own key.
-            local.retain(|name, _| {
-                let suffix = super::relation_suffix_key(name);
-                suffix != dest && suffix != source
-            });
-            local.insert(source.to_owned(), Possible);
-            local.insert(dest, Possible);
-            return;
-        }
-    };
-    let resolution = if item.creates_table || (item.schema.is_some() && item.rename.is_none()) {
-        binding(catalog, item, defaults).map(Some).ok_or(())
+    let local = if change.presence.contains_key(source) {
+        replay(catalog, earlier, defaults)
     } else {
-        lookup(catalog, item, path, source, local)
+        BTreeMap::new()
     };
-    match resolution {
-        Ok(Some(owner)) => {
-            if !item.creates_table {
-                local.insert(key(owner, source), Absent);
-            }
-            if item.creates_table || item.rename.is_some() {
-                local.insert(key(owner, &dest), Present);
-            }
-        }
-        Ok(None) => {}
-        Err(()) => {
-            for owner in path {
-                local.insert(key(owner, source), Possible);
-                local.insert(key(owner, &dest), Possible);
-            }
-        }
-    }
+    lookup(catalog, change, path, source, &local).ok().flatten()
 }
 
 pub(super) fn binding_at<'a>(

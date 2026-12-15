@@ -64,6 +64,12 @@ fn postgres_session_evidence_check_json_snapshot() {
                 root.join("pending/ownership-multiple.yml"),
             ),
             (
+                "proof", root.join("pending"), root.join("pending/proof.yml"),
+            ),
+            (
+                "repeated", root.join("pending"), root.join("pending/repeated.yml"),
+            ),
+            (
                 "ordered",
                 root.join("pending"),
                 root.join("pending/ordered.yml"),

@@ -66,15 +66,13 @@ impl TemporaryRelations {
             };
             if let Some(table) = parts.last() {
                 let copy = types::bare_copy(&action);
-                let copy_temporary = copy
-                    .and_then(|name| self.possible_temporary(name))
-                    .map(Box::new);
-                let lookup = copy.is_some() || (!creates_table && schema.is_none());
+                let copy_temporary = copy.and_then(|n| self.possible_temporary(n)).map(Box::new);
+                let target = (creates_table && schema.is_none() && self.state.unknown_path)
+                    .then_some(resolved.as_str());
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
                     guarded_create_start: guarded_create.then_some(start),
-                    action,
                     copy_temporary,
                     table: table.clone(),
                     schema: schema.clone(),
@@ -87,11 +85,12 @@ impl TemporaryRelations {
                     }),
                     path: (!self.state.unknown_path)
                         .then(|| self.state.search_path.clone().unwrap_or_default()),
-                    presence: if lookup {
+                    presence: if !creates_table && schema.is_none() {
                         pending.presence.clone()
                     } else {
-                        Default::default()
+                        types::inventory(&pending.presence, copy, target)
                     },
+                    action,
                     boolean: boolean.filter(|_| temp.is_none()),
                 });
             }

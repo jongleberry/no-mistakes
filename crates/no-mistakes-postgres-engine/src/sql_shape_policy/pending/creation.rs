@@ -17,6 +17,22 @@ pub(super) struct History<'a> {
 }
 
 impl History<'_> {
+    fn excludes_change(&self, change: &PendingChange, name: &str) -> bool {
+        if change.action == ColumnAction::RenameSource {
+            let parts = no_mistakes_postgres_sql::decoded_parts(name);
+            return matches!(parts.as_slice(), [.., schema, _] if !targets::on_path(change, self.defaults, schema));
+        }
+        change.creates_table
+            && change.path.is_none()
+            && super::super::binding::already_present(
+                self.catalog,
+                self.earlier,
+                self.defaults,
+                change,
+                name,
+            )
+    }
+
     pub(super) fn decision(
         &self,
         change: &PendingChange,
@@ -24,7 +40,11 @@ impl History<'_> {
         wanted: &str,
         guarded: &mut GuardedAdd,
         definite: bool,
+        name: &str,
     ) -> Decision {
+        if guarded.active() && !definite && self.excludes_change(change, name) {
+            return Decision::Skip;
+        }
         if change.action == ColumnAction::GuardedAdd {
             guarded.record(change, definite);
             return Decision::Skip;

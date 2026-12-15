@@ -62,7 +62,7 @@ pub(super) fn last_change<'a>(
             defaults,
             replayed,
         };
-        match history.decision(change, owner, wanted, &mut guarded, definite) {
+        match history.decision(change, owner, wanted, &mut guarded, definite, &name) {
             creation::Decision::Skip => continue,
             creation::Decision::Uncertain => return Some(ColumnType::PossibleBoolean),
             creation::Decision::Apply => {}

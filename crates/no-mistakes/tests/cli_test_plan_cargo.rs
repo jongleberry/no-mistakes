@@ -167,7 +167,7 @@ fn fixture_edits_select_referencing_test_and_fallback_when_unmatched() {
 }
 
 #[test]
-fn fallbacks_handle_manifests_lockfile_build_macros_proc_macro_include_and_parse_errors() {
+fn fallbacks_handle_manifests_lockfile_build_macros_proc_macro_and_parse_errors() {
     for (changed, expect_core, expect_app) in [
         ("Cargo.toml", true, true),
         ("Cargo.lock", true, true),
@@ -176,7 +176,6 @@ fn fallbacks_handle_manifests_lockfile_build_macros_proc_macro_include_and_parse
         ("crates/core/src/macros.rs", true, true),
         ("crates/core/src/exported_macros.rs", true, true),
         ("crates/proc_ext/src/lib.rs", false, true),
-        ("crates/core/src/dyn_include.rs", true, true),
         ("crates/core/src/broken.rs", true, true),
     ] {
         let plan = plan_cargo(&["--changed-file", changed]);

@@ -188,9 +188,9 @@ fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
         if parsed.unjudgeable_include {
             facts.unjudgeable_include_files.insert(file.to_path_buf());
         }
-        let test = facts.test_module_targets.contains_key(file) || facts.explicit_test_helper(file);
+        // A test can consume opaque inputs through ordinary library code.
         let opaque = parsed.unjudgeable_test_macro || parsed.unjudgeable_include;
-        if parsed.unresolved_fixture_read || (test && opaque) {
+        if parsed.unresolved_fixture_read || opaque {
             facts.unresolved_fixture_readers.insert(file.to_path_buf());
         }
         if parsed.unjudgeable_test_macro {

@@ -135,3 +135,21 @@ fn qualified_include_keeps_the_library_target_when_only_the_fragment_is_allowed(
     assert_eq!(target["project"], "inc_pkg", "{plan:#}");
     assert_eq!(target["runner_args"][4], "--lib", "{plan:#}");
 }
+
+#[test]
+fn opaque_library_macros_can_read_inputs_outside_fixture_directories() {
+    let root = cargo_workspace_fixture().with_file_name("library-alias");
+    let plan = plan_cargo_in(&root, &["--changed-file", "data/template.json"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["tests/read.rs"], "{plan:#}");
+    assert_eq!(plan["execution_targets"][0]["runner_args"][5], "read");
+}
+
+#[test]
+fn generated_library_code_requires_an_unfiltered_target() {
+    let root = cargo_workspace_fixture().with_file_name("generated-library");
+    let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["src/lib.rs"], "{plan:#}");
+    assert_eq!(plan["execution_targets"][0]["runner_args"][4], "--lib");
+}

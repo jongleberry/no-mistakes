@@ -97,7 +97,10 @@ use super::rules::{
     WORKSPACE_PACKAGE_CYCLES,
 };
 use super::{rule_enabled, run_rule, special, timing, RuleRunInputs};
-use crate::codebase::rules::{dynamodb_access_safety, DYNAMODB_ACCESS_SAFETY};
+use crate::codebase::rules::{
+    dynamodb_access_budgets, dynamodb_access_safety, DYNAMODB_ACCESS_BUDGETS,
+    DYNAMODB_ACCESS_SAFETY,
+};
 
 macro_rules! declare_rules {
     ($($id:expr => $call:path => $fixture_options:expr),* $(,)?) => {

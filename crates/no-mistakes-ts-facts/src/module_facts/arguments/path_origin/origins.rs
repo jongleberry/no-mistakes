@@ -24,7 +24,6 @@ impl PathOrigin {
             unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
-            module_url_dirname_depth: None,
             glob_array_pattern: GlobArrayPattern::None,
             env: None,
             env_diagnostic: None,
@@ -79,21 +78,6 @@ impl PathOrigin {
         }
     }
 
-    pub(super) fn module_url_dirname(mut self) -> Self {
-        let depth = self.module_url_dirname_depth.unwrap_or(0) + 1;
-        self.module_url_dirname_depth = Some(depth);
-        self.mark_inexact();
-        self.with_value_kind(PathValueKind::Scalar)
-    }
-
-    pub(super) fn apply_module_url_dirname_steps(&mut self, depth: usize) {
-        let mut segments = vec!["..".to_owned(); depth.saturating_sub(1)];
-        segments.append(&mut self.segments);
-        self.segments = segments;
-        self.inexact_components = false;
-        self.module_url_dirname_depth = None;
-    }
-
     pub(super) fn with_value_kind(mut self, kind: PathValueKind) -> Self {
         self.value_kind = kind;
         for atom in &mut self.alternatives {
@@ -115,7 +99,6 @@ impl PathOrigin {
             && self.value_kind == PathValueKind::Unknown
             && self.param.is_some()
             && self.segments.is_empty();
-        self.module_url_dirname_depth = None;
         self.known_join_suffix = 0;
         if self.segments.last().is_some_and(|last| last != "..") {
             self.segments.pop();
@@ -144,7 +127,6 @@ impl PathOrigin {
 
     pub(super) fn append_single(mut self, tail: Self) -> Self {
         self.parameter_parent = false;
-        self.module_url_dirname_depth = None;
         self.known_join_suffix = 0;
         self.ambiguous_segments |= tail.ambiguous_segments;
         self.raw_parent_steps |= tail.raw_parent_steps;

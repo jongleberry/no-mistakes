@@ -66,9 +66,6 @@ pub struct PathOrigin {
     pub inexact_components: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.
     pub parameter_parent: bool,
-    /// `dirname` steps applied to a recognized module file URL string. They
-    /// become native parent components only when `fileURLToPath` converts it.
-    pub module_url_dirname_depth: Option<usize>,
     pub glob_array_pattern: super::GlobArrayPattern,
     /// The `process.env` variable the leading component reads, if any.
     pub env: Option<String>,

@@ -70,8 +70,6 @@ impl<'a> Projector<'a, '_> {
                     // The module anchor omits the filename component.
                     if member.property.name == "filename" || !self.module_meta_paths_stable() {
                         origin.mark_inexact();
-                    } else if member.property.name == "url" {
-                        origin.module_url_dirname_depth = Some(0);
                     }
                     origin
                 } else {

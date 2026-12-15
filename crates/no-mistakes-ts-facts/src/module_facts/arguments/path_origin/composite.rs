@@ -78,12 +78,7 @@ impl<'a> Projector<'a, '_> {
                 } else {
                     PathValueKind::Scalar
                 };
-                let depth = origin.module_url_dirname_depth.take();
-                let module_url_directory = name == "fileURLToPath" && depth.is_some_and(|d| d > 0);
-                if self.exact_url_conversion(call, name, inner, module_url_directory) {
-                    if let Some(depth) = depth.filter(|_| module_url_directory) {
-                        origin.apply_module_url_dirname_steps(depth);
-                    }
+                if self.exact_url_conversion(call, name, inner) {
                     origin.resolve_relative_base();
                 } else {
                     origin.mark_inexact();

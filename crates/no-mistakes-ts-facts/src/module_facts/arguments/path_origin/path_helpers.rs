@@ -51,7 +51,6 @@ impl<'a> Projector<'a, '_> {
         if native && name != "resolve" {
             path.normalized_parent_steps();
         }
-        path.module_url_dirname_depth = None;
         if !native {
             path.mark_inexact();
         } else if matches!(name, "normalize" | "join") {

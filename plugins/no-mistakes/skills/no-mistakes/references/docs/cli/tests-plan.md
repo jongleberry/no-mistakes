@@ -931,7 +931,7 @@ Configure Rust workspace packages and the runner in `.no-mistakes.yml`:
 ```yaml
 tests:
   rust:
-    runner: nextest # default (`cargo nextest run`); set `cargo-test` for `cargo test`
+    runner: nextest # opt in to cargo nextest run. Omit for cargo test (cargo-test).
     packages:
       - crates/core
       - crates/app

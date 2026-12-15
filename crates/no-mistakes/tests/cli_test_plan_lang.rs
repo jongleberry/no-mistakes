@@ -141,10 +141,10 @@ fn test_plan_cargo_sibling_and_integration_commands() {
         .collect::<Vec<_>>();
     assert!(commands
         .iter()
-        .any(|cmd| cmd == "cargo nextest run --manifest-path app/Cargo.toml -p app --lib"));
+        .any(|cmd| cmd == "cargo test --manifest-path app/Cargo.toml -p app --lib"));
     assert!(commands
         .iter()
-        .any(|cmd| cmd == "cargo nextest run --manifest-path app/Cargo.toml -p app --test integration"));
+        .any(|cmd| cmd == "cargo test --manifest-path app/Cargo.toml -p app --test integration"));
 }
 
 #[test]

@@ -383,8 +383,9 @@ fn flat_and_nested_main_test_targets_and_multi_attached_module_keep_exact_filter
             "inc_pkg",
             "--test",
             "multi_attach",
-            "-E",
-            "test(/^(?:first|second)::/)"
+            "--",
+            "first::",
+            "second::"
         ])
     );
 }

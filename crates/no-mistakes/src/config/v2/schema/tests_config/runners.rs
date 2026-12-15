@@ -16,8 +16,8 @@ pub struct GoConfig {
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum CargoTestRunner {
-    #[default]
     Nextest,
+    #[default]
     CargoTest,
 }
 

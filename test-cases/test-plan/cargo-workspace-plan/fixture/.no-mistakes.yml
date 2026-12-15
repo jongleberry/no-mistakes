@@ -1,5 +1,6 @@
 tests:
   rust:
+    runner: nextest
     packages:
       - crates/core
       - crates/proc_ext

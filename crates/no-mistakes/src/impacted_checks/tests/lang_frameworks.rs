@@ -19,7 +19,7 @@ fn language_frameworks_emit_native_test_commands() {
         (
             "cargo-test-plan",
             &["app/src/lib.rs"],
-            "cargo nextest run --manifest-path app/Cargo.toml -p app",
+            "cargo test --manifest-path app/Cargo.toml -p app",
         ),
         ("rails-test-plan", &["app/models/user.rb"], "bin/rails test"),
         (

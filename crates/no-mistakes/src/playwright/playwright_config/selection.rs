@@ -110,12 +110,14 @@ impl<'a> GraphProjects<'a> {
                 legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
                 &legacy
             };
-        let uncertain_patterns = [&root.test_match, &root.test_ignore]
-            .into_iter()
-            .flatten()
-            .any(|patterns| !patterns.warnings.is_empty());
+        let uncertain = |patterns: &Option<crate::playwright::test_patterns::Patterns>| {
+            patterns
+                .as_ref()
+                .is_some_and(|patterns| !patterns.warnings.is_empty())
+        };
         let recover_root = root.directory_unknown
-            || uncertain_patterns
+            || uncertain(&root.test_match)
+            || uncertain(&root.test_ignore)
             || root.base_url.is_unknown()
             || root.test_id_attribute.is_unknown();
         let resolved_graph = crate::integration_tests::runner_config::with_request_sources(
@@ -142,8 +144,12 @@ impl<'a> GraphProjects<'a> {
                 root.test_dir = resolved.test_dir;
                 root.directory_accessor = resolved.directory_accessor;
             }
-            root.test_match = resolved.test_match;
-            root.test_ignore = resolved.test_ignore;
+            if uncertain(&root.test_match) {
+                root.test_match = resolved.test_match;
+            }
+            if uncertain(&root.test_ignore) {
+                root.test_ignore = resolved.test_ignore;
+            }
             let (use_base, use_id) = resolved.browser_use.unwrap_or_default();
             if root.base_url.is_unknown() {
                 root.base_url = use_base.combine(resolved.base_url);

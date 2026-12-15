@@ -1,7 +1,9 @@
 use super::{shared, unwrap_ts_wrappers, Expression, Program};
+use std::path::Path;
 
 pub(super) fn stable_bindings<'a>(
     program: &'a Program<'a>,
+    path: &Path,
     filter_objects: bool,
 ) -> std::collections::BTreeMap<String, &'a Expression<'a>> {
     let mut bindings = shared::top_level_object_bindings(program);
@@ -19,9 +21,12 @@ pub(super) fn stable_bindings<'a>(
         _ => true,
     });
     let original = bindings.clone();
+    let sources = crate::integration_tests::runner_config::cached_sources();
     crate::playwright::playwright_config::filter_runner_bindings(
         program,
         &mut bindings,
+        path,
+        sources.as_deref(),
         |name, reassigned| {
             // Calls receive strings by value. Only a write to the binding itself
             // can change which directory the identifier denotes.

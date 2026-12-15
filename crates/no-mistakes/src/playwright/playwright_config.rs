@@ -46,7 +46,16 @@ pub(crate) fn validate_directory_accessor(
 pub(crate) fn filter_runner_bindings<'a>(
     program: &'a oxc_ast::ast::Program<'a>,
     bindings: &mut std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
+    path: &std::path::Path,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) {
-    writes::filter_bindings(program, bindings, false, None, None, should_remove);
+    writes::filter_bindings(
+        program,
+        bindings,
+        false,
+        None,
+        Some(writes::ImportContext { path, sources }),
+        should_remove,
+    );
 }

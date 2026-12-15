@@ -97,9 +97,9 @@ thread_local! {
 }
 
 mod source;
-pub(in crate::integration_tests) use source::read_request_source;
 pub(super) use source::read_request_source_with_session;
 pub(crate) use source::with_request_sources;
+pub(in crate::integration_tests) use source::{cached_sources, read_request_source};
 
 impl PreparedIntegrationRunnerConfigs {
     pub(crate) fn with_request_cache<T>(

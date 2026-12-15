@@ -25,7 +25,8 @@ pub(crate) fn with_request_sources<T>(
     collect()
 }
 
-fn cached_sources() -> Option<Arc<crate::codebase::ts_source::SourceStore>> {
+pub(in crate::integration_tests) fn cached_sources(
+) -> Option<Arc<crate::codebase::ts_source::SourceStore>> {
     SOURCE_SCOPES
         .with(|sources| sources.borrow().last().cloned())
         .or_else(|| {

@@ -28,7 +28,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
-    let bindings = super::stable_bindings(program, graph);
+    let bindings = super::stable_bindings(program, path, graph);
     let reassigned =
         crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
             program,

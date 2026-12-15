@@ -428,3 +428,26 @@ fn trailing_overrides_point_to_static_rewrite() {
         "{mutated_err}"
     );
 }
+
+#[test]
+fn browser_recovery_preserves_proven_matchers_from_readonly_validated_spread() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = super::VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let tsconfig = super::TsConfig::default();
+    let graph = super::GraphProjects::new(&tsconfig, sources.clone());
+    let path = root.join("env-base-url-readonly-matcher.config.mts");
+
+    let config = super::load_selected(&root, &[path], None, Some(&sources), Some(&graph)).unwrap();
+    assert_eq!(config.projects.len(), 1);
+    assert_eq!(config.projects[0].test_match, vec!["**/*.smoke.ts"]);
+    assert_eq!(config.projects[0].test_ignore, vec!["**/ignored/**"]);
+    assert!(
+        config.matcher_warnings(&root).is_empty(),
+        "{:?}",
+        config.matcher_warnings(&root)
+    );
+}

@@ -71,6 +71,7 @@ fn project_options_inner(
     let mut object_seen = BTreeSet::new();
     let bindings = stable_bindings(
         program,
+        path,
         object
             .properties
             .iter()

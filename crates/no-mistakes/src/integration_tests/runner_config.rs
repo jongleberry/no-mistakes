@@ -15,7 +15,7 @@ mod prepared;
 mod tests;
 #[cfg(test)]
 mod tests_access;
-pub(in crate::integration_tests) use cache::{read_request_source, with_program};
+pub(in crate::integration_tests) use cache::{cached_sources, read_request_source, with_program};
 pub(in crate::integration_tests) use cache::{
     record_plain_config, record_unresolved_projects, record_unresolved_vitest_projects,
 };

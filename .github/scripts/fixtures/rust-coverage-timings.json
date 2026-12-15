@@ -204,7 +204,7 @@
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::semantic::test_plan_dotnet_semantic_dependency_diagnostics_follow_global_fallback_policy": 10975,
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::semantic::test_plan_dotnet_semantic_project_and_lock_changes_select_only_owner_tests": 10291,
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::semantic::test_plan_dotnet_untraceable_semantic_dependency_follows_global_fallback_policy": 7900,
-    "no-mistakes::suite_cli_queries cli_test_plan_dotnet::test_plan_dotnet_commands_format_uses_project_level_command": 3331,
+    "no-mistakes::suite_cli_queries cli_test_plan_dotnet::test_plan_dotnet_commands_format_uses_class_filter": 3331,
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::test_plan_dotnet_deleted_solution_file_triggers_native_fallback": 6366,
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::test_plan_dotnet_direct_and_coverage_error": 7953,
     "no-mistakes::suite_cli_queries cli_test_plan_dotnet::test_plan_dotnet_multiple_project_files_without_baseline_warn_without_fallback": 5644,

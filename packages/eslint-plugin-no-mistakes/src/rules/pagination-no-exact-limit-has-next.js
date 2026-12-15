@@ -3,12 +3,17 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { findContainingFunction, unwrapExpression } = require("./async-ast");
+const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const {
-  memberPropertyName,
-  resolveVariable,
-  stableConstInitializer,
-} = require("./async-target-bindings");
-const { createBounds, positiveInteger, rootIdentifier, sameBound } = require("./pagination-bounds");
+  coversPath,
+  createBounds,
+  memberWrites,
+  positiveInteger,
+  rootIdentifier,
+  sameBound,
+  staticPath,
+} = require("./pagination-bounds");
+const { fetchedListCall } = require("./pagination-rows");
 
 function exactLimitComparison(node, bounds) {
   const expression = unwrapExpression(node);
@@ -28,41 +33,24 @@ function exactLimitComparison(node, bounds) {
   return null;
 }
 
-function fetchedListCall(rows, context, bounds) {
-  const direct = directListCall(rows, context);
-  if (direct || bounds.rows.size === 0) return direct;
-  const target = unwrapExpression(rows);
-  if (target?.type !== "MemberExpression" || !bounds.rows.has(memberPropertyName(target))) {
-    return null;
-  }
-  return directListCall(target.object, context);
-}
-
-function directListCall(rows, context) {
-  const init = unwrapExpression(stableConstInitializer(unwrapExpression(rows), context, new Set()));
-  const call = init?.type === "AwaitExpression" ? unwrapExpression(init.argument) : init;
-  if (
-    call?.type !== "CallExpression" ||
-    memberPropertyName(unwrapExpression(call.callee)) === "slice"
-  ) {
-    return null;
-  }
-  return call;
-}
-
 function limitFetch(init, bound, context, matches) {
   const root = bound.kind === "path" ? rootIdentifier(bound.node) : null;
   const limitVariable = root ? resolveVariable(root, context) : null;
   const fetchFunction = findContainingFunction(init);
+  const between = (written) =>
+    written.range[0] >= init.range[0] && written.range[0] < bound.node.range[0];
+  const elsewhere = (written) => findContainingFunction(written) !== fetchFunction;
+  // A write to the bound's root binding, or to a field on its path, changes the page size.
   if (
-    limitVariable?.references.some((reference) => {
-      if (!reference.isWrite()) return false;
-      const { identifier } = reference;
-      return (
-        (!reference.init && findContainingFunction(identifier) !== fetchFunction) ||
-        (identifier.range[0] >= init.range[0] && identifier.range[0] < bound.node.range[0])
-      );
-    })
+    limitVariable?.references.some(
+      (reference) =>
+        reference.isWrite() &&
+        ((!reference.init && elsewhere(reference.identifier)) || between(reference.identifier)),
+    ) ||
+    memberWrites(limitVariable).some(
+      ({ target }) =>
+        coversPath(staticPath(target), bound.path) && (elsewhere(target) || between(target)),
+    )
   ) {
     return false;
   }
@@ -156,8 +144,10 @@ module.exports = rule(
       if (!names.has(name)) return;
       const comparison = exactLimitComparison(value, bounds);
       if (!comparison || suppressed(node)) return;
-      const call = fetchedListCall(comparison.rows, context, bounds);
-      if (!call || overfetches(call, comparison.limit, context)) return;
+      const fetched = fetchedListCall(comparison.rows, context, bounds);
+      if (!fetched) return;
+      const { call, trimmed } = fetched;
+      if (!trimmed && overfetches(call, comparison.limit, context)) return;
       if (comparison.limit.kind === "literal" && !fetchesExactly(call, comparison.limit, context)) {
         return;
       }

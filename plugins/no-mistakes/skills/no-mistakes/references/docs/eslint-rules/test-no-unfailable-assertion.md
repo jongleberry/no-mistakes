@@ -313,7 +313,10 @@ The rule is disabled by default in both presets.
 - `same-value` also reports `expect(row[key]).toBe(row[key])` when `key` is a
   `const` bound to a value (not `let`, a bare `declare`, or reassigned), and
   identical comparisons such as `expect(count > 0).toBe(count > 0)`. Calls,
-  updates, arithmetic, and differing operands are not reported.
+  updates, arithmetic, and differing operands are not reported. It assumes the
+  operands are plain data: a getter, proxy or coercion hook that returns a
+  different value on each read makes the report wrong, and a single-file rule
+  cannot see it. Suppress that line with `no-mistakes-disable-next-line`.
 - `jestDomSetup` explicitly declares whether the test runner registered
   jest-dom matchers. Set it to `true` for files covered by a composed config
   that supplies the setup indirectly. Set it to `false` to use the

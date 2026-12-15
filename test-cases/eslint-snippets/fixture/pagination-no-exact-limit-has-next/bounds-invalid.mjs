@@ -18,3 +18,13 @@ async function literalSize() {
   const rows = await read({ limit: 25 });
   return { hasNext: rows.length >= 25 };
 }
+async function reassignedPathBound(options) {
+  const rows = await read({ limit: options.limit + 1 });
+  options.limit = 10;
+  return { hasNext: rows.length >= options.limit };
+}
+async function trimmedRows(pageLimit) {
+  const page = await read({ limit: pageLimit + 1 });
+  page.rows = page.rows.slice(0, pageLimit);
+  return { hasNext: page.rows.length === pageLimit };
+}

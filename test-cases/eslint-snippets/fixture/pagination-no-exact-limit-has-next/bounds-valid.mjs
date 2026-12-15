@@ -38,3 +38,13 @@ async function localSlice(pageSize, source) {
   const rows = source.slice(0, pageSize);
   return { hasNext: rows.length >= pageSize };
 }
+async function unknownRowsRewrite(pageLimit) {
+  const page = await read({ limit: pageLimit });
+  page.rows = dedupe(page.rows);
+  return { hasNext: page.rows.length === pageLimit };
+}
+async function otherFieldWrite(options) {
+  const rows = await read({ limit: options.limit + 1 });
+  options.offset = 10;
+  return { hasNext: rows.length >= options.limit };
+}

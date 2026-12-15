@@ -15,7 +15,9 @@ Teams often re-export `expect` from a shared helper. The rule trusts only
 helper modules a project lists in `expectSources`, so those assertions get the
 same definite findings while arbitrary helpers stay advisory. It also treats
 two reads of the same indexed value or the same simple comparison as one
-value, since neither can differ.
+value, on the assumption that the operands are plain data. A getter, proxy or
+coercion hook that returns a different value on each read can make two such
+reads differ, and the rule cannot see that from a single file.
 
 This rule is opt-in and disabled by default in both presets.
 

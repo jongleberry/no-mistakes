@@ -29,7 +29,7 @@ it("snapshots configured page bounds", async () => {
     };
   });
   expect(rows[0].findings).toEqual([]);
-  expect(rows[1].findings).toHaveLength(5);
+  expect(rows[1].findings).toHaveLength(7);
   expect(rows[2].findings).toEqual([]);
   await expect(snapshotDocument(rows)).toMatchFileSnapshot(`snapshots/${rule}-bounds.snap`);
 });
@@ -54,5 +54,5 @@ it("reports the same configured bounds through Oxlint", () => {
   const lines = oxlintFindings(JSON.parse(result.stdout).diagnostics).map(
     ({ file, line }) => `${file.split("/").pop()}:${line}`,
   );
-  expect(lines).toEqual([3, 7, 11, 15, 19].map((line) => `bounds-invalid.mjs:${line}`));
+  expect(lines).toEqual([3, 7, 11, 15, 19, 24, 29].map((line) => `bounds-invalid.mjs:${line}`));
 });

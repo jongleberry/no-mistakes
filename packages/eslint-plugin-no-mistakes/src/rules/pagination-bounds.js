@@ -67,4 +67,38 @@ function sameBound(node, bound, context) {
   return resolveVariable(left, context) === resolveVariable(right, context);
 }
 
-module.exports = { createBounds, positiveInteger, rootIdentifier, sameBound, staticPath };
+// Member writes through a binding: `a.b = v`, `a.b += v`, `a.b++`, `delete a.b`.
+// Each entry holds the written member node and its assignment, when it has one.
+function memberWrites(variable) {
+  const writes = [];
+  for (const { identifier } of variable?.references ?? []) {
+    let node = identifier;
+    while (node.parent?.type === "MemberExpression" && node.parent.object === node) {
+      node = node.parent;
+      const parent = node.parent;
+      const assigned = parent?.type === "AssignmentExpression" && parent.left === node;
+      const updated = parent?.type === "UpdateExpression" && parent.argument === node;
+      const deleted =
+        parent?.type === "UnaryExpression" && parent.operator === "delete" && parent.argument === node;
+      if (assigned || updated || deleted) {
+        writes.push({ target: node, assignment: assigned ? parent : null });
+      }
+    }
+  }
+  return writes;
+}
+
+// True when `path` is `written` itself or lives below it (`options` covers `options.limit`).
+function coversPath(written, path) {
+  return written !== null && (written === path || path.startsWith(`${written}.`));
+}
+
+module.exports = {
+  coversPath,
+  createBounds,
+  memberWrites,
+  positiveInteger,
+  rootIdentifier,
+  sameBound,
+  staticPath,
+};

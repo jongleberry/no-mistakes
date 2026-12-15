@@ -10,7 +10,6 @@ pub(crate) use conflict::may_have_insert_conflict;
 pub use function_calls::{SqlFunctionCallFact, SqlFunctionClause};
 pub(crate) use no_mistakes_postgres_engine::embedded;
 pub(crate) use no_mistakes_postgres_engine::executor_detachment;
-pub(crate) use no_mistakes_postgres_engine::generated_replay;
 pub(crate) use no_mistakes_postgres_sql::conflict;
 pub use no_mistakes_postgres_sql::dml;
 pub(crate) use no_mistakes_postgres_sql::function_calls;

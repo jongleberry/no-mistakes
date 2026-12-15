@@ -98,17 +98,3 @@ fn bound_demand_is_additive_for_sql_embedded_and_fragment_projections() {
         baseline_fragments[0].statements.as_ref()
     );
 }
-
-#[test]
-fn optional_extraction_preserves_every_existing_statement_field() {
-    let sql = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-bounded-statements/fixture/prepared-demand/queries.sql"
-    ));
-    let enabled = crate::codebase::postgres::extract_sql_statement_facts(sql);
-    let baseline =
-        crate::codebase::postgres::statements::extract_sql_statement_facts_with_bounds(sql, false);
-    assert_eq!(enabled.bounds.len(), 3);
-    assert!(baseline.bounds.is_empty());
-    assert_eq!(without_bounds(&[enabled]), [baseline]);
-}

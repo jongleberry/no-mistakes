@@ -1802,6 +1802,7 @@ version = "0.109.140"
 dependencies = [
  "anyhow",
  "dashmap",
+ "globset",
  "insta",
  "jsonc-parser",
  "no-mistakes-invocation",
@@ -1815,11 +1816,17 @@ dependencies = [
  "oxc_parser",
  "oxc_span",
  "oxc_syntax",
+ "proc-macro2",
+ "rayon",
  "regex",
+ "ruff_python_ast",
+ "ruff_python_parser",
+ "ruff_text_size",
  "serde",
  "serde_json",
  "serde_path_to_error",
  "sqlparser",
+ "syn 3.0.10",
 ]
 
 [[package]]

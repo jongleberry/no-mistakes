@@ -1,15 +1,8 @@
-use super::super::ExplainWriteRollbackFile;
-use super::{Entry, PathBuf, PreparedPostgresFacts, SqlSchemaFileFacts, SqlStatementFileFacts};
+use super::PreparedPostgresFacts;
+use crate::codebase::postgres::ratchet::native::RatchetNativeFile;
+use no_mistakes_postgres_engine::prepared::sql::Row;
 
-type Row = (
-    PathBuf,
-    Option<Entry<SqlSchemaFileFacts>>,
-    Option<Entry<Vec<SqlStatementFileFacts>>>,
-    Option<Entry<ExplainWriteRollbackFile>>,
-    Option<crate::codebase::postgres::ratchet::native::RatchetNativeFile>,
-);
-
-pub(super) fn insert(out: &mut PreparedPostgresFacts, rows: Vec<Row>) {
+pub(super) fn insert(out: &mut PreparedPostgresFacts, rows: Vec<Row<RatchetNativeFile>>) {
     for (path, schema, statements, write_plans, ratchet_file) in rows {
         if let Some(ratchet_file) = ratchet_file {
             out.ratchet_native_files.insert(path.clone(), ratchet_file);

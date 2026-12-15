@@ -2,13 +2,11 @@ use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::postgres::sql_identifier_syntax::plan::SqlIdentifierScan;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_postgres_engine::executor_warnings::{append_warnings, calls, omitted_names};
 use rayon::prelude::*;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
-
-mod calls;
 
 pub use crate::codebase::postgres_analysis::executor_warning_scan::ExecutorWarningScan;
 
@@ -40,21 +38,7 @@ pub fn configure_executor_warnings(
         let options: Options = rule.try_rule_options()?;
         let import_specifier = options.import_specifier.unwrap_or_default();
         let exclusions = options.exclude_executor_names;
-        let mut omitted = if let Some(names) = options
-            .executor_names
-            .filter(|names| !names.is_empty() && !import_specifier.is_empty())
-        {
-            ["query", "read", "write"]
-                .into_iter()
-                .filter(|name| !names.iter().any(|configured| configured == name))
-                .map(str::to_string)
-                .collect::<Vec<_>>()
-        } else {
-            Vec::new()
-        };
-        omitted.extend(exclusions.iter().cloned());
-        omitted.sort();
-        omitted.dedup();
+        let omitted = omitted_names(&import_specifier, options.executor_names, &exclusions);
         if omitted.is_empty() {
             continue;
         }
@@ -95,7 +79,12 @@ pub fn executor_config_warnings(root: &Path, facts: &CheckFactMap) -> Vec<String
             .filter_map(|path| {
                 let file = facts.ts.get(path)?;
                 let module = file.ts.module_bindings.as_deref()?;
-                let calls = calls::omitted_calls(module, &file.ts.call_sites, scan);
+                let calls = calls::omitted_calls(
+                    module,
+                    &file.ts.call_sites,
+                    &scan.import_specifier,
+                    &scan.omitted,
+                );
                 let relative = crate::codebase::ts_source::relative_slash_path(root, path);
                 Some(
                     calls
@@ -106,34 +95,13 @@ pub fn executor_config_warnings(root: &Path, facts: &CheckFactMap) -> Vec<String
             })
             .flatten()
             .collect::<Vec<_>>();
-        let mut first = BTreeMap::new();
-        for (name, site) in examples {
-            first
-                .entry(name)
-                .and_modify(|existing| {
-                    if site < *existing {
-                        *existing = site.clone();
-                    }
-                })
-                .or_insert(site);
-        }
-        for name in &scan.exclusions {
-            if !["query", "read", "write"].contains(&name.as_str()) || !first.contains_key(name) {
-                warnings.push(format!(
-                    "{}: excludeExecutorNames entry `{name}` is unused: it is not a default executor [query, read, write], or is never imported and called from the configured module in scoped files. Remove the entry or correct its spelling and scope. Unused exclusions can hide configuration mistakes.",
-                    scan.label
-                ));
-            }
-        }
-        for (name, (file, line)) in first {
-            if scan.exclusions.contains(&name) {
-                continue;
-            }
-            warnings.push(format!(
-                "{}: executorNames replaces the defaults [query, read, write] and omits `{name}`, imported from `{}` and called at {file}:{line}; this call is not selected by this executor list. Use extraExecutorNames instead to extend the defaults, add `{name}` to executorNames, or list `{name}` in excludeExecutorNames to acknowledge an intentional exclusion.",
-                scan.label, scan.import_specifier
-            ));
-        }
+        append_warnings(
+            &mut warnings,
+            &scan.label,
+            &scan.import_specifier,
+            &scan.exclusions,
+            examples,
+        );
     }
     warnings.sort();
     warnings.dedup();

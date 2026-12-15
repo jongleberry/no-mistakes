@@ -957,8 +957,6 @@
     {"file":"crates/no-mistakes/src/codebase/postgres/configured_sql_tag_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/postgres/mod.rs"},
     {"file":"crates/no-mistakes/src/codebase/postgres/executed_source/output/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/postgres/executed_source/output.rs"},
     {"file":"crates/no-mistakes/src/codebase/postgres/executed_source/output/tests/parameterized.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/postgres/prepared/fragments/tests/executed.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/postgres/prepared/fragments/tests/provenance.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/postgres/prepared/tests/bind_column_uses.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/postgres/prepared/tests/bound_demand.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/postgres/prepared/tests/conflict_functions.rs","check":"test-location","target":null},

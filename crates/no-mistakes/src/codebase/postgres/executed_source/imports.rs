@@ -6,60 +6,8 @@ use crate::codebase::ts_source::facts::{
     collect_file_facts_from_program, TsFactContext, TsFactPlan,
 };
 use anyhow::Result;
-use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
-pub(super) fn resolve_supplied_relative(
-    from: &Path,
-    specifier: &str,
-    supplied: &crate::fx::PathSet,
-) -> Option<PathBuf> {
-    let base = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(
-        from.parent()?,
-        Path::new(specifier),
-    ));
-    if let Some(extension) = base.extension().and_then(|value| value.to_str()) {
-        let source_extensions: &[&str] = match extension {
-            "js" => &["ts", "tsx"],
-            "mjs" => &["mts"],
-            "cjs" => &["cts"],
-            _ => &[],
-        };
-        if let Some(source) = source_extensions
-            .iter()
-            .map(|extension| base.with_extension(extension))
-            .find(|path| supplied.contains(path))
-        {
-            return Some(source);
-        }
-        if supplied.contains(&base) {
-            return Some(base);
-        }
-        return (extension == "js")
-            .then(|| base.with_extension("jsx"))
-            .filter(|path| supplied.contains(path));
-    }
-    if supplied.contains(&base) {
-        return Some(base);
-    }
-    for extension in [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts"] {
-        let mut candidate = base.as_os_str().to_os_string();
-        candidate.push(extension);
-        let candidate = PathBuf::from(candidate);
-        if supplied.contains(&candidate) {
-            return Some(candidate);
-        }
-    }
-    for extension in [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts"] {
-        let candidate =
-            RepoPath::resolve_native_path(&base, Path::new(&format!("index{extension}")));
-        if supplied.contains(&candidate) {
-            return Some(candidate);
-        }
-    }
-    None
-}
 
 pub(super) fn extract_source_with_imports(
     source: &ExecutedPostgresSource,
@@ -101,6 +49,3 @@ pub(super) fn extract_source_with_imports(
         },
     )
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

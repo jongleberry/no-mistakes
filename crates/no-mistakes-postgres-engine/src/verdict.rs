@@ -104,3 +104,25 @@ pub fn combine_sql_verdicts(
     }
     SqlVerdictStatus::Abstain
 }
+
+use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
+pub mod record;
+pub fn sql_evidence_for_call(
+    call: &EmbeddedSqlCall,
+    status: SqlVerdictStatus,
+) -> Option<SqlEvidenceKind> {
+    if status == SqlVerdictStatus::Abstain {
+        None
+    } else if call.variants_truncated() {
+        Some(SqlEvidenceKind::VerifiedPrefix)
+    } else if !call.variants.is_empty() {
+        Some(SqlEvidenceKind::ExhaustiveUnion)
+    } else if call.kind == EmbeddedSqlKind::Dynamic {
+        Some(SqlEvidenceKind::VerifiedPrefix)
+    } else {
+        Some(SqlEvidenceKind::Exact)
+    }
+}
+
+#[cfg(test)]
+mod tests;

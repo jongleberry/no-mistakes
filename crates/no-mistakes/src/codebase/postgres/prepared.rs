@@ -11,24 +11,13 @@ use std::{
 mod batches;
 mod embedded;
 use no_mistakes_postgres_engine::explain_write_rollback;
-mod literal_sql;
-pub(crate) mod python_sql;
-pub(crate) mod rust_sql;
 mod sql;
-
-pub(crate) fn supports_non_ts_sql(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
-    rust_sql::supports(path, profile) || python_sql::supports(path, profile)
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct PreparationError {
-    pub(crate) message: Arc<str>,
-    pub(crate) source_kind: Option<std::io::ErrorKind>,
-}
-type Entry<T> = Result<Arc<T>, Arc<PreparationError>>;
-mod fragments;
 pub(crate) use explain_write_rollback::ExplainWriteRollbackFile;
 pub(crate) use fragments::PreparedSqlFragment;
+pub(crate) use no_mistakes_postgres_engine::prepared::{
+    fragments, python_sql, rust_sql, supports_non_ts_sql,
+};
+pub(crate) use no_mistakes_postgres_engine::prepared::{Entry, PreparationError};
 #[derive(Clone, Default)]
 pub(crate) struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,

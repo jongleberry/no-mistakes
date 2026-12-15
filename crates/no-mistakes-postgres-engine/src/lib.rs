@@ -4,9 +4,12 @@
 pub const TEST_INSTRUMENTATION_ENABLED: bool = cfg!(feature = "test-instrumentation");
 
 pub mod catalog;
+pub mod collect;
 pub mod embedded;
 pub mod embedded_dml;
+pub mod executed_source;
 pub mod executor_detachment;
+pub mod executor_warnings;
 pub mod explain_write_rollback;
 #[doc(hidden)]
 pub mod fx {
@@ -21,6 +24,7 @@ pub mod no_offset;
 pub mod no_test_state_mutation;
 pub mod on_conflict;
 pub mod options;
+pub mod prepared;
 pub mod query_annotation;
 pub mod rule_options;
 pub mod sql_shape_policy;

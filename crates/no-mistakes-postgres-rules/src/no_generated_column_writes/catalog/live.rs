@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+mod drops;
 mod events;
 mod ops;
 mod tables;
@@ -76,11 +77,17 @@ impl<'a> LiveTable<'a> {
         }
     }
 
-    pub(super) fn divergent_cascade(&self, removed: &std::collections::BTreeSet<String>, explicit: &[String]) -> bool {
+    pub(super) fn divergent_cascade(
+        &self,
+        removed: &std::collections::BTreeSet<String>,
+        explicit: &[String],
+    ) -> bool {
         self.columns.iter().any(|column| {
-            !explicit.iter().any(|name| name == column.name) && column.alternate_sources.iter().any(|sources| {
-                removed.contains(column.name) != sources.iter().any(|name| removed.contains(name))
-            })
+            !explicit.iter().any(|name| name == column.name)
+                && column.alternate_sources.iter().any(|sources| {
+                    removed.contains(column.name)
+                        != sources.iter().any(|name| removed.contains(name))
+                })
         })
     }
 }

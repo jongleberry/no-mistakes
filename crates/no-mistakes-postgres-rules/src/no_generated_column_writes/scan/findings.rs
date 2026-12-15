@@ -164,9 +164,7 @@ pub fn extend_writes<'a>(
     }
 }
 fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<UnprovenWrite> {
-    if !matches!(write.columns, SqlWriteColumns::Positional(Some(0)))
-        && !write.default_values
-    {
+    if !matches!(write.columns, SqlWriteColumns::Positional(Some(0))) && !write.default_values {
         if snapshot.pending_move(&write.table) {
             return Some(UnprovenWrite::SchemaMove);
         }

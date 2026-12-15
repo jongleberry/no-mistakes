@@ -90,7 +90,11 @@ impl CatalogBase {
                 .filter(|(_, table)| table.possibly_dropped)
                 .map(|(key, _)| key.clone())
                 .collect(),
-            pending_sources: tables.pending_sources.iter().map(|(_, source)| source.clone()).collect(),
+            pending_sources: tables
+                .pending_sources
+                .iter()
+                .map(|(_, source)| source.clone())
+                .collect(),
             uncertain_tables,
             guarded_drops: tables
                 .iter()
@@ -123,7 +127,8 @@ impl Catalogs {
         }
         let resolved = self.relation_key(name);
         let key = resolved.as_deref().unwrap_or(name);
-        !key.starts_with("pg_temp.") && !self.known_tables.contains_key(key)
+        !key.starts_with("pg_temp.")
+            && !self.known_tables.contains_key(key)
             && !self.occupied_views.contains(key)
             && (self.pending_sources.contains(key)
                 || self.pending_sources.contains(relation_suffix_key(key)))

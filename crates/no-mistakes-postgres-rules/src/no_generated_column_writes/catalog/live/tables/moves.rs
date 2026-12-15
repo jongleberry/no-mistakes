@@ -1,5 +1,5 @@
 use super::{relation_suffix_key, LiveTables, SqlCreationNamespace};
-use crate::codebase::postgres::idents::relation_part_key;
+use no_mistakes_postgres_sql::idents::relation_part_key;
 
 impl LiveTables<'_> {
     pub(in super::super) fn unresolved_move(
@@ -17,7 +17,10 @@ impl LiveTables<'_> {
         // Its old identity and its destination can both shadow later peers.
         if let Some(table) = self.relations.get(bare) {
             if let Some(path) = table.identity.ordered_path() {
-                if path.iter().any(|part| key == format!("{}.{bare}", relation_part_key(part))) {
+                if path
+                    .iter()
+                    .any(|part| key == format!("{}.{bare}", relation_part_key(part)))
+                {
                     let mut candidate = table.clone();
                     candidate.identity = candidate.identity.without_qualification();
                     candidate.possibly_dropped = true;

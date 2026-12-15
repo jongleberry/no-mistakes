@@ -41,16 +41,28 @@ pub(super) fn create<'a>(
     if if_not_exists && !temporary {
         if let Some(old) = tables.get_mut(&target).filter(|old| old.possibly_dropped) {
             // The surviving and recreated definitions agree on these writes.
-            let same_order = complete && old.has_known_order()
-                && old.columns.iter().map(|c| c.name).eq(columns.iter().map(|c| c.name.as_str()));
-            let same_shape = same_order && old.columns.iter().zip(columns)
-                .all(|(old, new)| old.generated == new.is_generated);
+            let same_order = complete
+                && old.has_known_order()
+                && old
+                    .columns
+                    .iter()
+                    .map(|c| c.name)
+                    .eq(columns.iter().map(|c| c.name.as_str()));
+            let same_shape = same_order
+                && old
+                    .columns
+                    .iter()
+                    .zip(columns)
+                    .all(|(old, new)| old.generated == new.is_generated);
             if same_shape {
                 old.reconcile_sources(columns);
             } else {
-                old.columns.retain(|prior| prior.generated && columns.iter().any(|new| {
-                    new.is_generated && prior.name == new.name
-                }));
+                old.columns.retain(|prior| {
+                    prior.generated
+                        && columns
+                            .iter()
+                            .any(|new| new.is_generated && prior.name == new.name)
+                });
                 old.creation_uncertain = true;
             }
             old.possibly_dropped = false;
@@ -145,56 +157,5 @@ pub(super) fn add<'a>(
             entry.ordered = false;
         }
         entry.columns.push(column);
-    }
-}
-
-pub(super) fn drop_columns(
-    tables: &mut LiveTables<'_>,
-    key: &str,
-    columns: &[String],
-    cascade: bool,
-    guarded: bool,
-) {
-    let Some(key) = replay::alter_key(&mut tables.relations, key, guarded) else {
-        return;
-    };
-    if let Some(entry) = tables.get_mut(&key) {
-        let removed = replay::removed_columns(
-            columns,
-            cascade,
-            entry
-                .columns
-                .iter()
-                .map(|col| (col.name, col.generated_sources.as_ref())),
-        );
-        if cascade && entry.divergent_cascade(&removed, columns) {
-            entry.creation_uncertain = true;
-        }
-        if cascade
-            && (!entry.complete
-                || entry
-                    .columns
-                    .iter()
-                    .any(|column| removed.contains(column.name)))
-        {
-            entry.complete = false;
-            entry.ordered = false;
-        }
-        entry
-            .columns
-            .retain(|column| !removed.contains(column.name));
-        for name in &removed {
-            entry.unreplayed_drops.remove(name.as_str());
-            if let Some(order) = entry.catalog_order.as_mut() {
-                std::sync::Arc::make_mut(order).remove(name.as_str());
-            }
-        }
-        for name in removed {
-            tables.retire_unresolved_add(&key, Some(&name));
-        }
-    } else {
-        for name in columns {
-            tables.retire_unresolved_add(&key, Some(name));
-        }
     }
 }

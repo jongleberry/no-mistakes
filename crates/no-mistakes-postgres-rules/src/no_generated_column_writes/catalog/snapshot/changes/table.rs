@@ -37,8 +37,11 @@ impl<'a> TableChanges<'a> {
             if qualified || unique {
                 changes.push(ordinal, event);
             } else if let SqlTableSchemaEvent::AddColumn {
-                column, table_if_exists: true, ..
-            } = event {
+                column,
+                table_if_exists: true,
+                ..
+            } = event
+            {
                 if changes.first_drop.contains_key(column.name.as_str()) {
                     // The final definition can belong to the new lifetime.
                     // A possible replacement cannot prove the old definition.

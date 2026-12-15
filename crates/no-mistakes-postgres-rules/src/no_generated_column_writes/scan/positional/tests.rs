@@ -72,11 +72,13 @@ fn advise_without_source_records_an_empty_span() {
         &PositionalUncertainty::Advise(&|v| facts.borrow_mut().push(v), &profile),
     );
     let verdicts = facts.borrow().clone();
-    assert!(verdicts.iter().any(|v| v.subcheck == "generated-write"
-        && v.residual_reasons[0].contains("SET SCHEMA")));
     assert!(verdicts
         .iter()
-        .any(|v| v.residual_reasons[0].contains("guarded ADD COLUMN leaves generated status uncertain")));
+        .any(|v| v.subcheck == "generated-write" && v.residual_reasons[0].contains("SET SCHEMA")));
+    assert!(verdicts
+        .iter()
+        .any(|v| v.residual_reasons[0]
+            .contains("guarded ADD COLUMN leaves generated status uncertain")));
 }
 
 #[test]

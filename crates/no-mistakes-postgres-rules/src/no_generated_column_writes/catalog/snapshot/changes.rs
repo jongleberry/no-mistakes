@@ -48,12 +48,20 @@ impl<'a> MigrationChanges<'a> {
             let scope = event
                 .search_path()
                 .or_else(|| file.search_path_before(event.position()));
-            if let SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } = event {
-                if let Some(pair) = moves::identities(relation_key, schema, scope, namespace, &visible) {
+            if let SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                if_exists,
+                ..
+            } = event
+            {
+                if let Some(pair) =
+                    moves::identities(relation_key, schema, scope, namespace, &visible)
+                {
                     changes.record_move(event, pair, *if_exists, &mut visible);
                 } else {
                     let bare = relation_suffix_key(relation_key);
-                    let schema = crate::codebase::postgres::idents::relation_part_key(schema);
+                    let schema = no_mistakes_postgres_sql::idents::relation_part_key(schema);
                     if visible.contains(&format!("{schema}.{bare}")) {
                         changes.pending_sources.push((event, relation_key.clone()));
                     }
@@ -71,13 +79,18 @@ impl<'a> MigrationChanges<'a> {
                 // Bind ambient column changes at their statement, before a
                 // later DROP or move changes which namesakes are visible.
                 let key = if relation_suffix_key(&key) == key
-                    && matches!(event, SqlTableSchemaEvent::AddColumn { .. } | SqlTableSchemaEvent::DropColumn { .. })
-                {
+                    && matches!(
+                        event,
+                        SqlTableSchemaEvent::AddColumn { .. }
+                            | SqlTableSchemaEvent::DropColumn { .. }
+                    ) {
                     let owner = namespace.unwrap_or("public");
                     let candidate = format!("{owner}.{key}");
-                    if visible.contains(&candidate) && !visible.iter().any(|peer| {
-                        peer != &candidate && relation_suffix_key(peer) == key
-                    }) {
+                    if visible.contains(&candidate)
+                        && !visible
+                            .iter()
+                            .any(|peer| peer != &candidate && relation_suffix_key(peer) == key)
+                    {
                         std::borrow::Cow::Owned(candidate)
                     } else {
                         key
@@ -87,8 +100,13 @@ impl<'a> MigrationChanges<'a> {
                 };
                 // A guarded bare ADD may have skipped a table outside the
                 // ambient path. Never attach it by final suffix alone.
-                if matches!(event, SqlTableSchemaEvent::AddColumn { table_if_exists: true, .. })
-                    && relation_suffix_key(&key) == key
+                if matches!(
+                    event,
+                    SqlTableSchemaEvent::AddColumn {
+                        table_if_exists: true,
+                        ..
+                    }
+                ) && relation_suffix_key(&key) == key
                     && !visible.contains(key.as_ref())
                 {
                     let owner = namespace.unwrap_or("public");

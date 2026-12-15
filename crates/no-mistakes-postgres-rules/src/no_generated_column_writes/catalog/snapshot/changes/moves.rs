@@ -1,7 +1,7 @@
 use super::{creation_key, LiveTables, MigrationChanges, SqlSchemaFileFacts, SqlTableSchemaEvent};
-use std::collections::BTreeSet;
-use crate::codebase::postgres::idents::{relation_part_key, relation_suffix_key};
+use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
+use std::collections::BTreeSet;
 
 // Undo definite namespace changes before resolving unqualified mutations.
 // A skipped guarded move is indistinguishable from a pre-existing destination.
@@ -13,20 +13,34 @@ pub(super) fn initial_names<'a>(
     let mut names: BTreeSet<_> = catalog.keys().cloned().collect();
     for (file, event) in reversed {
         match event {
-            SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists: false, .. } => {
-                let scope = event.search_path().or_else(|| file.search_path_before(event.position()));
+            SqlTableSchemaEvent::SetSchema {
+                relation_key,
+                schema,
+                if_exists: false,
+                ..
+            } => {
+                let scope = event
+                    .search_path()
+                    .or_else(|| file.search_path_before(event.position()));
                 // An ordered lookup cannot be reconstructed from surviving peers alone.
                 if relation_suffix_key(relation_key) == relation_key
-                    && matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
+                    && matches!(scope, Some(SqlCreationNamespace::Ordered(_)))
+                {
                     continue;
                 }
-                if let Some((source, destination)) = identities(relation_key, schema, scope, namespace, &names) {
+                if let Some((source, destination)) =
+                    identities(relation_key, schema, scope, namespace, &names)
+                {
                     names.remove(&destination);
                     names.insert(source);
                 }
             }
             SqlTableSchemaEvent::Create {
-                relation_key, creation_namespace, temporary: false, if_not_exists: false, ..
+                relation_key,
+                creation_namespace,
+                temporary: false,
+                if_not_exists: false,
+                ..
             } => {
                 names.remove(creation_key(relation_key, creation_namespace, namespace).as_ref());
             }
@@ -48,7 +62,8 @@ pub(super) fn identities(
     let source = if bare != relation {
         relation.to_owned()
     } else if let Some(SqlCreationNamespace::Ordered(path)) = scope {
-        path.iter().map(|name| format!("{name}.{bare}"))
+        path.iter()
+            .map(|name| format!("{name}.{bare}"))
             .find(|key| key != &destination && names.contains(key))?
     } else {
         let owner = scope.map_or(namespace, |path| path.schema(namespace))?;
@@ -66,9 +81,12 @@ impl<'a> MigrationChanges<'a> {
         visible: &mut BTreeSet<String>,
     ) {
         // The final destination alone cannot prove that IF EXISTS found a source.
-        if guarded && !self.exact.get(&source).is_some_and(|history| {
-            history.recreated && !history.table_dropped
-        }) {
+        if guarded
+            && !self
+                .exact
+                .get(&source)
+                .is_some_and(|history| history.recreated && !history.table_dropped)
+        {
             if source != destination && visible.contains(&destination) {
                 self.pending_sources.push((event, source));
             }

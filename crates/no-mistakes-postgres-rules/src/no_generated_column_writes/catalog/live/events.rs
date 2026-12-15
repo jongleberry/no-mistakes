@@ -1,4 +1,5 @@
-use super::ops::{add, create, drop_columns};
+use super::drops::drop_columns;
+use super::ops::{add, create};
 use super::replay;
 use super::tables::table_events_for_limit;
 use super::{views, Creation, LiveColumn, LiveTables};
@@ -118,9 +119,25 @@ fn apply_event<'a>(
                 namespace: &replay::creation_namespace(file, event, creation_namespace),
             },
         ),
-        SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } => {
-            tables.pending_sources.retain(|(pending, _)| !std::ptr::eq(*pending, event));
-            if replay::move_table(&mut tables.relations, scope, tables.namespace.as_deref(), relation_key, schema, *if_exists).is_none() {
+        SqlTableSchemaEvent::SetSchema {
+            relation_key,
+            schema,
+            if_exists,
+            ..
+        } => {
+            tables
+                .pending_sources
+                .retain(|(pending, _)| !std::ptr::eq(*pending, event));
+            if replay::move_table(
+                &mut tables.relations,
+                scope,
+                tables.namespace.as_deref(),
+                relation_key,
+                schema,
+                *if_exists,
+            )
+            .is_none()
+            {
                 tables.unresolved_move(relation_key, schema, scope);
             }
         }
@@ -180,26 +197,7 @@ fn apply_event<'a>(
             on_commit_only,
             ..
         } => {
-            if let Some(key) = replay::mutation_key(
-                &tables.relations,
-                scope,
-                tables.namespace.as_deref(),
-                relation_key,
-            )
-            // A bare DROP may have skipped the only known off-path peer.
-            .filter(|key| {
-                *on_commit_only || relation_suffix_key(key) != key
-                    || tables.contains_key(key.as_ref())
-                    || tables.contains_key(&format!("{}.{key}", tables.namespace.as_deref().unwrap_or("public")))
-            })
-            .and_then(|key| {
-                tables.note_guarded_drop(&key, *if_exists, true);
-                replay::drop_table(&mut tables.relations, &key, *on_commit_only, *if_exists)
-            }) {
-                tables.retire_unresolved_add(&key, None);
-            } else if !*on_commit_only {
-                tables.unresolved_drop(relation_key, scope);
-            }
+            super::drops::drop_table(tables, scope, relation_key, *on_commit_only, *if_exists);
         }
     }
 }

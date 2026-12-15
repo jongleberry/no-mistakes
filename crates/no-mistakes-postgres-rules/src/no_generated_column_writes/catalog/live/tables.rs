@@ -84,10 +84,18 @@ impl LiveTables<'_> {
             super::replay::mutation_key(&self.relations, scope, self.namespace.as_deref(), key);
         // Only a surviving peer could be the ambient role schema.
         let target = target.filter(|name| {
-            !table_guarded || name != key || relation_suffix_key(key) != key
+            !table_guarded
+                || name != key
+                || relation_suffix_key(key) != key
                 || self.contains_key(key)
-                || !self.relations.keys().any(|peer| relation_suffix_key(peer) == key)
-                || self.contains_key(&format!("{}.{key}", self.namespace.as_deref().unwrap_or("public")))
+                || !self
+                    .relations
+                    .keys()
+                    .any(|peer| relation_suffix_key(peer) == key)
+                || self.contains_key(&format!(
+                    "{}.{key}",
+                    self.namespace.as_deref().unwrap_or("public")
+                ))
         });
         if target.is_some() || relation_suffix_key(key) != key {
             return target;
@@ -125,9 +133,16 @@ impl LiveTables<'_> {
                     .any(|schema| key == &format!("{schema}.{bare}"))
             });
             if matches_schema {
-                if guarded && key != bare && table.is_complete() && add.is_some_and(|(name, _)| {
-                    table.columns.iter().any(|col| col.name == name && col.generated_after_guard.is_none())
-                }) {
+                if guarded
+                    && key != bare
+                    && table.is_complete()
+                    && add.is_some_and(|(name, _)| {
+                        table
+                            .columns
+                            .iter()
+                            .any(|col| col.name == name && col.generated_after_guard.is_none())
+                    })
+                {
                     retired_schemas.insert(key[..key.len() - bare.len() - 1].to_owned());
                     continue;
                 }
@@ -162,24 +177,6 @@ impl LiveTables<'_> {
                 table.ordered &= whole_table;
                 table.complete = false;
                 table.guarded_drop = true;
-            }
-        }
-    }
-
-    pub(super) fn unresolved_drop(&mut self, key: &str, scope: Option<&SqlCreationNamespace>) {
-        if relation_suffix_key(key) != key {
-            self.retire_unresolved_add(key, None);
-            return;
-        }
-        if matches!(scope, Some(SqlCreationNamespace::Ordered(_))) {
-            // An ordered lookup already checked every candidate.
-            return;
-        }
-        for (name, table) in &mut self.relations {
-            if !name.starts_with("pg_temp.") && relation_suffix_key(name) == key {
-                // A qualified write can only succeed on a surviving table.
-                // Keep its definition until a guarded CREATE can replace it.
-                table.possibly_dropped = true;
             }
         }
     }

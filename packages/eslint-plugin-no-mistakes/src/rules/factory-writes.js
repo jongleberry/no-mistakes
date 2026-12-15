@@ -1,6 +1,6 @@
 "use strict";
 
-const { resetBefore } = require("./factory-paths");
+const { reachesExit, resetBefore } = require("./factory-paths");
 
 function immediate(fn) {
   return (
@@ -126,10 +126,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
         .filter(
           (entry) =>
             visible(use.scope, entry.scope) &&
-            !invocations.some(
-              ({ fn, exit }) =>
-                exit && entry.scope.block === fn && entry.ref.identifier.range[0] > exit.range[1],
-            ),
+            invocations.every((frame) => reachesExit(entry, frame)),
         )
         .map((entry) => atInvocation(context, entry, invocations))
         .sort((a, b) => compare(b.order, a.order))

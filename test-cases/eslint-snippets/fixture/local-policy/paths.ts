@@ -76,3 +76,34 @@ function guarded() {
   return stable;
 }
 guarded()();
+
+let active = true;
+function cleanup() {
+  try { return spin; } finally { active = false; }
+}
+cleanup()();
+
+function skipWrite(early) {
+  let captured = local;
+  const pick = () => captured;
+  if (early) { captured = spin; } else return pick;
+  captured = local;
+  return pick;
+}
+skipWrite(false)()();
+
+function chooseBound(flag) {
+  if (flag) return spin;
+  return local;
+}
+const bound = chooseBound.bind(null, true);
+bound(false)();
+chooseBound.bind(null, false)(true)();
+chooseBound.bind(null, ...flags)(true)();
+
+function cleanedClosure() {
+  let captured = spin;
+  const pick = () => captured;
+  try { return pick; } finally { captured = local; }
+}
+cleanedClosure()()();

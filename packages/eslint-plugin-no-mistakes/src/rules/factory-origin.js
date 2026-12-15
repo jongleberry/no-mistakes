@@ -66,9 +66,17 @@ function traceFactory(context, target, returns, node, exporting, writes) {
     const callee = unwrap(value.callee);
     if (loader(context, callee))
       return moduleMatch(target, value.arguments[0]?.value, "default", path, exporting);
-    if (callee.type === "MemberExpression" && key(context, callee) === "bind")
-      return trace(callee.object, path);
-    return trace(callee, [value, ...path]);
+    if (callee.type === "MemberExpression" && key(context, callee) === "bind") {
+      const [marker, ...tail] = path;
+      if (!marker?.call) return trace(callee.object, path);
+      const bound =
+        value.arguments[0]?.type === "SpreadElement" ? value.arguments : value.arguments.slice(1);
+      return trace(callee.object, [
+        { call: marker.call, args: [...bound, ...marker.args] },
+        ...tail,
+      ]);
+    }
+    return trace(callee, [{ call: value, args: value.arguments }, ...path]);
   }
 
   function trace(raw, path) {
@@ -110,12 +118,20 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "FunctionExpression":
       case "ArrowFunctionExpression":
         if (
-          head?.type !== "CallExpression" ||
-          invocations.some((frame) => frame.fn === value && frame.call === head)
+          !head?.call ||
+          invocations.some((frame) => frame.fn === value && frame.call === head.call)
         )
           return false;
-        const exit = selectedReturn(context, value, head, returns.get(value) ?? []);
-        invocations.push({ fn: value, call: head, exit });
+        const skipped = [];
+        const exit = selectedReturn(
+          context,
+          value,
+          head.args,
+          returns.get(value) ?? [],
+          skipped,
+          !tail.length,
+        );
+        invocations.push({ fn: value, call: head.call, exit, skipped });
         try {
           return value.body.type === "BlockStatement"
             ? trace(exit?.argument, tail)

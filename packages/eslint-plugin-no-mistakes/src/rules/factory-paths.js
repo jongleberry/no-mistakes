@@ -3,28 +3,57 @@
 const { binding, unwrap } = require("./local-policy");
 
 // Only select a branch when the guard reads an unchanged parameter directly.
-function guard(context, fn, call, test) {
+function guard(context, fn, args, test) {
   const negated = test.type === "UnaryExpression" && test.operator === "!";
   const id = negated ? test.argument : test;
   if (id.type !== "Identifier") return;
   const variable = binding(context, id);
   const index = fn.params.findIndex((param) => variable?.identifiers.includes(param));
   if (index < 0 || variable.references.some((ref) => ref.isWrite())) return;
-  if (call.arguments.slice(0, index).some((arg) => arg.type === "SpreadElement")) return;
-  const argument = unwrap(call.arguments[index]);
+  if (args.slice(0, index).some((arg) => arg.type === "SpreadElement")) return;
+  const argument = unwrap(args[index]);
   if (argument?.type === "Literal") return Boolean(argument.value) !== negated;
 }
 
-function selectedReturn(context, fn, call, exits) {
+// Plain blocks and a try with straight-line cleanup preserve a direct return.
+function unconditional(exit, body, direct) {
+  let block = exit.parent;
+  while (block !== body && block.type === "BlockStatement") {
+    const parent = block.parent;
+    if (
+      direct &&
+      parent.type === "TryStatement" &&
+      parent.block === block &&
+      !parent.handler &&
+      parent.finalizer?.body.every((stmt) => stmt.type === "ExpressionStatement")
+    ) {
+      block = parent.parent;
+    } else block = parent;
+  }
+  return block === body;
+}
+
+function reachesExit(entry, { fn, exit, skipped }) {
+  if (!exit || entry.scope.block !== fn) return true;
+  const offset = entry.ref.identifier.range[0];
+  return (
+    offset <= exit.range[1] && !skipped.some(({ range }) => range[0] <= offset && offset < range[1])
+  );
+}
+
+function selectedReturn(context, fn, args, exits, skipped, direct) {
   for (const exit of exits) {
+    if (exits.length === 1 && unconditional(exit, fn.body, direct)) return exit;
     let statement = exit;
     if (exit.parent.type === "BlockStatement" && exit.parent !== fn.body) statement = exit.parent;
     if (statement === exit && exit.parent === fn.body) return exit;
     const branch = statement.parent;
     if (branch.type !== "IfStatement" || branch.parent !== fn.body) return;
     if (statement !== exit && statement.body.length !== 1) return;
-    const taken = guard(context, fn, call, branch.test);
+    const taken = guard(context, fn, args, branch.test);
     if (taken === undefined) return;
+    const omitted = taken ? branch.alternate : branch.consequent;
+    if (omitted) skipped.push(omitted);
     if (taken === (statement === branch.consequent)) return exit;
   }
 }
@@ -75,4 +104,4 @@ function resetBefore(context, assignment, variable) {
   );
 }
 
-module.exports = { selectedReturn, resetBefore };
+module.exports = { reachesExit, selectedReturn, resetBefore };

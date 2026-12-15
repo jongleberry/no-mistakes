@@ -1,17 +1,23 @@
 use serde_json::Value;
 
 fn cases() -> Vec<(&'static str, std::path::PathBuf, std::path::PathBuf)> {
-    ["require-only", "both-import-and-require", "import-only"]
-        .into_iter()
-        .map(|name| {
-            let root = crate::check_json_snapshot::rules_path(
-                "test-no-live-repository-scan",
-                "dual-export-require",
-                name,
-            );
-            (name, root.clone(), root.join(".no-mistakes.yml"))
-        })
-        .collect()
+    [
+        "require-only",
+        "both-import-and-require",
+        "import-only",
+        "vi-import-actual",
+        "escaped-reexport-and-require",
+    ]
+    .into_iter()
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path(
+            "test-no-live-repository-scan",
+            "dual-export-require",
+            name,
+        );
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    })
+    .collect()
 }
 
 fn advisory_files(report: &Value, name: &str) -> Vec<(String, String)> {
@@ -68,5 +74,24 @@ fn dual_export_require_check_json_snapshot() {
         import_only[0].1.contains("namespace import"),
         "{:?}",
         import_only[0].1
+    );
+
+    let vi_import_actual = advisory_files(&report, "vi-import-actual");
+    assert_eq!(vi_import_actual.len(), 1, "{vi_import_actual:?}");
+    assert_eq!(vi_import_actual[0].0, "packages/scanner/esm.mts");
+
+    let escaped = advisory_files(&report, "escaped-reexport-and-require");
+    assert_eq!(escaped.len(), 2, "{escaped:?}");
+    assert!(
+        escaped
+            .iter()
+            .any(|(file, msg)| file == "packages/scanner/cjs.cts" && msg.contains("require()")),
+        "{escaped:?}"
+    );
+    assert!(
+        escaped
+            .iter()
+            .any(|(file, _)| file == "packages/scanner/impl.mts"),
+        "{escaped:?}"
     );
 }

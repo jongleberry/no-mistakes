@@ -4,9 +4,11 @@ pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn site_impo
     kind: RouteKind,
 ) -> Option<ImportKind> {
     match kind {
-        RouteKind::Namespace | RouteKind::Default | RouteKind::Dynamic | RouteKind::ViMock => {
-            Some(ImportKind::Static)
-        }
+        RouteKind::Namespace
+        | RouteKind::Default
+        | RouteKind::Dynamic
+        | RouteKind::ViMock
+        | RouteKind::ViImport => Some(ImportKind::Static),
         RouteKind::Require => Some(ImportKind::Require),
         RouteKind::NonDirect => None,
     }
@@ -14,6 +16,7 @@ pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn site_impo
 
 pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn load_kinds(
     provenance: &PathProvenance,
+    imports: &[crate::codebase::ts_source::module_facts::ModuleImport],
     specifier: &str,
 ) -> Vec<ImportKind> {
     let mut kinds = Vec::new();
@@ -25,6 +28,19 @@ pub(in crate::codebase::rules::test_no_live_repository_scan::owned) fn load_kind
                 }
             }
         }
+    }
+    if !kinds.contains(&ImportKind::Static)
+        && imports.iter().any(|import| {
+            import.specifier == specifier
+                && import.bindings.iter().any(|binding| {
+                    !binding.type_only
+                        && binding.kind == "named"
+                        && binding.imported != "default"
+                        && provenance.value_refs.contains(&binding.local)
+                })
+        })
+    {
+        kinds.push(ImportKind::Static);
     }
     if kinds.is_empty() {
         kinds.push(ImportKind::Static);

@@ -5,7 +5,9 @@ use crate::codebase::ts_resolver::{
 };
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{PathProvenance, RouteKind, RouteSite};
-use crate::codebase::ts_source::module_facts::{ModuleDiagnostic, TypeScriptModuleFacts};
+use crate::codebase::ts_source::module_facts::{
+    ModuleDiagnostic, ModuleImport, ModuleImportBinding, ModuleSpan, TypeScriptModuleFacts,
+};
 use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
 use crate::fx::PathSet;
 use std::path::{Path, PathBuf};
@@ -259,6 +261,67 @@ fn after_miss_and_apply_resolve_require_and_mixed_routes_by_load_kind() {
     apply(&gate, &mut both_consumed, &consumer, &facts, &mixed);
     assert!(both_consumed.contains(&esm));
     assert!(both_consumed.contains(&cjs));
+
+    let mut vi_import = PathProvenance::default();
+    vi_import
+        .unsafe_modules
+        .insert("@fixture/scanner".to_string());
+    vi_import.route_sites.push(RouteSite {
+        start: 0,
+        line: 1,
+        kind: RouteKind::ViImport,
+        detail: "@fixture/scanner".to_string(),
+    });
+    let mut vi_consumed = super::super::Consumed::default();
+    apply(&gate, &mut vi_consumed, &consumer, &facts, &vi_import);
+    assert!(vi_consumed.contains(&esm));
+    assert!(!vi_consumed.contains(&cjs));
+
+    let span = ModuleSpan { start: 0, end: 0 };
+    let escaped_facts = TsFileFacts {
+        module_bindings: Some(Arc::new(TypeScriptModuleFacts {
+            imports: vec![ModuleImport {
+                specifier: "@fixture/scanner".to_string(),
+                type_only: false,
+                span,
+                bindings: vec![ModuleImportBinding {
+                    imported: "scanImpl".to_string(),
+                    local: "scanImpl".to_string(),
+                    kind: "named".to_string(),
+                    type_only: false,
+                    binding_id: 0,
+                    span,
+                    namespace_members: None,
+                    namespace_calls: Vec::new(),
+                }],
+                qualifier: None,
+                picked: None,
+            }],
+            ..TypeScriptModuleFacts::default()
+        })),
+        ..TsFileFacts::default()
+    };
+    let mut escaped_mixed = PathProvenance::default();
+    escaped_mixed
+        .unsafe_modules
+        .insert("@fixture/scanner".to_string());
+    escaped_mixed.value_refs.insert("scanImpl".to_string());
+    escaped_mixed.route_sites.push(RouteSite {
+        start: 40,
+        line: 3,
+        kind: RouteKind::Require,
+        detail: "@fixture/scanner".to_string(),
+    });
+    let mut escaped_consumed = super::super::Consumed::default();
+    apply(
+        &gate,
+        &mut escaped_consumed,
+        &consumer,
+        &escaped_facts,
+        &escaped_mixed,
+    );
+    assert!(escaped_consumed.contains(&esm));
+    assert!(escaped_consumed.contains(&cjs));
 }
 
 #[test]

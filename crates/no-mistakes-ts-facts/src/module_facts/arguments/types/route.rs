@@ -26,5 +26,6 @@ pub enum RouteKind {
     Dynamic,
     Require,
     ViMock,
+    ViImport,
     NonDirect,
 }

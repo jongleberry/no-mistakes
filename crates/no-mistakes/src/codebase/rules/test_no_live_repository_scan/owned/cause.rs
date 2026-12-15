@@ -105,7 +105,7 @@ pub(super) fn kind_of(
         RouteKind::Namespace => CauseKind::NamespaceImport,
         RouteKind::Default => CauseKind::DefaultImport,
         RouteKind::Dynamic => CauseKind::DynamicImport,
-        RouteKind::Require => CauseKind::RequireImport,
+        RouteKind::Require | RouteKind::ViImport => CauseKind::RequireImport,
         RouteKind::ViMock => CauseKind::ViMock,
         RouteKind::NonDirect => CauseKind::NonDirectReference,
     }

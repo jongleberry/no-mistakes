@@ -47,6 +47,11 @@ fn load_kind(call: &CallExpression<'_>) -> RouteKind {
         {
             RouteKind::ViMock
         }
+        Expression::StaticMemberExpression(callee)
+            if matches!(callee.property.name.as_str(), "importActual" | "importMock") =>
+        {
+            RouteKind::ViImport
+        }
         _ => RouteKind::Require,
     }
 }

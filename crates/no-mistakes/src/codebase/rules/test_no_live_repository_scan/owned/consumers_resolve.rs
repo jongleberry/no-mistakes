@@ -43,7 +43,7 @@ pub(super) fn apply(
         .unwrap_or(&[]);
     let source = ts.source.as_deref().unwrap_or("");
     for specifier in &provenance.unsafe_modules {
-        for kind in route_index::load_kinds(provenance, specifier) {
+        for kind in route_index::load_kinds(provenance, imports, specifier) {
             match choose(gate, file, specifier, kind) {
                 Choice::Follow(target) => {
                     let selected = gate

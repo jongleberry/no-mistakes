@@ -140,8 +140,14 @@ impl<'a> MigrationChanges<'a> {
         self.refills.remove(&source);
         self.refills.remove(&destination);
         let mut history = self.exact.remove(&source).unwrap_or_default();
-        history.moved_here = true;
         let known = visible.remove(&source);
+        let deferred = relation_suffix_key(&source) == source && !known;
+        // A deferred snapshot represents the table at the move. Rewind only
+        // changes after that boundary, preserving additions already applied.
+        if deferred {
+            history = Default::default();
+        }
+        history.moved_here = true;
         visible.insert(destination.clone());
         // Track column lifetimes under the name the final catalog will supply.
         // Guarded CREATE can reuse the source, but it is not a second table
@@ -156,7 +162,7 @@ impl<'a> MigrationChanges<'a> {
         self.exact.insert(destination.clone(), history);
         // A final refill proves the destination but not the unknown role
         // schema. Earlier qualified column changes may belong to its source.
-        let boundary = if relation_suffix_key(&source) == source && !known {
+        let boundary = if deferred {
             Some(Boundary::Move(event))
         } else {
             renamed.map(Boundary::Rename)

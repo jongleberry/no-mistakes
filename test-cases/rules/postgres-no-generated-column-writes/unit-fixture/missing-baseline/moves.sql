@@ -1,3 +1,7 @@
+ALTER TABLE newly_added ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+DROP TABLE IF EXISTS archive.newly_added;
+ALTER TABLE IF EXISTS newly_added SET SCHEMA archive;
+UPDATE archive.newly_added SET g = 1;
 UPDATE before_change SET g = 1;
 ALTER TABLE public.before_change DROP COLUMN g;
 ALTER TABLE public.before_change ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;

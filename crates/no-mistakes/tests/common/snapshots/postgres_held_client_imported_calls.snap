@@ -214,6 +214,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "correlated_branch_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/checkouts.ts",
+          "import": "fetch",
+          "line": 32,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(\"https://example.invalid/leaked\");",
+          "target": "external-call"
+        },
+        {
+          "file": "src/checkouts.ts",
+          "import": "fetch",
+          "line": 50,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(\"https://example.invalid/reassigned\");",
+          "target": "external-call"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "default_off": {
     "exitCode": 0,
     "report": {

@@ -70,6 +70,9 @@ include!("extract_visit_type_and_expression_methods.rs");
 mod extract_held_client;
 mod extract_held_client_binding;
 mod extract_held_client_block_scopes;
+mod extract_held_client_branch;
+#[cfg(test)]
+mod extract_held_client_branch_tests;
 mod extract_held_client_class;
 #[cfg(test)]
 mod extract_held_client_class_tests;
@@ -86,6 +89,8 @@ mod extract_held_client_destructure_writes_tests;
 mod extract_held_client_flow;
 mod extract_held_client_flow_control;
 mod extract_held_client_flow_exits;
+#[cfg(test)]
+mod extract_held_client_flow_exits_tests;
 mod extract_held_client_helpers;
 mod extract_held_client_hold;
 #[cfg(test)]

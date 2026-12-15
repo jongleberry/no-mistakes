@@ -1,3 +1,4 @@
+use super::super::extract_held_client_binding::invalidate_expression_writes;
 use super::super::extract_held_client_release::release_expression;
 use super::{reset_at, Exit, Exits, Flow, Hold};
 use crate::extract::assignment_target_names;
@@ -104,6 +105,7 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) {
+        invalidate_expression_writes(&mut self.write_counts, active, expr);
         let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
         if let Expression::SequenceExpression(seq) = expr {
             for item in &seq.expressions {

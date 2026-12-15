@@ -189,6 +189,7 @@ impl ImportCollector {
             track_throws: false,
             replaying_finalizer: false,
             replaying_loop: false,
+            write_counts: crate::fx::FxHashMap::default(),
         }
         .list(statements, &mut Vec::new(), &mut Exits::default());
         let mut resolved: FxHashMap<String, Option<usize>> = FxHashMap::default();

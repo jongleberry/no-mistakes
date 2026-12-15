@@ -37,6 +37,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let receivers = rules_path(RULE, "fixture", "open-receivers");
     let mapper = rules_path(RULE, "fixture", "mapper-suspension");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
+    let correlated = rules_path(RULE, "fixture", "correlated-branch-aliases");
 
     let reports = assert_saved_fixture_report(
         "postgres_held_client_imported_calls",
@@ -211,6 +212,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 flow_shapes.clone(),
                 flow_shapes.join(".no-mistakes.yml"),
             ),
+            (
+                "correlated_branch_aliases",
+                correlated.clone(),
+                correlated.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
@@ -252,6 +258,22 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let flow_shapes = &reports["flow_shapes"];
     assert_eq!(flow_shapes["exitCode"], 1);
     assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 73);
+
+    let correlated = &reports["correlated_branch_aliases"];
+    assert_eq!(correlated["exitCode"], 1);
+    let correlated_rules = correlated["report"]["rules"].as_array().unwrap();
+    assert_eq!(correlated_rules.len(), 2);
+    assert!(
+        correlated_rules
+            .iter()
+            .all(|finding| finding["target"] == "external-call" && finding["rule"] == RULE),
+        "{correlated_rules:?}"
+    );
+    let correlated_lines = correlated_rules
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(correlated_lines, [32, 50]);
 
     let same_file_ext = &reports["same_file_external_fetch"];
     assert_eq!(same_file_ext["exitCode"], 1);

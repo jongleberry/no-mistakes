@@ -163,6 +163,7 @@ fn extend_moves_every_active_hold_end() {
         super::extract_held_client_hold::Hold {
             hidden: Vec::new(),
             names: vec!["first".to_owned()],
+            conditional: Vec::new(),
             connect_call_start: 1,
             connect_call_end: 2,
             start: 3,
@@ -171,6 +172,7 @@ fn extend_moves_every_active_hold_end() {
         super::extract_held_client_hold::Hold {
             hidden: Vec::new(),
             names: vec!["second".to_owned()],
+            conditional: Vec::new(),
             connect_call_start: 5,
             connect_call_end: 6,
             start: 7,

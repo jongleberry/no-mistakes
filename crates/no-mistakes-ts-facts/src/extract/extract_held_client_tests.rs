@@ -154,3 +154,59 @@ fn mapper_cutoffs_keep_only_queries_that_can_run_before_suspension() {
         assert_eq!(query < cutoff, early, "{mapper}");
     }
 }
+
+// Correlated-branch scenarios share one shape: aliases clear on opposite arms
+// of a conditional on x, then a tail releases through them or breaks the
+// correlation.
+pub(super) fn branch_scenario(name: &str, tail: &str) -> String {
+    format!(
+        "async function {name}(pool, x) {{\n  const client = await pool.connect();\n  let a = client;\n  let b = client;\n  if (x) {{\n    a = null;\n  }} else {{\n    b = null;\n  }}\n  {tail}\n}}\n"
+    )
+}
+
+pub(super) const BOTH_RELEASE: &str =
+    "if (x) {\n    b.release();\n  } else {\n    a.release();\n  }\n  ";
+
+pub(super) fn branch_scenarios(cases: &[(&str, &str)]) -> String {
+    cases
+        .iter()
+        .map(|(name, tail)| branch_scenario(name, tail))
+        .collect()
+}
+
+pub(super) fn check_branch_coverage(source: &str, expectations: &[(&str, bool, &str)]) {
+    let facts = extract_held_client(source);
+    for (marker, held, why) in expectations {
+        assert_eq!(
+            covers_query(&facts, source, marker),
+            *held,
+            "{why}: {:?}",
+            facts.checkouts
+        );
+    }
+}
+
+#[test]
+fn correlated_branch_aliases_release_through_surviving_alias() {
+    let source = branch_scenarios(&[
+        ("correlated", &format!("{BOTH_RELEASE}await pool.query(\"RELEASED\");")),
+        ("leaking", "if (x) {\n    b.release();\n  }\n  await pool.query(\"LEAKED\");"),
+        ("inverted", "if (!x) {\n    a.release();\n  } else {\n    b.release();\n  }\n  await pool.query(\"INVERTED\");"),
+    ]);
+    check_branch_coverage(
+        &source,
+        &[
+            (
+                "RELEASED",
+                false,
+                "both paths release through the surviving alias",
+            ),
+            ("LEAKED", true, "the negative path never releases"),
+            (
+                "INVERTED",
+                false,
+                "an inverted matching conditional still correlates",
+            ),
+        ],
+    );
+}

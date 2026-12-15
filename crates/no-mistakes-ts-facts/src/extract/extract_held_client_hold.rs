@@ -1,4 +1,5 @@
 use super::extract_held_client::HeldClientCheckout;
+use super::extract_held_client_branch::{merge_branch, merge_plain, ConditionalAlias};
 use crate::extract::CallableId;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -6,6 +7,7 @@ pub(super) struct Hold {
     pub(super) names: Vec<String>,
     /// Aliases of this checkout hidden by a nested local that redeclares the name.
     pub(super) hidden: Vec<String>,
+    pub(super) conditional: Vec<ConditionalAlias>,
     pub(super) connect_call_start: u32,
     pub(super) connect_call_end: u32,
     pub(super) start: u32,
@@ -69,14 +71,35 @@ pub(super) fn reset_at(mut holds: Vec<Hold>, at: u32) -> Vec<Hold> {
 }
 
 pub(super) fn union_holds(left: Vec<Hold>, right: Vec<Hold>, at: u32) -> Vec<Hold> {
+    union_keyed(left, right, at, None)
+}
+
+// A release after the join must identify this checkout on every path still
+// holding it. Names live in only one arm of a correlated conditional join
+// survive as conditional aliases instead of being forgotten.
+pub(super) fn union_keyed(
+    left: Vec<Hold>,
+    right: Vec<Hold>,
+    at: u32,
+    branch: Option<(&str, bool)>,
+) -> Vec<Hold> {
     let mut out = left;
     for hold in right {
         if let Some(prev) = out
             .iter_mut()
             .find(|prev| prev.connect_call_start == hold.connect_call_start)
         {
-            // A release after the join must identify this checkout on every path still holding it.
-            prev.names.retain(|name| hold.names.contains(name));
+            match branch {
+                Some((key, consequent_positive)) => {
+                    let right_names = hold.names.clone();
+                    merge_branch(prev, &hold, key, consequent_positive);
+                    prev.names.retain(|name| right_names.contains(name));
+                }
+                None => {
+                    merge_plain(prev, &hold);
+                    prev.names.retain(|name| hold.names.contains(name));
+                }
+            }
             continue;
         }
         out.push(hold);
@@ -88,6 +111,10 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
     if hold.end <= hold.start {
         return;
     }
+    // Conditional aliases are not release proof: on the path where their
+    // predicate does not hold they can name a different value entirely.
+    // Only resolve_arm promotes one into the definite names, inside the arm
+    // of a matching later conditional.
     out.push(HeldClientCheckout {
         owner,
         client_names: hold.names.clone(),

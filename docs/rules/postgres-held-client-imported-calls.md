@@ -81,6 +81,12 @@ array can invalidate later identifier projections; a replacement value,
 uncertain default, nested non-match, or position made uncertain by a spread
 stays conservative.
 
+When opposite branches of a conditional on a bare identifier clear opposite
+aliases of one checkout, the join remembers which side each surviving alias
+belongs to. A later conditional on the same condition can release the checkout
+through the surviving alias on each path, as long as nothing reassigns the
+condition identifier in between; a path that never releases still reports.
+
 Inside an awaited helper, a `break` or `continue` can skip the release in a
 `do` loop.
 A local no-op before release is safe too. A call that reaches a configured

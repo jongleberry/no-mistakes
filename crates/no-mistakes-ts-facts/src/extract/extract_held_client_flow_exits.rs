@@ -96,6 +96,20 @@ impl Flow<'_> {
                 }
             }
         }
+        // Conditional aliases and their predicates are bound to the same
+        // lexical names: a shadowed entry key or name cannot resolve inside
+        // this scope, and one created inside dies with its binding.
+        let mut hidden_entries = Vec::new();
+        for hold in active.iter_mut() {
+            hold.conditional.retain(|entry| {
+                let visible =
+                    !locals.contains(&entry.name.as_str()) && !locals.contains(&entry.key.as_str());
+                if !visible {
+                    hidden_entries.push((hold.connect_call_start, entry.clone()));
+                }
+                visible
+            });
+        }
         let mut paths = Exits::default();
         let normal = walk(self, active, &mut paths);
         for hold in active
@@ -103,10 +117,18 @@ impl Flow<'_> {
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))
         {
             hold.names.retain(|name| !locals.contains(&name.as_str()));
+            hold.conditional.retain(|entry| {
+                !locals.contains(&entry.name.as_str()) && !locals.contains(&entry.key.as_str())
+            });
             for (start, name) in &hidden {
                 if *start == hold.connect_call_start {
                     hold.names.push(name.clone());
                     hold.hidden.retain(|hidden| hidden != name);
+                }
+            }
+            for (start, entry) in &hidden_entries {
+                if *start == hold.connect_call_start {
+                    hold.conditional.push(entry.clone());
                 }
             }
         }

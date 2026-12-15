@@ -1,6 +1,6 @@
+use super::extract_held_client_binding::invalidate_expression_writes;
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::{Exit, Exits};
-use super::extract_held_client_hold::narrow_checkout;
 use super::extract_held_client_hold::{clone_at, extend, flush, reset_at, union_holds, Hold};
 use oxc_ast::ast::Statement;
 use oxc_span::GetSpan;
@@ -22,21 +22,11 @@ impl Flow<'_> {
         extend(active, span.start);
         flush(active, self.owner, self.out);
         match stmt {
-            Statement::IfStatement(branch) => {
-                self.cover_until(active, branch.test.span().end);
-                let mut then_holds = clone_at(active, branch.consequent.span().start);
-                narrow_checkout(&branch.test, &mut then_holds, active);
-                let then_normal = self.one(&branch.consequent, &mut then_holds, exits);
-                let else_normal = branch.alternate.as_ref().is_none_or(|alt| {
-                    *active = clone_at(active, alt.span().start);
-                    self.one(alt, active, exits)
-                });
-                *active = union_holds(then_holds, std::mem::take(active), span.end);
-                then_normal || else_normal
-            }
+            Statement::IfStatement(branch) => self.cover_if(branch, active, exits, span.end),
             Statement::TryStatement(stmt) => self.cover_try(stmt, active, exits),
             Statement::SwitchStatement(stmt) => {
                 self.cover_until(active, stmt.discriminant.span().end);
+                invalidate_expression_writes(&mut self.write_counts, active, &stmt.discriminant);
                 let locals = switch_flow::locals(stmt);
                 self.scoped(locals, span.end, active, exits, |flow, holds, paths| {
                     flow.cover_switch(stmt, holds, paths)
@@ -68,7 +58,7 @@ impl Flow<'_> {
         }
     }
 
-    fn cover_until(&mut self, active: &mut [Hold], end: u32) {
+    pub(super) fn cover_until(&mut self, active: &mut [Hold], end: u32) {
         extend(active, end);
         flush(active, self.owner, self.out);
     }
@@ -113,6 +103,7 @@ impl Flow<'_> {
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
             self.cover_until(&mut next, stmt.test.span().end);
+            invalidate_expression_writes(&mut self.write_counts, &mut next, &stmt.test);
         }
         if testless {
             // Only a break reaches the next statement.
@@ -137,7 +128,9 @@ impl Flow<'_> {
         if self.replaying_loop
             || !back_edge.iter().any(|hold| {
                 entry.iter().all(|prior| {
-                    prior.connect_call_start != hold.connect_call_start || prior.names != hold.names
+                    prior.connect_call_start != hold.connect_call_start
+                        || prior.names != hold.names
+                        || prior.conditional != hold.conditional
                 })
             })
         {

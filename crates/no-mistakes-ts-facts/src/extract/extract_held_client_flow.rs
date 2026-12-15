@@ -1,11 +1,12 @@
 use super::extract_held_client::HeldClientCheckout;
+use super::extract_held_client_binding::invalidate_expression_writes;
 use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
 use super::extract_held_client_release::release_statement;
 use super::extract_held_client_release::ReleaseHelpers;
 use crate::extract::CallableId;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Statement, VariableDeclaration, VariableDeclarationKind};
 use oxc_span::GetSpan;
 
@@ -16,6 +17,7 @@ pub(super) struct Flow<'a> {
     pub(super) track_throws: bool,
     pub(super) replaying_finalizer: bool,
     pub(super) replaying_loop: bool,
+    pub(super) write_counts: FxHashMap<String, u32>,
 }
 
 impl Flow<'_> {
@@ -86,6 +88,7 @@ impl Flow<'_> {
             }
             Statement::ExpressionStatement(expr) => {
                 extend(active, stmt.span().end);
+                invalidate_expression_writes(&mut self.write_counts, active, &expr.expression);
                 self.apply_assignment(active, &expr.expression, stmt.span().end);
             }
             Statement::ReturnStatement(_)
@@ -127,6 +130,7 @@ impl Flow<'_> {
             let end = item.span.end;
             extend(active, end);
             if let Some(init) = &item.init {
+                invalidate_expression_writes(&mut self.write_counts, active, init);
                 self.bind_projections(active, binding_projections(&item.id, init), end);
             }
             completed = true;

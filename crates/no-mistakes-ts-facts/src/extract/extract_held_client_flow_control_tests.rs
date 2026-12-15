@@ -172,3 +172,20 @@ async function loopReleaseArgumentsThrow(pool: any) {
         "pool.query(\"loop-release-arguments-throw\")"
     ));
 }
+
+#[test]
+fn loop_replay_accounts_for_invalidated_conditional_aliases() {
+    use super::super::extract_held_client_tests::{branch_scenarios, check_branch_coverage};
+    let source = branch_scenarios(&[(
+        "loopReplay",
+        "for (;;) {\n    if (stop) {\n      if (x) {\n        b.release();\n      } else {\n        a.release();\n      }\n      break;\n    }\n    x = !x;\n    stop = true;\n  }\n  await pool.query(\"REPLAY\");",
+    )]);
+    check_branch_coverage(
+        &source,
+        &[(
+            "REPLAY",
+            true,
+            "the replayed iteration invalidates the correlation",
+        )],
+    );
+}

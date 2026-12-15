@@ -1,13 +1,14 @@
-use crate::codebase::postgres::parse_postgres_sql;
-use crate::codebase::rules::postgres_sql_cross_file::delimit_identifier_markers;
+//! Finite-domain checks for SQL identifier interpolations.
+pub mod subjects;
+use no_mistakes_postgres_sql::parse_postgres_sql;
 use sqlparser::ast::{SetExpr, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
-pub(super) fn mask(sql: &str, bounded: &[bool]) -> Option<String> {
-    let sql = delimit_identifier_markers(sql);
+/// Mask bounded siblings after the caller has delimited identifier markers.
+pub fn mask(sql: &str, bounded: &[bool]) -> Option<String> {
     let mut out = String::with_capacity(sql.len());
-    let mut rest = sql.as_str();
+    let mut rest = sql;
     let mut count = 0;
     while let Some(at) = rest.find("sql_placeholder_") {
         let after = &rest[at + "sql_placeholder_".len()..];
@@ -96,6 +97,11 @@ fn complete_prefix(sql: &str) -> bool {
         })
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "partial_mask_tests.rs"]
+pub const RULE_ID: &str = "postgres-no-unbounded-sql-identifier";
+
+pub fn diagnostic_message(producer: &str) -> String {
+    format!("Unbounded identifier source `{producer}` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.")
+}
+
+#[cfg(test)]
 mod tests;

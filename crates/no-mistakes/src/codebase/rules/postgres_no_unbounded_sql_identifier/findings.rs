@@ -69,7 +69,3 @@ pub(super) fn message(
         Some(producer.to_string()),
     )
 }
-
-pub(in super::super) fn diagnostic_message(producer: &str) -> String {
-    format!("Unbounded identifier source `{producer}` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.")
-}

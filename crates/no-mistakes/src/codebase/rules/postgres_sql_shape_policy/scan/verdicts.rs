@@ -1,3 +1,4 @@
+use super::super::EvaluatePolicy;
 use super::super::{
     verdicts::{enabled_shapes, judge},
     CompiledOptions,

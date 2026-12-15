@@ -1,5 +1,5 @@
 use super::shape_tests::config_yaml;
-use super::{check_with_files, compile_options, BannedShapes, Options, RULE_ID};
+use super::{check_with_files, RULE_ID};
 use std::path::PathBuf;
 
 // Output cases moved to cli_postgres_snapshot_sql_shape_policy.
@@ -66,72 +66,4 @@ fn transparent_zero_counts_skip_keyset_sweeps_without_reclassifying_literals() {
             (31, "keyset-only-sweep")
         ])
     );
-}
-
-#[test]
-fn unanalyzable_sql_names_an_enabled_iteration_shape() {
-    let shapes = |literal, sweep| BannedShapes {
-        literal_limit: literal,
-        keyset_only_sweep: sweep,
-        ..Default::default()
-    };
-    assert_eq!(shapes(true, true).unanalyzable_target(), "literal-limit");
-    assert_eq!(
-        shapes(false, true).unanalyzable_target(),
-        "keyset-only-sweep"
-    );
-}
-
-#[test]
-fn unanalyzable_sql_names_the_lookup_shape_when_it_is_the_only_one() {
-    let shapes = BannedShapes {
-        lookup_insert_before_read: true,
-        ..Default::default()
-    };
-    assert_eq!(shapes.unanalyzable_target(), "lookup-insert-before-read");
-}
-
-#[test]
-fn lookup_tables_are_validated() {
-    let error = |yaml: &str| {
-        compile_options(&serde_yaml::from_str::<Options>(yaml).unwrap())
-            .err()
-            .unwrap()
-            .to_string()
-    };
-    let missing = error("bannedShapes: [lookup-insert-before-read]");
-    assert!(missing.contains("requires lookupTables"), "{missing}");
-    let invalid = error("bannedShapes: [lookup-insert-before-read]\nlookupTables: ['']");
-    assert!(invalid.contains("invalid lookupTables entry"), "{invalid}");
-}
-
-#[test]
-fn shape_options_are_validated() {
-    let error = |yaml: &str| {
-        compile_options(&serde_yaml::from_str::<Options>(yaml).unwrap())
-            .err()
-            .unwrap()
-            .to_string()
-    };
-    let negative = error("shapeOptions: {literalLimit: {allowedValues: [1, -2]}}");
-    assert!(
-        negative.contains("allowedValues: negative value -2"),
-        "{negative}"
-    );
-    let predicate = error("shapeOptions: {keysetOnlySweep: {nonSelectivePredicates: [' ']}}");
-    assert!(
-        predicate.contains("nonSelectivePredicates: empty string"),
-        "{predicate}"
-    );
-    let table = error("shapeOptions: {keysetOnlySweep: {ignoreTables: ['']}}");
-    assert!(table.contains("ignoreTables: empty string"), "{table}");
-    assert!(compile_options(&Options::default()).is_ok());
-    // An unparseable predicate is still compared textually.
-    assert!(compile_options(
-        &serde_yaml::from_str::<Options>(
-            "shapeOptions: {keysetOnlySweep: {nonSelectivePredicates: ['(((']}}"
-        )
-        .unwrap()
-    )
-    .is_ok());
 }

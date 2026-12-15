@@ -36,6 +36,7 @@ pub mod no_mutable_sql_registry;
 pub mod no_offset;
 pub mod no_test_state_mutation;
 pub mod no_transformed_uuid_predicates;
+pub mod no_unbounded_sql_identifier;
 pub mod object_naming;
 pub mod polymorphic_target;
 pub mod redundant_index;

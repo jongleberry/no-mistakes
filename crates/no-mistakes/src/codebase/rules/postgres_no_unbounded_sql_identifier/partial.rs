@@ -4,9 +4,10 @@ use crate::codebase::rules::postgres_sql_cross_file::{identifier_status, Compile
 use crate::fx::FxHashSet;
 use std::collections::BTreeSet;
 
-#[path = "partial_mask.rs"]
-mod projection;
-use projection::mask;
+fn mask(sql: &str, bounded: &[bool]) -> Option<String> {
+    let sql = super::super::postgres_sql_cross_file::delimit_identifier_markers(sql);
+    no_mistakes_postgres_rules::no_unbounded_sql_identifier::mask(&sql, bounded)
+}
 
 pub(super) fn sources<'a>(
     graph: &DepGraph,

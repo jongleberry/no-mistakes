@@ -1,3 +1,4 @@
+use super::EvaluatePolicy;
 use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
@@ -7,9 +8,8 @@ use anyhow::Context;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};
 mod call_fallback;
-mod diagnostic;
 mod fragments;
-mod unknown;
+use no_mistakes_postgres_rules::sql_shape_policy::unknown;
 mod verdicts;
 pub(super) use no_mistakes_postgres_rules::sql_shape_policy::finding;
 pub(super) fn scan(
@@ -35,7 +35,7 @@ pub(super) fn scan(
             verdicts::record(root, opts, file, facts, schema)?;
         }
         let rel = relative_slash_path(root, &file.path);
-        unknown::record(&rel, &mut findings, file, opts);
+        unknown::record(&rel, |finding| findings.push(finding), file, opts);
         let text = read_language_source(sources, path);
         let source = text.as_deref();
         super::lookup::record(opts, prepared, file, &rel, &mut findings)?;

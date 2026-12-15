@@ -1,8 +1,8 @@
 use super::super::postgres_sql_cross_file::CompiledOptions;
 use super::{DepGraph, CheckFactMap, Bindings, TsFactLookup, Path, unique_export, SqlCall, ValueExpression, Provenance};
 use crate::codebase::dependencies::extract::{
-    unique_closed_collection, FiniteIdentifierGuard, GuardKind, GuardSubject, RegistryKind,
-    SetMethod, ValueFlowFacts,
+    unique_closed_collection, FiniteIdentifierGuard, GuardKind, RegistryKind, SetMethod,
+    ValueFlowFacts,
 };
 
 mod collection_imports;
@@ -11,9 +11,10 @@ mod generated;
 mod guard_aliases;
 pub(super) use guard_aliases::hole_proven;
 mod metadata;
-mod subjects;
 mod validators;
-use subjects::{guard_subject_holds, written_since};
+use no_mistakes_postgres_rules::no_unbounded_sql_identifier::subjects::{
+    guard_subject_holds, written_since,
+};
 pub(super) mod configured;
 
 pub(super) fn proven(

@@ -78,11 +78,9 @@ impl Proof<'_, '_> {
                 && offset < guard.until
                 && guard_subject_holds(
                     self.flow,
-                    self.bindings,
-                    &self.call.file,
+                    self.bindings.value(&self.call.file, scope, name, offset),
                     name,
                     scope,
-                    offset,
                     guard,
                 )
                 && !written_since(self.flow, guard, offset)

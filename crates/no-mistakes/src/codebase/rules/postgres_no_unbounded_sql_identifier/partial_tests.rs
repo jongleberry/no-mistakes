@@ -2,31 +2,6 @@ use crate::codebase::rules::postgres_no_unbounded_sql_identifier::RULE_ID;
 use super::*;
 
 #[test]
-fn masks_only_proven_siblings_and_preserves_original_ordinals() {
-    let sql = "SELECT id FROM sql_placeholder_1 WHERE id < $1 sql_placeholder_2";
-    assert_eq!(
-        mask(sql, &[false, true]).as_deref(),
-        Some("SELECT id FROM sql_placeholder_1 WHERE id < $1 /* sql_placeholder_2 */")
-    );
-    assert_eq!(mask(sql, &[true, false]).as_deref(), Some(sql));
-    assert_eq!(mask("SELECT 1", &[]).as_deref(), Some("SELECT 1"));
-}
-
-#[test]
-fn refuses_unaligned_or_ambiguous_markers() {
-    for sql in [
-        "SELECT sql_placeholder_",
-        "SELECT sql_placeholder_0",
-        "SELECT sql_placeholder_3",
-        "SELECT sql_placeholder_99999999999999999999999999999",
-        "SELECT sql_placeholder_1",
-        "SELECT sql_placeholder_1, sql_placeholder_2, sql_placeholder_2",
-    ] {
-        assert_eq!(mask(sql, &[false, true]), None, "{sql}");
-    }
-}
-
-#[test]
 fn missing_sql_text_or_value_facts_never_create_identifier_findings() {
     use crate::codebase::check_facts::CheckFileFacts;
     use crate::codebase::rules::postgres_sql_cross_file::{compile, Options};

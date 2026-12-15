@@ -1,6 +1,8 @@
 //! SQL shape checks over prepared statement facts.
 pub mod catalog;
 mod columns;
+mod options;
+pub use options::{compile_options, Options, Policy};
 pub mod functions;
 pub mod iteration;
 pub mod lookup_inserts;
@@ -10,6 +12,7 @@ mod shapes;
 pub mod statement_shapes;
 #[cfg(test)]
 mod tests;
+pub mod unknown;
 pub mod verdicts;
 pub struct Evaluator<'a> {
     pub default_search_path: &'a [String],

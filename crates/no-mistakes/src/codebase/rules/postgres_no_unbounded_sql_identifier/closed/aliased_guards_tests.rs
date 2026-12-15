@@ -3,6 +3,7 @@ use crate::codebase::rules::postgres_sql_cross_file::Provenance;
 use crate::config::v2::NoMistakesConfig;
 use super::*;
 use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+use crate::codebase::dependencies::extract::GuardSubject;
 use crate::codebase::rules::postgres_sql_cross_file::{
     compile, graph_plan, identifier_sources, sql_calls, Options,
 };

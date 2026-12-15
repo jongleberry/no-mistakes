@@ -7,13 +7,13 @@ use super::postgres_sql_cross_file::{
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
-pub const RULE_ID: &str = "postgres-no-unbounded-sql-identifier";
+pub use no_mistakes_postgres_rules::no_unbounded_sql_identifier::RULE_ID;
 
 pub(crate) fn check_with_graph(
     root: &Path,
@@ -135,8 +135,8 @@ mod application;
 mod findings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-pub(super) use findings::diagnostic_message;
 use findings::{identifier_finding, message};
+pub(super) use no_mistakes_postgres_rules::no_unbounded_sql_identifier::diagnostic_message;
 mod catalogs;
 mod closed;
 mod closed_calls;

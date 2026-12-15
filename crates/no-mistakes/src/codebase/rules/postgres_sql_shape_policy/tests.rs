@@ -55,12 +55,6 @@ fn honors_disable_comments() {
 }
 
 #[test]
-fn compile_options_default_to_exists_set_op() {
-    let compiled = compile_options(&Options::default()).unwrap();
-    assert!(compiled.fail_unanalyzable);
-}
-
-#[test]
 fn missing_source_file_errors() {
     let root = fixture("fail");
     let missing = root.join("sql/does-not-exist.sql");
@@ -68,33 +62,6 @@ fn missing_source_file_errors() {
     assert!(
         error.to_string().contains("failed to collect PostgreSQL"),
         "{error}"
-    );
-}
-
-#[test]
-fn rejects_unknown_options() {
-    let error = compile_options(&Options {
-        unanalyzable_sql: "fial".into(),
-        ..Default::default()
-    })
-    .err()
-    .expect("mode");
-    assert!(error.to_string().contains("unanalyzableSql"), "{error}");
-    let error = compile_options(&Options {
-        banned_shapes: vec!["other-shape".into()],
-        ..Default::default()
-    })
-    .err()
-    .expect("shape");
-    assert!(error.to_string().contains("bannedShapes"), "{error}");
-    assert!(
-        !compile_options(&Options {
-            banned_shapes: vec!["correlated-exists-set-operation".into()],
-            unanalyzable_sql: "ignore".into(),
-            ..Default::default()
-        })
-        .unwrap()
-        .fail_unanalyzable
     );
 }
 
@@ -116,18 +83,6 @@ fn include_exclude_and_option_overrides() {
     )
     .expect_err("glob");
     assert!(error.to_string().contains("invalid glob"), "{error}");
-    let compiled = compile_options(&Options {
-        sql_include: vec!["migrations/**/*.sql".into()],
-        import_specifier: "@other/db".into(),
-        executor_names: vec!["run".into()],
-        unanalyzable_sql: "ignore".into(),
-        ..Default::default()
-    })
-    .unwrap();
-    assert!(!compiled.fail_unanalyzable);
-    assert_eq!(compiled.schema.sql_include, ["migrations/**/*.sql"]);
-    assert_eq!(compiled.embedded.import_specifier, "@other/db");
-    assert_eq!(compiled.embedded.executor_names, ["run"]);
 }
 
 #[test]
@@ -179,22 +134,4 @@ fn duplicate_statement_files_dedupe_identical_findings() {
     let sql = root.join("sql/001.sql");
     let findings = check_with_files(&root, &config(), &[sql.clone(), sql]).unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
-}
-
-#[test]
-fn catalog_selector_demand_preserves_diagnostic_shape_identity() {
-    for (shape, requires_catalog) in [
-        (CONSTANT_MATERIALIZED_CTE, false),
-        (COUNT_BOOLEAN_EXPRESSION, false),
-        (NOOP_UPSERT, false),
-        (SELF_ASSIGNMENT_UPDATE, false),
-        (DISJOINT_TARGET_OR, true),
-        (VACUOUS_NOT_NULL_OR, true),
-        (UPSERT_OVERWRITES_ALL, true),
-        (UPDATED_AT_SWEEP, true),
-    ] {
-        let shapes = banned_shapes(&[shape.to_owned()]).unwrap();
-        assert_eq!(shapes.unanalyzable_target(), shape);
-        assert_eq!(shapes.requires_schema_catalog(), requires_catalog, "{shape}");
-    }
 }

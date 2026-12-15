@@ -1,30 +1,28 @@
-use super::{ValueFlowFacts, Bindings, FiniteIdentifierGuard, GuardSubject, GuardKind};
+use no_mistakes_ts_facts::extract::{
+    FiniteIdentifierGuard, GuardKind, GuardSubject, ValueBinding, ValueFlowFacts,
+};
 
-pub(super) fn guard_subject_holds(
+pub fn guard_subject_holds(
     flow: &ValueFlowFacts,
-    bindings: &Bindings<'_>,
-    file: &std::path::Path,
+    binding: Option<&ValueBinding>,
     name: &str,
     scope: usize,
-    offset: u32,
     guard: &FiniteIdentifierGuard,
 ) -> bool {
     match guard.subject {
         Some(GuardSubject::Binding {
             scope: guard_scope,
             declared_at,
-        }) => bindings
-            .value(file, scope, name, offset)
-            .is_some_and(|binding| {
-                binding.scope == guard_scope && binding.declared_at == declared_at
-            }),
+        }) => binding.is_some_and(|binding| {
+            binding.scope == guard_scope && binding.declared_at == declared_at
+        }),
         Some(GuardSubject::Parameter {
             scope: guard_scope,
             owner,
             index,
         }) => {
             scope == guard_scope
-                && bindings.value(file, scope, name, offset).is_none()
+                && binding.is_none()
                 && flow.parameters.iter().any(|parameter| {
                     parameter.owner == owner
                         && parameter.index == index
@@ -36,11 +34,7 @@ pub(super) fn guard_subject_holds(
     }
 }
 
-pub(super) fn written_since(
-    flow: &ValueFlowFacts,
-    guard: &FiniteIdentifierGuard,
-    use_at: u32,
-) -> bool {
+pub fn written_since(flow: &ValueFlowFacts, guard: &FiniteIdentifierGuard, use_at: u32) -> bool {
     let from = match guard.kind {
         GuardKind::Assertion { call, .. } => call,
         _ => guard.from,

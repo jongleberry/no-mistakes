@@ -1,3 +1,5 @@
+UPDATE app.role_item SET g = 1;
+ALTER TABLE IF EXISTS role_item SET SCHEMA archive;
 CREATE TABLE app.x (id int, g int GENERATED ALWAYS AS (id + 1) STORED);
 CREATE TABLE public.x (other int);
 CREATE TABLE public.y (id int);

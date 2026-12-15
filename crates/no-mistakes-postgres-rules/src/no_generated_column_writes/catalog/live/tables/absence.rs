@@ -17,6 +17,12 @@ impl LiveTables<'_> {
         self.absent.insert(self.baseline_key(&key));
     }
 
+    pub(in super::super) fn retire_creation(&mut self, key: &str) {
+        let target = self.baseline_key(key);
+        self.retire_unresolved_add(&target, None);
+        self.absent.remove(&target);
+    }
+
     fn baseline_key(&self, key: &str) -> String {
         if relation_suffix_key(key) == key {
             format!("{}.{key}", self.namespace.as_deref().unwrap_or("public"))

@@ -1371,6 +1371,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE items SET g = 1;",
           "target": "unanalyzable"
+        },
+        {
+          "file": "writes.sql",
+          "line": 7,
+          "message": "writes.sql:7: write to `peer` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE peer SET g = 1;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -1417,6 +1425,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.x SET g = 1;",
           "target": "g"
+        },
+        {
+          "file": "moves.sql",
+          "line": 1,
+          "message": "moves.sql:1: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.role_item SET g = 1;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

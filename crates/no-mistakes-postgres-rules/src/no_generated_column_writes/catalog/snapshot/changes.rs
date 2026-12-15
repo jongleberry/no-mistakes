@@ -30,7 +30,7 @@ impl<'a> MigrationChanges<'a> {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
         let files = ordered_schema(schema);
-        let departures = ordered::Departures::collect(&files);
+        let transfers = ordered::Transfers::collect(&files);
         let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
@@ -55,7 +55,7 @@ impl<'a> MigrationChanges<'a> {
                         relation_key,
                         scope,
                         &visible,
-                        departures.required(&pair.0, ordinal, catalog),
+                        transfers.required(&pair.0, ordinal, catalog),
                         &pair,
                     );
                     if let Some(uncertain) = uncertain {
@@ -63,10 +63,12 @@ impl<'a> MigrationChanges<'a> {
                             changes.pending(event, key);
                         }
                     } else {
+                        let proven = changes.absent(&pair.1)
+                            && transfers.last_arrival(&pair.1, ordinal, catalog);
                         changes.record_move(
                             event,
                             pair,
-                            *if_exists,
+                            *if_exists && !proven,
                             possible[ordinal],
                             &mut visible,
                         );

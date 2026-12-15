@@ -119,7 +119,7 @@ impl<'a> MigrationChanges<'a> {
         possible: bool,
         visible: &mut BTreeSet<String>,
     ) {
-        if source == destination {
+        if guarded && source == destination {
             return;
         }
         // The final destination alone cannot prove that IF EXISTS found a source.

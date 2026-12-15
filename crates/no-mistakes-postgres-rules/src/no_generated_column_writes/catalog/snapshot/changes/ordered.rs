@@ -6,14 +6,36 @@ use std::collections::{BTreeMap, BTreeSet};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use no_mistakes_postgres_sql::schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation};
 
-pub(super) struct Departures(BTreeMap<String, usize>);
+pub(super) struct Transfers {
+    departures: BTreeMap<String, usize>,
+    arrivals: BTreeMap<String, usize>,
+}
 
-impl Departures {
+impl Transfers {
     pub(super) fn collect(files: &[&super::SqlSchemaFileFacts]) -> Self {
+        let mut arrivals = BTreeMap::new();
         let mut last = BTreeMap::new();
         let mut offset = 0;
         for file in files {
             for (ordinal, event) in file.table_events.iter().enumerate() {
+                match event {
+                    SqlTableSchemaEvent::SetSchema {
+                        relation_key,
+                        schema,
+                        ..
+                    } => {
+                        let key = format!(
+                            "{}.{}",
+                            relation_part_key(schema),
+                            relation_suffix_key(relation_key)
+                        );
+                        arrivals.insert(key, offset + ordinal);
+                    }
+                    SqlTableSchemaEvent::Create { relation_key, .. } => {
+                        arrivals.insert(relation_key.clone(), offset + ordinal);
+                    }
+                    _ => {}
+                }
                 if let SqlTableSchemaEvent::SetSchema { relation_key, .. }
                 | SqlTableSchemaEvent::Drop { relation_key, .. } = event
                 {
@@ -25,7 +47,7 @@ impl Departures {
             for event in &file.schema_events {
                 let SqlSchemaEventKind::AlterTable {
                     table,
-                    mutation: SqlSchemaTableMutation::RenameTable { .. },
+                    mutation: SqlSchemaTableMutation::RenameTable { new },
                     ..
                 } = &event.kind
                 else {
@@ -40,21 +62,37 @@ impl Departures {
                     (item.execution_position(), item.source_order())
                         < (event.execution_position(), event.source_order.as_slice())
                 });
+                let arrival = arrivals.entry(relation_part_key(new)).or_default();
+                *arrival = (*arrival).max(offset + before);
                 let entry = last.entry(key).or_default();
                 *entry = (*entry).max(offset + before);
             }
             offset += file.table_events.len();
         }
-        Self(last)
+        Self {
+            departures: last,
+            arrivals,
+        }
+    }
+
+    // A final table at a cleared destination proves a guarded move ran
+    // only when no later statement could have supplied that table.
+    pub(super) fn last_arrival(&self, key: &str, ordinal: usize, catalog: &LiveTables<'_>) -> bool {
+        catalog.contains_key(key)
+            && [key, relation_suffix_key(key)]
+                .iter()
+                .all(|name| self.arrivals.get(*name).is_none_or(|last| *last <= ordinal))
     }
 
     // An established source missing at the end must leave now if no later
     // statement could remove it. Bare departures may affect any namesake.
     pub(super) fn required(&self, key: &str, ordinal: usize, catalog: &LiveTables<'_>) -> bool {
         !catalog.contains_key(key)
-            && [key, relation_suffix_key(key)]
-                .iter()
-                .all(|name| self.0.get(*name).is_none_or(|last| *last <= ordinal))
+            && [key, relation_suffix_key(key)].iter().all(|name| {
+                self.departures
+                    .get(*name)
+                    .is_none_or(|last| *last <= ordinal)
+            })
     }
 }
 

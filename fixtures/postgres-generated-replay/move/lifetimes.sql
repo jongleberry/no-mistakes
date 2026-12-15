@@ -8,3 +8,7 @@ CREATE TABLE archive.later (id integer, g integer);
 DROP TABLE IF EXISTS public.gone;
 UPDATE gone SET g = 1;
 ALTER TABLE IF EXISTS public.gone SET SCHEMA archive;
+ALTER TABLE staging.peer SET SCHEMA app;
+SET search_path TO public, app;
+UPDATE app.peer SET g = 1;
+ALTER TABLE peer SET SCHEMA archive;

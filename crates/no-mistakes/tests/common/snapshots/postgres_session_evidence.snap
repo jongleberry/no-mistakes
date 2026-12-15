@@ -325,6 +325,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "retired": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "retired.sql",
+          "line": 4,
+          "message": "retired.sql:4: COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "shadow": {
     "exitCode": 1,
     "report": {
@@ -376,8 +397,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
+          "line": 27,
+          "message": "queries.sql:27: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
           "line": 3,
           "message": "queries.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 34,
+          "message": "queries.sql:34: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 40,
+          "message": "queries.sql:40: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM orders;",
           "target": "count-boolean-expression"

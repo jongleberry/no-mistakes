@@ -8,9 +8,18 @@ pub struct PendingDdl {
     pub recursive: Names,
     /// Statement-time presence supersedes the initial search-path inventory.
     /// A catalog-only rename establishes a name without establishing ancestry.
-    pub presence: std::sync::Arc<std::collections::BTreeMap<String, bool>>,
+    pub presence: std::sync::Arc<std::collections::BTreeMap<String, SqlRelationPresence>>,
     /// Only locally established links override final catalog ancestry.
     pub parents: std::sync::Arc<std::collections::BTreeMap<String, Vec<String>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlRelationPresence {
+    Present,
+    Absent,
+    Possible,
+    /// A guarded rename depends on the input inventory at this source.
+    IfPresent(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

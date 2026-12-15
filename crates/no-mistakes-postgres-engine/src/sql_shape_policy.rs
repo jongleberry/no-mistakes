@@ -2,6 +2,8 @@
 mod scalar_types;
 pub mod union;
 use crate::{CatalogTable, SchemaCatalog};
+mod default_path;
+use default_path::default_input;
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::statement_facts::{PendingDdl, SqlPossibleTemporary, SqlQueryShape};
 use no_mistakes_postgres_sql::SearchPathResolution;
@@ -73,42 +75,6 @@ pub fn count_message(
                 && catalog.boolean_type_applies(file, line, &table.name, column)
         })
         .then_some(message)
-}
-
-fn default_input<'a>(
-    catalog: &'a SchemaCatalog,
-    table: &str,
-    path: &[String],
-    pending: &PendingDdl,
-) -> Option<(&'a CatalogTable, &'static str)> {
-    for schema in path {
-        let name = format!("{}.{table}", relation_part_key(schema));
-        if pending.presence.get(&name) == Some(&false) {
-            continue;
-        }
-        if let Some(input) = catalog.bounded_relation(&name) {
-            return Some((input, BOOLEAN));
-        }
-        // A known relation outside the selected catalog still stops lookup.
-        if pending.presence.contains_key(&name) || catalog.has_exact_relation(&name) {
-            return None;
-        }
-        match catalog.resolve_before_temp(std::slice::from_ref(schema), table) {
-            SearchPathResolution::Temporary => continue,
-            SearchPathResolution::Physical(_) => return None,
-            SearchPathResolution::Unknown => break,
-        }
-    }
-    let fallback = catalog.bounded_relation(table)?;
-    if catalog.declared_schema().is_some_and(|owner| {
-        pending
-            .presence
-            .get(&format!("{}.{table}", relation_part_key(owner)))
-            == Some(&false)
-    }) {
-        return None;
-    }
-    Some((fallback, UNCERTAIN))
 }
 
 fn count_input<'a>(

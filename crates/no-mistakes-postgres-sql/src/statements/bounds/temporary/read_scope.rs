@@ -7,13 +7,23 @@ impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
     pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
-        self.track_parents(statement);
         if self.transaction.is_none() {
+            self.track_parents(statement);
             return;
         }
         let recursive = !matches!(statement, Statement::AlterTable(table) if table.only);
         let mut record = |name, inherited: Option<String>| {
-            let parts = crate::decoded_parts(&super::sql_name(name));
+            let name = crate::idents::object_name_identity(name);
+            let resolved = if inherited.is_none() && self.possible_temporary(&name).is_none() {
+                super::parents::resolve(
+                    &self.state.pending_ddl.presence,
+                    self.state.search_path.as_deref().unwrap_or_default(),
+                    name,
+                )
+            } else {
+                name
+            };
+            let parts = crate::decoded_parts(&resolved);
             let schema = match parts.as_slice() {
                 [.., schema, _] => Some(schema.clone()),
                 _ => inherited.or_else(|| self.single_schema()),
@@ -49,6 +59,7 @@ impl TemporaryRelations {
             }
             _ => {}
         }
+        self.track_parents(statement);
     }
 
     pub(in crate::statements) fn pending_ddl(&self) -> crate::statement_facts::PendingDdl {

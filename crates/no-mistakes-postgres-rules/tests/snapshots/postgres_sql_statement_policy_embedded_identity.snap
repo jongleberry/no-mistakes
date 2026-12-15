@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "variants.ts",
+          "line": 12,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"CREATE RULE r AS ON INSERT TO jobs DO ALSO (INSERT INTO audit SELECT DISTINCT id FROM pending; NOTIFY audit_changed)\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "variants.ts",
           "line": 3,
           "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
           "rule": "postgres-sql-statement-policy",

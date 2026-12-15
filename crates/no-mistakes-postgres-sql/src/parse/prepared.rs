@@ -12,6 +12,7 @@ use std::cell::{Cell, OnceCell, Ref, RefCell};
 pub struct PreparedSql<'a> {
     normalized: Cow<'a, str>,
     source_positions_preserved: Cell<bool>,
+    recovered_tokens: OnceCell<Vec<TokenWithSpan>>,
     tokens: OnceCell<Result<Vec<TokenWithSpan>, PostgresParseError>>,
     functions: RefCell<Vec<super::super::SqlFunctionCallFact>>,
     policy_arbiters: RefCell<Vec<super::super::source::PolicyArbiter>>,
@@ -22,10 +23,39 @@ impl<'a> PreparedSql<'a> {
         Self {
             normalized: normalize_copy_data(sql),
             tokens: OnceCell::new(),
+            recovered_tokens: OnceCell::new(),
             functions: RefCell::new(Vec::new()),
             policy_arbiters: RefCell::new(Vec::new()),
             source_positions_preserved: Cell::new(true),
         }
+    }
+
+    pub(crate) fn recover_statements(
+        &self,
+        sql: &str,
+        plans: bool,
+    ) -> Vec<super::LocatedStatement> {
+        // Retain the lenient tokenizer's original stream only when strict tokenization failed.
+        let original = (plans && self.tokens().is_empty()).then_some(&self.recovered_tokens);
+        super::lenient::parse_with_normalized_sources(
+            sql,
+            self.normalized(),
+            false,
+            true,
+            false,
+            original,
+        )
+    }
+
+    pub(crate) fn plan_statement(&self, start: Location) -> &[TokenWithSpan] {
+        let tokens = self
+            .recovered_tokens
+            .get()
+            .map_or_else(|| self.tokens(), Vec::as_slice);
+        let first = tokens.partition_point(|token| token.span.start < start);
+        super::lenient::located_chunks(&tokens[first..])
+            .next()
+            .unwrap_or_default()
     }
 
     pub fn normalized(&self) -> &str {

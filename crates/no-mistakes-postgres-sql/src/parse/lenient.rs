@@ -62,7 +62,7 @@ pub fn parse_postgres_sql_lenient_with_sources(
     sql: &str,
     normalized: &str,
 ) -> Vec<LocatedStatement> {
-    parse_with_normalized_sources(sql, normalized, false, true, false)
+    parse_with_normalized_sources(sql, normalized, false, true, false, None)
 }
 
 fn parse_with_sources(
@@ -78,18 +78,23 @@ fn parse_with_sources(
         fragment,
         allow_concurrent_detach,
         procedural_body,
+        None,
     )
 }
 
-fn parse_with_normalized_sources(
+pub(super) fn parse_with_normalized_sources(
     sql: &str,
     normalized: &str,
     fragment: bool,
     allow_concurrent_detach: bool,
     procedural_body: bool,
+    original: Option<&std::cell::OnceCell<Vec<TokenWithSpan>>>,
 ) -> Vec<LocatedStatement> {
     let (separated, head_map) = super::distinct_group::separate_with_head_map(normalized);
     let mut located = super::unicode::tokenize_escape_continuations(&separated, false);
+    if let Some(original) = original {
+        original.get_or_init(|| located.clone());
+    }
     let original_heads = super::original_head::OriginalHeads::capture(&located);
     // Capture recursive headers before other compatibility rewrites can change their heads.
     let recursive_views = super::recursive_view::prepare(&mut located);

@@ -22,3 +22,5 @@ rules:
             sql: SELECT DISTINCT id FROM jobs
           - id: limited
             sql: SELECT DISTINCT id, priority FROM jobs ORDER BY priority LIMIT (10)
+          - id: audit
+            sql: CREATE RULE r AS ON INSERT TO jobs DO ALSO (INSERT INTO audit SELECT DISTINCT id FROM pending; NOTIFY jobs_changed)

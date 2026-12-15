@@ -21,7 +21,9 @@ pub(super) fn plan_queries(
             Some(crate::statement_facts::SqlPlanQuery {
                 query,
                 column: start.column as usize,
-                key: crate::statement_facts::PlanStatementKey::statement(prepared.tokens(), *start),
+                key: crate::statement_facts::PlanStatementKey::statement(
+                    prepared.plan_statement(*start),
+                ),
             })
         })
         .collect()

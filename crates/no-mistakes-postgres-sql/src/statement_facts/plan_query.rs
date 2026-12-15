@@ -1,6 +1,6 @@
 use crate::parse::PreparedSql;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::sync::Arc;
 
 /// A complete embedded statement and its location before executor source mapping.
@@ -25,16 +25,12 @@ impl PlanStatementKey {
         let [start] = locations.as_slice() else {
             return None;
         };
-        (statements.len() == 1).then(|| Self::statement(prepared.tokens(), *start))
+        (statements.len() == 1).then(|| Self::statement(prepared.plan_statement(*start)))
     }
 
-    // Recovery can rewrite FETCH to LIMIT and omit neighboring ASTs. Use the
-    // original token stream and stop at its delimiter, even for recovered SQL.
-    pub(crate) fn statement(tokens: &[TokenWithSpan], start: Location) -> Self {
-        let first = tokens.partition_point(|token| token.span.start < start);
-        let key = tokens[first..]
+    pub(crate) fn statement(tokens: &[TokenWithSpan]) -> Self {
+        let key = tokens
             .iter()
-            .take_while(|token| token.token != Token::SemiColon)
             .filter_map(|token| match &token.token {
                 Token::Whitespace(_) | Token::EOF => None,
                 Token::Word(word) if word.keyword != Keyword::NoKeyword => {

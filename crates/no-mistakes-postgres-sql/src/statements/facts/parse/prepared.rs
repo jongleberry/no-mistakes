@@ -1,10 +1,7 @@
 use super::super::sources::StatementProjection;
 use super::super::SqlStatementFileFacts;
 use crate::conflict::ConflictChunks;
-use crate::parse::{
-    orphan_chunk_tokens, parse_postgres_sql_lenient_with_sources, partition_function_sources,
-    PreparedSql,
-};
+use crate::parse::{orphan_chunk_tokens, partition_function_sources, PreparedSql};
 use crate::statement_facts::SqlLocationDemand;
 use crate::statements::value::PlaceholderPositions;
 use sqlparser::tokenizer::TokenWithSpan;
@@ -47,7 +44,7 @@ pub(super) fn extract(
             placeholder_positions,
         ),
         Err(_) => {
-            let parsed = parse_postgres_sql_lenient_with_sources(sql, prepared.normalized());
+            let parsed = prepared.recover_statements(sql, policy.collect_plan_queries);
             let parse_failed =
                 !crate::parse::LocatedStatement::is_complete_utility_recovery(&parsed);
             let partition_complete = parsed.iter().any(|statement| statement.partition_complete)

@@ -449,6 +449,6 @@ fn embedded_plan_identity_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        4
+        5
     );
 }

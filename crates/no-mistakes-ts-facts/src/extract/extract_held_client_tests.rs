@@ -130,6 +130,8 @@ fn mapper_cutoffs_keep_only_queries_that_can_run_before_suspension() {
         ("beforeRight", true),
         ("skipped", true),
         ("callee", false),
+        ("standaloneDestructuring", true),
+        ("standaloneLogical", true),
     ] {
         let start = source.find(&format!("function {mapper}(")).unwrap();
         let query = start + source[start..].find("pool.query").unwrap();

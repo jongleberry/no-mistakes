@@ -947,6 +947,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/mapper.ts",
           "import": "finish",
+          "line": 126,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/mapper.ts",
+          "import": "finish",
+          "line": 138,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/mapper.ts",
+          "import": "finish",
           "line": 36,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",

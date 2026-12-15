@@ -1,4 +1,10 @@
+use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_tests::extract_held_client;
+use crate::ast::parse;
+use oxc_allocator::Allocator;
+use oxc_ast::ast::Statement;
+use oxc_span::SourceType;
+use std::path::Path;
 
 #[test]
 fn held_client_literal_destructuring_preserves_only_exact_alias_positions() {
@@ -78,4 +84,29 @@ async function replacementWrite(pool, replacement) {
     ] {
         assert_eq!(has(names), expected, "{names:?} in {:?}", facts.checkouts);
     }
+}
+
+#[test]
+fn literal_array_projection_marks_only_exact_sources_directly() {
+    let source = "const [exact, missing = fallback, later, ...rest] = [client, , ...others];";
+    let allocator = Allocator::default();
+    let parsed = parse(Path::new("sample.ts"), &allocator, source, SourceType::ts());
+    let Statement::VariableDeclaration(declaration) = &parsed.program.body[0] else {
+        panic!("expected declaration");
+    };
+    let declarator = &declaration.declarations[0];
+    let projections = binding_projections(&declarator.id, declarator.init.as_ref().unwrap());
+    let rows: Vec<_> = projections
+        .iter()
+        .map(|projection| (projection.name.as_str(), projection.init.is_some()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("exact", true),
+            ("missing", true),
+            ("later", false),
+            ("rest", false),
+        ]
+    );
 }

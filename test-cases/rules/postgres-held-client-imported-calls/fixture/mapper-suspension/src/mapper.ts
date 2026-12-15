@@ -114,6 +114,30 @@ export async function destructuring(out, getKey, wrap) {
   await finish();
 }
 
+export async function standaloneDestructuring(out, getKey, wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap(([out[await getKey()]] = [pool.query("select 14")]));
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}
+
+export async function standaloneLogical(cache, left, wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap((cache ||= await left()), pool.query("select 15"));
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}
+
 export async function finalizer(wrap, prepare) {
   const client = await pool.connect();
   async function finish() {

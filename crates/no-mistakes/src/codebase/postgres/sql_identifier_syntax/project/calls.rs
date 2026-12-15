@@ -1,5 +1,6 @@
 use super::{
-    input, Call, EmbeddedSqlOptions, FxHashMap, FxHashSet, Input, Selection, Span, SqlCall, Syntax,
+    input, Call, EmbeddedSqlOptions, FileFacts, FxHashMap, FxHashSet, Input, Selection, Span,
+    SqlCall, Syntax,
 };
 use crate::codebase::ts_source::module_facts::{ModuleBinding, TypeScriptModuleFacts};
 

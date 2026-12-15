@@ -12,6 +12,28 @@ pub(super) struct Target {
     pub(super) path: Option<PathBuf>,
 }
 
+impl Target {
+    pub(super) fn record_displacements(
+        &self,
+        owner: &Path,
+        directory: &str,
+        package: &str,
+        displaced: &mut PathSet,
+    ) {
+        // Cargo suppresses automatic binaries before resolving Rust 2015 fallback paths.
+        if directory == "src/bin" {
+            if let Some(path) = &self.path {
+                displaced.insert(normalize_path(&owner.join(path)));
+            }
+        } else if self.path.is_none() {
+            return;
+        }
+        if let Some(name) = &self.name {
+            displaced.extend(conventional_targets(owner, directory, package, name));
+        }
+    }
+}
+
 impl Manifest {
     pub(in super::super) fn record_explicit_targets(
         &self,

@@ -79,7 +79,7 @@ pub(super) fn extract_manifest_targets(
         pkg.automatic_targets.contains(&("src/bin", true))
             && !pkg.displaced_targets.contains(&main_entry)
     });
-    if autobins && files.contains(&main_entry) && !out.iter().any(|t| t.entry == main_entry) {
+    if autobins && files.contains(&main_entry) {
         out.push(RustManifestTarget {
             entry: main_entry,
             flag: "--bin",

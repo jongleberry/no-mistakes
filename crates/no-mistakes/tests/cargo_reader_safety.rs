@@ -275,6 +275,8 @@ fn cargo_selection_recall() {
         ("shadowed-standard", "src/hidden.rs"),
         ("legacy-bench", "src/bench.rs"),
         ("legacy-main-bench", "src/main.rs"),
+        ("auto-main", "src/checks.rs"),
+        ("auto-bin", "src/bin/checks/mod.rs"),
         ("legacy-bin", "src/checks.rs"),
         ("static-arguments", "src/lib.rs"),
     ] {

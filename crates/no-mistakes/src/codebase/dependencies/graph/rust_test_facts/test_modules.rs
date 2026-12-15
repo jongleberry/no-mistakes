@@ -81,10 +81,10 @@ fn collect_test_module_targets(
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
-        let mut seen = fx_set();
+        let mut declared_tests = fx_set();
         for target in &meta.targets {
-            if target.flag != "--bench" {
-                seen.insert(target.entry.as_path());
+            if target.flag == "--test" {
+                declared_tests.insert(target.entry.as_path());
             }
             if target.enabled {
                 seeds.push((target.entry.as_path(), target.flag, target.name.clone()));
@@ -92,10 +92,10 @@ fn collect_test_module_targets(
         }
         if let Some(pkg) = packages.get(dir) {
             for &file in modules.inventory.keys() {
-                if seen.contains(file) {
-                    continue;
-                }
                 if let Some(kind) = pkg.inferred_directory(file, dir) {
+                    if kind == "tests" && declared_tests.contains(file) {
+                        continue;
+                    }
                     if let Some(name) = inferred_target_name(file, dir, kind) {
                         let flag = if kind == "tests" { "--test" } else { "--bin" };
                         seeds.push((file, flag, name));

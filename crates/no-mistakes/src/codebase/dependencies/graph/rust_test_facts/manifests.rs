@@ -6,7 +6,7 @@ pub(super) mod workspace_deps;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 pub(super) use targets::include_inferred_targets;
-use targets::{conventional_targets, library_source, target_sources, Target};
+use targets::{library_source, target_sources, Target};
 
 #[derive(Deserialize)]
 pub(super) struct Manifest {
@@ -125,16 +125,12 @@ impl Manifest {
             ("benches", self.bench),
         ] {
             for target in targets {
-                if target.path.is_some() {
-                    if let Some(target_name) = &target.name {
-                        displaced_targets.extend(conventional_targets(
-                            directory,
-                            target_directory,
-                            &name,
-                            target_name,
-                        ));
-                    }
-                }
+                target.record_displacements(
+                    directory,
+                    target_directory,
+                    &name,
+                    &mut displaced_targets,
+                );
                 let target_legacy = target.edition.as_deref().map(|edition| edition == "2015");
                 for path in target_sources(
                     directory,

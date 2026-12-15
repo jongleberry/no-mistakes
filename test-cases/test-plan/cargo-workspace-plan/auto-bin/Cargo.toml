@@ -1,0 +1,9 @@
+[package]
+name = "tool"
+version = "0.1.0"
+edition = "2015"
+autobins = true
+
+[[bin]]
+name = "runner"
+test = false

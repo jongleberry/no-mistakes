@@ -38,6 +38,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     for key in &deleted {
         state.forget_competing_indexes(key);
         if let Some(relation) = state.relations.remove(key) {
+            state.sync_relation_namespace(key);
             row_types.insert(key.clone());
             if relation.view.is_some() && proven_roots && !state.possible_tables.contains_key(key) {
                 retired.insert(key.clone());
@@ -166,6 +167,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_categories(
             view.possibly_removed = true;
             proven
         };
+        state.sync_relation_namespace(key);
         resolve::apply_opaque(
             state,
             Some(&SqlQualifiedName {

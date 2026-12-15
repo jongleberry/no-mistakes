@@ -155,6 +155,17 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                         view.conditional = true;
                         continue;
                     }
+                    if let Auxiliary::Comment {
+                        object_type,
+                        conditional,
+                        ..
+                    } = auxiliary.as_mut()
+                    {
+                        if *object_type != sqlparser::ast::CommentObject::Index {
+                            *conditional = true;
+                            continue;
+                        }
+                    }
                     if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
                         event.kind = Kind::Auxiliary(Box::new(conditional));
                         continue;

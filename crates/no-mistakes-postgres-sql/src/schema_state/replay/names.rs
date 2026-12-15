@@ -28,9 +28,7 @@ pub(super) fn allocate_index_name(
 ) -> Option<String> {
     let columns = default_index_columns(index);
     let with_removed = allocate_schema_name(state, schema, table, Some(&columns), "idx");
-    let has_possibly_removed_view = state.relations.iter().any(|((rel_schema, _), rel)| {
-        rel_schema == schema && rel.view.as_ref().is_some_and(|view| view.possibly_removed)
-    });
+    let has_possibly_removed_view = state.schema_has_possibly_removed_view(schema);
     if has_possibly_removed_view {
         let without_removed = allocate_generated_name(table, Some(&columns), "idx", |candidate| {
             let key = (schema.to_string(), candidate.to_string());
@@ -40,10 +38,7 @@ pub(super) fn allocate_index_name(
                 .is_some_and(|rel| !rel.view.as_ref().is_some_and(|view| view.possibly_removed));
             taken_by_active_relation
                 || state.sequences.contains_key(&key)
-                || state
-                    .relations
-                    .iter()
-                    .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(candidate))
+                || state.schema_has_index_name(schema, candidate)
         });
         if with_removed != without_removed {
             return None;
@@ -85,13 +80,8 @@ pub(super) fn primary_key_namespace_is_bounded(state: &SchemaState, schema: &str
             .range(first..)
             .next()
             .is_some_and(|(owner, _)| owner == schema)
-        && !super::resolve::schema_relations(state, schema).any(|relation| {
-            !relation.possible_replacements.is_empty()
-                || relation
-                    .view
-                    .as_ref()
-                    .is_some_and(|view| view.possibly_removed)
-        })
+        && !state.schema_has_possible_replacements(schema)
+        && !state.schema_has_possibly_removed_view(schema)
 }
 
 fn namespace_is_incomplete(state: &SchemaState, schema: &str, allow_bounded_moves: bool) -> bool {
@@ -105,7 +95,7 @@ fn namespace_is_incomplete(state: &SchemaState, schema: &str, allow_bounded_move
     let first = (schema.to_owned(), String::new());
     state
         .possible_tables
-        .range(first.clone()..)
+        .range(first..)
         .take_while(|((owner, _), _)| owner == schema)
         .any(|(key, _)| !is_bounded_move(key))
         || state.opaque_statements.iter().any(|gap| {
@@ -121,14 +111,8 @@ fn namespace_is_incomplete(state: &SchemaState, schema: &str, allow_bounded_move
                 })
         })
         || super::indexes_sequences::has_uncertain_sequence_names(state, schema)
-        || state
-            .relations
-            .range(first..)
-            .take_while(|((owner, _), _)| owner == schema)
-            .any(|(_, relation)| {
-                !relation.coverage.indexes.is_proven()
-                    || relation.indexes.values().any(|index| index.name_uncertain)
-            })
+        || state.schema_has_uncertain_index_coverage(schema)
+        || state.schema_has_uncertain_index_names(schema)
 }
 
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {

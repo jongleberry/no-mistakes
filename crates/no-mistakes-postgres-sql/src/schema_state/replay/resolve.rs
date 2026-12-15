@@ -20,7 +20,7 @@ use unsupported_ddl::unanalyzable_categories;
 mod naming;
 pub(super) use naming::{
     column_mut, creation_schema, effective_search_path, existing_mut, relation_key,
-    schema_name_taken, schema_relations,
+    schema_name_taken,
 };
 
 pub(super) fn apply_unanalyzable(
@@ -115,6 +115,7 @@ pub(super) fn apply_additive_index_opaque(
     relation
         .coverage
         .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
+    state.sync_relation_namespace(&key);
     gaps::record_gap(
         state,
         key,
@@ -137,6 +138,9 @@ pub(super) fn poison_all_defined(
                 rel.mark_mutation_unknown(*category, reason, provenance);
             }
         }
+        if categories.contains(&SchemaCoverageCategory::Indexes) {
+            state.mark_all_index_coverage_uncertain();
+        }
     }
     record_unbound(state, categories, reason, provenance);
 }
@@ -145,7 +149,8 @@ mod comment_targets;
 mod comments;
 pub(in crate::schema_state::replay) use comment_targets::may_drop_commented_table;
 pub(super) use comments::{
-    apply_view_comment, finish_comments, shadowed_comment, unknown_path_gap,
+    apply_conditional_view_comment, apply_view_comment, finish_comments, shadowed_comment,
+    unknown_path_gap,
 };
 
 fn record_unbound(
@@ -163,6 +168,7 @@ fn record_unbound(
         reason: reason.to_string(),
         target: None,
         categories: categories.to_vec(),
+        view_kind: None,
     });
 }
 

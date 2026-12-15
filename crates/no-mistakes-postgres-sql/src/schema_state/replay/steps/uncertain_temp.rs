@@ -58,6 +58,7 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
                     reason: "view definition may depend on temporary relation removed by conditional DISCARD TEMP".to_string(),
                     target: Some((schema, view.name.name.clone())),
                     categories: Cat::ALL.to_vec(),
+                    view_kind: None,
                 });
             }
         }

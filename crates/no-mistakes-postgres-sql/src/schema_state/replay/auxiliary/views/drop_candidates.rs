@@ -194,5 +194,6 @@ fn drop_binding(
     } else {
         state.forget_competing_indexes(&key);
         state.relations.remove(&key);
+        state.sync_relation_namespace(&key);
     }
 }

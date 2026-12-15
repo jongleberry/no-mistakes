@@ -60,8 +60,10 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
             && !super::super::super::names::possibly_occupied(state, schema, &name.name)
         {
             let mut relation = state.relations.remove(source).expect("resolved view");
+            state.sync_relation_namespace(source);
             relation.schema.clone_from(schema);
             state.relations.insert(destination.clone(), relation);
+            state.sync_relation_namespace(&destination);
             state.retarget_opaque_statements(source, &destination);
             super::columns::rename_relation_dependency(state, source, &destination, at);
             return;

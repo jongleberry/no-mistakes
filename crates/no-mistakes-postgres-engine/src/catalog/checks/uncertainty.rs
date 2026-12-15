@@ -67,12 +67,15 @@ pub fn unresolved_in(
         for &category in &statement.categories {
             let resolution = resolved(target, category, exact_routines.as_deref());
             if resolution != Resolution::Full {
+                let view_kind = statement
+                    .view_kind
+                    .and_then(|kind| view_comment_kind(kind, category));
                 routine_flagged |= routine_applies == Some(true);
                 gaps.insert((
                     statement.file.as_str(),
                     statement.line,
                     statement.reason.as_str(),
-                    (category, None),
+                    (category, view_kind),
                     routine_applies,
                     resolution == Resolution::OrderingPartial,
                     false,

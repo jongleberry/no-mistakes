@@ -79,6 +79,7 @@ pub(super) fn create_table(
     };
     let like_indexes = copies::populate(state, create, &mut relation, tx.unknown_path);
     state.relations.insert(key.clone(), relation);
+    state.sync_relation_namespace(&key);
     for constraint in &create.constraints {
         if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
             apply_constraints::apply_to_key(state, &key, constraint, provenance, tx.unknown_path);
@@ -142,6 +143,7 @@ pub(super) fn create_table(
         );
     }
     inherited_constraint_names::clear_collisions(state.relations.get_mut(&key).expect("new table"));
+    state.sync_relation_namespace(&key);
     if create.on_commit_drop {
         if tx.is_active() {
             tx.record_commit_drop(key, provenance.clone(), false);

@@ -1,5 +1,15 @@
-use super::schema_relations;
-use crate::schema_state::SchemaState;
+use crate::schema_state::{SchemaRelation, SchemaState};
+
+fn schema_relations<'a>(
+    state: &'a SchemaState,
+    schema: &'a str,
+) -> impl Iterator<Item = &'a SchemaRelation> {
+    state
+        .relations
+        .range((schema.to_owned(), String::new())..)
+        .take_while(move |((owner, _), _)| owner == schema)
+        .map(|(_, relation)| relation)
+}
 
 #[test]
 fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
@@ -18,6 +28,7 @@ fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
         0,
     );
     assert_eq!(state.relations.len(), 4);
+    assert!(super::schema_name_taken(&state, "pg_temp", "staging"));
     let candidates: Vec<_> = schema_relations(&state, "pg_temp")
         .map(|relation| relation.name.as_str())
         .collect();

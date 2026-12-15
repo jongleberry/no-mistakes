@@ -57,12 +57,10 @@ pub(in crate::schema_state::replay) fn create(
         resolve::creation_schema(state, create.name.schema.as_deref())
     };
     let key = (schema.clone(), create.name.name.clone());
-    let previous = state.relations.get(&key).filter(|relation| {
-        !relation
-            .view
-            .as_ref()
-            .is_some_and(|view| view.possibly_removed)
-    });
+    let previous = state
+        .relations
+        .get(&key)
+        .filter(|rel| rel.view.as_ref().is_none_or(|v| !v.possibly_removed));
     if previous.is_some() && (!create.replace || previous.is_some_and(|rel| rel.view.is_none())) {
         return;
     }
@@ -127,7 +125,7 @@ pub(in crate::schema_state::replay) fn create(
     }
     drop_candidates::retire_replaced_view_definition(state, create, &key);
     state.relations.insert(
-        key,
+        key.clone(),
         SchemaRelation {
             possibly_absent: false,
             possible_replacements: Vec::new(),
@@ -197,4 +195,5 @@ pub(in crate::schema_state::replay) fn create(
             row_security_forced: false,
         },
     );
+    state.sync_relation_namespace(&key);
 }

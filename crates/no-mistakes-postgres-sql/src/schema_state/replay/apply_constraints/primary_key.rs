@@ -65,6 +65,7 @@ pub(super) fn apply(
             },
             &provenance,
         );
+        state.sync_relation_namespace(key);
     }
     Some(cname)
 }

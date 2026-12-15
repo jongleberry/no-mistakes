@@ -2,6 +2,11 @@ use super::{domains, named, views, Event};
 use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
 };
+use sqlparser::ast::CommentObject;
+
+mod comments;
+pub(in crate::schema_state::replay::auxiliary) use comments::{apply_comment, invalidate_comment};
+
 pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
     state: &mut SchemaState,
     event: &Event,
@@ -16,22 +21,17 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
         super::routine_rename::apply(state, target, new, *conditional, false, at);
     }
     if let Event::Comment {
-        object_type: sqlparser::ast::CommentObject::Function,
+        object_type,
         name,
         argument_types,
         ..
     } = event
     {
-        let target = SqlSchemaFunctionRef {
-            name: name.clone(),
-            argument_types: argument_types.clone(),
-            count_star: false,
-            argument_count: None,
-            unsupported_count_syntax: false,
-        };
-        for key in routine_targets(state, &target, false, false) {
-            let function = state.functions.get_mut(&key).expect("matched routine");
-            function.comment = None;
+        if !matches!(
+            object_type,
+            CommentObject::View | CommentObject::MaterializedView | CommentObject::Index
+        ) {
+            invalidate_comment(state, *object_type, name, argument_types.as_deref(), false);
         }
     }
     invalidate_named_mutation(state, event, false, at);

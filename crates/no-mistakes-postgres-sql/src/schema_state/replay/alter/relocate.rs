@@ -19,6 +19,7 @@ pub(super) fn relocate_relation(
     provenance: &SchemaProvenance,
 ) {
     let mut relation = state.relations.remove(&old).expect("existing target");
+    state.sync_relation_namespace(&old);
     let kind = relation.kind;
     if relation.replacement_only {
         // Scoped query evidence must follow the replacement's identity and retain its replay step.
@@ -37,6 +38,7 @@ pub(super) fn relocate_relation(
         expressions::render_index(index, &new);
     }
     state.relations.insert(new.clone(), relation);
+    state.sync_relation_namespace(&new);
     super::super::apply_table::record_rename(state, &old, &new, kind, qualified, provenance);
     super::super::auxiliary::rename_relation_dependency(state, &old, &new, provenance);
     super::super::dependencies::invalidate_renamed_relation_expressions(

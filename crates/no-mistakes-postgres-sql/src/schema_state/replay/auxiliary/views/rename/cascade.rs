@@ -1,5 +1,6 @@
 use super::{resolve, RelationKey};
-use crate::schema_state::{PossibleViewRename, SchemaProvenance, SchemaRelationKind, SchemaState};
+use crate::schema_state::view_moves::PossibleViewRename;
+use crate::schema_state::{SchemaProvenance, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn record_destination(

@@ -69,18 +69,7 @@ pub(in crate::schema_state::replay) fn schema_name_taken(
     let key = (schema.to_string(), name.to_string());
     state.relations.contains_key(&key)
         || state.sequences.contains_key(&key)
-        || schema_relations(state, schema).any(|relation| relation.indexes.contains_key(name))
-}
-
-pub(in crate::schema_state::replay) fn schema_relations<'a>(
-    state: &'a SchemaState,
-    schema: &'a str,
-) -> impl Iterator<Item = &'a SchemaRelation> {
-    state
-        .relations
-        .range((schema.to_owned(), String::new())..)
-        .take_while(move |((owner, _), _)| owner == schema)
-        .map(|(_, relation)| relation)
+        || state.schema_has_index_name(schema, name)
 }
 
 #[cfg(test)]

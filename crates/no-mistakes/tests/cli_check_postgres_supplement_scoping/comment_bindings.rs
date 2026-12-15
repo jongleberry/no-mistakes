@@ -144,3 +144,64 @@ fn comment_bindings_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn auxiliary_comments_check_json_snapshot() {
+    let root = coverage_scoping_root()
+        .with_file_name("schema-gap-policy")
+        .join("auxiliary-comments");
+    let cases = [
+        "array-columns-all",
+        "array-columns-function",
+        "array-columns-matview",
+        "array-columns-sequence",
+        "array-columns-type",
+        "array-columns-view",
+        "comments-external-view",
+        "comments-matview",
+        "comments-table-only",
+        "comments-view",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let output = assert_saved_fixture_report("auxiliary_comments", &cases, &[], &[]);
+    for case in [
+        "array-columns-all",
+        "array-columns-function",
+        "array-columns-matview",
+        "array-columns-sequence",
+        "array-columns-type",
+        "array-columns-view",
+    ] {
+        assert_eq!(output[case]["exitCode"], 1, "{case}: {}", output[case]);
+        let rules = output[case]["report"]["rules"].as_array().unwrap();
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == "postgres-array-columns"
+                    && finding["target"] == "column:orders.tags"
+            }),
+            "{case}: {rules:?}"
+        );
+        assert_eq!(
+            output[case]["report"]["warnings"],
+            serde_json::json!([]),
+            "{case}: {}",
+            output[case]["report"]
+        );
+    }
+    assert_eq!(output["comments-table-only"]["exitCode"], 0);
+    for case in [
+        "comments-view",
+        "comments-matview",
+        "comments-external-view",
+    ] {
+        assert_eq!(output[case]["exitCode"], 1, "{case}: {}", output[case]);
+        let rules = output[case]["report"]["rules"].as_array().unwrap();
+        assert!(
+            rules
+                .iter()
+                .any(|finding| finding["rule"] == "postgres-required-comments"
+                    && finding["target"] == "unanalyzable"),
+            "{case}: {rules:?}"
+        );
+    }
+}

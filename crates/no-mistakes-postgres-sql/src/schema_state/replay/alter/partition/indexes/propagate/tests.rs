@@ -51,6 +51,7 @@ fn propagation_reuses_namespace_evidence_until_invalidated() {
         "uncertain attachment",
         &SchemaProvenance::new("measurement_indexes.sql", 2),
     );
+    state.sync_relation_namespace(&public);
     assert!(crate::schema_state::replay::names::namespace_is_uncertain(
         &state, "public"
     ));

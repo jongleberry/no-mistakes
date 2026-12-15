@@ -191,6 +191,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 argument_types: crate::parse::comment_function_signature(tokens)
                     .and_then(|desc| desc.args.as_deref().map(argument_types)),
                 comment: comment.clone(),
+                conditional: false,
             })
         }
         _ => None,

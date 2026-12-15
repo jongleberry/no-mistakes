@@ -50,6 +50,7 @@ impl ReplayContext {
                     .to_string(),
                 target: Some((schema.to_string(), create.table.name.clone())),
                 categories: crate::schema_state::SchemaCoverageCategory::ALL.to_vec(),
+                view_kind: None,
             });
         true
     }

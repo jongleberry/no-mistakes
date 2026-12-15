@@ -16,6 +16,7 @@ pub(in crate::schema_state::replay) fn mark_index_removal_gap(
         .expect("resolved index")
         .proven = false;
     relation.coverage.mark_possible_index_removal(reason, at);
+    state.sync_relation_namespace(&key);
     record_gap(
         state,
         key,
@@ -36,6 +37,9 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
     let relation = state.relations.get_mut(&key).expect("resolved DDL target");
     for category in categories {
         relation.mark_mutation_unknown(*category, reason, provenance);
+    }
+    if categories.contains(&SchemaCoverageCategory::Indexes) {
+        state.sync_relation_namespace(&key);
     }
     record_gap(state, key, categories, reason, provenance, false);
 }
@@ -87,6 +91,7 @@ pub(super) fn record_gap(
         reason: reason.to_string(),
         target: Some(key),
         categories: categories.to_vec(),
+        view_kind: None,
     });
 }
 

@@ -9,6 +9,7 @@ mod events;
 pub(crate) mod extract;
 mod inventory_index;
 mod model;
+mod namespace_index;
 mod objects;
 pub(crate) mod oid_literals;
 mod pg_type;
@@ -148,20 +149,15 @@ pub struct SchemaState {
     #[serde(skip)]
     possible_creation_kinds: BTreeMap<(String, String), Vec<SchemaRelationKind>>,
     #[serde(skip)]
-    possible_view_renames: BTreeMap<(String, String), PossibleViewRename>,
+    possible_moved_indexes: BTreeMap<(String, String), view_moves::PossibleMovedIndexes>,
     #[serde(skip)]
-    possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
+    possible_view_renames: BTreeMap<(String, String), view_moves::PossibleViewRename>,
+    #[serde(skip)]
+    pub(crate) namespace_index: namespace_index::SchemaNamespaceIndex,
     #[serde(skip)]
     competing_sequence_indexes: BTreeMap<(String, String), CompetingIndexes>,
     #[serde(skip)]
     uncertain_sequence_names: BTreeSet<(String, String)>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-struct PossibleMovedIndexes {
-    names: BTreeSet<String>,
-    incomplete: bool,
-    cleared: BTreeSet<String>,
 }
 
 impl SchemaState {
@@ -172,14 +168,6 @@ impl SchemaState {
         self.domains.get(&key).filter(|known| **known)?;
         self.domain_storage.get(&key).map(String::as_str)
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct PossibleViewRename {
-    source: (String, String),
-    source_step: usize,
-    rename_step: usize,
-    kind: SchemaRelationKind,
 }
 
 fn is_zero(value: &usize) -> bool {

@@ -1,0 +1,206 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "array-columns-all": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-columns-function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-columns-matview": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-columns-sequence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-columns-type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-columns-view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_base.sql",
+          "line": 14,
+          "message": "01_base.sql: column:orders.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "tags text[]",
+          "target": "column:orders.tags"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "comments-external-view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02_external_view_comment.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON VIEW public.external_summary IS 'External order summary';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "comments-matview": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02_matview_comment.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON MATERIALIZED VIEW public.order_totals IS 'Updated order totals';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "comments-table-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "comments-view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "02_view_comment.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON VIEW public.order_summary IS 'Updated order summary';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

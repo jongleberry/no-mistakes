@@ -1,4 +1,20 @@
-use super::SchemaState;
+use super::{SchemaRelationKind, SchemaState};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct PossibleMovedIndexes {
+    pub(super) names: BTreeSet<String>,
+    pub(super) incomplete: bool,
+    pub(super) cleared: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct PossibleViewRename {
+    pub(super) source: (String, String),
+    pub(super) source_step: usize,
+    pub(super) rename_step: usize,
+    pub(super) kind: SchemaRelationKind,
+}
 
 impl SchemaState {
     pub(super) fn possibly_moved_index(&self, schema: &str, name: &str) -> bool {

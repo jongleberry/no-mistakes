@@ -69,6 +69,7 @@ pub(in crate::schema_state::replay) fn drop_index(
             .expect("resolved index owner")
             .indexes
             .remove(&name.name);
+        state.sync_relation_namespace(owner);
         let partition_keys = super::super::alter::drop_partition_indexes(state, owner, &name.name);
         if cascade {
             for (partition, columns) in partition_keys {
@@ -82,9 +83,9 @@ pub(in crate::schema_state::replay) fn drop_index(
         && (dropped_owner.is_some()
             || !if_exists
             || state.has_relation_opacity()
-            || state.relations.iter().any(|((schema, _), relation)| {
-                schemas.contains(schema) && !relation.coverage.indexes.is_proven()
-            }))
+            || schemas
+                .iter()
+                .any(|schema| state.schema_has_uncertain_index_coverage(schema)))
     {
         super::super::dependencies::invalidate_referencing_constraints(
             state,

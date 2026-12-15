@@ -2,7 +2,6 @@ use super::resolve;
 use crate::schema_state::{
     SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction,
 };
-use sqlparser::ast::CommentObject;
 use std::collections::{BTreeMap, BTreeSet};
 mod named;
 pub(super) use named::type_uses_search_path;
@@ -127,12 +126,7 @@ pub(super) fn apply(
         } => {
             relations::apply(state, table, *if_exists, *only, change, at);
         }
-        Event::Comment {
-            name,
-            object_type: CommentObject::View | CommentObject::MaterializedView,
-            comment,
-            ..
-        } => resolve::apply_view_comment(state, name, comment, at),
+        event @ Event::Comment { .. } => uncertain::apply_comment(state, event, known_path, at),
         event => named::apply(state, event, at),
     }
 }
@@ -174,7 +168,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
             .any(unqualified),
         Event::Comment {
             name,
-            object_type: CommentObject::Function,
+            object_type: sqlparser::ast::CommentObject::Function,
             argument_types,
             ..
         } => unqualified(name) || arguments_use_search_path(argument_types.as_deref()),

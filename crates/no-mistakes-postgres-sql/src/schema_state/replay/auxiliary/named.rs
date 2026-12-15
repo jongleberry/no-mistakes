@@ -130,6 +130,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             name,
             argument_types,
             comment,
+            ..
         } => {
             comment::apply(
                 state,

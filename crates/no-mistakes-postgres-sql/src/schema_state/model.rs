@@ -103,6 +103,8 @@ pub struct OpaqueSchemaStatement {
     pub query_catalog_only: bool,
     #[serde(skip)]
     pub(crate) preserves_namespace: bool,
+    #[serde(skip)]
+    pub view_kind: Option<SchemaRelationKind>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -69,6 +69,7 @@ pub(super) fn apply_to_key(
                     },
                     &prov,
                 );
+                state.sync_relation_namespace(key);
                 Some(cname)
             }
         }

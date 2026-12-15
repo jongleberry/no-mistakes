@@ -66,6 +66,8 @@ pub(in crate::schema_state::replay) fn attach_index(
             "ALTER INDEX ATTACH PARTITION relationship is unproven",
             provenance,
         );
+        let child_key = (relation.schema.clone(), relation.name.clone());
+        state.sync_relation_namespace(&child_key);
     }
     let target = SqlQualifiedName {
         schema: Some(parent.0),
@@ -117,16 +119,15 @@ pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
                     "partitioned index may remain invalid after removing a partition",
                     provenance,
                 );
+            state.sync_relation_namespace(&key);
         }
     }
 }
 
 pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaState) {
     for (schema, table, name) in incomplete_indexes(state) {
-        let relation = state
-            .relations
-            .get_mut(&(schema, table))
-            .expect("index owner");
+        let key = (schema, table);
+        let relation = state.relations.get_mut(&key).expect("index owner");
         // Incomplete validation does not add a possible attachment. The scoped
         // removal gap already withholds catalog proof for this index inventory.
         if relation.coverage.index_removals_only() {
@@ -143,5 +144,6 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             "partitioned index has incomplete partition attachments",
             &provenance,
         );
+        state.sync_relation_namespace(&key);
     }
 }

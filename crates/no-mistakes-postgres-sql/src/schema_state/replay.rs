@@ -25,6 +25,8 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     let mut ordered: Vec<_> = files.to_vec();
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));
     let mut state = steps::init_state(&ordered);
+    state.search_path_explicit = false;
+    state.rebuild_namespace_index();
     let mut ctx = columns::ReplayContext::default();
     let mut next_step = 0;
     for (file, facts) in ordered {

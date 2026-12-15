@@ -138,6 +138,7 @@ pub(super) fn detach(
         for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
             relation.mark_unknown(category, reason, provenance);
         }
+        state.sync_relation_namespace(&key);
         return;
     }
     relation.partition_of = None;
@@ -158,6 +159,7 @@ pub(super) fn detach(
     for fk in relation.foreign_keys.values_mut() {
         fk.partition_of = None;
     }
+    state.sync_relation_namespace(&key);
     for descendant in resolve::descendant_closure(state, key.clone(), false) {
         let relation = state
             .relations

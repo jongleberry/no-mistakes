@@ -88,3 +88,11 @@ fn call_reference(name: &ObjectName, args: &[FunctionArg]) -> Option<Reference> 
     };
     literal_reference(value)
 }
+
+pub(super) fn view_kind(materialized: bool) -> crate::schema_state::SchemaRelationKind {
+    if materialized {
+        crate::schema_state::SchemaRelationKind::MaterializedView
+    } else {
+        crate::schema_state::SchemaRelationKind::View
+    }
+}

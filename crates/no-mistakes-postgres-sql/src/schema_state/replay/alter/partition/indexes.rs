@@ -173,5 +173,6 @@ fn copy_index(
     index.attachment_unknown = false;
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
+    state.sync_relation_namespace(child);
     CopyIndex::Created(new_name)
 }

@@ -93,6 +93,7 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
+    state.rebuild_namespace_index();
     state.retain_replayed_sequences(|(schema, _), _| schema != "pg_temp");
     state
         .possible_tables
@@ -132,6 +133,7 @@ pub(super) fn invalidate_temporary(
                 view.possibly_removed = true;
             }
         }
+        state.sync_relation_namespace(&key);
     }
 }
 

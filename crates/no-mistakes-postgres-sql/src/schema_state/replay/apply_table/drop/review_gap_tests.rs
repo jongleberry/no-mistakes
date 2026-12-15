@@ -91,6 +91,7 @@ fn cascade_drops_targeted_view_opaque_statements_with_the_dependent_view() {
             replay_step: None,
             query_catalog_only: false,
             preserves_namespace: false,
+            view_kind: None,
         });
     super::super::super::auxiliary::cascade_relation_dependents(
         &mut state,

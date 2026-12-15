@@ -164,6 +164,7 @@ pub(super) fn create_index(
             provenance: provenance.clone(),
         },
     );
+    state.sync_relation_namespace(&key);
     if propagate {
         super::alter::partition::propagate_index(state, &key, &name, provenance);
     }

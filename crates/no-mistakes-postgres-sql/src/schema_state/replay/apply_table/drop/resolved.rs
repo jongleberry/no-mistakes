@@ -122,6 +122,7 @@ fn remove_dropped_tables(
         state.possible_creation_kinds.remove(rel_key);
         state.possibly_removed_tables.remove(rel_key);
         state.relations.remove(rel_key);
+        state.sync_relation_namespace(rel_key);
         if rel_key.0 != "pg_temp" {
             state
                 .dropped_tables

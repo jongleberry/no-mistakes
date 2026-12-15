@@ -23,6 +23,7 @@ pub(super) fn incomplete_categories(
         .filter(|category| {
             state.opaque_statements.iter().any(|statement| {
                 coverage::opaque_in_scope(state, statement, schema)
+                    && statement.view_kind.is_none()
                     && statement.categories.contains(category)
                     && !(statement.query_catalog_only
                         && statement

@@ -74,11 +74,13 @@ pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str
     {
         return true;
     }
-    resolve::schema_relations(state, schema).any(|relation| {
-        relation
-            .indexes
-            .get(name)
-            .is_some_and(|index| index.proven && !index.name_uncertain)
+    state.index_owner_names(schema, name).is_some_and(|owners| {
+        owners.iter().any(|rel_name| {
+            state
+                .relation(schema, rel_name)
+                .and_then(|relation| relation.indexes.get(name))
+                .is_some_and(|index| index.proven && !index.name_uncertain)
+        })
     })
 }
 
@@ -156,12 +158,13 @@ pub(super) fn bare_catalog_is_visible(state: &SchemaState, catalog: &str) -> boo
 }
 
 fn known_constraint(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    let idx_ok = relation
+        .indexes
+        .get(name)
+        .is_none_or(|index| !index.constraint_backed || !index.name_uncertain);
     (relation.coverage.constraints.is_proven()
         && apply_constraints::constraint_name_taken(relation, name)
-        && relation
-            .indexes
-            .get(name)
-            .is_none_or(|index| !index.constraint_backed || !index.name_uncertain))
+        && idx_ok)
         || (relation.coverage.triggers.is_proven()
             && relation
                 .triggers
@@ -176,25 +179,22 @@ fn can_prove_absent(relation: &crate::schema_state::SchemaRelation, name: &str) 
         && !relation
             .indexes
             .values()
-            .any(|index| index.constraint_backed && index.name_uncertain)
+            .any(|i| i.constraint_backed && i.name_uncertain)
         && !could_be_not_null(relation, name)
 }
 
 pub(in crate::schema_state::replay) fn could_be_generated_not_null(name: &str) -> bool {
-    // An unnamed NOT NULL can acquire this suffix on PostgreSQL 18, including after a collision.
     name.rsplit_once("_not_null")
-        .is_some_and(|(prefix, suffix)| {
-            prefix.contains('_') && suffix.bytes().all(|byte| byte.is_ascii_digit())
-        })
+        .is_some_and(|(p, s)| p.contains('_') && s.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn could_be_not_null(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
-    let could_be_generated = could_be_generated_not_null(name);
-    relation.columns.iter().any(|column| {
-        !column.nullable
-            && column
+    let generated = could_be_generated_not_null(name);
+    relation.columns.iter().any(|col| {
+        !col.nullable
+            && col
                 .not_null_name
                 .as_deref()
-                .map_or(could_be_generated, |explicit| explicit == name)
+                .map_or(generated, |e| e == name)
     })
 }

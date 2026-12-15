@@ -113,6 +113,7 @@ pub enum SqlSchemaAuxiliaryEvent {
         name: SqlQualifiedName,
         argument_types: Option<Vec<String>>,
         comment: Option<String>,
+        conditional: bool,
     },
 }
 
@@ -165,10 +166,14 @@ impl SqlSchemaAuxiliaryEvent {
             | Self::DropType { .. }
             | Self::ConditionalEnumMutation { may_drop: true, .. } => Cat::ALL.to_vec(),
             Self::Comment {
+                object_type: CommentObject::View | CommentObject::MaterializedView,
+                ..
+            } => vec![Cat::TableComments],
+            Self::Comment {
                 object_type: CommentObject::Index,
                 ..
             } => vec![Cat::Indexes],
-            Self::Comment { .. } => vec![Cat::Columns],
+            Self::Comment { .. } => Vec::new(),
         }
     }
 

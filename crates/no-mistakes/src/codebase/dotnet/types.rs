@@ -63,7 +63,8 @@ pub(crate) struct AttributeFacts {
     pub possible_bases: BTreeSet<String>,
     pub globals: Vec<Import>,
     pub local: Vec<(std::ops::Range<usize>, Import)>,
-    pub methods: Vec<MethodAttribute>,
+    pub classes: Vec<AttributeUsage>,
+    pub methods: Vec<AttributeUsage>,
 }
 
 #[derive(Debug, Clone)]
@@ -75,7 +76,7 @@ pub(crate) struct Import {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct MethodAttribute {
+pub(crate) struct AttributeUsage {
     pub owner: Option<String>,
     pub offset: usize,
     pub name: String,

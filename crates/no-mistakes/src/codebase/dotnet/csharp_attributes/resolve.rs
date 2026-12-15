@@ -1,10 +1,10 @@
-use super::{Import, MethodAttribute};
+use super::{AttributeUsage, Import};
 use std::{collections::BTreeSet, ops::Range};
 
 // Bind each spelling independently. For example an alias for Fact has no
 // bearing on finding FactAttribute in an imported namespace.
 pub(super) fn candidates(
-    usage: &MethodAttribute,
+    usage: &AttributeUsage,
     local: &[(Range<usize>, Import)],
     globals: &[Import],
 ) -> BTreeSet<String> {
@@ -56,6 +56,10 @@ fn is_xunit(name: &str) -> bool {
         short_form(name),
         "Fact" | "Theory" | "Xunit.Fact" | "Xunit.Theory"
     )
+}
+
+pub(super) fn is_setup_fixture(name: &str) -> bool {
+    short_form(name).rsplit(['.', ':']).next() == Some("SetUpFixture")
 }
 
 pub(super) fn is_test(raw: &str) -> bool {

@@ -1,7 +1,7 @@
 mod conditions;
 mod resolve;
 
-use super::types::{AttributeFacts, Import, MethodAttribute};
+use super::types::{AttributeFacts, AttributeUsage, Import};
 use resolve::candidates;
 pub(super) use resolve::resolve_project_attributes;
 use tree_sitter::Node;
@@ -69,26 +69,19 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
             }
             "attribute" => {
                 if let Some(name) = node.child_by_field_name("name") {
-                    let normalized = attribute_name(name, source);
-                    let method = node
-                        .parent()
-                        .and_then(|list| list.parent())
-                        .is_some_and(|owner| owner.kind() == "method_declaration");
-                    if matches!(
-                        normalized.rsplit(['.', ':']).next(),
-                        Some("SetUpFixture" | "SetUpFixtureAttribute")
-                    ) {
-                        filter_blocker = Some("NUnit setup can affect other classes");
-                    }
-                    if method {
-                        let last = name.child_by_field_name("name").unwrap_or(name);
-                        imports.methods.push(MethodAttribute {
-                            owner: method_owner(node, source),
-                            offset: node.start_byte(),
-                            name: normalized,
-                            verbatim: source[last.byte_range()].starts_with('@'),
-                        });
-                    }
+                    let owner = node.parent().and_then(|list| list.parent());
+                    let usages = match owner.map(|owner| owner.kind()) {
+                        Some("method_declaration") => &mut imports.methods,
+                        Some("class_declaration" | "record_declaration") => &mut imports.classes,
+                        _ => continue,
+                    };
+                    let last = name.child_by_field_name("name").unwrap_or(name);
+                    usages.push(AttributeUsage {
+                        owner: method_owner(node, source),
+                        offset: node.start_byte(),
+                        name: attribute_name(name, source),
+                        verbatim: source[last.byte_range()].starts_with('@'),
+                    });
                 }
             }
             _ => {}
@@ -172,6 +165,14 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
 
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {
     let facts = &file.attributes;
+    // Class attributes can use aliases declared later in the traversal or in another file.
+    if facts.classes.iter().any(|usage| {
+        candidates(usage, &facts.local, globals)
+            .iter()
+            .any(|target| resolve::is_setup_fixture(target))
+    }) {
+        file.filter_blocker = Some("NUnit setup can affect other classes");
+    }
     for usage in &facts.methods {
         let targets = candidates(usage, &facts.local, globals);
         if targets.iter().any(|target| resolve::is_test(target)) {

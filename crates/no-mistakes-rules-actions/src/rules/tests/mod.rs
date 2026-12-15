@@ -1,8 +1,8 @@
 // no-mistakes-disable-file test-correspondence: shared test harness for rules:: unit tests
 
 mod config;
-mod directives;
 pub(crate) use config::*;
+use no_mistakes_rule_kernel::disable_comments::{has_disable_file_comment, DirectiveSource};
 
 use crate::rules::host::{
     ActionsRuleHost, FileSelection, PositionalYaml, SelectedRuleFiles, YamlParseError,
@@ -19,7 +19,7 @@ use no_mistakes_rule_kernel::path_filter::{
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use no_mistakes_rule_kernel::suppression::SuppressionSources;
+use no_mistakes_rule_kernel::suppression::{retain_unsuppressed_with_index, SuppressionSources};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -111,7 +111,7 @@ impl RuleSources for TestActionsHost<'_> {
 }
 
 impl SuppressionSources for TestActionsHost<'_> {
-    type Index = directives::SimpleDirectiveIndex;
+    type Index = DirectiveSource<String>;
     const ALLOW_ABSOLUTE_PATHS: bool = false;
 
     fn load_index(
@@ -121,7 +121,7 @@ impl SuppressionSources for TestActionsHost<'_> {
         _is_absolute: bool,
     ) -> Option<Self::Index> {
         let source = std::fs::read_to_string(candidate).ok()?;
-        Some(directives::SimpleDirectiveIndex::new(source))
+        Some(DirectiveSource(source))
     }
 }
 
@@ -377,11 +377,11 @@ impl ActionsRuleHost for TestActionsHost<'_> {
     }
 
     fn suppress_with_source(&self, findings: &mut Vec<RuleFinding>, source: &str) {
-        directives::suppress_with_source(findings, source);
+        retain_unsuppressed_with_index(findings, &DirectiveSource(source));
     }
 
     fn has_disable_file_comment(&self, source: &str, rule_id: &str) -> bool {
-        directives::has_disable_file_comment(source, rule_id)
+        has_disable_file_comment(source, rule_id)
     }
 
     fn skip_empty_allow_audit(&self, _rule: &RuleDef, allow_empty: bool) -> bool {

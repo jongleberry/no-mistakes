@@ -4,6 +4,7 @@ pub mod baseline;
 pub mod check_ratchet;
 pub mod config;
 pub mod diagnostics;
+pub mod disable_comments;
 pub mod file_diagnostics;
 pub mod finding;
 pub mod path_filter;

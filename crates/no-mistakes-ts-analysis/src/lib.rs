@@ -1,7 +1,7 @@
 pub mod ancestry;
 pub mod bound_comments;
 pub mod call_sites;
-pub mod comment_parser;
+pub use no_mistakes_ts_facts::comment_parser;
 pub mod fetch;
 #[doc(hidden)]
 pub mod fx {

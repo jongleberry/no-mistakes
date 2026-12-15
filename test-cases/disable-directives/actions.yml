@@ -1,0 +1,12 @@
+# no-mistakes-disable-file *
+# no-mistakes-disable-file
+# no-mistakes-disable-file check,other
+# no-mistakes-disable-file file-check: accepted
+name: example
+# no-mistakes-disable-file check
+# no-mistakes-disable-next-line other check
+first: value # no-mistakes-disable-line check-extra
+# no-mistakes-disable-next-line check: accepted
+second: value
+third: value # no-mistakes-disable-line check accepted
+fourth: "# no-mistakes-disable-line check"

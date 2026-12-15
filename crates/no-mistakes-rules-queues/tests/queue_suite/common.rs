@@ -2,9 +2,9 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::config::queues::{
     QueueConfig, QueueFactoryRoles, QueuesTopLevelConfig,
 };
+use no_mistakes_rule_kernel::disable_comments::DirectiveSource;
 use no_mistakes_rule_kernel::suppression::{
-    suppress_domain_findings_with_sources, DisableDirective, SuppressionIndex, SuppressionSources,
-    SuppressionTarget,
+    suppress_domain_findings_with_sources, SuppressionSources, SuppressionTarget,
 };
 use no_mistakes_rules_queues::extract::{
     extract_program_with_scoping, needs_enqueue_scoping, needs_job_id_scoping,
@@ -76,53 +76,10 @@ impl PathRemapper for FactsPathRemapper {
     }
 }
 
-struct TestDirectiveIndex {
-    source: String,
-}
-
-impl SuppressionIndex for TestDirectiveIndex {
-    fn matching(&self, rule: &str, line: Option<u32>, _: bool) -> Option<DisableDirective> {
-        for (idx, text) in self.source.lines().enumerate() {
-            let dir_line = (idx + 1) as u32;
-            let Some((_, rest)) = text.split_once("//") else {
-                continue;
-            };
-            let rest = rest.trim_start();
-            let (kind, tail) = if let Some(after) = rest.strip_prefix("no-mistakes-disable-file") {
-                ("file", after)
-            } else if let Some(after) = rest.strip_prefix("no-mistakes-disable-next-line") {
-                ("next-line", after)
-            } else if let Some(after) = rest.strip_prefix("no-mistakes-disable-line") {
-                ("line", after)
-            } else {
-                continue;
-            };
-            let rules_part = tail.split(':').next().unwrap_or("");
-            if !rules_part
-                .split(|c: char| c.is_whitespace() || c == ',')
-                .any(|item| item == rule)
-            {
-                continue;
-            }
-            match kind {
-                "file" => return Some(DisableDirective::File { line: dir_line }),
-                "next-line" if Some(dir_line + 1) == line => {
-                    return Some(DisableDirective::NextLine { line: dir_line });
-                }
-                "line" if Some(dir_line) == line => {
-                    return Some(DisableDirective::Line { line: dir_line });
-                }
-                _ => {}
-            }
-        }
-        None
-    }
-}
-
 struct DiskSources;
 
 impl SuppressionSources for DiskSources {
-    type Index = TestDirectiveIndex;
+    type Index = DirectiveSource<String>;
     const ALLOW_ABSOLUTE_PATHS: bool = true;
 
     fn load_index(&self, root: &Path, candidate: &Path, is_absolute: bool) -> Option<Self::Index> {
@@ -132,7 +89,7 @@ impl SuppressionSources for DiskSources {
             root.join(candidate)
         };
         let source = std::fs::read_to_string(path).ok()?;
-        Some(TestDirectiveIndex { source })
+        Some(DirectiveSource(source))
     }
 }
 
@@ -322,4 +279,25 @@ pub fn suppress_queue_findings(root: &Path, findings: &mut Vec<CheckFinding>) {
             identity: None,
         }
     });
+}
+
+#[test]
+fn queue_suppressions_respect_quotes_and_directive_precedence() {
+    use no_mistakes_rule_kernel::suppression::{DisableDirective, SuppressionIndex};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/disable-directives");
+    let index = DiskSources
+        .load_index(&root, Path::new("queues.ts"), false)
+        .unwrap();
+    for line in [2, 5] {
+        assert_eq!(index.matching("check", Some(line), true), None);
+    }
+    assert_eq!(
+        index.matching("check", Some(7), true),
+        Some(DisableDirective::NextLine { line: 6 })
+    );
+    assert_eq!(
+        index.matching("check", Some(8), true),
+        Some(DisableDirective::Line { line: 8 })
+    );
 }

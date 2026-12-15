@@ -53,8 +53,7 @@ pub(crate) fn deduplicate_analysis_paths<'a>(
 }
 
 use no_mistakes_ts_analysis::comment_parser::{
-    comment_body, is_word_char, leading_comment_text, line_comment_start, CommentKind,
-    LineCommentScanState,
+    comment_body, line_comment_start, rule_part_matches, LineCommentScanState,
 };
 
 include!("discovery.rs");
@@ -62,6 +61,8 @@ include!("discovery_preserve.rs");
 include!("visible_snapshot.rs");
 include!("disable_comments.rs");
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+use no_mistakes_ts_analysis::comment_parser::CommentKind;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod comment_parser_markdown_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

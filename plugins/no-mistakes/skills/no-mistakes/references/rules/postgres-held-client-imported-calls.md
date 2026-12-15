@@ -68,9 +68,10 @@ call whose resolved callee is a repository function when:
     imported from an external module.
 
 Reassigning a client variable leaves its checkout open. An intact alias can
-still release it. A matching position in an array-literal destructure, such
-as `const [alias] = [client]`, preserves that identity; a replacement value,
-uncertain default, nested non-match, or spread stays conservative. A same-file
+still release it. A matching position in an array-literal source, such as
+`const [alias] = [client]`, preserves that identity; a replacement value,
+uncertain default, nested non-match, or position made uncertain by a spread
+stays conservative. A same-file
 helper can release a captured client or one passed directly, including through
 a matching object property. Releasing a different local client with the same
 name does not count. A bound argument may have captured an earlier value.

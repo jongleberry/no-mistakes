@@ -69,9 +69,9 @@ Reassigning a variable leaves the original checkout outstanding. For example,
 after `const original = client` and `client = replacement`, a pool query
 still reports until `original.release()`. A direct alias can also release
 the checkout while both names still refer to it. A matching position in an
-array-literal destructure, such as `const [alias] = [client]`, preserves that
-identity; a replacement value, uncertain default, nested non-match, or spread
-stays conservative.
+array-literal source, such as `const [alias] = [client]`, preserves that
+identity; a replacement value, uncertain default, nested non-match, or position
+made uncertain by a spread stays conservative.
 
 Inside an awaited helper, a `break` or `continue` can skip the release in a
 `do` loop.

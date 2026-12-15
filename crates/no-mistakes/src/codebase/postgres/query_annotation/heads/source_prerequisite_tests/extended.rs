@@ -1,4 +1,4 @@
-use super::*;
+use super::{failures, prepared, resolve, BTreeSet, Path, PathBuf};
 use no_mistakes_invocation::RepoPath;
 
 fn fixture_file(root: &Path, name: &str) -> PathBuf {

@@ -5,6 +5,7 @@ pub const TEST_INSTRUMENTATION_ENABLED: bool = cfg!(feature = "test-instrumentat
 
 pub mod catalog;
 pub mod collect;
+use no_mistakes_rule_kernel::diagnostics;
 pub mod embedded;
 pub mod embedded_dml;
 pub mod executed_source;

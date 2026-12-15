@@ -76,7 +76,7 @@ fn max_proofs_require_trusted_append_origins_and_safe_local_uses() {
     let file = prepared("annotation-trusted-append.mts", &profile, &profile);
     let embedded = &file.postgres().embedded_sql[0].1;
     assert_eq!(embedded.calls.len(), 7);
-    let heads = file.postgres().query_annotation_heads.as_ref().unwrap();
+    let heads = super::view(&file).heads.unwrap();
     for index in [0, 6] {
         let call = &embedded.calls[index];
         assert_eq!(call.variants.len(), 1);

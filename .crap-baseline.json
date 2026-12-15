@@ -56,13 +56,13 @@
       "maxComplexity": 31
     },
     {
-      "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/helper_heads/imports.rs",
+      "file": "crates/no-mistakes-postgres-engine/src/query_annotation/heads/helper_heads/imports.rs",
       "symbol": "module_projection",
       "max": 32,
       "maxComplexity": 31
     },
     {
-      "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/heads/returned_params/literal.rs",
+      "file": "crates/no-mistakes-postgres-engine/src/query_annotation/heads/returned_params/literal.rs",
       "symbol": "function",
       "max": 32,
       "maxComplexity": 31

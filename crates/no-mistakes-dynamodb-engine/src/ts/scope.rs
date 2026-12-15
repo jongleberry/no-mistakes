@@ -182,7 +182,7 @@ impl<'a> TsCollector<'a> {
             if let Some((op, call_span, captured)) = self.take_local_paginator(id.name.as_str()) {
                 self.for_await_paginator = true;
                 self.with_loop_scope(stmt.span, Some(stmt.right.span()), false, |this| {
-                    this.record_captured_op(call_span, op, captured, None);
+                    this.record_captured_op(call_span, op, captured.clone(), None);
                     this.for_await_paginator = false;
                     this.walk_for_left(&stmt.left);
                     this.visit_statement(&stmt.body);

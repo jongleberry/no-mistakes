@@ -700,3 +700,46 @@ export async function multilineSpreadQueryWarnings(paging: Record<string, unknow
   );
   return [r1.Items, r2.Items];
 }
+
+export async function continueAssignThenBreakSendsScan() {
+  let cmd: unknown;
+  while (true) {
+    if (cmd) break;
+    cmd = new ScanCommand({ TableName: "orders" });
+    continue;
+  }
+  await client.send(cmd as never);
+}
+
+export async function forUpdateDoesNotHideFirstBreakScan(ready: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  for (
+    ;
+    ;
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    })
+  ) {
+    if (ready) break;
+  }
+  await client.send(cmd as never);
+}
+
+export async function finallySendsScanReturnedFromSwitch(mode: string) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  try {
+    switch (mode) {
+      default:
+        cmd = new ScanCommand({ TableName: "orders" });
+        return;
+    }
+  } finally {
+    await client.send(cmd as never);
+  }
+}

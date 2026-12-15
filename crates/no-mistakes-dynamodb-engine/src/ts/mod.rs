@@ -8,6 +8,7 @@ mod exit_frames;
 mod expr;
 mod imports;
 mod literals;
+mod loop_carry;
 mod member_mut;
 mod scope;
 mod try_flow;

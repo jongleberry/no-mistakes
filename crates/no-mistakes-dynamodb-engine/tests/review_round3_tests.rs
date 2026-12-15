@@ -86,14 +86,16 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     // uncalled helper isolation (180), differing-input Scan branch join (215), guarded IIFE scan (319),
     // mixed Scan/Query IIFE (416), IIFE try/return/finally pending return scan (448),
     // caught throw scan (555), switch default/no-default scans (572, 584), loop break/continue (614, 626, 640),
-    // and switch-hoisted `var` scans (670, 679); while(true) continue+Query break (659), returning-if-arm,
+    // and switch-hoisted `var` scans (670, 679), continue-then-break (711),
+    // first-iteration for-update break (727), and finally-after-switch return (743);
+    // while(true) continue+Query break (659), returning-if-arm,
     // try/finally Query replacement (432), and all-return switch (600) stay silent.
     let ts_scans = ts_findings("scan");
     assert_eq!(
         ts_scans,
         vec![
             136, 143, 152, 158, 165, 180, 215, 319, 416, 448, 506, 555, 572, 584, 614, 626, 640,
-            670, 679
+            670, 679, 711, 727, 743,
         ],
         "TS scans: {ts_scans:?}"
     );

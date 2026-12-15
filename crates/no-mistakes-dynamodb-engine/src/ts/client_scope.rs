@@ -17,9 +17,9 @@ pub(super) fn join_client_scopes(
 
 #[derive(Clone)]
 pub(super) struct BranchSnapshot {
-    consts: FxHashMap<String, StaticExpr>,
-    cmds: Vec<FxHashMap<String, CommandVarEntry>>,
-    clients: Vec<FxHashMap<String, bool>>,
+    pub(super) consts: FxHashMap<String, StaticExpr>,
+    pub(super) cmds: Vec<FxHashMap<String, CommandVarEntry>>,
+    pub(super) clients: Vec<FxHashMap<String, bool>>,
 }
 
 impl BranchSnapshot {

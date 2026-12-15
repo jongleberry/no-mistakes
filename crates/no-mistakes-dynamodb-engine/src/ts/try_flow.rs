@@ -7,7 +7,7 @@ impl<'a> TsCollector<'a> {
     pub(super) fn walk_try_statement(&mut self, stmt: &TryStatement<'a>) {
         let before_reachable = self.reachable;
         let before = self.snapshot_scopes();
-        let pushed_ret = stmt.finalizer.is_some() && !self.return_exit_frames.is_empty();
+        let pushed_ret = stmt.finalizer.is_some();
         if pushed_ret {
             self.push_return_exit_frame();
         }

@@ -1,9 +1,9 @@
 use super::client_scope::BranchSnapshot;
 use super::literals::unwrap_ast;
 use super::visit::TsCollector;
-use oxc_ast::ast::{Expression, ForStatement, IfStatement, SwitchStatement};
+use oxc_ast::ast::{Expression, IfStatement, SwitchStatement};
 use oxc_ast_visit::Visit;
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 
 pub(super) fn is_unconditional_test(test: Option<&Expression<'_>>) -> bool {
     match test.map(unwrap_ast) {
@@ -14,7 +14,7 @@ pub(super) fn is_unconditional_test(test: Option<&Expression<'_>>) -> bool {
 }
 
 impl<'a> TsCollector<'a> {
-    fn finish_loop_exits(
+    pub(super) fn finish_loop_exits(
         &mut self,
         entry: BranchSnapshot,
         before_reachable: bool,
@@ -51,7 +51,7 @@ impl<'a> TsCollector<'a> {
         span: Span,
         header: Option<Span>,
         always_true: bool,
-        walk_fn: impl FnOnce(&mut Self),
+        mut walk_fn: impl FnMut(&mut Self),
     ) {
         let label = self.pending_label.take();
         let before = self.snapshot_scopes();
@@ -65,6 +65,8 @@ impl<'a> TsCollector<'a> {
         self.push_client_scope();
         self.scope_stack.push(span);
         walk_fn(self);
+        // One more iteration so a later break sees assignments saved by continue.
+        self.replay_carried_iteration(None, &mut walk_fn);
         self.scope_stack.pop();
         self.pop_client_scope();
         self.pop_command_scope();
@@ -72,38 +74,6 @@ impl<'a> TsCollector<'a> {
         self.finish_loop_exits(before, before_reachable, always_true);
         self.loop_depth -= 1;
         self.loop_header = prev_hdr;
-    }
-
-    pub(super) fn walk_c_style_for(&mut self, stmt: &ForStatement<'a>) {
-        let label = self.pending_label.take();
-        let always_true = is_unconditional_test(stmt.test.as_ref());
-        self.push_const_scope();
-        self.push_command_scope();
-        self.push_client_scope();
-        if let Some(init) = &stmt.init {
-            self.visit_for_statement_init(init);
-        }
-        let after_init = self.snapshot_scopes();
-        let before_reachable = self.reachable;
-        self.push_break_exit_frame(label, true);
-        self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = stmt.test.as_ref().map(|t| t.span());
-        self.scope_stack.push(stmt.span);
-        if let Some(test) = &stmt.test {
-            self.visit_expression(test);
-        }
-        if let Some(update) = &stmt.update {
-            self.visit_expression(update);
-        }
-        self.visit_statement(&stmt.body);
-        self.scope_stack.pop();
-        self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
-        self.finish_loop_exits(after_init, before_reachable, always_true);
-        self.pop_client_scope();
-        self.pop_command_scope();
-        self.pop_const_scope();
     }
 
     pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {

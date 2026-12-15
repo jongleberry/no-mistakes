@@ -296,3 +296,11 @@ fn role_schema_creation_cannot_replace_the_fallback_definition() {
         .unwrap();
     assert!(!function.has_proven_identity());
 }
+
+#[test]
+fn catalog_qualified_signature_restores_identity_after_shadowed_drop() {
+    let state = replay_review_fixture("replay-money.sql");
+    let function = state.functions.values().next().unwrap();
+    assert!(function.has_proven_identity());
+    assert!(function.comment.is_none());
+}

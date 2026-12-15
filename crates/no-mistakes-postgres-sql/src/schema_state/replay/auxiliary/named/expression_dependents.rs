@@ -99,7 +99,16 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
                 .collect(),
         };
         inspect.drop_local(key, relation, &mut dependencies);
-        if !inspect.unknown.is_empty() {
+        // A possible type cascade can compromise key proofs. Policy and trigger
+        // expressions leave query facts intact, as do routine-only gaps.
+        if matches!(
+            object,
+            DroppedObject::NamedTypes { .. } | DroppedObject::UntrackedType(_)
+        ) && inspect
+            .unknown
+            .iter()
+            .any(|category| matches!(category, Cat::Constraints | Cat::Indexes | Cat::Partitions))
+        {
             let categories = if inspect.unknown.contains(&Cat::Partitions) {
                 Cat::ALL.to_vec()
             } else {

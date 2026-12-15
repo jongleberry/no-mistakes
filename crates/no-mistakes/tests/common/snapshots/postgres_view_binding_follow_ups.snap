@@ -301,6 +301,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "replay-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay-shadowed-check-queries.sql",
+          "line": 1,
+          "message": "replay-shadowed-check-queries.sql:1: SELECT can return every row of control; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.control;",
+          "target": "table:control"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "replay-qualified": {
     "exitCode": 1,
     "report": {

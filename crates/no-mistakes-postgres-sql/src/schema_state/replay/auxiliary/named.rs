@@ -66,13 +66,11 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
         } => types::drop(state, name, *if_exists, *cascade, event, at),
         Event::CreateFunction(create) => {
             let (schema, name) = creation_key(state, &create.target.name);
+            let signature = create.target.argument_types.as_deref().unwrap_or(&[]);
             let key = SchemaFunctionKey {
                 schema,
                 name,
-                argument_types: canonical_arguments(
-                    state,
-                    create.target.argument_types.as_deref().unwrap_or(&[]),
-                ),
+                argument_types: canonical_arguments(state, signature),
             };
             let previous = state.functions.get(&key);
             let definite = (create.target.name.schema.is_some()
@@ -81,10 +79,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     .iter()
                     .take_while(|schema| **schema != key.schema)
                     .any(|schema| schema == "$user"))
-                && !key
-                    .argument_types
-                    .iter()
-                    .any(|arg| type_uses_search_path(arg));
+                && !signature.iter().any(|arg| type_uses_search_path(arg));
             if previous.is_none()
                 || create.replace
                 || (definite && previous.is_some_and(|function| !function.has_proven_identity()))

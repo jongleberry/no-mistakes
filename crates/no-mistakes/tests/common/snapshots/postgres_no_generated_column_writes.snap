@@ -1819,6 +1819,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE pg_temp.renamed_item SET g = 1;",
           "target": "g"
+        },
+        {
+          "file": "rename-guard.sql",
+          "import": "renamed_skip.g",
+          "line": 141,
+          "message": "rename-guard.sql:141: do not write generated column `renamed_skip.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE pg_temp.renamed_skip SET g = 1;",
+          "target": "g"
         }
       ],
       "warnings": []

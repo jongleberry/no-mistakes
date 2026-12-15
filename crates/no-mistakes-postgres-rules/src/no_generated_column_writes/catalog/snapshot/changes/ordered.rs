@@ -49,23 +49,19 @@ impl MigrationChanges<'_> {
         } else {
             key.to_owned()
         };
-        // A separate guarded creation could have supplied the dropped
-        // relation after the original CREATE chose a later schema.
-        let separate = self.guarded_creates.contains(&qualified);
         if let Some(paths) = self.placements.get_mut(bare) {
             let reached = |schema: &String| qualified == format!("{schema}.{bare}");
             for path in paths.iter_mut() {
-                if !separate
-                    && matches!(
-                        event,
-                        SqlTableSchemaEvent::Drop {
-                            if_exists: false,
-                            ..
-                        }
-                    )
-                {
-                    // Without a later creation, successful lookup excludes
-                    // placements after the reached namespace.
+                if matches!(
+                    event,
+                    SqlTableSchemaEvent::Drop {
+                        if_exists: false,
+                        ..
+                    }
+                ) {
+                    // CREATE SCHEMA already pruned later namespaces from
+                    // these paths. IF NOT EXISTS alone can be a no-op and
+                    // does not establish a new table lifetime.
                     if let Some(index) = path.iter().position(reached) {
                         path.truncate(index);
                     }

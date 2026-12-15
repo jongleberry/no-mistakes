@@ -130,3 +130,12 @@ CREATE TEMP TABLE early_item (id int, g int GENERATED ALWAYS AS (id + 1) STORED)
 SET search_path TO public, pg_temp;
 ALTER TABLE early_item RENAME TO renamed_early;
 UPDATE pg_temp.early_item SET g = 1;
+DISCARD TEMP;
+SET search_path TO public, app;
+CREATE TABLE skip_peer (id int);
+CREATE TABLE IF NOT EXISTS public.skip_peer (id int);
+DROP TABLE public.skip_peer;
+CREATE TEMP TABLE skip_peer (id int, g int GENERATED ALWAYS AS (id+1) STORED);
+SET search_path TO app, pg_temp;
+ALTER TABLE skip_peer RENAME TO renamed_skip;
+UPDATE pg_temp.renamed_skip SET g = 1;

@@ -17,6 +17,8 @@ fn native_class_filters() {
         ("dotnet", "managed/Parent.cs"),
         ("swift", "suite/Tests/OrbitChecks/Parent.swift"),
         ("swift", "suite/Tests/OrbitChecks/Combined.swift"),
+        ("dotnet", "managed/AssemblyHooks.cs"),
+        ("dotnet", "managed/Partial.cs"),
         ("dotnet", "managed/Setup.cs"),
         ("dotnet", "managed/AliasedSetup.cs"),
         ("dotnet", "managed/ConditionalSetup.cs"),

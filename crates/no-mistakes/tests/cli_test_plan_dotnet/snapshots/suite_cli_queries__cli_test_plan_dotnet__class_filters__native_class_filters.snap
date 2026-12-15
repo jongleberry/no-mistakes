@@ -117,6 +117,24 @@ expression: "serde_json::to_string_pretty(&rows).unwrap()"
     ]
   ],
   [
+    "managed/AssemblyHooks.cs",
+    true,
+    "MSTest assembly hooks can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Partial.cs",
+    true,
+    "Inherited tests may run under another class",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
     "managed/Setup.cs",
     true,
     "NUnit setup can affect other classes",

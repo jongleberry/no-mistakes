@@ -1,5 +1,6 @@
 use super::{AttributeUsage, Import};
 use std::{collections::BTreeSet, ops::Range};
+use tree_sitter::Node;
 
 // Bind each spelling independently. For example an alias for Fact has no
 // bearing on finding FactAttribute in an imported namespace.
@@ -58,8 +59,28 @@ fn is_xunit(name: &str) -> bool {
     )
 }
 
-pub(super) fn is_setup_fixture(name: &str) -> bool {
-    short_form(name).rsplit(['.', ':']).next() == Some("SetUpFixture")
+pub(super) fn method_owner(attribute: Node<'_>, source: &str) -> Option<String> {
+    let method = attribute.parent()?.parent()?;
+    let class = method.parent()?.parent()?;
+    if class.kind() != "class_declaration" {
+        return None;
+    }
+    let name = super::identifier(&source[class.child_by_field_name("name")?.byte_range()]);
+    name.chars()
+        .all(|c| c.is_alphanumeric() || c == '_')
+        .then(|| name.to_owned())
+}
+
+pub(super) fn shared_setup(targets: &BTreeSet<String>) -> Option<&'static str> {
+    targets.iter().find_map(
+        |target| match short_form(target).rsplit(['.', ':']).next()? {
+            "SetUpFixture" => Some("NUnit setup can affect other classes"),
+            "AssemblyInitialize" | "AssemblyCleanup" => {
+                Some("MSTest assembly hooks can affect other classes")
+            }
+            _ => None,
+        },
+    )
 }
 
 pub(super) fn is_test(raw: &str) -> bool {

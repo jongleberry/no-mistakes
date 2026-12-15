@@ -43,7 +43,8 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                 let mut cursor = node.walk();
                 if node.named_children(&mut cursor).any(|child| {
                     child.kind() == "base_list"
-                        || (child.kind() == "modifier" && &source[child.byte_range()] == "abstract")
+                        || (child.kind() == "modifier"
+                            && matches!(&source[child.byte_range()], "abstract" | "partial"))
                 }) {
                     filter_blocker = Some("Inherited tests may run under another class");
                 }
@@ -84,7 +85,7 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
                     };
                     let last = name.child_by_field_name("name").unwrap_or(name);
                     usages.push(AttributeUsage {
-                        owner: method_owner(node, source),
+                        owner: resolve::method_owner(node, source),
                         offset: node.start_byte(),
                         name: attribute_name(name, source),
                         verbatim: source[last.byte_range()].starts_with('@'),
@@ -111,18 +112,6 @@ pub(super) fn collect_attribute_flags(source: &str) -> AttributeFlags {
         is_support,
         imports,
     }
-}
-
-fn method_owner(attribute: Node<'_>, source: &str) -> Option<String> {
-    let method = attribute.parent()?.parent()?;
-    let class = method.parent()?.parent()?;
-    if class.kind() != "class_declaration" {
-        return None;
-    }
-    let name = identifier(&source[class.child_by_field_name("name")?.byte_range()]);
-    name.chars()
-        .all(|c| c.is_alphanumeric() || c == '_')
-        .then(|| name.to_owned())
 }
 
 fn identifier(name: &str) -> &str {
@@ -172,16 +161,17 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
 
 pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {
     let facts = &file.attributes;
-    // Class attributes can use aliases declared later in the traversal or in another file.
-    if facts.non_methods.iter().any(|usage| {
-        candidates(usage, &facts.local, globals)
-            .iter()
-            .any(|target| resolve::is_setup_fixture(target))
-    }) {
-        file.filter_blocker = Some("NUnit setup can affect other classes");
+    for usage in &facts.non_methods {
+        let targets = candidates(usage, &facts.local, globals);
+        if let Some(reason) = resolve::shared_setup(&targets) {
+            file.filter_blocker = Some(reason);
+        }
     }
     for usage in &facts.methods {
         let targets = candidates(usage, &facts.local, globals);
+        if let Some(reason) = resolve::shared_setup(&targets) {
+            file.filter_blocker = Some(reason);
+        }
         if targets.iter().any(|target| resolve::is_test(target)) {
             file.has_test_methods = true;
             file.is_support = false;

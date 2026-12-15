@@ -89,3 +89,39 @@ pub(super) fn record_gap(
         categories: categories.to_vec(),
     });
 }
+
+pub(super) fn unknown_column_rename(
+    state: &mut SchemaState,
+    table: &super::SqlQualifiedName,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    at: &SchemaProvenance,
+) {
+    use crate::idents::stored_identifier;
+
+    // A rename can change a descendant's key, but cannot introduce an edge.
+    let roots = state
+        .relations
+        .keys()
+        .filter(|key| stored_identifier(&key.1) == stored_identifier(&table.name))
+        .cloned()
+        .collect();
+    let targets = super::drop_descendant_closure(state, roots, true);
+    for key in targets.dropped.into_iter().chain(targets.uncertain) {
+        let relation = state
+            .relations
+            .get_mut(&key)
+            .expect("existing rename candidate");
+        if relation.partition_key.is_some() {
+            relation.mark_possible_detachment(reason, at);
+        }
+    }
+    for relation in state.relations.values_mut() {
+        for category in categories {
+            if *category != SchemaCoverageCategory::Partitions {
+                relation.mark_mutation_unknown(*category, reason, at);
+            }
+        }
+    }
+    super::record_unbound(state, categories, reason, at);
+}

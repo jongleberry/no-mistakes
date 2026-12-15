@@ -158,6 +158,13 @@ pub(in crate::schema_state::replay) fn unknown_path_gap(
             comment,
             ..
         } => (table, Some((column, comment))),
+        Kind::AlterTable {
+            table,
+            mutation: crate::schema_state::SqlSchemaTableMutation::RenameColumn { .. },
+            ..
+        } => {
+            return super::gaps::unknown_column_rename(state, table, categories, reason, provenance)
+        }
         _ => return poison_all_defined(state, categories, reason, provenance),
     };
     if executed_comment(kind) {

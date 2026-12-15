@@ -33,7 +33,8 @@ pub fn catalog_findings(
             finding
         };
         let Some(key) = &table.partition_key else {
-            if catalog.skipped().dropped_partition(&table.name) {
+            // Replay withholds unproven keys and reports the gap separately.
+            if catalog.is_migration_only() || catalog.skipped().dropped_partition(&table.name) {
                 continue;
             }
             findings.push(finding(

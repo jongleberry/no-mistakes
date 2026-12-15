@@ -97,3 +97,15 @@ fn postgres_required_predicates_transaction_boundaries_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn postgres_required_predicates_unknown_rename_check_json_snapshot() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-state/edge-cases");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_unknown_rename",
+        &[("replay", root.clone(), root.join("rename-layout.yml"))],
+        &[],
+        &[],
+    );
+}

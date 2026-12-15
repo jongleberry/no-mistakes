@@ -1,0 +1,10 @@
+CREATE TABLE public.logs (id integer) PARTITION BY RANGE (id);
+CREATE TABLE public.logs_default PARTITION OF public.logs DEFAULT;
+CREATE TABLE public.audit (id integer) PARTITION BY LIST (id);
+CREATE TABLE public.review_partitioned (id integer) PARTITION BY RANGE (id);
+CREATE TABLE public.by_region PARTITION OF public.review_partitioned DEFAULT PARTITION BY LIST (id);
+SELECT pg_catalog.set_config('search_path', 'pub' || 'lic', false);
+ALTER TABLE review_partitioned RENAME COLUMN id TO renamed_id;
+RESET search_path;
+CREATE TABLE public.new_logs (id integer) PARTITION BY RANGE (id);
+CREATE TABLE public.new_logs_default PARTITION OF public.new_logs DEFAULT;

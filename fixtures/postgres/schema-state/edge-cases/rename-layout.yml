@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [rename-layout.sql]
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      executorNames: []
+      include: []
+      sqlInclude: [rename-reads.sql]
+      partitionKeys: require

@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rename-reads.sql",
+          "import": "public.audit.id",
+          "line": 3,
+          "message": "rename-reads.sql:3: SELECT reads partitioned table public.audit without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.audit;",
+          "target": "public.audit"
+        }
+      ],
+      "warnings": [
+        "postgres-required-predicates checked known partition keys. Migration replay could not prove the full partition layout. Only a proven sole DEFAULT leaf exempts a range table. Supply a complete catalog to resolve the uncertainty."
+      ]
+    }
+  }
+}

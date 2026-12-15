@@ -178,7 +178,7 @@ pub(crate) fn named_project_match(
     for project in &projects {
         let Some(name) = project.policy_name.as_ref().filter(|name| names.contains(name)) else { continue };
         let matches = if let Some(directory) = &project.directory_fallback {
-            incomplete |= !directory.names_complete || config.tests.playwright.configs.as_ref().is_none_or(|configs| configs.values().len() != 1);
+            incomplete |= !directory.names_complete;
             fallback && directory.patterns.may_match(path)
         } else if let Ok(filter) = compile_project_filter(project) {
             filter.is_match(rel)

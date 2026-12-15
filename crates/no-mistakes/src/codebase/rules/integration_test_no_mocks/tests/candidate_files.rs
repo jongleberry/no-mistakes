@@ -113,12 +113,20 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
     }
 
     for (file, expected) in [
+        ("a*.config.ts", 1),
+        ("explicit pair", 1),
         ("missing.config.ts", 1),
         ("represented.config.ts", 0),
         ("absent.config.ts", 0),
         ("dynamic-name.config.ts", 1),
     ] {
         let mut config = make_config(file);
+        if file == "explicit pair" {
+            config.tests.playwright.configs = Some(StringOrList::Many(vec![
+                "absent.config.ts".into(),
+                "another.config.ts".into(),
+            ]));
+        }
         config.rules[0].tests.playwright.push("mobile".to_string());
         config
             .tests

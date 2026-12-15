@@ -100,6 +100,8 @@ pub(crate) fn load_with_directory_policy(
         tsconfig_catalog,
         &visible_files,
     );
+    // A closed list in one file cannot rule out policies in another config.
+    let single_config = configs.is_some() && config_values.len() == 1;
     for raw in config_values {
         let path = resolve_config_path(root, &raw);
         if !visible_files.contains(&path) {
@@ -131,6 +133,14 @@ pub(crate) fn load_with_directory_policy(
             Some(&visible_files),
             policy,
         )?);
+    }
+    if !single_config {
+        for directory in projects
+            .iter_mut()
+            .filter_map(|p| p.directory_fallback.as_mut())
+        {
+            directory.names_complete = false;
+        }
     }
     Ok(projects)
 }

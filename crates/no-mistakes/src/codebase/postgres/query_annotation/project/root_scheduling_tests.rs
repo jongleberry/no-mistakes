@@ -1,9 +1,12 @@
+use super::super::project;
 use super::tests::prepared_fixture;
-use super::{evaluator, merge, parallel, prepare, ProjectedCalls};
+use super::{merge, parallel, prepare};
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::postgres::query_annotation::evaluate::ExecutionEvents;
 use crate::codebase::ts_source::FileIdMap;
-use rayon::prelude::*;
+use no_mistakes_postgres_engine::query_annotation::evaluate::ExecutionEvents;
+use no_mistakes_postgres_engine::query_annotation::project::evaluator;
+use no_mistakes_postgres_engine::query_annotation::project::merge as projection;
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -101,7 +104,7 @@ fn singleton_scheduling_preserves_serial_events_and_complete_projections() {
                 );
                 reference.push(parallel::ProfileProjection {
                     options: profile.options.clone(),
-                    projection: merge::reduce(serial, collect_executed),
+                    projection: projection::reduce(serial, collect_executed),
                 });
             }
             let parallel =
@@ -112,7 +115,7 @@ fn singleton_scheduling_preserves_serial_events_and_complete_projections() {
                     .keys()
                     .map(|path| (path.clone(), path.clone()))
                     .collect();
-                let mut output = ProjectedCalls::new();
+                let mut output = project::ProjectedCalls::new();
                 for profile in projections {
                     merge::apply(
                         &mut copies,

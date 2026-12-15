@@ -1,30 +1,15 @@
-use super::evaluate::{File, Value};
-use super::modules::Module;
+use no_mistakes_postgres_engine::query_annotation::project::{parallel, ProjectedCalls};
+#[cfg(test)]
+mod demand;
+mod merge;
+mod prepare;
+
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashMap;
-use std::collections::BTreeMap;
+
 use std::path::{Path, PathBuf};
-
-mod demand;
-pub(super) mod evaluator;
-mod merge;
-pub(in crate::codebase::postgres::query_annotation) mod output;
-mod parallel;
-mod prepare;
-pub(in crate::codebase::postgres::query_annotation) mod shared_init;
-mod work;
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ProjectedSql {
-    pub text: String,
-    pub complete: bool,
-    pub only_value_placeholders: bool,
-}
-
-pub(crate) type ProjectedCalls =
-    BTreeMap<(PathBuf, (u32, u32)), Result<Vec<ProjectedSql>, &'static str>>;
 
 /// Resolve owned syntax against the request's canonical module facts and
 /// resolver. No source reads or parsing occur in this projection.

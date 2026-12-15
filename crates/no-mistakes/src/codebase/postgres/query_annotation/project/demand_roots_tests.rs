@@ -1,6 +1,7 @@
 use super::tests::prepared_fixture;
-use super::{demand, project, File, Module};
+use super::{demand, project};
 use crate::diagnostics::{with_observer, InvocationObserver};
+use no_mistakes_postgres_engine::query_annotation::{evaluate::File, modules::Module};
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 

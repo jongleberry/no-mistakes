@@ -129,3 +129,6 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(test)]
+mod request_tests;

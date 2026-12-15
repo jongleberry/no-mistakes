@@ -44,7 +44,7 @@
       "maxComplexity": 32
     },
     {
-      "file": "crates/no-mistakes/src/codebase/postgres/query_annotation/evaluate/calls/rooted.rs",
+      "file": "crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/calls/rooted.rs",
       "symbol": "Evaluator::call_with_roots",
       "max": 31,
       "maxComplexity": 31

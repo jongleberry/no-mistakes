@@ -135,3 +135,33 @@ fn reference_free_entry_scopes_skip_prefix_walks_without_changing_the_saved_repo
         .work
         .contains_key("postgres.annotation.prefix_observer_batches"));
 }
+
+#[test]
+#[cfg(feature = "test-instrumentation")]
+fn readonly_alternatives_fixture_preserves_the_complete_public_report() {
+    for fixture in [
+        "annotation-scalar-alternatives",
+        "annotation-readonly-garbage",
+    ] {
+        check_public_fixture(fixture);
+    }
+}
+
+#[cfg(feature = "test-instrumentation")]
+fn check_public_fixture(fixture: &str) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/performance")
+        .join(fixture);
+    let expected: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("expected-report.json")).unwrap())
+            .unwrap();
+    let (off, disabled) = crate::benchmark_support::check_json_observed(&root, false).unwrap();
+    let (on, enabled) = crate::benchmark_support::check_json_observed(&root, true).unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&off).unwrap(),
+        expected
+    );
+    assert_eq!(off, on);
+    assert!(disabled.work.is_empty());
+    assert!(enabled.work["postgres.annotation.readonly_alternatives"] >= 2);
+}

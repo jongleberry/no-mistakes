@@ -2,7 +2,8 @@ use super::tests::prepared_fixture;
 use super::{merge, project, project_executed};
 use crate::codebase::check_facts::sql_source_prerequisites::{SqlProjection, SqlSourceKey};
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::postgres::query_annotation::evaluate::{ExecutionEvents, Value};
+use no_mistakes_postgres_engine::query_annotation::evaluate::{ExecutionEvents, Value};
+use no_mistakes_postgres_engine::query_annotation::project::merge as projection;
 use std::collections::BTreeSet;
 
 #[test]
@@ -68,11 +69,11 @@ fn discarded_generic_events_do_not_add_contextual_fact_prerequisites() {
             (path.clone(), span),
             vec![(true, Value::Unknown), (false, Value::Unknown)],
         )]);
-        let sources = merge::SourceEvents::from([(
+        let sources = projection::SourceEvents::from([(
             (path.clone(), span),
             vec![(true, [broken.clone()].into_iter().collect())],
         )]);
-        let projection = merge::reduce_with_sources(events, executed, sources);
+        let projection = projection::reduce_with_sources(events, executed, sources);
         let originals = [(path.clone(), path.clone())].into_iter().collect();
         merge::apply(
             &mut files,

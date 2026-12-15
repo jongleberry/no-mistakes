@@ -3,7 +3,8 @@
     reason = "Deadline and instrumentation tests require a real monotonic clock."
 )]
 use super::tests::prepared_fixture;
-use super::{evaluator, parallel, prepare, project};
+use super::{parallel, prepare, project};
+use no_mistakes_postgres_engine::query_annotation::project::evaluator;
 use std::collections::BTreeSet;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};

@@ -1,6 +1,9 @@
+use super::super::project;
 use super::tests::{legacy_demand_roots, prepared_fixture};
-use super::{evaluator, merge, prepare, ProjectedCalls};
-use crate::codebase::postgres::query_annotation::evaluate::ExecutionEvents;
+use super::{merge, prepare};
+use no_mistakes_postgres_engine::query_annotation::evaluate::ExecutionEvents;
+use no_mistakes_postgres_engine::query_annotation::project::evaluator;
+use no_mistakes_postgres_engine::query_annotation::project::merge as projection;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -83,13 +86,13 @@ fn actual_executor_seeds_preserve_every_legacy_event_and_both_public_projections
         // preferences. Compare the complete outputs of both, not only findings.
         for collect_executed in [false, true] {
             let apply = |events| {
-                let mut output = ProjectedCalls::new();
+                let mut output = project::ProjectedCalls::new();
                 let mut copies = prepared_fixture("helper-tracing-demand-roots", NAMES);
                 merge::apply(
                     &mut copies,
                     &originals,
                     &profile.options,
-                    merge::reduce(events, collect_executed),
+                    projection::reduce(events, collect_executed),
                     &mut output,
                 );
                 let calls = copies

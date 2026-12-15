@@ -1,7 +1,7 @@
+use super::super::demand;
 use super::super::tests::prepared_fixture;
-use super::super::{File, Module};
-use super::roots;
 use crate::codebase::ts_resolver::{load_tsconfig, ImportResolver};
+use no_mistakes_postgres_engine::query_annotation::{evaluate::File, modules::Module};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -63,7 +63,7 @@ fn resolved_external_edges_keep_only_reachable_executor_roots() {
             )
         })
         .collect();
-    let selected = roots(&collected, &|specifier, from| {
+    let selected = demand::roots(&collected, &|specifier, from| {
         resolver.resolve(specifier, from)
     })
     .into_iter()

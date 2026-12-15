@@ -1,7 +1,8 @@
-use super::super::output::DEFERRED_REASON;
 use super::super::tests::prepared_fixture;
-use super::{apply, reduce_with_sources};
-use crate::codebase::postgres::query_annotation::evaluate::{ExecutionEvents, Value};
+use super::apply;
+use no_mistakes_postgres_engine::query_annotation::evaluate::{ExecutionEvents, Value};
+use no_mistakes_postgres_engine::query_annotation::project::merge::reduce_with_sources;
+use no_mistakes_postgres_engine::query_annotation::project::output::DEFERRED_REASON;
 
 const ANNOTATED: &str = "/* name */ SELECT 1";
 

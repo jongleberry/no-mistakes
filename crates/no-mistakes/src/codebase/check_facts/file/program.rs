@@ -2,8 +2,7 @@ use super::super::CheckFileFacts;
 use super::{plan::ts_extract_plan, should_store_source, CheckFactVariant};
 use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
-use std::path::Path;
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 pub(crate) fn collect_file_facts_from_program_with_discovery(
     variant: &CheckFactVariant<'_>,
     path: &Path,
@@ -38,8 +37,8 @@ pub(crate) fn collect_with_postgres(
         plan,
     } = input;
     let playwright = variant.playwright;
-    let flow_test = plan.playwright_test_flow
-        && playwright.is_some_and(|plan| plan.flow_tests().contains(path));
+    let flow_test =
+        plan.playwright_test_flow && playwright.is_some_and(|p| p.flow_tests().contains(path));
     let mut ts_plan = ts_extract_plan(root, plan, path, playwright);
     ts_plan.module_bindings |= sql_bindings;
     let stored_source = owned_source.or_else(|| {
@@ -47,14 +46,15 @@ pub(crate) fn collect_with_postgres(
             || (crate::codebase::postgres_analysis::hooks().retain_source)(root, path, plan))
         .then(|| Arc::<str>::from(source))
     });
+    let demand = super::prepared_program::Demand {
+        request: plan,
+        flow_test,
+        ts: ts_plan,
+    };
     let prepared = super::prepared_program::collect(
         root,
         path,
-        super::prepared_program::Demand {
-            request: plan,
-            flow_test,
-            ts: ts_plan,
-        },
+        demand,
         playwright,
         source,
         program,
@@ -100,19 +100,7 @@ pub(crate) fn collect_with_postgres(
             Default::default()
         }
     });
-    let playwright_fetch = playwright
-        .filter(|plan| plan.contains_source(path))
-        .map(|plan| {
-            let mut import_cache = std::collections::HashMap::new();
-            crate::fetch::file_facts::ParsedFileFacts::from_program(
-                path,
-                root,
-                source,
-                program,
-                &mut import_cache,
-                plan.source_file_set(),
-            )
-        });
+    let playwright_fetch = prepared.playwright_fetch;
     let (playwright_source, playwright_static_exports, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();
@@ -151,15 +139,17 @@ pub(crate) fn collect_with_postgres(
         duplicate_body_directives: super::duplicate_body_directives(
             plan, path, source, program, false,
         ),
-        test_bodies: prepared.semantic.as_ref().and_then(|semantic| {
-            plan.test_body_paths.contains(path).then_some(())?;
-            crate::ast::with_cached_tokens(path, program, |tokens| {
+        test_bodies: prepared.semantic.as_ref().and_then(|s| {
+            let need = plan.test_body_paths.contains(path);
+            let collect = |tokens: &_| {
                 crate::codebase::rules::test_no_duplicate_bodies::collect(
-                    &semantic.semantic,
+                    &s.semantic,
                     source,
                     tokens,
                 )
-            })
+            };
+            need.then(|| crate::ast::with_cached_tokens(path, program, collect))
+                .flatten()
         }),
         fixture_initializers: prepared.fixture_initializers,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
@@ -167,6 +157,7 @@ pub(crate) fn collect_with_postgres(
         csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(
             path, source, program, plan,
         ),
+        dynamodb_access_safety: prepared.dynamodb_access_safety,
         complexity: crate::codebase::rules::complexity::collect_for_plan(
             root, path, source, program, plan,
         ),

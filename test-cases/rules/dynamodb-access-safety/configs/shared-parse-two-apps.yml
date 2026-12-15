@@ -1,0 +1,15 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: report
+      customWrappers:
+        - dynamoHelper.exec
+  - rule: complexity
+    scope: repository
+    options:
+      max: 50

@@ -1,12 +1,15 @@
+mod bindings;
 mod builder;
 mod builder_batch;
 mod builder_setters;
 mod control_flow;
+mod receivers;
 mod scope;
 mod visit;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use builder::apply_chain_setters;
+use receivers::RustClientContext;
 use rustc_hash::{FxHashMap, FxHashSet};
 use scope::{BuilderAccum, LocalBuilderEntry};
 use syn::visit::Visit;
@@ -36,7 +39,8 @@ pub fn extract_rust_file_facts(
             parse_error: Some(format!("failed to parse Rust source {rel_path}")),
         };
     };
-    let mut collector = RustCollector::new(rel_path, source, custom_wrappers);
+    let client_ctx = RustClientContext::from_file(&file);
+    let mut collector = RustCollector::new(rel_path, source, custom_wrappers, client_ctx);
     collector.visit_file(&file);
     DynamoFileFacts {
         file: rel_path.to_owned(),
@@ -50,29 +54,38 @@ struct RustCollector<'a> {
     rel_path: &'a str,
     source: &'a str,
     custom_wrappers: FxHashSet<String>,
+    client_ctx: RustClientContext,
     loop_depth: usize,
     loop_header: Option<(usize, usize)>,
     fn_bodies: Vec<(usize, usize)>,
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
-    local_vecs: FxHashMap<String, usize>,
+    local_vec_scopes: Vec<FxHashMap<String, Option<usize>>>,
+    client_var_scopes: Vec<FxHashMap<String, bool>>,
     local_builder_scopes: Vec<FxHashMap<String, Option<LocalBuilderEntry>>>,
     direct_return_call_line: Option<usize>,
     operations: Vec<DynamoOperationFact>,
 }
 
 impl<'a> RustCollector<'a> {
-    fn new(rel_path: &'a str, source: &'a str, custom_wrappers: &[String]) -> Self {
+    fn new(
+        rel_path: &'a str,
+        source: &'a str,
+        custom_wrappers: &[String],
+        client_ctx: RustClientContext,
+    ) -> Self {
         Self {
             rel_path,
             source,
             custom_wrappers: custom_wrappers.iter().cloned().collect(),
+            client_ctx,
             loop_depth: 0,
             loop_header: None,
             fn_bodies: Vec::new(),
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
-            local_vecs: FxHashMap::default(),
+            local_vec_scopes: vec![FxHashMap::default()],
+            client_var_scopes: vec![FxHashMap::default()],
             local_builder_scopes: vec![FxHashMap::default()],
             direct_return_call_line: None,
             operations: Vec::new(),
@@ -95,7 +108,7 @@ impl<'a> RustCollector<'a> {
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
     ) -> (DynamoOperationFact, BuilderAccum) {
         fact.in_loop = self.loop_depth > 0;
-        apply_chain_setters(chain, &mut fact, &mut accum, &self.local_vecs);
+        apply_chain_setters(chain, &mut fact, &mut accum, &self.local_vec_scopes);
         (fact, accum)
     }
 
@@ -165,10 +178,18 @@ pub(super) fn unwrap_return_call_line(mut expr: &Expr) -> Option<usize> {
                 expr = call.args.first()?;
             }
             Expr::MethodCall(mc) => {
-                if matches!(mc.method.to_string().as_str(), "send" | "collect") {
+                let name = mc.method.to_string();
+                if matches!(name.as_str(), "send" | "collect") {
                     return Some(mc.method.span().start().line);
                 }
-                expr = &mc.receiver;
+                if matches!(
+                    name.as_str(),
+                    "map_err" | "into" | "context" | "with_context"
+                ) {
+                    expr = &mc.receiver;
+                } else {
+                    return None;
+                }
             }
             _ => return None,
         }

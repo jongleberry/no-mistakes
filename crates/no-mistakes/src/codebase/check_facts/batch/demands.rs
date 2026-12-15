@@ -19,6 +19,7 @@ pub(super) fn demands_by_path(
             nested_control_paths: request.plan.nested_control_paths.clone(),
             vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
+            dynamodb_access_safety_scans: request.plan.dynamodb_access_safety_scans.clone(),
             complexity_paths: request.plan.complexity_paths.clone(),
             test_reliability_paths: request.plan.test_reliability_paths.clone(),
             test_body_paths: request.plan.test_body_paths.clone(),
@@ -67,6 +68,7 @@ pub(super) fn demands_by_path(
             .vitest_default_exclude_paths
             .iter()
             .chain(request.plan.csp_allowed_origins_paths.iter())
+            .chain(request.plan.dynamodb_access_safety_scans.keys())
             .chain(request.plan.complexity_paths.keys())
             .chain(request.plan.nested_control_paths.iter())
             .chain(request.plan.test_reliability_paths.keys())
@@ -102,6 +104,7 @@ pub(super) fn demands_by_path(
                 nested_control_paths: request.plan.nested_control_paths.clone(),
                 vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
+                dynamodb_access_safety_scans: request.plan.dynamodb_access_safety_scans.clone(),
                 complexity_paths: request.plan.complexity_paths.clone(),
                 test_reliability_paths: request.plan.test_reliability_paths.clone(),
                 test_body_paths: request.plan.test_body_paths.clone(),

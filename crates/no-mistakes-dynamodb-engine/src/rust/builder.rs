@@ -70,7 +70,7 @@ fn is_string_from_or_some(call: &ExprCall) -> bool {
     let Expr::Path(path) = &*call.func else {
         return false;
     };
-    let text = path
+    let text: String = path
         .path
         .segments
         .iter()
@@ -85,7 +85,7 @@ pub(super) fn apply_chain_setters(
     chain: &[ChainStep<'_>],
     fact: &mut DynamoOperationFact,
     accum: &mut BuilderAccum,
-    local_vecs: &FxHashMap<String, usize>,
+    local_vecs: &[FxHashMap<String, Option<usize>>],
 ) {
     let mut attrs = match &fact.written_attributes {
         StaticValue::Known(existing) => existing.clone(),
@@ -123,11 +123,14 @@ fn apply_scalar_setter(name: &str, args: &[&Expr], fact: &mut DynamoOperationFac
             &mut fact.table,
             &mut fact.unresolved_builder,
         ),
-        "index_name" => set_str_opt(
-            args.first().and_then(|e| eval_rust_str(e)),
-            &mut fact.index_name,
-            &mut fact.unresolved_builder,
-        ),
+        "index_name" => {
+            fact.index_name_specified = true;
+            set_str_opt(
+                args.first().and_then(|e| eval_rust_str(e)),
+                &mut fact.index_name,
+                &mut fact.unresolved_builder,
+            );
+        }
         "consistent_read" => {
             if let Some(b) = args.first().and_then(|e| eval_rust_bool(e)) {
                 fact.consistent_read = StaticValue::Known(b);
@@ -161,7 +164,11 @@ fn apply_scalar_setter(name: &str, args: &[&Expr], fact: &mut DynamoOperationFac
     true
 }
 
-fn set_str_opt(val: Option<String>, dst: &mut StaticValue<String>, unresolved: &mut bool) {
+pub(super) fn set_str_opt(
+    val: Option<String>,
+    dst: &mut StaticValue<String>,
+    unresolved: &mut bool,
+) {
     match val {
         Some(v) => *dst = StaticValue::Known(v),
         None => *unresolved = true,

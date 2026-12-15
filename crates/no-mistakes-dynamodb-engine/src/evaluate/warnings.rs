@@ -55,18 +55,24 @@ pub(super) fn check_warnings(
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
     ) && matches!(fact.filter_expression, StaticValue::Known(_))
     {
+        let index_arg = if !fact.index_name_specified {
+            Some(None)
+        } else {
+            fact.index_name.known().map(|s| Some(s.as_str()))
+        };
         let lacks_sort_key = match (
             schema,
             fact.table.known(),
             fact.key_condition_expression.known(),
+            index_arg,
         ) {
-            (Some(s), Some(tbl), Some(kce)) => s
-                .resolve_key_pair(tbl, fact.index_name.known().map(String::as_str))
-                .is_some_and(|(pk, sk)| {
+            (Some(s), Some(tbl), Some(kce), Some(idx)) => {
+                s.resolve_key_pair(tbl, idx).is_some_and(|(pk, sk)| {
                     !check_key_condition(kce, &fact.expression_attribute_names, pk, sk)
                         .has_sort_key_condition
-                }),
-            (_, _, Some(kce)) => !kce.to_ascii_uppercase().contains(" AND "),
+                })
+            }
+            (_, _, Some(kce), _) => !kce.to_ascii_uppercase().contains(" AND "),
             _ => false,
         };
         if lacks_sort_key {

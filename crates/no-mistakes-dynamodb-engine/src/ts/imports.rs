@@ -64,10 +64,7 @@ impl TsDynamoImports {
     }
 
     pub fn resolve_command_name(&self, name: &str) -> Option<DynamoOpKind> {
-        self.command_aliases
-            .get(name)
-            .copied()
-            .or_else(|| map_command_symbol(name))
+        self.command_aliases.get(name).copied()
     }
 
     pub fn resolve_paginator_name(&self, name: &str) -> Option<DynamoOpKind> {

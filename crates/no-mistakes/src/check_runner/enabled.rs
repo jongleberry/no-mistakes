@@ -64,6 +64,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         nested_control_paths: Default::default(),
         vitest_default_exclude_paths: Default::default(),
         csp_allowed_origins_paths: Default::default(),
+        dynamodb_access_safety_scans: Default::default(),
         complexity_paths: Default::default(),
         test_body_paths: Default::default(),
         test_body_selection: None,

@@ -79,7 +79,8 @@ pub(super) fn extract_transact_target(expr: &Expr, line: usize) -> DynamoTransac
 fn extract_inner_transact_target(expr: &Expr, line: usize) -> DynamoTransactionTarget {
     let (_, chain) = unwind_method_chain(expr);
     let mut table = StaticValue::Unknown;
-    let mut key_parts = Vec::new();
+    let mut key_map = std::collections::BTreeMap::new();
+    let mut has_unknown_key = false;
     for (m, args, _) in chain {
         let name = m.to_string();
         if name == "table_name" {
@@ -91,15 +92,20 @@ fn extract_inner_transact_target(expr: &Expr, line: usize) -> DynamoTransactionT
                 args.first().and_then(|e| eval_rust_str(e)),
                 args.get(1).and_then(|e| eval_attr_s(e)),
             ) {
-                key_parts.push(format!("{k}={v}"));
+                key_map.insert(k, v);
+            } else {
+                has_unknown_key = true;
             }
+        } else if name == "set_key" || name == "set_item" {
+            has_unknown_key = true;
         }
     }
-    let key_fingerprint = if key_parts.is_empty() {
+    let key_fingerprint = if has_unknown_key || key_map.is_empty() {
         StaticValue::Unknown
     } else {
-        key_parts.sort();
-        StaticValue::Known(key_parts.join("&"))
+        serde_json::to_string(&key_map)
+            .map(StaticValue::Known)
+            .unwrap_or(StaticValue::Unknown)
     };
     DynamoTransactionTarget {
         table,

@@ -1,4 +1,4 @@
-use super::builder::{eval_rust_str, ChainStep};
+use super::builder::{eval_rust_str, set_str_opt, ChainStep};
 use super::builder_batch::{
     count_keys_or_writes, count_vec_expr, eval_attr_s, extract_transact_target,
     extract_transact_vec,
@@ -16,7 +16,7 @@ pub(super) fn apply_structured_setter(
     attrs: &mut BTreeSet<String>,
     dynamic_item: &mut bool,
     accum: &mut BuilderAccum,
-    local_vecs: &FxHashMap<String, usize>,
+    local_vecs: &[FxHashMap<String, Option<usize>>],
 ) {
     let (_, args, line) = chain_step;
     match name {
@@ -37,6 +37,21 @@ pub(super) fn apply_structured_setter(
             }
         }
         "set_item" | "set_key" => *dynamic_item = true,
+        "set_index_name" => {
+            let is_none = args
+                .first()
+                .is_some_and(|e| matches!(e, Expr::Path(p) if p.path.is_ident("None")));
+            fact.index_name_specified = !is_none;
+            if is_none {
+                fact.index_name = StaticValue::Unknown;
+            } else {
+                set_str_opt(
+                    args.first().and_then(|e| eval_rust_str(e)),
+                    &mut fact.index_name,
+                    &mut fact.unresolved_builder,
+                );
+            }
+        }
         "request_items" => {
             let table = args.first().and_then(|e| eval_rust_str(e));
             let count = args.get(1).and_then(|e| count_keys_or_writes(e));
@@ -84,7 +99,7 @@ pub(super) fn apply_structured_setter(
                     if let Expr::Path(p) = e {
                         p.path
                             .get_ident()
-                            .and_then(|id| local_vecs.get(&id.to_string()).copied())
+                            .and_then(|id| lookup_scoped_vec(local_vecs, &id.to_string()))
                     } else {
                         None
                     }
@@ -100,6 +115,15 @@ pub(super) fn apply_structured_setter(
         }
         _ => {}
     }
+}
+
+fn lookup_scoped_vec(scopes: &[FxHashMap<String, Option<usize>>], name: &str) -> Option<usize> {
+    for scope in scopes.iter().rev() {
+        if let Some(entry) = scope.get(name) {
+            return *entry;
+        }
+    }
+    None
 }
 
 pub(super) fn finalize_batch_size(fact: &mut DynamoOperationFact, accum: &BuilderAccum) {

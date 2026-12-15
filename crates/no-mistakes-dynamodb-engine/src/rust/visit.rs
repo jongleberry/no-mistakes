@@ -1,11 +1,13 @@
 use super::builder::{map_method_op, unwind_method_chain};
-use super::builder_batch::count_vec_expr;
 use super::scope::BuilderAccum;
 use super::{has_iterator_adapter, unwrap_return_call_line, RustCollector};
 use crate::facts::{DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{Block, Expr, ExprForLoop, ExprLoop, ExprReturn, ExprWhile, ItemFn, Local, Stmt};
+use syn::{
+    Block, Expr, ExprAssign, ExprClosure, ExprForLoop, ExprLoop, ExprReturn, ExprWhile, ImplItemFn,
+    ItemFn, Local, Pat, Stmt,
+};
 
 impl<'a> RustCollector<'a> {
     fn visit_send_collect(&mut self, expr: &Expr) -> bool {
@@ -22,18 +24,24 @@ impl<'a> RustCollector<'a> {
             return false;
         }
         let chain_paginator = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-        if let Some((op, line)) = chain
-            .iter()
-            .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
-        {
-            if is_collect && !chain_paginator {
-                return false;
+        if self.is_dynamo_client_receiver(root) {
+            if let Some((op, line)) = chain
+                .iter()
+                .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
+            {
+                if is_collect && !chain_paginator {
+                    return false;
+                }
+                let base = DynamoOperationFact::new(
+                    DynamoLanguage::Rust,
+                    self.rel_path.to_owned(),
+                    line,
+                    op,
+                );
+                let (built, _) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
+                self.finish_fact(built, &chain, chain_paginator);
+                return true;
             }
-            let base =
-                DynamoOperationFact::new(DynamoLanguage::Rust, self.rel_path.to_owned(), line, op);
-            let (built, _) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
-            self.finish_fact(built, &chain, chain_paginator);
-            return true;
         }
         if let Expr::Path(p) = root {
             if let Some(id) = p.path.get_ident() {
@@ -83,23 +91,26 @@ impl<'a> RustCollector<'a> {
 
 impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
-        let prev = self.current_fn.clone();
-        let prev_scopes = std::mem::replace(
-            &mut self.local_builder_scopes,
-            vec![rustc_hash::FxHashMap::default()],
-        );
-        self.current_fn = Some(node.sig.ident.to_string());
-        let span = node.block.span();
-        self.fn_bodies.push((span.start().line, span.end().line));
-        visit::visit_item_fn(self, node);
-        self.fn_bodies.pop();
-        self.local_builder_scopes = prev_scopes;
-        self.current_fn = prev;
+        self.with_fn_scopes(&node.sig, node.block.span(), |this| {
+            visit::visit_item_fn(this, node);
+        });
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) {
+        self.with_fn_scopes(&node.sig, node.block.span(), |this| {
+            visit::visit_impl_item_fn(this, node);
+        });
+    }
+
+    fn visit_expr_closure(&mut self, node: &'ast ExprClosure) {
+        self.push_block_scopes();
+        self.bind_closure_inputs(node.inputs.iter());
+        visit::visit_expr_closure(self, node);
+        self.pop_block_scopes();
     }
 
     fn visit_block(&mut self, node: &'ast Block) {
-        self.local_builder_scopes
-            .push(rustc_hash::FxHashMap::default());
+        self.push_block_scopes();
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {
             let is_tail = idx + 1 == len;
@@ -118,7 +129,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
                 visit::visit_stmt(self, stmt);
             }
         }
-        self.local_builder_scopes.pop();
+        self.pop_block_scopes();
     }
 
     fn visit_expr_return(&mut self, node: &'ast ExprReturn) {
@@ -129,12 +140,12 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_local(&mut self, node: &'ast Local) {
-        if let (syn::Pat::Ident(pat), Some(init)) = (&node.pat, &node.init) {
-            let name = pat.ident.to_string();
-            if let Some(len) = count_vec_expr(&init.expr) {
-                self.local_vecs.insert(name.clone(), len);
-            }
-            if self.try_bind_local_builder(&name, &init.expr) {
+        let single_ident = self.prepare_local_bindings(node);
+        let init_expr = node.init.as_ref().map(|i| &*i.expr);
+        if let (Some(name), Some(init)) = (single_ident, init_expr) {
+            if matches!(&node.pat, Pat::Ident(_) | Pat::Type(_))
+                && self.try_bind_local_builder(&name, init)
+            {
                 return;
             }
             visit::visit_local(self, node);
@@ -142,6 +153,11 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
             return;
         }
         visit::visit_local(self, node);
+    }
+
+    fn visit_expr_assign(&mut self, node: &'ast ExprAssign) {
+        visit::visit_expr_assign(self, node);
+        self.record_assign_binding(node);
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) {
@@ -155,6 +171,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {
+        self.invalidate_mutated_vec(expr);
         if self.visit_send_collect(expr) || self.visit_wrapper_call(expr) {
             return;
         }

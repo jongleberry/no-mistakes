@@ -7,11 +7,11 @@ use std::collections::BTreeSet;
 /// Populate `DynamoOperationFact` fields from a TS SDK command input expression.
 pub fn populate_command_input(
     expr: &Expression<'_>,
-    source: &str,
+    _source: &str,
     bindings: &ConstBindings,
     fact: &mut DynamoOperationFact,
 ) {
-    let captured = capture_static_expr(expr, bindings, source);
+    let captured = capture_static_expr(expr, bindings);
     populate_from_static_expr(captured, fact);
 }
 
@@ -51,7 +51,10 @@ pub fn populate_from_static_expr(captured: StaticExpr, fact: &mut DynamoOperatio
 fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFact) -> bool {
     match key {
         "TableName" => set_known_str(val, &mut fact.table, &mut fact.unresolved_builder),
-        "IndexName" => set_known_str(val, &mut fact.index_name, &mut fact.unresolved_builder),
+        "IndexName" => {
+            fact.index_name_specified = true;
+            set_known_str(val, &mut fact.index_name, &mut fact.unresolved_builder);
+        }
         "ConsistentRead" => {
             if let StaticExpr::Bool(b) = val {
                 fact.consistent_read = StaticValue::Known(*b);

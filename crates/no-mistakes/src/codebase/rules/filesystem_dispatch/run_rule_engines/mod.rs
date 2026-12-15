@@ -38,6 +38,18 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     if rule_id == CSP_ALLOWED_ORIGINS {
         return csp_allowed_origins::check_prepared(root, config, files, facts, sources, session);
     }
+    if rule_id == DYNAMODB_ACCESS_SAFETY {
+        return dynamodb_access_safety::diagnostics_prepared(
+            root,
+            config,
+            files,
+            facts,
+            sources,
+            session,
+            defer_suppression,
+        )
+        .map(|d| d.findings);
+    }
     if rule_id == DUPLICATION {
         return duplication::diagnostics_prepared(
             root,

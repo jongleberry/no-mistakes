@@ -82,15 +82,6 @@ pub(super) fn run(
                 root, config, files, sources,
             )
         }
-        DYNAMODB_ACCESS_SAFETY => dynamodb_access_safety::diagnostics_prepared(
-            root,
-            config,
-            files,
-            sources,
-            None,
-            defer_suppression,
-        )
-        .map(|d| d.findings),
         _ => return None,
     })
 }

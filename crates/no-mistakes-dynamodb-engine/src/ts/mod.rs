@@ -17,6 +17,23 @@ use rustc_hash::FxHashMap;
 use std::path::Path;
 use visit::TsCollector;
 
+/// Return whether a TS/JS source mentions the AWS DynamoDB SDK or a configured wrapper.
+pub fn has_ts_dynamodb_hint(source: &str, custom_wrappers: &[String]) -> bool {
+    source.contains("@aws-sdk/client-dynamodb")
+        || source.contains("@aws-sdk/lib-dynamodb")
+        || custom_wrappers.iter().any(|w| source.contains(w.as_str()))
+}
+
+/// Extract normalized DynamoDB operation facts from a pre-parsed TS/JS AST.
+pub fn extract_ts_program_facts(
+    rel_path: &str,
+    program: &Program<'_>,
+    source: &str,
+    custom_wrappers: &[String],
+) -> DynamoFileFacts {
+    analyze_program(rel_path, program, source, custom_wrappers)
+}
+
 /// Extract normalized DynamoDB operation facts from one TypeScript/JavaScript file.
 pub fn extract_ts_file_facts(
     path: &Path,
@@ -24,10 +41,7 @@ pub fn extract_ts_file_facts(
     source: &str,
     custom_wrappers: &[String],
 ) -> DynamoFileFacts {
-    if !source.contains("@aws-sdk/client-dynamodb")
-        && !source.contains("@aws-sdk/lib-dynamodb")
-        && !custom_wrappers.iter().any(|w| source.contains(w.as_str()))
-    {
+    if !has_ts_dynamodb_hint(source, custom_wrappers) {
         return DynamoFileFacts {
             file: rel_path.to_owned(),
             language: DynamoLanguage::TypeScript,
@@ -62,7 +76,7 @@ fn analyze_program(
         source,
         imports,
         consts,
-        command_vars: FxHashMap::default(),
+        command_var_scopes: vec![FxHashMap::default()],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
         loop_header: None,
@@ -113,7 +127,7 @@ fn collect_top_consts(
 
 fn record_var_decl(
     var: &oxc_ast::ast::VariableDeclaration<'_>,
-    source: &str,
+    _source: &str,
     consts: &mut ConstBindings,
     imports: &mut TsDynamoImports,
 ) {
@@ -126,7 +140,7 @@ fn record_var_decl(
         if is_client_init(init, imports) {
             imports.client_vars.insert(name.clone());
         }
-        consts.insert(name, capture_static_expr(init, consts, source));
+        consts.insert(name, capture_static_expr(init, consts));
     }
 }
 
@@ -150,42 +164,3 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
 }
 
 pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);
-
-impl<'a> TsCollector<'a> {
-    pub(super) fn push_paginator_scope(&mut self) {
-        self.local_paginator_scopes.push(FxHashMap::default());
-    }
-
-    fn record_deferred_paginator(&mut self, (op, span, captured): LocalPaginatorEntry) {
-        let prev_fn = self.current_fn.take();
-        self.record_captured_op(span, op, captured, None);
-        self.current_fn = prev_fn;
-    }
-
-    pub(super) fn pop_paginator_scope(&mut self) {
-        let Some(scope) = self.local_paginator_scopes.pop() else {
-            return;
-        };
-        let mut pending: Vec<_> = scope.into_values().collect();
-        pending.sort_by_key(|(_, span, _)| span.start);
-        for entry in pending {
-            self.record_deferred_paginator(entry);
-        }
-    }
-
-    pub(super) fn insert_local_paginator(&mut self, name: String, entry: LocalPaginatorEntry) {
-        let scope = self.local_paginator_scopes.last_mut();
-        if let Some(old) = scope.and_then(|s| s.insert(name, entry)) {
-            self.record_deferred_paginator(old);
-        }
-    }
-
-    pub(super) fn take_local_paginator(&mut self, name: &str) -> Option<LocalPaginatorEntry> {
-        for scope in self.local_paginator_scopes.iter_mut().rev() {
-            if let Some(found) = scope.remove(name) {
-                return Some(found);
-            }
-        }
-        None
-    }
-}

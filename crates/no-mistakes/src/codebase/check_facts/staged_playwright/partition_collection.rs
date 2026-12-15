@@ -50,6 +50,7 @@ pub(super) fn collect_partitions(
                 nested_control_paths: plan.nested_control_paths.clone(),
                 vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
+                dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),
                 complexity_paths: plan.complexity_paths.clone(),
                 test_reliability_paths: plan.test_reliability_paths.clone(),
                 test_body_paths: plan.test_body_paths.clone(),
@@ -75,6 +76,7 @@ pub(super) fn collect_partitions(
             nested_control_paths: plan.nested_control_paths.clone(),
             vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
+            dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),
             complexity_paths: plan.complexity_paths.clone(),
             test_reliability_paths: plan.test_reliability_paths.clone(),
             test_body_paths: plan.test_body_paths.clone(),
@@ -133,6 +135,7 @@ pub(super) fn collect_partitions(
         || !plan.nested_control_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
+        || !plan.dynamodb_access_safety_scans.is_empty()
         || !plan.complexity_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.test_body_paths.is_empty()

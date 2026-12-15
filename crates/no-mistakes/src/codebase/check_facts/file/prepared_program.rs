@@ -23,6 +23,11 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub test_reliability: Vec<Location>,
     pub vitest_default_excludes: CollectedExcludes,
     pub fixture_initializers: Option<FixtureInitializers>,
+    pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
+    pub dynamodb_access_safety: Vec<(
+        Vec<String>,
+        no_mistakes_dynamodb_engine::facts::DynamoFileFacts,
+    )>,
 }
 
 pub(super) fn collect<'a>(
@@ -118,11 +123,43 @@ pub(super) fn collect<'a>(
     } else {
         CollectedExcludes::default()
     };
+    let dynamodb_access_safety = plan
+        .request
+        .dynamodb_access_safety_scans
+        .get(path)
+        .map(|wrapper_sets| {
+            let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+            wrapper_sets
+                .iter()
+                .map(|w| {
+                    (
+                        w.clone(),
+                        no_mistakes_dynamodb_engine::ts::extract_ts_program_facts(
+                            &rel, program, source, w,
+                        ),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let playwright_fetch = playwright.filter(|p| p.contains_source(path)).map(|p| {
+        let mut import_cache = std::collections::HashMap::new();
+        crate::fetch::file_facts::ParsedFileFacts::from_program(
+            path,
+            root,
+            source,
+            program,
+            &mut import_cache,
+            p.source_file_set(),
+        )
+    });
     PreparedProgramFacts {
         ts,
         vitest_default_excludes,
         semantic,
         test_reliability,
         fixture_initializers,
+        playwright_fetch,
+        dynamodb_access_safety,
     }
 }

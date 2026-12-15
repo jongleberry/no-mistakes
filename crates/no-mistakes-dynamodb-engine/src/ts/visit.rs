@@ -1,9 +1,10 @@
 use super::imports::TsDynamoImports;
-use super::literals::{capture_static_expr, ConstBindings, StaticExpr};
+use super::literals::{capture_static_expr, ConstBindings};
+use super::scope::CommandVarEntry;
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingPattern, CallExpression, Expression, ForOfStatement,
-    FunctionBody, ReturnStatement, VariableDeclarator,
+    ArrowFunctionExpression, AssignmentExpression, BindingPattern, BlockStatement, CallExpression,
+    Expression, ForOfStatement, FunctionBody, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -15,7 +16,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) source: &'a str,
     pub(super) imports: TsDynamoImports,
     pub(super) consts: ConstBindings,
-    pub(super) command_vars: FxHashMap<String, (DynamoOpKind, Option<StaticExpr>)>,
+    pub(super) command_var_scopes: Vec<FxHashMap<String, Option<CommandVarEntry>>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
     pub(super) loop_header: Option<Span>,
@@ -43,7 +44,7 @@ fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
 }
 
 impl<'a> TsCollector<'a> {
-    fn with_loop_scope(
+    pub(super) fn with_loop_scope(
         &mut self,
         span: Span,
         header: Option<Span>,
@@ -90,39 +91,55 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         self.direct_return_call_start = prev;
     }
 
+    fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
+        self.push_command_scope();
+        self.push_paginator_scope();
+        walk::walk_block_statement(self, stmt);
+        self.pop_paginator_scope();
+        self.pop_command_scope();
+    }
+
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         self.scope_stack.push(body.span);
+        self.push_command_scope();
         self.push_paginator_scope();
         walk::walk_function_body(self, body);
         self.pop_paginator_scope();
+        self.pop_command_scope();
         self.scope_stack.pop();
     }
 
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        walk::walk_assignment_expression(self, assign);
+        self.record_assignment_binding(assign);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
+        if let BindingPattern::BindingIdentifier(id) = &decl.id {
             let name = id.name.as_str().to_owned();
+            let Some(init) = &decl.init else {
+                self.bind_command_var(name, None);
+                walk::walk_variable_declarator(self, decl);
+                return;
+            };
             if super::is_client_init(init, &self.imports) {
                 self.imports.client_vars.insert(name.clone());
             }
             if let Expression::CallExpression(call) = init {
                 if let Some(op) = self.match_paginator_call(call) {
+                    self.bind_command_var(name.clone(), None);
                     let captured = call
                         .arguments
                         .get(1)
                         .and_then(|a| a.as_expression())
-                        .map(|e| capture_static_expr(e, &self.consts, self.source));
+                        .map(|e| capture_static_expr(e, &self.consts));
                     self.insert_local_paginator(name, (op, call.span, captured));
                     return;
                 }
             }
-            if let Some((op, input)) = self.match_command_new(init) {
-                let captured = input.map(|e| capture_static_expr(e, &self.consts, self.source));
-                self.command_vars.insert(name.clone(), (op, captured));
-            }
-            self.consts.insert(
-                name.clone(),
-                capture_static_expr(init, &self.consts, self.source),
-            );
+            self.record_command_binding(&name, init);
+            self.consts
+                .insert(name.clone(), capture_static_expr(init, &self.consts));
             let prev = self.current_fn.clone();
             if matches!(
                 init,
@@ -139,33 +156,9 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         let prev_pag = self.for_await_paginator;
-        if stmt.r#await {
-            if let Expression::CallExpression(call) = &stmt.right {
-                if let Some(op) = self.match_paginator_call(call) {
-                    let span = call.span;
-                    let arg = call.arguments.get(1).and_then(|a| a.as_expression());
-                    self.for_await_paginator = true;
-                    self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
-                        this.record_op(span, op, arg, None);
-                        this.for_await_paginator = false;
-                        walk::walk_statement(this, &stmt.body);
-                    });
-                    self.for_await_paginator = prev_pag;
-                    return;
-                }
-            } else if let Expression::Identifier(id) = &stmt.right {
-                if let Some((op, call_span, captured)) = self.take_local_paginator(id.name.as_str())
-                {
-                    self.for_await_paginator = true;
-                    self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
-                        this.record_captured_op(call_span, op, captured, None);
-                        this.for_await_paginator = false;
-                        walk::walk_statement(this, &stmt.body);
-                    });
-                    self.for_await_paginator = prev_pag;
-                    return;
-                }
-            }
+        if stmt.r#await && self.visit_for_await_paginator(stmt) {
+            self.for_await_paginator = prev_pag;
+            return;
         }
         self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
             walk::walk_for_of_statement(this, stmt)

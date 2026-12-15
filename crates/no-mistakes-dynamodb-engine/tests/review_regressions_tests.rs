@@ -1,0 +1,198 @@
+use no_mistakes_dynamodb_engine::evaluate::{
+    evaluate_facts, DynamoWarningPolicy, DynamodbAccessSafetyOptions,
+};
+use no_mistakes_dynamodb_engine::extract_file_facts;
+use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoOpKind};
+use no_mistakes_dynamodb_engine::schema::DynamoSchema;
+use std::path::{Path, PathBuf};
+
+fn regressions_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/review-regressions")
+}
+
+fn load_facts(root: &Path, wrappers: &[String]) -> Vec<DynamoFileFacts> {
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(root.join("src"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    paths.sort();
+    paths
+        .into_iter()
+        .filter_map(|path| {
+            let rel = path
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            let source = std::fs::read_to_string(&path).unwrap();
+            extract_file_facts(&path, &rel, &source, wrappers)
+        })
+        .collect()
+}
+
+#[test]
+fn review_regressions_cover_dynamic_index_fingerprints_scopes_and_receivers() {
+    let root = regressions_root();
+    let schema_path = root.join("schema.json");
+    let schema = DynamoSchema::parse_str(
+        &schema_path,
+        &std::fs::read_to_string(&schema_path).unwrap(),
+    )
+    .unwrap();
+    let facts = load_facts(&root, &[]);
+    let opts = DynamodbAccessSafetyOptions {
+        warnings: DynamoWarningPolicy::Advise,
+        max_transact_items: 2,
+        ..Default::default()
+    };
+    let out = evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &opts).unwrap();
+
+    let ts_idx = facts
+        .iter()
+        .find(|f| f.file == "src/index_and_fingerprints.ts")
+        .unwrap();
+    assert!(!out.findings.iter().any(|f| {
+        f.file == "src/index_and_fingerprints.ts"
+            && f.line <= 20
+            && f.target.as_deref() == Some("invalid-key-condition")
+    }));
+    assert!(!out.advisories.iter().any(|f| {
+        f.file == "src/index_and_fingerprints.ts"
+            && f.line <= 20
+            && f.target.as_deref() == Some("post-read-filtering")
+    }));
+    assert!(out.findings.iter().any(|f| {
+        f.file == "src/index_and_fingerprints.ts"
+            && (21..=30).contains(&f.line)
+            && f.target.as_deref() == Some("invalid-key-condition")
+    }));
+
+    let dup_lines: Vec<usize> = out
+        .findings
+        .iter()
+        .filter(|f| {
+            f.file == "src/index_and_fingerprints.ts"
+                && f.target.as_deref() == Some("duplicate-transaction-target")
+        })
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(
+        dup_lines.len(),
+        1,
+        "expected only matching canonical object keys to collide: {dup_lines:?}"
+    );
+    assert!(
+        dup_lines[0] >= 50,
+        "unexpected collision at line {}",
+        dup_lines[0]
+    );
+    assert!(ts_idx
+        .operations
+        .iter()
+        .any(|op| op.operation == DynamoOpKind::TransactWriteItems));
+
+    let scope_scans: Vec<usize> = out
+        .findings
+        .iter()
+        .filter(|f| f.file == "src/imports_and_scopes.ts" && f.target.as_deref() == Some("scan"))
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(
+        scope_scans.len(),
+        2,
+        "only namespace and aliased AWS ScanCommand should emit scan: {scope_scans:?}"
+    );
+    assert!(!out
+        .findings
+        .iter()
+        .any(|f| f.file == "src/imports_and_scopes.ts" && (f.line <= 10 || f.line >= 18)));
+
+    let rust_findings = |target: &str| -> Vec<usize> {
+        out.findings
+            .iter()
+            .filter(|f| f.file == "src/rust_regressions.rs" && f.target.as_deref() == Some(target))
+            .map(|f| f.line)
+            .collect()
+    };
+    let rs_scans = rust_findings("scan");
+    assert_eq!(
+        rs_scans.len(),
+        1,
+        "only Repo.ddb scan should fire, not OtherClient: {rs_scans:?}"
+    );
+    assert!((18..=24).contains(&rs_scans[0]));
+
+    let rs_kce = rust_findings("invalid-key-condition");
+    assert_eq!(
+        rs_kce.len(),
+        1,
+        "only set_index_name(None) should check base key: {rs_kce:?}"
+    );
+    assert!(rs_kce[0] >= 39);
+
+    assert!(rust_findings("duplicate-transaction-target").is_empty());
+    assert!(rust_findings("oversized-batch").is_empty());
+
+    let rs_dropped = rust_findings("dropped-continuation-token");
+    assert_eq!(
+        rs_dropped.len(),
+        1,
+        "Ok(res).map(|_| ()) must not satisfy returns_raw_query: {rs_dropped:?}"
+    );
+    assert!((111..=125).contains(&rs_dropped[0]));
+}
+
+#[test]
+fn key_condition_and_options_validation_cover_edge_branches() {
+    use no_mistakes_dynamodb_engine::key_condition::{check_key_condition, referenced_attributes};
+    use std::collections::BTreeMap;
+
+    let mut names = BTreeMap::new();
+    names.insert("#pk".into(), "pk".into());
+    names.insert("#sk".into(), "sk".into());
+
+    for bad_kce in [
+        "",
+        "pk = :a AND sk > :b AND c = :c",
+        "not an expression",
+        "pk = :a AND pk = :b",
+        "pk > :a",
+        "pk = :a AND other = :b",
+        "sk = :b",
+        "sk = :a AND sk = :b",
+    ] {
+        assert!(
+            !check_key_condition(bad_kce, &names, "pk", Some("sk")).valid,
+            "{bad_kce}"
+        );
+    }
+    assert!(!check_key_condition("pk = :a AND sk >= :b", &names, "pk", None).valid);
+    for sk_kce in [
+        "#pk = :a AND #sk BETWEEN :b AND :c",
+        "#pk = :a AND begins_with(#sk, :p)",
+        "#pk = :a AND #sk <= :b",
+    ] {
+        assert!(
+            check_key_condition(sk_kce, &names, "pk", Some("sk")).has_sort_key_condition,
+            "{sk_kce}"
+        );
+    }
+    assert!(referenced_attributes("#pk = :a AND #sk < :b", &names).contains("sk"));
+    assert!(DynamoSchema::parse_str(Path::new("bad.json"), "{").is_err());
+
+    for bad_yaml in [
+        "languages: [python]",
+        "maxBatchGetItems: 0",
+        "maxBatchWriteItems: 0",
+        "maxTransactItems: 0",
+        "allowScans:\n  - reason: ' '\n",
+        "allowScans:\n  - reason: admin\n",
+        "tenantKey:\n  attribute: ''\n",
+        "ttl:\n  attribute: ''\n",
+    ] {
+        let bad: DynamodbAccessSafetyOptions = serde_yaml::from_str(bad_yaml).unwrap();
+        assert!(bad.validate().is_err(), "{bad_yaml}");
+    }
+    assert!(!check_key_condition("éééééééééééé = :v", &names, "pk", Some("sk")).valid);
+}

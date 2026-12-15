@@ -10,6 +10,7 @@ pub struct PreparedFactDemand {
     comment_files: Vec<PathBuf>,
     vitest_default_exclude_files: Vec<PathBuf>,
     csp_allowed_origins_files: Vec<PathBuf>,
+    dynamodb_access_safety_files: Vec<PathBuf>,
     complexity_files: Vec<PathBuf>,
     test_body_files: Vec<PathBuf>,
     nested_control_files: Vec<PathBuf>,
@@ -41,39 +42,34 @@ impl PreparedFactDemand {
         session: Option<&no_mistakes::codebase::analysis_session::AnalysisSession>,
         plan: &mut CheckFactPlan,
     ) -> Result<()> {
-        no_mistakes::codebase::rules::required_companion_imports::configure_fact_plan(
-            root, config, files, sources, plan,
-        )?;
+        use no_mistakes::codebase::rules as r;
+        r::required_companion_imports::configure_fact_plan(root, config, files, sources, plan)?;
         self.include_companion_plan(plan);
         plan.postgres_explain_write_rollback_paths =
-            no_mistakes::codebase::rules::postgres_explain_write_rollback::required_files(
-                root, config, files, sources,
-            )?;
+            r::postgres_explain_write_rollback::required_files(root, config, files, sources)?;
         self.postgres_explain_write_files = plan
             .postgres_explain_write_rollback_paths
             .iter()
             .cloned()
             .collect();
         plan.vitest_default_exclude_paths =
-            no_mistakes::codebase::rules::vitest_default_excludes::required_files(
-                root, config, files,
-            )?;
+            r::vitest_default_excludes::required_files(root, config, files)?;
         plan.csp_allowed_origins_paths =
-            no_mistakes::codebase::rules::csp_allowed_origins::required_files(root, config, files)?;
-        plan.complexity_paths =
-            no_mistakes::codebase::rules::complexity::required_files(root, config, files, session)?;
-        plan.nested_control_paths = no_mistakes::codebase::rules::nested_controls::required_files(
-            root, config, files, sources,
-        )?;
+            r::csp_allowed_origins::required_files(root, config, files)?;
+        plan.dynamodb_access_safety_scans =
+            r::dynamodb_access_safety::required_scans(root, config, files, sources)?;
+        self.dynamodb_access_safety_files =
+            plan.dynamodb_access_safety_scans.keys().cloned().collect();
+        plan.complexity_paths = r::complexity::required_files(root, config, files, session)?;
+        plan.nested_control_paths =
+            r::nested_controls::required_files(root, config, files, sources)?;
         self.nested_control_files = plan.nested_control_paths.iter().cloned().collect();
         plan.test_reliability_paths =
-            no_mistakes::codebase::rules::test_reliability::required_files(
-                root, config, files, sources,
-            )?;
+            r::test_reliability::required_files(root, config, files, sources)?;
         plan.playwright_fixture_support = plan
             .test_reliability_paths
             .values()
-            .any(|demand| demand.includes_playwright_tests());
+            .any(|d| d.includes_playwright_tests());
         self.test_reliability_files = plan.test_reliability_paths.keys().cloned().collect();
         self.vitest_default_exclude_files =
             plan.vitest_default_exclude_paths.iter().cloned().collect();
@@ -89,6 +85,7 @@ impl PreparedFactDemand {
             || !self.comment_files.is_empty()
             || !self.vitest_default_exclude_files.is_empty()
             || !self.csp_allowed_origins_files.is_empty()
+            || !self.dynamodb_access_safety_files.is_empty()
             || !self.complexity_files.is_empty()
             || !self.test_body_files.is_empty()
             || !self.nested_control_files.is_empty()
@@ -113,6 +110,7 @@ impl PreparedFactDemand {
         requested.extend(self.runner_config_files.iter().cloned());
         requested.extend(self.vitest_default_exclude_files.iter().cloned());
         requested.extend(self.csp_allowed_origins_files.iter().cloned());
+        requested.extend(self.dynamodb_access_safety_files.iter().cloned());
         requested.extend(self.complexity_files.iter().cloned());
         requested.extend(self.test_body_files.iter().cloned());
         requested.extend(self.nested_control_files.iter().cloned());
@@ -166,6 +164,7 @@ pub fn prepare(
         comment_files: plan.lint_suppression_paths.iter().cloned().collect(),
         vitest_default_exclude_files: plan.vitest_default_exclude_paths.iter().cloned().collect(),
         csp_allowed_origins_files: plan.csp_allowed_origins_paths.iter().cloned().collect(),
+        dynamodb_access_safety_files: Vec::new(),
         complexity_files: Vec::new(),
         test_body_files: Vec::new(),
         nested_control_files: Vec::new(),

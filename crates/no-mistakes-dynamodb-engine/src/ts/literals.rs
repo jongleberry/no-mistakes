@@ -12,7 +12,6 @@ pub enum StaticExpr {
         fields: Vec<(String, StaticExpr)>,
         has_spread: bool,
         pk_literal: Option<String>,
-        raw_fingerprint: Option<String>,
     },
     Array {
         items: Vec<StaticExpr>,
@@ -23,11 +22,7 @@ pub enum StaticExpr {
 
 pub type ConstBindings = FxHashMap<String, StaticExpr>;
 
-pub fn capture_static_expr(
-    expr: &Expression<'_>,
-    bindings: &ConstBindings,
-    source: &str,
-) -> StaticExpr {
+pub fn capture_static_expr(expr: &Expression<'_>, bindings: &ConstBindings) -> StaticExpr {
     match unwrap_ast(expr) {
         Expression::StringLiteral(s) => StaticExpr::Str(js_literal(s).into_owned()),
         Expression::TemplateLiteral(t) if t.expressions.is_empty() => t
@@ -56,21 +51,16 @@ pub fn capture_static_expr(
                     has_spread = true;
                     continue;
                 };
-                let val = capture_static_expr(&prop.value, bindings, source);
+                let val = capture_static_expr(&prop.value, bindings);
                 if pk_literal.is_none() && matches!(k.as_str(), "pk" | "PK" | "partitionKey") {
                     pk_literal = extract_attr_s(&val);
                 }
                 fields.push((k, val));
             }
-            let span = obj.span;
-            let raw_fingerprint = source
-                .get(span.start as usize..span.end as usize)
-                .map(|s| s.split_whitespace().collect());
             StaticExpr::Object {
                 fields,
                 has_spread,
                 pk_literal,
-                raw_fingerprint,
             }
         }
         Expression::ArrayExpression(arr) => {
@@ -81,7 +71,7 @@ pub fn capture_static_expr(
                     ArrayExpressionElement::SpreadElement(_) => has_spread = true,
                     other => {
                         if let Some(e) = other.as_expression() {
-                            items.push(capture_static_expr(e, bindings, source));
+                            items.push(capture_static_expr(e, bindings));
                         } else {
                             has_spread = true;
                         }
@@ -122,6 +112,40 @@ pub(super) fn extract_attr_s(val: &StaticExpr) -> Option<String> {
                     StaticExpr::Str(s) => Some(s.clone()),
                     _ => None,
                 })
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn canonical_fingerprint(val: &StaticExpr) -> Option<String> {
+    static_expr_to_json(val).and_then(|json| serde_json::to_string(&json).ok())
+}
+
+fn static_expr_to_json(val: &StaticExpr) -> Option<serde_json::Value> {
+    match val {
+        StaticExpr::Str(s) => Some(serde_json::Value::String(s.clone())),
+        StaticExpr::Bool(b) => Some(serde_json::Value::Bool(*b)),
+        StaticExpr::Num(n) => Some(serde_json::Value::Number((*n).into())),
+        StaticExpr::Array {
+            items,
+            has_spread: false,
+        } => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                out.push(static_expr_to_json(item)?);
+            }
+            Some(serde_json::Value::Array(out))
+        }
+        StaticExpr::Object {
+            fields,
+            has_spread: false,
+            ..
+        } => {
+            let mut sorted = std::collections::BTreeMap::new();
+            for (k, v) in fields {
+                sorted.insert(k.clone(), static_expr_to_json(v)?);
+            }
+            Some(serde_json::Value::Object(sorted.into_iter().collect()))
         }
         _ => None,
     }

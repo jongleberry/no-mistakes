@@ -21,6 +21,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
         VITEST_DEFAULT_EXCLUDES,
         CSP_ALLOWED_ORIGINS,
+        DYNAMODB_ACCESS_SAFETY,
         COMPLEXITY,
         CRAP,
         DUPLICATION,
@@ -77,6 +78,8 @@ pub(super) fn prepare_call_site_facts(
         super::vitest_default_excludes::required_files(root, config, files)?;
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
+    plan.dynamodb_access_safety_scans =
+        super::dynamodb_access_safety::required_scans(root, config, files, sources)?;
     plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
     test_no_duplicate_bodies::TestBodySelection::prepare(root, config, files, sources)?
         .configure_plan(&mut plan);
@@ -126,6 +129,7 @@ fn has_fact_demand(plan: &CheckFactPlan) -> bool {
         || !plan.lint_suppression_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
+        || !plan.dynamodb_access_safety_scans.is_empty()
         || !plan.complexity_paths.is_empty()
         || plan.test_body_selection.is_some()
         || !plan.nested_control_paths.is_empty()
@@ -151,6 +155,7 @@ fn collect_fact_files(
     files.extend(plan.lint_suppression_paths.iter().cloned());
     files.extend(plan.vitest_default_exclude_paths.iter().cloned());
     files.extend(plan.csp_allowed_origins_paths.iter().cloned());
+    files.extend(plan.dynamodb_access_safety_scans.keys().cloned());
     files.extend(plan.complexity_paths.keys().cloned());
     files.extend(plan.test_body_paths.iter().cloned());
     files.extend(plan.nested_control_paths.iter().cloned());

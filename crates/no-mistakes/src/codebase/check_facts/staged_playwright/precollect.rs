@@ -32,6 +32,7 @@ pub(super) fn cached_config_file_facts(
             .filter_map(|path| {
                 let demanded = plan.vitest_default_exclude_paths.contains(path)
                     || plan.csp_allowed_origins_paths.contains(path)
+                    || plan.dynamodb_access_safety_scans.contains_key(path)
                     || plan.complexity_paths.contains_key(path)
                     || plan.nested_control_paths.contains(path)
                     || plan.test_reliability_paths.contains_key(path)

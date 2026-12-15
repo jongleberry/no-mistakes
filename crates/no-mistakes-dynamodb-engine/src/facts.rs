@@ -143,6 +143,8 @@ pub struct DynamoOperationFact {
     pub operation: DynamoOpKind,
     pub table: StaticValue<String>,
     pub index_name: StaticValue<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub index_name_specified: bool,
     pub consistent_read: StaticValue<bool>,
     pub key_condition_expression: StaticValue<String>,
     pub filter_expression: StaticValue<String>,

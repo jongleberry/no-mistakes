@@ -37,17 +37,22 @@ pub(super) fn check_schema_constraints(
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
     ) {
         if let StaticValue::Known(kce) = &fact.key_condition_expression {
-            if let Some((pk, sk)) =
-                schema.resolve_key_pair(table, fact.index_name.known().map(String::as_str))
-            {
-                let res = check_key_condition(kce, &fact.expression_attribute_names, pk, sk);
-                if !res.valid {
-                    emit(
-                        "invalid-key-condition",
-                        fact.line,
-                        res.reason
-                            .unwrap_or_else(|| "Invalid KeyConditionExpression.".to_owned()),
-                    );
+            let index_arg = if !fact.index_name_specified {
+                Some(None)
+            } else {
+                fact.index_name.known().map(|s| Some(s.as_str()))
+            };
+            if let Some(idx_name) = index_arg {
+                if let Some((pk, sk)) = schema.resolve_key_pair(table, idx_name) {
+                    let res = check_key_condition(kce, &fact.expression_attribute_names, pk, sk);
+                    if !res.valid {
+                        emit(
+                            "invalid-key-condition",
+                            fact.line,
+                            res.reason
+                                .unwrap_or_else(|| "Invalid KeyConditionExpression.".to_owned()),
+                        );
+                    }
                 }
             }
         }

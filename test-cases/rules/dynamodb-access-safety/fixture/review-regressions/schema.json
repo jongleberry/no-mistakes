@@ -1,0 +1,15 @@
+{
+  "tables": {
+    "orders": {
+      "partitionKey": "pk",
+      "sortKey": "sk",
+      "gsis": {
+        "by-customer": {
+          "partitionKey": "customerId",
+          "sortKey": "createdAt"
+        }
+      },
+      "tenantKeyAttribute": "tenantId"
+    }
+  }
+}

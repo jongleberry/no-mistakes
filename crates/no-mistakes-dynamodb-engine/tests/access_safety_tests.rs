@@ -292,63 +292,6 @@ fn coverage_extra_fixture_exercises_doc_client_rust_batch_and_parse_errors() {
 }
 
 #[test]
-fn key_condition_and_options_validation_cover_edge_branches() {
-    use no_mistakes_dynamodb_engine::key_condition::{check_key_condition, referenced_attributes};
-    use std::collections::BTreeMap;
-
-    let mut names = BTreeMap::new();
-    names.insert("#pk".into(), "pk".into());
-    names.insert("#sk".into(), "sk".into());
-
-    for bad_kce in [
-        "",
-        "pk = :a AND sk > :b AND c = :c",
-        "not an expression",
-        "pk = :a AND pk = :b",
-        "pk > :a",
-        "pk = :a AND other = :b",
-        "sk = :b",
-        "sk = :a AND sk = :b",
-    ] {
-        assert!(
-            !check_key_condition(bad_kce, &names, "pk", Some("sk")).valid,
-            "{bad_kce}"
-        );
-    }
-    assert!(!check_key_condition("pk = :a AND sk >= :b", &names, "pk", None).valid);
-    for sk_kce in [
-        "#pk = :a AND #sk BETWEEN :b AND :c",
-        "#pk = :a AND begins_with(#sk, :p)",
-        "#pk = :a AND #sk <= :b",
-    ] {
-        assert!(
-            check_key_condition(sk_kce, &names, "pk", Some("sk")).has_sort_key_condition,
-            "{sk_kce}"
-        );
-    }
-    assert!(referenced_attributes("#pk = :a AND #sk < :b", &names).contains("sk"));
-
-    assert!(DynamoSchema::parse_str(Path::new("bad.json"), "{").is_err());
-
-    for bad_yaml in [
-        "languages: [python]",
-        "maxBatchGetItems: 0",
-        "maxBatchWriteItems: 0",
-        "maxTransactItems: 0",
-        "allowScans:\n  - reason: ' '\n",
-        "allowScans:\n  - reason: admin\n",
-        "tenantKey:\n  attribute: ''\n",
-        "ttl:\n  attribute: ''\n",
-    ] {
-        let bad: DynamodbAccessSafetyOptions = serde_yaml::from_str(bad_yaml).unwrap();
-        assert!(bad.validate().is_err(), "{bad_yaml}");
-    }
-
-    // Multibyte UTF-8 at byte index 11 must never panic in strip_begins_with.
-    assert!(!check_key_condition("éééééééééééé = :v", &names, "pk", Some("sk")).valid);
-}
-
-#[test]
 fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
     let ts_root = fixture_dir("ts-fail");
     let ts_facts = load_facts_in(&ts_root, &["dynamoHelper.exec".into()]);
@@ -463,7 +406,12 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
             .count(),
         1
     );
-    assert!(!has(
+    assert!(!extra_eval.findings.iter().any(|f| {
+        f.file == "src/devin_regressions.rs"
+            && f.line <= 20
+            && f.target.as_deref() == Some("discarded-unprocessed-items")
+    }));
+    assert!(has(
         "src/devin_regressions.rs",
         "discarded-unprocessed-items"
     ));

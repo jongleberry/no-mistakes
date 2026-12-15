@@ -100,12 +100,8 @@ fn extract_single_transact_target(val: &StaticExpr, line: usize) -> DynamoTransa
                 table = StaticValue::Known(t.clone());
             }
         } else if k == "Key" || k == "Item" {
-            if let StaticExpr::Object {
-                raw_fingerprint: Some(fp),
-                ..
-            } = v
-            {
-                key_fingerprint = StaticValue::Known(fp.clone());
+            if let Some(fp) = super::literals::canonical_fingerprint(v) {
+                key_fingerprint = StaticValue::Known(fp);
             }
         }
     }

@@ -97,7 +97,7 @@ impl<'a> TsCollector<'a> {
                 self.imports
                     .namespaces
                     .contains(ns.name.as_str())
-                    .then(|| self.imports.resolve_command_name(m.property.name.as_str()))??
+                    .then(|| super::imports::map_command_symbol(m.property.name.as_str()))??
             }
             _ => return None,
         };
@@ -140,7 +140,7 @@ impl<'a> TsCollector<'a> {
                 return true;
             }
             if let Expression::Identifier(id) = arg {
-                if let Some((op, captured)) = self.command_vars.get(id.name.as_str()).cloned() {
+                if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
                     self.record_captured_op(call.span, op, captured, Some(callee.to_owned()));
                     return true;
                 }
@@ -160,9 +160,7 @@ impl<'a> TsCollector<'a> {
                         return true;
                     }
                     if let Expression::Identifier(id) = arg {
-                        if let Some((op, captured)) =
-                            self.command_vars.get(id.name.as_str()).cloned()
-                        {
+                        if let Some((op, captured)) = self.lookup_command_var(id.name.as_str()) {
                             self.record_captured_op(call.span, op, captured, None);
                             return true;
                         }

@@ -39,6 +39,17 @@ impl CheckFactPlan {
             Arc::make_mut(&mut self.csp_allowed_origins_paths)
                 .extend(other.csp_allowed_origins_paths.iter().cloned());
         }
+        if !other.dynamodb_access_safety_scans.is_empty() {
+            let scans = Arc::make_mut(&mut self.dynamodb_access_safety_scans);
+            for (path, wrapper_sets) in other.dynamodb_access_safety_scans.iter() {
+                let entry = scans.entry(path.clone()).or_default();
+                for wrappers in wrapper_sets {
+                    if !entry.contains(wrappers) {
+                        entry.push(wrappers.clone());
+                    }
+                }
+            }
+        }
         if !other.complexity_paths.is_empty() {
             let paths = Arc::make_mut(&mut self.complexity_paths);
             for (path, demand) in other.complexity_paths.iter() {

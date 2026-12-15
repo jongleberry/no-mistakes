@@ -163,6 +163,10 @@ pub struct CheckFileFacts {
     pub(crate) vitest_default_excludes:
         crate::codebase::testing_analysis::vitest_excludes::CollectedExcludes,
     pub(crate) csp_allowed_origins: Option<Box<dyn std::any::Any + Send + Sync>>,
+    pub(crate) dynamodb_access_safety: Vec<(
+        Vec<String>,
+        no_mistakes_dynamodb_engine::facts::DynamoFileFacts,
+    )>,
     pub(crate) complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,

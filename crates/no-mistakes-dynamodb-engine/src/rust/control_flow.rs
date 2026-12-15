@@ -49,27 +49,60 @@ const RUST_TOKENS: ControlFlowTokens = ControlFlowTokens {
         "items.iter().filter(",
         "items.into_iter().filter(",
     ],
-    returns_raw_query: |text| {
-        text.contains("Ok(res)") || text.contains("Ok(response)") || text.contains("Ok(output)")
-    },
-    returns_raw_batch: |text| {
-        text.lines().map(str::trim).any(|t| {
-            (t.starts_with("Ok(") || t.starts_with("return "))
-                && has_any(
-                    t,
-                    &[
-                        "Ok(res)",
-                        "Ok(resp)",
-                        "Ok(response)",
-                        "Ok(output)",
-                        "unprocessed_keys",
-                        "unprocessed_items",
-                        "unprocessed",
-                    ],
-                )
-        })
-    },
+    returns_raw_query: |text| rust_returns_raw_response(text, false),
+    returns_raw_batch: |text| rust_returns_raw_response(text, true),
 };
+
+fn rust_returns_raw_response(text: &str, include_batch: bool) -> bool {
+    text.lines().map(str::trim).any(|line| {
+        if line.is_empty() || line.starts_with("//") {
+            return false;
+        }
+        let is_return = line.starts_with("return ");
+        let is_tail = !line.ends_with(';') && !line.ends_with('{') && !line.ends_with('}');
+        if !is_return && !is_tail {
+            return false;
+        }
+        let expr = line
+            .strip_prefix("return ")
+            .unwrap_or(line)
+            .trim_end_matches(';')
+            .trim();
+        if has_any(
+            expr,
+            &[
+                ".map(",
+                ".and_then(",
+                ".map_or(",
+                ".map_or_else(",
+                ".is_ok(",
+                ".is_err(",
+            ],
+        ) {
+            return false;
+        }
+        let raw_whole = matches!(
+            expr,
+            "res"
+                | "resp"
+                | "response"
+                | "output"
+                | "Ok(res)"
+                | "Ok(resp)"
+                | "Ok(response)"
+                | "Ok(output)"
+        );
+        if raw_whole {
+            return true;
+        }
+        include_batch
+            && (is_return || expr.starts_with("Ok("))
+            && has_any(
+                expr,
+                &["unprocessed_keys", "unprocessed_items", "unprocessed"],
+            )
+    })
+}
 
 /// Classify pagination, unprocessed batch handling, retry loops, and post-read
 /// filtering from the enclosing Rust function/block source slice.

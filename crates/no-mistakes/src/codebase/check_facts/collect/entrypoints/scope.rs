@@ -49,6 +49,7 @@ pub(super) fn collect_with_scope(
         nested_control_paths: Arc::clone(&plan.nested_control_paths),
         vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
+        dynamodb_access_safety_scans: Arc::clone(&plan.dynamodb_access_safety_scans),
         complexity_paths: Arc::clone(&plan.complexity_paths),
         test_reliability_paths: Arc::clone(&plan.test_reliability_paths),
         test_body_paths: Arc::clone(&plan.test_body_paths),
@@ -142,6 +143,7 @@ fn collect_missing(
         .chain(plan.nested_control_paths.iter())
         .chain(plan.vitest_default_exclude_paths.iter())
         .chain(plan.csp_allowed_origins_paths.iter())
+        .chain(plan.dynamodb_access_safety_scans.keys())
         .chain(plan.complexity_paths.keys())
         .chain(plan.test_reliability_paths.keys())
         .chain(plan.test_body_paths.iter())

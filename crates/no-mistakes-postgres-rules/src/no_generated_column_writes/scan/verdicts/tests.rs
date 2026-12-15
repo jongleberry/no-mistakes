@@ -228,6 +228,8 @@ fn only_optional_table_lookup_can_leave_the_column_order_unknown() {
         (6, SqlVerdictStatus::Abstain),
         (8, SqlVerdictStatus::ProvenClear),
         (10, SqlVerdictStatus::ProvenClear),
+        (16, SqlVerdictStatus::ProvenClear),
+        (17, SqlVerdictStatus::Violation),
     ] {
         let statement = extract_sql_statement_facts(sql.lines().nth(line - 1).unwrap());
         assert_eq!(

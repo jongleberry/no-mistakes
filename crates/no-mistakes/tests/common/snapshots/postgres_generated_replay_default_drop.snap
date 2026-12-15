@@ -13,6 +13,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "replay.sql",
+          "import": "archive.peer.g",
+          "line": 17,
+          "message": "replay.sql:17: do not write generated column `archive.peer.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.peer SET g=9;",
+          "target": "g"
+        },
+        {
+          "file": "replay.sql",
           "line": 6,
           "message": "replay.sql:6: columnless insert into `shifted` cannot be checked because its column order is unknown; name the columns explicitly so a generated or trigger-maintained column can be ruled out, or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",

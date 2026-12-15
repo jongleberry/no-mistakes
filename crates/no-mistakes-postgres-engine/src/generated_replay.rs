@@ -69,15 +69,15 @@ pub fn mutation_key<'a, T: Relation>(
     declared: Option<&str>,
     key: &'a str,
 ) -> Option<Cow<'a, str>> {
-    let target =
+    let Some(target) =
         SqlCreationNamespace::mutation_key(scope, key, declared, |name| tables.contains_key(name))
-            .or_else(|| {
-                // An unchanged ordered path sees its own bare CREATE when no
-                // qualified relation or temporary table took precedence.
-                let path = tables.get(key)?.identity().ordered_path()?;
-                matches!(scope, Some(SqlCreationNamespace::Ordered(schemas)) if schemas == path)
-                    .then_some(Cow::Borrowed(key))
-            })?;
+    else {
+        // On the original ordered path the bare CREATE is the target.
+        // Ambient lookup below could redirect it to an off-path namesake.
+        let path = tables.get(key)?.identity().ordered_path()?;
+        return matches!(scope, Some(SqlCreationNamespace::Ordered(schemas)) if schemas == path)
+            .then_some(Cow::Borrowed(key));
+    };
     if T::RESOLVE_UNIQUE_SCHEMA && target == key && relation_suffix_key(key) == key {
         let temp = format!("pg_temp.{key}");
         if tables.contains_key(&temp) {

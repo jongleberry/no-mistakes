@@ -23,6 +23,7 @@ pub(super) fn last_change<'a>(
     let bare = relation_suffix_key(read_name) == read_name;
     let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
     let mut uncertain = false;
+    let mut unknown_column_type = false;
     let mut source = None;
     let mut saved = None;
     let replayed = catalog.replayed_file(file);
@@ -90,8 +91,14 @@ pub(super) fn last_change<'a>(
         match (definite, change.boolean) {
             (true, Some(value)) if !uncertain => return Some(ColumnType::Known(value)),
             (_, Some(true)) => return Some(ColumnType::PossibleBoolean),
-            (true, Some(false)) => return Some(ColumnType::Known(false)),
-            _ => uncertain = true,
+            // A possible integer write cannot undo a definite integer type.
+            // A later unknown column type can, even for an integer catalog entry.
+            (true, Some(false)) if !unknown_column_type => return Some(ColumnType::Known(false)),
+            (true, Some(false)) => return Some(ColumnType::PossibleBoolean),
+            _ => {
+                unknown_column_type |= change.column.is_some() && change.boolean.is_none();
+                uncertain = true;
+            }
         }
     }
     if uncertain {

@@ -82,3 +82,12 @@ ALTER TABLE public.base ALTER COLUMN active TYPE integer USING active::integer;
 ALTER TABLE public.base RENAME TO changed;
 SELECT COUNT(active) FROM public.inherited;
 ROLLBACK;
+
+BEGIN;
+CREATE DOMAIN public.review_flag AS boolean;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE public.free ALTER COLUMN active TYPE public.review_flag USING (active <> 0)::public.review_flag;
+SELECT COUNT(active) FROM public.free;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::boolean::integer;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;

@@ -578,6 +578,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM public.base;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "queries.sql",
+          "line": 90,
+          "message": "queries.sql:90: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.free;",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

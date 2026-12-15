@@ -1,14 +1,56 @@
 use super::client_scope::BranchSnapshot;
+use super::literals::unwrap_ast;
 use super::visit::TsCollector;
-use oxc_ast::ast::{ForStatement, IfStatement, SwitchStatement};
+use oxc_ast::ast::{Expression, ForStatement, IfStatement, SwitchStatement};
 use oxc_ast_visit::Visit;
 use oxc_span::{GetSpan, Span};
 
+pub(super) fn is_unconditional_test(test: Option<&Expression<'_>>) -> bool {
+    match test.map(unwrap_ast) {
+        None => true,
+        Some(Expression::BooleanLiteral(b)) => b.value,
+        _ => false,
+    }
+}
+
 impl<'a> TsCollector<'a> {
+    fn finish_loop_exits(
+        &mut self,
+        entry: BranchSnapshot,
+        before_reachable: bool,
+        always_true: bool,
+    ) {
+        let (break_exits, continue_exits) = self.pop_break_exit_frame();
+        if always_true {
+            let mut iter = break_exits.into_iter();
+            if let Some(first) = iter.next() {
+                self.swap_snapshot(first);
+                for snap in iter {
+                    self.join_snapshot(snap);
+                }
+                self.reachable = before_reachable;
+            } else {
+                self.swap_snapshot(entry);
+                self.reachable = false;
+            }
+            return;
+        }
+        if self.reachable {
+            self.join_snapshot(entry);
+        } else {
+            self.swap_snapshot(entry);
+        }
+        for snap in break_exits.into_iter().chain(continue_exits) {
+            self.join_snapshot(snap);
+        }
+        self.reachable = before_reachable;
+    }
+
     pub(super) fn with_loop_scope(
         &mut self,
         span: Span,
         header: Option<Span>,
+        always_true: bool,
         walk_fn: impl FnOnce(&mut Self),
     ) {
         let label = self.pending_label.take();
@@ -27,22 +69,14 @@ impl<'a> TsCollector<'a> {
         self.pop_client_scope();
         self.pop_command_scope();
         self.pop_const_scope();
-        let break_exits = self.pop_break_exit_frame();
-        if self.reachable {
-            self.join_snapshot(before);
-        } else {
-            self.swap_snapshot(before);
-        }
-        for snap in break_exits {
-            self.join_snapshot(snap);
-        }
-        self.reachable = before_reachable;
+        self.finish_loop_exits(before, before_reachable, always_true);
         self.loop_depth -= 1;
         self.loop_header = prev_hdr;
     }
 
     pub(super) fn walk_c_style_for(&mut self, stmt: &ForStatement<'a>) {
         let label = self.pending_label.take();
+        let always_true = is_unconditional_test(stmt.test.as_ref());
         self.push_const_scope();
         self.push_command_scope();
         self.push_client_scope();
@@ -66,16 +100,7 @@ impl<'a> TsCollector<'a> {
         self.scope_stack.pop();
         self.loop_depth -= 1;
         self.loop_header = prev_hdr;
-        let break_exits = self.pop_break_exit_frame();
-        if self.reachable {
-            self.join_snapshot(after_init);
-        } else {
-            self.swap_snapshot(after_init);
-        }
-        for snap in break_exits {
-            self.join_snapshot(snap);
-        }
-        self.reachable = before_reachable;
+        self.finish_loop_exits(after_init, before_reachable, always_true);
         self.pop_client_scope();
         self.pop_command_scope();
         self.pop_const_scope();
@@ -152,12 +177,12 @@ impl<'a> TsCollector<'a> {
         self.pop_client_scope();
         self.pop_command_scope();
         self.pop_const_scope();
-        let mut exits = self.pop_break_exit_frame();
+        let (mut exits, _) = self.pop_break_exit_frame();
         if let Some(ft_outer) = fallthrough_outer {
             exits.push(ft_outer);
         }
         if !has_default && before_reachable {
-            exits.push(entry);
+            exits.push(entry.clone());
         }
         let mut iter = exits.into_iter();
         if let Some(first) = iter.next() {
@@ -167,6 +192,7 @@ impl<'a> TsCollector<'a> {
             }
             self.reachable = before_reachable;
         } else {
+            self.swap_snapshot(entry);
             self.reachable = false;
         }
     }

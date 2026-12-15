@@ -83,7 +83,13 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn bind_client_var(&mut self, name: String, is_client: bool) {
-        if let Some(scope) = self.client_var_scopes.last_mut() {
+        let scope = if self.in_var_decl {
+            let idx = self.fn_scope_depths.last().map_or(0, |d| d.2);
+            self.client_var_scopes.get_mut(idx)
+        } else {
+            self.client_var_scopes.last_mut()
+        };
+        if let Some(scope) = scope {
             scope.insert(name, is_client);
         }
     }

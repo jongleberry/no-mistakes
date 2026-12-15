@@ -7,7 +7,7 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, BreakStatement, CallExpression,
     ContinueStatement, ForInStatement, ForOfStatement, FunctionBody, IfStatement, LabeledStatement,
     ReturnStatement, SwitchStatement, ThrowStatement, TryStatement, UnaryExpression, UnaryOperator,
-    VariableDeclarator,
+    VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -21,6 +21,8 @@ pub(super) struct TsCollector<'a> {
     pub(super) consts: FxHashMap<String, StaticExpr>,
     pub(super) const_shadow_scopes: Vec<FxHashMap<String, Option<StaticExpr>>>,
     pub(super) in_for_left: bool,
+    pub(super) in_var_decl: bool,
+    pub(super) fn_scope_depths: Vec<(usize, usize, usize)>,
     pub(super) command_var_scopes: Vec<FxHashMap<String, CommandVarEntry>>,
     pub(super) client_var_scopes: Vec<FxHashMap<String, bool>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
@@ -115,27 +117,11 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
 
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
-        self.push_const_scope();
-        self.push_command_scope();
-        self.push_client_scope();
-        self.push_paginator_scope();
-        walk::walk_block_statement(self, stmt);
-        self.pop_paginator_scope();
-        self.pop_client_scope();
-        self.pop_command_scope();
-        self.pop_const_scope();
+        self.walk_block_stmt(stmt);
     }
 
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
-        self.scope_stack.push(body.span);
-        self.push_command_scope();
-        self.push_client_scope();
-        self.push_paginator_scope();
-        walk::walk_function_body(self, body);
-        self.pop_paginator_scope();
-        self.pop_client_scope();
-        self.pop_command_scope();
-        self.scope_stack.pop();
+        self.walk_fn_body(body);
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
@@ -154,17 +140,19 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         walk::walk_unary_expression(self, expr);
     }
 
+    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        let prev = self.in_var_decl;
+        self.in_var_decl = decl.kind.is_var();
+        walk::walk_variable_declaration(self, decl);
+        self.in_var_decl = prev;
+    }
+
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.walk_variable_declarator(decl);
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        let prev_pag = self.for_await_paginator;
-        if stmt.r#await && self.visit_for_await_paginator(stmt) {
-            self.for_await_paginator = prev_pag;
-            return;
-        }
-        self.walk_for_collection(stmt.span, &stmt.left, &stmt.right, &stmt.body);
+        self.walk_for_of_statement(stmt);
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
@@ -172,12 +160,14 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     }
 
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
-        self.with_loop_scope(stmt.span, Some(stmt.test.span()), |this| {
+        let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
+        self.with_loop_scope(stmt.span, Some(stmt.test.span()), always_true, |this| {
             walk::walk_while_statement(this, stmt)
         });
     }
     fn visit_do_while_statement(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {
-        self.with_loop_scope(stmt.span, Some(stmt.test.span()), |this| {
+        let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
+        self.with_loop_scope(stmt.span, Some(stmt.test.span()), always_true, |this| {
             walk::walk_do_while_statement(this, stmt)
         });
     }

@@ -630,7 +630,7 @@ export async function loopBreakAndContinuePreserveScan(enabled: boolean, selecte
     KeyConditionExpression: "pk = :p",
     Limit: 1,
   });
-  outer: while (enabled) {
+  outer: for (let i = 0; i < 2; i++) {
     if (selected) {
       cmd3 = new ScanCommand({ TableName: "orders" });
       continue outer;
@@ -638,6 +638,45 @@ export async function loopBreakAndContinuePreserveScan(enabled: boolean, selecte
     return;
   }
   await client.send(cmd3 as never);
+
+  let cmd4: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  while (true) {
+    if (selected) {
+      cmd4 = new ScanCommand({ TableName: "orders" });
+      continue;
+    }
+    cmd4 = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+    break;
+  }
+  await client.send(cmd4 as never);
+}
+
+export async function switchVarHoistsScanToFunctionScope(mode: string) {
+  switch (mode) {
+    case "all":
+      var cmd: unknown = new ScanCommand({ TableName: "orders" });
+      break;
+    default:
+      return;
+  }
+  await client.send(cmd as never);
+
+  switch (mode) {
+    case "safe":
+      break;
+    case "all":
+      var cmd2: unknown = new ScanCommand({ TableName: "orders" });
+      break;
+  }
+  await client.send(cmd2 as never);
 }
 
 export async function multilineSpreadQueryWarnings(paging: Record<string, unknown>) {

@@ -18,7 +18,13 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn bind_command_var(&mut self, name: String, entry: CommandVarEntry) {
-        if let Some(scope) = self.command_var_scopes.last_mut() {
+        let scope = if self.in_var_decl {
+            let idx = self.fn_scope_depths.last().map_or(0, |d| d.1);
+            self.command_var_scopes.get_mut(idx)
+        } else {
+            self.command_var_scopes.last_mut()
+        };
+        if let Some(scope) = scope {
             scope.insert(name, entry);
         }
     }
@@ -164,7 +170,7 @@ impl<'a> TsCollector<'a> {
                 let span = call.span;
                 let arg = call.arguments.get(1).and_then(|a| a.as_expression());
                 self.for_await_paginator = true;
-                self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
+                self.with_loop_scope(stmt.span, Some(stmt.right.span()), false, |this| {
                     this.record_op(span, op, arg, None);
                     this.for_await_paginator = false;
                     this.walk_for_left(&stmt.left);
@@ -175,7 +181,7 @@ impl<'a> TsCollector<'a> {
         } else if let Expression::Identifier(id) = &stmt.right {
             if let Some((op, call_span, captured)) = self.take_local_paginator(id.name.as_str()) {
                 self.for_await_paginator = true;
-                self.with_loop_scope(stmt.span, Some(stmt.right.span()), |this| {
+                self.with_loop_scope(stmt.span, Some(stmt.right.span()), false, |this| {
                     this.record_captured_op(call_span, op, captured, None);
                     this.for_await_paginator = false;
                     this.walk_for_left(&stmt.left);

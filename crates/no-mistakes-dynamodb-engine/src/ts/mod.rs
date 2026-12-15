@@ -86,6 +86,8 @@ fn analyze_program(
         consts,
         const_shadow_scopes: Vec::new(),
         in_for_left: false,
+        in_var_decl: false,
+        fn_scope_depths: vec![(0, 0, 0)],
         command_var_scopes: vec![FxHashMap::default()],
         client_var_scopes: vec![top_clients],
         local_paginator_scopes: vec![FxHashMap::default()],

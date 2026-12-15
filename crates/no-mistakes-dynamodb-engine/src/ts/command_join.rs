@@ -158,5 +158,18 @@ pub(super) fn join_command_scopes(
             }
             slot.sort_by_key(|(op, _)| *op);
         }
+        for (name, other_entries) in other_scope {
+            if scope.contains_key(name) {
+                continue;
+            }
+            let scans: CommandVarEntry = other_entries
+                .iter()
+                .filter(|(op, _)| is_scan_op(*op))
+                .cloned()
+                .collect();
+            if !scans.is_empty() {
+                scope.insert(name.clone(), scans);
+            }
+        }
     }
 }

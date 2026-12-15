@@ -9,7 +9,8 @@ pub(super) struct BreakExitFrame {
     pub(super) const_depth: usize,
     pub(super) cmd_depth: usize,
     pub(super) client_depth: usize,
-    pub(super) exits: Vec<BranchSnapshot>,
+    pub(super) break_exits: Vec<BranchSnapshot>,
+    pub(super) continue_exits: Vec<BranchSnapshot>,
 }
 
 impl<'a> TsCollector<'a> {
@@ -30,11 +31,9 @@ impl<'a> TsCollector<'a> {
     }
 
     fn record_exit_into(&self, stack: &mut [ExitFrame]) {
-        if let Some(&(const_d, cmd_d, client_d, _)) = stack.last() {
-            let snap = self.snapshot_at_depth(const_d, cmd_d, client_d);
-            if let Some((_, _, _, exits)) = stack.last_mut() {
-                exits.push(snap);
-            }
+        if let Some((const_d, cmd_d, client_d, exits)) = stack.last_mut() {
+            let snap = self.snapshot_at_depth(*const_d, *cmd_d, *client_d);
+            exits.push(snap);
         }
     }
 
@@ -77,20 +76,21 @@ impl<'a> TsCollector<'a> {
             const_depth: self.const_shadow_scopes.len(),
             cmd_depth: self.command_var_scopes.len(),
             client_depth: self.client_var_scopes.len(),
-            exits: Vec::new(),
+            break_exits: Vec::new(),
+            continue_exits: Vec::new(),
         });
     }
 
-    pub(super) fn pop_break_exit_frame(&mut self) -> Vec<BranchSnapshot> {
+    pub(super) fn pop_break_exit_frame(&mut self) -> (Vec<BranchSnapshot>, Vec<BranchSnapshot>) {
         self.break_exit_frames
             .pop()
-            .map(|frame| frame.exits)
+            .map(|frame| (frame.break_exits, frame.continue_exits))
             .unwrap_or_default()
     }
 
-    fn record_targeted_break(&mut self, label: Option<&str>, require_loop: bool) {
+    fn record_targeted_break(&mut self, label: Option<&str>, is_continue: bool) {
         let idx = self.break_exit_frames.iter().rposition(|frame| {
-            (!require_loop || frame.is_loop)
+            (!is_continue || frame.is_loop)
                 && label.is_none_or(|target| frame.label.as_deref() == Some(target))
         });
         let Some(idx) = idx else {
@@ -98,7 +98,11 @@ impl<'a> TsCollector<'a> {
         };
         let frame = &self.break_exit_frames[idx];
         let snap = self.snapshot_at_depth(frame.const_depth, frame.cmd_depth, frame.client_depth);
-        self.break_exit_frames[idx].exits.push(snap);
+        if is_continue {
+            self.break_exit_frames[idx].continue_exits.push(snap);
+        } else {
+            self.break_exit_frames[idx].break_exits.push(snap);
+        }
     }
 
     pub(super) fn record_break_exit(&mut self, label: Option<&str>) {

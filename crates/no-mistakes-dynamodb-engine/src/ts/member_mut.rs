@@ -1,7 +1,8 @@
 use super::literals::{unwrap_ast, ObjectEntry, StaticExpr};
 use super::visit::TsCollector;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{BlockStatement, Expression, FunctionBody};
+use oxc_ast_visit::walk;
 
 pub(super) fn computed_prop_name(expr: &Expression<'_>) -> Option<String> {
     match unwrap_ast(expr) {
@@ -75,6 +76,37 @@ impl<'a> TsCollector<'a> {
             }
             _ => {}
         }
+    }
+
+    pub(super) fn walk_block_stmt(&mut self, stmt: &BlockStatement<'a>) {
+        self.push_const_scope();
+        self.push_command_scope();
+        self.push_client_scope();
+        self.push_paginator_scope();
+        walk::walk_block_statement(self, stmt);
+        self.pop_paginator_scope();
+        self.pop_client_scope();
+        self.pop_command_scope();
+        self.pop_const_scope();
+    }
+
+    pub(super) fn walk_fn_body(&mut self, body: &FunctionBody<'a>) {
+        self.scope_stack.push(body.span);
+        self.push_command_scope();
+        self.push_client_scope();
+        self.push_paginator_scope();
+        let fn_depths = (
+            self.const_shadow_scopes.len(),
+            self.command_var_scopes.len() - 1,
+            self.client_var_scopes.len() - 1,
+        );
+        self.fn_scope_depths.push(fn_depths);
+        walk::walk_function_body(self, body);
+        self.fn_scope_depths.pop();
+        self.pop_paginator_scope();
+        self.pop_client_scope();
+        self.pop_command_scope();
+        self.scope_stack.pop();
     }
 
     pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {

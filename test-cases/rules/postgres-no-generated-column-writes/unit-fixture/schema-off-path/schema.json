@@ -1,1 +1,7 @@
-{"formatVersion":2,"coverage":"complete","tables":{"archive.item":{"columns":{"id":{"dataType":"integer","ordinalPosition":1}}}}}
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "archive.item": { "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } } }
+  }
+}

@@ -2,6 +2,7 @@ mod blocking;
 pub mod options;
 mod policies;
 mod tx_duplicates;
+mod unknown;
 mod warnings;
 
 use crate::facts::DynamoFileFacts;
@@ -38,6 +39,7 @@ pub fn evaluate_facts(
             continue;
         }
         for fact in &file.operations {
+            unknown::check(rule_id, fact, schema, options, &mut output);
             blocking::check_blocking(
                 rule_id,
                 fact,

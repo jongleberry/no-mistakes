@@ -2,6 +2,156 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/dynamic.ts",
+          "line": 4,
+          "message": "Partition key uses constant literal `x`; concentrated traffic on one partition key can cause throttling.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new PutItemCommand({ TableName: table, Item: { pk: \"x\" } }));",
+          "target": "potential-hot-key"
+        },
+        {
+          "file": "src/keys.ts",
+          "line": 5,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new GetItemCommand({ TableName: \"other\", Key: record[k] }));",
+          "target": "per-row-read"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/alternatives.ts",
+          "line": 9,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 4,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new PutItemCommand({ TableName: table, Item: { pk: \"x\" } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 5,
+          "message": "Cannot verify DynamoDB safety because the item or key is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new PutItemCommand({ TableName: \"orders\", Item: item }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 6,
+          "message": "Cannot verify DynamoDB safety because KeyConditionExpression is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: expression }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.ts",
+          "line": 7,
+          "message": "Cannot verify DynamoDB safety because the command is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 12,
+          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const answer = await client.send(new BatchWriteItemCommand({ RequestItems: work }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 19,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 33,
+          "message": "Cannot verify DynamoDB safety because the retry subset is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const response = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 4,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const first = await client.send(new QueryCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 6,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const second = await client.send(new QueryCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 6,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const second = await client.send(new QueryCommand(input));",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 8,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 8,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/pages.rs",
+          "line": 3,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client.query().table_name(\"other\").into_paginator().send().collect().await;",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/pages.rs",
+          "line": 9,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let second = client.query().table_name(\"other\").send().await.unwrap();",
+          "target": "dropped-continuation-token"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "rust-fail": {
     "exitCode": 1,
     "report": {
@@ -131,7 +281,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "rust-pass": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/lib.rs",
+          "line": 71,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -190,6 +349,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify DynamoDB safety because the command is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 14,
@@ -317,7 +484,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "ts-pass": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/unknowns.ts",
+          "line": 10,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -360,6 +536,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "invalid-index"
+        },
+        {
+          "file": "src/unknowns.ts",
+          "line": 10,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -374,6 +558,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify DynamoDB safety because the command is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 14,
@@ -483,6 +675,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify DynamoDB safety because the command is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 111,

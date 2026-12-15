@@ -1,4 +1,3 @@
-use super::control_flow;
 use super::expr::{populate_command_input, populate_from_static_expr};
 use super::imports::map_client_method;
 use super::literals::{line_for_offset, unwrap_ast, StaticExpr};
@@ -10,35 +9,6 @@ use oxc_ast_visit::walk;
 use oxc_span::Span;
 
 impl<'a> TsCollector<'a> {
-    pub(super) fn span_str(&self, span: Span) -> &'a str {
-        self.source
-            .get(span.start as usize..span.end as usize)
-            .unwrap_or_default()
-    }
-
-    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, span: Span) {
-        fact.in_loop = self.loop_depth > 0;
-        let block = self
-            .scope_stack
-            .last()
-            .map_or(self.source, |s| self.span_str(*s));
-        let hdr = self.loop_header.map(|s| self.span_str(s));
-        let direct_return = self.direct_return_call_start == Some(span.start);
-        control_flow::apply_block_context(
-            &mut fact,
-            block,
-            hdr,
-            self.for_await_paginator,
-            direct_return,
-        );
-        if let Some(fn_name) = &self.current_fn {
-            self.wrapper_ops
-                .entry(fn_name.clone())
-                .or_insert(fact.operation);
-        }
-        self.operations.record(span, fact);
-    }
-
     pub(super) fn record_op(
         &mut self,
         span: Span,
@@ -161,6 +131,12 @@ impl<'a> TsCollector<'a> {
                     .and_then(|a| a.as_expression())
                     .is_some_and(|arg| self.record_command_arg(call, arg, None))
                 {
+                    return true;
+                }
+                if matches!(&member.object, Expression::Identifier(id) if self.lookup_client_var(id.name.as_str()))
+                {
+                    self.record_op(call.span, DynamoOpKind::Unknown, None, None);
+                    self.walk_nested_call_args(call);
                     return true;
                 }
             } else if matches!(prop, "map" | "forEach") {

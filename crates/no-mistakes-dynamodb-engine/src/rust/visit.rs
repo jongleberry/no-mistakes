@@ -145,7 +145,11 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         self.visit_expr(&node.expr);
         self.push_block_scopes();
         self.shadow_pat(&node.pat);
-        self.with_loop(node.span(), |this| visit::visit_block(this, &node.body));
+        self.with_loop(
+            node.span(),
+            matches!(&*node.expr,Expr::Range(r) if r.end.is_some()),
+            |this| visit::visit_block(this, &node.body),
+        );
         self.pop_block_scopes();
     }
 
@@ -154,15 +158,21 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         if let Expr::Let(expr_let) = &*node.cond {
             self.visit_expr(&expr_let.expr);
             self.shadow_pat(&expr_let.pat);
-            self.with_loop(node.span(), |this| visit::visit_block(this, &node.body));
+            self.with_loop(node.span(), false, |this| {
+                visit::visit_block(this, &node.body)
+            });
         } else {
-            self.with_loop(node.span(), |this| visit::visit_expr_while(this, node));
+            self.with_loop(node.span(), false, |this| {
+                visit::visit_expr_while(this, node)
+            });
         }
         self.pop_block_scopes();
     }
 
     fn visit_expr_loop(&mut self, node: &'ast ExprLoop) {
-        self.with_loop(node.span(), |this| visit::visit_expr_loop(this, node));
+        self.with_loop(node.span(), false, |this| {
+            visit::visit_expr_loop(this, node)
+        });
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {

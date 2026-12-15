@@ -11,18 +11,6 @@ const TS_TOKENS: ControlFlowTokens = ControlFlowTokens {
     ],
     cursor_block_pair: ("LastEvaluatedKey", "ExclusiveStartKey"),
     evaluated_key: "LastEvaluatedKey",
-    page_caps: &[
-        "maxPages",
-        "MAX_PAGES",
-        "pageCount <",
-        "pageCount >=",
-        "pages <",
-        "pages >=",
-        "page <",
-        "page >=",
-        "for (let ",
-        "take(",
-    ],
     items_tokens: &[".Items", "Items"],
     unprocessed_keys: &["UnprocessedKeys", "UnprocessedItems"],
     retry_subset_tokens: &[
@@ -39,19 +27,6 @@ const TS_TOKENS: ControlFlowTokens = ControlFlowTokens {
         "attempt",
         "ProvisionedThroughputExceeded",
         "TransactionConflict",
-    ],
-    retry_caps: &[
-        "maxRetries",
-        "MAX_RETRIES",
-        "maxAttempts",
-        "MAX_ATTEMPTS",
-        "attempt <",
-        "attempt >=",
-        "attempts <",
-        "attempts >=",
-        "retries <",
-        "retries >=",
-        "for (let ",
     ],
     backoff_tokens: &[
         "sleep(",
@@ -71,32 +46,51 @@ const TS_TOKENS: ControlFlowTokens = ControlFlowTokens {
     returns_raw_batch: |text| returns_whole_response(text, true),
 };
 
-/// Classify pagination, unprocessed batch handling, retry loops, and post-read
-/// filtering from the enclosing function/block source slice around an operation.
-pub fn apply_block_context(
-    fact: &mut DynamoOperationFact,
-    block_text: &str,
-    loop_header_text: Option<&str>,
-    in_for_await_paginator: bool,
-    direct_return: bool,
-) {
-    if in_for_await_paginator {
-        fact.pagination = if has_any(block_text, TS_TOKENS.page_caps) {
-            DynamoPaginationState::BoundedLoop
-        } else {
-            DynamoPaginationState::UnboundedPaginator
-        };
+use super::visit::TsCollector;
+use oxc_span::Span;
+impl<'a> TsCollector<'a> {
+    pub(super) fn span_str(&self, span: Span) -> &'a str {
+        self.source
+            .get(span.start as usize..span.end as usize)
+            .unwrap_or_default()
     }
-    apply_common_block_context(
-        fact,
-        block_text,
-        loop_header_text,
-        &TS_TOKENS,
-        in_for_await_paginator,
-        direct_return,
-    );
-}
 
+    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, span: Span) {
+        fact.in_loop = self.loop_depth > 0;
+        let block = self
+            .scope_stack
+            .last()
+            .map_or(self.source, |s| self.span_str(*s));
+        let hdr = self.loop_header.map(|s| self.span_str(s));
+        let direct_return = self.direct_return_call_start == Some(span.start);
+        let bounded = self
+            .scope_stack
+            .last()
+            .is_some_and(|s| self.evidence.bounded.contains(&s.start));
+        if self.for_await_paginator {
+            fact.pagination = if bounded {
+                DynamoPaginationState::BoundedLoop
+            } else {
+                DynamoPaginationState::UnboundedPaginator
+            };
+        }
+        apply_common_block_context(
+            &mut fact,
+            block,
+            hdr,
+            &TS_TOKENS,
+            bounded,
+            self.evidence.responses.get(&span.start),
+            direct_return,
+        );
+        if let Some(fn_name) = &self.current_fn {
+            self.wrapper_ops
+                .entry(fn_name.clone())
+                .or_insert(fact.operation);
+        }
+        self.operations.record(span, fact);
+    }
+}
 fn returns_whole_response(text: &str, include_batch: bool) -> bool {
     text.lines().map(str::trim).any(|t| {
         if !t.starts_with("return ") {

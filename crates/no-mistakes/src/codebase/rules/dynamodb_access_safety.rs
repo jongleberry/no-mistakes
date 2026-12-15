@@ -84,10 +84,11 @@ fn evaluate_application(
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
 ) -> Result<AnalysisDiagnostics> {
-    let options: Options = rule.try_rule_options()?;
+    let mut options: Options = rule.try_rule_options()?;
     options.validate()?;
     let wrappers = scans::normalized_wrappers(&options.custom_wrappers);
     let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
+    options.unanalyzable = Some(unanalyzable);
     let schema = scans::load_schema(root, &options, sources)?;
     let mut selected = super::selected_rule_files_matching_with_sources(
         root,

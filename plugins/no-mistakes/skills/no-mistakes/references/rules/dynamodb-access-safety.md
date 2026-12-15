@@ -35,7 +35,7 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 | `maxTransactItems` | `100` | Static upper bound for `TransactWriteItems` / `TransactGetItems`. |
 | `hotKeyLiterals` | `[]` | Additional constant partition-key literals flagged on reads and writes. |
 | `customWrappers` | `[]` | Wrapper function/method callees (for example `dynamoHelper.exec`) that forward AWS SDK commands. |
-| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures on selected source files. |
+| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures, unresolved command sends and dynamic inputs needed by configured policies. |
 
 Full configuration with schema, tenant isolation, TTL, and scoped scan allowances:
 
@@ -69,7 +69,7 @@ rules:
 
 ## Effort
 
-All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Unresolved dynamic table names, spread builders, and dynamic key expressions remain `unknown` and are not reported as blocking findings.
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Use a visible command constructor and statically traceable table, item and key condition. Set `unanalyzable: advise` for advisory migration or `ignore` for intentional gaps. A counted loop must compare and advance the same counter. Assign the response’s `UnprocessedItems` back to the variable passed as `RequestItems`. Inspect each query’s own continuation token.
 
 ## Valid example
 

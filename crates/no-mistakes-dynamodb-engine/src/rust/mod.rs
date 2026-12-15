@@ -4,6 +4,7 @@ mod builder_batch;
 mod builder_scalar;
 mod builder_setters;
 mod control_flow;
+mod evidence;
 mod receivers;
 mod scope;
 mod scope_merge;
@@ -44,6 +45,7 @@ pub fn extract_rust_file_facts(
     };
     let client_ctx = RustClientContext::from_file(&file);
     let mut collector = RustCollector::new(rel_path, source, custom_wrappers, client_ctx);
+    collector.evidence.visit_file(&file);
     collector.visit_file(&file);
     DynamoFileFacts {
         file: rel_path.to_owned(),
@@ -58,6 +60,8 @@ struct RustCollector<'a> {
     source: &'a str,
     custom_wrappers: FxHashSet<String>,
     client_ctx: RustClientContext,
+    evidence: evidence::Evidence,
+    bounded: bool,
     loop_depth: usize,
     loop_header: Option<(usize, usize)>,
     fn_bodies: Vec<(usize, usize)>,
@@ -87,6 +91,8 @@ impl<'a> RustCollector<'a> {
             source,
             custom_wrappers: custom_wrappers.iter().cloned().collect(),
             client_ctx,
+            evidence: Default::default(),
+            bounded: false,
             loop_depth: 0,
             loop_header: None,
             fn_bodies: Vec::new(),
@@ -146,6 +152,13 @@ impl<'a> RustCollector<'a> {
             &chain_names,
             &block,
             hdr.as_deref(),
+            (
+                self.bounded,
+                chain
+                    .iter()
+                    .find(|(id, _, _)| *id == "send")
+                    .and_then(|(id, _, _)| self.evidence.responses.get(&evidence::site(id))),
+            ),
             saved_paginator,
             direct_return,
         );
@@ -157,7 +170,13 @@ impl<'a> RustCollector<'a> {
         self.operations.push(fact);
     }
 
-    fn with_loop(&mut self, span: proc_macro2::Span, walk_fn: impl FnOnce(&mut Self)) {
+    fn with_loop(
+        &mut self,
+        span: proc_macro2::Span,
+        bounded: bool,
+        walk_fn: impl FnOnce(&mut Self),
+    ) {
+        let old = std::mem::replace(&mut self.bounded, bounded);
         self.loop_depth += 1;
         let prev = self.loop_header;
         let prev_ret = self.in_return_position;
@@ -166,6 +185,7 @@ impl<'a> RustCollector<'a> {
         self.fn_bodies.push((span.start().line, span.end().line));
         walk_fn(self);
         self.fn_bodies.pop();
+        self.bounded = old;
         self.loop_depth -= 1;
         self.loop_header = prev;
         self.in_return_position = prev_ret;

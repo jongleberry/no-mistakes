@@ -22,7 +22,9 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
 
-Unresolved dynamic builders and undeclared tables remain `unknown` and are not blocked without static evidence.
+A dynamic table, key condition, index or item can hide a schema or tenant violation. The rule reports uncertainty when a configured constraint depends on that input. An untraceable command sent by a known DynamoDB client also produces an unanalyzable diagnostic.
+
+Pagination and retry limits belong to the loop that performs the operation. A separate loop or slice cannot bound a paginator. Reading the continuation token on one response cannot justify dropping it on a second response. TypeScript for-in loops count as repeated access.
 
 ## Valid example
 

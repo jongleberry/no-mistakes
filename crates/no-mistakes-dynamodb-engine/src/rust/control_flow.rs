@@ -5,16 +5,6 @@ const RUST_TOKENS: ControlFlowTokens = ControlFlowTokens {
     cursor_header: &["last_evaluated_key", "exclusive_start_key", "cursor"],
     cursor_block_pair: ("last_evaluated_key", "exclusive_start_key"),
     evaluated_key: "last_evaluated_key",
-    page_caps: &[
-        "max_pages",
-        "MAX_PAGES",
-        "page_count <",
-        "page_count >=",
-        "pages <",
-        "pages >=",
-        ".take(",
-        "0..",
-    ],
     items_tokens: &[".items()", ".items"],
     unprocessed_keys: &["unprocessed_keys", "unprocessed_items"],
     retry_subset_tokens: &[
@@ -28,18 +18,6 @@ const RUST_TOKENS: ControlFlowTokens = ControlFlowTokens {
         "attempt",
         "TransactionConflict",
         "ProvisionedThroughputExceeded",
-    ],
-    retry_caps: &[
-        "max_retries",
-        "MAX_RETRIES",
-        "max_attempts",
-        "MAX_ATTEMPTS",
-        "attempt <",
-        "attempt >=",
-        "retries <",
-        "retries >=",
-        "for _ in 0..",
-        "for attempt in 0..",
     ],
     backoff_tokens: &["sleep(", "backoff", "delay(", "jitter"],
     post_filter_tokens: &[
@@ -111,6 +89,7 @@ pub(super) fn apply_rust_block_context(
     chain_names: &[String],
     block_text: &str,
     loop_header_text: Option<&str>,
+    context: (bool, Option<&crate::control_flow_shared::Response>),
     saved_paginator: bool,
     direct_return: bool,
 ) {
@@ -121,9 +100,7 @@ pub(super) fn apply_rust_block_context(
             DynamoOpKind::Query => DynamoOpKind::PaginateQuery,
             other => other,
         };
-        let bounded = chain_names.iter().any(|n| n == "take")
-            || has_any(block_text, RUST_TOKENS.page_caps)
-            || loop_header_text.is_some_and(|h| has_any(h, RUST_TOKENS.page_caps));
+        let bounded = chain_names.iter().any(|n| n == "take");
         fact.pagination = if bounded {
             DynamoPaginationState::BoundedLoop
         } else {
@@ -135,7 +112,8 @@ pub(super) fn apply_rust_block_context(
         block_text,
         loop_header_text,
         &RUST_TOKENS,
-        is_paginator,
+        context.0,
+        context.1,
         direct_return,
     );
 }

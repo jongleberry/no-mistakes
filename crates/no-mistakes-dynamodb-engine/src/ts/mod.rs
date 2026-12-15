@@ -1,9 +1,11 @@
 mod batch_expr;
+mod bounds;
 mod branch_flow;
 mod client_scope;
 mod command_join;
 mod const_scope;
 mod control_flow;
+mod evidence;
 mod exit_frames;
 mod expr;
 mod imports;
@@ -80,7 +82,7 @@ fn analyze_program(
     let imports = TsDynamoImports::collect(program, custom_wrappers);
     let mut consts = ConstBindings::default();
     let mut top_clients = FxHashMap::default();
-    collect_top_consts(program, source, &mut consts, &imports, &mut top_clients);
+    collect_top_consts(program, &mut consts, &imports, &mut top_clients);
     let mut collector = TsCollector {
         rel_path,
         source,
@@ -107,7 +109,8 @@ fn analyze_program(
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
-        operations: operations::Operations::default(),
+        evidence: evidence::Evidence::collect(program),
+        operations: Default::default(),
     };
     collector.visit_program(program);
     collector.pop_paginator_scope();
@@ -132,17 +135,16 @@ pub(super) fn member_callee_path(expr: &Expression<'_>) -> Option<String> {
 
 fn collect_top_consts(
     program: &Program<'_>,
-    source: &str,
     consts: &mut ConstBindings,
     imports: &TsDynamoImports,
     client_vars: &mut FxHashMap<String, bool>,
 ) {
     for stmt in &program.body {
         if let Statement::VariableDeclaration(var) = stmt {
-            record_var_decl(var, source, consts, imports, client_vars);
+            record_var_decl(var, consts, imports, client_vars);
         } else if let Statement::ExportDeclaration(exp) = stmt {
             if let Declaration::VariableDeclaration(var) = &exp.declaration {
-                record_var_decl(var, source, consts, imports, client_vars);
+                record_var_decl(var, consts, imports, client_vars);
             }
         }
     }
@@ -150,7 +152,6 @@ fn collect_top_consts(
 
 fn record_var_decl(
     var: &oxc_ast::ast::VariableDeclaration<'_>,
-    _source: &str,
     consts: &mut ConstBindings,
     imports: &TsDynamoImports,
     client_vars: &mut FxHashMap<String, bool>,

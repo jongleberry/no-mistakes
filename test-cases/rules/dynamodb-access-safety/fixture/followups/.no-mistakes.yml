@@ -1,0 +1,9 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      unanalyzable: report
+      tenantKey: { attribute: pk, tables: [orders] }
+      schema:
+        tables:
+          orders: { partitionKey: pk }

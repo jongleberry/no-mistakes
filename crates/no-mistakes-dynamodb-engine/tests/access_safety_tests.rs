@@ -124,8 +124,8 @@ fn warnings_report_and_ignore_policies_are_honored() {
         &["dynamoHelper.exec".into()],
     );
     assert!(
-        report_adv.is_empty(),
-        "expected no advisories: {report_adv:?}"
+        report_adv == ["unanalyzable"],
+        "expected only the independent policy advisory: {report_adv:?}"
     );
     assert!(report_findings.iter().any(|t| t == "per-row-read"));
 
@@ -134,7 +134,7 @@ fn warnings_report_and_ignore_policies_are_honored() {
         DynamoWarningPolicy::Ignore,
         &["dynamoHelper.exec".into()],
     );
-    assert!(ignore_adv.is_empty());
+    assert_eq!(ignore_adv, ["unanalyzable"]);
     assert!(!ignore_findings.iter().any(|t| t == "per-row-read"));
     assert!(!ignore_findings.iter().any(|t| t == "post-read-filtering"));
     assert!(!ignore_findings.iter().any(|t| t == "immediate-retry"));
@@ -144,11 +144,17 @@ fn warnings_report_and_ignore_policies_are_honored() {
 fn ts_pass_and_rust_pass_fixtures_are_clean() {
     let (ts_f, ts_a) = run_eval("ts-pass", DynamoWarningPolicy::Advise, &[]);
     assert!(ts_f.is_empty(), "unexpected ts-pass findings: {ts_f:?}");
-    assert!(ts_a.is_empty(), "unexpected ts-pass advisories: {ts_a:?}");
+    assert!(
+        ts_a.iter().all(|t| t == "unanalyzable"),
+        "unexpected ts-pass advisories: {ts_a:?}"
+    );
 
     let (rs_f, rs_a) = run_eval("rust-pass", DynamoWarningPolicy::Advise, &[]);
     assert!(rs_f.is_empty(), "unexpected rust-pass findings: {rs_f:?}");
-    assert!(rs_a.is_empty(), "unexpected rust-pass advisories: {rs_a:?}");
+    assert!(
+        rs_a.iter().all(|t| t == "unanalyzable"),
+        "unexpected rust-pass advisories: {rs_a:?}"
+    );
 }
 
 #[test]
@@ -444,4 +450,44 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
     assert!(oversized
         .iter()
         .any(|f| f.message.contains("at least 3 items")));
+}
+
+#[test]
+fn followup_call_sites_and_response_provenance() {
+    let facts = load_facts_in(&fixture_dir("followups"), &[]);
+    let ops = |file: &str| {
+        &facts
+            .iter()
+            .find(|f| f.file.ends_with(file))
+            .unwrap()
+            .operations
+    };
+    assert_eq!(ops("finally.ts").len(), 1);
+    let alternatives = ops("alternatives.ts");
+    assert_eq!(alternatives.len(), 4);
+    assert_ne!(alternatives[0].operation, alternatives[1].operation);
+    assert_eq!(alternatives[2], alternatives[3]);
+    assert!(ops("keys.ts")[0].in_loop);
+    use no_mistakes_dynamodb_engine::facts::{DynamoBatchUnprocessedState, DynamoPaginationState};
+    let loops = ops("loops.ts");
+    assert_eq!(
+        loops[0].pagination,
+        DynamoPaginationState::ContinuationTokenHandled
+    );
+    assert_eq!(
+        loops[1].pagination,
+        DynamoPaginationState::ContinuationTokenDropped
+    );
+    assert_eq!(
+        loops[2].pagination,
+        DynamoPaginationState::UnboundedPaginator
+    );
+    assert_eq!(
+        loops[3].unprocessed,
+        DynamoBatchUnprocessedState::HandledOnlyUnprocessed
+    );
+    assert_eq!(
+        ops("pages.rs")[0].pagination,
+        DynamoPaginationState::UnboundedPaginator
+    );
 }

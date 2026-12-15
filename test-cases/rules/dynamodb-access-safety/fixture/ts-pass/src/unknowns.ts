@@ -2,7 +2,7 @@ import { BatchGetItemCommand, DynamoDBClient, QueryCommand } from "@aws-sdk/clie
 
 const client = new DynamoDBClient({});
 
-export async function dynamicTableAndSchemaSafe(
+export async function dynamicTableAndSchemaUnknown(
   dynamicTableName: string,
   dynamicKeyExpr: string,
   dynamicRequests: Record<string, unknown>,

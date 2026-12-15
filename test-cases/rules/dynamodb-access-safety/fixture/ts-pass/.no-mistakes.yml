@@ -2,6 +2,7 @@ rules:
   - rule: dynamodb-access-safety
     scope: repository
     options:
+      unanalyzable: advise
       schemaPath: ./schema.json
       warnings: advise
       allowScans:

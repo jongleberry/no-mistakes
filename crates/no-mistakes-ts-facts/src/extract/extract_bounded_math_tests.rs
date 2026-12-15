@@ -108,7 +108,7 @@ fn chunk_item_provenance_requires_a_stable_replacement() {
     );
     assert_eq!(
         unbounded_read_lines(source),
-        [22, 31, 41, 61, 71, 81, 100, 110, 120, 157, 166, 175, 202, 211, 220]
+        [22, 31, 41, 61, 71, 81, 100, 110, 120, 157, 166, 175, 202, 211, 220, 229]
     );
 }
 

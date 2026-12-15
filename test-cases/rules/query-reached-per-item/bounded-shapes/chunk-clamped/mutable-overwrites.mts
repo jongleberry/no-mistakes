@@ -220,3 +220,12 @@ export async function batchDefault(ids: string[]) {
     await read(chunk);
   }
 }
+
+export async function memberDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += 10) {
+    const chunk = ids.slice(i, i + 10);
+    const params = { filter: { status: 'active' } };
+    [params.filter = { status: chunk[0] }] = [];
+    await read(chunk, params);
+  }
+}

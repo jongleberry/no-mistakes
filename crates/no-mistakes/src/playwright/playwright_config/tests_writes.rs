@@ -162,3 +162,37 @@ fn hidden_imported_helper_stays_unresolved_under_prepared_inventory() {
     let standalone = load(&root, &path).unwrap();
     assert_eq!(standalone.projects[0].test_dir, "./tests");
 }
+
+#[test]
+fn dangling_symlink_does_not_hide_readable_index_helper() {
+    use crate::codebase::ts_source::{FileClassification, FileInventory, SourceStore};
+    use no_mistakes_ts_analysis::source_access::SourceAccess;
+    use std::sync::Arc;
+
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ])
+    .join("dangling-precedes-index");
+    let config = root.join("playwright.config.cjs");
+    let dangling = root.join("validators.js");
+    let index = root.join("validators").join("index.js");
+
+    let inventory = Arc::new(FileInventory::from_test_classifications(vec![
+        (config.clone(), FileClassification::TRACKED_REGULAR),
+        (dangling.clone(), FileClassification::DANGLING_SYMLINK),
+        (index.clone(), FileClassification::TRACKED_REGULAR),
+    ]));
+    let sources = SourceStore::new(inventory);
+    assert_eq!(sources.contains_visible_path(&dangling), Some(false));
+    assert_eq!(sources.contains_visible_path(&index), Some(true));
+
+    let parsed = no_mistakes_playwright::playwright_config::load::load_with_sources(
+        &root,
+        &config,
+        Some(&sources),
+    )
+    .unwrap();
+    assert_eq!(parsed.projects.len(), 1);
+    assert_eq!(parsed.projects[0].test_dir, "./e2e");
+}

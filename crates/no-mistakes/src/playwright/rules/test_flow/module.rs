@@ -2,9 +2,9 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::DepGraph;
-use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashSet;
 use crate::playwright::test_flow::Class;
+use no_mistakes_playwright::schema::ImportRef;
 use std::path::Path;
 
 mod registrar;

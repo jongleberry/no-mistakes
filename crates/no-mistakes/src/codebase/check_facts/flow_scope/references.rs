@@ -1,6 +1,6 @@
 use super::super::CheckFileFacts;
-use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::playwright::test_flow::{Statement, Value};
+use no_mistakes_playwright::schema::ImportRef;
 
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
 pub(super) enum Key {
@@ -76,7 +76,10 @@ pub(super) fn visit(facts: &CheckFileFacts, key: Key, mut emit: impl FnMut(&str,
                     .and_then(|f| f.values.get(&binding.local))
                 {
                     if init.wrappers.is_empty() {
-                        import(&init.import, role, &mut emit);
+                        emit(
+                            &init.import.specifier,
+                            Key::Export(role, init.import.name.to_string()),
+                        );
                     }
                 }
             }

@@ -1,6 +1,6 @@
 use super::{Export, ExportSearch, ImportedExport, Modules};
-use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use dashmap::DashMap;
+use no_mistakes_playwright::schema::ImportRef;
 use rustc_hash::FxBuildHasher;
 use std::{path::Path, sync::OnceLock};
 

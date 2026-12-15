@@ -1,7 +1,7 @@
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
-use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashMap;
 use crate::playwright::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
+use no_mistakes_playwright::schema::ImportRef;
 use std::rc::Rc;
 
 mod member;

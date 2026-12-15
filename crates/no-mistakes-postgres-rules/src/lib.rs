@@ -7,6 +7,7 @@ pub mod column_naming;
 pub mod column_requires_trigger;
 pub mod constraint_validate;
 pub mod duplicate_function_body;
+pub mod explain_write_rollback;
 pub mod explicit_columns;
 pub mod finite_text_columns;
 pub mod fk_index;

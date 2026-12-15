@@ -7,6 +7,7 @@ pub mod catalog;
 pub mod embedded;
 pub mod embedded_dml;
 pub mod executor_detachment;
+pub mod explain_write_rollback;
 #[doc(hidden)]
 pub mod fx {
     pub use no_mistakes_ts_facts::fx::*;

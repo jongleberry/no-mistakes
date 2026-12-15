@@ -10,7 +10,7 @@ use std::{
 
 mod batches;
 mod embedded;
-mod explain_write_rollback;
+use no_mistakes_postgres_engine::explain_write_rollback;
 mod literal_sql;
 pub(crate) mod python_sql;
 pub(crate) mod rust_sql;

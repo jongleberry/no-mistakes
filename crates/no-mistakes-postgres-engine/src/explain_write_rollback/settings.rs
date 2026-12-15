@@ -1,6 +1,6 @@
 //! Read-only transaction and session setting recognition for EXPLAIN write rollback.
 use super::literals::{parse_bool_guc, string_literal, three_arg_exprs, unwrap_expr};
-use crate::codebase::postgres::idents::object_name_identity;
+use no_mistakes_postgres_sql::idents::object_name_identity;
 use sqlparser::ast::{
     ContextModifier, Expr, ObjectNamePart, Query, SelectItem, Set, SetExpr, TransactionAccessMode,
     TransactionMode,

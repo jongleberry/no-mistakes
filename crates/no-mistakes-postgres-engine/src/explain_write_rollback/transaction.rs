@@ -1,7 +1,7 @@
 //! Transaction and savepoint state machine for EXPLAIN write rollback.
 use super::settings::{ReadOnlySetting, SettingEffect};
 use super::{ExplainWriteRollbackFile, UnanalyzablePlan, WritePlan};
-use crate::codebase::postgres::idents::ident_key;
+use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::{ast::Ident, tokenizer::Location};
 
 struct Savepoint {

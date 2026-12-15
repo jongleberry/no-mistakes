@@ -3,8 +3,8 @@ mod literals;
 mod settings;
 mod transaction;
 
-use crate::codebase::postgres::{source, PostgresSqlExecution};
 use literals::direct_write_kind;
+use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
 use settings::{query_set_config_effects, set_statement_effect, start_transaction_can_commit};
 use sqlparser::{
     ast::{DescribeAlias, Statement},
@@ -13,29 +13,29 @@ use sqlparser::{
 use transaction::{apply_effect, Transaction};
 
 #[derive(Debug)]
-pub(crate) struct WritePlan {
-    pub(crate) location: Location,
-    pub(crate) kind: &'static str,
-    pub(crate) autocommit: bool,
+pub struct WritePlan {
+    pub location: Location,
+    pub kind: &'static str,
+    pub autocommit: bool,
 }
 
 #[derive(Debug)]
-pub(crate) struct UnanalyzablePlan {
-    pub(crate) location: Location,
-    pub(crate) reason: &'static str,
+pub struct UnanalyzablePlan {
+    pub location: Location,
+    pub reason: &'static str,
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct ExplainWriteRollbackFile {
-    pub(crate) writes: Vec<WritePlan>,
-    pub(crate) unanalyzable: Vec<UnanalyzablePlan>,
+pub struct ExplainWriteRollbackFile {
+    pub writes: Vec<WritePlan>,
+    pub unanalyzable: Vec<UnanalyzablePlan>,
 }
 
-pub(super) fn unparseable() -> ExplainWriteRollbackFile {
+pub fn unparseable() -> ExplainWriteRollbackFile {
     unanalyzable_file("SQL script could not be parsed completely")
 }
 
-pub(super) fn partial_program() -> ExplainWriteRollbackFile {
+pub fn partial_program() -> ExplainWriteRollbackFile {
     unanalyzable_file("SQL script ended at an incomplete statement boundary")
 }
 
@@ -49,10 +49,7 @@ fn unanalyzable_file(reason: &'static str) -> ExplainWriteRollbackFile {
     }
 }
 
-pub(super) fn collect(
-    statements: &[Statement],
-    locations: &[Location],
-) -> ExplainWriteRollbackFile {
+pub fn collect(statements: &[Statement], locations: &[Location]) -> ExplainWriteRollbackFile {
     let mut out = ExplainWriteRollbackFile::default();
     let mut session_read_only = false;
     let mut transaction: Option<Transaction> = None;
@@ -191,3 +188,6 @@ fn record_write(
         None => {}
     }
 }
+
+#[cfg(test)]
+mod tests;

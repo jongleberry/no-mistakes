@@ -112,7 +112,10 @@ module.exports = rule(
 
 function matchesExpect(callee, name, context) {
   if (name === "toThrowError") {
-    const binding = resolveModuleBinding(callee, context);
+    // Vitest's soft variant has the same synchronous-throw semantics; poll does not.
+    let target = unwrapExpression(callee);
+    if (memberName(target) === "soft") target = unwrapExpression(target.object);
+    const binding = resolveModuleBinding(target, context);
     return (
       binding?.status === "export" && binding.source === "vitest" && binding.exported === "expect"
     );

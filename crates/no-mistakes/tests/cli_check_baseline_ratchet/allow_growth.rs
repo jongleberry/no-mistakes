@@ -58,12 +58,12 @@ fn baseline_ratchet_allow_growth_rewrites_and_summarizes_increases() {
             {
                 "kind": "unproven-query",
                 "previous": 14,
-                "current": 17,
-                "added": 9,
+                "current": 22,
+                "added": 10,
                 "files": {
                     "src/member-constant.ts": 2,
                     "src/orders.ts": 2,
-                    "src/query-options.ts": 4,
+                    "src/query-options.ts": 5,
                     "src/suppressed-member.ts": 1
                 }
             }

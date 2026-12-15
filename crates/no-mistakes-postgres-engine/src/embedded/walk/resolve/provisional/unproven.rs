@@ -45,6 +45,21 @@ pub(super) fn unproven_site(
                     alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
                 }
             }
+            // A bare import placeholder, like absent text, leaves the query
+            // uncertain. A recovered non-SQL literal can still be discarded.
+            if alternatives.is_empty()
+                && recovered
+                    .sql_text
+                    .as_deref()
+                    .is_none_or(crate::embedded::helpers::sentinel::is_bare)
+                && recovered.variants.is_empty()
+                && matches!(
+                    crate::embedded::first_call_argument(call).map(unwrap_ts_wrappers),
+                    Some(Expression::Identifier(_) | Expression::CallExpression(_))
+                )
+            {
+                return None;
+            }
             Some(alternatives)
         },
     )

@@ -405,8 +405,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unproven-query": {
             "baselined": 8,
             "exempted": 2,
-            "new": 9,
-            "stale": 6
+            "new": 10,
+            "stale": 2
           }
         },
         "exempted": [
@@ -555,6 +555,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/query-options.ts",
+            "fingerprint": "10affd7ab9c00136d4fb0eee082f294d",
+            "kind": "unproven-query",
+            "line": 11,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(buildUnknownQuery());"
+          },
+          {
+            "file": "src/query-options.ts",
             "fingerprint": "3dd6d82dfa7fe5fa51523e5451f5e1f2",
             "kind": "unproven-query",
             "line": 14,
@@ -649,42 +657,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "file": "src/orders.ts",
             "fingerprint": "ce85f2bf244752d13cc5faf1bedb3912",
             "kind": "unanalyzable"
-          },
-          {
-            "analysisProfiles": [
-              "f9c2747cc0ff25602b8cf06f79b9a354"
-            ],
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "335c18146b2eaecd64d064a5d7f29844",
-            "kind": "unproven-query"
-          },
-          {
-            "analysisProfiles": [
-              "f9c2747cc0ff25602b8cf06f79b9a354"
-            ],
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "47bfce773d12861ffafdbdf86b353900",
-            "kind": "unproven-query"
-          },
-          {
-            "analysisProfiles": [
-              "f9c2747cc0ff25602b8cf06f79b9a354"
-            ],
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "e9b5361ee15e85bc0aee46ee81a97463",
-            "kind": "unproven-query"
-          },
-          {
-            "analysisProfiles": [
-              "f9c2747cc0ff25602b8cf06f79b9a354"
-            ],
-            "count": 1,
-            "file": "src/query-options.ts",
-            "fingerprint": "fe8652b5734d6822465795539623032a",
-            "kind": "unproven-query"
           },
           {
             "analysisProfiles": [
@@ -834,7 +806,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "unprovenMemberQuerySql": 14,
-      "warnings": []
+      "warnings": [
+        "src/query-options.ts:11: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
     }
   }
 }

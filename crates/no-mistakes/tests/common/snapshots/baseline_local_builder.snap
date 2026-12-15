@@ -1,0 +1,101 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/alias.ts",
+            "fingerprint": "fd0b144ead14ceaf0e46ac38a95a8c08",
+            "kind": "unproven-query",
+            "line": 3,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(built);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "c1552b584595b48335654d5c7ed3ef46",
+            "kind": "unproven-query",
+            "line": 2,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(build());"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "src/alias.ts:3: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/use.ts:2: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 2,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/alias.ts",
+            "fingerprint": "aa577caad1c7711939f60dd2fa76adb2",
+            "kind": "unproven-query",
+            "line": 3,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(built);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "c1552b584595b48335654d5c7ed3ef46",
+            "kind": "unproven-query",
+            "line": 2,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(build());"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "src/alias.ts:3: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/use.ts:2: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
+    }
+  }
+}

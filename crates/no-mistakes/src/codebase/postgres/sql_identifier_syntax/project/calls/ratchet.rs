@@ -25,9 +25,12 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                     }
                     out.push((span, line, None));
                 } else if let Some(binding) = local_binding_span(owners, reference) {
-                    if syntax.member_builders.contains(&reference)
-                        || syntax.non_query_objects.contains(&binding)
-                    {
+                    if syntax.member_builders.contains(&reference) {
+                        // The binding describes the function, not its return value.
+                        out.push((span, line, None));
+                        continue;
+                    }
+                    if syntax.non_query_objects.contains(&binding) {
                         continue;
                     }
                     if let Some(text) = syntax.member_literals.get(&binding) {

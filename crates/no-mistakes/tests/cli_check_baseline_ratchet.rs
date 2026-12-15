@@ -60,7 +60,7 @@ fn baseline_ratchet_check_json_snapshot() {
     );
     assert_eq!(
         report["baselineRatchet"]["counts"]["unproven-query"],
-        json!({"new": 9, "baselined": 8, "exempted": 2, "stale": 6}),
+        json!({"new": 10, "baselined": 8, "exempted": 2, "stale": 2}),
         "{report}"
     );
     assert_eq!(

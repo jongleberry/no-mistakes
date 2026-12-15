@@ -276,3 +276,47 @@ fn member_object_populated_after_initialization_keeps_allowances() {
     let after: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(after, before);
 }
+
+#[test]
+fn local_builder_check_json_snapshot() {
+    let root = fixture("local-builder");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "baseline_local_builder",
+        &[
+            ("low", root.clone(), root.join(".no-mistakes.yml")),
+            ("max", root.clone(), root.join("max.yml")),
+        ],
+    );
+}
+
+#[test]
+fn unresolved_builders_and_imports_keep_allowances_on_refresh() {
+    for (name, config, lines) in [
+        ("local-builder", ".no-mistakes.yml", &[2][..]),
+        ("local-builder", "max.yml", &[2][..]),
+        ("member-evidence", "max.yml", &[3, 4, 5][..]),
+    ] {
+        let root = crate::saved_fixture::materialize_path(&fixture(name));
+        let path = root.path().join(".no-mistakes-baseline.json");
+        let before = fs::read(&path).unwrap();
+        let (_, report) = check(root.path(), &["--config", config, "--write-baseline"]);
+        for line in lines {
+            assert!(
+                report["baselineRatchet"]["new"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|site| {
+                        site["file"] == "src/use.ts"
+                            && site["line"] == *line
+                            && site["message"]
+                                .as_str()
+                                .is_some_and(|text| text.contains("retained"))
+                    }),
+                "{report}"
+            );
+        }
+        assert_eq!(report["baselineRatchet"]["stale"], json!([]));
+        assert_eq!(fs::read(path).unwrap(), before);
+    }
+}

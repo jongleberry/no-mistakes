@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    include: [unresolved.sql]
+    options:
+      executorNames: []
+      unanalyzableSql: fail
+      sqlInclude: [unresolved.sql]

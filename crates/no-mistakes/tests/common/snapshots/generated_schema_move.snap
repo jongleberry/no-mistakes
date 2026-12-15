@@ -188,6 +188,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moved.sql",
+          "line": 14,
+          "message": "moved.sql:14: SQL statement `ALTER TABLE IF EXISTS public.items SET` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS public.items SET SCHEMA public;",
+          "target": "ALTER TABLE IF EXISTS public.items SET"
+        },
+        {
+          "file": "moved.sql",
+          "line": 18,
+          "message": "moved.sql:18: SQL statement `ALTER TABLE IF EXISTS audit.uncertain SET` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS audit.uncertain SET SCHEMA public;",
+          "target": "ALTER TABLE IF EXISTS audit.uncertain SET"
+        },
+        {
+          "file": "moved.sql",
           "line": 21,
           "message": "moved.sql:21: write to `uncertain` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
@@ -388,6 +404,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "line": 16,
+          "message": "review.sql:16: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS public.skipped SET SCHEMA audit;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 16,
+          "message": "review.sql:16: SQL statement `ALTER TABLE IF EXISTS public.skipped SET` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS public.skipped SET SCHEMA audit;",
+          "target": "ALTER TABLE IF EXISTS public.skipped SET"
+        },
+        {
+          "file": "review.sql",
+          "line": 17,
+          "message": "review.sql:17: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.changed SET SCHEMA audit;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 17,
+          "message": "review.sql:17: SQL statement `ALTER TABLE public.changed SET SCHEMA audit` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.changed SET SCHEMA audit;",
+          "target": "ALTER TABLE public.changed SET SCHEMA audit"
+        },
+        {
+          "file": "review.sql",
           "line": 24,
           "message": "review.sql:24: WHERE filters audit.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
           "rule": "postgres-generated-column-predicates",
@@ -401,6 +449,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
           "target": "created_at"
+        },
+        {
+          "file": "review.sql",
+          "line": 30,
+          "message": "review.sql:30: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.peer SET SCHEMA audit;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 30,
+          "message": "review.sql:30: SQL statement `ALTER TABLE public.peer SET SCHEMA audit` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.peer SET SCHEMA audit;",
+          "target": "ALTER TABLE public.peer SET SCHEMA audit"
+        },
+        {
+          "file": "review.sql",
+          "line": 4,
+          "message": "review.sql:4: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS outside SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 4,
+          "message": "review.sql:4: SQL statement `ALTER TABLE IF EXISTS outside SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE IF EXISTS outside SET SCHEMA archive;",
+          "target": "ALTER TABLE IF EXISTS outside SET SCHEMA archive"
+        },
+        {
+          "file": "review.sql",
+          "line": 50,
+          "message": "review.sql:50: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.still_generated SET SCHEMA audit;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 50,
+          "message": "review.sql:50: SQL statement `ALTER TABLE public.still_generated SET SCHEMA audit` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.still_generated SET SCHEMA audit;",
+          "target": "ALTER TABLE public.still_generated SET SCHEMA audit"
         },
         {
           "file": "review.sql",
@@ -465,6 +561,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
           "target": "created_at"
+        },
+        {
+          "file": "review.sql",
+          "line": 98,
+          "message": "review.sql:98: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE audit.retired SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review.sql",
+          "line": 98,
+          "message": "review.sql:98: SQL statement `ALTER TABLE audit.retired SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE audit.retired SET SCHEMA archive;",
+          "target": "ALTER TABLE audit.retired SET SCHEMA archive"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unresolved.sql",
+          "line": 3,
+          "message": "unresolved.sql:3: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.items SET SCHEMA archive; ALTER TABLE public.missing SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 3,
+          "message": "unresolved.sql:3: SQL statement `ALTER TABLE public.missing SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE public.items SET SCHEMA archive; ALTER TABLE public.missing SET SCHEMA archive;",
+          "target": "ALTER TABLE public.missing SET SCHEMA archive"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 4,
+          "message": "unresolved.sql:4: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 7,
+          "message": "unresolved.sql:7: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE archive.missing SET SCHEMA public;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 7,
+          "message": "unresolved.sql:7: SQL statement `ALTER TABLE archive.missing SET SCHEMA public` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE archive.missing SET SCHEMA public;",
+          "target": "ALTER TABLE archive.missing SET SCHEMA public"
         }
       ],
       "warnings": []

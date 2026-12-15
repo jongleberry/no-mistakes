@@ -1,0 +1,13 @@
+[package]
+name = "subject"
+version = "0.1.0"
+edition = "2015"
+
+[[bin]]
+name = "cli"
+path = "src/cli.rs"
+
+[[bench]]
+name = "measure"
+path = "src/main.rs"
+test = true

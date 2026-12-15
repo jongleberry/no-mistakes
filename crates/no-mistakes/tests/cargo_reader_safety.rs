@@ -274,6 +274,7 @@ fn cargo_selection_recall() {
         ("unresolved-include", "src/shared.inc"),
         ("shadowed-standard", "src/hidden.rs"),
         ("legacy-bench", "src/bench.rs"),
+        ("legacy-main-bench", "src/main.rs"),
         ("static-arguments", "src/lib.rs"),
     ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);

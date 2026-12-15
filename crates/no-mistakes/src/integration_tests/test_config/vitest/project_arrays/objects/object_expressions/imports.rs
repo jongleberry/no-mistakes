@@ -4,7 +4,7 @@ use super::super::super::{
 use super::super::exports::{exported_star_options, ProjectBinding};
 use super::super::{project_options, Ctx, Options};
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::object_expr_has_getter;
-use oxc_ast::ast::Program;
+use oxc_ast::ast::{Program, Statement};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -96,7 +96,27 @@ fn exported_options(
     let mut options = project_options(object, &mut ctx)?;
     options.incomplete_projects |= from_spread && object_expr_has_getter(object, &ctx.bindings);
     Ok(Some(ProjectBinding {
-        origin: Some((path.to_path_buf(), object.span.start)),
+        origin: Some((path.to_path_buf(), local_binding(program, exported))),
         options,
     }))
+}
+
+// A local export alias preserves binding identity, but a new variable initialized
+// from that binding is distinct even when both resolve to the same object.
+fn local_binding(program: &Program<'_>, exported: &str) -> String {
+    for statement in &program.body {
+        let Statement::ExportNamedDeclaration(export) = statement else {
+            continue;
+        };
+        if !export.export_kind.is_type() {
+            for item in &export.specifiers {
+                if !item.export_kind.is_type()
+                    && crate::ast::module_export_name(&item.exported) == exported
+                {
+                    return crate::ast::module_export_name(&item.local).into_owned();
+                }
+            }
+        }
+    }
+    exported.to_owned()
 }

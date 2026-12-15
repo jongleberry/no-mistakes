@@ -4,3 +4,4 @@ export const project = {
   },
   test: { name: "plain", include: ["backend/good.test.mts"] },
 };
+export { project as alias };

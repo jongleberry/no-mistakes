@@ -1,1 +1,1 @@
-export { project } from "./project.mts";
+export { alias as project } from "./project.mts";

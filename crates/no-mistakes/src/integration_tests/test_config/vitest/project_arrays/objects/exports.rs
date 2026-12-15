@@ -5,8 +5,8 @@ use oxc_ast::ast::{Declaration, Program, Statement};
 use std::path::{Path, PathBuf};
 
 pub(super) struct ProjectBinding {
-    // Re-export routes can converge on the same source object.
-    pub(super) origin: Option<(PathBuf, u32)>,
+    // Re-export routes can converge on the same local binding through different export names.
+    pub(super) origin: Option<(PathBuf, String)>,
     pub(super) options: Options,
 }
 

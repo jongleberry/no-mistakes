@@ -5,6 +5,7 @@ mod identity;
 use helpers::{first_select, temporary_name};
 mod lifecycle;
 mod parents;
+mod pending;
 mod read_scope;
 mod state;
 pub(super) mod view_relations;

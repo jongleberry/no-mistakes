@@ -38,3 +38,18 @@ SET LOCAL search_path TO missing_inventory, public;
 ALTER TABLE items RENAME COLUMN active TO moved;
 SELECT COUNT(moved) FROM public.items;
 ROLLBACK;
+
+BEGIN;
+SET LOCAL search_path TO missing_inventory, public;
+ALTER TABLE items RENAME COLUMN counter TO total;
+SELECT COUNT(total) FROM public.items;
+ROLLBACK;
+
+BEGIN;
+DROP TABLE public.items;
+CREATE TABLE public.items (active integer, other boolean);
+ALTER TABLE public.items RENAME COLUMN active TO total;
+SELECT COUNT(total) FROM public.items;
+SELECT COUNT(other) FROM public.items;
+ROLLBACK;
+SELECT COUNT(active) FROM public.items;

@@ -40,7 +40,14 @@ pub(super) fn last_change<'a>(
         let Some(definite) = target else { continue };
         if let Some(previous) = change.renamed_from.as_deref() {
             if !definite {
-                return Some(ColumnType::PossibleBoolean);
+                uncertain = true;
+                if table
+                    .columns
+                    .iter()
+                    .any(|c| c.name == source.unwrap_or(column) && c.data_type == "boolean")
+                {
+                    return Some(ColumnType::PossibleBoolean);
+                }
             }
             source = Some(previous);
             continue;

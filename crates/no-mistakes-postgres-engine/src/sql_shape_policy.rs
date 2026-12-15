@@ -52,6 +52,7 @@ pub fn count_message(
     };
     use pending::ColumnType;
     const PENDING: &str = "COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.";
+    let counted = column.as_str();
     let (column, message) =
         match pending::last_change(catalog, table, read_name, column, pending_ddl, default_path) {
             Some(ColumnType::Known(boolean)) => return boolean.then_some(message),
@@ -60,6 +61,19 @@ pub fn count_message(
             Some(ColumnType::Source(source)) => (source, message),
             None => (column.as_str(), message),
         };
+    // A committed migration stores the final spelling. A saved pre-migration
+    // catalog or a rolled-back rename still stores the original spelling.
+    let column = if column != counted
+        && catalog.is_migration_only()
+        && table
+            .columns
+            .iter()
+            .any(|candidate| candidate.name == counted)
+    {
+        counted
+    } else {
+        column
+    };
     table
         .columns
         .iter()

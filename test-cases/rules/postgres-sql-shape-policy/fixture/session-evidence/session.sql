@@ -82,3 +82,8 @@ ROLLBACK;
 SET search_path TO pg_temp, public;
 ALTER TABLE active_events RENAME TO scratch_events;
 SELECT COUNT(active) FROM public.archived;
+CREATE TABLE public.renamed_flags (active boolean);
+BEGIN;
+ALTER TABLE public.renamed_flags RENAME COLUMN active TO enabled;
+SELECT COUNT(enabled) FROM public.renamed_flags;
+COMMIT;

@@ -193,3 +193,12 @@ fn proof_conditional_domain_exposes_fallback_enum_to_cascade() {
     let view = state.relation("public", "report").unwrap().view.as_ref().unwrap();
     assert!(!view.has_proven_presence());
 }
+
+#[test]
+fn proof_sequence_recreation_does_not_prove_old_metadata() {
+    let state = replay("proof_sequence_recreation.sql");
+    let sequence = &state.sequences[&("public".into(), "item_seq".into())];
+    assert!(sequence.comment.is_none());
+    assert!(sequence.comment_provenance.is_none());
+    assert!(sequence.owned_by.is_none());
+}

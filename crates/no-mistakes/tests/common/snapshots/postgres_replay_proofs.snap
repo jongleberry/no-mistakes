@@ -225,6 +225,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:control"
         },
         {
+          "file": "proof-sequence-queries.sql",
+          "line": 2,
+          "message": "proof-sequence-queries.sql:2: SELECT can return every row of orders; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.orders;",
+          "target": "table:orders"
+        },
+        {
           "file": "proof-sequence.sql",
           "line": 12,
           "message": "proof-sequence.sql: column:reused.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",

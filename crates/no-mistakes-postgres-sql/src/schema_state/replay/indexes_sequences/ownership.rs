@@ -107,3 +107,24 @@ fn drop_candidates(state: &SchemaState, name: &SqlQualifiedName) -> Vec<(String,
     }
     candidates
 }
+
+// The retained and newly created sequences agree on presence, but the
+// previous comment and ownership need not survive a possible drop.
+pub(super) fn merge_guarded_creation(
+    state: &mut SchemaState,
+    key: (String, String),
+    owner: Option<(String, String, String)>,
+) {
+    let Some(sequence) = state.sequences.get_mut(&key) else {
+        return;
+    };
+    if sequence.name_uncertain {
+        sequence.name_uncertain = false;
+        state.uncertain_sequence_names.remove(&key);
+        sequence.comment = None;
+        sequence.comment_provenance = None;
+        if sequence.owned_by != owner {
+            sequence.owned_by = None;
+        }
+    }
+}

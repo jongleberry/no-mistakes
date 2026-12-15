@@ -20,3 +20,13 @@ DO $$ BEGIN
 END $$;
 DROP SEQUENCE IF EXISTS fallback_seq;
 CREATE UNIQUE INDEX IF NOT EXISTS fallback_seq ON public.report (id);
+CREATE SEQUENCE public.recreated;
+DO $$ BEGIN
+  IF current_setting('app.test', true) = 'on' THEN
+    CREATE SEQUENCE app.recreated;
+  END IF;
+END $$;
+DROP SEQUENCE IF EXISTS recreated;
+CREATE SEQUENCE IF NOT EXISTS public.recreated;
+CREATE TABLE public.orders (id integer);
+CREATE INDEX IF NOT EXISTS recreated ON public.orders (id);

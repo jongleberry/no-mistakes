@@ -195,6 +195,7 @@ pub(super) fn create_sequence(
         .flatten()
         .and_then(|parts| ownership::resolve_owner(state, parts));
     if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
+        ownership::merge_guarded_creation(state, (schema, name.name.clone()), resolved_change);
         return;
     }
     state.insert_replayed_sequence(SchemaSequence {

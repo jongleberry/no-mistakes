@@ -1,15 +1,13 @@
 //! A later INHERIT or ATTACH cannot make earlier DDL recursive retroactively.
 use super::TemporaryRelations;
 use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
-use crate::statement_facts::SqlParentLinks;
-use crate::statement_facts::SqlRelationPresence as Presence;
+use crate::statement_facts::{SqlParentLinks, SqlRelationPresence as Presence};
 use sqlparser::ast::{AlterTableOperation as Op, Statement};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 impl TemporaryRelations {
-    // A guarded rename cannot overwrite a live destination. Keep its
-    // column history intact as well as its existing parent links.
+    // A skipped rename must preserve column history and parent links.
     pub(super) fn blocked_rename(&self, statement: &Statement) -> bool {
         use sqlparser::ast::RenameTableNameKind::{As, To};
         let Statement::AlterTable(table) = statement else {
@@ -25,7 +23,9 @@ impl TemporaryRelations {
         let path = self.state.search_path.as_deref().unwrap_or_default();
         let old = resolve(presence, path, object_name_identity(&table.name));
         let new = destination(&old, object_name_identity(new));
-        table.if_exists && presence.get(&new) == Some(&Presence::Present)
+        table.if_exists
+            && (presence.get(&old) == Some(&Presence::Absent)
+                || presence.get(&new) == Some(&Presence::Present))
     }
 
     fn temp_can_bind(&self, name: &str) -> bool {

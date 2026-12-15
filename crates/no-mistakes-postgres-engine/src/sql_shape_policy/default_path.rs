@@ -20,6 +20,10 @@ pub(super) fn default_input<'a>(
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((Cow::Borrowed(input), BOOLEAN));
         }
+        // A known view stops lookup and falls outside the direct-table rule.
+        if catalog.view_relation(&name).is_some() {
+            return None;
+        }
         // A guard cannot remove an existing shadow. Check the destination
         // before considering whether the guarded statement could create it.
         let inventory = catalog.resolve_before_temp(std::slice::from_ref(schema), table);

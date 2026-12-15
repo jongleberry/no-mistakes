@@ -114,3 +114,6 @@ ALTER TABLE public.committed_flags RENAME COLUMN enabled TO active;
 SELECT COUNT(active) FROM public.committed_flags;
 ROLLBACK TO SAVEPOINT before_reuse;
 COMMIT;
+CREATE VIEW public.item_totals AS SELECT 1 AS total;
+RESET search_path;
+SELECT COUNT(total) FROM item_totals;

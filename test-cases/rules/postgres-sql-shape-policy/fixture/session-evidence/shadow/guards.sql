@@ -16,3 +16,10 @@ BEGIN;
 ALTER TABLE orders ALTER COLUMN active TYPE bigint;
 SELECT COUNT(active) FROM public.orders;
 ROLLBACK;
+
+BEGIN;
+ALTER TABLE analyst.items ALTER COLUMN active TYPE integer USING active::integer;
+DROP TABLE IF EXISTS analyst.gone;
+ALTER TABLE IF EXISTS analyst.gone RENAME TO items;
+SELECT COUNT(active) FROM items;
+ROLLBACK;

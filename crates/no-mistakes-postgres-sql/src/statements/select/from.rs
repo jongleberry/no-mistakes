@@ -1,6 +1,8 @@
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
+use super::stars::StarScope;
+use super::WalkScope;
 use crate::star_projection::WholeRowUses;
 use sqlparser::ast::{Expr, JoinConstraint, Select, TableFactor, TableWithJoins};
 
@@ -16,10 +18,20 @@ pub(super) fn table_names(from: &[TableWithJoins], ctes: &[String]) -> Vec<Strin
 }
 
 pub(super) fn collect_derived_queries(
-    sql: &str,
     from: &[TableWithJoins],
-    ctes: &[String],
-    in_insert_select: bool,
+    scope: WalkScope<'_>,
+    policy: Policy<'_, impl Projection>,
+    whole_rows: Option<&WholeRowUses>,
+    out: &mut Vec<SqlSelectFact>,
+) {
+    let mut prefix = StarScope::default();
+    collect_derived_with_prefix(from, scope, &mut prefix, policy, whole_rows, out);
+}
+
+fn collect_derived_with_prefix(
+    from: &[TableWithJoins],
+    scope: WalkScope<'_>,
+    prefix: &mut StarScope,
     policy: Policy<'_, impl Projection>,
     whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
@@ -27,45 +39,57 @@ pub(super) fn collect_derived_queries(
     for factor in from.iter().flat_map(|table| {
         std::iter::once(&table.relation).chain(table.joins.iter().map(|join| &join.relation))
     }) {
-        collect_derived_factor(sql, factor, ctes, in_insert_select, policy, whole_rows, out);
+        collect_derived_factor(factor, scope, prefix, policy, whole_rows, out);
     }
 }
 
 fn collect_derived_factor(
-    sql: &str,
     table: &TableFactor,
-    ctes: &[String],
-    in_insert_select: bool,
+    scope: WalkScope<'_>,
+    prefix: &mut StarScope,
     policy: Policy<'_, impl Projection>,
     whole_rows: Option<&WholeRowUses>,
     out: &mut Vec<SqlSelectFact>,
 ) {
     match table {
-        TableFactor::Derived { subquery, .. } => {
+        TableFactor::Derived {
+            lateral, subquery, ..
+        } => {
+            let derived_outer;
+            let sub_scope = if *lateral && !prefix.is_empty() {
+                derived_outer = StarScope::with_outer(prefix.clone(), scope.outer_scopes);
+                scope.with_outer(&derived_outer)
+            } else {
+                scope
+            };
             let narrowed = whole_rows.is_some_and(|uses| uses.narrows_derived(table));
-            super::collector::collect_query_projected(
-                sql,
+            super::collector::collect_query_projected_with_outer(
                 subquery,
-                ctes,
-                in_insert_select,
+                sub_scope,
                 false,
                 policy.with_narrowed(narrowed),
                 out,
             );
+            prefix.push_factor(table, scope.ctes);
         }
         TableFactor::NestedJoin {
             table_with_joins,
             alias,
-        } => collect_derived_queries(
-            sql,
-            std::slice::from_ref(table_with_joins),
-            ctes,
-            in_insert_select,
-            policy,
-            whole_rows.filter(|_| alias.is_none()),
-            out,
-        ),
-        _ => {}
+        } => {
+            let before = prefix.snapshot();
+            collect_derived_with_prefix(
+                std::slice::from_ref(table_with_joins),
+                scope,
+                prefix,
+                policy,
+                whole_rows.filter(|_| alias.is_none()),
+                out,
+            );
+            if let Some(alias) = alias {
+                prefix.apply_join_alias(before, alias);
+            }
+        }
+        _ => prefix.push_factor(table, scope.ctes),
     }
 }
 

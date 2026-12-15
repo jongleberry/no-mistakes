@@ -1,3 +1,4 @@
+use super::super::select::StarScope;
 use super::SqlSelectFact;
 use sqlparser::ast::{OnConflictAction, OnInsert};
 
@@ -5,6 +6,7 @@ pub(super) fn collect(
     sql: &str,
     on: Option<&OnInsert>,
     ctes: &[String],
+    outer_scopes: &[StarScope],
     selects: &mut Vec<SqlSelectFact>,
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
@@ -12,20 +14,22 @@ pub(super) fn collect(
         if let OnConflictAction::DoUpdate(update) = &conflict.action {
             super::walk_side_queries(
                 sql,
-                &[],
+                (&[], &[]),
                 update.selection.as_ref(),
                 ctes,
+                outer_scopes,
                 selects,
                 positions,
             );
             for assignment in &update.assignments {
                 super::super::select::collect_predicate_shapes(&assignment.value, selects);
                 super::factor::collect_exists_facts(sql, &assignment.value, positions, selects);
-                super::super::select::walk_expr_at(
+                super::super::select::walk_expr_with_outer(
                     sql,
                     &assignment.value,
                     ctes,
                     false,
+                    outer_scopes,
                     positions,
                     selects,
                 );

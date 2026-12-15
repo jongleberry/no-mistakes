@@ -35,22 +35,23 @@ pub(super) fn resolve_star_target(
         )),
         SqlStarTargetKind::ParenthesizedIdent {
             ident,
-            scope_relations,
-            scope_explicit_columns,
-            has_opaque_scope_relation,
+            scope_levels,
             matched_local_non_base,
         } => {
             let matched = (!star.relation.is_empty()).then_some(star.relation.as_str());
-            let level = [ScopeLevelRef {
-                relations: scope_relations,
-                explicit_columns: scope_explicit_columns,
-                has_opaque: *has_opaque_scope_relation,
-            }];
+            let levels: Vec<_> = scope_levels
+                .iter()
+                .map(|level| ScopeLevelRef {
+                    relations: &level.relations,
+                    explicit_columns: &level.explicit_columns,
+                    has_opaque: level.has_opaque,
+                })
+                .collect();
             resolve_parenthesized_ident(
                 &ParenthesizedIdentQuery {
                     ident,
                     matched_relation: matched,
-                    scope_levels: &level,
+                    scope_levels: &levels,
                     matched_local_non_base: *matched_local_non_base,
                     kind,
                 },

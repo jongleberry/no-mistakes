@@ -1,75 +1,63 @@
+mod joins;
+
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
 use super::projection::Policy;
+use super::stars::StarScope;
+use super::WalkScope;
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{Expr, GroupByExpr, Select, SelectItem};
+use sqlparser::ast::{
+    Expr, GroupByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr,
+};
 
 pub(super) fn collect_at(
-    sql: &str,
     select: &Select,
-    ctes: &[String],
-    in_insert_select: bool,
+    scope: WalkScope<'_>,
+    child_outer: &[StarScope],
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    walk_optional_at(
-        sql,
-        select.selection.as_ref(),
-        ctes,
-        in_insert_select,
-        policy,
-        out,
-    );
-    walk_optional_at(
-        sql,
-        select.having.as_ref(),
-        ctes,
-        in_insert_select,
-        policy,
-        out,
-    );
+    let child_scope = scope.with_outer(child_outer);
+    for expr in select.selection.iter().chain(select.having.iter()) {
+        walk_expr_projected(expr, child_scope, policy, out);
+    }
     for item in &select.projection {
-        if let SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } = item {
-            walk_expr_projected(sql, expr, ctes, in_insert_select, policy, out);
+        match item {
+            SelectItem::UnnamedExpr(expr)
+            | SelectItem::ExprWithAlias { expr, .. }
+            | SelectItem::ExprWithAliases { expr, .. }
+            | SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::Expr(expr), _) => {
+                walk_expr_projected(expr, child_scope, policy, out);
+            }
+            _ => {}
         }
     }
     if let GroupByExpr::Expressions(exprs, _) = &select.group_by {
         for expr in exprs {
-            walk_expr_projected(sql, expr, ctes, in_insert_select, policy, out);
+            walk_expr_projected(expr, child_scope, policy, out);
         }
     }
-    for table in &select.from {
-        for join in &table.joins {
-            if let Some(expr) = super::join_expr(&join.join_operator) {
-                walk_expr_projected(sql, expr, ctes, in_insert_select, policy, out);
-            }
-        }
-    }
+    let mut prefix = StarScope::default();
+    joins::walk_from_joins(&select.from, scope, &mut prefix, policy, out);
 }
 
 pub(in crate::statements) fn walk_expr_projected(
-    sql: &str,
     expr: &Expr,
-    ctes: &[String],
-    in_insert_select: bool,
+    scope: WalkScope<'_>,
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    walk_node_projected(sql, expr, ctes, in_insert_select, policy, out);
+    walk_node_projected(expr, scope, policy, out);
 }
 
 pub(in crate::statements) fn walk_node_projected<T: sqlparser::ast::Visit>(
-    sql: &str,
     node: &T,
-    ctes: &[String],
-    in_insert_select: bool,
+    scope: WalkScope<'_>,
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
     let _ = node.visit_erased(&mut Queries {
-        sql,
-        ctes,
-        in_insert_select,
+        scope,
         out,
         depth: 0,
         in_exists: false,
@@ -78,9 +66,7 @@ pub(in crate::statements) fn walk_node_projected<T: sqlparser::ast::Visit>(
 }
 
 struct Queries<'a, P> {
-    sql: &'a str,
-    ctes: &'a [String],
-    in_insert_select: bool,
+    scope: WalkScope<'a>,
     out: &'a mut Vec<SqlSelectFact>,
     depth: usize,
     in_exists: bool,
@@ -95,13 +81,11 @@ impl<P: Projection> sqlparser::ast::Visitor for Queries<'_, P> {
         }
         std::ops::ControlFlow::Continue(())
     }
-    fn pre_visit_query(&mut self, query: &sqlparser::ast::Query) -> std::ops::ControlFlow<()> {
+    fn pre_visit_query(&mut self, query: &Query) -> std::ops::ControlFlow<()> {
         if self.depth == 0 {
-            super::collector::collect_query_projected(
-                self.sql,
+            super::collector::collect_query_projected_with_outer(
                 query,
-                self.ctes,
-                self.in_insert_select,
+                self.scope,
                 self.in_exists,
                 self.policy,
                 self.out,
@@ -110,43 +94,28 @@ impl<P: Projection> sqlparser::ast::Visitor for Queries<'_, P> {
         self.depth += 1;
         std::ops::ControlFlow::Continue(())
     }
-    fn post_visit_query(&mut self, _: &sqlparser::ast::Query) -> std::ops::ControlFlow<()> {
+    fn post_visit_query(&mut self, _: &Query) -> std::ops::ControlFlow<()> {
         self.depth -= 1;
         std::ops::ControlFlow::Continue(())
     }
 }
 
 pub(super) fn collect_query_expressions_at(
-    sql: &str,
-    query: &sqlparser::ast::Query,
-    ctes: &[String],
-    in_insert_select: bool,
+    query: &Query,
+    scope: WalkScope<'_>,
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
-    let mut visitor = Queries {
-        sql,
-        ctes,
-        in_insert_select,
-        out,
-        depth: 0,
-        in_exists: false,
-        policy,
-    };
-    let _ = query.order_by.visit_erased(&mut visitor);
-    let _ = query.limit_clause.visit_erased(&mut visitor);
-    let _ = query.fetch.visit_erased(&mut visitor);
-}
-
-fn walk_optional_at(
-    sql: &str,
-    expr: Option<&Expr>,
-    ctes: &[String],
-    in_insert_select: bool,
-    policy: Policy<'_, impl Projection>,
-    out: &mut Vec<SqlSelectFact>,
-) {
-    if let Some(expr) = expr {
-        walk_expr_projected(sql, expr, ctes, in_insert_select, policy, out);
+    if let Some(order_by) = &query.order_by {
+        let order_outer = match query.body.as_ref() {
+            SetExpr::Select(select) => StarScope::with_outer(
+                StarScope::from_from(&select.from, scope.ctes),
+                scope.outer_scopes,
+            ),
+            _ => scope.outer_scopes.to_vec(),
+        };
+        walk_node_projected(order_by, scope.with_outer(&order_outer), policy, out);
     }
+    walk_node_projected(&query.limit_clause, scope, policy, out);
+    walk_node_projected(&query.fetch, scope, policy, out);
 }

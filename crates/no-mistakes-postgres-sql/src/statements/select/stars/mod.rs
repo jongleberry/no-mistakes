@@ -6,9 +6,10 @@ mod dml;
 mod scope;
 
 use super::super::{SqlStarProjectionFact, SqlStarTargetKind};
-use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
+use crate::idents::{ident_key, object_name_identity, relation_suffix_key};
 use crate::star_projection::{classify_qualified_wildcard, QualifiedWildcardTarget};
-use scope::StarScope;
+use scope::BaseRel;
+pub(in crate::statements) use scope::StarScope;
 use sqlparser::ast::{ObjectName, Select, SelectItem, Spanned};
 
 pub(super) fn returning(
@@ -18,26 +19,20 @@ pub(super) fn returning(
     dml::returning(sql, statement)
 }
 
-#[derive(Clone)]
-struct BaseRel {
-    table: String,
-    alias: Option<String>,
-    has_column_aliases: bool,
-}
-
-pub(super) fn collect(
+pub(super) fn collect_with_scope(
     select: &Select,
-    ctes: &[String],
+    scope: &StarScope,
+    outer_scopes: &[StarScope],
     line: usize,
     narrowed: bool,
 ) -> Vec<SqlStarProjectionFact> {
-    let scope = StarScope::from_from(&select.from, ctes);
     let narrow_outer = crate::star_projection::narrows_projection(select, narrowed);
     let mut out = Vec::new();
     for item in crate::star_projection::visible_items(select, narrowed) {
         collect_items(
             std::slice::from_ref(item),
-            &scope,
+            scope,
+            outer_scopes,
             (line, 1),
             narrow_outer,
             &mut out,
@@ -49,6 +44,7 @@ pub(super) fn collect(
 fn collect_items(
     items: &[SelectItem],
     scope: &StarScope,
+    outer_scopes: &[StarScope],
     position: (usize, usize),
     narrow_outer: bool,
     out: &mut Vec<SqlStarProjectionFact>,
@@ -73,22 +69,22 @@ fn collect_items(
                     record_qualified(&scope.rels, name, None, position, out);
                 }
                 QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
-                    let ident_norm = ident_key(ident);
-                    let key = relation_part_key(&ident_norm);
-                    let matched = resolve(&scope.rels, &ObjectName::from(vec![ident.clone()]));
-                    let matched_local_non_base =
-                        matched.is_none() && scope.local_non_base_names.iter().any(|n| n == &key);
+                    let (relation, matched_local_non_base) =
+                        StarScope::resolve_parenthesized(ident, scope, outer_scopes);
+                    let scope_levels = std::iter::once(scope)
+                        .chain(outer_scopes.iter())
+                        .map(StarScope::to_level)
+                        .filter(|level| !level.is_empty())
+                        .collect();
                     push(
                         out,
-                        matched.map_or("", |rel| rel.table.as_str()),
+                        relation,
                         true,
                         None,
                         position,
                         SqlStarTargetKind::ParenthesizedIdent {
-                            ident: ident_norm,
-                            scope_relations: scope.relation_names(),
-                            scope_explicit_columns: scope.explicit_columns.clone(),
-                            has_opaque_scope_relation: scope.has_opaque_relation,
+                            ident: ident_key(ident),
+                            scope_levels,
                             matched_local_non_base,
                         },
                     );
@@ -157,10 +153,11 @@ fn resolve<'a>(rels: &'a [BaseRel], name: &ObjectName) -> Option<&'a BaseRel> {
         return None;
     }
     rels.iter()
-        .find(|rel| rel.alias.as_deref() == Some(ident.as_str()))
+        .find(|rel| !rel.hidden_by_join_alias && rel.alias.as_deref() == Some(ident.as_str()))
         .or_else(|| {
             rels.iter().find(|rel| {
-                rel.alias.is_none()
+                !rel.hidden_by_join_alias
+                    && rel.alias.is_none()
                     && (rel.table == ident || relation_suffix_key(&rel.table) == ident.as_str())
             })
         })

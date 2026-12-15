@@ -51,3 +51,90 @@ fn explain_and_delete_ast_forms_share_the_same_projection() {
     delete.from = FromTable::WithFromKeyword(Vec::new());
     assert!(returning(&sql, &statements[3]).is_empty());
 }
+
+#[test]
+fn dml_returning_conflict_merge_and_from_lateral_preserve_outer_scopes() {
+    use crate::statements::{extract_sql_statement_facts, SqlStarScopeLevel, SqlStarTargetKind};
+
+    let paren_stars = |sql: &str| {
+        extract_sql_statement_facts(sql)
+            .selects
+            .into_iter()
+            .flat_map(|select| select.star_projections)
+            .filter_map(|star| match star.target_kind {
+                SqlStarTargetKind::ParenthesizedIdent { scope_levels, .. } => Some(scope_levels),
+                _ => None,
+            })
+            .collect::<Vec<Vec<SqlStarScopeLevel>>>()
+    };
+
+    let upd_ret = paren_stars(
+        "UPDATE envelopes AS e SET id = e.id \
+         RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)",
+    );
+    assert_eq!(upd_ret[0].len(), 2);
+    assert_eq!(upd_ret[0][1].relations, vec!["envelopes".to_string()]);
+
+    let upd_set_where = paren_stars(
+        "UPDATE envelopes AS e SET id = (SELECT (payload).* FROM contacts AS payload LIMIT 1) \
+         FROM widgets AS w WHERE (SELECT (payload).* FROM contacts AS c LIMIT 1) IS NOT NULL",
+    );
+    assert_eq!(upd_set_where.len(), 2);
+    for levels in &upd_set_where {
+        assert_eq!(
+            levels[1].relations,
+            vec!["envelopes".to_string(), "widgets".to_string()]
+        );
+    }
+
+    let upd_from_lat = paren_stars(
+        "UPDATE contacts AS c SET id = c.id \
+         FROM envelopes AS e CROSS JOIN LATERAL (SELECT (payload).* FROM widgets AS payload) AS l",
+    );
+    assert_eq!(upd_from_lat[0][1].relations, vec!["envelopes".to_string()]);
+
+    let upd_unnest = paren_stars(
+        "UPDATE contacts AS c SET id = c.id \
+         FROM envelopes AS e, UNNEST(ARRAY[(SELECT (payload).* FROM widgets AS payload LIMIT 1)]) AS u",
+    );
+    assert_eq!(upd_unnest[0][1].relations, vec!["envelopes".to_string()]);
+
+    let del = paren_stars(
+        "DELETE FROM envelopes AS e USING widgets AS w \
+         WHERE (SELECT (payload).* FROM contacts AS payload LIMIT 1) IS NOT NULL \
+         RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)",
+    );
+    assert_eq!(del.len(), 2);
+    for levels in &del {
+        assert_eq!(
+            levels[1].relations,
+            vec!["envelopes".to_string(), "widgets".to_string()]
+        );
+    }
+
+    let ins = paren_stars(
+        "INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') \
+         ON CONFLICT (id) DO UPDATE SET id = (SELECT (excluded).* FROM widgets AS excluded LIMIT 1) \
+         WHERE (SELECT (payload).* FROM contacts AS payload LIMIT 1) IS NOT NULL \
+         RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)",
+    );
+    assert_eq!(ins.len(), 3);
+    assert_eq!(
+        ins[0][1].relations,
+        vec!["envelopes".to_string(), "envelopes".to_string()]
+    );
+    assert_eq!(ins[2][1].relations, vec!["envelopes".to_string()]);
+
+    let merge = paren_stars(
+        "MERGE INTO envelopes AS e USING contacts AS c ON e.id = c.id \
+         WHEN MATCHED AND (SELECT (payload).* FROM widgets AS payload LIMIT 1) IS NOT NULL \
+         THEN UPDATE SET id = (SELECT (address).* FROM widgets AS address LIMIT 1)",
+    );
+    assert_eq!(merge.len(), 2);
+    for levels in &merge {
+        assert_eq!(
+            levels[1].relations,
+            vec!["envelopes".to_string(), "contacts".to_string()]
+        );
+    }
+}

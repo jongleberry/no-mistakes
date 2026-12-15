@@ -45,10 +45,11 @@ impl Collector<'_, '_, '_> {
     pub(super) fn collect_in_scope(&mut self, statement: &Statement, ctes: &[String]) {
         match statement {
             Statement::Update(update) => {
+                let from = update.from.as_ref().map(from_tables).unwrap_or(&[]);
                 let mut tables = vec![update.table.clone()];
-                if let Some(from) = &update.from {
-                    tables.extend(from_tables(from).iter().cloned());
-                }
+                tables.extend(from.iter().cloned());
+                let mutation_scope = super::select::StarScope::from_from(&tables, ctes);
+                let outer = super::select::StarScope::with_outer(mutation_scope, &[]);
                 self.column_uses.extend(super::select::mutation_column_uses(
                     &tables,
                     update.selection.as_ref(),
@@ -65,18 +66,20 @@ impl Collector<'_, '_, '_> {
                 );
                 walk_side_queries(
                     self.sql,
-                    &tables,
+                    (from, &update.table.joins),
                     update.selection.as_ref(),
                     ctes,
+                    &outer,
                     self.selects,
                     self.positions,
                 );
                 for assignment in &update.assignments {
-                    super::select::walk_expr_at(
+                    super::select::walk_expr_with_outer(
                         self.sql,
                         &assignment.value,
                         ctes,
                         false,
+                        &outer,
                         self.positions,
                         self.selects,
                     );
@@ -85,15 +88,22 @@ impl Collector<'_, '_, '_> {
                     self.sql,
                     update.returning.as_deref(),
                     ctes,
+                    &outer,
                     self.positions,
                     self.selects,
                 );
             }
             Statement::Delete(delete) => {
-                let mut tables = delete_tables(&delete.from);
-                if let Some(using) = &delete.using {
-                    tables.extend(using.iter().cloned());
-                }
+                let target_tables = delete_tables(&delete.from);
+                let target_joins = target_tables
+                    .first()
+                    .map(|t| t.joins.clone())
+                    .unwrap_or_default();
+                let using = delete.using.as_deref().unwrap_or(&[]);
+                let mut tables = target_tables;
+                tables.extend(using.iter().cloned());
+                let mutation_scope = super::select::StarScope::from_from(&tables, ctes);
+                let outer = super::select::StarScope::with_outer(mutation_scope, &[]);
                 self.column_uses.extend(super::select::mutation_column_uses(
                     &tables,
                     delete.selection.as_ref(),
@@ -110,9 +120,10 @@ impl Collector<'_, '_, '_> {
                 );
                 walk_side_queries(
                     self.sql,
-                    &tables,
+                    (using, &target_joins),
                     delete.selection.as_ref(),
                     ctes,
+                    &outer,
                     self.selects,
                     self.positions,
                 );
@@ -120,6 +131,7 @@ impl Collector<'_, '_, '_> {
                     self.sql,
                     delete.returning.as_deref(),
                     ctes,
+                    &outer,
                     self.positions,
                     self.selects,
                 );
@@ -129,10 +141,12 @@ impl Collector<'_, '_, '_> {
                 if let Some(source) = insert.source.as_deref() {
                     self.collect_query(source, ctes);
                 }
+                let (target_outer, conflict_outer) = insert_scopes(insert);
                 conflict::collect(
                     self.sql,
                     insert.on.as_ref(),
                     ctes,
+                    &conflict_outer,
                     self.selects,
                     self.positions,
                 );
@@ -140,6 +154,7 @@ impl Collector<'_, '_, '_> {
                     self.sql,
                     insert.returning.as_deref(),
                     ctes,
+                    &target_outer,
                     self.positions,
                     self.selects,
                 );
@@ -150,4 +165,24 @@ impl Collector<'_, '_, '_> {
             _ => {}
         }
     }
+}
+
+fn insert_scopes(
+    insert: &sqlparser::ast::Insert,
+) -> (Vec<super::select::StarScope>, Vec<super::select::StarScope>) {
+    let sqlparser::ast::TableObject::TableName(name) = &insert.table else {
+        return (Vec::new(), Vec::new());
+    };
+    let table = crate::idents::object_name_identity(name);
+    let alias = insert
+        .table_alias
+        .as_ref()
+        .map(|a| crate::idents::relation_part_key(&crate::idents::ident_key(&a.alias)));
+    let target = super::select::StarScope::from_target_table(table.clone(), alias);
+    let mut conflict = target.clone();
+    conflict.push_base_rel(table, Some("excluded".to_string()));
+    (
+        super::select::StarScope::with_outer(target, &[]),
+        super::select::StarScope::with_outer(conflict, &[]),
+    )
 }

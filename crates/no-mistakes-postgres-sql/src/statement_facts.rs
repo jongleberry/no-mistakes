@@ -40,7 +40,7 @@ pub use locations::{SqlFactPosition, SqlFactSite, SqlVariantLocations};
 pub use select::{
     SqlCatalogPredicate, SqlColumnClause, SqlColumnUseFact, SqlCountExistenceFact,
     SqlExistsSetOpFact, SqlInnerScopePredicateFact, SqlRelationPredicateFact, SqlSelectFact,
-    SqlStarProjectionFact, SqlStarTargetKind,
+    SqlStarProjectionFact, SqlStarScopeLevel, SqlStarTargetKind,
 };
 use std::path::PathBuf;
 pub use transformed::{

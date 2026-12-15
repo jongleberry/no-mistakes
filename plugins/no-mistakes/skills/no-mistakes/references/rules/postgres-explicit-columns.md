@@ -82,10 +82,10 @@ the rule skips that inner projection's star. This also applies through chains
 of non-recursive CTEs when every reference narrows the output. A whole-row use
 such as `cte.*` or `(cte).*` keeps the source star subject to the catalog and `relations`
 checks, even when another consumer selects named columns. A relation row projection
-such as `(w).*` resolves column names in scope before falling back to table
-aliases (reporting table-typed columns against their table, keeping non-table
-composite columns clean, and preserving uncertainty when catalog coverage is
-incomplete). A static cast such as `(w::widgets).*` resolves against the cast
+such as `(w).*` resolves column names across visible inner and outer
+lateral/correlated scopes before falling back to table aliases (reporting
+table-typed columns against their table, keeping non-table composite columns
+clean, and preserving uncertainty when catalog coverage is incomplete). A static cast such as `(w::widgets).*` resolves against the cast
 type, an explicit row constructor such as `(ROW(...)).*` or `(a, b).*` has
 fixed width and keeps a sibling `UNION ALL` arm's stars visible to the rule,
 and unrecognized `(expr).*` projections are reported as unanalyzable (`unknown-row-wildcard`)

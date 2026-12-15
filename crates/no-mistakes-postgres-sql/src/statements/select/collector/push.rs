@@ -1,11 +1,78 @@
 use super::super::super::predicates::Projection;
 use super::super::super::SqlSelectFact;
-use super::super::{from, nested, shapes, stars, uses};
-use super::Collector;
-use crate::star_projection::WholeRowUses;
-use sqlparser::ast::{OrderByExpr, Select};
+use super::super::{from, nested, shapes, stars, uses, WalkScope};
+use super::{collect_ordered, collect_query_projected_with_outer, Collector, OrderedQuery};
+use crate::star_projection::{keeps_narrowing, WholeRowUses};
+use sqlparser::ast::{OrderByExpr, Select, SetExpr, Statement};
 
 impl<P: Projection> Collector<'_, '_, '_, P> {
+    pub(super) fn collect_set(
+        &mut self,
+        expr: &SetExpr,
+        ctes: &[String],
+        in_insert_select: bool,
+        in_exists: bool,
+        order: &[OrderByExpr],
+    ) {
+        let scope = WalkScope {
+            sql: self.sql,
+            ctes,
+            in_insert_select,
+            outer_scopes: self.outer_scopes,
+        };
+        match expr {
+            SetExpr::Select(select) => {
+                self.push_select(select, ctes, in_insert_select, in_exists, order)
+            }
+            SetExpr::Query(query) => collect_ordered(
+                OrderedQuery {
+                    query,
+                    scope,
+                    in_exists,
+                    policy: self.policy.with_narrowed(self.narrowed),
+                    outer_order: order,
+                },
+                self.out,
+            ),
+            SetExpr::SetOperation {
+                op,
+                set_quantifier,
+                left,
+                right,
+            } => {
+                let narrowed = self.narrowed;
+                self.narrowed = narrowed && keeps_narrowing(op, set_quantifier);
+                self.collect_set(left, ctes, in_insert_select, in_exists, &[]);
+                self.collect_set(right, ctes, in_insert_select, in_exists, &[]);
+                self.narrowed = narrowed;
+            }
+            SetExpr::Table(_) => self.policy.projection.table_arm(),
+            SetExpr::Values(values) => {
+                for expr in values.rows.iter().flat_map(|row| row.iter()) {
+                    nested::walk_expr_projected(expr, scope, self.policy, self.out);
+                }
+            }
+            SetExpr::Insert(Statement::Insert(insert)) => {
+                if let Some(source) = insert.source.as_deref() {
+                    let insert_scope = WalkScope {
+                        sql: self.sql,
+                        ctes,
+                        in_insert_select: true,
+                        outer_scopes: &[],
+                    };
+                    collect_query_projected_with_outer(
+                        source,
+                        insert_scope,
+                        false,
+                        self.policy,
+                        self.out,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(super) fn push_select(
         &mut self,
         select: &Select,
@@ -25,18 +92,18 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             policy.positions,
             &mut exists_set_operations,
         );
+        let scope = WalkScope {
+            sql,
+            ctes,
+            in_insert_select,
+            outer_scopes: self.outer_scopes,
+        };
+        let local_scope = stars::StarScope::from_from(&select.from, ctes);
         if let Some(whole_rows) = WholeRowUses::for_derived(select, self.narrowed, order) {
-            from::collect_derived_queries(
-                sql,
-                &select.from,
-                ctes,
-                in_insert_select,
-                policy,
-                Some(&whole_rows),
-                out,
-            );
+            from::collect_derived_queries(&select.from, scope, policy, Some(&whole_rows), out);
         }
-        nested::collect_at(sql, select, ctes, in_insert_select, policy, out);
+        let child_outer = stars::StarScope::with_outer(local_scope.clone(), self.outer_scopes);
+        nested::collect_at(select, scope, &child_outer, policy, out);
         let relations = super::super::super::predicates::select_relations_projected(
             sql,
             select,
@@ -49,7 +116,7 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
         let star_projections = if in_exists {
             Vec::new()
         } else {
-            stars::collect(select, ctes, line, self.narrowed)
+            stars::collect_with_scope(select, &local_scope, self.outer_scopes, line, self.narrowed)
         };
         let column_uses = uses::collect(select, order, ctes, line, policy.positions);
         if tables.is_empty()

@@ -10,11 +10,34 @@ mod stars;
 mod table_arms;
 pub(super) mod uses;
 pub use collector::collect_query_projected;
-pub(super) use defaults::{collect_query_at, walk_expr_at, walk_node_at};
+pub(super) use defaults::{
+    collect_query_at, collect_query_with_outer, walk_expr_with_outer, walk_node_with_outer,
+};
 pub(in crate::statements) use from::predicate_text;
 pub use projection::policy;
-pub(super) use stars::arg_expr;
+pub(super) use stars::{arg_expr, StarScope};
 pub(super) use table_arms::collect as collect_table_arms;
+
+#[derive(Clone, Copy)]
+pub(super) struct WalkScope<'a> {
+    pub(super) sql: &'a str,
+    pub(super) ctes: &'a [String],
+    pub(super) in_insert_select: bool,
+    pub(super) outer_scopes: &'a [StarScope],
+}
+
+impl<'a> WalkScope<'a> {
+    pub(super) fn with_outer(self, outer_scopes: &'a [StarScope]) -> Self {
+        Self {
+            outer_scopes,
+            ..self
+        }
+    }
+
+    pub(super) fn with_ctes(self, ctes: &'a [String]) -> Self {
+        Self { ctes, ..self }
+    }
+}
 
 pub(super) fn join_expr(operator: &sqlparser::ast::JoinOperator) -> Option<&sqlparser::ast::Expr> {
     from::join_expr(operator)

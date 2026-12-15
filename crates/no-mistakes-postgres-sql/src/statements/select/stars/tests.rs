@@ -237,7 +237,7 @@ fn quoted_dotted_relation_names_preserve_quotes_in_star_projections() {
 
 #[test]
 fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
-    use crate::statements::SqlStarTargetKind;
+    use crate::statements::{SqlStarScopeLevel, SqlStarTargetKind};
 
     let all_stars = |sql: &str| {
         extract_sql_statement_facts(sql)
@@ -254,9 +254,11 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         star.target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             ident: "w".to_string(),
-            scope_relations: Vec::new(),
-            scope_explicit_columns: vec!["w".to_string(), "label".to_string()],
-            has_opaque_scope_relation: true,
+            scope_levels: vec![SqlStarScopeLevel {
+                relations: Vec::new(),
+                explicit_columns: vec!["w".to_string(), "label".to_string()],
+                has_opaque: true,
+            }],
             matched_local_non_base: false,
         }
     );
@@ -269,10 +271,10 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             .unwrap()
             .target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
-            has_opaque_scope_relation: true,
+            scope_levels,
             matched_local_non_base: false,
             ..
-        }
+        } if scope_levels.len() == 1 && scope_levels[0].has_opaque
     ));
 
     let derived_cols = all_stars("SELECT (a).* FROM (SELECT 1, 2) AS sub(a, b)");
@@ -280,9 +282,11 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         derived_cols[0].target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             ident: "a".to_string(),
-            scope_relations: Vec::new(),
-            scope_explicit_columns: vec!["a".to_string(), "b".to_string()],
-            has_opaque_scope_relation: false,
+            scope_levels: vec![SqlStarScopeLevel {
+                relations: Vec::new(),
+                explicit_columns: vec!["a".to_string(), "b".to_string()],
+                has_opaque: false,
+            }],
             matched_local_non_base: false,
         }
     );
@@ -292,9 +296,11 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         table_fn[0].target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             ident: "x".to_string(),
-            scope_relations: Vec::new(),
-            scope_explicit_columns: vec!["x".to_string()],
-            has_opaque_scope_relation: true,
+            scope_levels: vec![SqlStarScopeLevel {
+                relations: Vec::new(),
+                explicit_columns: vec!["x".to_string()],
+                has_opaque: true,
+            }],
             matched_local_non_base: false,
         }
     );
@@ -303,11 +309,12 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
     assert!(matches!(
         &cte_peer[0].target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
-            scope_relations,
-            has_opaque_scope_relation: true,
+            scope_levels,
             matched_local_non_base: false,
             ..
-        } if scope_relations == &vec!["widgets".to_string()]
+        } if scope_levels.len() == 1
+            && scope_levels[0].relations == vec!["widgets".to_string()]
+            && scope_levels[0].has_opaque
     ));
 
     let col_shadows_derived =
@@ -316,9 +323,11 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         col_shadows_derived[0].target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             ident: "payload".to_string(),
-            scope_relations: vec!["envelopes".to_string()],
-            scope_explicit_columns: vec!["a".to_string()],
-            has_opaque_scope_relation: false,
+            scope_levels: vec![SqlStarScopeLevel {
+                relations: vec!["envelopes".to_string()],
+                explicit_columns: vec!["a".to_string()],
+                has_opaque: false,
+            }],
             matched_local_non_base: true,
         }
     );
@@ -326,8 +335,10 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
     let upd = extract_sql_statement_facts("UPDATE widgets AS w SET id = 1 RETURNING (w).*");
     assert!(matches!(
         &upd.returning_stars[0].target_kind,
-        SqlStarTargetKind::ParenthesizedIdent { ident, scope_relations, .. }
-        if ident == "w" && scope_relations == &vec!["widgets".to_string()]
+        SqlStarTargetKind::ParenthesizedIdent { ident, scope_levels, .. }
+        if ident == "w"
+            && scope_levels.len() == 1
+            && scope_levels[0].relations == vec!["widgets".to_string()]
     ));
     let del = extract_sql_statement_facts("DELETE FROM widgets AS w RETURNING (w).*");
     assert_eq!(del.returning_stars[0].relation, "widgets");
@@ -345,17 +356,18 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
     let nested_derived = all_stars("SELECT (id).* FROM ((SELECT a.id FROM widgets AS a)) AS x");
     assert!(matches!(
         &nested_derived[0].target_kind,
-        SqlStarTargetKind::ParenthesizedIdent { scope_explicit_columns, .. }
-        if scope_explicit_columns == &vec!["id".to_string()]
+        SqlStarTargetKind::ParenthesizedIdent { scope_levels, .. }
+        if scope_levels.len() == 1
+            && scope_levels[0].explicit_columns == vec!["id".to_string()]
     ));
 
     let values_derived = all_stars("SELECT (x).* FROM (VALUES (1)) AS x");
     assert!(matches!(
         &values_derived[0].target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
-            has_opaque_scope_relation: true,
+            scope_levels,
             ..
-        }
+        } if scope_levels.len() == 1 && scope_levels[0].has_opaque
     ));
 }
 

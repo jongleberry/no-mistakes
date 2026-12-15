@@ -1,3 +1,5 @@
+mod outer_scopes;
+
 use super::evaluate_statement_file;
 use super::tests::{compile, fixture, load_catalog, FsSources};
 use crate::explicit_columns::evaluate_fragments;

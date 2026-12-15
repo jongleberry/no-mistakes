@@ -1,4 +1,5 @@
-use super::{collect_items, scope::StarScope, BaseRel};
+use super::scope::BaseRel;
+use super::{collect_items, scope::StarScope};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
 use crate::statements::SqlStarProjectionFact;
 use sqlparser::ast::{
@@ -29,6 +30,7 @@ fn collect(
                         .as_ref()
                         .map(|alias| relation_part_key(&ident_key(&alias.alias))),
                     has_column_aliases: false,
+                    hidden_by_join_alias: false,
                 };
                 emit(
                     &target,
@@ -127,7 +129,7 @@ fn emit(
         } else {
             &all
         };
-        collect_items(std::slice::from_ref(item), visible, (1, 1), false, out);
+        collect_items(std::slice::from_ref(item), visible, &[], (1, 1), false, out);
     }
 }
 
@@ -150,6 +152,7 @@ fn target_factor(factor: &TableFactor) -> Option<BaseRel> {
                 .as_ref()
                 .map(|alias| relation_part_key(&ident_key(&alias.name))),
             has_column_aliases: false,
+            hidden_by_join_alias: false,
         }),
         _ => None,
     }

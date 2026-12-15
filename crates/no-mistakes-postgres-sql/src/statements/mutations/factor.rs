@@ -1,3 +1,4 @@
+use super::super::select::StarScope;
 use super::SqlSelectFact;
 use sqlparser::ast::{Expr, TableFactor};
 
@@ -5,36 +6,62 @@ pub(super) fn walk_factor(
     sql: &str,
     factor: &TableFactor,
     ctes: &[String],
+    prefix: &mut StarScope,
     selects: &mut Vec<SqlSelectFact>,
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
     match factor {
-        TableFactor::Derived { subquery, .. } => {
-            super::super::select::collect_query_at(
-                sql, subquery, ctes, false, false, positions, selects,
+        TableFactor::Derived {
+            lateral, subquery, ..
+        } => {
+            let sub_outer = if *lateral {
+                StarScope::with_outer(prefix.clone(), &[])
+            } else {
+                Vec::new()
+            };
+            super::super::select::collect_query_with_outer(
+                sql,
+                subquery,
+                ctes,
+                (false, false),
+                &sub_outer,
+                positions,
+                selects,
             );
+            prefix.push_factor(factor, ctes);
         }
         TableFactor::NestedJoin {
-            table_with_joins, ..
-        } => super::walk_side_queries(
-            sql,
-            std::slice::from_ref(table_with_joins),
-            None,
-            ctes,
-            selects,
-            positions,
-        ),
+            table_with_joins,
+            alias,
+        } => {
+            let before = prefix.snapshot();
+            super::side_queries::walk_peer_tables(
+                sql,
+                std::slice::from_ref(table_with_joins),
+                ctes,
+                prefix,
+                selects,
+                positions,
+            );
+            if let Some(alias) = alias {
+                prefix.apply_join_alias(before, alias);
+            }
+        }
         TableFactor::UNNEST { array_exprs, .. } => {
-            walk_table_exprs(sql, array_exprs, ctes, positions, selects);
+            let outer = StarScope::with_outer(prefix.clone(), &[]);
+            walk_table_exprs(sql, array_exprs, ctes, &outer, positions, selects);
+            prefix.push_factor(factor, ctes);
         }
         TableFactor::Table {
             args: Some(args), ..
         } => {
+            let outer = StarScope::with_outer(prefix.clone(), &[]);
             crate::idents::visit_function_args(&args.args, &mut |expr| {
-                record_table_expr(sql, expr, ctes, positions, selects);
+                record_table_expr(sql, expr, ctes, &outer, positions, selects);
             });
+            prefix.push_factor(factor, ctes);
         }
-        _ => {}
+        _ => prefix.push_factor(factor, ctes),
     }
 }
 
@@ -42,11 +69,12 @@ fn walk_table_exprs(
     sql: &str,
     exprs: &[Expr],
     ctes: &[String],
+    outer_scopes: &[StarScope],
     positions: super::super::value::PlaceholderPositions<'_>,
     selects: &mut Vec<SqlSelectFact>,
 ) {
     for expr in exprs {
-        record_table_expr(sql, expr, ctes, positions, selects);
+        record_table_expr(sql, expr, ctes, outer_scopes, positions, selects);
     }
 }
 
@@ -54,12 +82,21 @@ fn record_table_expr(
     sql: &str,
     expr: &Expr,
     ctes: &[String],
+    outer_scopes: &[StarScope],
     positions: super::super::value::PlaceholderPositions<'_>,
     selects: &mut Vec<SqlSelectFact>,
 ) {
     super::super::select::collect_predicate_shapes(expr, selects);
     collect_exists_facts(sql, expr, positions, selects);
-    super::super::select::walk_expr_at(sql, expr, ctes, false, positions, selects);
+    super::super::select::walk_expr_with_outer(
+        sql,
+        expr,
+        ctes,
+        false,
+        outer_scopes,
+        positions,
+        selects,
+    );
 }
 
 /// Record `EXISTS (... UNION ...)` wrappers that sit outside a SELECT.

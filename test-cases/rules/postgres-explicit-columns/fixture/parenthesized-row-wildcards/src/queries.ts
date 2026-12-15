@@ -75,3 +75,43 @@ query(`SELECT id FROM (SELECT (w::widgets).* FROM widgets AS w) AS sub`);
 query(`SELECT id FROM (SELECT (d::widgets).* FROM (SELECT * FROM widgets) AS d) AS s`);
 
 query(`WITH d AS (SELECT * FROM widgets), s AS (SELECT (d::widgets).* FROM d) SELECT id FROM s`);
+
+query(`SELECT l.* FROM envelopes AS e CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l`);
+
+query(`SELECT l.* FROM contacts AS c CROSS JOIN LATERAL (SELECT (address).* FROM widgets AS address) AS l`);
+
+query(`SELECT l.* FROM contacts AS c CROSS JOIN LATERAL (SELECT (address).* FROM shadow_envelopes AS s) AS l`);
+
+query(`SELECT l.* FROM envelopes AS e CROSS JOIN LATERAL (SELECT (payload).* FROM shadow_envelopes AS s) AS l`);
+
+query(`SELECT l.* FROM uncataloged AS u CROSS JOIN LATERAL (SELECT (w).* FROM widgets AS w) AS l`);
+
+query(`WITH c AS (SELECT 1 AS a) SELECT l.* FROM c CROSS JOIN LATERAL (SELECT (w).* FROM widgets AS w) AS l`);
+
+query(`SELECT l.* FROM (SELECT id, payload FROM envelopes) AS e(renamed_id) CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l`);
+
+query(`SELECT l.* FROM (SELECT 1 AS a) AS w CROSS JOIN LATERAL (SELECT (w).* FROM widgets AS w) AS l`);
+
+query(`SELECT l.* FROM widgets AS w CROSS JOIN LATERAL (SELECT (w).* FROM contacts AS c) AS l`);
+
+query(`SELECT l.* FROM envelopes AS e CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS l`);
+
+query(`SELECT l.* FROM widgets AS w CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l CROSS JOIN envelopes AS e`);
+
+query(`SELECT e.id FROM envelopes AS e WHERE (SELECT (payload).* FROM contacts AS payload LIMIT 1) IS NOT NULL`);
+
+query(`SELECT (SELECT (address).* FROM widgets AS address LIMIT 1) FROM contacts AS c`);
+
+query(`UPDATE envelopes AS e SET id = e.id RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+
+query(`INSERT INTO envelopes (id) VALUES ('00000000-0000-0000-0000-000000000000') RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+
+query(`DELETE FROM envelopes AS e RETURNING (SELECT (payload).* FROM contacts AS payload LIMIT 1)`);
+
+query(`UPDATE contacts AS payload SET id = payload.id FROM envelopes AS e RETURNING (payload).*`);
+
+query(`SELECT l.* FROM envelopes AS e CROSS JOIN LATERAL (SELECT (missing).* FROM widgets AS w) AS l`);
+
+query(`SELECT l.* FROM (envelopes AS e JOIN widgets AS w ON w.id = e.id) AS j CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l`);
+
+query(`SELECT l.* FROM (envelopes AS e JOIN widgets AS w ON w.id = e.id) AS j CROSS JOIN LATERAL (SELECT (w).* FROM contacts AS c) AS l`);

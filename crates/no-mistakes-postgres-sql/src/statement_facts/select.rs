@@ -63,6 +63,21 @@ pub struct SqlColumnUseFact {
     pub position_column: usize,
 }
 
+/// One lexical scope level visible when resolving a parenthesized row wildcard.
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SqlStarScopeLevel {
+    pub relations: Vec<String>,
+    pub explicit_columns: Vec<String>,
+    pub has_opaque: bool,
+}
+
+impl SqlStarScopeLevel {
+    pub fn is_empty(&self) -> bool {
+        self.relations.is_empty() && self.explicit_columns.is_empty() && !self.has_opaque
+    }
+}
+
 /// How a star projection's target should be resolved against schema/catalog scope.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -71,9 +86,7 @@ pub enum SqlStarTargetKind {
     Relation,
     ParenthesizedIdent {
         ident: String,
-        scope_relations: Vec<String>,
-        scope_explicit_columns: Vec<String>,
-        has_opaque_scope_relation: bool,
+        scope_levels: Vec<SqlStarScopeLevel>,
         matched_local_non_base: bool,
     },
     StaticCast,

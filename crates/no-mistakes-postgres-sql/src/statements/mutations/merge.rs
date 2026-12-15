@@ -1,3 +1,4 @@
+use super::super::select::StarScope;
 use super::SqlSelectFact;
 use sqlparser::ast::{Merge, MergeAction, MergeInsertKind, MergeUpdateKind};
 
@@ -9,20 +10,56 @@ pub(super) fn collect(
     selects: &mut Vec<SqlSelectFact>,
     positions: super::super::value::PlaceholderPositions<'_>,
 ) {
-    super::walk_factor(sql, &statement.table, ctes, selects, positions);
-    super::walk_factor(sql, &statement.source, ctes, selects, positions);
-    super::walk_side_queries(sql, &[], Some(&statement.on), ctes, selects, positions);
+    let mut table_prefix = StarScope::default();
+    super::walk_factor(
+        sql,
+        &statement.table,
+        ctes,
+        &mut table_prefix,
+        selects,
+        positions,
+    );
+    let mut source_prefix = StarScope::default();
+    super::walk_factor(
+        sql,
+        &statement.source,
+        ctes,
+        &mut source_prefix,
+        selects,
+        positions,
+    );
+    let mut merge_scope = table_prefix;
+    merge_scope.push_factor(&statement.source, ctes);
+    let merge_outer = StarScope::with_outer(merge_scope, &[]);
+    super::walk_side_queries(
+        sql,
+        (&[], &[]),
+        Some(&statement.on),
+        ctes,
+        &merge_outer,
+        selects,
+        positions,
+    );
     for clause in &statement.clauses {
         super::walk_side_queries(
             sql,
-            &[],
+            (&[], &[]),
             clause.predicate.as_ref(),
             ctes,
+            &merge_outer,
             selects,
             positions,
         );
         collect_action_shapes(sql, &clause.action, positions, selects);
-        super::super::select::walk_node_at(sql, &clause.action, ctes, false, positions, selects);
+        super::super::select::walk_node_with_outer(
+            sql,
+            &clause.action,
+            ctes,
+            false,
+            &merge_outer,
+            positions,
+            selects,
+        );
     }
 }
 

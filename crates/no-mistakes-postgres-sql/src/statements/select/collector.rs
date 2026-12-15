@@ -1,26 +1,26 @@
 mod push;
 use super::super::predicates::Projection;
 use super::super::SqlSelectFact;
-use super::nested;
 use super::projection::Policy;
-use crate::star_projection::{keeps_narrowing, narrowed_ctes, query_order};
-use sqlparser::ast::{OrderByExpr, Query, SetExpr, Statement};
+use super::stars::StarScope;
+use super::{nested, WalkScope};
+use crate::star_projection::{narrowed_ctes, query_order};
+use sqlparser::ast::{OrderByExpr, Query};
 
 pub(super) struct Collector<'sql, 'positions, 'out, P> {
-    sql: &'sql str,
-    policy: Policy<'positions, P>,
-    out: &'out mut Vec<SqlSelectFact>,
-    narrowed: bool,
+    pub(super) sql: &'sql str,
+    pub(super) policy: Policy<'positions, P>,
+    pub(super) outer_scopes: &'sql [StarScope],
+    pub(super) out: &'out mut Vec<SqlSelectFact>,
+    pub(super) narrowed: bool,
 }
 
-struct OrderedQuery<'a, 'positions, P: Projection> {
-    sql: &'a str,
-    query: &'a Query,
-    outer_ctes: &'a [String],
-    in_insert_select: bool,
-    in_exists: bool,
-    policy: Policy<'positions, P>,
-    outer_order: &'a [OrderByExpr],
+pub(super) struct OrderedQuery<'a, 'positions, P: Projection> {
+    pub(super) query: &'a Query,
+    pub(super) scope: WalkScope<'a>,
+    pub(super) in_exists: bool,
+    pub(super) policy: Policy<'positions, P>,
+    pub(super) outer_order: &'a [OrderByExpr],
 }
 
 pub fn collect_query_projected(
@@ -32,12 +32,26 @@ pub fn collect_query_projected(
     policy: Policy<'_, impl Projection>,
     out: &mut Vec<SqlSelectFact>,
 ) {
+    let scope = WalkScope {
+        sql,
+        ctes: outer_ctes,
+        in_insert_select,
+        outer_scopes: &[],
+    };
+    collect_query_projected_with_outer(query, scope, in_exists, policy, out);
+}
+
+pub(in crate::statements) fn collect_query_projected_with_outer(
+    query: &Query,
+    scope: WalkScope<'_>,
+    in_exists: bool,
+    policy: Policy<'_, impl Projection>,
+    out: &mut Vec<SqlSelectFact>,
+) {
     collect_ordered(
         OrderedQuery {
-            sql,
             query,
-            outer_ctes,
-            in_insert_select,
+            scope,
             in_exists,
             policy,
             outer_order: &[],
@@ -46,12 +60,13 @@ pub fn collect_query_projected(
     );
 }
 
-fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<SqlSelectFact>) {
+pub(super) fn collect_ordered<P: Projection>(
+    input: OrderedQuery<'_, '_, P>,
+    out: &mut Vec<SqlSelectFact>,
+) {
     let OrderedQuery {
-        sql,
         query,
-        outer_ctes,
-        in_insert_select,
+        scope,
         in_exists,
         policy,
         outer_order,
@@ -59,7 +74,7 @@ fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<
     policy.projection.inspect_query(query);
     let narrowed = policy.narrowed;
     let policy = policy.with_narrowed(false);
-    let mut ctes = outer_ctes.to_vec();
+    let mut ctes = scope.ctes.to_vec();
     if let Some(with) = &query.with {
         if with.recursive {
             ctes.extend(
@@ -71,11 +86,9 @@ fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<
         let narrowed_ctes = narrowed_ctes(query, narrowed, outer_order);
         for cte in &with.cte_tables {
             let name = crate::idents::ident_key(&cte.alias.name);
-            collect_query_projected(
-                sql,
+            collect_query_projected_with_outer(
                 &cte.query,
-                &ctes,
-                in_insert_select,
+                scope.with_ctes(&ctes),
                 false,
                 policy.with_narrowed(narrowed_ctes.contains(&name)),
                 out,
@@ -85,7 +98,8 @@ fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<
             }
         }
     }
-    nested::collect_query_expressions_at(sql, query, &ctes, in_insert_select, policy, out);
+    let body_scope = scope.with_ctes(&ctes);
+    nested::collect_query_expressions_at(query, body_scope, policy, out);
     let merged: Vec<OrderByExpr> = query_order(query)
         .iter()
         .chain(outer_order)
@@ -93,78 +107,11 @@ fn collect_ordered<P: Projection>(input: OrderedQuery<'_, '_, P>, out: &mut Vec<
         .collect();
     let order = merged.as_slice();
     Collector {
-        sql,
+        sql: scope.sql,
         policy,
+        outer_scopes: scope.outer_scopes,
         out,
         narrowed,
     }
-    .collect_set(&query.body, &ctes, in_insert_select, in_exists, order);
-}
-
-impl<P: Projection> Collector<'_, '_, '_, P> {
-    fn collect_set(
-        &mut self,
-        expr: &SetExpr,
-        ctes: &[String],
-        in_insert_select: bool,
-        in_exists: bool,
-        order: &[OrderByExpr],
-    ) {
-        match expr {
-            SetExpr::Select(select) => {
-                self.push_select(select, ctes, in_insert_select, in_exists, order)
-            }
-            SetExpr::Query(query) => collect_ordered(
-                OrderedQuery {
-                    sql: self.sql,
-                    query,
-                    outer_ctes: ctes,
-                    in_insert_select,
-                    in_exists,
-                    policy: self.policy.with_narrowed(self.narrowed),
-                    outer_order: order,
-                },
-                self.out,
-            ),
-            SetExpr::SetOperation {
-                op,
-                set_quantifier,
-                left,
-                right,
-            } => {
-                let narrowed = self.narrowed;
-                self.narrowed = narrowed && keeps_narrowing(op, set_quantifier);
-                self.collect_set(left, ctes, in_insert_select, in_exists, &[]);
-                self.collect_set(right, ctes, in_insert_select, in_exists, &[]);
-                self.narrowed = narrowed;
-            }
-            SetExpr::Table(_) => self.policy.projection.table_arm(),
-            SetExpr::Values(values) => {
-                for expr in values.rows.iter().flat_map(|row| row.iter()) {
-                    nested::walk_expr_projected(
-                        self.sql,
-                        expr,
-                        ctes,
-                        in_insert_select,
-                        self.policy,
-                        self.out,
-                    );
-                }
-            }
-            SetExpr::Insert(Statement::Insert(insert)) => {
-                if let Some(source) = insert.source.as_deref() {
-                    collect_query_projected(
-                        self.sql,
-                        source,
-                        ctes,
-                        true,
-                        false,
-                        self.policy,
-                        self.out,
-                    );
-                }
-            }
-            _ => {}
-        }
-    }
+    .collect_set(&query.body, &ctes, scope.in_insert_select, in_exists, order);
 }

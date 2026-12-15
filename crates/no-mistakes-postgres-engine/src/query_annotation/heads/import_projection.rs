@@ -90,14 +90,7 @@ pub fn project(files: &mut impl HeadHost, resolve: impl Fn(&str, &Path) -> Optio
     }
     drop(effect_resolver);
     failed_sources.extend(super::async_returns::project(files, &resolve));
-    for (path, span, proof) in completed.into_iter().chain(callbacks) {
-        if let Some(call) = files
-            .heads_mut(&path)
-            .and_then(|heads| heads.calls.get_mut(&span))
-        {
-            *call = proof;
-        }
-    }
+    apply_proofs(files, completed.into_iter().chain(callbacks));
     for (path, approved) in effects {
         let Some(heads) = files.heads_mut(&path) else {
             continue;
@@ -146,5 +139,19 @@ fn imported_proof(
                 super::helper_records::Summary::Builder { proof, .. } => Some(*proof),
                 _ => None,
             }),
+    }
+}
+
+fn apply_proofs(
+    files: &mut impl HeadHost,
+    proofs: impl Iterator<Item = (PathBuf, Span, HeadProof)>,
+) {
+    for (path, span, proof) in proofs {
+        if let Some(call) = files
+            .heads_mut(&path)
+            .and_then(|heads| heads.calls.get_mut(&span))
+        {
+            *call = proof;
+        }
     }
 }

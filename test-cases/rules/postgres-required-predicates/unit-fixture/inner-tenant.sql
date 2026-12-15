@@ -1,0 +1,1 @@
+SELECT * FROM (accounts a JOIN events e ON e.tenant_id = $1) AS j(account_id, event_id, tid)

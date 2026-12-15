@@ -1,0 +1,1 @@
+SELECT * FROM (customers c JOIN orders o ON tenant_id = $1 AND o.account_id = other_col) AS j(x, y, z, w)

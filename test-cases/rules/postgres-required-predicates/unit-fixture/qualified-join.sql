@@ -1,0 +1,1 @@
+SELECT * FROM (events e JOIN accounts a ON a.id = e.id) AS j JOIN teams t ON TRUE WHERE j.tenant_id = $1

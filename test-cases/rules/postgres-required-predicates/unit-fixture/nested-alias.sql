@@ -1,0 +1,1 @@
+SELECT * FROM ((events CROSS JOIN accounts) AS i(event_id, id) CROSS JOIN teams) AS j WHERE j.id = $1

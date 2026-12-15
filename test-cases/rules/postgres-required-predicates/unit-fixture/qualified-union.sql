@@ -1,0 +1,1 @@
+SELECT id FROM audit.events UNION ALL SELECT id FROM events

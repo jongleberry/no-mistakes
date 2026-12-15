@@ -1,0 +1,1 @@
+SELECT p.oid FROM pg_class p JOIN unknown_peer u ON p.relname = u.id WHERE p.oid = relallfrozen

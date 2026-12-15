@@ -1,0 +1,1 @@
+SELECT * FROM (customers c JOIN orders AS o(a, b) ON o.a = $1 AND o.extra = $2 AND tenant_id = $3) AS j(x, y, z)

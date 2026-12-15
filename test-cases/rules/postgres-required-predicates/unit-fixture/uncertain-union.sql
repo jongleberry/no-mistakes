@@ -1,0 +1,1 @@
+SELECT id FROM events JOIN unknown_peer ON events.id = unknown_peer.id WHERE account_id = external_id UNION ALL SELECT id FROM events

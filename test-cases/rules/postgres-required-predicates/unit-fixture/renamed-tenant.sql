@@ -1,0 +1,1 @@
+SELECT * FROM (events e CROSS JOIN accounts a) AS e(renamed) WHERE e.tenant_id = $1

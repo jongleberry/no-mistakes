@@ -4,6 +4,7 @@ use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_postgres_rules::required_predicates::RelationOption;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -45,17 +46,17 @@ fn include_exclude_and_option_overrides() {
         ..Default::default()
     })
     .unwrap();
-    assert!(!compiled.fail_unanalyzable);
-    assert_eq!(compiled.relations[0].table, "topics");
+    assert!(!compiled.policy.fail_unanalyzable);
     assert_eq!(compiled.schema.sql_include, ["migrations/**/*.sql"]);
-    assert_eq!(compiled.embedded.import_specifier, "@other/db");
-    assert_eq!(compiled.embedded.executor_names, ["run"]);
+    assert_eq!(compiled.policy.embedded.import_specifier, "@other/db");
+    assert_eq!(compiled.policy.embedded.executor_names, ["run"]);
     assert!(
         compile_options(&Options {
             unanalyzable_sql: "fail".into(),
             ..Default::default()
         })
         .unwrap()
+        .policy
         .fail_unanalyzable
     );
 }

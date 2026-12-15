@@ -1,0 +1,1 @@
+SELECT topic_posts.id FROM topic_posts JOIN pg_class ON topic_posts.id = pg_class.oid WHERE account_id = relname

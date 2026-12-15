@@ -1,0 +1,1 @@
+SELECT p.oid FROM pg_class p JOIN topic_posts tp ON p.relname = tp.id WHERE oid = relallfrozen

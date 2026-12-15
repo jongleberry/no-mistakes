@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}},"accounts":{"columns":{"account_id":{"dataType":"bigint","ordinalPosition":1},"tenant_id":{"dataType":"bigint","ordinalPosition":2}}}}}

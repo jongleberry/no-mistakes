@@ -1,0 +1,1 @@
+SELECT e.id FROM events e JOIN accounts a ON a.id = e.owner_id WHERE e.account_id = tenant_id

@@ -1,0 +1,1 @@
+SELECT * FROM (events e JOIN accounts a ON a.id = e.account_id) AS j WHERE tenant_id = j.billing_tenant_id

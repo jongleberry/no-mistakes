@@ -1,0 +1,1 @@
+SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = d.copied_id

@@ -1,8 +1,5 @@
 use crate::codebase::check_facts::SqlFactContext;
-pub(in super::super) mod catalog;
-mod check;
-pub(super) mod columns;
-mod probes;
+use no_mistakes_postgres_rules::required_predicates as evaluator;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
@@ -16,9 +13,11 @@ pub(super) fn scan(
     sources: &crate::codebase::ts_source::SourceStore,
     prepared: Option<&dyn SqlFactContext>,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    if opts.relations.is_empty() && !opts.partition_keys {
+    if opts.policy.is_empty() {
         return Ok(crate::codebase::rules::PostgresFindings::default());
     }
+    let schema = &opts.schema;
+    let opts = &opts.policy;
     let context =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
     let prepared = context.prepared();
@@ -27,7 +26,7 @@ pub(super) fn scan(
         .as_deref()
         .map(|path| prepared.postgres_schema_catalog(path))
         .transpose()?;
-    let sql_paths = crate::codebase::postgres::postgres_sql_paths(root, files, &opts.schema)?;
+    let sql_paths = crate::codebase::postgres::postgres_sql_paths(root, files, schema)?;
     let mut statements = Vec::new();
     let mut embedded = Vec::new();
     for path in &sql_paths {
@@ -54,7 +53,11 @@ pub(super) fn scan(
     if let Some(catalog) = &catalog {
         if opts.partition_keys {
             if let Some(path) = &opts.schema_catalog_path {
-                findings.extend(catalog::catalog_findings(prepared.catalog_report_path(path), catalog, opts));
+                findings.extend(evaluator::catalog_findings(
+                    prepared.catalog_report_path(path),
+                    catalog,
+                    opts,
+                ));
             }
         }
     }
@@ -84,7 +87,7 @@ pub(super) fn scan(
                     file,
                     site,
                     source.as_deref(),
-                    check::sql_finding(
+                    evaluator::sql_finding(
                         &rel,
                         line,
                         "SQL could not be analyzed for required predicates",
@@ -96,11 +99,11 @@ pub(super) fn scan(
         }
         for (
             site,
-            check::Finding {
+            evaluator::Finding {
                 mut finding,
                 uncertain_subcheck,
             },
-        ) in check::statement_findings(&rel, file, opts, catalog)
+        ) in evaluator::statement_findings(&rel, file, opts, catalog)
         {
             if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
                 !apply_uncertainty(
@@ -132,7 +135,7 @@ fn append_unrecoverable_embedded(
     for file in embedded {
         let rel = relative_slash_path(root, &file.path);
         for call in file.calls.iter().filter(|call| call.is_unanalyzable()) {
-            findings.push(check::sql_finding(
+            findings.push(evaluator::sql_finding(
                 &rel,
                 call.line.max(1) as usize,
                 &context.sql_unanalyzable_message(
@@ -147,7 +150,7 @@ fn append_unrecoverable_embedded(
 
 fn apply_uncertainty(
     context: &dyn SqlFactContext,
-    opts: &CompiledOptions,
+    opts: &super::Policy,
     file: &str,
     source: &str,
     advice: Option<

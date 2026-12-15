@@ -1,0 +1,1 @@
+SELECT topic_posts.id FROM topic_posts JOIN unknown_peer ON topic_posts.id = unknown_peer.id WHERE account_id = external_tenant_id

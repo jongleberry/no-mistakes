@@ -253,6 +253,8 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-validation
       include:
+        - "test-cases/rules/postgres-required-predicates/unit-fixture/**"
+        - "test-cases/rules/postgres-required-predicates/fixture/index-probes/**"
         - "fixtures/postgres-generated-replay/**"
         - "test-cases/rules/postgres-generated-column-predicates/unit-fixture/**"
         - "test-cases/rules/postgres-generated-column-predicates/fixture/{creation-namespace,review-followups}/sql/**"
@@ -342,6 +344,8 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-contract
       include:
+        - "test-cases/rules/postgres-required-predicates/fixture/{fail,pass}/**"
+        - "crates/no-mistakes/src/codebase/rules/postgres_required_predicates{.rs,/**}"
         - "test-cases/rules/postgres-generated-column-predicates/fixture/{fail,pass}/**"
         - "crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates{.rs,/**}"
         - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-do-nothing}/**"
@@ -1047,6 +1051,7 @@ rules:
             - crates/no-mistakes-postgres-rules/src/explicit_columns/options.rs
             - crates/no-mistakes-postgres-rules/src/finite_text_columns/scan.rs
             - crates/no-mistakes-postgres-rules/src/generated_column_predicates/scan.rs
+            - crates/no-mistakes-postgres-rules/src/required_predicates/scan/check.rs
             - crates/no-mistakes-postgres-rules/src/grouping_not_aggregation/existence.rs
             - crates/no-mistakes-postgres-rules/src/idempotent_insert/policy.rs
             - crates/no-mistakes-postgres-rules/src/json_relation_ids/compile.rs
@@ -1124,6 +1129,7 @@ rules:
             - crates/no-mistakes/src/codebase/rules/postgres_column_requires_trigger.rs
             - crates/no-mistakes/src/codebase/rules/postgres_explicit_columns.rs
             - crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates.rs
+            - crates/no-mistakes/src/codebase/rules/postgres_required_predicates.rs
             - crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert.rs
             - crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids.rs
             - crates/no-mistakes/src/codebase/rules/postgres_key_column_types.rs

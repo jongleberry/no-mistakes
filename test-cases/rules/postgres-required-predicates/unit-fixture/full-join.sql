@@ -1,0 +1,1 @@
+SELECT * FROM (other o FULL JOIN (events e CROSS JOIN accounts a) AS j ON j.tenant_id = $1) AS k(renamed)

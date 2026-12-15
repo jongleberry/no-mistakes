@@ -1,0 +1,1 @@
+SELECT * FROM (events e JOIN accounts a ON TRUE) AS e WHERE e.tenant_id = $1

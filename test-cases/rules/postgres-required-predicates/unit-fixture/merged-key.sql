@@ -1,0 +1,1 @@
+SELECT * FROM (events FULL JOIN accounts USING (tenant_id)) AS j(k) WHERE j.k = $1

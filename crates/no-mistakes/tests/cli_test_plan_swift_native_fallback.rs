@@ -133,6 +133,7 @@ fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_te
 fn swift_inherited_alias_preserves_xctest_class_candidates() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/swift-inherited-alias");
+    let local = "App/Tests/AppTests/Local.swift";
     let inherited = "App/Tests/AppTests/Inherited.swift";
     let qualified = "App/Tests/AppTests/Qualified.swift";
     let ordinary = "Plain/Tests/PlainTests/Ordinary.swift";
@@ -144,6 +145,8 @@ fn swift_inherited_alias_preserves_xctest_class_candidates() {
         root.to_str().unwrap(),
         "--changed-file",
         inherited,
+        "--changed-file",
+        local,
         "--changed-file",
         qualified,
         "--changed-file",
@@ -159,6 +162,7 @@ fn swift_inherited_alias_preserves_xctest_class_candidates() {
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     let selected = report["selected_tests"].as_array().unwrap();
     for (path, project, support) in [
+        (local, "AppTests", false),
         (inherited, "AppTests", false),
         (qualified, "AppTests", true),
         (ordinary, "PlainTests", true),

@@ -56,17 +56,22 @@ pub(super) fn dependencies_body(target_body: &str) -> Option<&str> {
     target_body.get(open_bracket.0 + 1..close_bracket)
 }
 
-pub(super) fn manifest_dependencies(
-    dependencies_body: &str,
-) -> (Vec<String>, std::collections::BTreeMap<String, String>) {
-    let mut names = Vec::new();
-    let mut product_packages = std::collections::BTreeMap::new();
+#[derive(Default)]
+pub(super) struct Dependencies {
+    pub names: Vec<String>,
+    pub local: std::collections::BTreeSet<String>,
+    pub products: std::collections::BTreeMap<String, String>,
+}
+
+pub(super) fn manifest_dependencies(dependencies_body: &str) -> Dependencies {
+    let mut deps = Dependencies::default();
     let mut scanner = Scanner::new(dependencies_body);
     while let Some(index) = scanner.next_code_index() {
         let rest = &dependencies_body[index..];
         if rest.starts_with('"') {
             if let Some((value, next)) = read_quoted_string(dependencies_body, index) {
-                names.push(value);
+                deps.local.insert(value.clone());
+                deps.names.push(value);
                 scanner.skip_to(next);
             }
             continue;
@@ -84,14 +89,17 @@ pub(super) fn manifest_dependencies(
                         if let Some(package) =
                             string_arg(&dependencies_body[open + 1..close], "package")
                         {
-                            product_packages.insert(name.clone(), package.to_ascii_lowercase());
+                            deps.products
+                                .insert(name.clone(), package.to_ascii_lowercase());
                         }
+                    } else {
+                        deps.local.insert(name.clone());
                     }
-                    names.push(name);
+                    deps.names.push(name);
                 }
                 scanner.skip_to(close + 1);
             }
         }
     }
-    (names, product_packages)
+    deps
 }

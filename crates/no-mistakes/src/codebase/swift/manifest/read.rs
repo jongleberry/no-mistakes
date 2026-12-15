@@ -7,7 +7,7 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
         .into_iter()
         .filter_map(|call| {
             let name = string_arg(call.body, "name")?;
-            let (dependencies, product_packages) = dependencies_body(call.body)
+            let deps = dependencies_body(call.body)
                 .map(manifest_dependencies)
                 .unwrap_or_default();
             let path = literal_path(call.body);
@@ -21,8 +21,9 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
             Some(SwiftTargetFacts {
                 name,
                 is_test: call.is_test,
-                dependencies,
-                product_packages,
+                dependencies: deps.names,
+                local_dependencies: deps.local,
+                product_packages: deps.products,
                 guessed_root,
                 roots: vec![root],
                 sources: source_paths(call.body, "sources"),
@@ -55,7 +56,7 @@ pub(crate) fn parse_manifest_products(
             string_arg(body, "name"),
             labeled_array_body(body, "targets"),
         ) {
-            products.insert(name, manifest_dependencies(targets).0);
+            products.insert(name, manifest_dependencies(targets).names);
         }
         scanner.skip_to(close + 1);
     }

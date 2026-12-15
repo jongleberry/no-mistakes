@@ -89,6 +89,16 @@ conflicts and follow the configured treatment. Catalog-only objects remain
 catalog facts because migrations are not a complete inventory of objects created
 outside the migration source.
 
+Partial indexes on tables and materialized views use reconciled column types.
+For example, a proven `citext` binding lets replay match `email <> 'x'` with
+`email <> 'x'::citext`. An unresolved owner keeps the conflict. Generated
+catalogs record `visibleVarcharComparison` on tables and views when comparing
+the selected schema with `pg_catalog` first on the search path. A visible
+comparison operator with two `varchar` arguments can change which rows match.
+Replay then keeps casts to `text` in predicates and check constraints, even
+if the overload applies to a different comparison. Older snapshots without
+this field retain the ordinary PostgreSQL reprint behavior.
+
 View columns use PostgreSQL catalog spellings for built-in types. For example,
 `pg_catalog.varchar(5)[]` matches `character varying(5)[]`, while a different
 length, precision, scale, or element type still reports column drift. Routine

@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [migrations/05_brackets.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true
+      allow:
+        - {object: 'column:public.samples.ids', reason: Legacy references}
+        - {object: 'column:public.samples.plain', reason: Legacy references}
+        - {object: 'column:public.samples.converted', reason: Legacy references}

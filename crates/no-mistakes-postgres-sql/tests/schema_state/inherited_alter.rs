@@ -106,7 +106,13 @@ fn builtin_array_aliases_survive_an_unrelated_type_drop() {
     assert!(drafts.columns[0].catalog_array.is_some());
     assert!(drafts.columns[2].catalog_array.is_some());
     let child = state.relation("public", "glyph_child").unwrap();
-    assert!(!child.coverage.columns.is_proven());
+    assert!(child.coverage.columns.is_proven());
+    assert_eq!(child.columns[0].data_type, "pg_catalog._uuid");
+    assert_eq!(child.columns[0].catalog_data_type(), "uuid[]");
+    let added = state.relation("public", "add_child").unwrap();
+    assert!(added.coverage.columns.is_proven());
+    assert_eq!(added.columns[0].data_type, "pg_catalog._uuid[]");
+    assert_eq!(added.columns[0].catalog_data_type(), "uuid[]");
     let widths = &state.relation("public", "glyph_widths").unwrap().columns;
     let intervals: Vec<_> = widths[4..]
         .iter()
@@ -137,4 +143,18 @@ fn builtin_array_invalid_interval_modifiers_stay_unconfirmed() {
     let table = state.relation("public", "glyph_invalid_intervals").unwrap();
     assert_eq!(table.columns.len(), 2);
     assert!(table.columns.iter().all(|col| col.catalog_array.is_none()));
+}
+
+#[test]
+fn conflicting_inherited_array_bindings_stay_unproven() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-array-columns/fixture/builtin-array-type-identity/migrations",
+    );
+    let loaded = load_sql_files(&dir, &["06_conflicts.sql"]);
+    let (path, facts) = &loaded[0];
+    let state = SchemaState::from_named_files(&[(path.as_str(), facts)]);
+    for name in ["length_child", "shadow_child"] {
+        let child = state.relation("public", name).unwrap();
+        assert!(!child.coverage.columns.is_proven(), "{name}");
+    }
 }

@@ -98,10 +98,9 @@ pub(super) fn reconcile(
                         state,
                         pg_catalog_relations,
                     }),
-                scope,
                 &mut context,
             );
-            if columns_reconciled && has_replayed_view {
+            let resolved = if columns_reconciled && has_replayed_view {
                 column_type::reconcile_columns(
                     relation,
                     baseline,
@@ -109,8 +108,18 @@ pub(super) fn reconcile(
                     (scope, sql.schema.as_deref()),
                     &mut normalizer,
                     &mut context,
-                );
-            }
+                )
+            } else {
+                BTreeSet::new()
+            };
+            merge::merge_indexes(
+                relation,
+                baseline,
+                candidate,
+                scope,
+                &resolved,
+                &mut context,
+            );
             columns_reconciled
         } else {
             false

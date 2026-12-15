@@ -5,7 +5,7 @@ use crate::catalog::CatalogViewColumn;
 use no_mistakes_postgres_sql::schema_state::catalog_column_display;
 use no_mistakes_postgres_sql::{SchemaColumn, SchemaCoverageCategory as Category, SchemaRelation};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct TypeNormalizer {
@@ -52,16 +52,25 @@ pub(super) fn reconcile_columns(
     scopes: (Option<&str>, Option<&str>),
     normalizer: &mut TypeNormalizer,
     context: &mut Comparison<'_>,
-) {
+) -> BTreeSet<String> {
     let Some(observed) = &candidate.columns else {
-        return;
+        return BTreeSet::new();
     };
     let Some(proven) = &mut baseline.columns else {
         baseline.columns = Some(observed.clone());
-        return;
+        return BTreeSet::new();
     };
-    if let Some(reconciled) = reconcile_layout(relation, proven, observed, scopes, normalizer) {
+    let mut resolved = BTreeSet::new();
+    if let Some(reconciled) = reconcile_layout(
+        relation,
+        proven,
+        observed,
+        scopes,
+        normalizer,
+        &mut resolved,
+    ) {
         *proven = reconciled;
+        resolved
     } else {
         context.record(
             ("view", None),
@@ -71,6 +80,7 @@ pub(super) fn reconcile_columns(
             proven,
             observed,
         );
+        BTreeSet::new()
     }
 }
 
@@ -80,6 +90,7 @@ fn reconcile_layout(
     observed: &BTreeMap<String, CatalogViewColumn>,
     scopes: (Option<&str>, Option<&str>),
     normalizer: &mut TypeNormalizer,
+    resolved: &mut BTreeSet<String>,
 ) -> Option<BTreeMap<String, CatalogViewColumn>> {
     if replayed.len() != observed.len() {
         return None;
@@ -102,13 +113,16 @@ fn reconcile_layout(
             if authored.ordinal_position != supplied.ordinal_position {
                 return None;
             }
-            let data_type = reconcile_column(
+            let (data_type, comparison) = reconcile_column(
                 column,
                 &authored.data_type,
                 &supplied.data_type,
                 scopes,
                 normalizer,
             )?;
+            if column.type_uncertainty.is_some() && comparison == TypeComparison::Same {
+                resolved.insert(column.name.clone());
+            }
             Some((
                 column.name.clone(),
                 CatalogViewColumn {
@@ -126,11 +140,11 @@ fn reconcile_column(
     observed: &str,
     scopes: (Option<&str>, Option<&str>),
     normalizer: &mut TypeNormalizer,
-) -> Option<String> {
+) -> Option<(String, TypeComparison)> {
     if column.type_uncertainty.is_none() {
         return normalizer
             .equivalent(authored, observed)
-            .then(|| authored.to_owned());
+            .then(|| (authored.to_owned(), TypeComparison::Same));
     }
     let mut replayed = SnapshotColumn {
         data_type: authored.to_owned(),
@@ -141,8 +155,8 @@ fn reconcile_column(
         data_type: observed.to_owned(),
         ..SnapshotColumn::default()
     };
-    (reconcile_type(column, &mut replayed, &supplied, scopes) != TypeComparison::Different)
-        .then_some(replayed.data_type)
+    let comparison = reconcile_type(column, &mut replayed, &supplied, scopes);
+    (comparison != TypeComparison::Different).then_some((replayed.data_type, comparison))
 }
 
 #[cfg(test)]

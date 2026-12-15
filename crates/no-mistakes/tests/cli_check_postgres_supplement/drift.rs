@@ -182,3 +182,23 @@ fn postgres_supplement_default_only_drift_keeps_migration_evidence() {
         );
     }
 }
+
+#[test]
+fn postgres_supplement_index_predicate_aliases_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_aliases",
+        &[
+            ("aliases", root.clone(), root.join("predicate-alias.yml")),
+            (
+                "overload",
+                root.clone(),
+                root.join("predicate-overload.yml"),
+            ),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    assert!(!reports["aliases"].to_string().contains("catalog conflict"));
+    assert!(reports["overload"].to_string().contains("contact_status"));
+}

@@ -11,7 +11,15 @@ pub(in crate::catalog::supplement) fn merge_table(
 ) {
     let column_type = |name: &str| {
         let observed = candidate.columns.as_ref()?.get(name)?;
-        matching_column_type(relation, name, &observed.data_type, observed_schema)
+        let projected = baseline.columns.as_ref()?.get(name)?;
+        matching_column_type(
+            relation,
+            name,
+            &observed.data_type,
+            observed_schema,
+            projected.type_uncertainty.is_none(),
+            candidate.visible_varchar_comparison,
+        )
     };
     super::merge(
         relation,
@@ -27,12 +35,16 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
     name: &str,
     observed_type: &'a str,
     observed_schema: Option<&str>,
+    reconciled: bool,
+    visible_varchar_comparison: bool,
 ) -> Option<&'a str> {
-    if !relation.coverage.columns.is_proven() {
+    if !relation.coverage.columns.is_proven()
+        || (visible_varchar_comparison && super::super::constraints::is_varchar_type(observed_type))
+    {
         return None;
     }
     let migration = relation.columns.iter().find(|column| column.name == name)?;
-    if migration.type_uncertainty.is_some() {
+    if migration.type_uncertainty.is_some() && !reconciled {
         return None;
     }
     // Replay retains the declared spelling and resolved enum identity.

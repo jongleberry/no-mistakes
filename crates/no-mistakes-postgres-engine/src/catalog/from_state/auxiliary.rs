@@ -66,6 +66,7 @@ pub(super) fn view(rel: &SchemaRelation, schema: Option<&str>) -> Option<Snapsho
             .collect()
     });
     Some(SnapshotView {
+        visible_varchar_comparison: false,
         columns: rel.coverage.columns.is_proven().then(|| {
             rel.columns
                 .iter()

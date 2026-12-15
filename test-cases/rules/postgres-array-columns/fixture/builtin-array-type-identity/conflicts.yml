@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [migrations/06_conflicts.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true

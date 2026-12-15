@@ -5,7 +5,7 @@ pub(super) fn is_text_type(ty: &str) -> bool {
     ty == "text"
 }
 
-pub(super) fn is_varchar_type(ty: &str) -> bool {
+pub(in crate::catalog::supplement) fn is_varchar_type(ty: &str) -> bool {
     !ty.contains('[')
         && (ty == "character varying"
             || ty.starts_with("character varying(")

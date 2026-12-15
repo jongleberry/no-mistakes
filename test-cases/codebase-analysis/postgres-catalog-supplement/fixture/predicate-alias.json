@@ -1,0 +1,158 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "contacts": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "email": {
+          "dataType": "citext",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "score": {
+          "dataType": "double precision",
+          "nullable": true,
+          "ordinalPosition": 3
+        },
+        "count_value": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "status": {
+          "dataType": "character varying",
+          "nullable": true,
+          "ordinalPosition": 5
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "contact_email": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX contact_email ON contacts USING btree (id) WHERE (email <> 'x'::citext)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(email <> 'x'::citext)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "contact_id": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX contact_id ON contacts USING btree (id) WHERE (id = '1'::bigint)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(id = '1'::bigint)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "contact_score": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX contact_score ON contacts USING btree (id) WHERE (score = '1'::double precision)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(score = '1'::double precision)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "contact_count": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX contact_count ON contacts USING btree (id) WHERE (count_value = '1'::integer)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(count_value = '1'::integer)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "contact_status": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX contact_status ON contacts USING btree (id) WHERE ((status)::text = 'paid'::text)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "((status)::text = 'paid'::text)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      },
+      "visibleVarcharComparison": false,
+      "checkConstraints": {
+        "paid": {
+          "definition": "CHECK (((status)::text = 'paid'::text))"
+        }
+      }
+    }
+  },
+  "views": {
+    "emails": {
+      "materialized": true,
+      "definition": "SELECT id, email FROM contacts;",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        },
+        "email": {
+          "dataType": "citext",
+          "ordinalPosition": 2
+        }
+      },
+      "indexes": {
+        "saved_email": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX saved_email ON emails USING btree (id) WHERE (email <> 'x'::citext)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(email <> 'x'::citext)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      },
+      "visibleVarcharComparison": false
+    }
+  }
+}

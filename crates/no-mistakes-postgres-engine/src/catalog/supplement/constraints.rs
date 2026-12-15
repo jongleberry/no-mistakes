@@ -1,4 +1,5 @@
 mod membership;
+pub(super) use membership::is_varchar_type;
 pub(in crate::catalog) use membership::unwrap_varchar_cast;
 
 use super::table::Comparison;
@@ -148,6 +149,9 @@ fn check_matches(
             && membership::matches(left_expr, right_expr, |name| {
                 let migration = relation.columns.iter().find(|column| column.name == name)?;
                 let catalog = candidate.columns.as_ref()?.get(name)?;
+                if candidate.visible_varchar_comparison && is_varchar_type(&catalog.data_type) {
+                    return None;
+                }
                 super::columns::equivalent_type(&migration.data_type, &catalog.data_type)
                     .then_some(migration.data_type.as_str())
             }))

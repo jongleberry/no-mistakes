@@ -5,6 +5,7 @@ use sqlparser::ast::{
 };
 
 mod casts;
+pub(in crate::catalog::supplement) use casts::is_varchar_type;
 pub(in crate::catalog) use casts::unwrap_varchar_cast;
 mod functions;
 mod quantified;

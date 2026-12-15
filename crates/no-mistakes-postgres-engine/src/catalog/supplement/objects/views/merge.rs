@@ -11,7 +11,6 @@ pub(super) fn reconcile_view(
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
     migration_definition: Option<ViewDefinition<'_>>,
-    observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) -> bool {
     let migration_kind = migration_kind(relation);
@@ -58,15 +57,15 @@ pub(super) fn reconcile_view(
     if migration_definition.is_none() {
         baseline.definition.clone_from(&candidate.definition);
     }
-    merge_indexes(relation, baseline, candidate, observed_schema, context);
     definitions_match && candidate.columns.is_some()
 }
 
-fn merge_indexes(
+pub(super) fn merge_indexes(
     relation: &SchemaRelation,
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
     observed_schema: Option<&str>,
+    resolved: &BTreeSet<String>,
     context: &mut Comparison<'_>,
 ) {
     use super::super::super::indexes;
@@ -77,7 +76,14 @@ fn merge_indexes(
     let mut baseline_indexes = proven_indexes(relation).unwrap_or_default();
     let column_type = |name: &str| {
         let observed = candidate.columns.as_ref()?.get(name)?;
-        indexes::matching_column_type(relation, name, &observed.data_type, observed_schema)
+        indexes::matching_column_type(
+            relation,
+            name,
+            &observed.data_type,
+            observed_schema,
+            resolved.contains(name),
+            candidate.visible_varchar_comparison,
+        )
     };
     indexes::merge(
         relation,

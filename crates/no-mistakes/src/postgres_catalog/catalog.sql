@@ -127,9 +127,19 @@ WITH RECURSIVE selected AS (
       FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid OPERATOR(pg_catalog.=) i.indexrelid JOIN pg_catalog.pg_am am ON am.oid OPERATOR(pg_catalog.=) ic.relam
        WHERE i.indrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb) AS value
   FROM relations r
+), varchar_comparison AS (
+  -- Only an exact visible varchar pair can preempt the ordinary text reprint.
+  SELECT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_operator o
+    WHERE o.oprleft OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
+      AND o.oprright OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
+      AND o.oprname OPERATOR(pg_catalog.=) ANY (ARRAY['=', '<>', '<', '>', '<=', '>=']::pg_catalog.name[])
+      AND pg_catalog.pg_operator_is_visible(o.oid)
+  ) AS present
 ), tables AS (
   SELECT pg_catalog.quote_ident(r.relname) AS name, pg_catalog.jsonb_build_object(
     'relationKind', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN 'partitioned table' ELSE 'table' END,
+    'visibleVarcharComparison', (SELECT present FROM varchar_comparison),
     'columns', COALESCE((SELECT pg_catalog.jsonb_object_agg(a.attname, pg_catalog.jsonb_build_object(
       'dataType', pg_catalog.format_type(a.atttypid, a.atttypmod),
       'nullable', NOT a.attnotnull OR EXISTS (SELECT 1 FROM pg_catalog.pg_constraint nn
@@ -240,6 +250,7 @@ WITH RECURSIVE selected AS (
 ), views AS (
   SELECT pg_catalog.quote_ident(r.relname) AS key, pg_catalog.jsonb_build_object('materialized', r.relkind OPERATOR(pg_catalog.=) 'm',
     'definition', pg_catalog.pg_get_viewdef(r.oid, true), 'comment', pg_catalog.obj_description(r.oid, 'pg_class'),
+    'visibleVarcharComparison', (SELECT present FROM varchar_comparison),
     'columns', COALESCE((SELECT pg_catalog.jsonb_object_agg(a.attname, pg_catalog.jsonb_build_object(
       'dataType', pg_catalog.format_type(a.atttypid, a.atttypmod),
       'ordinalPosition', a.position))

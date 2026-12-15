@@ -19,3 +19,7 @@ CREATE TABLE public.glyph_styles (
 
 CREATE TABLE public.glyph_parent (ids uuid[]);
 CREATE TABLE public.glyph_child (ids pg_catalog._uuid) INHERITS (public.glyph_parent);
+
+CREATE TABLE public.add_parent ();
+CREATE TABLE public.add_child (ids pg_catalog._uuid[]) INHERITS (public.add_parent);
+ALTER TABLE public.add_parent ADD COLUMN ids uuid[];

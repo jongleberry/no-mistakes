@@ -49,6 +49,11 @@ pub(in crate::schema_state) fn catalog_array_display(
     data_type: &DataType,
     name: Option<&SqlQualifiedName>,
 ) -> Option<String> {
+    // PostgreSQL has one array type per element regardless of dimension count.
+    let mut data_type = data_type;
+    while let Some(inner) = super::array_element(data_type) {
+        data_type = inner;
+    }
     let DataType::Custom(_, modifiers) = data_type else {
         return None;
     };

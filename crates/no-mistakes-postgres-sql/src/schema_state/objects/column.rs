@@ -83,7 +83,22 @@ impl SchemaColumn {
     }
 
     pub(crate) fn same_replay_type(&self, other: &Self) -> bool {
-        self.data_type == other.data_type && self.catalog_array == other.catalog_array
+        if self.catalog_array.is_some() || other.catalog_array.is_some() {
+            return self.catalog_builtin
+                && other.catalog_builtin
+                && self.catalog_data_type() == other.catalog_data_type();
+        }
+        self.data_type == other.data_type
+    }
+
+    pub(crate) fn merge_local_type(&mut self, local: &Self) -> bool {
+        if !self.same_replay_type(local) {
+            return false;
+        }
+        // Exact policies use the child's declaration, including its array alias.
+        self.data_type.clone_from(&local.data_type);
+        self.catalog_array.clone_from(&local.catalog_array);
+        true
     }
 
     /// Provenance for the current comment or an explicit removal.

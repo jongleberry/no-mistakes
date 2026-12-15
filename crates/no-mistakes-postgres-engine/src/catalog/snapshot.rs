@@ -45,6 +45,7 @@ impl Snapshot {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotTable {
+    pub(super) visible_varchar_comparison: bool,
     pub(super) row_security: Option<super::CatalogRowSecurity>,
     pub(super) relation_kind: String,
     /// Optional parent identity for hand-authored snapshots that retain partition leaves.
@@ -177,6 +178,7 @@ pub(super) struct SnapshotEnum {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotView {
+    pub(super) visible_varchar_comparison: bool,
     pub(super) columns: Option<BTreeMap<String, super::CatalogViewColumn>>,
     pub(super) indexes: Option<BTreeMap<String, SnapshotIndex>>,
     pub(super) materialized: bool,

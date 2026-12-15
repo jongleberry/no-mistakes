@@ -103,6 +103,14 @@ fn cast_matches_column(cast: &DataType, rendered: &str, column_type: &str) -> bo
     {
         return true;
     }
+    // Only built-in numeric syntax has a canonical alias here. A quoted
+    // identifier or schema-qualified application type retains its identity.
+    if matches!(
+        cast,
+        DataType::Int8(_) | DataType::Int4(_) | DataType::Float8
+    ) {
+        return format_function_type(cast) == column_type;
+    }
     if matches!(cast, DataType::Numeric(_)) {
         return matches!(parse_column_type(column_type), Some(DataType::Numeric(_)));
     }

@@ -171,6 +171,7 @@ fn convert_table(
         .map(|index| (pg_quote_ident(&index.name), convert_index(index)))
         .collect();
     SnapshotTable {
+        visible_varchar_comparison: false,
         row_security: auxiliary::row_security(rel),
         relation_kind,
         partition_of: rel

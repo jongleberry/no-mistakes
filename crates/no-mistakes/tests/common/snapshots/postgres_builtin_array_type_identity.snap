@@ -37,6 +37,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/01_bindings.sql",
+          "line": 21,
+          "message": "migrations/01_bindings.sql: column:public.glyph_child.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.glyph_child (ids pg_catalog._uuid) INHERITS (public.glyph_parent);",
+          "target": "column:public.glyph_child.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 24,
+          "message": "migrations/01_bindings.sql: column:public.add_child.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.add_child (ids pg_catalog._uuid[]) INHERITS (public.add_parent);",
+          "target": "column:public.add_child.ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
           "line": 3,
           "message": "migrations/01_bindings.sql: column:public.glyph_drafts.labels: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
@@ -50,6 +66,149 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-array-columns",
           "sourceLine": "converted_ids integer[]",
           "target": "column:public.glyph_drafts.converted_ids"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "brackets": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 3,
+          "message": "migrations/05_brackets.sql: column:public.samples.ids: allow entry column:public.samples.ids cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ids pg_catalog._uuid[],",
+          "target": "column:public.samples.ids"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 3,
+          "message": "migrations/05_brackets.sql: column:public.samples.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ids pg_catalog._uuid[],",
+          "target": "column:public.samples.ids"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 4,
+          "message": "migrations/05_brackets.sql: column:public.samples.plain: allow entry column:public.samples.plain cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "plain uuid[],",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 4,
+          "message": "migrations/05_brackets.sql: column:public.samples.plain: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "plain uuid[],",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 5,
+          "message": "migrations/05_brackets.sql: column:public.samples.converted: allow entry column:public.samples.converted cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted integer[],",
+          "target": "column:public.samples.converted"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 5,
+          "message": "migrations/05_brackets.sql: column:public.samples.converted: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted integer[],",
+          "target": "column:public.samples.converted"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "brackets_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 3,
+          "message": "migrations/05_brackets.sql: column:public.samples.ids: allow entry column:public.samples.ids cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ids pg_catalog._uuid[],",
+          "target": "column:public.samples.ids"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 3,
+          "message": "migrations/05_brackets.sql: column:public.samples.ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ids pg_catalog._uuid[],",
+          "target": "column:public.samples.ids"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 4,
+          "message": "migrations/05_brackets.sql: column:public.samples.plain: allow entry column:public.samples.plain cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "plain uuid[],",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 4,
+          "message": "migrations/05_brackets.sql: column:public.samples.plain: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "plain uuid[],",
+          "target": "column:public.samples.plain"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 5,
+          "message": "migrations/05_brackets.sql: column:public.samples.converted: allow entry column:public.samples.converted cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted integer[],",
+          "target": "column:public.samples.converted"
+        },
+        {
+          "file": "migrations/05_brackets.sql",
+          "line": 5,
+          "message": "migrations/05_brackets.sql: column:public.samples.converted: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted integer[],",
+          "target": "column:public.samples.converted"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conflicts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/06_conflicts.sql",
+          "line": 3,
+          "message": "migrations/06_conflicts.sql: column:public.length_parent.labels: column is an array (character varying(4)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.length_parent (labels varchar(4)[]);",
+          "target": "column:public.length_parent.labels"
         }
       ],
       "warnings": [

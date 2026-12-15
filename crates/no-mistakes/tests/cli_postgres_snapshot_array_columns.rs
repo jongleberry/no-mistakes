@@ -136,6 +136,9 @@ fn postgres_builtin_array_type_identity_check_json_snapshot() {
         "builtin-array-type-identity",
     );
     let cases = [
+        ("brackets", "brackets.yml"),
+        ("brackets_catalog", "brackets-catalog.yml"),
+        ("conflicts", "conflicts.yml"),
         ("bindings", "bindings.yml"),
         ("widths", "catalog.yml"),
         ("exact_key_types", "keys.yml"),

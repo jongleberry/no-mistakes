@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "enums": {"public._uuid": {"values": ["ink", "chalk"]}},
+  "tables": {
+    "public.samples": {
+      "columns": {
+        "ids": {"dataType": "uuid[]", "nullable": true, "ordinalPosition": 1},
+        "plain": {"dataType": "uuid[]", "nullable": true, "ordinalPosition": 2},
+        "converted": {"dataType": "uuid[]", "nullable": true, "ordinalPosition": 3},
+        "shades": {"dataType": "public._uuid[]", "nullable": true, "ordinalPosition": 4}
+      }
+    }
+  }
+}

@@ -147,7 +147,7 @@ impl Inherited {
             return;
         };
         let existing = &mut destination.columns[position];
-        let conflicting_type = !partition && !existing.same_replay_type(&column);
+        let conflicting_type = !partition && !existing.merge_local_type(&column);
         existing.local = !partition;
         existing.local_not_null |= column.local_not_null;
         existing.provenance = column.provenance;

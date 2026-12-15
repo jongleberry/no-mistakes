@@ -322,3 +322,44 @@ export async function staticLiteralClass(url) {
   }
   await finish();
 }
+
+export async function returningBranch(early, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (early) {
+      client = other;
+      return;
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function fallthroughBranch(early, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    if (early) {
+      client = other;
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function returningInTry(early, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    try {
+      if (early) {
+        client = other;
+        return;
+      }
+    } finally {
+      client.release();
+    }
+    await fetch(url);
+  }
+  await finish();
+}

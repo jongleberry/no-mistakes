@@ -3,6 +3,11 @@ use oxc_ast::ast::{BindingPattern, TryStatement};
 
 pub(super) fn walk_statement(stmt: &TryStatement<'_>, guard: &Guard<'_>, state: &mut PathState) {
     let mut body = state.branch();
+    let guarded = Guard {
+        in_try: true,
+        ..guard.clone()
+    };
+    let guard = &guarded;
     walk_statements(&stmt.block.body, guard, &mut body);
     if let Some(handler) = &stmt.handler {
         body.pending.retain(|exit| *exit != Exit::Throw);

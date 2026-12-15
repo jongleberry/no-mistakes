@@ -1,5 +1,7 @@
 use super::extract_held_client::HeldClosureGuard;
-use super::extract_held_client_closure_scan::{collect_release_names, CallFinder, Guard};
+use super::extract_held_client_closure_scan::{
+    collect_release_names, return_arm_span, CallFinder, Guard,
+};
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_flow_exits::Exit;
 use super::extract_held_client_release::{call_before_release, release_statement};
@@ -31,6 +33,7 @@ pub(super) fn record_closure_guards(
                 collector,
                 locals: Vec::new(),
                 blocked: Vec::new(),
+                in_try: false,
             },
             &mut state,
         );
@@ -42,6 +45,7 @@ pub(super) fn record_closure_guards(
             last_release: state.last_release,
             after_release: state.calls,
             released_regions: state.regions,
+            exited_regions: state.exited,
         });
     }
 }
@@ -51,6 +55,7 @@ pub(super) struct PathState {
     pub(super) released: bool,
     pub(super) calls: Vec<u32>,
     regions: Vec<(u32, u32)>,
+    exited: Vec<(u32, u32)>,
     pending: Vec<Exit>,
     last_release: u32,
 }
@@ -85,10 +90,13 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
                 state,
                 |arm| {
                     let _ = walk_statement(&if_stmt.consequent, guard, arm);
+                    arm.exited
+                        .extend(return_arm_span(&if_stmt.consequent, guard));
                 },
                 |arm| {
                     if let Some(alt) = &if_stmt.alternate {
                         let _ = walk_statement(alt, guard, arm);
+                        arm.exited.extend(return_arm_span(alt, guard));
                     }
                 },
             );
@@ -177,6 +185,7 @@ impl PathState {
     fn absorb(&mut self, other: Self) {
         self.calls.extend(other.calls);
         self.regions.extend(other.regions);
+        self.exited.extend(other.exited);
         self.pending.extend(other.pending);
         self.last_release = self.last_release.max(other.last_release);
     }

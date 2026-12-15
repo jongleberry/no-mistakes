@@ -101,6 +101,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                             let regions = &guard.released_regions;
                             let i = regions.partition_point(|&(_, end)| end <= at);
                             at < guard.last_release
+                                && !guard.exited_regions.iter().any(|&(s, e)| s <= at && at < e)
                                 && regions.get(i).is_none_or(|&(start, _)| at < start)
                         })
                     }),

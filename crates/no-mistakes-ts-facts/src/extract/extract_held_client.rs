@@ -29,6 +29,9 @@ pub struct HeldClosureGuard {
     pub after_release: Vec<u32>,
     /// Disjoint statement spans reached only after release, in source order.
     pub released_regions: Vec<(u32, u32)>,
+    /// Branch spans that end in a bare `return` outside any `try`, so a write
+    /// inside them cannot reach a later release.
+    pub exited_regions: Vec<(u32, u32)>,
 }
 
 /// Opt-in facts collected for cross-module PostgreSQL held-client analysis.

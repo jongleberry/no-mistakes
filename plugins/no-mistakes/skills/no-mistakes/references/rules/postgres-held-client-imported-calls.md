@@ -40,7 +40,11 @@ targets, its result alone cannot establish a single pool identity.
 A helper that replaces a captured client before calling `release()` releases
 the replacement. The original checkout still counts as held during later
 pool or external calls. Reassigning the variable after release leaves the
-original checkout closed.
+original checkout closed. Only direct assignments inside the helper count;
+a function or callback it calls that replaces the client needs its own
+analysis. A write in a branch that ends in a bare `return` cannot reach the
+release, so it does not change the other branch. Inside a `try`, the write can
+still reach `finally`, so it counts.
 
 A block declaration or loop head can shadow an outer checkout, including
 through nested destructuring. Releasing the inner binding leaves the outer

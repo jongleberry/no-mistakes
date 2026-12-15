@@ -57,6 +57,7 @@ pub(super) struct Local {
 pub(super) struct Guard<'a> {
     pub(super) locals: Vec<Local>,
     pub(super) blocked: Vec<String>,
+    pub(super) in_try: bool,
     pub(super) name: &'a str,
     pub(super) collector: &'a ImportCollector,
 }
@@ -161,6 +162,16 @@ impl Guard<'_> {
 }
 
 pub(super) struct CallFinder<'a>(pub(super) &'a mut Vec<u32>);
+
+/// Span of a branch that ends in a bare `return` outside any `try`.
+pub(super) fn return_arm_span(arm: &Statement<'_>, guard: &Guard<'_>) -> Option<(u32, u32)> {
+    let last = match arm {
+        Statement::BlockStatement(block) => block.body.last(),
+        other => Some(other),
+    };
+    let bare = matches!(last, Some(Statement::ReturnStatement(ret)) if ret.argument.is_none());
+    (bare && !guard.in_try).then(|| (arm.span().start, arm.span().end))
+}
 
 impl<'a> Visit<'a> for CallFinder<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

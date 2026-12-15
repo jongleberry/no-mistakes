@@ -59,6 +59,17 @@ impl Owners<'_> {
             _ => {}
         }
         if let Some((name, capture)) = argument.environment() {
+            if let Some((write, directory)) = glob
+                .and_then(|(site, _)| self.env.late_fixture(name, site))
+                .and_then(|write| write.directory.as_ref().map(|directory| (write, directory)))
+            {
+                return Step::Block(super::cause::Cause::new(
+                    super::cause::CauseKind::ModulePattern,
+                    write.file.clone(),
+                    write.line,
+                    directory.clone(),
+                ));
+            }
             if !argument
                 .root_tails
                 .iter()

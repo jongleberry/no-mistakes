@@ -8,6 +8,7 @@ mod calls;
 mod composite;
 mod defaults;
 mod destructure;
+mod dirname;
 mod file_urls;
 mod forwarded;
 mod forwarded_glob;

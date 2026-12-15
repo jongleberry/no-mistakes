@@ -1,0 +1,22 @@
+import { readdirSync } from "node:fs";
+import { dirname } from "node:path";
+import * as path from "node:path";
+
+const base = import.meta.dirname;
+readdirSync(dirname(import.meta.dirname));
+readdirSync(dirname(__dirname));
+readdirSync(dirname(base));
+readdirSync(path.dirname(path.dirname(import.meta.dirname)));
+readdirSync(dirname(dirname(import.meta.dirname)));
+readdirSync(dirname(__filename));
+readdirSync(dirname());
+readdirSync(dirname("fixtures/."));
+readdirSync(dirname("fixtures/file.txt"));
+readdirSync(dirname(`${import.meta.dirname}/.`));
+readdirSync(dirname(`${import.meta.dirname}`));
+const plain = () => import.meta.dirname;
+readdirSync(dirname(plain()));
+const here = () => `${import.meta.dirname}/.`;
+readdirSync(dirname(here()));
+const self = () => __filename;
+readdirSync(dirname(self()));

@@ -55,6 +55,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 15,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/[id]/route.test.ts:14 uses module directory `[id]` as glob syntax, which can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const envScan = (value: string) => globSync(value);",
+          "target": "unresolved root"
+        },
+        {
           "file": "tests/scan.ts",
           "import": "glob",
           "line": 9,
@@ -90,7 +99,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
-          "line": 24,
+          "line": 26,
           "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(join(dirname(`${import.meta.dirname}/.`), \"fixtures/*.json\"));",
@@ -99,7 +108,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
-          "line": 27,
+          "line": 29,
           "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(join(dirname(alias), \"fixtures/*.json\"));",
@@ -108,7 +117,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
-          "line": 28,
+          "line": 30,
           "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(join(fileURLToPath(dirname(import.meta.url)), \"fixtures/*.json\"));",
@@ -117,10 +126,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "globSync",
-          "line": 30,
+          "line": 32,
           "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(join(fileURLToPath(dirname(moduleUrl)), \"fixtures/*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 34,
+          "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(join(dirname(here()), \"fixtures/*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/[id]/route.test.ts",
+          "import": "globSync",
+          "line": 36,
+          "message": "live repository scan: `globSync` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(join(dirname(self()), \"fixtures/*.json\"));",
           "target": "live repository scan"
         },
         {
@@ -153,7 +180,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/[id]/route.test.ts",
           "import": "list",
-          "line": 18,
+          "line": 20,
           "message": "live repository scan: `list` interprets module directory `[id]` as glob syntax and can match sibling directories. Fix: pass the fixture directory as a literal `cwd` with a relative pattern, for example `globSync(\"*.json\", { cwd: join(__dirname, \"fixtures\") })`.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "list(join(__dirname, \"fixtures\", pattern));",

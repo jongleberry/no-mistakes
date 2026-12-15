@@ -61,6 +61,9 @@ impl<'a> Projector<'a, '_> {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
             "join" | "resolve" | "normalize" => self.join_call(call, name, receiver, depth),
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
+                if name == "dirname" {
+                    return self.dirname_call(call, depth);
+                }
                 let Some(inner) = call.arguments.first().and_then(Argument::as_expression) else {
                     return PathOrigin::unknown();
                 };
@@ -75,65 +78,18 @@ impl<'a> Projector<'a, '_> {
                 } else {
                     PathValueKind::Scalar
                 };
-                if name == "dirname" {
-                    let native = self.node_path_helper(callee, name, &call.arguments);
-                    if native && self.module_file_reference(inner, depth + 1) {
-                        return PathOrigin::anchored(PathAnchor::Module);
-                    }
-                    if !native || self.dirname_has_lexical_dot(inner, depth) {
-                        origin.mark_inexact();
-                    }
-                    if native
-                        && origin.anchor == PathAnchor::Module
-                        && !origin.inexact_components
-                        && !origin.dynamic
-                        && origin.segments.iter().all(|part| part == "..")
-                    {
-                        origin.segments.push("..".into());
-                        return origin.with_value_kind(kind);
-                    }
-                    origin.parent(native).with_value_kind(kind)
+                if self.exact_url_conversion(call, name, inner) {
+                    origin.resolve_relative_base();
                 } else {
-                    if self.exact_url_conversion(call, name, inner) {
-                        origin.resolve_relative_base();
-                    } else {
-                        origin.mark_inexact();
-                    }
-                    origin.with_value_kind(kind)
+                    origin.mark_inexact();
                 }
+                origin.with_value_kind(kind)
             }
             _ => self
                 .getter_origin(call, depth)
                 .or_else(|| self.imported_getter(call))
                 .unwrap_or_else(PathOrigin::unknown),
         }
-    }
-
-    fn dirname_has_lexical_dot(&mut self, inner: &Expression<'a>, depth: usize) -> bool {
-        // Node removes the final lexical component before normalizing the path.
-        if depth >= 16 {
-            return true;
-        }
-        if let Expression::Identifier(id) = inner.get_inner_expression() {
-            if let Some(init) = self.const_init(id) {
-                return self.dirname_has_lexical_dot(init, depth + 1);
-            }
-        }
-        let path = self.path_text(inner, depth + 1).or_else(|| {
-            // A module anchor has no constant text, but its tail can still end in a dot.
-            let Expression::TemplateLiteral(template) = inner.get_inner_expression() else {
-                return None;
-            };
-            self.template_text(template, depth + 1, true)
-        });
-        path.is_some_and(|path| {
-            matches!(
-                path.trim_end_matches(['/', '\\'])
-                    .rsplit(['/', '\\'])
-                    .next(),
-                Some("." | "..")
-            )
-        })
     }
 
     pub(in super::super) fn path_text(

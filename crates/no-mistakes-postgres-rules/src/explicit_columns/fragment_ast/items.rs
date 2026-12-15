@@ -1,7 +1,10 @@
 use super::exprs::walk_expr_stars;
 use super::{FragmentStar, Rel, Scope, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::idents::{object_name_identity, relation_suffix_key};
-use sqlparser::ast::{ObjectName, SelectItem, SelectItemQualifiedWildcardKind, Spanned};
+use no_mistakes_postgres_sql::star_projection::{
+    classify_qualified_wildcard, QualifiedWildcardTarget,
+};
+use sqlparser::ast::{ObjectName, SelectItem, Spanned};
 
 pub(super) fn collect_items(
     items: &[SelectItem],
@@ -14,15 +17,24 @@ pub(super) fn collect_items(
         let pos = super::types::span_pos(item.span().start, (1, 1));
         match item {
             SelectItem::Wildcard(_) => emit_bare(rels, returning, None, pos, out),
-            SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
-                emit_qualified(rels, scope.outer_rels, name, returning, None, pos, out);
-            }
+            SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
+                QualifiedWildcardTarget::ObjectName(name) => {
+                    emit_qualified(rels, scope.outer_rels, name, returning, None, pos, out);
+                }
+                QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
+                    let name = ObjectName::from(vec![ident.clone()]);
+                    emit_qualified(rels, scope.outer_rels, &name, returning, None, pos, out);
+                }
+                QualifiedWildcardTarget::FixedRow(expr)
+                | QualifiedWildcardTarget::OtherExpr(expr) => {
+                    walk_expr_stars(expr, rels, scope, returning, None, pos, out);
+                }
+            },
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
             | SelectItem::ExprWithAliases { expr, .. } => {
                 walk_expr_stars(expr, rels, scope, returning, None, pos, out);
             }
-            _ => {}
         }
     }
 }

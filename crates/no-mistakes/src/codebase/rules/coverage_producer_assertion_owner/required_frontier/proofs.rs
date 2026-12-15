@@ -1,6 +1,8 @@
 use super::*;
+#[path = "proofs/solve.rs"]
+mod solve;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Verdict {
     Missing,
     Unresolved,
@@ -21,22 +23,6 @@ struct Obligation {
 impl Obligation {
     fn verdict(&self, verdicts: &[Verdict]) -> Verdict {
         self.members.iter().map(|&m| verdicts[m]).max().expect("nonempty obligation")
-    }
-
-    fn table_cap(&self, reach: &[Verdict], table_cap: &[Verdict]) -> Verdict {
-        let ob_v = self.verdict(reach);
-        if self.kind == ObligationKind::RequiredTable {
-            return ob_v;
-        }
-        if ob_v == Verdict::Proven {
-            return Verdict::Proven;
-        }
-        self.members
-            .iter()
-            .filter(|&&m| reach[m] == ob_v)
-            .map(|&m| table_cap[m])
-            .min()
-            .unwrap_or(Verdict::Proven)
     }
 }
 
@@ -109,56 +95,6 @@ impl MemberProofs {
         self.collect_failures(&valid, outcome);
     }
 
-    fn solve_verdicts(&self) -> Vec<Verdict> {
-        let mut table_cap = vec![Verdict::Proven; self.entries.len()];
-        loop {
-            let reach = self.solve_reachability(&table_cap);
-            let mut changed = false;
-            for (id, entry) in self.entries.iter().enumerate() {
-                let cap = entry
-                    .obligations
-                    .iter()
-                    .fold(entry.local_table, |cap, ob| cap.min(ob.table_cap(&reach, &table_cap)));
-                if cap < table_cap[id] {
-                    table_cap[id] = cap;
-                    changed = true;
-                }
-            }
-            if !changed {
-                return reach;
-            }
-        }
-    }
-
-    fn solve_reachability(&self, table_cap: &[Verdict]) -> Vec<Verdict> {
-        let mut reach: Vec<_> = self
-            .entries
-            .iter()
-            .zip(table_cap)
-            .map(|(entry, &cap)| entry.local_assert.min(cap))
-            .collect();
-        // Recompute least fixed point from surviving local assertions so cycles
-        // cannot retain evidence borrowed from a pruned invalid owner.
-        loop {
-            let mut changed = false;
-            for (id, entry) in self.entries.iter().enumerate() {
-                let next = entry
-                    .obligations
-                    .iter()
-                    .flat_map(|ob| ob.members.iter().map(|&member| reach[member]))
-                    .fold(reach[id], Verdict::max)
-                    .min(table_cap[id]);
-                if next > reach[id] {
-                    reach[id] = next;
-                    changed = true;
-                }
-            }
-            if !changed {
-                return reach;
-            }
-        }
-    }
-
     fn collect_failures(&self, valid: &[Verdict], outcome: &mut Outcome) {
         let mut visited = vec![false; self.entries.len()];
         let mut stack = vec![0usize];
@@ -197,3 +133,7 @@ impl MemberProofs {
                 .any(|&member| valid[member] == Verdict::Proven)
     }
 }
+
+#[cfg(test)]
+#[path = "proofs/tests.rs"]
+mod tests;

@@ -89,6 +89,7 @@ impl<'a> PreparedSql<'a> {
         super::ddl_compat::normalize(&mut tokens);
         let recursive_views = super::recursive_view::prepare(&mut tokens);
         let fetch = super::fetch_expression::prepare(&mut tokens);
+        let row_wildcards = super::row_wildcard::prepare(&mut tokens);
         super::named_arguments::accept_infix(&mut tokens);
         let (mut statements, functions, arbiters) = if policy {
             super::super::source::parse_conflict_program(tokens, locations)
@@ -110,6 +111,7 @@ impl<'a> PreparedSql<'a> {
             });
         }
         super::fetch_expression::restore(&mut statements, &fetch);
+        row_wildcards.restore_all(&mut statements)?;
         for statement in &mut statements {
             recursive_views.validate(statement)?;
             recursive_views.restore(statement);

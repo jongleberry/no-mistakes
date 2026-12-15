@@ -31,30 +31,7 @@ impl SchemaCatalog {
 
     fn collect_count_owners(&self) -> CatalogCountOwnerAnalysis {
         let mut analysis = CatalogCountOwnerAnalysis::default();
-        let mut computed = BTreeMap::<_, Vec<_>>::new();
-        for view in self.views().filter(|view| !view.materialized) {
-            let Ok((query, recovered)) = self.count_owner_view_query(&view.name) else {
-                analysis.unanalyzable.push((
-                    super::CatalogObjectRef::View(view.name.clone()),
-                    "view definition could not be parsed as a query".into(),
-                ));
-                continue;
-            };
-            let matched = if recovered {
-                shape::grouped_count_equivalent(&query)
-            } else {
-                shape::grouped_count(&query)
-            };
-            let Some((table, key)) = matched else {
-                continue;
-            };
-            if let Some(source) = self.relation(&table) {
-                computed
-                    .entry((&source.name, key))
-                    .or_default()
-                    .push(&view.name);
-            }
-        }
+        let computed = self.collect_view_counts(&mut analysis.unanalyzable);
         if computed.is_empty() {
             return analysis;
         }
@@ -108,6 +85,40 @@ impl SchemaCatalog {
         findings.dedup();
         analysis.findings = findings;
         analysis
+    }
+
+    fn collect_view_counts(
+        &self,
+        unanalyzable: &mut Vec<(super::CatalogObjectRef, String)>,
+    ) -> BTreeMap<(&String, String), Vec<&String>> {
+        let mut computed = BTreeMap::<_, Vec<_>>::new();
+        for view in self.views().filter(|view| !view.materialized) {
+            let (query, recovered) = match self.count_owner_view_query(&view.name) {
+                Ok(view_query) => view_query,
+                Err(error) => {
+                    unanalyzable.push((
+                        super::CatalogObjectRef::View(view.name.clone()),
+                        error.message,
+                    ));
+                    continue;
+                }
+            };
+            let matched = if recovered {
+                shape::grouped_count_equivalent(&query)
+            } else {
+                shape::grouped_count(&query)
+            };
+            let Some((table, key)) = matched else {
+                continue;
+            };
+            if let Some(source) = self.relation(&table) {
+                computed
+                    .entry((&source.name, key))
+                    .or_default()
+                    .push(&view.name);
+            }
+        }
+        computed
     }
 }
 

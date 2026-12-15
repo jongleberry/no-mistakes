@@ -1,9 +1,10 @@
 use super::shadow::Shadows;
+use super::{classify_qualified_wildcard, QualifiedWildcardTarget};
 use crate::idents::{ident_key, object_name_key};
 use crate::{erased_visit::VisitErased, fx::FxHashSet};
 use sqlparser::ast::{
     AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, OrderByExpr, Query, Select,
-    SelectItem, SelectItemQualifiedWildcardKind, TableFactor, Visitor,
+    SelectItem, TableFactor, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -50,8 +51,8 @@ impl WholeRowUses {
         let mut uses = Self::default();
         for item in super::visible_items(select, narrowed) {
             uses.record_projection(item);
+            let _ = item.visit_erased(&mut uses);
         }
-        let _ = select.projection.visit_erased(&mut uses);
         let _ = select.distinct.visit_erased(&mut uses);
         let _ = select.selection.visit_erased(&mut uses);
         let _ = select.having.visit_erased(&mut uses);
@@ -79,9 +80,13 @@ impl WholeRowUses {
     fn record_projection(&mut self, item: &SelectItem) {
         match item {
             SelectItem::Wildcard(_) if self.depth == 0 => self.all = true,
-            SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) => {
-                self.note(object_name_key(name));
-            }
+            SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
+                QualifiedWildcardTarget::ObjectName(name) => self.note(object_name_key(name)),
+                QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
+                    self.note(ident_key(ident));
+                }
+                QualifiedWildcardTarget::FixedRow(_) | QualifiedWildcardTarget::OtherExpr(_) => {}
+            },
             _ => {}
         }
     }

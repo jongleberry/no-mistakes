@@ -117,6 +117,11 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
                 root.clone(),
                 root.join("callable-table-source.yml"),
             ),
+            (
+                "stale-filter",
+                root.clone(),
+                root.join("stale-filter.yml"),
+            ),
         ],
         &[],
         &[],

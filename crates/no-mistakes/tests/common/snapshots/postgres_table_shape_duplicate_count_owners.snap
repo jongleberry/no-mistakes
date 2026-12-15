@@ -126,6 +126,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "stale-filter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "stale-filter.sql",
+          "line": 22,
+          "message": "stale-filter.sql: view:filtered_project_counts: count ownership is unanalyzable: recovered view definition differs in predicate or aggregate semantics",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.filtered_project_counts AS",
+          "target": "view:filtered_project_counts"
+        },
+        {
+          "file": "stale-filter.sql",
+          "line": 3,
+          "message": "stale-filter.sql: column:projects.task_count: trigger count_task_trigger on tasks increments this column on insert, grouped by project_id; view unfiltered_project_counts counts current rows for the same key. Review the overlap: deletes and key changes can make these counts diverge",
+          "rule": "postgres-table-shape",
+          "sourceLine": "task_count integer NOT NULL DEFAULT 0",
+          "target": "column:projects.task_count"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL catalog conflict constraint:public.projects.projects_pkey (primaryKey), stale-filter.sql:2: migration value [\"id\"], catalog value null",
+        "PostgreSQL catalog conflict constraint:public.tasks.tasks_pkey (primaryKey), stale-filter.sql:7: migration value [\"id\"], catalog value null",
+        "PostgreSQL catalog conflict constraint:public.tasks.tasks_project_id_fkey (definition), stale-filter.sql:8: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict function:public.count_task() (presence), stale-filter.sql:11: migration value true, catalog value false",
+        "PostgreSQL catalog conflict index:public.projects.projects_pkey (structure), stale-filter.sql:2: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict index:public.tasks.tasks_pkey (structure), stale-filter.sql:7: migration value [redacted], catalog value null",
+        "PostgreSQL catalog conflict trigger:public.tasks.count_task_trigger (definition), stale-filter.sql:18: migration value [redacted], catalog value null"
+      ]
+    }
+  },
   "unknown-writer": {
     "exitCode": 0,
     "report": {
@@ -221,7 +258,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "unknown-writer.json",
           "line": 1,
-          "message": "unknown-writer.json: view:broken_totals: count ownership is unanalyzable: view definition could not be parsed as a query",
+          "message": "unknown-writer.json: view:broken_totals: count ownership is unanalyzable: Expected: identifier, found: EOF",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "view:broken_totals"

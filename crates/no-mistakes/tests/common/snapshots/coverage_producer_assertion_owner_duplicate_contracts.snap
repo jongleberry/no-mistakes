@@ -21,6 +21,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dropped-alternative": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "dynamic",
+              "detail": "callee target is unknown",
+              "file": "jobs-duplicate-contracts-dropped-alternative.mts",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "export function uncertainOwner(dynamic?: () => void) { dynamic!() }"
+            },
+            {
+              "callee": "run",
+              "detail": "runner table member target is unknown",
+              "file": "jobs-duplicate-contracts-dropped-alternative.mts",
+              "kind": "unresolved-dispatch",
+              "line": 8,
+              "sourceLine": "function runInnerExternal(run: (command: string) => unknown) { run('inner') }"
+            }
+          ],
+          "file": "jobs-duplicate-contracts-dropped-alternative.mts",
+          "line": 67,
+          "message": "unanalyzable coverage producer: unresolved dispatch at jobs-duplicate-contracts-dropped-alternative.mts:4 callee `dynamic` (callee target is unknown); unresolved dispatch at jobs-duplicate-contracts-dropped-alternative.mts:8 callee `run` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: jobs-duplicate-contracts-dropped-alternative.mts#localAssertWithStillUnresolvedAlternative",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function localAssertWithStillUnresolvedAlternative() {",
+          "target": "localAssertWithStillUnresolvedAlternative"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "duplicate-contracts": {
     "exitCode": 1,
     "report": {

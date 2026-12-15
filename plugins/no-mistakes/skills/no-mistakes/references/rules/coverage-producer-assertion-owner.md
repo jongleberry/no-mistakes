@@ -153,7 +153,9 @@ still reach a configured assertion. When multiple contracts share the same
 both direct calls and runner-table members: reaching a configured assertion
 through any matching owner satisfies that dispatch or table member, while
 failing when none asserts and staying `unanalyzable` when none asserts and at
-least one alternative is uncertain. Source failures in any matched owner still
+least one alternative is uncertain. An alternative disqualified by a missing
+nested required-table member drops out without leaving an uncertainty cap on a
+producer with its own assertion. Source failures in any matched owner still
 make `check` incomplete, and distinct runner-table members remain independently
 required. A contract or dispatch in a sibling
 callable supplies no evidence. Contracts belong to their rule application and

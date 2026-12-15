@@ -49,6 +49,7 @@ pub(crate) mod procedural_boundary;
 mod radix_numbers;
 mod recursive_view;
 pub(crate) use recursive_view::RecursiveViews;
+mod row_wildcard;
 pub mod source_comments;
 mod source_escape;
 mod source_unicode;

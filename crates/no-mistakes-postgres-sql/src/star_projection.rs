@@ -3,9 +3,11 @@ use sqlparser::ast::{
 };
 
 mod ctes;
+mod qualified;
 mod shadow;
 mod whole_row;
 pub use ctes::narrowed_ctes;
+pub use qualified::{classify_qualified_wildcard, QualifiedWildcardTarget};
 pub use whole_row::WholeRowUses;
 
 pub fn query_order(query: &Query) -> &[OrderByExpr] {
@@ -19,10 +21,15 @@ pub fn visible_items(select: &Select, narrowed: bool) -> impl Iterator<Item = &S
     let narrowed = narrowed && !matches!(select.distinct, Some(Distinct::Distinct));
     select.projection.iter().filter(move |item| {
         !narrowed
-            || !matches!(
-                item,
-                SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
-            )
+            || !match item {
+                SelectItem::Wildcard(_) => true,
+                SelectItem::QualifiedWildcard(kind, _) => matches!(
+                    classify_qualified_wildcard(kind),
+                    QualifiedWildcardTarget::ObjectName(_)
+                        | QualifiedWildcardTarget::ParenthesizedIdent(_)
+                ),
+                _ => false,
+            }
     })
 }
 

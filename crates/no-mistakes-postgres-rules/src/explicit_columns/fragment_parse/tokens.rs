@@ -1,18 +1,15 @@
 use super::super::fragment_ast::FragmentStar;
 use super::clauses::OpenClause;
 use super::context::extract_context_from_tokens;
-use super::readers::{
-    is_bare_star_prev, read_qualified_name_backwards, split_top_level_statements,
-};
-use super::token_scopes::{
-    enclosing_function, is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
-    scope_context,
-};
+use super::readers::{is_bare_star_prev, split_top_level_statements};
+use super::row_wildcard::push_qualified;
+use super::token_scopes::{enclosing_function, is_cte_relation, scope_context};
 use super::{is_kw, FragmentContext};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn extract_stars(
+    sql: &str,
     tokens: &[TokenWithSpan],
     initial: OpenClause,
     out: &mut Vec<FragmentStar>,
@@ -23,11 +20,12 @@ pub(super) fn extract_stars(
         } else {
             OpenClause::default()
         };
-        extract_statement_stars(stmt, open, out);
+        extract_statement_stars(sql, stmt, open, out);
     }
 }
 
 fn extract_statement_stars(
+    sql: &str,
     tokens: &[TokenWithSpan],
     initial: OpenClause,
     out: &mut Vec<FragmentStar>,
@@ -66,7 +64,15 @@ fn extract_statement_stars(
                 }
                 let active = scoped.as_ref().unwrap_or(&ctx);
                 if prev_code.is_some_and(|(_, t)| matches!(t.token, Token::Period)) {
-                    push_qualified(tokens, i, prev_prev_idx, active, clause_returning, pos, out);
+                    push_qualified(
+                        sql,
+                        tokens,
+                        (i, prev_prev_idx),
+                        active,
+                        clause_returning,
+                        pos,
+                        out,
+                    );
                 } else if (prev_code.is_none() && initial.expects_expr)
                     || prev_code.is_some_and(|(pi, t)| is_bare_star_prev(tokens, pi, t))
                 {
@@ -91,50 +97,6 @@ fn extract_statement_stars(
         }
         prev_prev_idx = prev_code.map(|(idx, _)| idx);
         prev_code = Some((i, token));
-    }
-}
-
-fn push_qualified(
-    tokens: &[TokenWithSpan],
-    index: usize,
-    prev_prev_idx: Option<usize>,
-    ctx: &FragmentContext,
-    returning: bool,
-    pos: (usize, usize),
-    out: &mut Vec<FragmentStar>,
-) {
-    let qualifier = prev_prev_idx.and_then(|idx| read_qualified_name_backwards(tokens, idx, true));
-    let func = enclosing_function(tokens, index);
-    let resolved = qualifier.as_deref().map_or_else(Vec::new, |name| {
-        resolve_qualified_relations(ctx, name, returning)
-    });
-    if !resolved.is_empty() {
-        for (relation, physical, is_cte) in resolved {
-            if !is_cte {
-                out.push(FragmentStar {
-                    returning,
-                    physical_target: physical,
-                    qualifier: qualifier.clone(),
-                    relation: Some(relation),
-                    within_function: func.clone(),
-                    line: pos.0,
-                    column: pos.1,
-                });
-            }
-        }
-    } else if !qualifier
-        .as_deref()
-        .is_some_and(|name| is_known_cte_or_derived(ctx, name))
-    {
-        out.push(FragmentStar {
-            returning,
-            physical_target: false,
-            qualifier,
-            relation: None,
-            within_function: func,
-            line: pos.0,
-            column: pos.1,
-        });
     }
 }
 

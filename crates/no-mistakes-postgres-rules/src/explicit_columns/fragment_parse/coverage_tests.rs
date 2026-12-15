@@ -69,3 +69,49 @@ fn dml_union_table_reader_clause_and_token_scope_edges() {
     );
     assert!(extract_fragment_stars("* FROM wide", Some("SELECT ) ")).is_empty());
 }
+
+#[test]
+fn parenthesized_row_wildcard_token_fallback_edges() {
+    let cases = [
+        ("SELECT (w).* FROM wide w WHERE id =", vec![Some("wide")]),
+        (
+            "SELECT\n  ((w)).* FROM wide w WHERE id =",
+            vec![Some("wide")],
+        ),
+        (
+            "SELECT (ROW(NULL::uuid, 'label'::text)).* FROM wide w WHERE id =",
+            vec![],
+        ),
+        (
+            "SELECT (NULL::uuid, 'label'::text).* FROM wide w WHERE id =",
+            vec![],
+        ),
+        (
+            "WITH cte AS (SELECT id FROM wide) SELECT (cte).* FROM cte WHERE id =",
+            vec![],
+        ),
+        (
+            "SELECT (unparseable !!).* FROM wide w WHERE id =",
+            vec![None],
+        ),
+        ("SELECT ).* FROM wide w WHERE id =", vec![None]),
+        ("SELECT )(w).* FROM wide w WHERE id =", vec![Some("wide")]),
+        ("SELECT (make_row()).* FROM wide w WHERE id =", vec![]),
+        (
+            "SELECT (\n  w\n).* FROM wide w WHERE id =",
+            vec![Some("wide")],
+        ),
+    ];
+    for (sql, expected) in cases {
+        let stars = extract_fragment_stars(sql, None);
+        let actual: Vec<_> = stars.iter().map(|s| s.relation.as_deref()).collect();
+        assert_eq!(actual, expected, "sql: {sql}");
+    }
+    assert_eq!(
+        extract_fragment_stars(".*", Some("SELECT "))
+            .iter()
+            .map(|s| s.relation.as_deref())
+            .collect::<Vec<_>>(),
+        vec![None]
+    );
+}

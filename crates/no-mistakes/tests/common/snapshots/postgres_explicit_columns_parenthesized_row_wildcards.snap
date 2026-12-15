@@ -1,0 +1,112 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete_statements": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 15,
+          "message": "src/queries.ts:15: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT (w).* FROM widgets AS w`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 23,
+          "message": "src/queries.ts:23: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets)",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 34,
+          "message": "src/queries.ts:34: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`UPDATE widgets AS w SET label = 'ok' RETURNING (w).*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fragments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/fragments.ts",
+          "line": 25,
+          "message": "src/fragments.ts:25: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets) SELECT (ROW(NULL::uuid, 'label'::text)).*`;",
+          "target": "select-star"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 34,
+          "message": "src/fragments.ts:34: postgres-explicit-columns has unresolved SQL for select-star: unresolved relation `w` for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql`, (w).*`);",
+          "target": "select-star"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 5,
+          "message": "src/fragments.ts:5: postgres-explicit-columns has unresolved SQL for select-star: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (w).* FROM widgets AS w) SELECT id`;",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/fragments.ts",
+          "line": 12,
+          "message": "src/fragments.ts:12: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (ROW(NULL::uuid, 'label'::text)).*) SELECT id`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 19,
+          "message": "src/fragments.ts:19: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (w).* FROM widgets AS w WHERE 1 = 1`;",
+          "target": "widgets"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

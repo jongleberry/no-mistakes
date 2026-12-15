@@ -117,6 +117,10 @@ A blank `type` is a configuration error.
 A non-empty rule `message` replaces the text of policy findings and keeps the finding’s source file and line. Stale allow-entry diagnostics retain their specific text.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
+When count-ownership analysis encounters an unparseable regular view or a
+recovered catalog view whose predicate or aggregate semantics differ from the
+migration, it emits an unanalyzable advisory on that view carrying the
+underlying parse or semantic-mismatch reason.
 
 ## Valid example
 

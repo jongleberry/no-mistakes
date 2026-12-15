@@ -17,6 +17,7 @@ mod joined;
 mod readers;
 #[cfg(test)]
 mod review_tests;
+mod row_wildcard;
 #[cfg(test)]
 mod tests;
 mod token_scopes;
@@ -99,7 +100,7 @@ pub(super) fn extract_fragment_stars(sql: &str, context_sql: Option<&str>) -> Ve
             }
         }
     }
-    tokens::extract_stars(&toks, open, &mut out);
+    tokens::extract_stars(sql, &toks, open, &mut out);
     out
 }
 

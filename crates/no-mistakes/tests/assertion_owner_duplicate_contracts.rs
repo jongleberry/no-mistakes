@@ -18,6 +18,11 @@ fn duplicate_contracts_check_json_snapshot() {
                 root.join("jobs-duplicate-contracts-siblings.yml"),
             ),
             (
+                "dropped-alternative",
+                root.clone(),
+                root.join("jobs-duplicate-contracts-dropped-alternative.yml"),
+            ),
+            (
                 "direct-source-failure",
                 failure.clone(),
                 failure.join("duplicate-contract-source-failure.yml"),

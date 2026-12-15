@@ -150,7 +150,9 @@ When multiple `ownership` contracts share the same `producer` and `via`, they ac
 alternative owners for that dispatch on both direct calls and runner-table members:
 either path passes when any matching owner reaches a configured assertion, fails when
 none does, and stays `unanalyzable` when none proves an assertion and at least one is
-uncertain. Source failures in any matched owner still make `check` incomplete.
+uncertain. If one alternative drops out because a nested required-table member is
+missing an assertion owner, that discarded alternative does not leave an uncertainty
+cap on a producer that asserts on its own. Source failures in any matched owner still make `check` incomplete.
 Distinct table members remain independently required: a contract for `spawnSync` cannot
 cover an unmatched `execSync` or an unowned `execFileSync` in the same group. When one
 member is definitively missing an assertion owner, that definite missing-member finding

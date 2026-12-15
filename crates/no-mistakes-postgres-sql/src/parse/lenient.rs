@@ -98,6 +98,7 @@ fn parse_with_normalized_sources(
     let original_sources = super::ddl_compat::original_sources(&located);
     super::ddl_compat::normalize(&mut located);
     let fetch = super::fetch_expression::prepare(&mut located);
+    let row_wildcards = super::row_wildcard::prepare(&mut located);
     if located.is_empty() {
         return fallback::statements(sql, allow_concurrent_detach, procedural_body);
     }
@@ -120,6 +121,7 @@ fn parse_with_normalized_sources(
     original_heads.restore(sql, normalized, &separated, &head_map, &mut statements);
     for statement in &mut statements {
         super::fetch_expression::restore(&mut statement.statement, &fetch);
+        row_wildcards.restore(&mut statement.statement);
         super::named_arguments::rewrite(&mut statement.statement);
     }
     if fragment {

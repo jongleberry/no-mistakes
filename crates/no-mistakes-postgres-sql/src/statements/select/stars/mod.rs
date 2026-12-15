@@ -7,10 +7,8 @@ mod dml;
 use super::super::predicates::base_table;
 use super::super::SqlStarProjectionFact;
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
-use sqlparser::ast::{
-    ObjectName, Select, SelectItem, SelectItemQualifiedWildcardKind, Spanned, TableFactor,
-    TableWithJoins,
-};
+use crate::star_projection::{classify_qualified_wildcard, QualifiedWildcardTarget};
+use sqlparser::ast::{ObjectName, Select, SelectItem, Spanned, TableFactor, TableWithJoins};
 
 pub(super) fn returning(
     sql: &str,
@@ -53,11 +51,22 @@ fn collect_items(
                     push(out, &rel.table, false, None, position);
                 }
             }
-            SelectItem::QualifiedWildcard(kind, _) => {
-                if let SelectItemQualifiedWildcardKind::ObjectName(name) = kind {
+            SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
+                QualifiedWildcardTarget::ObjectName(name) => {
                     record_qualified(rels, name, None, position, out);
                 }
-            }
+                QualifiedWildcardTarget::ParenthesizedIdent(ident) => {
+                    record_qualified(
+                        rels,
+                        &ObjectName::from(vec![ident.clone()]),
+                        None,
+                        position,
+                        out,
+                    );
+                }
+                QualifiedWildcardTarget::FixedRow(expr)
+                | QualifiedWildcardTarget::OtherExpr(expr) => walk_expr(expr, rels, position, out),
+            },
             SelectItem::UnnamedExpr(expr)
             | SelectItem::ExprWithAlias { expr, .. }
             | SelectItem::ExprWithAliases { expr, .. } => walk_expr(expr, rels, position, out),

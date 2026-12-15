@@ -1,0 +1,21 @@
+use crate::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn postgres_explicit_columns_parenthesized_row_wildcards_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    assert_saved_fixture(
+        "postgres_explicit_columns_parenthesized_row_wildcards",
+        &[
+            (
+                "complete_statements",
+                rules_path(rule, "fixture", "parenthesized-row-wildcards"),
+                rules_path(rule, "configs", "parenthesized-row-wildcards.yml"),
+            ),
+            (
+                "fragments",
+                rules_path(rule, "fixture", "parenthesized-row-wildcards"),
+                rules_path(rule, "configs", "parenthesized-row-wildcards-fragments.yml"),
+            ),
+        ],
+    );
+}

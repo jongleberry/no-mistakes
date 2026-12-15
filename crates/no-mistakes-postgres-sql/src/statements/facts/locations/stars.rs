@@ -1,11 +1,9 @@
 use super::{at, Star};
 use crate::erased_visit::VisitErased;
-use crate::idents::object_name_key;
+use crate::idents::{ident_key, object_name_key};
+use crate::star_projection::{classify_qualified_wildcard, QualifiedWildcardTarget};
 use crate::statements::select::arg_expr;
-use sqlparser::ast::{
-    Expr, FunctionArgExpr, FunctionArguments, SelectItem, SelectItemQualifiedWildcardKind, Spanned,
-    Visitor,
-};
+use sqlparser::ast::{Expr, FunctionArgExpr, FunctionArguments, SelectItem, Spanned, Visitor};
 use std::ops::ControlFlow;
 
 pub(super) fn items(items: &[SelectItem]) -> Vec<Star> {
@@ -17,15 +15,25 @@ pub(super) fn items(items: &[SelectItem]) -> Vec<Star> {
                 function: None,
                 at: at(item.span()),
             }),
-            SelectItem::QualifiedWildcard(kind, _) => {
-                if let SelectItemQualifiedWildcardKind::ObjectName(name) = kind {
-                    out.push(Star {
-                        qualifier: Some(object_name_key(name)),
-                        function: None,
-                        at: at(item.span()),
+            SelectItem::QualifiedWildcard(kind, _) => match classify_qualified_wildcard(kind) {
+                QualifiedWildcardTarget::ObjectName(name) => out.push(Star {
+                    qualifier: Some(object_name_key(name)),
+                    function: None,
+                    at: at(item.span()),
+                }),
+                QualifiedWildcardTarget::ParenthesizedIdent(ident) => out.push(Star {
+                    qualifier: Some(ident_key(ident)),
+                    function: None,
+                    at: at(item.span()),
+                }),
+                QualifiedWildcardTarget::FixedRow(expr)
+                | QualifiedWildcardTarget::OtherExpr(expr) => {
+                    let _: ControlFlow<()> = expr.visit_erased(&mut Functions {
+                        out: &mut out,
+                        depth: 0,
                     });
                 }
-            }
+            },
             _ => {
                 let _: ControlFlow<()> = item.visit_erased(&mut Functions {
                     out: &mut out,

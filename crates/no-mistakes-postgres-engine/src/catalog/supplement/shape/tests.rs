@@ -270,8 +270,13 @@ fn stale_filter_change_refuses_recovered_count_owner_evidence_despite_matching_r
         .map(|finding| finding.view.as_str())
         .collect();
     assert_eq!(views, ["unfiltered_project_counts"]);
-    assert!(analysis.unanalyzable.iter().any(|(target, _)| target
-        == &crate::catalog::CatalogObjectRef::View("filtered_project_counts".into())));
+    assert_eq!(
+        analysis.unanalyzable,
+        [(
+            crate::catalog::CatalogObjectRef::View("filtered_project_counts".into()),
+            "recovered view definition differs in predicate or aggregate semantics".to_string(),
+        )]
+    );
 }
 
 #[test]

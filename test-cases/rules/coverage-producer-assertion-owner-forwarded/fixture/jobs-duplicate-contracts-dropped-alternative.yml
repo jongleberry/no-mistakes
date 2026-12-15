@@ -1,0 +1,33 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: localAssertWithDroppedAlternative }
+        - { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: localAssertWithStillUnresolvedAlternative }
+        - { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: localAssertWithTwoLevelDirectDroppedAlternative }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: droppedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: assertedWithUnresolvedAndTwoLevelMissingTable }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: droppedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: uncertainOwner }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: stillUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: assertedWithOnlyUnresolvedTable }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: stillUnresolvedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: uncertainOwner }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: directMissingNestedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: assertedWithMissingNestedTable }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: twoLevelDirectDroppedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: assertedWithUnresolvedAndDirectMissingNested }
+        - producer: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: twoLevelDirectDroppedDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs-duplicate-contracts-dropped-alternative.mts, symbol: uncertainOwner }

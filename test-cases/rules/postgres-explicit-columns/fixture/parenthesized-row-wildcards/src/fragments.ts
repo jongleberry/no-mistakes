@@ -1,0 +1,38 @@
+import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+
+export function fragmentRelationRowNarrowed(extra?: SQLStatement) {
+  const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (w).* FROM widgets AS w) SELECT id`;
+  if (extra) q.append(extra);
+  q.append(sql` FROM forwarded`);
+  return query(q);
+}
+
+export function fragmentRowConstructorWidth(extra?: SQLStatement) {
+  const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (ROW(NULL::uuid, 'label'::text)).*) SELECT id`;
+  if (extra) q.append(extra);
+  q.append(sql` FROM forwarded`);
+  return query(q);
+}
+
+export function fragmentTokenFallbackRelationRow(extra?: SQLStatement) {
+  const q = sql`SELECT (w).* FROM widgets AS w WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentTokenFallbackRowConstructor(extra?: SQLStatement) {
+  const q = sql`WITH seed AS (SELECT * FROM widgets) SELECT (ROW(NULL::uuid, 'label'::text)).*`;
+  if (extra) q.append(extra);
+  q.append(sql` FROM seed`);
+  return query(q);
+}
+
+export function fragmentWrappedSelectItems(extra?: SQLStatement) {
+  const q = sql`SELECT id`;
+  if (extra) q.append(extra);
+  q.append(sql`, (w).*`);
+  q.append(sql`, (ROW(NULL::uuid, 'label'::text)).*`);
+  q.append(sql` FROM widgets AS w`);
+  return query(q);
+}

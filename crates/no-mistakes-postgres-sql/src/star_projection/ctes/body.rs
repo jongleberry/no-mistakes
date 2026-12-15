@@ -1,8 +1,10 @@
 use super::{CteUses, Demand};
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::star_projection::keeps_narrowing;
-use sqlparser::ast::{OrderByExpr, Query, SelectItem, SelectItemQualifiedWildcardKind, SetExpr};
+use crate::star_projection::{
+    classify_qualified_wildcard, keeps_narrowing, QualifiedWildcardTarget,
+};
+use sqlparser::ast::{OrderByExpr, Query, SelectItem, SetExpr};
 
 impl Demand {
     /// Check width when assigning demand to a query root. Parenthesized arms
@@ -25,22 +27,24 @@ impl Demand {
 
 fn has_fixed_width_arm(body: &SetExpr) -> bool {
     match body {
-        SetExpr::Select(select) => !select.projection.iter().any(|item| {
-            matches!(
-                item,
-                SelectItem::Wildcard(_)
-                    | SelectItem::QualifiedWildcard(
-                        SelectItemQualifiedWildcardKind::ObjectName(_),
-                        _,
-                    )
-            )
-        }),
+        SetExpr::Select(select) => !select.projection.iter().any(is_variable_width_item),
         SetExpr::Query(query) => has_fixed_width_arm(&query.body),
         SetExpr::SetOperation { left, right, .. } => {
             has_fixed_width_arm(left) || has_fixed_width_arm(right)
         }
         SetExpr::Table(_) => false,
         _ => true,
+    }
+}
+
+fn is_variable_width_item(item: &SelectItem) -> bool {
+    match item {
+        SelectItem::Wildcard(_) => true,
+        SelectItem::QualifiedWildcard(kind, _) => !matches!(
+            classify_qualified_wildcard(kind),
+            QualifiedWildcardTarget::FixedRow(_)
+        ),
+        _ => false,
     }
 }
 

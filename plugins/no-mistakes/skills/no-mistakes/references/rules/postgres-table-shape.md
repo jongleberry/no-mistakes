@@ -465,8 +465,9 @@ unresolvable trigger, unsupported trigger body or language, scalar or
 table-valued function call, write to an unresolved relation, or write through a
 view whose affected base table and columns cannot be proven produces an
 advisory on the trigger and suppresses count ownership recommendations for
-that catalog. An unparseable regular view produces an advisory on the view
-and is skipped. These advisories use the count ownership option's advisory
+that catalog. An unparseable regular view—or a recovered catalog view whose predicate or
+aggregate semantics differ from the migration—produces an advisory on the view
+carrying the underlying parse or semantic-mismatch reason and is skipped. These advisories use the count ownership option's advisory
 severity. The repository-level `unanalyzable` default does not change it.
 
 ## Suppression

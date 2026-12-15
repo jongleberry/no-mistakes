@@ -8,6 +8,25 @@ impl TemporaryRelations {
     pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
         let creates_table = matches!(statement, Statement::CreateTable(_));
+        if let Statement::CreateTable(table) = statement {
+            if table.temporary {
+                return;
+            }
+            if table.if_not_exists {
+                let mut name = crate::idents::object_name_identity(&table.name);
+                if crate::idents::relation_suffix_key(&name) == name {
+                    if let Some(schema) = self.state.search_path.as_ref().and_then(|p| p.first()) {
+                        name = format!("{}.{name}", crate::idents::relation_part_key(schema));
+                    }
+                }
+                if self.state.pending_ddl.presence.get(&name)
+                    != Some(&crate::statement_facts::SqlRelationPresence::Absent)
+                {
+                    self.track_parents(statement);
+                    return;
+                }
+            }
+        }
         let recursive = matches!(statement, Statement::AlterTable(table) if !table.only);
         let mut record = |name,
                           inherited: Option<String>,
@@ -53,7 +72,13 @@ impl TemporaryRelations {
                     }),
                     path: (!self.state.unknown_path)
                         .then(|| self.state.search_path.clone().unwrap_or_default()),
-                    presence: pending.presence.clone(),
+                    // Only a bare lookup can need earlier search-path entries.
+                    // Retaining the inventory across each CREATE forces a full copy.
+                    presence: if creates_table || schema.is_some() {
+                        Default::default()
+                    } else {
+                        pending.presence.clone()
+                    },
                     boolean: boolean.filter(|_| temp.is_none()),
                 });
             }
@@ -123,7 +148,7 @@ impl TemporaryRelations {
                     }
                 }
             }
-            Statement::CreateTable(table) if !table.temporary && !table.if_not_exists => {
+            Statement::CreateTable(table) => {
                 for column in &table.columns {
                     record(
                         &table.name,

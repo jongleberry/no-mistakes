@@ -33,3 +33,15 @@ ALTER TABLE public.reused ALTER COLUMN visible TYPE integer USING visible::integ
 SELECT COUNT(visible) FROM public.reused;
 ROLLBACK;
 SELECT COUNT(visible) FROM public.reused;
+
+ALTER TABLE public.reused ALTER COLUMN visible TYPE integer USING visible::integer;
+DROP TABLE public.reused;
+CREATE TABLE IF NOT EXISTS public.reused (visible boolean, selected integer);
+SELECT COUNT(visible) FROM public.reused;
+SELECT COUNT(selected) FROM public.reused;
+CREATE TABLE IF NOT EXISTS public.reused (visible integer, selected boolean);
+SELECT COUNT(visible) FROM public.reused;
+SELECT COUNT(selected) FROM public.reused;
+SET search_path TO public;
+CREATE TABLE IF NOT EXISTS reused (visible integer);
+SELECT COUNT(visible) FROM public.reused;

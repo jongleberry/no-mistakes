@@ -46,3 +46,32 @@ pub(super) fn effective(
     let ignore = Patterns::project_ignore(root.test_ignore.clone(), test_ignore, directory_unknown);
     (include, ignore)
 }
+
+pub(in crate::integration_tests) struct PlaywrightProject {
+    pub(super) policy_name: Option<String>,
+    pub(super) runner_project_arg: Option<String>,
+    pub(super) config_dir: std::path::PathBuf,
+    pub(super) test_dir: String,
+    pub(super) test_match: Patterns,
+    pub(super) test_ignore: Patterns,
+    pub(super) directory_unknown: bool,
+    pub(super) deadlines: crate::integration_tests::types::DeclaredDeadlines,
+}
+
+// Only a closed array with provable names can rule out a missing policy.
+// In particular a computed name can stand for any selected project.
+pub(super) fn literal_names(root: &oxc_ast::ast::ObjectExpression<'_>) -> bool {
+    use crate::playwright::playwright_config::ast_nav::{lookup, Property};
+    use oxc_ast::ast::Expression;
+    let bindings = Default::default();
+    let Property::Value(property, _) = lookup(root, &bindings, "projects") else {
+        return false;
+    };
+    let Expression::ArrayExpression(array) = property.value.get_inner_expression() else {
+        return false;
+    };
+    array.elements.iter().all(|element| {
+        let Some(Expression::ObjectExpression(project)) = element.as_expression() else { return false };
+        matches!(lookup(project, &bindings, "name"), Property::Value(name, _) if matches!(name.value, Expression::StringLiteral(_)))
+    })
+}

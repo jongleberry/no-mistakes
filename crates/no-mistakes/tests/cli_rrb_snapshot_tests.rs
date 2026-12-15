@@ -4,6 +4,8 @@ mod duplicate_body_baseline;
 mod duplicate_body_output;
 #[path = "cli_rrb_snapshot_tests/duplicate_body_review.rs"]
 mod duplicate_body_review;
+#[path = "cli_rrb_snapshot_tests/integration_test_no_mocks.rs"]
+mod integration_test_no_mocks;
 use super::check_json_case::case;
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 
@@ -16,34 +18,6 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 fn correspondence(label: &'static str, scenario: &str) -> Case {
     let dir = format!("vitest-test-correspondence/fixture/{scenario}");
     c(label, &dir, ".no-mistakes.yml")
-}
-
-#[test]
-fn integration_test_no_mocks_json_matches_snapshot() {
-    let fixture = "integration-test-no-mocks/fixture";
-    let disabled = format!("{fixture}/suppression");
-    let unknown = "integration-test-no-mocks/unit-fixture/playwright-unreadable-dir";
-    let reports = assert_saved_fixture_report(
-        "integration_test_no_mocks",
-        &[
-            c("mocked", fixture, ".no-mistakes.yml"),
-            c("unreadable_dir", unknown, ".no-mistakes.yml"),
-            c("missing_project", unknown, "missing.yml"),
-            c("empty_class", unknown, "empty-class.yml"),
-            c("disable_lines", &disabled, "../.no-mistakes.yml"),
-        ],
-        &[],
-        &[],
-    );
-    let result = &reports["disable_lines"];
-    assert_eq!(result["exitCode"], 1);
-    let findings = result["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{result}");
-    assert_eq!(
-        findings[0]["file"],
-        "integration-tests/web-api/mocks.test.mts"
-    );
-    assert_eq!(findings[0]["line"], 4);
 }
 
 #[test]

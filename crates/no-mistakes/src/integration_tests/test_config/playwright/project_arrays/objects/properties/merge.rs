@@ -28,10 +28,12 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
     } else {
         base.directory_unknown |= next.directory_unknown;
     }
-    if next.test_match.is_some() {
+    if next.test_match_defined || next.test_match.is_some() {
+        base.test_match_defined = true;
         base.test_match = next.test_match;
     }
-    if next.test_ignore.is_some() {
+    if next.test_ignore_defined || next.test_ignore.is_some() {
+        base.test_ignore_defined = true;
         base.test_ignore = next.test_ignore;
     }
 }

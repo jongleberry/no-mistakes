@@ -174,12 +174,12 @@ pub(crate) fn named_project_match(
     let tsconfig = resolve_tsconfig_lossy(root, &visible);
     let projects = projects::runner_projects_lossy_from_visible(root, config, runner, &visible, &tsconfig);
     let mut rejected = crate::fx::fx_set();
-    let mut unresolved = false;
+    let mut incomplete = false;
     for project in &projects {
         let Some(name) = project.policy_name.as_ref().filter(|name| names.contains(name)) else { continue };
-        let matches = if let Some(patterns) = &project.directory_fallback {
-            unresolved = true;
-            fallback && patterns.may_match(path)
+        let matches = if let Some(directory) = &project.directory_fallback {
+            incomplete |= !directory.names_complete || config.tests.playwright.configs.as_ref().is_none_or(|configs| configs.values().len() != 1);
+            fallback && directory.patterns.may_match(path)
         } else if let Ok(filter) = compile_project_filter(project) {
             filter.is_match(rel)
         } else {
@@ -188,8 +188,8 @@ pub(crate) fn named_project_match(
         if matches { return true; }
         rejected.insert(name);
     }
-    // Only narrow directory fallback when every selected policy is represented.
-    fallback && (rejected.is_empty() || (unresolved && names.iter()
+    // Missing policies can contribute candidates only when the list is incomplete.
+    fallback && (rejected.is_empty() || (incomplete && names.iter()
         .any(|name| config.tests.playwright.projects.contains_key(name) && !rejected.contains(name))))
 }
 

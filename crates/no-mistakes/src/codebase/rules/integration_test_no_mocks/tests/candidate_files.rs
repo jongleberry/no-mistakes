@@ -95,6 +95,8 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         "computed-dir.config.ts",
         "mixed.config.ts",
         "commonjs-write.config.ts",
+        "commonjs-call.config.ts",
+        "dynamic-match.config.ts",
         "commonjs-alias.config.ts",
         "mutated.config.ts",
         "opaque.config.ts",
@@ -110,7 +112,12 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         assert_eq!(findings[0].import.as_deref(), Some("msw"), "{file}");
     }
 
-    for (file, expected) in [("missing.config.ts", 1), ("represented.config.ts", 0)] {
+    for (file, expected) in [
+        ("missing.config.ts", 1),
+        ("represented.config.ts", 0),
+        ("absent.config.ts", 0),
+        ("dynamic-name.config.ts", 1),
+    ] {
         let mut config = make_config(file);
         config.rules[0].tests.playwright.push("mobile".to_string());
         config
@@ -129,6 +136,10 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
 
     for file in [
         "resolved-empty.config.ts",
+        "undefined-match.config.ts",
+        "undefined-ignore.config.ts",
+        "undefined-spread.config.ts",
+        "commonjs-type.config.ts",
         "local.config.ts",
         "commonjs.config.ts",
         "wrapped.config.ts",
@@ -167,7 +178,7 @@ fn unknown_directory_checks_native_and_portable_regex_paths() {
             DirectoryPolicy::KnownOnly(&std::cell::OnceCell::new()),
         )
         .unwrap();
-        let patterns = projects[0].directory_fallback.as_ref().unwrap();
+        let patterns = &projects[0].directory_fallback.as_ref().unwrap().patterns;
         assert_eq!(
             patterns.may_match_paths(native, portable),
             expected,

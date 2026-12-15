@@ -1,6 +1,7 @@
 use super::patterns::materialize_patterns;
 use super::{ParsedPlaywrightConfig, Patterns};
 use crate::codebase::playwright_facts::test_patterns::PatternOptions;
+use crate::codebase::testing_analysis::integration::DirectoryFallback;
 use crate::integration_tests::project_config::DirectoryPolicy;
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
@@ -55,9 +56,12 @@ impl ParsedPlaywrightConfig {
                     include,
                     exclude,
                     directory_fallback: project.directory_unknown.then(|| {
-                        Box::new(PatternOptions {
-                            test_match: project.test_match,
-                            test_ignore: project.test_ignore,
+                        Box::new(DirectoryFallback {
+                            names_complete: self.names_complete,
+                            patterns: PatternOptions {
+                                test_match: project.test_match,
+                                test_ignore: project.test_ignore,
+                            },
                         })
                     }),
                     declared_deadlines: project.deadlines,

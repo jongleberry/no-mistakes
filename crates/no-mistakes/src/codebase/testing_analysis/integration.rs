@@ -111,5 +111,11 @@ pub(crate) type ConfigProject = no_mistakes_rules_testing::vitest_project_merge:
     crate::codebase::playwright_facts::test_patterns::PatternWarning,
     VitestSetupDependency,
     DeclaredDeadlines,
-    crate::codebase::playwright_facts::test_patterns::PatternOptions,
+    DirectoryFallback,
 >;
+
+#[derive(Debug, Clone)]
+pub(crate) struct DirectoryFallback {
+    pub(crate) names_complete: bool,
+    pub(crate) patterns: crate::codebase::playwright_facts::test_patterns::PatternOptions,
+}

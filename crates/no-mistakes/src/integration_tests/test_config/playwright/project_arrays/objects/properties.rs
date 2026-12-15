@@ -11,6 +11,7 @@ pub(super) use merge::merge_options;
 fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     value.is_void()
         || (value.is_undefined()
+            && !ctx.reassigned.contains("undefined")
             && !ctx.bindings.contains_key("undefined")
             && !ctx.imports.contains_key("undefined")
             && !ctx.functions.contains_key("undefined"))
@@ -139,22 +140,15 @@ pub(super) fn merge_property(
             options.test_dir = directory.ok();
         }
         Some("testMatch") => {
-            options.test_match = Some(Patterns::parse(
-                value,
-                ctx.source,
-                ctx.path,
-                "testMatch",
-                property_start,
-            ));
+            options.test_match_defined = true;
+            options.test_match = (!is_undefined(value, ctx))
+                .then(|| Patterns::parse(value, ctx.source, ctx.path, "testMatch", property_start));
         }
         Some("testIgnore") => {
-            options.test_ignore = Some(Patterns::parse(
-                value,
-                ctx.source,
-                ctx.path,
-                "testIgnore",
-                property_start,
-            ));
+            options.test_ignore_defined = true;
+            options.test_ignore = (!is_undefined(value, ctx)).then(|| {
+                Patterns::parse(value, ctx.source, ctx.path, "testIgnore", property_start)
+            });
         }
         _ => {}
     }

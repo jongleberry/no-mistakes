@@ -41,9 +41,14 @@ pub fn matcher_export<'a>(
 ) -> Option<&'a ObjectExpression<'a>> {
     // Unlike a local binding, module.exports can be mutated through the
     // module object or an alias without invalidating any tracked binding.
-    let (_, earlier) = program.body.split_last()?;
-    if earlier
-        .iter()
+    let runtime = program.body.iter().rev().skip_while(|statement| {
+        matches!(
+            statement,
+            Statement::TSTypeAliasDeclaration(_) | Statement::TSInterfaceDeclaration(_)
+        )
+    });
+    if runtime
+        .skip(1)
         .any(|stmt| commonjs_config_expression(stmt).is_some())
     {
         return None;

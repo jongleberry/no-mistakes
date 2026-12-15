@@ -15,18 +15,10 @@ pub(in crate::integration_tests) mod tests;
 
 pub(in crate::integration_tests) struct ParsedPlaywrightConfig {
     projects: Vec<PlaywrightProject>,
+    names_complete: bool,
 }
 
-pub(in crate::integration_tests) struct PlaywrightProject {
-    policy_name: Option<String>,
-    runner_project_arg: Option<String>,
-    config_dir: PathBuf,
-    test_dir: String,
-    test_match: Patterns,
-    test_ignore: Patterns,
-    directory_unknown: bool,
-    deadlines: crate::integration_tests::types::DeclaredDeadlines,
-}
+use patterns::PlaywrightProject;
 
 mod browser_setting;
 pub(crate) use browser_setting::BrowserSetting;
@@ -43,6 +35,9 @@ pub(crate) struct Options {
     directory_error: Option<String>,
     pub(crate) directory_accessor: Option<PathBuf>,
     pub(crate) directory_unknown: bool,
+    // An explicit undefined clears an earlier spread but inherits the root matcher.
+    test_match_defined: bool,
+    test_ignore_defined: bool,
     pub(crate) test_match: Option<Patterns>,
     pub(crate) test_ignore: Option<Patterns>,
 }
@@ -67,6 +62,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         return Ok(ParsedPlaywrightConfig {
             projects: Vec::new(),
+            names_complete: false,
         });
     };
     let (root_options, unproved_binding, uncertain) =
@@ -91,8 +87,10 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         return Ok(ParsedPlaywrightConfig {
             projects: vec![merge(None, known)],
+            names_complete: false,
         });
     }
+    let names_complete = !uncertain && unresolved.is_none() && patterns::literal_names(root_object);
     let mut projects = Vec::new();
     for mut project_options in project_options {
         let known = projects::effective_directory_known(
@@ -113,7 +111,10 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if any_unknown_dir && unresolved.is_none() {
         projects::record_unknown_directory(path, root_object, source);
     }
-    Ok(ParsedPlaywrightConfig { projects })
+    Ok(ParsedPlaywrightConfig {
+        projects,
+        names_complete,
+    })
 }
 
 fn merge_project(

@@ -1,0 +1,11 @@
+version: 2
+tests:
+  playwright:
+    configs: dynamic-match.config.ts
+    projects:
+      desktop: {}
+rules:
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      playwright: [desktop]

@@ -2,6 +2,30 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "absent_project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "commonjs_type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "disable_lines": {
     "exitCode": 1,
     "report": {
@@ -18,6 +42,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "integration-tests/web-api/mocks.test.mts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",
           "sourceLine": "const control = await import(\"msw/node\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_match": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/a].spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/a].spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
         }
       ],
       "warnings": []
@@ -115,6 +176,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "const server = await import('msw/node')"
         }
       ],
+      "warnings": []
+    }
+  },
+  "undefined_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undefined_match": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "undefined_spread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

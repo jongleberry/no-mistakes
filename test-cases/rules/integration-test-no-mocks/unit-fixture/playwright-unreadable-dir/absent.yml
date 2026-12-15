@@ -1,0 +1,12 @@
+version: 2
+tests:
+  playwright:
+    configs: absent.config.ts
+    projects:
+      desktop: {}
+      mobile: {}
+rules:
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      playwright: [desktop, mobile]

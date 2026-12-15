@@ -39,3 +39,29 @@ export async function repeated(flags) {
     }
   });
 }
+
+export async function returned(ok, url) {
+  const client = await pool.connect();
+  if (ok) {
+    const pending = fetch(url);
+    return pending.finally(() => client.release());
+  } else {
+    await client.query("select 1");
+    client.release();
+  }
+}
+
+export async function setup(items) {
+  const client = await pool.connect();
+  for (const item of await items) {
+    const pending = schedule();
+  }
+  client.release();
+}
+
+export async function adopted() {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    return pending;
+  });
+}

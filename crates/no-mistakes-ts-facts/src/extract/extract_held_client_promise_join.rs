@@ -3,8 +3,8 @@ use super::extract_held_client_helpers::collect_awaited_calls;
 use super::ImportCollector;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AwaitExpression, ForOfStatement, FunctionBody, IfStatement, Statement,
-    VariableDeclaration, YieldExpression,
+    ArrowFunctionExpression, AwaitExpression, Expression, ForOfStatement, FunctionBody,
+    IfStatement, ReturnStatement, Statement, VariableDeclaration, YieldExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -108,7 +108,20 @@ impl<'a> Visit<'a> for JoinScan {
 
     fn visit_statement(&mut self, stmt: &Statement<'a>) {
         if stmt.is_iteration_statement() {
-            self.loops.push(stmt.span());
+            // The initializer or iterable runs only once. A for-await
+            // iterator, however, suspends again on each request for a value.
+            let mut repeated = stmt.span();
+            match stmt {
+                Statement::ForOfStatement(stmt) => repeated.start = stmt.right.span().end,
+                Statement::ForInStatement(stmt) => repeated.start = stmt.right.span().end,
+                Statement::ForStatement(stmt) => {
+                    if let Some(init) = &stmt.init {
+                        repeated.start = init.span().end;
+                    }
+                }
+                _ => {}
+            }
+            self.loops.push(repeated);
         }
         walk::walk_statement(self, stmt);
     }
@@ -137,6 +150,29 @@ impl<'a> Visit<'a> for JoinScan {
         walk::walk_variable_declaration(self, decl);
     }
 
+    fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
+        // An async return adopts the saved promise or its chained result
+        // even when the caller never writes an explicit await.
+        if let Some(value) = &stmt.argument {
+            let adopts = match value.get_inner_expression() {
+                Expression::Identifier(_) => true,
+                Expression::CallExpression(call) => {
+                    call.callee.as_member_expression().is_some_and(|member| {
+                        matches!(
+                            member.static_property_name().and_then(|name| name.as_str()),
+                            Some("then" | "catch" | "finally")
+                        )
+                    })
+                }
+                _ => false,
+            };
+            if adopts {
+                self.suspensions.push(value.span().end - 1);
+            }
+        }
+        walk::walk_return_statement(self, stmt);
+    }
+
     fn visit_await_expression(&mut self, expr: &AwaitExpression<'a>) {
         self.suspensions.push(expr.span.start);
         walk::walk_await_expression(self, expr);
@@ -149,7 +185,7 @@ impl<'a> Visit<'a> for JoinScan {
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         if stmt.r#await {
-            self.suspensions.push(stmt.span.start);
+            self.suspensions.push(stmt.right.span().end);
         }
         walk::walk_for_of_statement(self, stmt);
     }

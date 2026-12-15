@@ -85,21 +85,23 @@ pub(crate) fn parse_unified_diff(diff_text: &str) -> Vec<DiffFile> {
 }
 
 pub(crate) fn parse_unified_diff_checked(diff_text: &str) -> Result<Vec<DiffFile>> {
-    const MISSING_HEADER: &str = "unsupported diff format: expected a `diff --git` header";
     let mut parser = DiffStreamParser::new();
-    let mut orphan_old_path = false;
+    let mut preamble = Vec::new();
+    let mut saw_git_header = false;
     for line in diff_text.lines() {
-        if orphan_old_path && line.starts_with("+++ ") {
-            anyhow::bail!(MISSING_HEADER);
+        if !saw_git_header && line.starts_with("diff --git ") {
+            saw_git_header = true;
+            preamble::validate_preamble(&preamble)?;
+        } else if !saw_git_header {
+            preamble.push(line);
         }
-        orphan_old_path = parser.current.is_none() && line.starts_with("--- ");
         parser.push_line(line);
     }
     let files = parser
         .finish_checked()
         .context("provided unified diff contains a malformed path")?;
     if files.is_empty() && !diff_text.trim().is_empty() {
-        anyhow::bail!(MISSING_HEADER);
+        anyhow::bail!(preamble::MISSING_HEADER);
     }
     Ok(files)
 }
@@ -392,6 +394,7 @@ pub(crate) fn run_diff_command(command: &str, root: &Path) -> Result<String> {
 }
 
 mod paths;
+mod preamble;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "diff_parser/tests.rs"]

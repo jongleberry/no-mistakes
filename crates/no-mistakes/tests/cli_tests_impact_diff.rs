@@ -117,6 +117,70 @@ fn test_plan_rejects_missing_first_git_header() {
 }
 
 #[test]
+fn test_plan_rejects_orphan_hunk_and_header_sections_before_git_block() {
+    let root = fixture("tests-impact-diff");
+    let patches_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/tests-impact-diff/patches");
+    for name in [
+        "truncated-first-hunk-multi-file.diff",
+        "truncated-first-header-multi-file.diff",
+        "truncated-first-mode-multi-file.diff",
+        "format-patch-truncated-after-sep.patch",
+    ] {
+        let patch_path = patches_dir.join(name);
+        let output = run(&[
+            "tests",
+            "plan",
+            "--root",
+            root.to_str().unwrap(),
+            "--diff",
+            patch_path.to_str().unwrap(),
+            "--json",
+        ]);
+        assert_eq!(output.status.code(), Some(2), "{name}");
+        assert!(output.stdout.is_empty(), "{name}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("diff --git"),
+            "{name}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+#[test]
+fn test_plan_accepts_format_patch_and_commit_message_quoted_headers() {
+    let root = fixture("tests-impact-diff");
+    let patches_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/tests-impact-diff/patches");
+    for name in [
+        "format-patch-quoted-headers.patch",
+        "format-patch-quoted-headers-no-sep.patch",
+    ] {
+        let patch_path = patches_dir.join(name);
+        let output = run(&[
+            "tests",
+            "plan",
+            "--root",
+            root.to_str().unwrap(),
+            "--diff",
+            patch_path.to_str().unwrap(),
+            "--json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{name} stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert!(
+            selected.iter().any(|t| t["test_file"] == "a.test.mts"),
+            "{name} should find a.test.mts: {selected:?}"
+        );
+    }
+}
+
+#[test]
 fn test_plan_diff_stdin_parses() {
     let output = plan_from_stdin(SAMPLE_DIFF.as_bytes());
     assert!(

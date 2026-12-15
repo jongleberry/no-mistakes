@@ -1466,8 +1466,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/superseded_provenance.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/type_import_order.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/query_reached_per_item/tests/typed_clients.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/queue_rate_limit_error_delay/tests/candidate_targets.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/queue_rate_limit_error_delay/tests/mixed_resolution.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/require_storybook_stories/colocated_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/require_storybook_stories.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/require_storybook_stories/tests/config_helpers.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/require_storybook_stories/tests/coverage_helpers.rs","check":"test-location","target":null},

@@ -1,5 +1,6 @@
 pub mod boundary;
 pub use boundary::{EmptyTestScope, PathRemapper, TestScopeMatcher};
+pub mod call_graph;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;

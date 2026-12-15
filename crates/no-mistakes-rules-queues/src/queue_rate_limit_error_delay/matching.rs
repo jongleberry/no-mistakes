@@ -1,4 +1,5 @@
 use super::options::Target;
+use crate::call_graph::{CallSiteView, KnownTargetRef};
 use no_mistakes_ts_facts::extract::ImportedBinding;
 pub struct SiteTargetClassification<'a> {
     pub matched: Vec<&'a Target>,
@@ -61,4 +62,18 @@ fn imported_terminal<'a>(imports: &'a [ImportedBinding], callee: &str) -> Option
 fn callee_terminal(callee: &str) -> Option<&str> {
     let tail = callee.rsplit('.').next().unwrap_or(callee).trim();
     (!tail.is_empty()).then_some(tail)
+}
+
+/// Returns `true` when any candidate targets a local module specifier without a resolved repo target.
+pub fn has_local_value_export_target<S: CallSiteView>(site: &S) -> bool {
+    site.targets().any(|candidate| {
+        matches!(
+            candidate.target,
+            KnownTargetRef::ModuleExport {
+                specifier,
+                repository_target: None,
+                ..
+            } if specifier.starts_with(['.', '/', '#'])
+        )
+    })
 }

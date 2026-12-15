@@ -1,7 +1,68 @@
+use super::host::TransactionFileFacts;
 use no_mistakes_ts_facts::extract::{
-    CallableId, ValueExpression, ValueFlowFacts, ValueParameter, ValueType,
+    CallableId, ValueCall, ValueExpression, ValueFlowFacts, ValueParameter, ValueType,
 };
 use no_mistakes_ts_facts::fx::FxHashSet;
+
+// A single bare reference must be the use being checked. Passing a value
+// elsewhere, writing a property or sharing it with another alias spends an
+// additional reference and prevents this proof.
+pub(super) fn single_uses<'a>(
+    file: TransactionFileFacts<'a>,
+    arrays: &FxHashSet<CallableId>,
+) -> FxHashSet<(usize, &'a str)> {
+    if arrays.is_empty() {
+        return FxHashSet::default();
+    }
+    let mut seen = FxHashSet::default();
+    let mut shared = FxHashSet::default();
+    for reference in file.symbol_references {
+        if let Some(scope) = reference.callee_binding_scope {
+            let key = (scope, reference.callee.as_str());
+            if !seen.insert(key) {
+                shared.insert(key);
+            }
+        }
+    }
+    seen.retain(|key| !shared.contains(key));
+    seen
+}
+
+pub(super) fn is_callback_param_handle(
+    call: Option<&ValueCall>,
+    tx_owner: CallableId,
+    params: &FxHashSet<(CallableId, usize, &str)>,
+) -> bool {
+    let Some(call) = call else {
+        return false;
+    };
+    let receiver = match &call.callee {
+        ValueExpression::Named { .. } => &call.callee,
+        ValueExpression::Member(inner, _) => inner.as_ref(),
+        _ => return false,
+    };
+    matches!(
+        receiver,
+        ValueExpression::Named { name, scope: Some(scope), .. }
+            if params.contains(&(tx_owner, *scope, name.as_str()))
+    )
+}
+
+pub(super) fn is_param_expr(
+    receiver: &ValueExpression,
+    tx_owner: CallableId,
+    params: &FxHashSet<(CallableId, usize, &str)>,
+) -> bool {
+    let receiver = match receiver {
+        ValueExpression::Member(inner, _) => inner.as_ref(),
+        other => other,
+    };
+    matches!(
+        receiver,
+        ValueExpression::Named { name, scope: Some(scope), .. }
+            if params.contains(&(tx_owner, *scope, name.as_str()))
+    )
+}
 
 pub fn array_returns(flow: &ValueFlowFacts) -> FxHashSet<CallableId> {
     let mut arrays = FxHashSet::default();

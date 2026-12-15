@@ -1,0 +1,163 @@
+use super::super::analyze::Context;
+use super::super::host::{TransactionFileFacts, TransactionRuleHost};
+use super::{local, ResolvedApi};
+use no_mistakes_ts_facts::extract::{
+    ExportedBinding, ImportedBinding, ImportedBindingKind, ValueType,
+};
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
+use std::path::{Path, PathBuf};
+
+pub(in super::super) fn binding_reaches_module<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    from: &Path,
+    binding: &ImportedBinding,
+    modules: &FxHashSet<&str>,
+) -> bool {
+    let export =
+        (binding.kind != ImportedBindingKind::Namespace).then_some(binding.imported.as_str());
+    reaches_module(ctx, from, &binding.specifier, export, modules)
+}
+
+pub(in super::super) fn reaches_module<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    from: &Path,
+    specifier: &str,
+    export: Option<&str>,
+    modules: &FxHashSet<&str>,
+) -> bool {
+    walk(
+        ctx,
+        from,
+        specifier,
+        export,
+        modules,
+        &mut ReachState {
+            stack: FxHashSet::default(),
+            memo: FxHashMap::default(),
+        },
+    )
+}
+
+struct ReachState {
+    stack: FxHashSet<(PathBuf, Option<String>)>,
+    memo: FxHashMap<(PathBuf, Option<String>), bool>,
+}
+
+fn walk<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    from: &Path,
+    spec: &str,
+    export: Option<&str>,
+    modules: &FxHashSet<&str>,
+    state: &mut ReachState,
+) -> bool {
+    if modules.contains(spec) {
+        return true;
+    }
+    let Some(target) = ctx.host.resolve_import_file(from, spec) else {
+        return spec.starts_with(['.', '/']);
+    };
+    let key = (target.to_path_buf(), export.map(str::to_owned));
+    if let Some(done) = state.memo.get(&key) {
+        return *done;
+    }
+    if !state.stack.insert(key.clone()) {
+        return true;
+    }
+    let reached = walk_target(ctx, target, export, modules, state);
+    state.stack.remove(&key);
+    state.memo.insert(key, reached);
+    reached
+}
+
+fn walk_target<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    target: &Path,
+    export: Option<&str>,
+    modules: &FxHashSet<&str>,
+    state: &mut ReachState,
+) -> bool {
+    let Some(tf) = ctx.host.clean_file_facts(target) else {
+        return true;
+    };
+    let mut exports = tf
+        .exported_bindings
+        .iter()
+        .chain(tf.value_flow.type_exports.iter());
+    if let Some(name) = export {
+        let mut matched = false;
+        for eb in exports.filter(|eb| eb.exported == name) {
+            matched = true;
+            if export_binding_reaches(ctx, target, tf, eb, modules, state) {
+                return true;
+            }
+        }
+        return !matched
+            && tf
+                .star_reexport_specifiers
+                .iter()
+                .any(|s| walk(ctx, target, s, Some(name), modules, state));
+    }
+    tf.star_reexport_specifiers
+        .iter()
+        .any(|s| walk(ctx, target, s, None, modules, state))
+        || exports.any(|eb| export_binding_reaches(ctx, target, tf, eb, modules, state))
+}
+
+fn export_binding_reaches<H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    target: &Path,
+    tf: TransactionFileFacts<'_>,
+    eb: &ExportedBinding,
+    modules: &FxHashSet<&str>,
+    state: &mut ReachState,
+) -> bool {
+    if let Some(next_spec) = &eb.specifier {
+        let next_export = (eb.local != "*").then_some(eb.local.as_str());
+        return walk(ctx, target, next_spec, next_export, modules, state);
+    }
+    if let Some(imp) = tf
+        .imported_bindings
+        .iter()
+        .chain(tf.value_flow.commonjs_imported_bindings.iter())
+        .find(|b| b.local == eb.local)
+    {
+        let next_export =
+            (imp.kind != ImportedBindingKind::Namespace).then_some(imp.imported.as_str());
+        return walk(ctx, target, &imp.specifier, next_export, modules, state);
+    }
+    !matches!(
+        local::classify_local_export(
+            ctx,
+            target,
+            tf,
+            &eb.local,
+            None,
+            &|spec, _| modules.contains(spec),
+            &mut FxHashMap::default(),
+        ),
+        ResolvedApi::Other
+    )
+}
+
+pub(in super::super) fn publisher_typed_params<'a, H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    file: &Path,
+    file_facts: TransactionFileFacts<'a>,
+) -> FxHashSet<(usize, &'a str)> {
+    file_facts
+        .value_flow
+        .parameters
+        .iter()
+        .filter(|p| {
+            matches!(&p.type_reference, Some(ValueType::Reference(name)) if {
+                let root = name.split_once('.').map_or(name.as_str(), |(root, _)| root);
+                file_facts.imported_bindings.iter().any(|b| {
+                    b.local == root
+                        && binding_reaches_module(ctx, file, b, &ctx.targets.publisher_modules)
+                })
+            })
+        })
+        .map(|p| (p.scope, p.name.as_str()))
+        .collect()
+}

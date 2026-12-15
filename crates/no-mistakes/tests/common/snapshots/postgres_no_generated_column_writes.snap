@@ -1622,6 +1622,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rename-guard.sql",
+          "import": "public.reuse.computed",
+          "line": 2,
+          "message": "rename-guard.sql:2: do not write generated column `public.reuse.computed`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.reuse SET computed = 1;",
+          "target": "computed"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "mixed_unparseable": {
     "exitCode": 1,
     "report": {

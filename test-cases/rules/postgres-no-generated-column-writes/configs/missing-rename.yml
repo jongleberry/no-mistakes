@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    include:
+      - rename-guard.sql
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      unanalyzableSql: ignore

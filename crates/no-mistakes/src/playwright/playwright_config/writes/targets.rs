@@ -150,22 +150,19 @@ impl Writes<'_, '_> {
                 }
             }
         }
+        const MAX_WORKLIST_STATES: usize = 4096;
+        const MAX_PATH_DEPTH: usize = 16;
         let mut seen = BTreeSet::new();
         while let Some((target, cause)) = self.pending.pop() {
             let selected = matches!(target.path.first(), Some(Some(key))
                 if profile == Some(key.as_str()) || self.maps.contains(&(target.symbol, key.clone())));
             let private = cause == Mutation::Write
                 && self.metadata_write(target.symbol, &target.path, selected);
-            let deadline = target.path.last().and_then(Option::as_deref) == Some("timeout");
-            if !seen.insert((
-                target.symbol,
-                cause,
-                target.path.first().cloned(),
-                target.path.get(1).cloned(),
-                target.path.len().min(3),
-                deadline,
-                private,
-            )) {
+            if !seen.insert((target.symbol, cause, target.path.clone(), private)) {
+                continue;
+            }
+            if seen.len() > MAX_WORKLIST_STATES || target.path.len() > MAX_PATH_DEPTH {
+                self.invalidate_all_aliases(target.symbol);
                 continue;
             }
             if !private
@@ -182,6 +179,20 @@ impl Writes<'_, '_> {
                         self.pending.push((next, cause));
                     }
                 }
+            }
+        }
+    }
+
+    fn invalidate_all_aliases(&mut self, start: SymbolId) {
+        let mut stack = vec![start];
+        let mut visited = BTreeSet::new();
+        while let Some(symbol) = stack.pop() {
+            if !visited.insert(symbol) {
+                continue;
+            }
+            self.invalid.insert(symbol, Mutation::Call);
+            if let Some(aliases) = self.aliases.get(&symbol) {
+                stack.extend(aliases.iter().map(|alias| alias.symbol));
             }
         }
     }

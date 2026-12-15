@@ -1,7 +1,7 @@
 use super::returns::{analyze_returns, ReturnOutcome};
 use super::targets::Target;
 use super::{Expression, Writes};
-use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, CallExpression};
 use oxc_syntax::operator::LogicalOperator;
 
 impl Writes<'_, '_> {
@@ -42,6 +42,7 @@ impl Writes<'_, '_> {
                 .last()
                 .map(|last| self.roots(last))
                 .unwrap_or_default(),
+            Expression::AwaitExpression(awaited) => self.roots(&awaited.argument),
             Expression::ObjectExpression(obj) if self.confined_span.is_some() => {
                 self.object_roots(obj)
             }
@@ -122,6 +123,12 @@ impl Writes<'_, '_> {
         let Some(method) = member.static_property_name().and_then(|k| k.as_str()) else {
             return Vec::new();
         };
+        if matches!(method, "values" | "entries")
+            && matches!(member.object().get_inner_expression(), Expression::Identifier(id)
+                if id.name == "Object" && self.symbol(id).is_none())
+        {
+            return self.object_values_roots(call);
+        }
         if !matches!(
             method,
             "at" | "find"
@@ -146,52 +153,5 @@ impl Writes<'_, '_> {
             .into_iter()
             .filter_map(|target| target.step(None))
             .collect()
-    }
-
-    fn object_roots(&self, obj: &oxc_ast::ast::ObjectExpression<'_>) -> Vec<Target> {
-        let mut out = Vec::new();
-        for prop in &obj.properties {
-            match prop {
-                ObjectPropertyKind::SpreadProperty(spread) => {
-                    out.extend(
-                        self.roots(&spread.argument)
-                            .into_iter()
-                            .map(Target::wrap_shallow),
-                    );
-                }
-                ObjectPropertyKind::ObjectProperty(prop) => {
-                    let key = crate::ast::property_key_name(&prop.key).map(|k| k.into_owned());
-                    out.extend(
-                        self.roots(&prop.value)
-                            .into_iter()
-                            .map(|t| t.wrap_slot(key.clone())),
-                    );
-                }
-                ObjectPropertyKind::MethodProperty(_) => {}
-            }
-        }
-        out
-    }
-
-    fn array_roots(&self, arr: &oxc_ast::ast::ArrayExpression<'_>) -> Vec<Target> {
-        let mut out = Vec::new();
-        for elem in &arr.elements {
-            match elem {
-                ArrayExpressionElement::Elision(_) => {}
-                ArrayExpressionElement::SpreadElement(spread) => {
-                    out.extend(
-                        self.roots(&spread.argument)
-                            .into_iter()
-                            .map(Target::wrap_shallow),
-                    );
-                }
-                other => {
-                    if let Some(expr) = other.as_expression() {
-                        out.extend(self.roots(expr).into_iter().map(|t| t.wrap_slot(None)));
-                    }
-                }
-            }
-        }
-        out
     }
 }

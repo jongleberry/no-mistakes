@@ -99,7 +99,14 @@ pub(super) fn resolve_relative_module(
         appended.push(".");
         appended.push(ext);
         candidates.push(PathBuf::from(appended));
-        candidates.push(base.join(format!("index.{ext}")));
+    }
+    let pkg = base.join("package.json");
+    let has_pkg =
+        sources.is_some_and(|store| store.inventory().id_for_path(&pkg).is_some()) || pkg.is_file();
+    if !has_pkg {
+        for ext in ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"] {
+            candidates.push(base.join(format!("index.{ext}")));
+        }
     }
     candidates.into_iter().find(|path| match sources {
         Some(store) => store.inventory().id_for_path(path).is_some(),

@@ -119,3 +119,29 @@ export function checkPredeclaredLoop(projects: Array<{ timeout?: number }>) {
     }
   }
 }
+
+function renameViaArguments() {
+  (arguments[0] as { testDir?: string }).testDir = './other';
+  return true;
+}
+
+export function mutateViaCallbackArguments(config: { projects: Array<{ testDir?: string }> }) {
+  const entries = [config.projects[0]];
+  entries.some(renameViaArguments);
+}
+
+export async function asyncIdentity<T>(config: T): Promise<T> {
+  return config;
+}
+
+export function mutateObjectValues(config: { projects: Array<{ testDir?: string }> }) {
+  Object.values(config.projects)[0].testDir = './other';
+}
+
+export function mutateDeepBox(config: { projects?: Array<{ testDir?: string }> }) {
+  const a = { k: config };
+  const b = { k: a };
+  const c = { k: b };
+  c.k.k.k.projects = [];
+  c.k.k.k = { projects: [] };
+}

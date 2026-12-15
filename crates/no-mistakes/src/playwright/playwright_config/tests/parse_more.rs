@@ -475,3 +475,31 @@ fn predeclared_for_of_loop_mutation_remains_unresolved_in_graph_selection() {
     assert_eq!(parsed.projects.len(), 1);
     assert_eq!(parsed.projects[0].test_dir, "./tests");
 }
+
+#[test]
+fn callback_arguments_member_escape_pkg_main_await_values_and_deep_box_remain_unresolved() {
+    let root = crate::playwright::test_support::fixture_path(&[
+        "codebase-analysis",
+        "playwright-readonly-validators",
+    ]);
+    let snapshot = super::VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    for file in [
+        "callback-arguments-mutation.config.mts",
+        "local-destructured-escape.config.mts",
+        "pkg-dir-mutation.config.cjs",
+        "await-passthrough-mutation.config.mts",
+        "object-values-mutation.config.mts",
+        "deep-box-mutation.config.mts",
+    ] {
+        let path = root.join(file);
+        let (_, failures) =
+            super::super::load_partial_with_sources(&root, &path, &sources).unwrap();
+        assert_eq!(failures.len(), 1, "{file}");
+        assert!(
+            failures[0].1.is::<super::super::UnresolvedProjects>(),
+            "{file}: {}",
+            failures[0].1
+        );
+    }
+}

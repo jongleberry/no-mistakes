@@ -1,6 +1,5 @@
 use super::super::ast_nav::{lookup, Property};
 use super::imported::unwrap_assignment_pattern;
-use super::imported_exports::FuncRef;
 use super::targets::Wrapper;
 use super::Writes;
 use oxc_ast::{
@@ -10,29 +9,9 @@ use oxc_ast::{
     },
     AstKind,
 };
-use oxc_span::{GetSpan, Span};
+use oxc_span::GetSpan;
 
 impl<'a> Writes<'_, 'a> {
-    pub(super) fn func_ref(&self, callee: &Expression<'_>) -> Option<FuncRef<'a>> {
-        let Expression::Identifier(id) = callee else {
-            return None;
-        };
-        let symbol = self.symbol(id)?;
-        let scope = self.semantic.scoping();
-        if scope.symbol_is_mutated(symbol) || !scope.symbol_redeclarations(symbol).is_empty() {
-            return None;
-        }
-        match self.semantic.symbol_declaration(symbol).kind() {
-            AstKind::Function(function) => Some(FuncRef::from_func(function)),
-            AstKind::VariableDeclarator(decl) => match decl.init.as_ref()?.get_inner_expression() {
-                Expression::ArrowFunctionExpression(arrow) => Some(FuncRef::from_arrow(arrow)),
-                Expression::FunctionExpression(function) => Some(FuncRef::from_func(function)),
-                _ => None,
-            },
-            _ => None,
-        }
-    }
-
     fn primitive_property(&self, value: &Expression<'_>, symbol: super::SymbolId) -> bool {
         let Expression::StaticMemberExpression(member) = value.get_inner_expression() else {
             return false;
@@ -73,18 +52,6 @@ impl<'a> Writes<'_, 'a> {
                 Expression::NumericLiteral(_) | Expression::NullLiteral(_) | Expression::BigIntLiteral(_)
             )
         )
-    }
-
-    pub(super) fn uses_unbound_arguments(&self, span: Span) -> bool {
-        let scoping = self.semantic.scoping();
-        let name = oxc_ast::ast::Ident::from("arguments");
-        let Some(unresolved) = scoping.root_unresolved_references().get(&name) else {
-            return false;
-        };
-        unresolved.iter().any(|&id| {
-            let node_id = scoping.get_reference(id).node_id();
-            span.contains_inclusive(self.semantic.nodes().kind(node_id).span())
-        })
     }
 
     pub(super) fn unknown_arguments(&mut self, arguments: &[Argument<'_>]) {
@@ -135,7 +102,20 @@ impl<'a> Writes<'_, 'a> {
             self.bind_assignment_identifier(id, targets, self.confined_span.is_some());
             return;
         }
-        if self.confined_span.is_some() {
+        let cjs_export = self.confined_span.is_none()
+            && assignment
+                .left
+                .as_simple_assignment_target()
+                .and_then(|t| t.as_member_expression())
+                .is_some_and(|member| {
+                    matches!(member.object().get_inner_expression(), Expression::Identifier(id)
+                        if self.symbol(id).is_none()
+                            && matches!(
+                                (id.name.as_str(), member.static_property_name().and_then(|k| k.as_str())),
+                                ("module", Some("exports")) | ("exports", Some(_))
+                            ))
+                });
+        if !cjs_export {
             for target in targets {
                 self.pending
                     .push((target.unwrapped(), super::Mutation::Call));

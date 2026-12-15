@@ -104,8 +104,7 @@ impl LiveTables<'_> {
                 .is_some_and(|path| path.iter().any(|schema| key == format!("{schema}.{bare}")))
             {
                 table.possibly_dropped |= whole_table;
-                table.ordered &= whole_table;
-                table.complete = false;
+                table.complete &= !whole_table;
                 table.guarded_drop = true;
             }
         }

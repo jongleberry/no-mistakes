@@ -541,6 +541,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review.sql",
+          "import": "bare_proof.g",
+          "line": 131,
+          "message": "review.sql:131: do not write generated column `bare_proof.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.bare_proof SET g = 7;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "import": "other_path.g",
           "line": 115,
           "message": "review.sql:115: do not write generated column `other_path.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
@@ -591,6 +600,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review.sql:58: do not write generated column `public.twins.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE public.twins SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "restored_order.g",
+          "line": 143,
+          "message": "review.sql:143: do not write generated column `restored_order.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "INSERT INTO archive.restored_order VALUES (1,2);",
           "target": "g"
         },
         {
@@ -649,6 +667,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-generated-column-predicates",
           "sourceLine": "ALTER TABLE IF EXISTS public.guarded_source SET SCHEMA archive;",
           "target": "ALTER TABLE IF EXISTS public.guarded_source SET"
+        },
+        {
+          "file": "review.sql",
+          "line": 131,
+          "message": "review.sql:131: write to `public.bare_proof` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.bare_proof SET g = 7;",
+          "target": "unanalyzable"
         },
         {
           "file": "review.sql",

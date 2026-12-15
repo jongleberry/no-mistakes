@@ -112,6 +112,7 @@ impl Relation for LiveTable<'_> {
 impl LiveTable<'_> {
     pub(crate) fn is_complete(&self) -> bool {
         !self.creation_uncertain
+            && !self.guarded_drop
             && self.complete
             && self.guards_applied()
             && self.unreplayed_drops.is_empty()
@@ -119,6 +120,7 @@ impl LiveTable<'_> {
 
     pub(super) fn has_known_order(&self) -> bool {
         !self.creation_uncertain
+            && (!self.guarded_drop || self.placements.is_empty())
             && self.ordered
             && self.guards_applied()
             && self.unreplayed_drops.is_empty()

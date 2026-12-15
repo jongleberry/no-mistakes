@@ -134,11 +134,11 @@ fn apply_event<'a>(
                 schema,
                 *if_exists,
             ) {
-                if moved && !if_exists {
+                if moved {
                     tables
                         .get_mut(&destination)
                         .expect("moved relation")
-                        .select_placement(relation_key);
+                        .moved_from(relation_key);
                 }
             } else {
                 tables.unresolved_move(relation_key, schema, scope);

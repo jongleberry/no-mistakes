@@ -1,4 +1,4 @@
-use super::languages::DuplicationLanguage;
+use super::languages::{is_comment_kind, DuplicationLanguage};
 use super::tree_sitter_parser::parse_tree;
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
@@ -22,34 +22,39 @@ pub(crate) fn collect_tree_sitter_tokens(
     let mut tokens = Vec::new();
     let mut prev_was_member_sep = false;
     let mut cursor = tree.walk();
+    // Node::parent searches from the root. Keep the visible ancestor kinds
+    // as the cursor descends so Rust identifiers can inspect their context in O(1).
+    let mut ancestors = Vec::new();
     let mut descending = true;
 
     loop {
         let node = cursor.node();
         if descending {
-            if language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node) {
+            let kind = node.kind();
+            if language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node, kind) {
                 let range = node.byte_range();
                 tokens.push(encoder.boundary(range.start as u32, range.end as u32));
                 prev_was_member_sep = false;
                 descending = false;
                 continue;
             }
-            if is_comment_kind(node.kind()) {
+            if is_comment_kind(kind) {
                 descending = false;
                 continue;
             }
             if node.child_count() == 0
-                || (language == DuplicationLanguage::Rust && node.kind() == "raw_string_literal")
+                || (language == DuplicationLanguage::Rust && kind == "raw_string_literal")
             {
                 let range = node.byte_range();
                 if range.start < range.end {
                     if let Some(text) = source.get(range.start..range.end) {
+                        let parent = ancestors.last().copied();
                         if language == DuplicationLanguage::Rust && matches!(text, "*" | "+" | "?")
                         {
-                            tokens.extend(rust_tokens::separator(node, source, &encoder));
+                            tokens.extend(rust_tokens::separator(node, parent, source, &encoder));
                         }
                         let (kind, fixed) =
-                            classify_leaf(language, node, text, prev_was_member_sep);
+                            classify_leaf(language, node, parent, text, prev_was_member_sep);
                         tokens.push(encoder.encode(
                             kind,
                             text,
@@ -62,6 +67,7 @@ pub(crate) fn collect_tree_sitter_tokens(
                 }
                 descending = false;
             } else if cursor.goto_first_child() {
+                ancestors.push(kind);
                 continue;
             } else {
                 descending = false;
@@ -71,23 +77,12 @@ pub(crate) fn collect_tree_sitter_tokens(
             descending = true;
         } else if !cursor.goto_parent() {
             break;
+        } else {
+            ancestors.pop();
         }
     }
 
     Ok(tokens)
-}
-
-fn is_comment_kind(kind: &str) -> bool {
-    matches!(
-        kind,
-        "comment"
-            | "line_comment"
-            | "block_comment"
-            | "multiline_comment"
-            | "documentation_comment"
-            | "doc_comment"
-            | "shebang"
-    )
 }
 
 fn is_member_separator(text: &str, language: DuplicationLanguage) -> bool {
@@ -99,6 +94,7 @@ fn is_member_separator(text: &str, language: DuplicationLanguage) -> bool {
 fn classify_leaf(
     language: DuplicationLanguage,
     node: Node<'_>,
+    parent: Option<&str>,
     text: &str,
     prev_was_member_sep: bool,
 ) -> (DuplicationTokenKind, bool) {
@@ -111,7 +107,7 @@ fn classify_leaf(
         return (kind, false);
     }
     if language == DuplicationLanguage::Rust {
-        return rust_tokens::classify(node, text, prev_was_member_sep);
+        return rust_tokens::classify(node, parent, text, prev_was_member_sep);
     }
     if is_renamable_identifier(language, node) {
         let fixed = prev_was_member_sep || is_fixed_member_context(node);

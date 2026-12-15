@@ -1,12 +1,16 @@
 use no_mistakes_metrics::duplication::{DuplicationTokenKind as Kind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
 
-pub(super) fn is_declaration(node: Node<'_>) -> bool {
-    node.kind() == "use_declaration"
-        || (node.kind() == "mod_item" && node.child_by_field_name("body").is_none())
+pub(super) fn is_declaration(node: Node<'_>, kind: &str) -> bool {
+    kind == "use_declaration" || (kind == "mod_item" && node.child_by_field_name("body").is_none())
 }
 
-pub(super) fn classify(node: Node<'_>, text: &str, after_member: bool) -> (Kind, bool) {
+pub(super) fn classify(
+    node: Node<'_>,
+    parent: Option<&str>,
+    text: &str,
+    after_member: bool,
+) -> (Kind, bool) {
     match node.kind() {
         "primitive_type" | "self" | "crate" | "super" | "mutable_specifier" => {
             (Kind::Keyword, false)
@@ -16,10 +20,7 @@ pub(super) fn classify(node: Node<'_>, text: &str, after_member: bool) -> (Kind,
         }
         "field_identifier" | "shorthand_field_identifier" => (Kind::Identifier, true),
         "identifier" | "type_identifier" | "metavariable" => {
-            let fixed = after_member
-                || node
-                    .parent()
-                    .is_some_and(|p| p.kind() == "shorthand_field_initializer");
+            let fixed = after_member || parent == Some("shorthand_field_initializer");
             (Kind::Identifier, fixed)
         }
         kind if kind.contains("literal") || kind.contains("string") => (Kind::Literal, false),
@@ -31,13 +32,11 @@ pub(super) fn classify(node: Node<'_>, text: &str, after_member: bool) -> (Kind,
 // parenthesis and its quantifier. Preserve that gap without hashing whitespace.
 pub(super) fn separator(
     node: Node<'_>,
+    parent: Option<&str>,
     source: &str,
     encoder: &TokenEncoder,
 ) -> Option<SourceToken> {
-    if !matches!(
-        node.parent()?.kind(),
-        "token_repetition" | "token_repetition_pattern"
-    ) {
+    if !matches!(parent?, "token_repetition" | "token_repetition_pattern") {
         return None;
     }
     let previous = node.prev_sibling()?;

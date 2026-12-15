@@ -1042,11 +1042,7 @@ rules:
         - test-cases/
   - rule: duplication
     scope: repository
-    # Keep the debug CI check within 90 seconds while comparing rule crates together.
-    include:
-      - "crates/no-mistakes-rules-*/src/**/*.rs"
-      - "crates/no-mistakes-postgres-rules/src/**/*.rs"
-      - "crates/no-mistakes-metrics/src/**/*.rs"
+    include: ["crates/**/*.rs"]
     exclude:
       - "fixtures/**"
       - "test-cases/**"

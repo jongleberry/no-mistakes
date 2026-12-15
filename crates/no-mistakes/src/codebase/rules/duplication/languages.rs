@@ -85,3 +85,16 @@ impl DuplicationLanguage {
         })
     }
 }
+
+pub(super) fn is_comment_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "comment"
+            | "line_comment"
+            | "block_comment"
+            | "multiline_comment"
+            | "documentation_comment"
+            | "doc_comment"
+            | "shebang"
+    )
+}

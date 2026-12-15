@@ -1,0 +1,65 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&source[\"execution_targets\"]).unwrap()"
+---
+[
+  {
+    "runner": "cargo",
+    "config": "core",
+    "project": "core",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "core/Cargo.toml",
+      "-p",
+      "core",
+      "--lib"
+    ],
+    "test_files": [
+      "core/src/lib.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "core",
+    "project": "core",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "core/Cargo.toml",
+      "-p",
+      "core",
+      "--test",
+      "local"
+    ],
+    "test_files": [
+      "core/tests/local.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": "smoke",
+    "project": "smoke",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "smoke/Cargo.toml",
+      "-p",
+      "smoke",
+      "--test",
+      "smoke"
+    ],
+    "test_files": [
+      "smoke/tests/smoke.rs"
+    ]
+  }
+]

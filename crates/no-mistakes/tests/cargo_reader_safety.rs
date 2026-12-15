@@ -217,3 +217,19 @@ fn either_patch_version_keeps_its_consumer_despite_an_exact_local_test() {
         );
     }
 }
+
+#[test]
+fn opaque_source_hosts_keep_configured_triggers_but_discovered_tests_opt_out() {
+    let root = cargo_workspace_fixture().with_file_name("opaque-trigger");
+    let source = plan_cargo_in(&root, &["--changed-file", "core/src/lib.rs"]);
+    let test = plan_cargo_in(&root, &["--changed-file", "core/tests/local.rs"]);
+    assert!(
+        selected_files(&source).contains(&"smoke/tests/smoke.rs"),
+        "{source:#}"
+    );
+    assert!(
+        !selected_files(&test).contains(&"smoke/tests/smoke.rs"),
+        "{test:#}"
+    );
+    insta::assert_snapshot!(serde_json::to_string_pretty(&source["execution_targets"]).unwrap());
+}

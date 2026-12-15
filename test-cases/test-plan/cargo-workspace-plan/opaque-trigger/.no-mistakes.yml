@@ -1,0 +1,10 @@
+tests:
+  rust:
+    packages: [core, smoke]
+testPlan:
+  cargo:
+    fullSuiteTriggers:
+      triggers:
+        - name: smoke
+          paths: [core/src/lib.rs, core/tests/local.rs]
+          targets: [smoke]

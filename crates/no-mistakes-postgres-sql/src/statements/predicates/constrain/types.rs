@@ -7,6 +7,7 @@ pub(super) type JoinScopedColumn = (String, Vec<usize>, Vec<String>);
 pub(super) type JoinScopedClause = (Vec<usize>, BTreeSet<String>);
 
 pub(in super::super) struct ProjectedColumns {
+    pub null_columns: Vec<String>,
     pub constrained: Vec<String>,
     pub unqualified: Vec<String>,
     pub pending_comparisons: Vec<DeferredComparison>,
@@ -43,6 +44,7 @@ pub(in super::super) struct Instance<'a> {
 
 #[derive(Default)]
 pub(super) struct Cols {
+    pub null_columns: BTreeSet<String>,
     pub proven: BTreeSet<String>,
     pub pending: BTreeSet<String>,
     pub deferred: BTreeMap<String, BTreeSet<(bool, BTreeSet<String>)>>,

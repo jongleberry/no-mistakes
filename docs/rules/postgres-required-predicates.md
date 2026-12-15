@@ -39,9 +39,15 @@ A PL/pgSQL `DO` block can contain reads that the rule cannot project, such as
 a cursor query over a table. Those reads retain an unanalyzable diagnostic
 even when the block also contains a query the rule can check.
 
-A configured `relations[].require` entry still matches the relation's
-WHERE/JOIN SQL as a case-insensitive, whitespace-normalized substring. That
-behavior is unchanged.
+For a simple unqualified `column IS NULL` requirement, each occurrence of
+the configured table must have that filter. In a join, qualify the column
+with its table alias so ownership is clear. For example, `r.deleted_at IS NULL`
+cannot satisfy a requirement on `items i`. Likewise, `i.deleted_at IS NULL OR
+$1` allows deleted rows through. A filter such as `i.deleted_at IS NULL AND
+(i.active OR $1)` guarantees the predicate.
+
+Other `relations[].require` entries match WHERE/JOIN SQL as case-insensitive,
+whitespace-normalized substrings.
 
 An equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,

@@ -26,6 +26,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
         table: "events".into(),
         alias: None,
         column_aliases: Vec::new(),
+        null_columns: Vec::new(),
         constrained_columns: Vec::new(),
         unqualified_columns: Vec::new(),
         pending_comparisons: Vec::new(),

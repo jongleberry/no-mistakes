@@ -125,6 +125,8 @@ pub struct SqlInnerScopePredicateFact {
 /// multi-relation FROM whose owner a configured catalog may still prove.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
+    /// Visible columns guaranteed NULL by predicates filtering this occurrence.
+    pub null_columns: Vec<String>,
     pub table: String,
     pub alias: Option<String>,
     /// Positional names declared at this relation occurrence.

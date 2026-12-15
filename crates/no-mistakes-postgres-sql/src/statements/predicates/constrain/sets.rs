@@ -9,6 +9,7 @@ enum Clause {
 }
 
 pub(super) fn union(mut left: Cols, right: Cols) -> Cols {
+    left.null_columns.extend(right.null_columns);
     left.proven.extend(right.proven);
     left.pending.extend(right.pending);
     left.pending.retain(|name| !left.proven.contains(name));
@@ -108,6 +109,7 @@ pub(super) fn intersect(left: Cols, right: Cols) -> Cols {
         .cloned()
         .collect();
     Cols {
+        null_columns: &left.null_columns & &right.null_columns,
         proven,
         pending,
         deferred,

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      include: [queries.ts, suppressed.ts]
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [TransactionQuery]
+      unanalyzableSql: ignore
+      trustedSqlTags: [{ module: "@example/db", name: sql }]
+      relations:
+        - table: items
+          require: ["deleted_at IS NULL", "merged_into_item_id IS NULL"]

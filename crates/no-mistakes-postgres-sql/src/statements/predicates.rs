@@ -139,6 +139,7 @@ fn relations_for(
             table: instance.table.clone(),
             alias: instance.alias.clone(),
             column_aliases: instance.column_aliases.clone(),
+            null_columns: projected.null_columns,
             constrained_columns: projected.constrained,
             unqualified_columns: projected.unqualified,
             pending_comparisons: projected.pending_comparisons,

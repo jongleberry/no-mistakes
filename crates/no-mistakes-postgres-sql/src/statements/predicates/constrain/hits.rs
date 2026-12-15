@@ -191,3 +191,10 @@ fn project_hit(
         row_dependent: hit.row_dependent,
     })
 }
+
+pub(super) fn null_test(hit: Option<Hit>) -> Cols {
+    let mut cols = Cols::default();
+    let column = hit.filter(|h| h.proven).map(|h| h.column);
+    cols.null_columns.extend(column);
+    cols
+}

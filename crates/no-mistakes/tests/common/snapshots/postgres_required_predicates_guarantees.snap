@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "embedded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 18,
+          "message": "queries.ts:18: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM items",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "queries.ts:7: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FROM records r",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

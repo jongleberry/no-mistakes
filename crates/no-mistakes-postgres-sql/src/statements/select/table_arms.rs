@@ -91,6 +91,7 @@ fn set_arms(
                     table: relation.clone(),
                     alias: None,
                     column_aliases: Vec::new(),
+                    null_columns: Vec::new(),
                     constrained_columns: Vec::new(),
                     unqualified_columns: Vec::new(),
                     pending_comparisons: Vec::new(),

@@ -89,6 +89,7 @@ pub(super) fn constrain_projected(
                 })
                 .collect();
             ProjectedColumns {
+                null_columns: cols.null_columns.into_iter().collect(),
                 constrained: cols.proven.into_iter().collect(),
                 unqualified: cols.pending.into_iter().collect(),
                 pending_comparisons: collect_pending(cols.deferred),
@@ -132,6 +133,7 @@ fn columns_from_expr(predicate: &Expr, ctx: &Ctx<'_, impl super::Projection>) ->
             | BinaryOperator::LtEq => compare(predicate, left, right, ctx),
             _ => Cols::default(),
         },
+        Expr::IsNull(expr) => hits::null_test(column_hit(expr, ctx)),
         Expr::Between {
             expr,
             negated: false,

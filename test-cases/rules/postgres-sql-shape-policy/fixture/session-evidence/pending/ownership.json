@@ -1,0 +1,15 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "searchPathEvidence": { "analyst": ["items"], "public": ["items", "staging"] },
+  "tables": {
+    "items": { "columns": { "flag": { "dataType": "integer", "ordinalPosition": 1 } } },
+    "staging": {
+      "columns": {
+        "flag": { "dataType": "integer", "ordinalPosition": 1 },
+        "active": { "dataType": "boolean", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

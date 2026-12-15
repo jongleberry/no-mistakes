@@ -154,8 +154,9 @@ impl GuardedAdd {
         name: &str,
         wanted: &str,
         unknown_type: bool,
+        replacement: bool,
     ) -> Option<ColumnType<'static>> {
-        let possible = self.possible_boolean?;
+        let possible = self.possible_boolean.or(replacement.then_some(true))?;
         // A final catalog cannot settle a guarded read across a rollback
         // or a later type change. This also applies to a renamed column
         // whose declaration predates the current migration.

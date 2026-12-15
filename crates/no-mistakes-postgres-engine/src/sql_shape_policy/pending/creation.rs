@@ -1,4 +1,5 @@
 //! CREATE IF NOT EXISTS guards the whole relation, including LIKE and INHERITS.
+use super::super::binding::binding;
 use super::{targets, GuardedAdd, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange};
 
@@ -8,62 +9,114 @@ pub(super) enum Decision {
     Uncertain,
 }
 
-pub(super) fn decision(
-    catalog: &SchemaCatalog,
-    change: &PendingChange,
-    earlier: &[PendingChange],
-    defaults: &[String],
-    guarded: &mut GuardedAdd,
-    definite: bool,
-) -> Decision {
-    if change.action == ColumnAction::GuardedAdd {
-        guarded.record(change, definite);
-        return Decision::Skip;
-    }
-    if !change.guarded_create {
-        return Decision::Apply;
-    }
-    let decision = table_guard(catalog, change, earlier, defaults);
-    if matches!(decision, Decision::Apply) && change.column.is_none() {
-        // Follow LIKE or INHERITS to the template's column at creation time.
-        guarded.record(change, definite);
-    }
-    decision
+pub(super) struct History<'a> {
+    pub catalog: &'a SchemaCatalog,
+    pub earlier: &'a [PendingChange],
+    pub defaults: &'a [String],
+    pub replayed: bool,
 }
 
-fn table_guard(
-    catalog: &SchemaCatalog,
-    change: &PendingChange,
-    earlier: &[PendingChange],
-    defaults: &[String],
-) -> Decision {
-    let Some(schema) = &change.schema else {
-        return Decision::Apply;
-    };
-    // Only the last relation-level change can have filled the vacancy.
-    let prior = earlier.iter().rev().find(|item| {
-        item.column.is_none()
-            && item.table == change.table
-            && item.schema.as_ref().is_none_or(|owner| owner == schema)
-    });
-    let Some(rename) = prior.filter(|item| item.rename.is_some()) else {
-        return Decision::Apply;
-    };
-    if let Some(owner) = super::super::binding::binding(catalog, rename, defaults) {
-        return if owner == schema {
-            Decision::Skip
-        } else {
-            Decision::Apply
+impl History<'_> {
+    pub(super) fn decision(
+        &self,
+        change: &PendingChange,
+        owner: Option<&str>,
+        wanted: &str,
+        guarded: &mut GuardedAdd,
+        definite: bool,
+    ) -> Decision {
+        if change.action == ColumnAction::GuardedAdd {
+            guarded.record(change, definite);
+            return Decision::Skip;
+        }
+        if !change.guarded_create {
+            return Decision::Apply;
+        }
+        match owner.and_then(|schema| self.occupied(change, schema)) {
+            Some(true) => Decision::Skip,
+            Some(false) => {
+                if change.column.is_none() {
+                    guarded.record(change, definite);
+                }
+                Decision::Apply
+            }
+            // A non-boolean creation leaves only the rename branch to check.
+            None if self.non_boolean(change, wanted) => Decision::Skip,
+            None => Decision::Uncertain,
+        }
+    }
+
+    // A DROP of another schema's namesake cannot vacate this destination.
+    // Resolve each change against its own path and inventory at that statement.
+    fn occupied(&self, change: &PendingChange, schema: &str) -> Option<bool> {
+        for item in self.earlier.iter().rev() {
+            if item.column.is_some() || item.table != change.table {
+                continue;
+            }
+            match binding(self.catalog, item, self.defaults) {
+                Some(owner) if owner != schema => continue,
+                Some(_) => return Some(item.rename.is_some() || item.creates_table),
+                None if !targets::on_path(item, self.defaults, schema) => continue,
+                // A successful bare DROP has no other possible owner here.
+                None if item.rename.is_none()
+                    && !item.creates_table
+                    && item.path.as_deref().is_some_and(|path| {
+                        if path.is_empty() {
+                            self.defaults.len() == 1
+                        } else {
+                            path.len() == 1
+                        }
+                    }) =>
+                {
+                    return Some(false)
+                }
+                None => return None,
+            }
+        }
+        Some(false)
+    }
+
+    fn non_boolean(&self, change: &PendingChange, wanted: &str) -> bool {
+        let source = match &change.action {
+            ColumnAction::Like(source) | ColumnAction::Inherited(source) => source,
+            _ => return change.boolean == Some(false),
         };
-    }
-    if !targets::on_path(rename, defaults, schema) {
-        return Decision::Apply;
-    }
-    // An integer creation leaves only the rename branch to check.
-    // A possible boolean creation alone is enough to retain the finding.
-    if change.boolean == Some(false) {
-        Decision::Skip
-    } else {
-        Decision::Uncertain
+        if super::relation_suffix_key(source) == source {
+            return false;
+        }
+        let Some(table) = self.catalog.bounded_relation(source) else {
+            return false;
+        };
+        // A changed template must be judged at CREATE, before later mutations.
+        for item in self.earlier.iter().rev() {
+            if item
+                .column
+                .as_deref()
+                .is_some_and(|column| column != wanted)
+            {
+                continue;
+            }
+            let owner = binding(self.catalog, item, self.defaults);
+            if let Some(definite) = targets::target(
+                self.catalog,
+                table,
+                source,
+                item,
+                owner,
+                false,
+                !self.replayed,
+            ) {
+                return definite
+                    && !item.guarded_create
+                    && item.action == ColumnAction::Other
+                    && item.boolean == Some(false);
+            }
+        }
+        !self.replayed
+            && table.columns.iter().any(|column| {
+                column.name == wanted
+                    && column.type_uncertainty.is_none()
+                    && column.data_type != "boolean"
+            })
     }
 }

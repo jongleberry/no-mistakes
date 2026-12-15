@@ -52,14 +52,13 @@ pub(super) fn last_change<'a>(
         ) else {
             continue;
         };
-        match creation::decision(
+        let history = creation::History {
             catalog,
-            change,
-            &pending.changes[..changes.len()],
+            earlier: &pending.changes[..changes.len()],
             defaults,
-            &mut guarded,
-            definite,
-        ) {
+            replayed,
+        };
+        match history.decision(change, owner, wanted, &mut guarded, definite) {
             creation::Decision::Skip => continue,
             creation::Decision::Uncertain => return Some(ColumnType::PossibleBoolean),
             creation::Decision::Apply => {}
@@ -132,21 +131,11 @@ pub(super) fn last_change<'a>(
         &name,
         source.unwrap_or(column),
         unknown_column_type,
+        replacement,
     ) {
         return Some(result);
     }
-    catalog_fallback(replacement, uncertain, saved)
-}
-
-// An unresolved replacement has no surviving destination type to consult.
-fn catalog_fallback(
-    replacement: bool,
-    uncertain: bool,
-    saved: Option<&str>,
-) -> Option<ColumnType<'_>> {
-    if replacement {
-        Some(ColumnType::PossibleBoolean)
-    } else if uncertain {
+    if uncertain {
         Some(ColumnType::Unknown(saved))
     } else {
         saved.map(ColumnType::Source)

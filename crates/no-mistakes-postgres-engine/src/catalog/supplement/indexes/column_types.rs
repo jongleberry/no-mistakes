@@ -9,7 +9,7 @@ pub(in crate::catalog::supplement) fn merge_table(
     observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) {
-    let column_type = |name: &str| {
+    let column_type = |name: &str, index: &no_mistakes_postgres_sql::SchemaIndex| {
         let observed = candidate.columns.as_ref()?.get(name)?;
         let projected = baseline.columns.as_ref()?.get(name)?;
         matching_column_type(
@@ -19,6 +19,7 @@ pub(in crate::catalog::supplement) fn merge_table(
             observed_schema,
             projected.type_uncertainty.is_none(),
             candidate.visible_varchar_comparison,
+            index.operator_schema.as_deref(),
         )
     };
     super::merge(
@@ -37,8 +38,15 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
     observed_schema: Option<&str>,
     reconciled: bool,
     visible_varchar_comparison: bool,
+    operator_schema: Option<&str>,
 ) -> Option<(&'a str, bool)> {
     if !relation.coverage.columns.is_proven() {
+        return None;
+    }
+    if visible_varchar_comparison
+        && super::super::constraints::is_varchar_type(observed_type)
+        && operator_schema != Some(observed_schema?)
+    {
         return None;
     }
     let migration = relation.columns.iter().find(|column| column.name == name)?;

@@ -10,3 +10,7 @@ CREATE INDEX saved_email ON emails (id) WHERE email <> 'x';
 ALTER TABLE contacts ADD CONSTRAINT paid CHECK (status = 'paid');
 CREATE INDEX same_status ON contacts (id) WHERE phase = 'paid';
 ALTER TABLE contacts ADD CONSTRAINT same_paid CHECK (phase = 'paid');
+SET search_path = pg_catalog;
+CREATE INDEX scoped_status ON public.contacts (id) WHERE phase = 'held';
+ALTER TABLE public.contacts ADD CONSTRAINT scoped_paid CHECK (phase = 'held');
+RESET search_path;

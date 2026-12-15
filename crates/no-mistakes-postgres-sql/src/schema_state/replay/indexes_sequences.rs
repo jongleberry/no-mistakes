@@ -98,6 +98,7 @@ pub(super) fn create_index(
     prepare_created_index(state, &key, &name, index.only, needs_explicit_validation);
     let domain_casts =
         super::columns::domain_casts(state, index_expressions(&index.ast), unknown_path);
+    let operator_schema = state.operator_schema(unknown_path);
     let catalog_numeric_aliases = if index.predicate.is_some() && !unknown_path {
         ["int4", "int8", "float8"]
             .into_iter()
@@ -143,6 +144,7 @@ pub(super) fn create_index(
             include_columns: index.include_columns.clone(),
             predicate: index.predicate.clone(),
             catalog_numeric_aliases,
+            operator_schema,
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
             domain_casts,

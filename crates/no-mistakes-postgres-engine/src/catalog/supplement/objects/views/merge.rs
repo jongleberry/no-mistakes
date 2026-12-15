@@ -77,7 +77,7 @@ pub(super) fn merge_indexes(
         return;
     };
     let mut baseline_indexes = proven_indexes(relation).unwrap_or_default();
-    let column_type = |name: &str| {
+    let column_type = |name: &str, index: &no_mistakes_postgres_sql::SchemaIndex| {
         let observed = candidate.columns.as_ref()?.get(name)?;
         indexes::matching_column_type(
             relation,
@@ -86,6 +86,7 @@ pub(super) fn merge_indexes(
             observed_schema,
             resolved.contains(name),
             candidate.visible_varchar_comparison,
+            index.operator_schema.as_deref(),
         )
     };
     indexes::merge(

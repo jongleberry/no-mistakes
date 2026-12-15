@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]"
+          "message": "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]"
         }
       ],
       "integration": [],
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]",
+        "Error: PostgreSQL catalog conflict constraint:public.contacts.paid (definition), predicate-alias.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.contacts.scoped_paid (definition), predicate-alias.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.contact_status (structure), predicate-alias.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.contacts.scoped_status (structure), predicate-alias.sql:14: migration value [redacted], catalog value [redacted]",
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
     }

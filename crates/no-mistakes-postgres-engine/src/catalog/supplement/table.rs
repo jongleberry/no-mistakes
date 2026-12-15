@@ -70,7 +70,7 @@ pub(super) fn merge(
         baseline.comment.clone_from(&candidate.comment);
     }
     columns::merge(relation, baseline, candidate, scopes, &mut context);
-    constraints::merge(relation, baseline, candidate, &mut context);
+    constraints::merge(relation, baseline, candidate, scopes.0, &mut context);
     indexes::merge_table(relation, baseline, candidate, scopes.0, &mut context);
     partitions::merge(relation, baseline, candidate, &mut context);
     if relation.coverage.triggers.is_proven() {

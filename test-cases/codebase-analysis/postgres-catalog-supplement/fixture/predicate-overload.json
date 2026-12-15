@@ -131,6 +131,21 @@
           "valid": true,
           "ready": true,
           "live": true
+        },
+        "scoped_status": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX scoped_status ON contacts USING btree (id) WHERE (phase = 'held'::character varying)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'held'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
         }
       },
       "visibleVarcharComparison": true,
@@ -140,6 +155,9 @@
         },
         "same_paid": {
           "definition": "CHECK ((phase = 'paid'::character varying))"
+        },
+        "scoped_paid": {
+          "definition": "CHECK ((phase = 'held'::character varying))"
         }
       }
     }

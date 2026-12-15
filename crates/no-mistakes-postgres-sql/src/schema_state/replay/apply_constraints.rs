@@ -131,6 +131,7 @@ pub(super) fn apply_to_key(
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             {
+                let operator_schema = state.operator_schema(unknown_path);
                 let catalog_first = !unknown_path && state.catalog_first();
                 let domain_casts =
                     super::columns::domain_casts(state, [expression.as_ref()], unknown_path);
@@ -147,6 +148,7 @@ pub(super) fn apply_to_key(
                     rel,
                     SchemaCheckConstraint {
                         catalog_first,
+                        operator_schema,
                         name: cname.clone(),
                         definition: check_definition(expression, *no_inherit),
                         expression: Some(expression.clone()),

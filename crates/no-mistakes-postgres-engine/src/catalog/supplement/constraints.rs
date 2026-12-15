@@ -1,7 +1,9 @@
 mod membership;
 use super::table::Comparison;
-use crate::catalog::normalize_expression;
+mod checks;
 use crate::catalog::snapshot::{SnapshotForeignKey, SnapshotTable};
+use checks::check_matches;
+pub(super) use membership::is_varchar_type;
 pub(in crate::catalog) use membership::unwrap_varchar_cast;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
@@ -13,6 +15,7 @@ pub(super) fn merge(
     relation: &SchemaRelation,
     baseline: &mut SnapshotTable,
     candidate: &SnapshotTable,
+    observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) {
     if relation.coverage.primary_key_proven() {
@@ -39,7 +42,7 @@ pub(super) fn merge(
             .filter(|(_, key)| !inherited_leaf_key(relation, key)),
         |key| &key.provenance,
         &relation.provenance,
-        foreign_key_matches,
+        |left, right, _| foreign_key_matches(left, right),
         context,
     );
     compare_map(
@@ -48,7 +51,7 @@ pub(super) fn merge(
         &relation.unique_constraints,
         |key| &key.provenance,
         &relation.provenance,
-        PartialEq::eq,
+        |left, right, _| left == right,
         context,
     );
     compare_map(
@@ -57,9 +60,18 @@ pub(super) fn merge(
         &relation.check_constraints,
         |key| &key.provenance,
         &relation.provenance,
-        |left, right| {
+        |left, right, check| {
             left.validated == right.validated
-                && check_matches(&left.definition, &right.definition, relation, candidate)
+                && check_matches(
+                    &left.definition,
+                    &right.definition,
+                    relation,
+                    candidate,
+                    check
+                        .operator_schema
+                        .as_deref()
+                        .is_some_and(|schema| Some(schema) == observed_schema),
+                )
         },
         context,
     );
@@ -96,7 +108,7 @@ fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
     origins: impl IntoIterator<Item = (&'a String, &'a U)>,
     provenance: impl Fn(&U) -> &SchemaProvenance,
     relation_provenance: &SchemaProvenance,
-    equivalent: impl Fn(&T, &T) -> bool,
+    equivalent: impl Fn(&T, &T, &U) -> bool,
     context: &mut Comparison<'_>,
 ) {
     let mut compared = std::collections::BTreeSet::new();
@@ -104,7 +116,7 @@ fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
         let quoted = pg_quote_ident(name);
         let known = &baseline[&quoted];
         let supplied = candidate.get(&quoted);
-        if supplied.is_none_or(|supplied| !equivalent(known, supplied)) {
+        if supplied.is_none_or(|supplied| !equivalent(known, supplied, origin)) {
             context.record(
                 ("constraint", Some(&quoted)),
                 Some(Category::Constraints),
@@ -129,32 +141,6 @@ fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
             &Some(supplied),
         );
     }
-}
-
-fn check_matches(
-    left: &str,
-    right: &str,
-    relation: &SchemaRelation,
-    candidate: &SnapshotTable,
-) -> bool {
-    let (left_expr, left_no_inherit) = split_check_definition(left);
-    let (right_expr, right_no_inherit) = split_check_definition(right);
-    if left_no_inherit != right_no_inherit {
-        return false;
-    }
-    normalize_expression(left_expr) == normalize_expression(right_expr)
-        || (relation.coverage.columns.is_proven()
-            && membership::matches(
-                left_expr,
-                right_expr,
-                candidate.visible_varchar_comparison,
-                |name| {
-                    let migration = relation.columns.iter().find(|column| column.name == name)?;
-                    let catalog = candidate.columns.as_ref()?.get(name)?;
-                    super::columns::equivalent_type(&migration.data_type, &catalog.data_type)
-                        .then_some(migration.data_type.as_str())
-                },
-            ))
 }
 
 pub(super) fn split_check_definition(definition: &str) -> (&str, bool) {

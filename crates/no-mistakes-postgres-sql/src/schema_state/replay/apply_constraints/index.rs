@@ -62,6 +62,7 @@ pub(super) fn insert_constraint_index(
             needs_explicit_validation: false,
             name_uncertain: constraint.name_uncertain,
             catalog_numeric_aliases: Default::default(),
+            operator_schema: None,
             creation_order: constraint.creation_order,
             comment: None,
             comment_provenance: None,

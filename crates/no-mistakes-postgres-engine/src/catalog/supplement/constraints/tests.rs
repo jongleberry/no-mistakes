@@ -57,30 +57,35 @@ fn check_matches_reconciles_single_literal_in_and_keeps_token_boundaries() {
         "CHECK ((status = 'draft'::text))",
         relation,
         &table,
+        true,
     ));
     assert!(check_matches(
         "CHECK (status NOT IN ('draft'))",
         "CHECK ((status <> 'draft'::text))",
         relation,
         &table,
+        true,
     ));
     assert!(check_matches(
         "CHECK (code IN ('draft'))",
         "CHECK (((code)::text = 'draft'::text))",
         relation,
         &table,
+        true,
     ));
     assert!(!check_matches(
         "CHECK (status IN ('draft'))",
         "CHECK ((status = 'published'::text))",
         relation,
         &table,
+        true,
     ));
     assert!(!check_matches(
         "CHECK (x IS NULL)",
         "CHECK (xisnull)",
         relation,
         &table,
+        true,
     ));
 }
 

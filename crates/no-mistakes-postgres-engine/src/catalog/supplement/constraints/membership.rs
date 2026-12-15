@@ -5,7 +5,7 @@ use sqlparser::ast::{
 };
 
 mod casts;
-use casts::is_varchar_type;
+pub(in crate::catalog::supplement) use casts::is_varchar_type;
 pub(in crate::catalog) use casts::unwrap_varchar_cast;
 mod functions;
 mod quantified;
@@ -20,9 +20,10 @@ pub(super) fn matches<'a>(
     left: &str,
     right: &str,
     overloaded: bool,
+    same_path: bool,
     column_type: impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
-    if overloaded {
+    if overloaded && same_path {
         // Accept the exact varchar reprint without treating a text cast as equivalent.
         let varchar = |name: &str| {
             column_type(name)

@@ -140,6 +140,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         "c1".into(),
         SchemaCheckConstraint {
             catalog_first: false,
+            operator_schema: None,
             name: "c1".into(),
             definition: "CHECK (pg_table_size('seq_a') > 0)".into(),
             expression: parse_postgres_expression("pg_table_size('seq_a') > 0").map(Box::new),
@@ -168,6 +169,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
             needs_explicit_validation: false,
             name_uncertain: false,
             catalog_numeric_aliases: Default::default(),
+            operator_schema: None,
             creation_order: 1,
             name: "idx".into(),
             access_method: "btree".into(),

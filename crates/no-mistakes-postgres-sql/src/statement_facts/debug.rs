@@ -1,4 +1,4 @@
-use super::{SqlSelectFact, SqlStatementFileFacts};
+use super::{SqlRelationPredicateFact, SqlSelectFact, SqlStatementFileFacts};
 use std::fmt::{Debug, Formatter, Result};
 
 impl Debug for SqlStatementFileFacts {
@@ -57,6 +57,30 @@ impl Debug for SqlSelectFact {
             .field("count_existence_checks", &self.count_existence_checks)
             .field("star_projections", &self.star_projections)
             .field("column_uses", &self.column_uses)
+            .finish()
+    }
+}
+
+// Keep the embedded statement projection byte-stable. Null ownership and
+// positional join layouts are internal proof metadata, like select positions.
+impl Debug for SqlRelationPredicateFact {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> Result {
+        formatter
+            .debug_struct("SqlRelationPredicateFact")
+            .field("table", &self.table)
+            .field("alias", &self.alias)
+            .field("column_aliases", &self.column_aliases)
+            .field("constrained_columns", &self.constrained_columns)
+            .field("unqualified_columns", &self.unqualified_columns)
+            .field("pending_comparisons", &self.pending_comparisons)
+            .field("join_scoped_columns", &self.join_scoped_columns)
+            .field("join_alias_columns", &self.join_alias_columns)
+            .field("inner_scope_predicates", &self.inner_scope_predicates)
+            .field(
+                "uncertain_unqualified_columns",
+                &self.uncertain_unqualified_columns,
+            )
+            .field("line", &self.line)
             .finish()
     }
 }

@@ -123,7 +123,7 @@ pub struct SqlInnerScopePredicateFact {
 /// `constrained_columns` are resolved (qualified, or unqualified in a
 /// single-item FROM). `unqualified_columns` are bare names from a
 /// multi-relation FROM whose owner a configured catalog may still prove.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
     /// Visible IS NULL columns and whether ownership is proven without a catalog.
     pub null_columns: Vec<(SqlNullColumn, bool)>,

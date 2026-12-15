@@ -64,6 +64,8 @@ pub enum SqlRelationPresence {
     Occupied,
     Absent,
     Possible,
+    /// A bare rename might have filled a qualified vacancy on the default path.
+    RenameCandidate,
     /// A guarded rename depends on the input inventory at this source.
     IfPresent(String),
 }

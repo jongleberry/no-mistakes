@@ -7,7 +7,6 @@ use types::{boolean_type, copied_columns};
 use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
 
 impl TemporaryRelations {
-    // Final replay may have discarded a mutation visible to a read before rollback.
     pub(in crate::statements) fn track_pending_ddl(
         &mut self,
         statement: &Statement,
@@ -17,6 +16,7 @@ impl TemporaryRelations {
         if self.blocked_rename(statement) {
             return;
         }
+        let mut create_action = Other;
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
             if table.temporary {
@@ -29,11 +29,11 @@ impl TemporaryRelations {
                         name = format!("{}.{name}", crate::idents::relation_part_key(schema));
                     }
                 }
-                if self.state.pending_ddl.presence.get(&name)
-                    != Some(&crate::statement_facts::SqlRelationPresence::Absent)
-                {
-                    self.track_parents(statement);
-                    return;
+                use crate::statement_facts::SqlRelationPresence as Presence;
+                match self.state.pending_ddl.presence.get(&name) {
+                    Some(Presence::Absent) => {}
+                    Some(Presence::RenameCandidate) => create_action = GuardedAdd,
+                    _ => return self.track_parents(statement),
                 }
             }
         }
@@ -174,7 +174,7 @@ impl TemporaryRelations {
                         Some(ident_key(&column.name)),
                         boolean_type(&column.data_type),
                         None,
-                        Other,
+                        create_action.clone(),
                     );
                 }
             }

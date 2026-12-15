@@ -59,6 +59,11 @@ fn postgres_session_evidence_check_json_snapshot() {
                 root.join("pending/multiple.yml"),
             ),
             (
+                "rename_off_path",
+                root.join("pending"),
+                root.join("pending/analyst.yml"),
+            ),
+            (
                 "rename_unknown",
                 root.join("pending"),
                 root.join("pending/unknown.yml"),

@@ -106,20 +106,19 @@ impl TemporaryRelations {
                             use sqlparser::ast::RenameTableNameKind::{As, To};
                             let (To(new) | As(new)) = table_name;
                             let presence = Arc::make_mut(&mut pending.presence);
+                            let new = destination(&name, object_name_identity(new));
+                            rename::candidates(presence, &name, &new, path);
                             let status = match (table.if_exists, presence.get(&name)) {
-                                // blocked_rename already screened qualified absence.
-                                (true, None | Some(Presence::Absent)) => {
-                                    Presence::IfPresent(name.clone())
-                                }
+                                (true, Some(Presence::Absent)) => continue,
+                                (true, None) => Presence::IfPresent(name.clone()),
                                 (true, Some(status)) => status.clone(),
                                 _ => Presence::Present,
                             };
-                            let new = destination(&name, object_name_identity(new));
                             // A successful rename cannot overwrite a live destination.
                             if presence.get(&new).is_some_and(Presence::occupied) {
                                 continue;
                             }
-                            rename(Arc::make_mut(parents), presence, &name, &new);
+                            rename(Arc::make_mut(parents), &name, &new);
                             presence.insert(name.clone(), Presence::Absent);
                             presence.insert(new, status);
                             continue;

@@ -37,7 +37,7 @@ pub(super) fn default_input<'a>(
         }
         match pending.presence.get(&name) {
             Some(Presence::Present | Presence::Occupied) => return Some(shadow(name)),
-            Some(Presence::Possible) => break,
+            Some(Presence::Possible | Presence::RenameCandidate) => break,
             Some(Presence::IfPresent(source)) => {
                 match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {
                     SearchPathResolution::Physical(_) => return Some(shadow(name)),

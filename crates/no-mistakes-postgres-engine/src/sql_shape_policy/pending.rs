@@ -24,6 +24,7 @@ pub(super) fn last_change<'a>(
     let bare = relation_suffix_key(read_name) == read_name;
     let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
     let mut uncertain = false;
+    let mut replacement = false;
     let mut unknown_column_type = false;
     let mut source = None;
     let mut saved = None;
@@ -68,19 +69,19 @@ pub(super) fn last_change<'a>(
         }
         if let Some(rename) = &change.rename {
             if change.column.is_none() {
-                // A dropped destination cannot supply its old catalog type.
-                // Even two bare names on the same path may bind differently
-                // when an earlier schema shadows only the destination.
-                if owner.is_none() {
-                    use no_mistakes_postgres_sql::statement_facts::SqlRelationPresence;
-                    let key = targets::qualified(catalog, &name);
-                    if change.presence.get(&key) == Some(&SqlRelationPresence::Absent) {
-                        return Some(ColumnType::PossibleBoolean);
+                // Only a source in the same schema can fill a dropped name.
+                // Follow that branch without trusting the old catalog type.
+                let candidate = targets::replacement(catalog, &name, change, defaults);
+                let owner = match (owner, candidate.as_ref()) {
+                    (None, Some((schema, true))) => {
+                        uncertain = true;
+                        Some(schema.as_str())
                     }
-                }
-                if !definite {
-                    return Some(ColumnType::Unknown(saved));
-                }
+                    (None, Some((_, false))) => continue,
+                    _ if !definite => return Some(ColumnType::Unknown(saved)),
+                    _ => owner,
+                };
+                replacement |= candidate.is_some();
                 // RENAME emits adjacent source and destination records. The
                 // source frees the old name only for an independent lookup.
                 changes.next_if(|paired| paired.action == ColumnAction::RenameSource);
@@ -130,7 +131,18 @@ pub(super) fn last_change<'a>(
     ) {
         return Some(result);
     }
-    if uncertain {
+    catalog_fallback(replacement, uncertain, saved)
+}
+
+// An unresolved replacement has no surviving destination type to consult.
+fn catalog_fallback(
+    replacement: bool,
+    uncertain: bool,
+    saved: Option<&str>,
+) -> Option<ColumnType<'_>> {
+    if replacement {
+        Some(ColumnType::PossibleBoolean)
+    } else if uncertain {
         Some(ColumnType::Unknown(saved))
     } else {
         saved.map(ColumnType::Source)

@@ -24,7 +24,7 @@ fn matches_relation(
     }
 }
 
-pub(super) fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
+fn qualified(catalog: &SchemaCatalog, name: &str) -> String {
     if let Some(schema) = catalog
         .declared_schema()
         .filter(|_| relation_suffix_key(name) == name)
@@ -116,4 +116,28 @@ pub(super) fn target(
             // Local and multiply inherited columns can survive a parent DROP.
             Some(ancestor && change.action != ColumnAction::Drop)
         })
+}
+
+/// A missing path is unresolved. An explicit path overrides the defaults.
+pub(super) fn replacement(
+    catalog: &SchemaCatalog,
+    name: &str,
+    change: &PendingChange,
+    defaults: &[String],
+) -> Option<(String, bool)> {
+    use no_mistakes_postgres_sql::statement_facts::SqlRelationPresence;
+    let key = qualified(catalog, name);
+    if change.presence.get(&key) != Some(&SqlRelationPresence::Absent) {
+        return None;
+    }
+    let schema = no_mistakes_postgres_sql::decoded_parts(&key)
+        .into_iter()
+        .rev()
+        .nth(1)?;
+    let allowed = match change.path.as_deref() {
+        Some([]) => defaults.is_empty() || defaults.contains(&schema),
+        Some(path) => path.contains(&schema),
+        None => true,
+    };
+    Some((schema, allowed))
 }

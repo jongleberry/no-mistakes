@@ -1,4 +1,5 @@
 use super::finite_set_consistency;
+use super::production_dependency_declarations::required_import_fact_files;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
@@ -12,8 +13,9 @@ mod collect;
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::{
         rule_enabled, test_reliability, COMPLEXITY, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION,
-        FORBIDDEN_LINT_SUPPRESSIONS, LINT_RULE_ENFORCEMENT, PRODUCTION_DEPENDENCY_DECLARATIONS,
-        REACT_NO_NESTED_BUTTONS_AND_LINKS, REQUIRED_COMPANION_IMPORTS, VITEST_DEFAULT_EXCLUDES,
+        DYNAMODB_ACCESS_SAFETY, FORBIDDEN_LINT_SUPPRESSIONS, LINT_RULE_ENFORCEMENT,
+        PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
+        REQUIRED_COMPANION_IMPORTS, VITEST_DEFAULT_EXCLUDES,
     };
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
@@ -54,17 +56,11 @@ pub(super) fn prepare_call_site_facts(
     sources: &Arc<SourceStore>,
     session: Option<&AnalysisSession>,
 ) -> Result<Option<CheckFactMap>> {
-    let catalog_paths = crate::codebase::postgres::configured_schema_catalog_paths(
-        config,
-        crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
-    )?;
+    use crate::codebase::postgres::{configured_schema_catalog_paths, SCHEMA_CATALOG_RULE_IDS};
+    let catalog_paths = configured_schema_catalog_paths(config, SCHEMA_CATALOG_RULE_IDS)?;
+    let targets = sources.inventory().target_file_paths();
     let mut plan = CheckFactPlan {
-        production_import_paths:
-            super::production_dependency_declarations::required_import_fact_files(
-                root,
-                config,
-                &sources.inventory().target_file_paths(),
-            )?,
+        production_import_paths: required_import_fact_files(root, config, &targets)?,
         postgres_schema_catalog_paths: catalog_paths,
         ..Default::default()
     };

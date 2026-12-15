@@ -28,6 +28,8 @@ fn integration_test_no_mocks_json_matches_snapshot() {
         &[
             c("mocked", fixture, ".no-mistakes.yml"),
             c("unreadable_dir", unknown, ".no-mistakes.yml"),
+            c("missing_project", unknown, "missing.yml"),
+            c("empty_class", unknown, "empty-class.yml"),
             c("disable_lines", &disabled, "../.no-mistakes.yml"),
         ],
         &[],

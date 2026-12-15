@@ -173,24 +173,24 @@ pub(crate) fn named_project_match(
     let visible = snapshot.paths_for(root);
     let tsconfig = resolve_tsconfig_lossy(root, &visible);
     let projects = projects::runner_projects_lossy_from_visible(root, config, runner, &visible, &tsconfig);
-    let mut found = false;
-    for project in projects {
-        if !project.policy_name.as_ref().is_some_and(|name| names.contains(name)) {
-            continue;
-        }
-        let matches = if let Some(patterns) = project.directory_fallback {
+    let mut rejected = crate::fx::fx_set();
+    let mut unresolved = false;
+    for project in &projects {
+        let Some(name) = project.policy_name.as_ref().filter(|name| names.contains(name)) else { continue };
+        let matches = if let Some(patterns) = &project.directory_fallback {
+            unresolved = true;
             fallback && patterns.may_match(path)
-        } else if let Ok(filter) = compile_project_filter(&project) {
+        } else if let Ok(filter) = compile_project_filter(project) {
             filter.is_match(rel)
         } else {
             continue;
         };
-        if matches {
-            return true;
-        }
-        found = true;
+        if matches { return true; }
+        rejected.insert(name);
     }
-    !found && fallback
+    // Only narrow directory fallback when every selected policy is represented.
+    fallback && (rejected.is_empty() || (unresolved && names.iter()
+        .any(|name| config.tests.playwright.projects.contains_key(name) && !rejected.contains(name))))
 }
 
 #[doc(hidden)]

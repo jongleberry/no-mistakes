@@ -80,6 +80,11 @@ fn character_class(chars: &mut Peekable<Chars<'_>>, unicode: bool) -> Option<Str
             break;
         }
     }
+    // JS closes an empty class immediately. Rust can instead consume the
+    // closing bracket as a literal and match a later bracket in the path.
+    if matches!(class.as_str(), "[]" | "[^]") {
+        return None;
+    }
     if class.contains("&&") || class.contains("~~") || class.contains("--") {
         return None;
     }

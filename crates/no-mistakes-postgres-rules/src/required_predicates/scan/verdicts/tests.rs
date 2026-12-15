@@ -69,6 +69,24 @@ fn indexed_probes_clear_each_verdict_obligation_but_keep_the_control() {
         let judgment = obligations.judge(check, &facts, Some(&catalog));
         assert_eq!(judgment.status, SqlVerdictStatus::Violation);
     }
+    let exempt = crate::required_predicates::tests::compile_options(
+        &serde_yaml::from_str(predicate_input!("probe-exemption.yml")).unwrap(),
+    )
+    .unwrap();
+    let exempt_checks = super::Obligations::new(&exempt);
+    assert_eq!(exempt_checks.checks(), checks);
+    for check in &checks {
+        let expected = if check == "partition-key" {
+            SqlVerdictStatus::ProvenClear
+        } else {
+            SqlVerdictStatus::Violation
+        };
+        assert_eq!(
+            exempt_checks.judge(check, &facts, Some(&catalog)).status,
+            expected,
+            "{check}"
+        );
+    }
 }
 
 #[test]

@@ -1,0 +1,9 @@
+schemaCatalogPath: schema.json
+partitionKeys: require
+relations:
+  - table: topic_posts
+    require: [account_id IS NOT NULL]
+    requireColumns: [account_id]
+partitionKeyExemptions:
+  - table: topic_posts
+    reason: legacy reporting query

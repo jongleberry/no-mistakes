@@ -78,6 +78,7 @@ pub(crate) fn before_migrations<'a>(
             temporary: false,
             identity: Default::default(),
             guarded_drop: false,
+            placements: Default::default(),
             possibly_dropped: false,
             creation_uncertain: false,
         });

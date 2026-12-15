@@ -8,6 +8,7 @@ use std::sync::Arc;
 mod drops;
 mod events;
 mod ops;
+mod placements;
 mod tables;
 pub(super) mod views;
 use events::apply_file;
@@ -51,6 +52,7 @@ pub(crate) struct LiveTable<'a> {
     pub(super) name: &'a str,
     pub(super) columns: Vec<LiveColumn<'a>>,
     pub(in super::super) guarded_drop: bool,
+    pub(super) placements: BTreeMap<String, Vec<LiveColumn<'a>>>,
     pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,

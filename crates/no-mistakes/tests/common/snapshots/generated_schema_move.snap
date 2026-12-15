@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "dropped": {
@@ -538,6 +537,15 @@ assertion_line: 189
           "message": "review.sql:14: do not write generated column `audit.t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.t SET g = 3;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "other_path.g",
+          "line": 115,
+          "message": "review.sql:115: do not write generated column `other_path.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.other_path SET g = 7;",
           "target": "g"
         },
         {

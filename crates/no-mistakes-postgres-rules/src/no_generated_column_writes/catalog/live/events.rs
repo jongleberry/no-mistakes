@@ -126,16 +126,21 @@ fn apply_event<'a>(
             ..
         } => {
             tables.advance_moves(super::Boundary::Move(event));
-            if replay::move_table(
+            if let Some((destination, moved)) = replay::move_table(
                 &mut tables.relations,
                 scope,
                 tables.namespace.as_deref(),
                 relation_key,
                 schema,
                 *if_exists,
-            )
-            .is_none()
-            {
+            ) {
+                if moved && !if_exists {
+                    tables
+                        .get_mut(&destination)
+                        .expect("moved relation")
+                        .select_placement(relation_key);
+                }
+            } else {
                 tables.unresolved_move(relation_key, schema, scope);
             }
         }

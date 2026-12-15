@@ -94,6 +94,7 @@ pub(super) fn create<'a>(
                 plan.identity
             },
             guarded_drop: false,
+            placements: Default::default(),
             possibly_dropped: false,
             creation_uncertain,
         },
@@ -109,6 +110,9 @@ pub(super) fn add<'a>(
     table_if_exists: bool,
 ) {
     let Some(key) = replay::alter_key(&mut tables.relations, key, table_if_exists) else {
+        if let Some(entry) = tables.get_mut(relation_suffix_key(key)) {
+            entry.add_to_placements(key, &column, if_not_exists);
+        }
         return;
     };
     let entry = tables.entry(key.clone()).or_insert_with(|| LiveTable {
@@ -121,9 +125,12 @@ pub(super) fn add<'a>(
         temporary: key.starts_with("pg_temp."),
         identity: Identity::inferred(&key),
         guarded_drop: false,
+        placements: Default::default(),
         possibly_dropped: false,
         creation_uncertain: false,
     });
+    entry.select_placement(&key);
+    entry.add_to_placements(&key, &column, if_not_exists);
     if entry.creation_uncertain && if_not_exists {
         return;
     }

@@ -43,9 +43,14 @@ pub(super) fn drop_columns(
     guarded: bool,
 ) {
     let Some(key) = replay::alter_key(&mut tables.relations, key, guarded) else {
+        if let Some(entry) = tables.get_mut(relation_suffix_key(key)) {
+            entry.drop_at_placement(key, columns, cascade);
+        }
         return;
     };
     if let Some(entry) = tables.get_mut(&key) {
+        entry.select_placement(&key);
+        entry.drop_at_placement(&key, columns, cascade);
         let removed = replay::removed_columns(
             columns,
             cascade,

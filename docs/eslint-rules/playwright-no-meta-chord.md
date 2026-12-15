@@ -30,7 +30,9 @@ Playwright chooses the platform modifier. The opt-in check covers literal
 chords in keyboard and locator presses and the key argument of page presses.
 It follows stable keyboard aliases, including destructuring. Both sides of a
 conditional must use the same key position. A keyboard and a locator agree,
-while a page takes a selector first.
+while a page takes a selector first. A stable `const p = flag ? page : other`
+counts when both branches are traced pages, so `p.keyboard.press` and
+`p.locator(...).press` are checked. Mixed or unknown branches are skipped.
 It skips standalone keys, computed strings and receivers it cannot trace to
 a Playwright fixture. Platform-specific suites can keep native shortcuts.
 

@@ -3,6 +3,7 @@
 const { tokenize, TokenType } = require("@csstools/css-tokenizer");
 const { literalString } = require("./ast-property-name");
 
+const ENGINE_NAME = /^[a-zA-Z_0-9\-+:*]+$/;
 const NTH_INDEX = /^[+-]?\d+$/;
 const CLOSING_TOKEN = new Map([
   [TokenType.OpenParen, TokenType.CloseParen],
@@ -88,7 +89,10 @@ function parseSegment(tokens, text, chained) {
       return JSON.stringify(["nth", body]);
     }
     if (engine === "css") return body ? JSON.stringify(["locator", body]) : undefined;
-    return chained ? undefined : JSON.stringify(["locator", text.slice(segStart, segEnd)]);
+    if (chained) return undefined;
+    // Playwright serializes `engine =body` as `engine=body`.
+    const canonical = ENGINE_NAME.test(engine) ? engine + "=" + body : text.slice(segStart, segEnd);
+    return JSON.stringify(["locator", canonical]);
   }
   const raw = text.slice(segStart, segEnd);
   if (
@@ -97,7 +101,9 @@ function parseSegment(tokens, text, chained) {
   ) {
     return undefined;
   }
-  return JSON.stringify(["locator", raw]);
+  // An unchained `//path` or `..` selector means `xpath=//path`.
+  const xpath = !chained && /^(?:\/\/|\.\.)/.test(raw);
+  return JSON.stringify(["locator", xpath ? "xpath=" + raw : raw]);
 }
 
 // Each scope contains the static locator steps leading to its iframe.

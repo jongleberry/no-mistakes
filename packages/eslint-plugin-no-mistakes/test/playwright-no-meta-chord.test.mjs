@@ -19,6 +19,7 @@ it("checks Playwright shortcuts and async assertions in both engines", async () 
     "custom.spec.ts",
     "extensions.spec.ts",
     "shortcuts.spec.ts",
+    "conditional-pages.spec.ts",
     "rejections.test.ts",
     "suppressed.spec.ts",
   ];
@@ -39,7 +40,12 @@ it("checks Playwright shortcuts and async assertions in both engines", async () 
 
 it("defaults to Playwright and locally known async operations", async () => {
   const defaults = Object.fromEntries(Object.keys(rules).map((key) => [key, "error"]));
-  const findings = ["custom.spec.ts", "shortcuts.spec.ts", "rejections.test.ts"].flatMap((file) =>
+  const findings = [
+    "custom.spec.ts",
+    "shortcuts.spec.ts",
+    "conditional-pages.spec.ts",
+    "rejections.test.ts",
+  ].flatMap((file) =>
     configuredFindings(fixture(directory + "/" + file), defaults, resolve(root, file)),
   );
   await expect(snapshotDocument(findings)).toMatchFileSnapshot(

@@ -5,7 +5,12 @@ const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
 const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
-const { fixtureBindings, valueOf } = require("./playwright-navigation-bindings");
+const { isNavigationLocator } = require("./playwright-locator-catalog");
+const {
+  fixtureBindings,
+  navigationMemberName,
+  valueOf,
+} = require("./playwright-navigation-bindings");
 const { resolveAlias, variableFor } = require("./playwright-static-call-alias");
 const { memberName } = require("./test-message-expect");
 
@@ -42,6 +47,24 @@ function keyArgument(call, context, fixtures) {
     const receiver = valueOf(node, context, bindings);
     if (receiver?.kind === "page") return 1;
     if (receiver?.kind === "locator" || receiver?.device === "keyboard") return 0;
+    return derivedPosition(node);
+  }
+  // A conditional of two traced pages is not a value, so derive keyboards
+  // and locators from it here. Mixed or unknown branches have no position.
+  function derivedPosition(node) {
+    if (node.type === "MemberExpression" && !node.optional) {
+      return navigationMemberName(node, context) === "keyboard" && position(node.object) === 1
+        ? 0
+        : undefined;
+    }
+    if (node.type !== "CallExpression" || node.optional) return undefined;
+    const callee = unwrapExpression(node.callee);
+    if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
+    if (!isNavigationLocator(navigationMemberName(callee, context), "page")) return undefined;
+    const object = unwrapExpression(callee.object);
+    const from = position(object);
+    if (from === 1) return 0;
+    return from === 0 && object.type === "CallExpression" ? 0 : undefined;
   }
   function aliasPosition(alias) {
     if (alias.kind === "init") return position(alias.init);

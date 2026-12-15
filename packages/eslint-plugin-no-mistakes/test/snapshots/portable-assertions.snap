@@ -188,6 +188,39 @@
       "severity": 2
     },
     {
+      "column": 31,
+      "endColumn": 39,
+      "endLine": 6,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 6,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 39,
+      "endColumn": 47,
+      "endLine": 7,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 7,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 31,
+      "endColumn": 39,
+      "endLine": 9,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 9,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
       "column": 1,
       "endColumn": 36,
       "endLine": 10,
@@ -321,6 +354,27 @@
     }
   ],
   "oxlint": [
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 31,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 6,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 39,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 7,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
+    {
+      "code": "no-mistakes(playwright-no-meta-chord)",
+      "column": 31,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-pages.spec.ts",
+      "line": 9,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts."
+    },
     {
       "code": "no-mistakes(playwright-no-meta-chord)",
       "column": 29,

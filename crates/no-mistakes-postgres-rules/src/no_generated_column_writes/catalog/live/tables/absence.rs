@@ -51,14 +51,23 @@ impl LiveTables<'_> {
         let source = self.baseline_key(key);
         let bare = relation_suffix_key(&source);
         let schema = &source[..source.len() - bare.len() - 1];
+        let moved = self.copy_adds(bare, destination, rename, |add| add.matches_schema(schema));
+        self.retire_unresolved_add(&source, rename.map(|(old, _)| old));
+        self.unresolved_adds.extend(moved);
+    }
+
+    pub(super) fn copy_adds(
+        &self,
+        bare: &str,
+        destination: &str,
+        rename: Option<(&str, &str)>,
+        matches: impl Fn(&UnresolvedAdd) -> bool,
+    ) -> Vec<UnresolvedAdd> {
         let destination = self.baseline_key(destination);
         let dest = relation_suffix_key(&destination);
         let mut moved = Vec::new();
         for add in &self.unresolved_adds {
-            if add.bare == bare
-                && add.matches_schema(schema)
-                && rename.is_none_or(|(old, _)| add.column == old)
-            {
+            if add.bare == bare && matches(add) && rename.is_none_or(|(old, _)| add.column == old) {
                 moved.push(UnresolvedAdd {
                     bare: dest.to_owned(),
                     schemas: Some(vec![
@@ -71,8 +80,7 @@ impl LiveTables<'_> {
                 });
             }
         }
-        self.retire_unresolved_add(&source, rename.map(|(old, _)| old));
-        self.unresolved_adds.extend(moved);
+        moved
     }
 
     fn baseline_key(&self, key: &str) -> String {

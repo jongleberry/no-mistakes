@@ -54,7 +54,21 @@ impl LiveTables<'_> {
         if self.relations.contains_key(&destination) {
             return;
         }
-        self.transfer_adds(key, &destination, None);
+        if key != bare {
+            self.transfer_adds(key, &destination, None);
+        } else if let Some(SqlCreationNamespace::Single(source)) = scope {
+            self.transfer_adds(&format!("{source}.{bare}"), &destination, None);
+        } else {
+            // A bare lookup can skip a candidate or select a shadowing peer.
+            // Keep each possible source until a qualified operation settles it.
+            let moved = self.copy_adds(bare, &destination, None, |add| match scope {
+                Some(SqlCreationNamespace::Ordered(path)) => {
+                    path.iter().any(|schema| add.matches_schema(schema))
+                }
+                _ => true,
+            });
+            self.unresolved_adds.extend(moved);
+        }
         // A guarded move may match a CREATE whose placement is still unknown.
         // Its old identity and its destination can both shadow later peers.
         if let Some(table) = self.relations.get(bare) {

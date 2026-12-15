@@ -1199,6 +1199,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql:15: write to `public.other` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.other SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql:20: write to `history.other` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE history.other SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 21,
+          "message": "schema.sql:21: write to `app.other` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.other SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
           "line": 3,
           "message": "schema.sql:3: write to `archive.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",

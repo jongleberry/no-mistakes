@@ -115,3 +115,34 @@ async function readRestored() {
   restored = local;
   (await task)();
 }
+
+let read = () => local;
+let captured = local;
+for (const _item of [1, 2]) {
+  read()();
+  read = () => captured;
+  captured = spin;
+}
+let copied = local;
+let source = local;
+for (const _item of [1, 2]) {
+  copied();
+  copied = (() => source)();
+  source = spin;
+}
+let outer = local;
+for (const _item of [1, 2]) {
+  (() => {
+    for (const _inner of [1]) {
+      outer();
+    }
+  })();
+  outer = spin;
+}
+let spread = local;
+let intermediate = local;
+for (const _item of [1, 2, ...[3]]) {
+  spread();
+  spread = intermediate;
+  intermediate = spin;
+}

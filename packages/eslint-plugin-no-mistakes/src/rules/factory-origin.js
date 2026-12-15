@@ -41,7 +41,7 @@ function loader(context, callee) {
 function traceFactory(context, target, returns, node, exporting, writes) {
   let budget = 512;
   const invocations = [];
-  const iterations = [];
+  let iterations = [];
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
@@ -81,12 +81,12 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       if (!marker?.call) return trace(callee.object, path);
       const bound =
         value.arguments[0]?.type === "SpreadElement" ? value.arguments : value.arguments.slice(1);
-      return trace(callee.object, [
-        { call: marker.call, args: [...bound, ...marker.args] },
-        ...tail,
-      ]);
+      return trace(callee.object, [{ ...marker, args: [...bound, ...marker.args] }, ...tail]);
     }
-    return trace(callee, [{ call: value, args: value.arguments }, ...path]);
+    return trace(callee, [
+      { call: value, args: value.arguments, iterations: iterations.slice() },
+      ...path,
+    ]);
   }
 
   function trace(raw, path) {
@@ -141,6 +141,10 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           skipped,
           !tail.length,
         );
+        // Captures are read when the wrapper runs, even when its value was
+        // assigned on a previous pass. A call in a replayed RHS keeps that pass.
+        const saved = iterations;
+        iterations = head.iterations;
         invocations.push({ fn: value, call: head.call, exit, skipped });
         try {
           return value.body.type === "BlockStatement"
@@ -148,6 +152,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
             : trace(value.body, tail);
         } finally {
           invocations.pop();
+          iterations = saved;
         }
       default:
         return false;

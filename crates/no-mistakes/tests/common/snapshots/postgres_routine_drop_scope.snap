@@ -86,6 +86,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "call-variable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "cascade-name": {
     "exitCode": 1,
     "report": {
@@ -885,6 +897,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested-loop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
+      ]
+    }
+  },
   "owned-empty": {
     "exitCode": 1,
     "report": {
@@ -927,6 +959,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "protected-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement"
+      ]
     }
   },
   "query-loop": {
@@ -1327,6 +1379,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": []
+    }
+  },
+  "unknown-naming": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at replay.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
     }
   },
   "unknown-path": {

@@ -1,0 +1,15 @@
+unanalyzable: ignore
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: ["timestamp with time zone"]
+          namePattern: "_at$"
+          hint: end timestamp columns in _at
+      allow:
+        - object: column:sessions.expires
+          reason: legacy expiry name

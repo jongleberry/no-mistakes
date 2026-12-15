@@ -24,6 +24,7 @@ pub(in crate::migration) struct Scope {
     next_statement: usize,
     unmodeled_jump: bool,
     txn_at: Option<usize>,
+    last_commit: Option<usize>,
     closed_commit_loop: bool,
     rollbackable_blocks: Vec<(usize, usize)>,
     // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
@@ -46,7 +47,6 @@ pub(in crate::migration) enum ExecutionState {
 }
 
 pub(super) struct StepState {
-    pub(super) pending_loop: bool,
     pub(super) was_raised: bool,
     pub(super) branch_stopped: bool,
     pub(super) was_skipped: bool,
@@ -80,7 +80,6 @@ impl Scope {
         self.closed_commit_loop = false;
         let was_stopped = self.execution_stopped;
         let mut state = StepState {
-            pending_loop: false,
             was_raised: self.raised_at.is_some(),
             branch_stopped: self.returned_at.is_some(),
             was_skipped: self.skipped_until.is_some(),
@@ -108,7 +107,7 @@ impl Scope {
                 {
                     self.mark_begin_executable();
                     if is_commit {
-                        self.mark_loop_commit();
+                        self.last_commit = Some(statement);
                     }
                     self.txn_at = Some(at);
                     break;
@@ -117,9 +116,9 @@ impl Scope {
             if self.stop_at_transfer(&code[at..], skipped) {
                 break;
             }
-            if !skipped && unquoted_word(token, "CALL") {
+            if !skipped && blocks::procedure_call(&code[at..]) {
                 self.txn_at = Some(at);
-                self.mark_loop_commit();
+                self.last_commit = Some(statement);
             }
             if starts_sql(token) {
                 if !skipped {

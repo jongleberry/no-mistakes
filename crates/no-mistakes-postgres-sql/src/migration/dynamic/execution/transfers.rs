@@ -17,6 +17,9 @@ impl Scope {
             .rev()
             .find(|(_, block)| block.kind == "BEGIN")
         {
+            // Transaction control in a protected body cannot commit. Restore
+            // the last eligible origin before testing enclosing loop restarts.
+            self.last_commit = block.commit_at_entry;
             self.rollbackable_blocks.push((block.statement, statement));
             if self
                 .skipped_until
@@ -38,7 +41,7 @@ impl Scope {
 
     pub(super) fn restarts_commit_loop(&self, position: usize, block: &Block) -> bool {
         block.kind == "LOOP"
-            && block.has_commit
+            && self.last_commit.is_some_and(|at| at >= block.statement)
             && (block.has_continue_after_commit
                 || !self.skipped_until.is_some_and(|skip| {
                     position < skip.until_depth
@@ -104,7 +107,11 @@ impl Scope {
         }) else {
             return;
         };
-        if loop_only && self.blocks[position].has_commit {
+        if loop_only
+            && self
+                .last_commit
+                .is_some_and(|at| at >= self.blocks[position].statement)
+        {
             self.blocks[position].has_continue_after_commit = true;
         }
         let depth = position + 1;

@@ -19,7 +19,7 @@ pub(super) struct Block {
     pub(super) kind: &'static str,
     pub(super) label: Option<String>,
     pub(super) statement: usize,
-    pub(super) has_commit: bool,
+    pub(super) commit_at_entry: Option<usize>,
     pub(super) has_continue_after_commit: bool,
     pub(super) has_executable: bool,
 }
@@ -34,7 +34,7 @@ impl Scope {
             kind,
             label,
             statement,
-            has_commit: false,
+            commit_at_entry: self.last_commit,
             has_continue_after_commit: false,
             has_executable: false,
         });
@@ -44,14 +44,6 @@ impl Scope {
         for block in &mut self.blocks {
             if block.kind == "BEGIN" {
                 block.has_executable = true;
-            }
-        }
-    }
-
-    pub(super) fn mark_loop_commit(&mut self) {
-        for block in &mut self.blocks {
-            if block.kind == "LOOP" {
-                block.has_commit = true;
             }
         }
     }
@@ -127,9 +119,6 @@ impl Scope {
             .any(|head| unquoted_word(token, head))
         {
             self.push_block("LOOP", statement);
-            state.pending_loop = true;
-        } else if unquoted_word(token, "LOOP") && state.pending_loop {
-            state.pending_loop = false;
         } else if let Some(kind) = control(token).filter(|kind| {
             *kind != "EXCEPTION"
                 || code
@@ -192,4 +181,18 @@ pub(super) fn starts_sql(token: &TokenWithSpan) -> bool {
     .into_iter()
     .any(|kind| unquoted_word(token, kind))
         || matches!(token.token, Token::Assignment | Token::Eq)
+}
+
+pub(super) fn procedure_call(code: &[&TokenWithSpan]) -> bool {
+    use sqlparser::{ast::Statement, dialect::PostgreSqlDialect, parser::Parser};
+    if !code
+        .first()
+        .is_some_and(|token| unquoted_word(token, "CALL"))
+    {
+        return false;
+    }
+    let tokens = code.iter().map(|token| (*token).clone()).collect();
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens);
+    matches!(parser.parse_statement(), Ok(Statement::Call(_)))
+        && parser.peek_token().token == Token::EOF
 }

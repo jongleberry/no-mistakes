@@ -109,6 +109,21 @@ pub(super) fn set_str_opt(
     }
 }
 
+pub(super) fn apply_opt_str(
+    expr: Option<&Expr>,
+    dst: &mut StaticValue<String>,
+    unresolved: &mut bool,
+) {
+    match super::builder_scalar::eval_rust_opt(expr, eval_rust_str) {
+        super::builder_scalar::OptEval::Some(s) => *dst = StaticValue::Known(s),
+        super::builder_scalar::OptEval::None => *dst = StaticValue::Unknown,
+        super::builder_scalar::OptEval::Dynamic => {
+            *dst = StaticValue::Unknown;
+            *unresolved = true;
+        }
+    }
+}
+
 pub(super) fn map_method_op(method: &str) -> Option<DynamoOpKind> {
     match method {
         "scan" => Some(DynamoOpKind::Scan),

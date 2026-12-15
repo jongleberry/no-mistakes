@@ -76,11 +76,11 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     assert_eq!(ts_dups, vec![62, 85], "TS tx dups: {ts_dups:?}");
 
     // TS lexical client scope, block reassignments, for-init assignment, for-of shadow, nested scan,
-    // uncalled helper isolation (180), and differing-input Scan branch join (215).
+    // uncalled helper isolation (180), differing-input Scan branch join (215), and guarded IIFE scan (319).
     let ts_scans = ts_findings("scan");
     assert_eq!(
         ts_scans,
-        vec![136, 143, 152, 158, 165, 180, 215],
+        vec![136, 143, 152, 158, 165, 180, 215, 319],
         "TS scans: {ts_scans:?}"
     );
 
@@ -103,6 +103,14 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
     );
     assert_eq!(
         ts_ops.iter().find(|op| op.line == 256).unwrap().limit,
+        StaticValue::Known(1)
+    );
+    assert_eq!(
+        ts_ops.iter().find(|op| op.line == 291).unwrap().limit,
+        StaticValue::Known(1)
+    );
+    assert_eq!(
+        ts_ops.iter().find(|op| op.line == 305).unwrap().limit,
         StaticValue::Known(1)
     );
     assert!(

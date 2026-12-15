@@ -63,6 +63,7 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     fact.key_condition_expression = StaticValue::Unknown;
     fact.filter_expression = StaticValue::Unknown;
     fact.expression_attribute_names.clear();
+    fact.expression_attribute_names_uncertain = true;
     fact.limit = StaticValue::Unknown;
     fact.batch_size = StaticValue::Unknown;
     fact.batch_min_size = None;
@@ -137,19 +138,25 @@ fn apply_structured_field(
     match key {
         "ExpressionAttributeNames" => {
             fact.expression_attribute_names.clear();
+            let mut uncertain = !matches!(val, StaticExpr::Undefined | StaticExpr::Object { .. });
             if let StaticExpr::Object { entries: map, .. } = val {
                 for entry in map {
                     match entry {
-                        ObjectEntry::DynamicSpread => fact.expression_attribute_names.clear(),
+                        ObjectEntry::DynamicSpread => {
+                            fact.expression_attribute_names.clear();
+                            uncertain = true;
+                        }
                         ObjectEntry::Prop(k, StaticExpr::Str(s)) => {
                             fact.expression_attribute_names.insert(k, s);
                         }
                         ObjectEntry::Prop(k, _) => {
                             fact.expression_attribute_names.remove(&k);
+                            uncertain = true;
                         }
                     }
                 }
             }
+            fact.expression_attribute_names_uncertain = uncertain;
         }
         "RequestItems" => {
             fact.batch_size = StaticValue::Unknown;

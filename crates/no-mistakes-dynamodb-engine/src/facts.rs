@@ -52,6 +52,8 @@ pub struct DynamoOperationFact {
     pub key_condition_expression: StaticValue<String>,
     pub filter_expression: StaticValue<String>,
     pub expression_attribute_names: BTreeMap<String, String>,
+    #[serde(skip)]
+    pub expression_attribute_names_uncertain: bool,
     pub limit: StaticValue<u64>,
     pub batch_size: StaticValue<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,6 +1,7 @@
 use super::literals::{ObjectEntry, StaticExpr};
 use super::scope::CommandVarEntry;
 use super::visit::TsCollector;
+use crate::facts::DynamoOpKind;
 use rustc_hash::FxHashMap;
 
 const SHARED_SCALAR_FIELDS: &[&str] = &[
@@ -9,6 +10,7 @@ const SHARED_SCALAR_FIELDS: &[&str] = &[
     "ConsistentRead",
     "KeyConditionExpression",
     "FilterExpression",
+    "ExpressionAttributeNames",
     "Limit",
 ];
 
@@ -55,6 +57,10 @@ pub(super) fn join_command_scopes(
                 (Some((op_a, in_a)), Some((op_b, in_b))) if op_a == op_b => {
                     *slot = Some((*op_a, merge_command_input(in_a.as_ref(), in_b.as_ref())));
                 }
+                (Some((DynamoOpKind::Scan, _)), _) => {}
+                (_, Some((DynamoOpKind::Scan, in_b))) => {
+                    *slot = Some((DynamoOpKind::Scan, in_b.clone()));
+                }
                 _ => *slot = None,
             }
         }
@@ -79,6 +85,20 @@ pub(super) struct BranchSnapshot {
 }
 
 impl<'a> TsCollector<'a> {
+    pub(super) fn snapshot_for_iife_return(&self, base_const_depth: usize) -> BranchSnapshot {
+        let mut snap = self.snapshot_scopes();
+        for shadows in self.const_shadow_scopes[base_const_depth..].iter().rev() {
+            for (name, prev) in shadows {
+                if let Some(val) = prev {
+                    snap.consts.insert(name.clone(), val.clone());
+                } else {
+                    snap.consts.remove(name);
+                }
+            }
+        }
+        snap
+    }
+
     pub(super) fn snapshot_scopes(&self) -> BranchSnapshot {
         BranchSnapshot {
             consts: self.consts.clone(),

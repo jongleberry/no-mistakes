@@ -1,6 +1,6 @@
 use super::options::{table_covered, DynamodbAccessSafetyOptions};
 use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
-use crate::key_condition::check_key_condition;
+use crate::key_condition::{check_key_condition, has_unresolved_name_alias};
 use crate::schema::{DynamoIndexKind, DynamoSchema};
 use globset::GlobMatcher;
 
@@ -45,15 +45,21 @@ pub(super) fn check_schema_constraints(
                 fact.index_name.known().map(|s| Some(s.as_str()))
             };
             if let Some(idx_name) = index_arg {
-                if let Some((pk, sk)) = schema.resolve_key_pair(table, idx_name) {
-                    let res = check_key_condition(kce, &fact.expression_attribute_names, pk, sk);
-                    if !res.valid {
-                        emit(
-                            "invalid-key-condition",
-                            fact.line,
-                            res.reason
-                                .unwrap_or_else(|| "Invalid KeyConditionExpression.".to_owned()),
-                        );
+                if !(fact.expression_attribute_names_uncertain
+                    && has_unresolved_name_alias(kce, &fact.expression_attribute_names))
+                {
+                    if let Some((pk, sk)) = schema.resolve_key_pair(table, idx_name) {
+                        let res =
+                            check_key_condition(kce, &fact.expression_attribute_names, pk, sk);
+                        if !res.valid {
+                            emit(
+                                "invalid-key-condition",
+                                fact.line,
+                                res.reason.unwrap_or_else(|| {
+                                    "Invalid KeyConditionExpression.".to_owned()
+                                }),
+                            );
+                        }
                     }
                 }
             }

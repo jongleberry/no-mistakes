@@ -97,6 +97,8 @@ pub(super) fn merge_local_builder(
     keep_if_eq(&mut fact.filter_expression, &new_fact.filter_expression);
     fact.expression_attribute_names
         .retain(|k, v| new_fact.expression_attribute_names.get(k) == Some(v));
+    fact.expression_attribute_names_uncertain |= new_fact.expression_attribute_names_uncertain
+        || ex_fact.expression_attribute_names != new_fact.expression_attribute_names;
     merge_tx_targets(&mut fact.transaction_targets, &new_fact.transaction_targets);
     let (branches, truncated) = merge_tx_branches(ex_fact, new_fact);
     fact.transaction_target_branches = branches;

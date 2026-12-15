@@ -97,3 +97,24 @@ pub fn referenced_attributes(
         .filter_map(|clause| parse_clause_attr_and_op(clause, attribute_names).map(|(a, _)| a))
         .collect()
 }
+
+/// Return true if `expression` uses an attribute-name placeholder (`#alias`) absent from `names`.
+pub fn has_unresolved_name_alias(expression: &str, names: &BTreeMap<String, String>) -> bool {
+    let bytes = expression.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'#' {
+            let start = i;
+            i += 1;
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            if i > start + 1 && !names.contains_key(&expression[start..i]) {
+                return true;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    false
+}

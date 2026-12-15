@@ -268,3 +268,73 @@ export async function iifeReplacesScanWithQuery() {
   })();
   await client.send(cmd as never);
 }
+
+export async function joinedAliasedKeyConditionPreservesNames(flag: boolean) {
+  let cmd = new QueryCommand({
+    TableName: "orders",
+    IndexName: "by-customer",
+    KeyConditionExpression: "#customer = :id",
+    ExpressionAttributeNames: { "#customer": "customerId" },
+    ExpressionAttributeValues: { ":id": { S: "c1" } },
+    Limit: 1,
+  });
+  if (flag) {
+    cmd = new QueryCommand({
+      TableName: "orders",
+      IndexName: "by-customer",
+      KeyConditionExpression: "#customer = :id",
+      ExpressionAttributeNames: { "#customer": "customerId" },
+      ExpressionAttributeValues: { ":id": { S: "c2" } },
+      Limit: 1,
+    });
+  }
+  const res = await client.send(cmd);
+  return res.Items?.[0];
+}
+
+export async function nestedExprAttrNamesWriteDefersValidation(attrName: string) {
+  const input = {
+    TableName: "orders",
+    IndexName: "by-customer",
+    KeyConditionExpression: "#customer = :id",
+    ExpressionAttributeNames: { "#other": "createdAt" } as Record<string, string>,
+    ExpressionAttributeValues: { ":id": { S: "c1" } },
+    Limit: 1,
+  };
+  input.ExpressionAttributeNames["#customer"] = attrName;
+  const res = await client.send(new QueryCommand(input));
+  return res.Items?.[0];
+}
+
+export async function iifeGuardReturnPreservesScan(useQuery: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    if (!useQuery) return;
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p",
+      Limit: 1,
+    });
+  })();
+  await client.send(cmd as never);
+}
+
+export async function iifeAllPathsReturnQueryClearsScan(useQuery: boolean) {
+  let cmd: unknown = new ScanCommand({ TableName: "orders" });
+  (() => {
+    if (useQuery) {
+      cmd = new QueryCommand({
+        TableName: "orders",
+        KeyConditionExpression: "pk = :p",
+        Limit: 1,
+      });
+      return;
+    }
+    cmd = new QueryCommand({
+      TableName: "orders",
+      KeyConditionExpression: "pk = :p2",
+      Limit: 1,
+    });
+  })();
+  await client.send(cmd as never);
+}

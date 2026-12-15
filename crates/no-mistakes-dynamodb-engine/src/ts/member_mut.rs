@@ -77,6 +77,15 @@ impl<'a> TsCollector<'a> {
         }
     }
 
+    pub(super) fn record_iife_return_exit(&mut self) {
+        if let Some((base_depth, _)) = self.iife_return_exits {
+            let snap = self.snapshot_for_iife_return(base_depth);
+            if let Some((_, exits)) = &mut self.iife_return_exits {
+                exits.push(snap);
+            }
+        }
+    }
+
     pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
         let saved = (!propagate).then(|| {
             (
@@ -86,7 +95,9 @@ impl<'a> TsCollector<'a> {
                 self.client_var_scopes.clone(),
             )
         });
+        let prev_exits = self.iife_return_exits.take();
         if propagate {
+            self.iife_return_exits = Some((self.const_shadow_scopes.len(), Vec::new()));
             self.push_const_scope();
         }
         self.push_command_scope();
@@ -94,6 +105,8 @@ impl<'a> TsCollector<'a> {
         let prev_immediate = self.immediate_callee_start.take();
         walk_fn(self);
         self.immediate_callee_start = prev_immediate;
+        let exits = self.iife_return_exits.take();
+        self.iife_return_exits = prev_exits;
         if let Some((consts, shadows, cmds, clients)) = saved {
             self.client_var_scopes = clients;
             self.command_var_scopes = cmds;
@@ -103,6 +116,9 @@ impl<'a> TsCollector<'a> {
             self.pop_client_scope();
             self.pop_command_scope();
             self.pop_const_scope();
+            for snap in exits.map(|(_, v)| v).unwrap_or_default() {
+                self.join_snapshot(snap);
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-use super::builder::{eval_rust_str, set_str_opt};
+use super::builder::{apply_opt_str, eval_rust_str, set_str_opt};
 use crate::facts::{DynamoOperationFact, StaticValue};
 use syn::{Expr, Lit, Path};
 
@@ -156,19 +156,27 @@ pub(super) fn apply_scalar_setter(
                 OptEval::None | OptEval::Dynamic => StaticValue::Unknown,
             };
         }
-        "expression_attribute_names" => match (
-            first.and_then(eval_rust_str),
-            args.get(1).and_then(|e| eval_rust_str(e)),
-        ) {
-            (Some(k), Some(v)) => {
-                fact.expression_attribute_names.insert(k, v);
+        "expression_attribute_names" => {
+            let arg1 = args.get(1).and_then(|e| eval_rust_str(e));
+            match (first.and_then(eval_rust_str), arg1) {
+                (Some(k), Some(v)) => {
+                    fact.expression_attribute_names.insert(k, v);
+                }
+                (Some(k), None) => {
+                    fact.expression_attribute_names.remove(&k);
+                    fact.expression_attribute_names_uncertain = true;
+                }
+                (None, _) => {
+                    fact.expression_attribute_names.clear();
+                    fact.expression_attribute_names_uncertain = true;
+                }
             }
-            (Some(k), None) => {
-                fact.expression_attribute_names.remove(&k);
-            }
-            (None, _) => fact.expression_attribute_names.clear(),
-        },
-        "set_expression_attribute_names" => fact.expression_attribute_names.clear(),
+        }
+        "set_expression_attribute_names" => {
+            fact.expression_attribute_names.clear();
+            fact.expression_attribute_names_uncertain =
+                !matches!(eval_rust_opt(first, eval_rust_str), OptEval::None);
+        }
         "limit" => {
             fact.limit = first
                 .and_then(eval_rust_u64)
@@ -183,15 +191,4 @@ pub(super) fn apply_scalar_setter(
         _ => return false,
     }
     true
-}
-
-fn apply_opt_str(expr: Option<&Expr>, dst: &mut StaticValue<String>, unresolved: &mut bool) {
-    match eval_rust_opt(expr, eval_rust_str) {
-        OptEval::Some(s) => *dst = StaticValue::Known(s),
-        OptEval::None => *dst = StaticValue::Unknown,
-        OptEval::Dynamic => {
-            *dst = StaticValue::Unknown;
-            *unresolved = true;
-        }
-    }
 }

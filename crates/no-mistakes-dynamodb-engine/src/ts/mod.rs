@@ -90,6 +90,7 @@ fn analyze_program(
         for_await_paginator: false,
         direct_return_call_start: None,
         immediate_callee_start: None,
+        iife_return_exits: None,
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,

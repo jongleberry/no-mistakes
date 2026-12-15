@@ -28,6 +28,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) for_await_paginator: bool,
     pub(super) direct_return_call_start: Option<u32>,
     pub(super) immediate_callee_start: Option<u32>,
+    pub(super) iife_return_exits: Option<(usize, Vec<super::client_scope::BranchSnapshot>)>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
@@ -64,6 +65,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         self.direct_return_call_start = stmt.argument.as_ref().and_then(unwrap_call_start);
         walk::walk_return_statement(self, stmt);
         self.direct_return_call_start = prev;
+        self.record_iife_return_exit();
     }
 
     fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {

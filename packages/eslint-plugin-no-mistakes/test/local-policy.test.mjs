@@ -8,6 +8,7 @@ const { rules } = JSON.parse(fixture("local-policy/.oxlintrc.json"));
 const sources = {
   "bench.ts": fixture("local-policy/bench.ts"),
   "shop.ts": fixture("local-policy/shop.ts"),
+  "paths.ts": fixture("local-policy/paths.ts"),
   "studio.ts": fixture("local-policy/studio.ts"),
   "glaze.ts": fixture("local-policy/glaze.ts"),
 };

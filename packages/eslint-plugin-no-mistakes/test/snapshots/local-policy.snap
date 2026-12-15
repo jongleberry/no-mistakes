@@ -383,6 +383,28 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
+  "paths.ts": [
+    [
+      10,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      28,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      50,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      59,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "studio.ts": [],
   "glaze.ts": [
     [

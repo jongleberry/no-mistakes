@@ -1,5 +1,7 @@
 "use strict";
 
+const { resetBefore } = require("./factory-paths");
+
 function immediate(fn) {
   return (
     fn.parent?.type === "CallExpression" && fn.parent.callee === fn && !fn.generator && !fn.async
@@ -74,7 +76,7 @@ function atInvocation(context, event, invocations) {
   return { ...event, order, scope };
 }
 
-function skippedFallback(entries, index, context, returns) {
+function skippedFallback(entries, index, context, returns, variable) {
   const { ref, scope } = entries[index];
   const assignment = ref.writeExpr.parent;
   if (!["??=", "||="].includes(assignment.operator)) return false;
@@ -86,6 +88,7 @@ function skippedFallback(entries, index, context, returns) {
   )
     return false;
   const value = prior.ref.writeExpr;
+  if (resetBefore(context, assignment, variable)) return false;
   if (
     value.type === "Literal" &&
     (assignment.operator === "??=" ? value.value != null : Boolean(value.value))
@@ -120,7 +123,14 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
   const read = atInvocation(context, use, invocations);
   const entries = invocations.length
     ? original
-        .filter((entry) => visible(use.scope, entry.scope))
+        .filter(
+          (entry) =>
+            visible(use.scope, entry.scope) &&
+            !invocations.some(
+              ({ fn, exit }) =>
+                exit && entry.scope.block === fn && entry.ref.identifier.range[0] > exit.range[1],
+            ),
+        )
         .map((entry) => atInvocation(context, entry, invocations))
         .sort((a, b) => compare(b.order, a.order))
     : original;
@@ -130,7 +140,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
     // enclosing binding initialized after the function was defined.
     const future = compare(order, read.order) > 0;
     if (future && !live && scope === read.scope) continue;
-    if (skippedFallback(entries, index, context, returns)) continue;
+    if (skippedFallback(entries, index, context, returns, variable)) continue;
     yield ref;
     if (future && !live) continue;
     if (definite(ref, context.sourceCode.getAncestors(id), returns)) return;

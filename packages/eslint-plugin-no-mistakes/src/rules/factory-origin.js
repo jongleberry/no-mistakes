@@ -2,6 +2,7 @@
 
 const { binding, key, imported, globalName, unwrap } = require("./local-policy");
 
+const { selectedReturn } = require("./factory-paths");
 const { reachingWrites } = require("./factory-writes");
 
 function projection(id, context) {
@@ -113,10 +114,11 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           invocations.some((frame) => frame.fn === value && frame.call === head)
         )
           return false;
-        invocations.push({ fn: value, call: head });
+        const exit = selectedReturn(context, value, head, returns.get(value) ?? []);
+        invocations.push({ fn: value, call: head, exit });
         try {
           return value.body.type === "BlockStatement"
-            ? returns.get(value)?.some((result) => trace(result.argument, tail))
+            ? trace(exit?.argument, tail)
             : trace(value.body, tail);
         } finally {
           invocations.pop();

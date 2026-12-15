@@ -36,7 +36,7 @@ pub fn default_export_object<'a>(
 
 // Keep literal discovery separate from the proof needed to skip an unselected
 // config. Both must follow exactly the same aliases and nested calls.
-pub(super) fn export_value<'a>(
+pub(crate) fn export_value<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     known: impl Fn(&oxc_ast::ast::CallExpression<'_>) -> bool,

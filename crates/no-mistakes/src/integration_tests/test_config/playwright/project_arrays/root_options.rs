@@ -13,7 +13,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Options, bool)> {
+) -> Result<(Options, bool, bool)> {
     root_options_inner(program, object, source, path, resolver, false)
 }
 
@@ -24,7 +24,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     path: &Path,
     resolver: &dyn ImportResolution,
     graph: bool,
-) -> Result<(Options, bool)> {
+) -> Result<(Options, bool, bool)> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
@@ -52,7 +52,7 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
     if graph {
         // An unreadable root directory only affects projects inheriting it.
         options.directory_unknown |= options.directory_error.is_some();
-        return Ok((options, false));
+        return Ok((options, false, false));
     }
     let unproved_binding = !deadline_binding::direct_root(program, &ctx);
     if unproved_binding {
@@ -62,5 +62,16 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
             oxc_span::GetSpan::span(object),
         );
     }
-    Ok((options, unproved_binding))
+    // Deadline provenance requires an inline literal. Matchers also survive
+    // stable aliases and CommonJS exports of the same recovered object.
+    let exported =
+        crate::playwright::playwright_config::export_value(program, &ctx.bindings, |call| {
+            call.arguments.len() == 1
+                && deadline_binding::public_define_config(&call.callee, program, &ctx)
+        });
+    let matchers_known = matches!(
+        exported,
+        Some((oxc_ast::ast::Expression::ObjectExpression(root), false)) if root.span == object.span
+    );
+    Ok((options, unproved_binding, !matchers_known))
 }

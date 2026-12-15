@@ -94,6 +94,8 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
         "dynamic-dir.config.ts",
         "computed-dir.config.ts",
         "mixed.config.ts",
+        "mutated.config.ts",
+        "opaque.config.ts",
         "merged.config.ts",
         "merged-ignore.config.ts",
         "override.config.ts",
@@ -125,6 +127,9 @@ fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_ma
 
     for file in [
         "resolved-empty.config.ts",
+        "local.config.ts",
+        "commonjs.config.ts",
+        "wrapped.config.ts",
         "filtered.config.ts",
         "ignored.config.ts",
         "inherited.config.ts",

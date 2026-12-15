@@ -69,16 +69,15 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             projects: Vec::new(),
         });
     };
-    let (root_options, unproved_binding) =
+    let (root_options, unproved_binding, uncertain) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
     let (project_options, unresolved) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
     }
-    let merge = |project, known: bool| {
-        merge_project(config_dir, &root_options, project, !known, unproved_binding)
-    };
+    let merge =
+        |project, known: bool| merge_project(config_dir, &root_options, project, !known, uncertain);
     let mut any_unknown_dir = false;
     if project_options.is_empty() {
         let known = projects::effective_directory_known(

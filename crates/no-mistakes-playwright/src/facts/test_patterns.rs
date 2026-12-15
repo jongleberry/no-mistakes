@@ -136,14 +136,14 @@ pub struct PatternOptions {
 impl PatternOptions {
     /// With no testDir, any relative glob or unknown alternative may include
     /// the file. A literal ignore regex alone is enough to exclude it.
-    pub(crate) fn may_match(&self, path: &Path) -> bool {
+    pub fn may_match(&self, path: &Path) -> bool {
         let Some(native) = path.to_str() else {
             return true;
         };
         self.may_match_paths(native, &super::paths::slash_path(path))
     }
 
-    pub(crate) fn may_match_paths(&self, native: &str, portable: &str) -> bool {
+    pub fn may_match_paths(&self, native: &str, portable: &str) -> bool {
         let matches = |patterns: &Patterns| {
             patterns.regexes.iter().any(|regex| {
                 regex.is_match(native) || (native != portable && regex.is_match(portable))

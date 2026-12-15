@@ -29,7 +29,11 @@ pub(super) fn direct_root(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> bool {
     })
 }
 
-fn public_define_config(callee: &Expression<'_>, program: &Program<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(super) fn public_define_config(
+    callee: &Expression<'_>,
+    program: &Program<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
     let (name, namespace) = match unwrap_ts_wrappers(callee) {
         Expression::Identifier(identifier) => (identifier.name.as_str(), false),
         Expression::StaticMemberExpression(member) if member.property.name == "defineConfig" => {

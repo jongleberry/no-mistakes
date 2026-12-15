@@ -72,7 +72,7 @@ pub(super) fn create<'a>(
     let creation_uncertain = !matches!(plan.guard, replay::Guard::Apply)
         || (if_not_exists && !temporary && tables.view_has_ambiguous_match(&target, bare));
     if !if_not_exists && !temporary {
-        tables.retire_creation(&target);
+        tables.retire_creation(&target, creation.namespace);
     }
     tables.insert(
         target,

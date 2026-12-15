@@ -1,4 +1,4 @@
-use super::{relation_suffix_key, LiveTables};
+use super::{relation_suffix_key, LiveTables, SqlCreationNamespace};
 
 use std::collections::BTreeSet;
 #[derive(Clone)]
@@ -17,7 +17,10 @@ impl LiveTables<'_> {
         self.absent.insert(self.baseline_key(&key));
     }
 
-    pub(in super::super) fn retire_creation(&mut self, key: &str) {
+    pub(in super::super) fn retire_creation(&mut self, key: &str, scope: &SqlCreationNamespace) {
+        if key == relation_suffix_key(key) && !matches!(scope, SqlCreationNamespace::Ambient) {
+            return;
+        }
         let target = self.baseline_key(key);
         self.retire_unresolved_add(&target, None);
         self.absent.remove(&target);

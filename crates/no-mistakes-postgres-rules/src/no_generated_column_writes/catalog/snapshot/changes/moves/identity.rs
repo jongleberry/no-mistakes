@@ -24,7 +24,7 @@ pub(in super::super) fn identities(
         && matches!(scope, None | Some(SqlCreationNamespace::Ambient))
         && !names.contains(&source)
     {
-        return None;
+        return Some((relation.to_owned(), destination));
     }
     if source == relation && relation_suffix_key(relation) == relation && !names.contains(relation)
     {

@@ -1357,6 +1357,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql:11: write to `public.crossed` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.crossed SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "writes.sql",
           "line": 1,
           "message": "writes.sql:1: write to `public.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
@@ -1428,8 +1436,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moves.sql",
-          "line": 1,
-          "message": "moves.sql:1: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
+          "import": "archive.refilled.g",
+          "line": 3,
+          "message": "moves.sql:3: do not write generated column `archive.refilled.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.refilled SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "moves.sql",
+          "line": 4,
+          "message": "moves.sql:4: a later SET SCHEMA leaves the definition of `app.role_item` uncertain at this write; specify the source schema and table definition or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE app.role_item SET g = 1;",
           "target": "unanalyzable"

@@ -81,3 +81,36 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
     }
 }
+
+impl<'a> ChunkCalls<'_, 'a> {
+    fn read_only_map_result(&self, call: &CallExpression<'_>) -> Option<ChunkValue> {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return None;
+        };
+        let [argument] = call.arguments.as_slice() else {
+            return None;
+        };
+        if call.optional || member.optional || member.property.name != "map" {
+            return None;
+        }
+        let mapper = argument.as_expression()?;
+        if !bounded_callback_hides_source(mapper) {
+            return None;
+        }
+        if self.argument(&member.object) != ChunkValue::Batch {
+            return None;
+        }
+        mapper_value(mapper, self.collector, &self.values)
+    }
+
+    fn visit_chunk_assignment(
+        &mut self,
+        assignment: &AssignmentExpression<'a>,
+        statement_block: Option<oxc_span::Span>,
+    ) {
+        walk::walk_assignment_expression(self, assignment);
+        crate::hooks::record_work("ts_facts.chunk_assignments", 1);
+        self.track_mutable_assignment(assignment, statement_block);
+        self.invalidate_references(&assignment.right, false);
+    }
+}

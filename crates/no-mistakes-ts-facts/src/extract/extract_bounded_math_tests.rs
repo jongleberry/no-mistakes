@@ -106,7 +106,10 @@ fn chunk_item_provenance_requires_a_stable_replacement() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
     );
-    assert_eq!(unbounded_read_lines(source), [22, 31, 41, 61, 71, 81, 100]);
+    assert_eq!(
+        unbounded_read_lines(source),
+        [22, 31, 41, 61, 71, 81, 100, 110, 120]
+    );
 }
 
 #[test]

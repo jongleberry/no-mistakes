@@ -100,3 +100,33 @@ export async function fieldWrite(ids: string[]) {
     await read(chunk, filter.status);
   }
 }
+
+export async function arrayDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { status: 'open' };
+    filter = { status: 'closed' };
+    [filter = { status: ids[i] }] = [];
+    await read(chunk, filter.status);
+  }
+}
+
+export async function shorthandDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { status: 'open' };
+    filter = { status: 'closed' };
+    ({ filter = { status: ids[i] } } = {});
+    await read(chunk, filter);
+  }
+}
+
+export async function independentDefault(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { status: 'open' };
+    filter = { status: 'closed' };
+    [filter = { status: 'all' }] = [];
+    await read(chunk, filter.status);
+  }
+}

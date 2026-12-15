@@ -94,37 +94,6 @@ impl<'a> ChunkCalls<'_, 'a> {
         };
         self.values.get(id.name.as_str())
     }
-
-    fn read_only_map_result(&self, call: &CallExpression<'_>) -> Option<ChunkValue> {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
-            return None;
-        };
-        let [argument] = call.arguments.as_slice() else {
-            return None;
-        };
-        if call.optional || member.optional || member.property.name != "map" {
-            return None;
-        }
-        let mapper = argument.as_expression()?;
-        if !bounded_callback_hides_source(mapper) {
-            return None;
-        }
-        if self.argument(&member.object) != ChunkValue::Batch {
-            return None;
-        }
-        mapper_value(mapper, self.collector, &self.values)
-    }
-
-    fn visit_chunk_assignment(
-        &mut self,
-        assignment: &AssignmentExpression<'a>,
-        statement_block: Option<oxc_span::Span>,
-    ) {
-        walk::walk_assignment_expression(self, assignment);
-        crate::hooks::record_work("ts_facts.chunk_assignments", 1);
-        self.track_mutable_assignment(assignment, statement_block);
-        self.invalidate_references(&assignment.right, false);
-    }
 }
 
 impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
@@ -138,6 +107,33 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         self.visit_chunk_assignment(assignment, None);
+    }
+
+    // A missing property can select an item even when the RHS is an empty literal.
+    fn visit_assignment_target_with_default(
+        &mut self,
+        target: &oxc_ast::ast::AssignmentTargetWithDefault<'a>,
+    ) {
+        walk::walk_assignment_target_with_default(self, target);
+        if self.argument(&target.init) != ChunkValue::Independent {
+            self.invalidate_references(&target.init, false);
+            extract_value_flow::root_targets::for_each_root(&target.binding, |name, offset| {
+                self.mark_assigned_item(name, offset);
+            });
+        }
+    }
+
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        property: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        walk::walk_assignment_target_property_identifier(self, property);
+        if let Some(init) = &property.init {
+            if self.argument(init) != ChunkValue::Independent {
+                self.invalidate_references(init, false);
+                self.mark_assigned_item(property.binding.name.as_str(), property.binding.span.start);
+            }
+        }
     }
 
     fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {

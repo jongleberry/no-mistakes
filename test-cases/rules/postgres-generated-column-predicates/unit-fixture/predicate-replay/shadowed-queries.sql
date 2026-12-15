@@ -1,0 +1,1 @@
+SELECT id FROM public.items WHERE g = 'x'; SELECT id FROM items WHERE g = 'x'; SELECT id FROM pg_temp.items WHERE g = 'x';

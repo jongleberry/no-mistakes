@@ -1,65 +1,20 @@
 use super::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::{relative_slash_path, TS_JS_EXTENSIONS};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) mod compile;
 use compile::compile_options;
+use no_mistakes_postgres_rules::generated_column_predicates::CompiledOptions;
+pub use no_mistakes_postgres_rules::generated_column_predicates::RULE_ID;
+pub(in crate::codebase::rules) use no_mistakes_postgres_rules::generated_column_predicates::{
+    compile, Options,
+};
 mod scan;
-mod validate;
-
-pub const RULE_ID: &str = "postgres-generated-column-predicates";
-
 pub(crate) use check_with_files as check;
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct ExtraGeneratedColumn {
-    pub(crate) table: String,
-    pub(crate) column: String,
-    pub(crate) source_column: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    include: Vec<String>,
-    exclude: Vec<String>,
-    sql_include: Vec<String>,
-    #[serde(default)]
-    sql_include_locked: bool,
-    import_specifier: String,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    unanalyzable_sql: String,
-    functions: Option<Vec<String>>,
-    require_argument_is_primary_key: Option<bool>,
-    clauses: Option<Vec<String>>,
-    extra_generated_columns: Vec<ExtraGeneratedColumn>,
-}
-
-pub(crate) struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
-    fail_unanalyzable: bool,
-    advise_unanalyzable: bool,
-    functions: Vec<String>,
-    require_primary_key: bool,
-    where_clause: bool,
-    join_clause: bool,
-    order_clause: bool,
-    extras: Vec<ExtraGeneratedColumn>,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,

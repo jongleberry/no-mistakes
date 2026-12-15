@@ -3,15 +3,12 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
     let root = fixture("fail");
     let listed = root.join("src/listed.ts");
     let embedded_path = root.join("src/embedded.ts");
-    let opts = compile_options(&Options {
-        extra_generated_columns: vec![ExtraGeneratedColumn {
-            table: "orders".to_string(),
-            column: "total".to_string(),
-            source_column: "id".to_string(),
-        }],
-        ..Default::default()
-    })
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-generated-column-predicates/configs/extra-invoices.yml"
+    )))
     .unwrap();
+    let opts = compile_options(&config.rules[0].try_rule_options().unwrap()).unwrap();
     let mut facts = crate::codebase::check_facts::CheckFactMap::default();
     facts.enable_sql_verdicts();
     let mut file = crate::codebase::check_facts::CheckFileFacts::default();

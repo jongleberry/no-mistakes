@@ -1,28 +1,6 @@
-use anyhow::Result;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum UnanalyzableSqlMode {
-    Fail,
-    Ignore,
-    Advise,
-}
-
-pub fn unanalyzable_sql_mode(rule: &str, value: &str) -> Result<UnanalyzableSqlMode> {
-    match value.trim() {
-        "" => Ok(UnanalyzableSqlMode::Fail),
-        other if other.eq_ignore_ascii_case("fail") => Ok(UnanalyzableSqlMode::Fail),
-        other if other.eq_ignore_ascii_case("ignore") => Ok(UnanalyzableSqlMode::Ignore),
-        other if other.eq_ignore_ascii_case("advise") => Ok(UnanalyzableSqlMode::Advise),
-        other => anyhow::bail!(
-            "{rule}: unanalyzableSql must be `fail`, `ignore`, or `advise`, got `{other}`"
-        ),
-    }
-}
-
-/// Parse `unanalyzableSql`: empty/`fail` fail closed, `ignore`/`advise` do not.
-pub fn fail_unanalyzable_sql(rule: &str, value: &str) -> Result<bool> {
-    Ok(unanalyzable_sql_mode(rule, value)? == UnanalyzableSqlMode::Fail)
-}
+pub use no_mistakes_postgres_engine::rule_options::{
+    fail_unanalyzable_sql, unanalyzable_sql_mode, UnanalyzableSqlMode,
+};
 
 /// The request needs a report-local proof sink when any effective SQL rule
 /// application asks for non-failing residual diagnostics.
@@ -83,6 +61,3 @@ pub fn has_sql_advice(config: &crate::config::v2::NoMistakesConfig) -> bool {
         })
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

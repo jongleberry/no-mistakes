@@ -1,0 +1,1 @@
+CREATE TABLE audit.items (id text, g text); CREATE TABLE billing.items (id text, g text);

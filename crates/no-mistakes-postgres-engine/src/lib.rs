@@ -11,10 +11,12 @@ pub mod executor_detachment;
 pub mod fx {
     pub use no_mistakes_ts_facts::fx::*;
 }
+pub mod generated_replay;
 pub mod hooks;
 pub mod lock_inventory;
 pub mod on_conflict;
 pub mod options;
+pub mod rule_options;
 pub mod statements;
 #[cfg(test)]
 pub(crate) mod test_support;

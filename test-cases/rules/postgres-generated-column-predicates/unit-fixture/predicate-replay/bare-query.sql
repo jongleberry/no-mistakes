@@ -1,0 +1,1 @@
+SELECT id FROM items WHERE g = 'x';

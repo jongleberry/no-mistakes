@@ -1,0 +1,1 @@
+CREATE TEMP TABLE items (id text, g text);

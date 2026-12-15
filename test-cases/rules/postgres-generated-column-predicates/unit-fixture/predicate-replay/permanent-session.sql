@@ -1,0 +1,1 @@
+CREATE TABLE items (id int); ALTER TABLE items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;

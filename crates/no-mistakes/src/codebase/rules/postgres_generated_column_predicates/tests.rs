@@ -76,8 +76,8 @@ fn unresolved_search_path_reports_or_advises_on_tracked_column_predicates() {
         )
         .unwrap();
         facts.enable_sql_verdicts();
-        let findings = check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts)
-            .unwrap();
+        let findings =
+            check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
         let advisories = facts
             .sql_advisories
             .get()

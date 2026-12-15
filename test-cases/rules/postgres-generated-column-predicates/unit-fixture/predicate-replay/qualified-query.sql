@@ -1,0 +1,1 @@
+SELECT id FROM public.items WHERE g = 'x';

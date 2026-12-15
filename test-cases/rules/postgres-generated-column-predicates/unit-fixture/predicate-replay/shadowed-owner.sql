@@ -1,0 +1,1 @@
+CREATE TABLE public.items (id text); CREATE TEMP TABLE items (id text);

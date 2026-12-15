@@ -11,6 +11,7 @@ pub mod explicit_columns;
 pub mod finite_text_columns;
 pub mod fk_index;
 pub mod function_name;
+pub mod generated_column_predicates;
 pub mod grouping_not_aggregation;
 pub mod held_client;
 pub mod idempotent_insert;

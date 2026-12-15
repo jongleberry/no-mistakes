@@ -1,0 +1,1 @@
+SET search_path TO audit; CREATE TABLE items (id text, g text);

@@ -1,0 +1,1 @@
+CREATE TABLE archive.items (id text, g text);

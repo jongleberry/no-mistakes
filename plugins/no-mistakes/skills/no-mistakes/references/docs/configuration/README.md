@@ -234,6 +234,8 @@ and `ignore` are non-failing options.
 Declare only tables that share the template's columns.
 
 `postgres-explicit-columns` uses the declared column count.
+`postgres-required-predicates` uses column names and positions for explicit
+`requireColumns` checks on the generated table, including aliases and joins.
 `postgres-json-relation-ids` uses column positions to identify the destination
 of positional inserts and match exceptions on the generated table.
 `postgres-no-transformed-uuid-predicates` uses declared column types.

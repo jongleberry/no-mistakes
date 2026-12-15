@@ -87,7 +87,9 @@ fn judge(
                     let Some(catalog) = catalog else {
                         return SqlBranchJudgment::abstain("missing-relation-catalog");
                     };
-                    if !columns::known_relation(catalog, &relation.table) {
+                    if !columns::known_relation(catalog, &relation.table)
+                        && catalog.runtime_table_columns(&relation.table).is_none()
+                    {
                         uncertainty.get_or_insert("unknown-relation");
                         continue;
                     }

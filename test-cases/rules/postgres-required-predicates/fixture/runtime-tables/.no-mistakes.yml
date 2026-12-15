@@ -1,0 +1,17 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [schema.sql]
+  runtimeTables:
+    - pattern: 'public\.events_[0-9]{6}'
+      template: public.events
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      sqlInclude: [queries.sql]
+      relations:
+        - table: events_202601
+          requireColumns: [tenant_id]
+        - table: events_archive
+          requireColumns: [tenant_id]

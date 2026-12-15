@@ -6,6 +6,9 @@ use std::path::Path;
 
 pub(super) fn validate_v2_config(config: &NoMistakesConfig, path: &Path) -> Result<()> {
     validate_projects(config)?;
+    no_mistakes_postgres_engine::catalog::RuntimeTablePatterns::compile(
+        &config.postgres_catalog.runtime_tables,
+    )?;
     for (index, rule) in config.rules.iter().enumerate() {
         if rule.rule.trim().is_empty() {
             anyhow::bail!("rules[{index}].rule is required");

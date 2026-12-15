@@ -43,17 +43,16 @@ impl JoinPrefix {
 }
 
 pub(super) fn full_column_layout(catalog: &SchemaCatalog, name: &str) -> Option<Vec<String>> {
-    if let Some(table) = catalog.relation(name) {
-        if table.columns.is_empty()
-            || table.columns.first()?.ordinal_position == 0
-            || table
-                .columns
+    if let Some(columns) = catalog.relation_columns(name) {
+        if columns.is_empty()
+            || columns.first()?.ordinal_position == 0
+            || columns
                 .windows(2)
                 .any(|pair| pair[0].ordinal_position == pair[1].ordinal_position)
         {
             return None;
         }
-        return Some(table.columns.iter().map(|c| c.name.clone()).collect());
+        return Some(columns.iter().map(|c| c.name.clone()).collect());
     }
     catalog
         .view_column_layout(name)

@@ -365,7 +365,10 @@ once, on that entry in the rules file.
 
 Declare generated tables in `postgresCatalog.runtimeTables` and include the
 migration that defines their parent or template. `postgres-explicit-columns`
-uses the template's column count. For positional JSON inserts,
+uses the template's column count. For `postgres-required-predicates`, set
+`relations[].table` to the generated name and `requireColumns` to its required
+columns. The check resolves aliases and join ownership using the template's
+column order without copying its partition key. For positional JSON inserts,
 `postgres-json-relation-ids` uses template ordinals to identify target columns. `postgres-no-transformed-uuid-predicates`
 uses its column types. Missing index evidence on a generated table is reported
 by default: the common `unanalyzable` policy defaults to `report` (equivalent
@@ -379,6 +382,9 @@ postgresCatalog:
     - pattern: 'public\.events_[0-9]{6}'
       template: public.events
 ```
+
+Config loading rejects empty or malformed patterns and invalid table names.
+The error identifies the declaration index and field.
 
 Each `pattern` is a Rust regular expression matched against the entire
 normalized SQL relation name. Use qualified references such as

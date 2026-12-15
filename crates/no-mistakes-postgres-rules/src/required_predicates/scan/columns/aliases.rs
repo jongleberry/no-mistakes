@@ -93,8 +93,8 @@ impl<'a> Occurrence<'a> {
             return Some(false);
         };
         let name = &self.relation.table;
-        if let Some(table) = catalog.relation(name) {
-            return Some(table.columns.iter().any(|info| info.name == column));
+        if let Some(columns) = catalog.relation_columns(name) {
+            return Some(columns.iter().any(|info| info.name == column));
         }
         if let Some(names) = catalog.view_column_names(name) {
             return Some(names.contains(column));
@@ -119,7 +119,7 @@ pub(super) fn uncertain_physical_names(target: &Occurrence<'_>) -> BTreeSet<Stri
 
 pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &SqlRelationPredicateFact) -> bool {
     !Occurrence::new(relation, Some(catalog)).has_unresolved_aliases()
-        && (catalog.relation(&relation.table).is_some()
+        && (catalog.relation_columns(&relation.table).is_some()
             || catalog.view_column_names(&relation.table).is_some()
             || catalog.builtin_relation(&relation.table).is_some())
 }

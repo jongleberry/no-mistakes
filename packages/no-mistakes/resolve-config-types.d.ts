@@ -127,6 +127,7 @@ export interface PostgresCatalogConflictAllowance extends DeclaredConfigObject {
 
 /**
  * Column shape for runtime-generated tables matching a PostgreSQL relation name.
+ * Required predicates resolve column ownership and aliases on the generated name.
  * Index evidence comes from the actual relation. Missing index evidence
  * follows the UUID predicate rule's unanalyzableSql policy.
  */

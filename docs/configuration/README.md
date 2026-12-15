@@ -5,6 +5,18 @@ Repository settings define the scope of analysis and the policies that govern fi
 PostgreSQL checks can use migration SQL alone. A saved catalog or live
 database can supply facts the migrations leave unknown.
 
+### Runtime-generated PostgreSQL tables
+
+A migration may define a parent table while the application creates monthly
+partitions. With `postgresCatalog.runtimeTables`, a reference such as
+`public.events_202601` can use the replayed columns of `public.events`.
+For example, `postgres-required-predicates` can tell which table owns an
+unqualified tenant column in a join. The generated table has its own identity.
+Its indexes and partition keys still require independent evidence.
+
+An unmatched name such as `public.events_archive` follows the rule's existing
+`unanalyzable` policy. See the [declaration example](../../plugins/no-mistakes/skills/no-mistakes/references/postgres-source.md#runtime-generated-tables).
+
 ## Topics
 
 - [Suppression hygiene](suppressions.md)

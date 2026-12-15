@@ -1,0 +1,23 @@
+use super::super::check_json_snapshot::assert_saved_fixture_report;
+use super::{rules_path, RULE};
+
+#[test]
+fn postgres_required_predicates_runtime_tables_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "runtime-tables");
+    let embedded = rules_path(RULE, "fixture", "runtime-tables-embedded");
+    let cases = [
+        ("sql", root.clone(), root.join(".no-mistakes.yml")),
+        (
+            "embedded",
+            embedded.clone(),
+            embedded.join(".no-mistakes.yml"),
+        ),
+        ("invalid", root.clone(), root.join("invalid.yml")),
+    ];
+    assert_saved_fixture_report(
+        "postgres_required_predicates_runtime_tables",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

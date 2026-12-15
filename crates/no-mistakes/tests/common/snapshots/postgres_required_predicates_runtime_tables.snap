@@ -1,0 +1,220 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "embedded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "import": "public.events_202601.tenant_id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT on public.events_202601 does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "export const missing = query(\"SELECT id FROM public.events_202601\");",
+          "target": "public.events_202601"
+        },
+        {
+          "file": "queries.ts",
+          "import": "public.events_archive.tenant_id",
+          "line": 5,
+          "message": "queries.ts:5: SELECT on public.events_archive does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "export const unknown = query(\"SELECT id FROM public.events_archive\");",
+          "target": "public.events_archive"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            126,
+            62
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:events_202601:column:tenant_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            126,
+            62
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:events_archive:column:tenant_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            151,
+            195
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:events_archive:column:tenant_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            151,
+            195
+          ],
+          "status": "violation",
+          "subcheck": "relation:events_202601:column:tenant_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            220,
+            265
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:events_202601:column:tenant_id"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            220,
+            265
+          ],
+          "status": "abstain",
+          "subcheck": "relation:events_archive:column:tenant_id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: postgresCatalog.runtimeTables[0].template must name a PostgreSQL table\n"
+  },
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "import": "e.tenant_id",
+          "line": 5,
+          "message": "queries.sql:5: could not prove which relation the predicate constrains for relation:events_archive:column:tenant_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT e.id FROM public.events_archive AS e(id, owner) WHERE e.owner = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.events_202601.tenant_id",
+          "line": 4,
+          "message": "queries.sql:4: SELECT on public.events_202601 does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.events_202601;",
+          "target": "public.events_202601"
+        }
+      ],
+      "sqlVerdicts": [],
+      "warnings": []
+    }
+  }
+}

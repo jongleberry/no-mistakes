@@ -71,7 +71,7 @@ fn advise_without_source_records_an_empty_span() {
     let verdicts = facts.borrow().clone();
     assert!(verdicts
         .iter()
-        .any(|v| v.residual_reasons[0].contains("ADD COLUMN IF NOT EXISTS")));
+        .any(|v| v.residual_reasons[0].contains("guarded ADD COLUMN leaves generated status uncertain")));
 }
 
 #[test]

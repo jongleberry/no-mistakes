@@ -47,7 +47,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "filesystem",
           "file": "suppressed/a_visible.rs",
           "line": 1,
-          "reason": "duplicated code also appears at suppressed/b_suppressed.rs:2–9 (66 matching tokens, 100.0% similarity); extract a shared helper",
+          "reason": "duplicated code also appears at suppressed/b_suppressed.rs:2–9 (68 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceFile": "suppressed/b_suppressed.rs",
           "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {"

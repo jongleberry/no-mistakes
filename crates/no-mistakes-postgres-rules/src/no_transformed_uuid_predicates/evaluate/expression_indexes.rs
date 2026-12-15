@@ -1,20 +1,9 @@
 use super::{ColumnOwner, Columns};
-use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
 use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
+use no_mistakes_postgres_sql::expression_index::{catalog_tokens, strip_redundant_nesting, tokens};
+use no_mistakes_postgres_sql::statements::SqlTransformedColumnUseFact;
 use sqlparser::ast::{Expr, InTarget, VisitorMut};
 use std::ops::ControlFlow;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "expression_index_casts_tests.rs"]
-mod cast_tests;
-#[path = "expression_index_casts.rs"]
-mod casts;
-
-#[path = "expression_index_nesting.rs"]
-mod expression_index_nesting;
-
-#[path = "expression_index_tokens.rs"]
-mod expression_index_tokens;
-use expression_index_tokens::{catalog_tokens, tokens};
 
 pub(super) type IndexCache = dashmap::DashMap<
     (usize, String),
@@ -69,7 +58,7 @@ impl<'a> Columns<'a> {
         if expression.visit_mut_erased(&mut Unqualify).is_break() {
             return IndexEvidence::Absent;
         }
-        expression_index_nesting::strip_redundant_nesting(&mut expression);
+        strip_redundant_nesting(&mut expression);
         let expression = expression.to_string();
         let expression_tokens = tokens(&expression);
         table
@@ -86,7 +75,7 @@ impl<'a> Columns<'a> {
                 if key.column.is_some() || !(index.state_unobserved || key.ordering_supported) {
                     return None;
                 }
-                let matches = crate::codebase::postgres::expression_matches(
+                let matches = no_mistakes_postgres_engine::expression_matches(
                     &key.expression,
                     &expression,
                     false,
@@ -137,7 +126,7 @@ impl<'a> Columns<'a> {
     }
 }
 
-pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
+pub const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
 pub(in super::super) const UNOBSERVED_RUNTIME_INDEX_INVENTORY: &str =
     "unobserved-runtime-index-inventory";
 
@@ -188,7 +177,3 @@ impl VisitorMut for Unqualify {
         ControlFlow::Continue(())
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "expression_index_fallback_tests.rs"]
-mod expression_index_fallback_tests;

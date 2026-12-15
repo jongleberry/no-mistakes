@@ -1796,6 +1796,7 @@ name = "no-mistakes-postgres-rules"
 version = "0.109.139"
 dependencies = [
  "anyhow",
+ "dashmap",
  "no-mistakes-invocation",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-sql",

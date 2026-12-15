@@ -1,5 +1,5 @@
 use super::{Columns, IndexEvidence};
-use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
+use no_mistakes_postgres_sql::statements::SqlTransformedColumnUseFact;
 
 impl Columns<'_> {
     pub(super) fn anchor_index(&self, use_: &SqlTransformedColumnUseFact) -> IndexEvidence {

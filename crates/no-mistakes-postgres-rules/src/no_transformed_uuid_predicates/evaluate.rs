@@ -1,26 +1,25 @@
-use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
+use no_mistakes_postgres_sql::statements::SqlTransformedColumnUseFact;
 mod anchored;
 mod expression_indexes;
 mod ownership;
 #[path = "view_columns.rs"]
 pub(super) mod view_columns;
-use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
 use expression_indexes::IndexEvidence;
-pub(super) use expression_indexes::{
-    UNOBSERVED_EXPRESSION_INDEX, UNOBSERVED_RUNTIME_INDEX_INVENTORY,
-};
+pub use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
+pub(super) use expression_indexes::UNOBSERVED_RUNTIME_INDEX_INVENTORY;
+use no_mistakes_postgres_engine::{SchemaCatalog, SqlBranchJudgment};
 use ownership::ColumnOwner;
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;
 
-pub(super) struct Columns<'a> {
+pub struct Columns<'a> {
     catalog: &'a SchemaCatalog,
     expression_indexes: expression_indexes::IndexCache,
     check_transformed_joins: bool,
     tables: BTreeMap<&'a str, BTreeMap<String, ColumnUuid>>,
 }
 impl<'a> Columns<'a> {
-    pub(super) fn new(catalog: &'a SchemaCatalog) -> Self {
+    pub fn new(catalog: &'a SchemaCatalog) -> Self {
         let mut tables: BTreeMap<_, _> = catalog
             .tables()
             .map(|table| {
@@ -44,12 +43,12 @@ impl<'a> Columns<'a> {
             check_transformed_joins: false,
         }
     }
-    pub(super) fn with_transformed_joins(mut self, enabled: bool) -> Self {
+    pub fn with_transformed_joins(mut self, enabled: bool) -> Self {
         self.check_transformed_joins = enabled;
         self
     }
 
-    pub(super) fn resolve<'source>(
+    pub fn resolve<'source>(
         &'source self,
         use_: &'source SqlTransformedColumnUseFact,
     ) -> Result<(&'source str, bool), &'static str> {
@@ -144,7 +143,7 @@ impl<'a> Columns<'a> {
         unresolved.map_or(Ok(!use_.expression_relations.is_empty()), Err)
     }
 
-    pub(super) fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {
+    pub fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {
         let mut unknown = None;
         for use_ in uses {
             match self.resolve(use_) {
@@ -158,7 +157,7 @@ impl<'a> Columns<'a> {
 }
 // Type and key policy live here, independently of syntactic predicate extraction.
 fn is_uuid(data_type: &str) -> bool {
-    let parts = crate::codebase::postgres::decoded_parts(data_type);
+    let parts = no_mistakes_postgres_sql::decoded_parts(data_type);
     matches!(parts.as_slice(), [name] if name == "uuid")
         || matches!(parts.as_slice(), [schema, name] if schema == "pg_catalog" && name == "uuid")
 }

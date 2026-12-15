@@ -1,5 +1,26 @@
+use super::{catalog_tokens, tokens};
+
 #[test]
-fn equivalent_cast_spellings_share_expression_index_tokens() {
+fn catalog_tokens_keep_source_when_normalization_is_not_parentheses() {
+    let unparsed = "lower(id::text";
+    assert_eq!(catalog_tokens(unparsed), tokens(unparsed));
+
+    let printed = "lower(id NOTNULL)";
+    let kept = catalog_tokens(printed).expect("source tokens");
+    assert_eq!(kept, tokens(printed).expect("raw tokens"));
+    let displayed = crate::parse_postgres_expression(printed)
+        .expect("parsed")
+        .to_string();
+    assert_ne!(kept, tokens(&displayed).expect("printed tokens"));
+
+    assert_eq!(
+        catalog_tokens("lower((id)::text)"),
+        tokens("lower(id::text)")
+    );
+}
+
+#[test]
+fn equivalent_cast_spellings_share_tokens() {
     for (left, right) in [
         ("CAST(id AS text)", "id::text"),
         ("cast(id as TEXT)", "id::text"),
@@ -98,16 +119,12 @@ fn equivalent_cast_spellings_share_expression_index_tokens() {
         ("CAST(a.+1 AS text)", "(a.+1)::text"),
         ("CAST(EXISTS 1 AS text)", "(EXISTS 1)::text"),
     ] {
-        assert_eq!(
-            super::tokens(left),
-            super::tokens(right),
-            "{left} vs {right}"
-        );
+        assert_eq!(tokens(left), tokens(right), "{left} vs {right}");
     }
 }
 
 #[test]
-fn distinct_cast_spellings_keep_expression_index_tokens() {
+fn distinct_cast_spellings_keep_tokens() {
     for (left, right) in [
         ("CAST(id AS uuid)", "id::text"),
         ("CAST(id AS \"text\")", "id::text"),
@@ -145,11 +162,7 @@ fn distinct_cast_spellings_keep_expression_index_tokens() {
         ("CAST(ALL (x) AS boolean)", "ALL (x)::boolean"),
         ("CAST(SOME (x) AS boolean)", "SOME (x)::boolean"),
     ] {
-        assert_ne!(
-            super::tokens(left),
-            super::tokens(right),
-            "{left} vs {right}"
-        );
-        assert!(super::tokens(left).is_some(), "{left}");
+        assert_ne!(tokens(left), tokens(right), "{left} vs {right}");
+        assert!(tokens(left).is_some(), "{left}");
     }
 }

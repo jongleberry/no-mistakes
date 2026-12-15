@@ -1,5 +1,5 @@
 use sqlparser::tokenizer::Token;
-#[path = "expression_index_cast_operands.rs"]
+#[path = "cast_operands.rs"]
 mod operands;
 
 pub(super) fn normalize(tokens: &mut Vec<Token>) {

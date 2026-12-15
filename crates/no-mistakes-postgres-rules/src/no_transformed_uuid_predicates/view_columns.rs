@@ -1,7 +1,7 @@
-use crate::codebase::postgres::idents::{
+use no_mistakes_postgres_engine::{CatalogView, SchemaCatalog};
+use no_mistakes_postgres_sql::idents::{
     ident_key, object_name_identity, relation_part_key, unwrap_expr,
 };
-use crate::codebase::postgres::{CatalogView, SchemaCatalog};
 use sqlparser::ast::{
     Expr, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableFactor,
     WildcardAdditionalOptions,

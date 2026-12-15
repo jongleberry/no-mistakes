@@ -8,7 +8,7 @@ const UNARY: u8 = 13;
 const CAST: u8 = 15;
 const PRIMARY: u8 = 17;
 
-pub(super) fn strip_redundant_nesting(expression: &mut Expr) {
+pub fn strip_redundant_nesting(expression: &mut Expr) {
     delimit(expression);
 }
 

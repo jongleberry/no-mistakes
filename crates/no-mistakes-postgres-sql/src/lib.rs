@@ -21,6 +21,7 @@ pub mod bound_expr;
 pub mod catalog_hooks;
 pub mod conflict;
 pub mod dml;
+pub mod expression_index;
 pub mod function_calls;
 pub mod idents;
 pub mod lock_inventory;

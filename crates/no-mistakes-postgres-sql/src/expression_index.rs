@@ -1,13 +1,20 @@
-use super::{casts, expression_index_nesting};
+//! PostgreSQL expression index token normalization for catalog comparisons.
+mod casts;
+mod nesting;
+pub use nesting::strip_redundant_nesting;
+
+#[cfg(all(test, nm_shard_all))]
+mod tests;
+
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
-pub(super) fn catalog_tokens(expression: &str) -> Option<Vec<Token>> {
+pub fn catalog_tokens(expression: &str) -> Option<Vec<Token>> {
     let raw = tokens(expression)?;
-    let Some(mut parsed) = crate::codebase::postgres::parse_postgres_expression(expression) else {
+    let Some(mut parsed) = crate::parse_postgres_expression(expression) else {
         return Some(raw);
     };
-    expression_index_nesting::strip_redundant_nesting(&mut parsed);
+    nesting::strip_redundant_nesting(&mut parsed);
     match tokens(&parsed.to_string()) {
         Some(normalized) if parentheses_only(&raw, &normalized) => Some(normalized),
         _ => Some(raw),
@@ -23,7 +30,7 @@ fn parentheses_only(left: &[Token], right: &[Token]) -> bool {
     significant(left).eq(significant(right))
 }
 
-pub(super) fn tokens(expression: &str) -> Option<Vec<Token>> {
+pub fn tokens(expression: &str) -> Option<Vec<Token>> {
     let mut tokens: Vec<_> = Tokenizer::new(&PostgreSqlDialect {}, expression)
         .tokenize()
         .ok()?

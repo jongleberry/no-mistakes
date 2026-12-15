@@ -8,12 +8,10 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod access_path_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod coverage_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod effort_tests;
-mod evaluate;
+use no_mistakes_postgres_rules::no_transformed_uuid_predicates as evaluate;
 mod groups;
 mod low;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -22,7 +20,7 @@ mod scan;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
-pub const RULE_ID: &str = "postgres-no-transformed-uuid-predicates";
+pub use evaluate::RULE_ID;
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
@@ -139,7 +137,5 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod cache_tests;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod joined_view_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod low_contract_tests;

@@ -1,4 +1,4 @@
-use crate::codebase::postgres::idents::{ident_key, object_name_identity, relation_part_key};
+use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity, relation_part_key};
 use sqlparser::ast::{Join, TableFactor};
 use std::collections::BTreeSet;
 

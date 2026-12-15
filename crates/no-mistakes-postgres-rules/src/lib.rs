@@ -26,6 +26,7 @@ pub mod materialized_view_shape;
 pub mod no_add_column;
 pub mod no_duplicate_keyed_lookups;
 pub mod no_generated_column_writes;
+pub mod no_transformed_uuid_predicates;
 pub mod object_naming;
 pub mod polymorphic_target;
 pub mod redundant_index;

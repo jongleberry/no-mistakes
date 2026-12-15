@@ -1,5 +1,5 @@
 use sqlparser::tokenizer::{Token, Word};
-#[path = "expression_index_cast_types.rs"]
+#[path = "cast_types.rs"]
 mod types;
 
 pub(super) fn is_operand(tokens: &[Token]) -> bool {

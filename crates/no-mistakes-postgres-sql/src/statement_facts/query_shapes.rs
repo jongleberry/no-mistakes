@@ -6,8 +6,9 @@ pub struct PendingDdl {
     pub restored_default: bool,
     pub direct: Names,
     pub recursive: Names,
-    /// Qualified removals supersede the initial search-path inventory.
-    pub removed: std::sync::Arc<std::collections::BTreeSet<String>>,
+    /// Statement-time presence supersedes the initial search-path inventory.
+    /// A catalog-only rename establishes a name without establishing ancestry.
+    pub presence: std::sync::Arc<std::collections::BTreeMap<String, bool>>,
     /// Only locally established links override final catalog ancestry.
     pub parents: std::sync::Arc<std::collections::BTreeMap<String, Vec<String>>>,
 }

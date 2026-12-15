@@ -2,7 +2,7 @@
   "coverage": "complete",
   "formatVersion": 2,
   "schema": "public",
-  "searchPathEvidence": { "analyst": ["items"], "public": ["items", "orders"] },
+  "searchPathEvidence": { "analyst": ["items", "old_orders"], "public": ["items", "orders"] },
   "tables": {
     "items": {
       "relationKind": "table",

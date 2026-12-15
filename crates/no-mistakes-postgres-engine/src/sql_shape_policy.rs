@@ -83,14 +83,14 @@ fn default_input<'a>(
 ) -> Option<(&'a CatalogTable, &'static str)> {
     for schema in path {
         let name = format!("{}.{table}", relation_part_key(schema));
-        if pending.removed.contains(&name) {
+        if pending.presence.get(&name) == Some(&false) {
             continue;
         }
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((input, BOOLEAN));
         }
         // A known relation outside the selected catalog still stops lookup.
-        if pending.parents.contains_key(&name) || catalog.has_exact_relation(&name) {
+        if pending.presence.contains_key(&name) || catalog.has_exact_relation(&name) {
             return None;
         }
         match catalog.resolve_before_temp(std::slice::from_ref(schema), table) {
@@ -102,8 +102,9 @@ fn default_input<'a>(
     let fallback = catalog.bounded_relation(table)?;
     if catalog.declared_schema().is_some_and(|owner| {
         pending
-            .removed
-            .contains(&format!("{}.{table}", relation_part_key(owner)))
+            .presence
+            .get(&format!("{}.{table}", relation_part_key(owner)))
+            == Some(&false)
     }) {
         return None;
     }

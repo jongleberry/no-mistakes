@@ -72,3 +72,13 @@ ALTER TABLE public.parent ALTER COLUMN active TYPE integer USING active::integer
 SELECT COUNT(active) FROM public.existing;
 ROLLBACK;
 SELECT COUNT(active) FROM public.existing;
+CREATE TEMP TABLE active_events (id integer);
+SET search_path TO public, pg_temp;
+ALTER TABLE active_events DETACH PARTITION public.archived;
+BEGIN;
+ALTER TABLE public.active_events ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.archived;
+ROLLBACK;
+SET search_path TO pg_temp, public;
+ALTER TABLE active_events RENAME TO scratch_events;
+SELECT COUNT(active) FROM public.archived;

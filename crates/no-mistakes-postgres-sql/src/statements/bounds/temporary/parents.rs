@@ -6,14 +6,44 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 impl TemporaryRelations {
+    fn temp_can_bind(&self, name: &str) -> bool {
+        let Some(temp) = self.possible_temporary(name) else {
+            return false;
+        };
+        // A locally established relation ahead of pg_temp wins even when
+        // the temporary namesake's lifetime is uncertain.
+        !temp.earlier_schemas.iter().any(|schema| {
+            let key = format!("{}.{name}", relation_part_key(schema));
+            self.state.pending_ddl.presence.get(&key) == Some(&true)
+        })
+    }
+
     pub(super) fn track_parents(&mut self, statement: &Statement) {
+        if let Statement::Drop {
+            names,
+            object_type: sqlparser::ast::ObjectType::Table,
+            ..
+        } = statement
+        {
+            for name in names {
+                let name = object_name_identity(name);
+                if !self.temp_can_bind(&name) {
+                    let pending = &mut self.state.pending_ddl;
+                    let path = self.state.search_path.as_deref().unwrap_or_default();
+                    let name = resolve(&pending.parents, path, name);
+                    Arc::make_mut(&mut pending.parents).remove(&name);
+                    Arc::make_mut(&mut pending.presence).insert(name, false);
+                }
+            }
+            return;
+        }
         let temporary = matches!(statement, Statement::AlterTable(table)
-            if self.possible_temporary(&object_name_identity(&table.name)).is_some());
+            if self.temp_can_bind(&object_name_identity(&table.name)));
         let pending = &mut self.state.pending_ddl;
         let parents = &mut pending.parents;
         let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
-            Statement::CreateTable(table) if !table.temporary && !table.if_not_exists => {
+            Statement::CreateTable(table) if !table.temporary => {
                 let links = table
                     .inherits
                     .iter()
@@ -25,23 +55,9 @@ impl TemporaryRelations {
                 if let Some(schema) = path.first().filter(|_| relation_suffix_key(&name) == name) {
                     name = format!("{}.{name}", relation_part_key(schema));
                 }
-                Arc::make_mut(&mut pending.removed).remove(&name);
-                Arc::make_mut(parents).insert(name, links);
-            }
-            Statement::Drop {
-                names,
-                object_type: sqlparser::ast::ObjectType::Table,
-                ..
-            } => {
-                for name in names {
-                    let name = object_name_identity(name);
-                    if relation_suffix_key(&name) != name
-                        || !self.state.relations.contains_key(&super::state::key(&name))
-                    {
-                        let name = resolve(parents, path, name);
-                        Arc::make_mut(parents).remove(&name);
-                        Arc::make_mut(&mut pending.removed).insert(name);
-                    }
+                let previous = Arc::make_mut(&mut pending.presence).insert(name.clone(), true);
+                if !table.if_not_exists || previous == Some(false) {
+                    Arc::make_mut(parents).insert(name, links);
                 }
             }
             Statement::AlterTable(table) if !temporary => {
@@ -54,9 +70,9 @@ impl TemporaryRelations {
                             let (To(new) | As(new)) = table_name;
                             let new =
                                 rename(Arc::make_mut(parents), &name, object_name_identity(new));
-                            let removed = Arc::make_mut(&mut pending.removed);
-                            removed.insert(name.clone());
-                            removed.remove(&new);
+                            let presence = Arc::make_mut(&mut pending.presence);
+                            presence.insert(name.clone(), false);
+                            presence.insert(new, true);
                             continue;
                         }
                         Op::Inherit { parent } | Op::NoInherit { parent } => (

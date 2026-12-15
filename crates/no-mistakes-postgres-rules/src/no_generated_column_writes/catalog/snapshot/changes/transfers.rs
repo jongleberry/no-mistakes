@@ -6,13 +6,13 @@ use std::collections::BTreeMap;
 
 pub(super) struct Transfers {
     departures: BTreeMap<String, usize>,
-    renames: BTreeMap<String, (usize, usize)>,
+    rename_arrivals: BTreeMap<String, (usize, usize)>,
     arrivals: BTreeMap<String, usize>,
 }
 
 impl Transfers {
     pub(super) fn collect(files: &[&super::SqlSchemaFileFacts]) -> Self {
-        let mut renames = BTreeMap::<String, (usize, usize)>::new();
+        let mut rename_arrivals = BTreeMap::<String, (usize, usize)>::new();
         let mut arrivals = BTreeMap::new();
         let mut last = BTreeMap::new();
         let mut offset = 0;
@@ -66,11 +66,11 @@ impl Transfers {
                         < (event.execution_position(), event.source_order.as_slice())
                 });
                 let at = offset + before;
-                for name in [key.clone(), qualify(new)] {
-                    let span = renames.entry(name).or_insert((at, at));
-                    span.0 = span.0.min(at);
-                    span.1 = span.1.max(at);
-                }
+                // Only the new name can receive a replacement. A guarded
+                // rename away from an already empty name cannot refill it.
+                let span = rename_arrivals.entry(qualify(new)).or_insert((at, at));
+                span.0 = span.0.min(at);
+                span.1 = span.1.max(at);
                 let entry = last.entry(key).or_default();
                 *entry = (*entry).max(offset + before);
             }
@@ -78,7 +78,7 @@ impl Transfers {
         }
         Self {
             departures: last,
-            renames,
+            rename_arrivals,
             arrivals,
         }
     }
@@ -101,10 +101,10 @@ impl Transfers {
             // Forward table events cannot replay a rename. Do not move
             // final metadata backward across a change of source identity.
             && [source.as_str(), relation_suffix_key(source)].iter().all(|name| {
-                self.renames.get(*name).is_none_or(|(first,_)| *first > ordinal)
+                self.rename_arrivals.get(*name).is_none_or(|(first,_)| *first > ordinal)
             })
             && [key.as_str(), relation_suffix_key(key)].iter().all(|name| {
-                self.renames.get(*name).is_none_or(|(_,at)| cleared.is_some_and(|clear| at <= clear && *clear < ordinal))
+                self.rename_arrivals.get(*name).is_none_or(|(_,at)| cleared.is_some_and(|clear| at <= clear && *clear < ordinal))
             })
             && [key, relation_suffix_key(key)]
                 .iter()

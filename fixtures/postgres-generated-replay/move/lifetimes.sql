@@ -89,3 +89,7 @@ ALTER TABLE app.replacement RENAME TO exchange;
 ALTER TABLE archive.movable2 RENAME TO exchange;
 ALTER TABLE archive.exchange SET SCHEMA backup;
 ALTER TABLE IF EXISTS app.exchange SET SCHEMA archive;
+DROP TABLE IF EXISTS archive.skipped;
+ALTER TABLE IF EXISTS archive.skipped RENAME TO retired;
+ALTER TABLE IF EXISTS app.skipped SET SCHEMA archive;
+UPDATE archive.skipped SET g = 1;

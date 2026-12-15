@@ -9,16 +9,16 @@ use oxc_syntax::identifier::is_white_space;
 use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Default)]
-pub(crate) struct LockReasonSyntax {
-    pub(crate) semicolons: Vec<u32>,
-    pub(crate) declarations: crate::fx::FxHashMap<u32, u32>,
-    pub(crate) call_ends: crate::fx::FxHashMap<u32, u32>,
-    pub(crate) arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
-    pub(crate) function_scope_changes: Vec<(u32, Option<u32>)>,
+pub struct LockReasonSyntax {
+    pub semicolons: Vec<u32>,
+    pub declarations: crate::fx::FxHashMap<u32, u32>,
+    pub call_ends: crate::fx::FxHashMap<u32, u32>,
+    pub arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
+    pub function_scope_changes: Vec<(u32, Option<u32>)>,
 }
 
 impl LockReasonSyntax {
-    pub(crate) fn collect(source: &str, program: &Program<'_>) -> Self {
+    pub fn collect(source: &str, program: &Program<'_>) -> Self {
         let mut visitor = Collector {
             source,
             comments: &program.comments,

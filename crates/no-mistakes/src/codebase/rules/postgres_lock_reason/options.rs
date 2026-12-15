@@ -45,6 +45,13 @@ impl Deref for CompiledOptions {
 }
 
 impl CompiledOptions {
+    pub(super) fn policy(&self) -> no_mistakes_postgres_rules::lock_reason::Policy<'_> {
+        no_mistakes_postgres_rules::lock_reason::Policy {
+            marker: &self.marker,
+            helpers: &self.helpers,
+        }
+    }
+
     pub(super) fn from_rule(rule: &RuleDef) -> Result<Self> {
         Self::from_options(rule.strict_rule_options()?)
     }
@@ -57,7 +64,7 @@ impl CompiledOptions {
         );
         let marker = opts
             .marker
-            .unwrap_or_else(|| super::comment::DEFAULT_MARKER.into());
+            .unwrap_or_else(|| no_mistakes_postgres_rules::lock_reason::DEFAULT_MARKER.into());
         anyhow::ensure!(
             !marker.is_empty() && !marker.chars().any(char::is_whitespace),
             "{RULE_ID} options.marker must be non-empty and contain no whitespace"

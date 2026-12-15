@@ -1,10 +1,10 @@
-pub(super) const DEFAULT_MARKER: &str = "lock-reason";
+pub const DEFAULT_MARKER: &str = "lock-reason";
 const PREVENTS: &str = "prevents:";
 const CATEGORY: &str = "category:";
 const WRITER: &str = "writer:";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ReasonStatus {
+pub enum ReasonStatus {
     Absent,
     MissingBoth,
     MissingPrevents,
@@ -14,7 +14,7 @@ pub(super) enum ReasonStatus {
 }
 
 impl ReasonStatus {
-    pub(super) fn merge(self, other: Self) -> Self {
+    pub fn merge(self, other: Self) -> Self {
         match (self, other) {
             (Self::Ux, _) | (_, Self::Ux) => Self::Ux,
             (Self::Valid, _) | (_, Self::Valid) => Self::Valid,
@@ -26,7 +26,7 @@ impl ReasonStatus {
     }
 }
 
-pub(super) fn parse_reason_text(tag: &str, body: &str) -> ReasonStatus {
+pub fn parse_reason_text(tag: &str, body: &str) -> ReasonStatus {
     let cleaned = strip_block_stars(body, tag);
     let lower = cleaned.to_ascii_lowercase();
     let mut best = ReasonStatus::Absent;
@@ -137,7 +137,7 @@ fn strip_block_stars(body: &str, tag: &str) -> String {
     out
 }
 
-pub(super) fn reason_message(
+pub fn reason_message(
     file: &str,
     line: usize,
     category: &str,

@@ -3,29 +3,26 @@ mod variant;
 
 use super::comments_index::TsComments;
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
-use super::options::CompiledOptions;
-use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
-use anyhow::Result;
-use std::path::Path;
+use super::Policy;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlKind};
+use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 
 pub(super) struct EmbeddedCtx<'a, 'source> {
-    pub(super) options: &'a CompiledOptions,
+    pub(super) options: &'a Policy<'a>,
     pub(super) rel: &'a str,
     pub(super) ts_comments: &'a mut TsComments<'source>,
     pub(super) out: &'a mut FileOutcome,
 }
 
-pub(super) fn collect(
-    options: &CompiledOptions,
-    path: &Path,
+pub fn collect(
+    options: &Policy,
     rel: &str,
-    facts: &dyn SqlFactContext,
+    embedded: &EmbeddedSqlFileFacts,
+    mut statements: &[SqlStatementFileFacts],
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
-) -> Result<()> {
-    let embedded = facts.embedded_sql(path, &options.embedded)?;
-    let mut statements = facts.postgres_statements(path, Some(&options.embedded))?;
+    mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
+) {
     push_undeclared_executors(
         rel,
         &embedded.undeclared_executor_types,
@@ -78,20 +75,10 @@ pub(super) fn collect(
             }
         }
         if ctx.out.unanalyzable.len() > prior_gaps {
-            facts.prepared().record_baseline_sql_gap(
-                path,
-                span,
-                call.line,
-                (&options.embedded, false),
-                call.sql_text
-                    .iter()
-                    .chain(call.variants.iter().map(|variant| &variant.sql_text))
-                    .map(String::as_str),
-            );
+            record_gap(span, call);
         }
     }
     debug_assert!(statements.is_empty());
-    Ok(())
 }
 
 fn variant_count(call: &EmbeddedSqlCall) -> usize {

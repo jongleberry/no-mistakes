@@ -3,8 +3,7 @@ mod helper;
 pub(super) mod origins;
 #[cfg(test)]
 mod tests;
-use crate::codebase::postgres::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
-use crate::codebase::rules::postgres_lock_reason::{
+use crate::lock_reason::{
     comment::ReasonStatus,
     comments_index::CommentIndex,
     findings::{
@@ -12,9 +11,10 @@ use crate::codebase::rules::postgres_lock_reason::{
         ROUTINE_GAP,
     },
     gaps::unmatched_advisories,
-    options::CompiledOptions,
+    Policy,
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use origins::merge_local_ts_reason;
 
@@ -65,7 +65,7 @@ pub(super) fn check_variant<'c>(
         return;
     }
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
-        .with_marker(&ctx.options.marker);
+        .with_marker(ctx.options.marker);
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
@@ -80,7 +80,7 @@ pub(super) fn check_variant<'c>(
         call_line: call.line as usize,
         helper_application: call.lock_helper.is_some(),
         call_start: call.execution_range.0,
-        marker: &ctx.options.marker,
+        marker: ctx.options.marker,
         sql_comments: &sql_comments,
         variant_offsets: call
             .variants
@@ -95,7 +95,7 @@ pub(super) fn check_variant<'c>(
 }
 
 fn record_variant_gaps<'c>(
-    options: &CompiledOptions,
+    options: &Policy,
     rel: &str,
     call: &'c EmbeddedSqlCall,
     variant_index: usize,

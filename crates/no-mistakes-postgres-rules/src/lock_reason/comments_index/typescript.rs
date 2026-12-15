@@ -1,8 +1,8 @@
 use super::{CommentIndex, CommentSpan, LockSites};
-use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 
 impl CommentIndex {
-    pub(in super::super) fn for_ts(
+    pub fn for_ts(
         source: &str,
         syntax: &LockReasonSyntax,
         spans: &[(u32, u32)],
@@ -45,10 +45,10 @@ impl CommentIndex {
         if syntax.arrow_parents.is_empty() {
             return;
         }
-        let mut claims = crate::fx::FxHashMap::default();
+        let mut claims = no_mistakes_postgres_engine::fx::FxHashMap::default();
         // Process executors first. SQL alternatives can discover additional
         // comments but must not compete with their own execution.
-        let mut direct = crate::fx::FxHashSet::default();
+        let mut direct = no_mistakes_postgres_engine::fx::FxHashSet::default();
         let calls = locks.calls.iter().map(|&offset| (offset, offset));
         for (execution, offset) in calls.chain(locks.origins.iter().copied()) {
             let start = self.position(offset as usize);

@@ -19,6 +19,7 @@ pub mod identifier_length;
 pub mod json_relation_ids;
 pub mod key_column_types;
 pub mod lock_ordering;
+pub mod lock_reason;
 pub mod lock_written_rows_only;
 pub mod materialized_view_shape;
 pub mod no_add_column;

@@ -41,7 +41,7 @@ pub(crate) struct LockScanOptions {
     pub(crate) paths: RuleGlobFilter,
     pub(crate) schema: PostgresSchemaOptions,
     pub(crate) embedded: EmbeddedSqlOptions,
-    pub(super) helpers: LockHelperNames,
+    pub(crate) helpers: LockHelperNames,
 }
 
 impl LockScanOptions {
@@ -82,9 +82,6 @@ impl LockScanOptions {
         self.helpers.matches(name, terminal)
     }
 
-    pub(crate) fn matches_sql_helper(&self, name: &str, terminal: &str) -> bool {
-        self.helpers.matches_sql(name, terminal)
-    }
 
     pub(crate) fn scans_executors(&self) -> bool {
         self.embedded.selects_executors() || !self.embedded.trusted_sql_tags.is_empty()

@@ -1,5 +1,5 @@
-use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
-use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_postgres_engine::fx::{FxHashMap, FxHashSet};
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 mod state;
 use state::{Effects, Transaction};

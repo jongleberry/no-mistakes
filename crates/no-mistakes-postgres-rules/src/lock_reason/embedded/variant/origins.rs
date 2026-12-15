@@ -1,9 +1,7 @@
 use super::{EmbeddedCtx, EmbeddedSqlCall, SqlStatementFileFacts};
 use super::{Positions, ReasonStatus, VariantContext};
-use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::rules::postgres_lock_reason::findings::{
-    is_lock_category, matches_sql_helper, statement_has_lock_work,
-};
+use crate::lock_reason::findings::{is_lock_category, matches_sql_helper, statement_has_lock_work};
+use no_mistakes_postgres_engine::statements::SqlFactSite;
 use no_mistakes_postgres_sql::statement_facts::SqlFactPosition;
 
 impl VariantContext<'_> {

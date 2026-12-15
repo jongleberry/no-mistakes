@@ -2,7 +2,7 @@ use super::super::comment::{parse_reason_text, ReasonStatus};
 use super::{CommentIndex, CommentSpan};
 
 impl CommentIndex {
-    pub(in super::super) fn status_for_ts_line(&self, line: usize) -> ReasonStatus {
+    pub fn status_for_ts_line(&self, line: usize) -> ReasonStatus {
         let mut status = self.eval_contiguous_above(line, |_| true);
         let same_line: Vec<_> = self
             .comments
@@ -13,7 +13,7 @@ impl CommentIndex {
         status
     }
 
-    pub(in super::super) fn status_for_ts_offset(&self, line: usize, offset: u32) -> ReasonStatus {
+    pub fn status_for_ts_offset(&self, line: usize, offset: u32) -> ReasonStatus {
         let Some(col) = self.col_for_offset(line, offset as usize) else {
             return self.status_for_ts_line(line);
         };
@@ -48,7 +48,7 @@ impl CommentIndex {
         Some(offset - start + 1)
     }
 
-    pub(in super::super) fn status_for_sql_statement(
+    pub fn status_for_sql_statement(
         &self,
         start_line: usize,
         start_col: usize,
@@ -89,7 +89,7 @@ impl CommentIndex {
         status
     }
 
-    pub(in super::super) fn status_for_sql_line(&self, line: usize, col: usize) -> ReasonStatus {
+    pub fn status_for_sql_line(&self, line: usize, col: usize) -> ReasonStatus {
         let split = self.semicolons.partition_point(|&pos| pos < (line, col));
         let prev = split.checked_sub(1).map(|idx| self.semicolons[idx]);
         let next = self.semicolons.get(split).copied();

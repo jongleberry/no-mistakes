@@ -1,10 +1,12 @@
-use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
-use crate::codebase::ts_source::SourceStore;
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::path::Path;
 
 mod lexers;
 mod lookup;
 mod scan;
+#[cfg(test)]
+mod tests;
 mod typescript;
 
 #[derive(Debug)]
@@ -18,7 +20,7 @@ struct CommentSpan {
     function_scope: Option<u32>,
 }
 
-pub(super) struct CommentIndex {
+pub struct CommentIndex {
     comments: Vec<CommentSpan>,
     tag: String,
     first_code_col: Vec<usize>,
@@ -26,18 +28,18 @@ pub(super) struct CommentIndex {
     semicolons: Vec<(usize, usize)>,
     line_starts: Vec<usize>,
     source_len: usize,
-    inherited_by: crate::fx::FxHashMap<(usize, usize), Option<u32>>,
-    declarations: crate::fx::FxHashMap<u32, u32>,
-    call_ends: crate::fx::FxHashMap<u32, (usize, usize)>,
+    inherited_by: no_mistakes_postgres_engine::fx::FxHashMap<(usize, usize), Option<u32>>,
+    declarations: no_mistakes_postgres_engine::fx::FxHashMap<u32, u32>,
+    call_ends: no_mistakes_postgres_engine::fx::FxHashMap<u32, (usize, usize)>,
     function_scope_changes: Vec<(u32, Option<u32>)>,
 }
 
 impl CommentIndex {
-    pub(super) fn for_sql(source: &str) -> Self {
+    pub fn for_sql(source: &str) -> Self {
         scan::for_sql(source)
     }
 
-    pub(super) fn with_marker(mut self, marker: &str) -> Self {
+    pub fn with_marker(mut self, marker: &str) -> Self {
         self.tag = format!("{}:", marker.to_ascii_lowercase());
         self
     }
@@ -110,23 +112,23 @@ impl CommentIndex {
 }
 
 #[derive(Default)]
-pub(super) struct LockSites {
-    pub(super) calls: Vec<u32>,
-    pub(super) origins: Vec<(u32, u32)>,
+pub struct LockSites {
+    pub calls: Vec<u32>,
+    pub origins: Vec<(u32, u32)>,
 }
 
-pub(super) struct TsComments<'a> {
-    pub(super) path: &'a Path,
-    pub(super) sources: &'a SourceStore,
-    pub(super) syntax: Option<&'a LockReasonSyntax>,
-    pub(super) marker: &'a str,
-    pub(super) spans: &'a [(u32, u32)],
-    pub(super) locks: LockSites,
-    pub(super) index: Option<CommentIndex>,
+pub struct TsComments<'a> {
+    pub path: &'a Path,
+    pub sources: &'a dyn RuleSources,
+    pub syntax: Option<&'a LockReasonSyntax>,
+    pub marker: &'a str,
+    pub spans: &'a [(u32, u32)],
+    pub locks: LockSites,
+    pub index: Option<CommentIndex>,
 }
 
 impl TsComments<'_> {
-    pub(super) fn get(&mut self) -> Option<&CommentIndex> {
+    pub fn get(&mut self) -> Option<&CommentIndex> {
         if self.index.is_none() {
             let syntax = self.syntax?;
             let source = self.sources.read_source_path(self.path).ok()?;

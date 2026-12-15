@@ -253,6 +253,8 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-validation
       include:
+        - "test-cases/rules/postgres-lock-reason/unit-fixture/**"
+        - "test-cases/rules/postgres-lock-reason/fixture/{source-map-fallbacks,local-origin,standalone-arrow-scope}/**"
         - "test-cases/rules/postgres-required-predicates/unit-fixture/**"
         - "test-cases/rules/postgres-required-predicates/fixture/index-probes/**"
         - "test-cases/rules/postgres-lock-ordering/unit-fixture/**"
@@ -352,6 +354,8 @@ checks:
       fileArgs: none
     - name: rust-postgres-rules-contract
       include:
+        - "test-cases/rules/postgres-lock-reason/fixture/{callback-semicolons,pass}/**"
+        - "crates/no-mistakes/src/codebase/rules/postgres_lock_reason{.rs,/**}"
         - "test-cases/rules/postgres-required-predicates/fixture/{fail,pass}/**"
         - "crates/no-mistakes/src/codebase/rules/postgres_required_predicates{.rs,/**}"
         - "test-cases/rules/postgres-lock-ordering/fixture/fail/**"

@@ -1799,6 +1799,7 @@ dependencies = [
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "no-mistakes-ts-facts",
  "rayon",
  "regex",
  "rustc-hash",

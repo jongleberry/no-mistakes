@@ -1,42 +1,37 @@
 use super::comment::{reason_message, ReasonStatus};
-use super::options::CompiledOptions;
+use super::Policy;
 use super::{finding, RULE_ID};
-use crate::codebase::postgres::{
-    SqlFunctionCallFact, SqlStatementFileFacts, UndeclaredExecutorType,
-};
-use crate::codebase::rules::RuleFinding;
-use no_mistakes_invocation::RepoPath;
+use no_mistakes_postgres_engine::{SqlStatementFileFacts, UndeclaredExecutorType};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
-use std::path::{Path, PathBuf};
+use no_mistakes_postgres_sql::SqlFunctionCallFact;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::PathBuf;
 
-pub(super) const PARSE_GAP: &str = "SQL could not be parsed completely";
-pub(super) const ROUTINE_GAP: &str = "stored routine body could not be resolved";
-pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
+pub const PARSE_GAP: &str = "SQL could not be parsed completely";
+pub const ROUTINE_GAP: &str = "stored routine body could not be resolved";
+pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 
 #[derive(Default)]
-pub(super) struct FileOutcome {
-    pub(super) findings: Vec<RuleFinding>,
-    pub(super) unmarked: Vec<(SiteIdentity, RuleFinding)>,
-    pub(super) unanalyzable: Vec<RuleFinding>,
-    pub(super) rule_local_gaps: Vec<RuleFinding>,
+pub struct FileOutcome {
+    pub findings: Vec<RuleFinding>,
+    pub unmarked: Vec<(SiteIdentity, RuleFinding)>,
+    pub unanalyzable: Vec<RuleFinding>,
+    pub rule_local_gaps: Vec<RuleFinding>,
 }
 
-pub(super) fn is_lock_category(category: &str) -> bool {
+pub fn is_lock_category(category: &str) -> bool {
     !matches!(category, "nowait" | "skip-locked")
 }
 
-pub(super) fn matches_sql_helper(options: &CompiledOptions, call: &SqlFunctionCallFact) -> bool {
+pub fn matches_sql_helper(options: &Policy, call: &SqlFunctionCallFact) -> bool {
     let Some(terminal) = call.name_parts.last() else {
         return false;
     };
     let name = call.name_parts.join(".");
-    options.matches_sql_helper(&name, terminal)
+    options.helpers.matches_sql(&name, terminal)
 }
 
-pub(super) fn statement_has_lock_work(
-    options: &CompiledOptions,
-    statement: &SqlStatementFileFacts,
-) -> bool {
+pub fn statement_has_lock_work(options: &Policy, statement: &SqlStatementFileFacts) -> bool {
     statement
         .lock_inventory
         .iter()
@@ -48,7 +43,7 @@ pub(super) fn statement_has_lock_work(
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct SiteIdentity {
+pub struct SiteIdentity {
     call_start: u32,
     source_file: Option<PathBuf>,
     row: usize,
@@ -56,11 +51,11 @@ pub(super) struct SiteIdentity {
 }
 
 impl SiteIdentity {
-    pub(super) fn local(row: usize, column: usize) -> Self {
+    pub fn local(row: usize, column: usize) -> Self {
         Self::mapped(None, row, column, None, 0)
     }
 
-    pub(super) fn mapped(
+    pub fn mapped(
         source_file: Option<PathBuf>,
         row: usize,
         column: usize,
@@ -81,18 +76,13 @@ impl SiteIdentity {
         }
     }
 
-    pub(super) fn use_report_file(&mut self, root: &Path, report_file: &str) {
-        self.source_file.get_or_insert_with(|| {
-            crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_native_path(
-                root,
-                Path::new(report_file),
-            ))
-        });
+    pub fn use_report_file(&mut self, resolve: impl FnOnce() -> PathBuf) {
+        self.source_file.get_or_insert_with(resolve);
     }
 }
 
 impl FileOutcome {
-    pub(super) fn push_reason(
+    pub fn push_reason(
         &mut self,
         rel: &str,
         site: (usize, SiteIdentity),
@@ -134,7 +124,7 @@ impl FileOutcome {
         }
     }
 
-    pub(super) fn append(&mut self, other: Self) {
+    pub fn append(&mut self, other: Self) {
         self.findings.extend(other.findings);
         self.unmarked.extend(other.unmarked);
         self.unanalyzable.extend(other.unanalyzable);
@@ -142,7 +132,7 @@ impl FileOutcome {
     }
 }
 
-pub(super) fn unanalyzable_finding(rel: &str, line: usize, reason: &str) -> RuleFinding {
+pub fn unanalyzable_finding(rel: &str, line: usize, reason: &str) -> RuleFinding {
     let line = line.max(1);
     finding(
         rel.to_owned(),
@@ -154,7 +144,7 @@ pub(super) fn unanalyzable_finding(rel: &str, line: usize, reason: &str) -> Rule
     )
 }
 
-pub(super) fn push_undeclared_executors(
+pub fn push_undeclared_executors(
     rel: &str,
     undeclared: &[UndeclaredExecutorType],
     out: &mut Vec<RuleFinding>,

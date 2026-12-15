@@ -14,6 +14,7 @@ pub mod fx {
 pub mod generated_replay;
 pub mod hooks;
 pub mod lock_inventory;
+pub mod lock_reason;
 pub mod on_conflict;
 pub mod options;
 pub mod rule_options;

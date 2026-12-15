@@ -1,13 +1,13 @@
 use super::{merge_local_ts_reason, origins, VariantContext};
-use crate::codebase::postgres::SqlStatementFileFacts;
-use crate::codebase::rules::postgres_lock_reason::{
+use crate::lock_reason::{
     findings::{matches_sql_helper, FileOutcome, SiteIdentity},
-    options::CompiledOptions,
+    Policy,
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
+use no_mistakes_postgres_engine::SqlStatementFileFacts;
 
 pub(super) fn check_embedded_helpers(
-    options: &CompiledOptions,
+    options: &Policy,
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
     positions: &Positions<'_>,

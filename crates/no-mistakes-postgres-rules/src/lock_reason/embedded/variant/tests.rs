@@ -1,8 +1,8 @@
 use super::*;
-use crate::codebase::postgres::{
+use crate::lock_reason::Policy;
+use no_mistakes_postgres_engine::{
     extract_sql_statement_facts, statements::SqlFactSite, EmbeddedSqlSourcePosition,
 };
-use crate::codebase::rules::postgres_lock_reason::options::CompiledOptions;
 use no_mistakes_postgres_sql::statement_facts::{SqlFactPosition, SqlVariantLocations};
 use std::path::PathBuf;
 
@@ -13,14 +13,19 @@ const SQL: &str = include_str!(concat!(
 
 #[test]
 fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
-    let options = CompiledOptions::from_options(
-        serde_yaml::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../test-cases/rules/postgres-lock-reason/fixture/source-map-fallbacks/options.yml"
-        )))
-        .unwrap(),
-    )
+    #[derive(serde::Deserialize)]
+    struct Input {
+        helpers: std::collections::BTreeSet<String>,
+    }
+    let input: Input = serde_yaml::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-lock-reason/fixture/source-map-fallbacks/options.yml"
+    )))
     .unwrap();
+    let options = Policy {
+        marker: crate::lock_reason::comment::DEFAULT_MARKER,
+        helpers: &no_mistakes_postgres_engine::lock_inventory::LockHelperNames::new(input.helpers),
+    };
     let mut statement = extract_sql_statement_facts(SQL);
     statement.origin_line = 1;
     let function_column = statement.function_calls[0].column;
@@ -33,7 +38,7 @@ fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
         call_line: 7,
         helper_application: false,
         call_start: 6,
-        marker: &options.marker,
+        marker: options.marker,
         sql_comments: &comments,
         variant_offsets: Some(&offsets),
         ts_index: None,

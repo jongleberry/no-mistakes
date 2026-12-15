@@ -8,20 +8,17 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-mod comment;
-mod comments_index;
-mod embedded;
-mod findings;
-mod gaps;
-mod options;
+use no_mistakes_postgres_rules::lock_reason::{finding, findings};
 #[cfg(test)]
 mod configuration_tests;
+mod options;
+
 mod ratchet;
 mod scan;
 #[cfg(test)]
 mod tests;
 
-pub const RULE_ID: &str = "postgres-lock-reason";
+pub use no_mistakes_postgres_rules::lock_reason::RULE_ID;
 
 pub(crate) fn collect_application_errors(
     _root: &Path,
@@ -131,17 +128,4 @@ pub fn diagnostics_with_files_sources_and_facts(
     super::sort_findings(&mut diagnostics.advisories);
     diagnostics.advisories.dedup();
     Ok(diagnostics)
-}
-
-pub(super) fn finding(file: String, line: usize, message: String, target: String) -> RuleFinding {
-    RuleFinding {
-        rule: RULE_ID.into(),
-        file,
-        line: line.max(1),
-        message,
-        target: Some(target),
-        import: None,
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    }
 }

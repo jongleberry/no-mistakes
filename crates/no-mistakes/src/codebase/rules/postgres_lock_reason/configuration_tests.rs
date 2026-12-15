@@ -1,5 +1,3 @@
-use super::comment::ReasonStatus;
-use super::comments_index::CommentIndex;
 use super::tests::{fixture, rule_config};
 use super::*;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -62,7 +60,7 @@ fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_
     .unwrap();
     assert!(compiled.scans_executors());
     assert!(!findings::matches_sql_helper(
-        &compiled,
+        &compiled.policy(),
         &SqlFunctionCallFact::new(Vec::new(), 1, 1, None)
     ));
 
@@ -138,14 +136,4 @@ fn ratchet_uses_default_config_path_for_a_programmatically_loaded_rule() {
             && finding.target.as_deref() == Some("max-unmarked")
             && finding.message.contains("below options.maxUnmarked")
     }));
-}
-
-#[test]
-fn repeated_custom_field_markers_can_start_another_reason_on_the_same_line() {
-    let sql = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/rules/postgres-lock-reason/fixture/source-map-fallbacks/repeated-field.sql"
-    ));
-    let index = CommentIndex::for_sql(sql).with_marker("writer");
-    assert_eq!(index.status_for_sql_statement(2, 1, 2), ReasonStatus::Valid);
 }

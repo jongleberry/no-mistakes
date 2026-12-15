@@ -1,0 +1,1 @@
+SELECT $$é$$;SELECT /* lock-reason: prevents: duplicate; writer: worker */ * FROM jobs FOR UPDATE;

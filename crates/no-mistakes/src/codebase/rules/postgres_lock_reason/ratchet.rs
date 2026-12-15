@@ -21,7 +21,14 @@ pub(super) fn apply(
         return None;
     };
     for (site, finding) in &mut sites {
-        site.use_report_file(root, &finding.file);
+        site.use_report_file(|| {
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_native_path(
+                    root,
+                    Path::new(&finding.file),
+                ),
+            )
+        });
     }
     sites.sort_unstable();
     sites.dedup_by(|(site, finding), (previous, earlier)| {

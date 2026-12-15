@@ -1,4 +1,4 @@
-use crate::codebase::postgres::{EmbeddedSqlCall, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::{SqlIsolation, SqlIsolationEffect};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

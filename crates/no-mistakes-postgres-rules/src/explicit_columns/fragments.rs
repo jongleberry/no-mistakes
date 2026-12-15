@@ -23,6 +23,30 @@ pub struct FragmentEvaluation {
     pub advisories: Vec<SqlObligationVerdict>,
 }
 
+pub fn evaluate_file_fragments(
+    root: &std::path::Path,
+    file: &EmbeddedSqlFileFacts,
+    sources: &impl no_mistakes_rule_kernel::source_access::RuleSources,
+    policy: &StarPolicy,
+    catalog: &SchemaCatalog,
+) -> Option<FragmentEvaluation> {
+    use no_mistakes_rule_kernel::{
+        paths::relative_slash_path, source_access::read_language_source,
+    };
+    if file.call_fragments.is_empty() && file.param_append_fragments.is_empty() {
+        return None;
+    }
+    let rel = relative_slash_path(root, &file.path);
+    let source = read_language_source(sources, &file.path);
+    Some(evaluate_fragments(
+        file,
+        &rel,
+        source.as_deref(),
+        policy,
+        catalog,
+    ))
+}
+
 pub fn evaluate_fragments(
     file: &EmbeddedSqlFileFacts,
     rel: &str,

@@ -2,6 +2,9 @@
 use no_mistakes_postgres_engine::explain_write_rollback::ExplainWriteRollbackFile;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+mod compile;
+pub use compile::{validate_options, Options};
+
 pub const RULE_ID: &str = "postgres-explain-write-rollback";
 
 pub fn evaluate(

@@ -41,13 +41,11 @@ pub(crate) fn check_with_files_sources_and_facts(
                 .into_iter()
                 .filter(|path| {
                     let rel = relative_slash_path(root, path);
-                    (opts.exclude.is_empty() || !opts.exclude.is_match(&rel))
-                        && if rel.ends_with(".sql") {
-                            sql.contains(path)
-                        } else {
-                            crate::codebase::dependencies::extract::is_indexable(path)
-                                && (opts.include.is_empty() || opts.include.is_match(&rel))
-                        }
+                    opts.includes(
+                        &rel,
+                        sql.contains(path),
+                        crate::codebase::dependencies::extract::is_indexable(path),
+                    )
                 })
                 .collect::<Vec<_>>();
             scan(root, &opts, &files, sources, facts)

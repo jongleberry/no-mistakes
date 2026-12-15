@@ -1,5 +1,6 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::CheckFactPlan;
+use crate::codebase::dependencies::extract::is_indexable as is_embedded_source;
 use crate::codebase::postgres::{
     collect_postgres_facts, EmbeddedSqlFileFacts, SqlStatementFileFacts,
 };
@@ -76,11 +77,4 @@ fn collect_findings<'a>(
     }
     findings.sort();
     findings
-}
-
-fn is_embedded_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|extension| extension.to_str()),
-        Some("js" | "ts" | "mjs" | "mts" | "cjs" | "cts" | "tsx" | "jsx")
-    )
 }

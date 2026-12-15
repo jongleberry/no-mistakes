@@ -4,7 +4,7 @@ use crate::codebase::postgres::{
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result};
 use no_mistakes_postgres_rules::table_shape::{
     compile, evaluate_with_deferrals, Compiled, Options,
 };
@@ -88,21 +88,7 @@ fn collect_usage(
         sql_include: sql_include.to_vec(),
     };
     let selected = collect_prepared_schema_facts(root, files, &options, facts)?;
-    ensure!(
-        !selected.is_empty(),
-        "{RULE_ID} option sqlInclude: no production SQL files matched"
-    );
-    let mut usage = SqlCatalogUsage::default();
-    for file in selected {
-        let referenced = file.catalog_usage.as_ref().with_context(|| {
-            format!(
-                "{}: could not verify catalog usage in this SQL file",
-                file.path.display()
-            )
-        })?;
-        usage.merge(referenced);
-    }
-    Ok(usage)
+    no_mistakes_postgres_rules::table_shape::merge_usage(selected)
 }
 
 fn compile_applications(config: &NoMistakesConfig) -> Result<Vec<Compiled>> {

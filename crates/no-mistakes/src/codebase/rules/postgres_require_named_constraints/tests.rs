@@ -1,4 +1,3 @@
-use super::super::simple_schema_rule::{compile_options, Options};
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
@@ -7,7 +6,7 @@ use crate::config::v2::{
 use std::path::PathBuf;
 
 // Output cases moved to cli_postgres_snapshot_named_constraints. Keep the
-// private defaults, read-error, and pre-suppression invariants below.
+// private read-error and pre-suppression invariants below.
 
 fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
@@ -27,15 +26,6 @@ fn config() -> NoMistakesConfig {
         }],
         ..Default::default()
     }
-}
-
-#[test]
-fn option_defaults_use_schema_sql_include() {
-    let compiled = compile_options(&Options::default());
-    assert_eq!(
-        compiled.schema.sql_include,
-        crate::codebase::postgres::PostgresSchemaOptions::default().sql_include
-    );
 }
 
 #[test]

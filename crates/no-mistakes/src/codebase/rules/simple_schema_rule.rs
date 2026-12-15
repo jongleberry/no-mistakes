@@ -6,26 +6,9 @@ use crate::codebase::postgres::{
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
-use serde::Deserialize;
+use no_mistakes_postgres_rules::simple_schema_rule::compile_options;
+pub(crate) use no_mistakes_postgres_rules::simple_schema_rule::Options;
 use std::path::{Path, PathBuf};
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-}
-
-pub(crate) struct CompiledOptions {
-    pub(crate) schema: PostgresSchemaOptions,
-}
-
-pub(crate) fn compile_options(opts: &Options) -> CompiledOptions {
-    CompiledOptions {
-        schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-    }
-}
 
 pub(crate) fn run_simple_schema_rule(
     root: &Path,

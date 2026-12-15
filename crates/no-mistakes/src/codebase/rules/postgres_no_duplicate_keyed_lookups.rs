@@ -1,10 +1,9 @@
-use super::path_filter::GlobMatcher;
 use super::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub(crate) use no_mistakes_postgres_rules::no_duplicate_keyed_lookups::compile_selection as compile_options;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -13,25 +12,6 @@ mod scan;
 use no_mistakes_postgres_rules::no_duplicate_keyed_lookups as evaluator;
 pub(crate) use no_mistakes_postgres_rules::no_duplicate_keyed_lookups::Options;
 pub use no_mistakes_postgres_rules::no_duplicate_keyed_lookups::RULE_ID;
-pub(in crate::codebase::rules) struct CompiledOptions {
-    include: GlobMatcher,
-    exclude: GlobMatcher,
-    pub(super) schema: PostgresSchemaOptions,
-    policy: evaluator::CompiledOptions,
-}
-impl CompiledOptions {
-    fn includes(&self, rel: &str, sql: bool) -> bool {
-        if !self.exclude.is_empty() && self.exclude.is_match(rel) {
-            return false;
-        }
-        if rel.ends_with(".sql") {
-            return sql;
-        }
-        crate::codebase::dependencies::extract::is_indexable(Path::new(rel))
-            && (self.include.is_empty() || self.include.is_match(rel))
-    }
-}
-
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
 pub(crate) fn check_with_files_sources_and_facts(
@@ -57,7 +37,11 @@ pub(crate) fn check_with_files_sources_and_facts(
                 let files: Vec<PathBuf> = files
                     .into_iter()
                     .filter(|path| {
-                        compiled.includes(&relative_slash_path(root, path), sql.contains(path))
+                        compiled.includes(
+                            &relative_slash_path(root, path),
+                            sql.contains(path),
+                            crate::codebase::dependencies::extract::is_indexable(path),
+                        )
                     })
                     .collect();
                 let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
@@ -82,23 +66,6 @@ pub(crate) fn check_with_files_sources_and_facts(
         .flatten()
         .collect::<super::PostgresFindings>()
         .finish())
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
-    let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
-    GlobMatcher::new(&opts.sql_include, &format!("{RULE_ID} sqlInclude"))?;
-    let sql_include = if opts.sql_include_locked || !opts.sql_include.is_empty() {
-        opts.sql_include.clone()
-    } else {
-        Vec::new()
-    };
-    Ok(CompiledOptions {
-        include,
-        exclude,
-        schema: PostgresSchemaOptions { sql_include },
-        policy: evaluator::compile_options(opts)?,
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

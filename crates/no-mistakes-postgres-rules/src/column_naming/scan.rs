@@ -19,12 +19,13 @@ pub struct Evaluation {
 }
 
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
-    let evaluation = catalog
-        .logical_tables()
+    use rayon::prelude::*;
+    let tables = catalog.logical_tables().collect::<Vec<_>>();
+    let table_evaluation = tables
+        .into_par_iter()
         .map(|table| evaluate_table(catalog, compiled, path, table))
-        .reduce(TableEvaluation::merge)
-        .unwrap_or_else(TableEvaluation::empty);
-    finish_evaluation(catalog, compiled, path, evaluation)
+        .reduce(TableEvaluation::empty, TableEvaluation::merge);
+    finish_evaluation(catalog, compiled, path, table_evaluation)
 }
 
 fn ignore_matches(ignore: &[regex::Regex], table_name: &str) -> BTreeSet<usize> {

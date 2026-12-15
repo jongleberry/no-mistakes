@@ -7,6 +7,9 @@ use no_mistakes_postgres_engine::{
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+mod compile;
+pub use compile::{compile_options, CompiledOptions};
+
 mod options;
 mod policy;
 #[cfg(test)]

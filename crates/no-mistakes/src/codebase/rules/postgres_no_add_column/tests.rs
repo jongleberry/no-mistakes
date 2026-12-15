@@ -28,15 +28,6 @@ fn config() -> NoMistakesConfig {
 }
 
 #[test]
-fn option_defaults_use_schema_sql_include() {
-    let compiled = compile_options(&Options::default());
-    assert_eq!(
-        compiled.schema.sql_include,
-        crate::codebase::postgres::PostgresSchemaOptions::default().sql_include
-    );
-}
-
-#[test]
 fn missing_source_file_errors() {
     let root = fixture("fail");
     let missing = root.join("migrations/does-not-exist.sql");

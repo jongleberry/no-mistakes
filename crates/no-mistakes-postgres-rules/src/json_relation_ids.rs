@@ -12,7 +12,7 @@ pub mod scan;
 
 pub use compile::compile_options;
 pub use fingerprint::scan as scan_fingerprints;
-pub use scan::{bind_allow_list, json_finding};
+pub use scan::{bind_allow_list, json_finding, suppress_allowed};
 
 pub const RULE_ID: &str = "postgres-json-relation-ids";
 

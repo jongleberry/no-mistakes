@@ -95,5 +95,16 @@ fn compile_patterns(option: &str, patterns: &[String]) -> Result<Vec<Regex>> {
         .collect()
 }
 
+impl Compiled {
+    pub fn can_audit_exemptions(
+        &self,
+        catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    ) -> bool {
+        self.objects.contains(&ObjectKind::Column)
+            && catalog.coverage() == no_mistakes_postgres_engine::CatalogCoverage::Complete
+            && catalog.skipped().is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests;

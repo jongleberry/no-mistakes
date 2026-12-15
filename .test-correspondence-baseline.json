@@ -1253,7 +1253,6 @@
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/patch_coverage.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/preparation_and_unknown.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_conflict_ordering/tests/variants.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes/src/codebase/rules/postgres_constraint_validate/tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/postgres_constraint_validate.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_executor_options_tests.rs","check":"test-subject","target":"crates/no-mistakes/src/codebase/rules/mod.rs"},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_generated_column_predicates/tests/prepared_and_suppression.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/postgres_identifier_length/tests/followups.rs","check":"test-location","target":null},

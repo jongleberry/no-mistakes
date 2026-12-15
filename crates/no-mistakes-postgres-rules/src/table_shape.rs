@@ -90,5 +90,27 @@ struct BannedOptions {
     message: String,
 }
 
+pub fn merge_usage(
+    selected: Vec<&no_mistakes_postgres_sql::SqlSchemaFileFacts>,
+) -> anyhow::Result<no_mistakes_postgres_sql::usage::SqlCatalogUsage> {
+    use anyhow::{ensure, Context};
+    use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
+    ensure!(
+        !selected.is_empty(),
+        "{RULE_ID} option sqlInclude: no production SQL files matched"
+    );
+    let mut usage = SqlCatalogUsage::default();
+    for file in selected {
+        let referenced = file.catalog_usage.as_ref().with_context(|| {
+            format!(
+                "{}: could not verify catalog usage in this SQL file",
+                file.path.display()
+            )
+        })?;
+        usage.merge(referenced);
+    }
+    Ok(usage)
+}
+
 #[cfg(test)]
 mod tests;

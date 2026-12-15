@@ -76,17 +76,6 @@ fn invalid_include_glob_errors() {
 }
 
 #[test]
-fn rejects_unknown_unanalyzable_sql() {
-    let error = compile_options(&Options {
-        unanalyzable_sql: "fial".into(),
-        ..Default::default()
-    })
-    .err()
-    .expect("mode");
-    assert!(error.to_string().contains("unanalyzableSql"), "{error}");
-}
-
-#[test]
 fn embedded_queries_build_one_trigger_timeline_on_both_fact_paths() {
     for state in ["live", "dropped", "replaced"] {
         let root = fixture(&format!("embedded-trigger-final-{state}"));
@@ -120,38 +109,9 @@ fn embedded_queries_build_one_trigger_timeline_on_both_fact_paths() {
 }
 
 #[test]
-fn include_exclude_and_option_overrides() {
+fn invalid_exclude_glob_errors() {
     let root = fixture("fail");
     let sql = root.join("sql/001.sql");
     let error = check_with_files(&root, &config_yaml("exclude: ['[']"), &[sql]).expect_err("glob");
     assert!(error.to_string().contains("invalid glob"), "{error}");
-    let compiled = compile_options(&Options {
-        sql_include: vec!["migrations/**/*.sql".into()],
-        import_specifier: "@other/db".into(),
-        executor_names: vec!["run".into()],
-        unanalyzable_sql: "ignore".into(),
-        scan_embedded: false,
-        check_convergence: false,
-        check_volatility: false,
-        check_arbiter: false,
-        check_triggers: false,
-        check_generated: false,
-        replay_safe_trigger_functions: vec!["audit".into()],
-        trigger_written_columns: [("audit".into(), vec!["id".into()])].into(),
-        ..Default::default()
-    })
-    .unwrap();
-    assert!(!compiled.fail_unanalyzable);
-    assert!(!compiled.policy.scans_embedded());
-    assert_eq!(compiled.schema.sql_include, ["migrations/**/*.sql"]);
-    assert_eq!(compiled.embedded.import_specifier, "@other/db");
-    assert_eq!(compiled.embedded.executor_names, ["run"]);
-    assert!(
-        compile_options(&Options {
-            unanalyzable_sql: "fail".into(),
-            ..Default::default()
-        })
-        .unwrap()
-        .fail_unanalyzable
-    );
 }

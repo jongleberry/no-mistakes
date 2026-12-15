@@ -1,4 +1,7 @@
 //! Duplicate keyed lookups and whole-row view checks over prepared SQL facts.
+mod compile;
+pub use compile::{compile_selection, Selection};
+
 mod view_report;
 pub mod views;
 use anyhow::Result;

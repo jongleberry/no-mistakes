@@ -47,10 +47,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             path,
             evaluation.findings,
         )?);
-        let can_audit_names = catalog.can_audit_relation_names()
-            || (!options.plural_checks_enums() && catalog.can_audit_table_names());
         findings.extend(audit.finish(
-            |_| options.plural_enabled() && can_audit_names && catalog.skipped().is_empty(),
+            |_| options.can_audit_plural_patterns(catalog),
             |index| ignore_patterns[index].clone(),
         ));
     }

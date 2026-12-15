@@ -4,10 +4,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::relational_storage::{
-    compile, evaluate, Compiled, ObjectEntry, Options, TypeEntry,
+    compile, evaluate, Compiled, ObjectEntry, Options, TypeEntry, RULE_ID,
 };
-
-pub const RULE_ID: &str = "postgres-relational-storage";
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);
 
@@ -41,7 +39,12 @@ pub(crate) fn check_with_files_sources_and_facts(
         };
         let path = facts.catalog_report_path(&options.schema_catalog_path);
         super::catalog_rule::locate_shape_findings(
-            root, config, rule, catalog, path, evaluate(&compiled, catalog, path),
+            root,
+            config,
+            rule,
+            catalog,
+            path,
+            evaluate(&compiled, catalog, path),
         )
     })
 }

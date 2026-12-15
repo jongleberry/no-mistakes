@@ -1,39 +1,11 @@
-use crate::codebase::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions};
+use crate::codebase::postgres::collect_prepared_schema_facts;
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
+pub(crate) use no_mistakes_postgres_rules::identifier_length::{compile_options, Options};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::identifier_length::RULE_ID;
-
-#[derive(Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-    pub(crate) max_bytes: i64,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            sql_include: Vec::new(),
-            sql_include_locked: false,
-            max_bytes: default_max_bytes(),
-        }
-    }
-}
-
-fn default_max_bytes() -> i64 {
-    63
-}
-
-pub(in crate::codebase::rules) struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    max_bytes: usize,
-}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -89,21 +61,6 @@ pub(crate) fn check_with_files_sources_and_facts(
     }
     super::sort_findings(&mut findings);
     Ok(findings)
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    if !(1..=63).contains(&opts.max_bytes) {
-        bail!("{RULE_ID} option maxBytes: must be from 1 through 63");
-    }
-    Ok(CompiledOptions {
-        schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
-        },
-        max_bytes: opts.max_bytes as usize,
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

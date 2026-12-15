@@ -1,10 +1,7 @@
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_postgres_rules::column_naming::{
-    compile, evaluate_table, finish_evaluation, TableEvaluation,
-};
+use no_mistakes_postgres_rules::column_naming::{compile, evaluate};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::column_naming::{validate_options, Options, RULE_ID};
@@ -32,15 +29,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             ))
         },
         |catalog, compiled, path, usage| {
-            let tables = catalog.logical_tables().collect::<Vec<_>>();
-            let table_evaluation = tables
-                .into_par_iter()
-                .map(|table| evaluate_table(catalog, compiled, path, table))
-                .reduce(
-                    TableEvaluation::empty,
-                    TableEvaluation::merge,
-                );
-            let evaluation = finish_evaluation(catalog, compiled, path, table_evaluation);
+            let evaluation = evaluate(catalog, compiled, path);
             usage.suppress(evaluation.used_ignore_patterns.into_iter());
             evaluation.findings
         },

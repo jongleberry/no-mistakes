@@ -5,17 +5,6 @@ use std::path::Path;
 // Output cases moved to cli_postgres_snapshot_redundant_index.
 
 #[test]
-fn option_defaults_use_schema_sql_include() {
-    let compiled = compile_options(&Options::default());
-    assert_eq!(
-        compiled.schema.sql_include,
-        crate::codebase::postgres::PostgresSchemaOptions::default().sql_include
-    );
-    assert!(compiled.eval.allowed_indexes.is_empty());
-    assert_eq!(compiled.eval.allow_directive, "redundant-index-allow");
-}
-
-#[test]
 fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
     use crate::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
     use std::sync::Arc;
@@ -27,26 +16,23 @@ fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
     let key = ".no-mistakes/catalog-projections/0.json";
     let options = compile_options(&Options::default());
 
-    for (origin, expected) in [(Some("schema.json"), "schema.json"), (None, "<postgres-schema>")] {
+    for (origin, expected) in [
+        (Some("schema.json"), "schema.json"),
+        (None, "<postgres-schema>"),
+    ] {
         let facts = CheckFactMap::default().with_catalog_projections(
             &Default::default(),
             &BTreeMap::from([(key.into(), origin.map(str::to_owned))]),
             BTreeMap::from([(key.into(), catalog.clone())]),
         );
-        let findings = advise_narrower_twins(
-            &root,
-            key,
-            &catalog,
-            &[],
-            &sources,
-            &facts,
-            &options,
-        )
-        .unwrap();
+        let findings =
+            advise_narrower_twins(&root, key, &catalog, &[], &sources, &facts, &options).unwrap();
         assert!(findings.is_empty());
         let verdicts = facts.sql_verdicts();
         for status in [SqlVerdictStatus::Abstain, SqlVerdictStatus::Violation] {
-            assert!(verdicts.iter().any(|verdict| verdict.file == expected && verdict.status == status));
+            assert!(verdicts
+                .iter()
+                .any(|verdict| verdict.file == expected && verdict.status == status));
         }
     }
 }

@@ -1,32 +1,13 @@
-use super::path_filter::GlobMatcher;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::Options;
-use no_mistakes_postgres_rules::idempotent_insert::Policy;
 pub use no_mistakes_postgres_rules::idempotent_insert::RULE_ID;
+pub(crate) use no_mistakes_postgres_rules::idempotent_insert::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod scan;
-pub(crate) struct CompiledOptions {
-    include: GlobMatcher,
-    exclude: GlobMatcher,
-    schema: PostgresSchemaOptions,
-    embedded: EmbeddedSqlOptions,
-    fail_unanalyzable: bool,
-    advise_unanalyzable: bool,
-    policy: Policy,
-}
-
-impl CompiledOptions {
-    fn includes(&self, rel: &str) -> bool {
-        (self.include.is_empty() || self.include.is_match(rel))
-            && (self.exclude.is_empty() || !self.exclude.is_match(rel))
-    }
-}
-
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -110,32 +91,6 @@ fn check_with_files_sources_and_optional_facts(
         });
     }
     Ok(findings.finish())
-}
-
-pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
-    let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
-    Ok(CompiledOptions {
-        include,
-        exclude,
-        schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
-        },
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
-        fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
-            RULE_ID,
-            &opts.unanalyzable_sql,
-        )?,
-        advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
-        policy: Policy::from(opts),
-    })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

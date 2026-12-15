@@ -67,5 +67,16 @@ fn validate_unanalyzable_sql(value: &str) -> Result<()> {
     bail!("{RULE_ID}: unanalyzableSql must be `fail`, `ignore`, or `advise`, got `{trimmed}`")
 }
 
+impl CompiledOptions {
+    pub fn includes(&self, rel: &str, sql: bool, indexable: bool) -> bool {
+        (self.exclude.is_empty() || !self.exclude.is_match(rel))
+            && if rel.ends_with(".sql") {
+                sql
+            } else {
+                indexable && (self.include.is_empty() || self.include.is_match(rel))
+            }
+    }
+}
+
 #[cfg(test)]
 mod tests;

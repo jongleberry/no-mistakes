@@ -1,11 +1,10 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use super::{path_filter::GlobMatcher};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
-use anyhow::{bail, Result};
+use anyhow::Result;
+pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{validate_options, Options};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -13,19 +12,6 @@ use std::{
 };
 
 pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    sql_include: Vec<String>,
-}
-
-pub(in crate::codebase::rules) fn validate_options(options: &Options) -> Result<GlobMatcher> {
-    if options.sql_include.is_empty() {
-        bail!("{RULE_ID} requires options.sqlInclude to select standalone SQL scripts");
-    }
-    GlobMatcher::new(&options.sql_include, &format!("{RULE_ID} sqlInclude"))
-}
 
 fn selected_for_rule(
     root: &Path,
@@ -125,7 +111,10 @@ pub fn diagnostics_with_files_sources_and_facts(
             let file = relative_slash_path(root, path);
             let file_facts = facts.postgres().explain_write_rollback(path)?;
             no_mistakes_postgres_rules::explain_write_rollback::evaluate(
-                &file, file_facts, &mut findings, &mut unanalyzable,
+                &file,
+                file_facts,
+                &mut findings,
+                &mut unanalyzable,
             );
         }
         if let Some(prefix) = &rule.message {

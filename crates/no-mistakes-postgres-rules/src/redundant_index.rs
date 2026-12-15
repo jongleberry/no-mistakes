@@ -5,6 +5,9 @@ use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod compile;
+pub use compile::{compile_options, CompiledOptions};
+
 pub mod allow;
 pub mod catalog;
 pub mod findings;

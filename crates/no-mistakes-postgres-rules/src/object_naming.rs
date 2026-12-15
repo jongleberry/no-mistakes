@@ -116,5 +116,16 @@ impl Options {
     }
 }
 
+impl Options {
+    pub fn can_audit_plural_patterns(
+        &self,
+        catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    ) -> bool {
+        let can_audit_names = catalog.can_audit_relation_names()
+            || (!self.plural_checks_enums() && catalog.can_audit_table_names());
+        self.plural_enabled() && can_audit_names && catalog.skipped().is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests;

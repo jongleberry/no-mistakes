@@ -1,12 +1,12 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{AllowList, CatalogObjectRef};
+use crate::codebase::postgres::AllowList;
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_postgres_rules::json_relation_ids::{
-    bind_allow_list, json_finding, scan_fingerprints, CompiledOptions,
+    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, CompiledOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -57,19 +57,6 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
-            let allows = |allow: &AllowList, table: &str, column: &str| {
-                let table_ref = CatalogObjectRef::Table(table.to_string());
-                if column.is_empty() {
-                    return audit.usage.suppress(allow.matching_objects([&table_ref]));
-                }
-                let column_ref = CatalogObjectRef::Column {
-                    table: table.to_string(),
-                    column: column.to_string(),
-                };
-                audit
-                    .usage
-                    .suppress(allow.matching_objects([&table_ref, &column_ref]))
-            };
             let (mut findings, bound_allow) = scan(
                 root,
                 &compiled,
@@ -77,7 +64,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 sources,
                 facts,
                 compiled.allow.clone(),
-                &allows,
+                &audit.usage,
             )?;
             findings.extend(audit.finish(
                 |index| {
@@ -101,7 +88,7 @@ fn scan(
     sources: &SourceStore,
     facts: &CheckFactMap,
     allow: AllowList,
-    allows: &impl Fn(&AllowList, &str, &str) -> bool,
+    usage: &no_mistakes_rule_kernel::allow_usage::AllowUsage,
 ) -> Result<(PostgresFindings, AllowList)> {
     let catalog = (!opts.schema_catalog_path.trim().is_empty())
         .then(|| facts.postgres_schema_catalog(&opts.schema_catalog_path))
@@ -123,7 +110,7 @@ fn scan(
     }
     let statement_slices: Vec<_> = selected.iter().map(|(_, _, stmts)| *stmts).collect();
     let allow = bind_allow_list(allow, catalog, &statement_slices);
-    let allowed = |table: &str, column: &str| allows(&allow, table, column);
+    let allowed = |table: &str, column: &str| suppress_allowed(&allow, usage, table, column);
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
         findings.extend(scan_fingerprints(

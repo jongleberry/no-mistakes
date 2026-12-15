@@ -1,27 +1,11 @@
-use crate::codebase::postgres::PostgresSchemaOptions;
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_postgres_rules::fk_index::{Options as EvalOptions, DEFAULT_ALLOW_DIRECTIVE};
+pub(crate) use no_mistakes_postgres_rules::fk_index::{
+    compile_options, CompiledOptions, RuleOptions as Options,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::fk_index::RULE_ID;
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-    pub(crate) allow_directive: String,
-    pub(crate) allowed_columns: Vec<String>,
-    pub(crate) allowed_tables: Vec<String>,
-}
-
-struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    eval: EvalOptions,
-}
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
@@ -63,21 +47,3 @@ fn scan(
         audit_stale,
     ))
 }
-
-fn compile_options(opts: &Options) -> CompiledOptions {
-    CompiledOptions {
-        schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        eval: EvalOptions {
-            allow_directive: if opts.allow_directive.is_empty() {
-                DEFAULT_ALLOW_DIRECTIVE.to_string()
-            } else {
-                opts.allow_directive.clone()
-            },
-            allowed_columns: opts.allowed_columns.iter().cloned().collect(),
-            allowed_tables: opts.allowed_tables.iter().cloned().collect(),
-        },
-    }
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

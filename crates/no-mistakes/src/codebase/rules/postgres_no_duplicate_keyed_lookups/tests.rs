@@ -95,26 +95,6 @@ fn covers_option_filters_error_paths_missing_sql_and_unprepared_dispatch() {
         .is_err()
     );
 
-    let invalid_include = Options {
-        include: vec!["[".to_owned()],
-        ..Default::default()
-    };
-    assert!(compile_options(&invalid_include).is_err());
-
-    let invalid_exclude = Options {
-        exclude: vec!["[".to_owned()],
-        ..Default::default()
-    };
-    assert!(compile_options(&invalid_exclude).is_err());
-
-    let with_include = compile_options(&Options {
-        include: vec!["src/**/*.ts".to_owned()],
-        ..Default::default()
-    })
-    .unwrap();
-    assert!(with_include.includes("src/db.ts", false));
-    assert!(!with_include.includes("other/db.ts", false));
-
     let bad_config: NoMistakesConfig = serde_yaml::from_str(
         "rules:\n  - rule: postgres-no-duplicate-keyed-lookups\n    scope: repository\n    options:\n      unknownFlag: true\n",
     )

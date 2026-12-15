@@ -4,6 +4,9 @@ use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+mod compile;
+pub use compile::{compile_options, CompiledOptions, Options as RuleOptions};
+
 pub const RULE_ID: &str = "postgres-no-add-column";
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]

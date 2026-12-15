@@ -3,6 +3,9 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::path::Path;
 
+mod compile;
+pub use compile::{compile_options, Options};
+
 pub const RULE_ID: &str = "postgres-identifier-length";
 
 pub fn evaluate(root: &Path, facts: &[&SqlSchemaFileFacts], max_bytes: usize) -> Vec<RuleFinding> {

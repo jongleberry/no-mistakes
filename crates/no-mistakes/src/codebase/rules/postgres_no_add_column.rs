@@ -1,39 +1,13 @@
-use crate::codebase::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions};
+use crate::codebase::postgres::collect_prepared_schema_facts;
 use crate::codebase::ts_source::SourceStore;
 use anyhow::Context;
-use no_mistakes_postgres_rules::no_add_column::AllowedMigration as RuleAllowedMigration;
+pub(crate) use no_mistakes_postgres_rules::no_add_column::{
+    compile_options, CompiledOptions, RuleOptions as Options,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::no_add_column::RULE_ID;
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sql_include: Vec<String>,
-    #[serde(default)]
-    pub(crate) sql_include_locked: bool,
-    pub(crate) allowed_migrations: Vec<AllowedMigration>,
-}
-
-#[derive(Clone, Deserialize, Eq, Ord, PartialEq, PartialOrd)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct AllowedMigration {
-    pub(crate) path: String,
-    pub(crate) table: String,
-    pub(crate) column: String,
-    #[serde(rename = "type")]
-    pub(crate) data_type: String,
-    pub(crate) nullable: bool,
-    pub(crate) default: Option<String>,
-}
-
-struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    allowed_migrations: Vec<RuleAllowedMigration>,
-    missing: Vec<RuleFinding>,
-}
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
@@ -100,25 +74,6 @@ fn scan(
     );
     findings.extend(opts.missing.iter().cloned());
     Ok(findings)
-}
-
-fn compile_options(opts: &Options) -> CompiledOptions {
-    CompiledOptions {
-        schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        allowed_migrations: opts
-            .allowed_migrations
-            .iter()
-            .map(|entry| RuleAllowedMigration {
-                path: entry.path.clone(),
-                table: entry.table.clone(),
-                column: entry.column.clone(),
-                data_type: entry.data_type.clone(),
-                nullable: entry.nullable,
-                default: entry.default.clone(),
-            })
-            .collect(),
-        missing: Vec::new(),
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

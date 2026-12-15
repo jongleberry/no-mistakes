@@ -40,7 +40,6 @@ pub(crate) fn check_with_files_sources_and_facts(
         },
         |(mut compiled, audit, selectors), catalog, path| {
             compiled.schema_catalog_path = path.to_owned();
-            let columns_checked = compiled.objects.contains(&ObjectKind::Column);
             let evaluation = evaluate(&compiled, catalog);
             facts.report_deferred_type(RULE_ID, catalog, evaluation.deferred);
             audit
@@ -48,12 +47,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 .suppress(evaluation.used_exempt_column_name_patterns.into_iter());
             let mut findings = evaluation.findings;
             findings.extend(audit.finish(
-                |_| {
-                    columns_checked
-                        && catalog.coverage()
-                            == crate::codebase::postgres::CatalogCoverage::Complete
-                        && catalog.skipped().is_empty()
-                },
+                |_| compiled.can_audit_exemptions(catalog),
                 |index| selectors[index].clone(),
             ));
             findings

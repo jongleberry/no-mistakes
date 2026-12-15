@@ -1,22 +1,15 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{postgres_sql_paths, PostgresSchemaOptions, SchemaCatalog};
+use crate::codebase::postgres::{postgres_sql_paths, SchemaCatalog};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
-use no_mistakes_postgres_rules::redundant_index::{
-    catalog, twins, Options as EvalOptions, RuleOptions,
-};
+use no_mistakes_postgres_rules::redundant_index::{catalog, twins, RuleOptions};
+pub(crate) use no_mistakes_postgres_rules::redundant_index::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) use no_mistakes_postgres_rules::redundant_index::RuleOptions as Options;
 pub use no_mistakes_postgres_rules::redundant_index::RULE_ID;
-
-struct CompiledOptions {
-    schema: PostgresSchemaOptions,
-    eval: EvalOptions,
-    narrower_partial_twin_reasons: BTreeMap<String, String>,
-}
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
@@ -132,14 +125,6 @@ fn scan_sql(
         &opts.eval,
         audit_stale,
     ))
-}
-
-fn compile_options(opts: &RuleOptions) -> CompiledOptions {
-    CompiledOptions {
-        schema: super::schema_options(&opts.sql_include, opts.sql_include_locked),
-        eval: opts.eval_options(),
-        narrower_partial_twin_reasons: opts.narrower_partial_twin_reasons.clone(),
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

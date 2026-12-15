@@ -5,6 +5,9 @@ use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod compile;
+pub use compile::{compile_options, CompiledOptions, Options as RuleOptions};
+
 pub const RULE_ID: &str = "postgres-fk-index";
 pub const DEFAULT_ALLOW_DIRECTIVE: &str = "fk-index-allow";
 

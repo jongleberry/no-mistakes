@@ -17,7 +17,8 @@ pub use evaluate::{
 };
 pub use finding::{fragment_uncertainty, sql_finding, star_findings};
 pub use fragments::{
-    evaluate_fragments, executed_unresolved_star, ExecutedStarContext, FragmentEvaluation,
+    evaluate_file_fragments, evaluate_fragments, executed_unresolved_star, ExecutedStarContext,
+    FragmentEvaluation,
 };
 pub use options::{compile_options, CompiledOptions, RuleOptions};
 pub use verdict::judge;

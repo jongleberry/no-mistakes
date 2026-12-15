@@ -7,10 +7,10 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_postgres_rules::explicit_columns::{
-    evaluate_fragments, evaluate_statement_file, evaluate_unanalyzable_calls, judge, verdict_checks,
+    evaluate_file_fragments, evaluate_statement_file, evaluate_unanalyzable_calls, judge,
+    verdict_checks,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};
 
 pub(crate) use no_mistakes_postgres_rules::explicit_columns::CompiledOptions;
@@ -97,12 +97,10 @@ fn scan(
         }
     }
     for file in &inputs.embedded {
-        if file.call_fragments.is_empty() && file.param_append_fragments.is_empty() {
+        let Some(evaluation) = evaluate_file_fragments(root, file, sources, &opts.policy, catalog)
+        else {
             continue;
-        }
-        let rel = relative_slash_path(root, &file.path);
-        let source = read_language_source(sources, &file.path);
-        let evaluation = evaluate_fragments(file, &rel, source.as_deref(), &opts.policy, catalog);
+        };
         findings.extend(evaluation.findings);
         for advisory in evaluation.advisories {
             prepared.record_sql_advisory(advisory);

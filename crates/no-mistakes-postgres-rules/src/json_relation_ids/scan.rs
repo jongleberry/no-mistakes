@@ -6,6 +6,24 @@ use no_mistakes_postgres_engine::{AllowList, SchemaCatalog, SqlStatementFileFact
 use no_mistakes_postgres_sql::statements::SqlJsonWriteFact;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+pub fn suppress_allowed(
+    allow: &AllowList,
+    usage: &no_mistakes_rule_kernel::allow_usage::AllowUsage,
+    table: &str,
+    column: &str,
+) -> bool {
+    use no_mistakes_postgres_engine::CatalogObjectRef;
+    let table_ref = CatalogObjectRef::Table(table.to_string());
+    if column.is_empty() {
+        return usage.suppress(allow.matching_objects([&table_ref]));
+    }
+    let column_ref = CatalogObjectRef::Column {
+        table: table.to_string(),
+        column: column.to_string(),
+    };
+    usage.suppress(allow.matching_objects([&table_ref, &column_ref]))
+}
+
 pub fn bind_allow_list(
     allow: AllowList,
     catalog: Option<&SchemaCatalog>,

@@ -173,6 +173,44 @@
           "ordinalPosition": 2
         }
       }
+    },
+    "archive.renaming": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "app.renamed": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
+    },
+    "app.replacing": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "g": {
+          "dataType": "integer",
+          "ordinalPosition": 2,
+          "generated": "stored"
+        }
+      }
     }
   }
 }

@@ -3,17 +3,47 @@ use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) struct Departures<'a>(BTreeMap<&'a str, usize>);
+use no_mistakes_postgres_sql::idents::relation_part_key;
+use no_mistakes_postgres_sql::schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation};
 
-impl<'a> Departures<'a> {
-    pub(super) fn collect(events: impl Iterator<Item = &'a SqlTableSchemaEvent>) -> Self {
+pub(super) struct Departures(BTreeMap<String, usize>);
+
+impl Departures {
+    pub(super) fn collect(files: &[&super::SqlSchemaFileFacts]) -> Self {
         let mut last = BTreeMap::new();
-        for (ordinal, event) in events.enumerate() {
-            if let SqlTableSchemaEvent::SetSchema { relation_key, .. }
-            | SqlTableSchemaEvent::Drop { relation_key, .. } = event
-            {
-                last.insert(relation_key.as_str(), ordinal);
+        let mut offset = 0;
+        for file in files {
+            for (ordinal, event) in file.table_events.iter().enumerate() {
+                if let SqlTableSchemaEvent::SetSchema { relation_key, .. }
+                | SqlTableSchemaEvent::Drop { relation_key, .. } = event
+                {
+                    last.insert(relation_key.clone(), offset + ordinal);
+                }
             }
+            // Renames are schema events. Place each one between the surrounding
+            // table events without advancing the table history ordinal.
+            for event in &file.schema_events {
+                let SqlSchemaEventKind::AlterTable {
+                    table,
+                    mutation: SqlSchemaTableMutation::RenameTable { .. },
+                    ..
+                } = &event.kind
+                else {
+                    continue;
+                };
+                let bare = relation_part_key(&table.name);
+                let key = match &table.schema {
+                    Some(schema) => format!("{}.{bare}", relation_part_key(schema)),
+                    None => bare,
+                };
+                let before = file.table_events.partition_point(|item| {
+                    (item.execution_position(), item.source_order())
+                        < (event.execution_position(), event.source_order.as_slice())
+                });
+                let entry = last.entry(key).or_default();
+                *entry = (*entry).max(offset + before);
+            }
+            offset += file.table_events.len();
         }
         Self(last)
     }
@@ -24,7 +54,7 @@ impl<'a> Departures<'a> {
         !catalog.contains_key(key)
             && [key, relation_suffix_key(key)]
                 .iter()
-                .all(|name| self.0.get(name).is_none_or(|last| *last <= ordinal))
+                .all(|name| self.0.get(*name).is_none_or(|last| *last <= ordinal))
     }
 }
 
@@ -57,6 +87,39 @@ impl MigrationChanges<'_> {
             (history.recreated || history.moved_here) && !history.table_dropped
         });
         (!established || (!must_leave && !earlier.is_empty())).then_some(earlier)
+    }
+
+    pub(super) fn retire_drop(
+        &mut self,
+        scope: Option<&SqlCreationNamespace>,
+        key: &str,
+        event: &SqlTableSchemaEvent,
+        visible: &BTreeSet<String>,
+    ) {
+        if self.refills.remove(key).is_none() {
+            return;
+        }
+        let (
+            SqlTableSchemaEvent::Drop { relation_key, .. },
+            Some(SqlCreationNamespace::Ordered(path)),
+        ) = (event, scope)
+        else {
+            return;
+        };
+        if relation_suffix_key(relation_key) != relation_key {
+            return;
+        }
+        // When the refill skipped, the same DROP can reach the first survivor.
+        // Its guarded replacement cannot supply metadata for pre-drop writes.
+        if let Some(fallback) = path
+            .iter()
+            .map(|schema| format!("{schema}.{relation_key}"))
+            .skip_while(|candidate| candidate != key)
+            .skip(1)
+            .find(|candidate| visible.contains(candidate))
+        {
+            self.possible_drops.insert(fallback);
+        }
     }
 
     pub(super) fn drop_candidate(

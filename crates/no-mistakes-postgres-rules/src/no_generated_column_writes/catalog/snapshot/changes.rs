@@ -18,6 +18,7 @@ pub(super) struct MigrationChanges<'a> {
     moves: Vec<(String, String)>,
     vacated: BTreeSet<String>,
     guarded_creates: BTreeSet<String>,
+    possible_drops: BTreeSet<String>,
 }
 
 impl<'a> MigrationChanges<'a> {
@@ -28,10 +29,11 @@ impl<'a> MigrationChanges<'a> {
     ) -> Self {
         let mut changes = Self::default();
         let mut temporary = BTreeSet::new();
-        let events = ordered_schema(schema)
+        let files = ordered_schema(schema);
+        let departures = ordered::Departures::collect(&files);
+        let events = files
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
-        let departures = ordered::Departures::collect(events.clone().map(|(_, event)| event));
         let (mut visible, possible) =
             moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
@@ -84,7 +86,11 @@ impl<'a> MigrationChanges<'a> {
                 namespace,
                 &mut temporary,
                 |key| visible.contains(key) || changes.drop_candidate(event, scope, key),
-                |key| changes.vacated.contains(key) || changes.was_dropped(key, namespace),
+                |key| {
+                    changes.possible_drops.contains(key)
+                        || changes.vacated.contains(key)
+                        || changes.was_dropped(key, namespace)
+                },
             ) {
                 // Bind ambient column changes at their statement, before a
                 // later DROP or move changes which namesakes are visible.
@@ -128,10 +134,11 @@ impl<'a> MigrationChanges<'a> {
                 }
                 if matches!(event, SqlTableSchemaEvent::Create { .. }) {
                     changes.refills.remove(key.as_ref());
+                    changes.possible_drops.remove(key.as_ref());
                     changes.vacated.remove(key.as_ref());
                     visible.insert(key.to_string());
                 } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
-                    changes.refills.remove(key.as_ref());
+                    changes.retire_drop(scope, &key, event, &visible);
                     visible.remove(key.as_ref());
                 }
                 changes

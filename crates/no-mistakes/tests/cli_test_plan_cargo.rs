@@ -389,3 +389,55 @@ fn flat_and_nested_main_test_targets_and_multi_attached_module_keep_exact_filter
         ])
     );
 }
+
+fn member_plan(changed: &str) -> Value {
+    let root = cargo_workspace_fixture().with_file_name("member-fixture");
+    let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    plan
+}
+
+#[test]
+fn repeated_includes_keep_each_enclosing_module_path() {
+    let plan = member_plan("engine/src/shared.rs");
+    let filters: Vec<_> = plan["selected_tests"][0]["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| {
+            target["runner_args"]
+                .as_array()
+                .unwrap()
+                .last()
+                .unwrap()
+                .as_str()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        filters,
+        ["host::outer::inner::tests::", "host::sibling::tests::"]
+    );
+}
+
+#[test]
+fn explicit_feature_gates_suppress_inferred_test_and_bin_targets() {
+    let plan = member_plan("engine/src/api.rs");
+    let files = selected_files(&plan);
+    assert!(files.contains(&"engine/src/api.rs"));
+    assert!(!files.contains(&"engine/tests/optional.rs"), "{plan:#}");
+    assert!(!files.contains(&"engine/src/bin/tool.rs"), "{plan:#}");
+}
+
+#[test]
+fn fixture_named_directories_retain_workspace_dependents_except_exclusions() {
+    let plan = member_plan("engine/src/api.rs");
+    assert_eq!(
+        selected_files(&plan),
+        [
+            "engine/src/api.rs",
+            "fixtures/client/src/lib.rs",
+            "test-cases/consumer/src/lib.rs"
+        ]
+    );
+}

@@ -13,12 +13,27 @@ pub(super) struct PreparedManifests {
     pub(super) rust_inventory: PathSet,
 }
 
-fn is_fixture_manifest(root: &Path, path: &Path) -> bool {
-    path.strip_prefix(root)
-        .ok()
-        .and_then(|rel| rel.components().next())
-        .and_then(|comp| comp.as_os_str().to_str())
-        .is_some_and(|dir| matches!(dir, "test-cases" | "fixtures"))
+fn fixture_directory<'a>(root: &Path, path: &'a Path) -> Option<&'a Path> {
+    let directory = path.strip_prefix(root).ok()?.parent()?;
+    let top = directory.components().next()?.as_os_str();
+    (top == "fixtures" || top == "test-cases").then_some(directory)
+}
+
+fn workspace_patterns(value: &toml::Value, key: &str) -> Option<globset::GlobSet> {
+    let patterns = value
+        .get("workspace")?
+        .get(key)?
+        .as_array()?
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .map(|pattern| {
+            pattern
+                .trim_start_matches("./")
+                .trim_end_matches('/')
+                .to_owned()
+        })
+        .collect::<Vec<_>>();
+    super::super::cargo_member_globset(&patterns)
 }
 
 fn load(
@@ -34,9 +49,23 @@ fn load(
     let mut manifests = FxHashMap::default();
     let mut raw = FxHashMap::default();
     let mut failed = PathSet::default();
-    for path in files.iter().filter(|path| {
-        path.ends_with("Cargo.toml") && (!plan_mode || !is_fixture_manifest(root, path))
-    }) {
+    // Read the root first so workspace membership is independent of inventory order.
+    let root_manifest = crate::config::resolve(root, Path::new("Cargo.toml"));
+    let paths = files.iter().filter(|path| path.ends_with("Cargo.toml"));
+    let mut members: Option<globset::GlobSet> = None;
+    let mut excludes: Option<globset::GlobSet> = None;
+    for path in paths
+        .clone()
+        .filter(|p| **p == root_manifest)
+        .chain(paths.filter(|p| **p != root_manifest))
+    {
+        if let Some(directory) = fixture_directory(root, path).filter(|_| plan_mode) {
+            if !members.as_ref().is_some_and(|set| set.is_match(directory))
+                || excludes.as_ref().is_some_and(|set| set.is_match(directory))
+            {
+                continue;
+            }
+        }
         let value = sources
             .read_path(path)
             .ok()
@@ -46,6 +75,10 @@ fn load(
             .and_then(|val| Manifest::deserialize(val.clone()).ok());
         match (value, parsed, path.parent()) {
             (Some(val), Some(manifest), Some(directory)) => {
+                if plan_mode && directory == root {
+                    members = workspace_patterns(&val, "members");
+                    excludes = workspace_patterns(&val, "exclude");
+                }
                 manifests.insert(directory.to_path_buf(), manifest);
                 raw.insert(directory.to_path_buf(), val);
             }

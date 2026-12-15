@@ -87,7 +87,11 @@ fn collect_test_module_targets(
                 seeds.push((target.entry.as_path(), target.flag, target.name.clone()));
             }
         }
-        let seen: PathSet = seeds.iter().map(|s| s.0.to_path_buf()).collect();
+        let seen: PathSet = meta
+            .targets
+            .iter()
+            .map(|target| target.entry.clone())
+            .collect();
         if let Some(pkg) = packages.get(dir) {
             for &file in modules.inventory.keys() {
                 if !seen.contains(file) {
@@ -160,13 +164,16 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             next_ancestors.push(*child);
             queue.push_back((*child, next_segs, child_test, next_ancestors));
         }
-        for &child in include_links {
+        for (scope, child) in include_links {
+            let child = *child;
             if ancestors.contains(&child) {
                 continue;
             }
             let mut next_ancestors = ancestors.clone();
             next_ancestors.push(child);
-            queue.push_back((child, segs.clone(), in_test_mod, next_ancestors));
+            let mut next_segs = segs.clone();
+            next_segs.extend(scope.iter().cloned());
+            queue.push_back((child, next_segs, in_test_mod, next_ancestors));
         }
     }
 }

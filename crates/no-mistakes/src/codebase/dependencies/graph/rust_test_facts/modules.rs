@@ -5,6 +5,7 @@ mod bindings;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
+type IncludeEntry<'a> = (Vec<String>, &'a Path);
 type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -27,7 +28,7 @@ pub(super) struct Modules<'a> {
     children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
-    includes_by_file: FxHashMap<&'a Path, Vec<&'a Path>>,
+    includes_by_file: FxHashMap<&'a Path, Vec<IncludeEntry<'a>>>,
     pub(super) inventory: FxHashMap<&'a Path, (&'a Path, &'a Parsed)>,
 }
 
@@ -106,7 +107,7 @@ impl<'a> Modules<'a> {
         })
     }
 
-    pub(super) fn includes_for_file(&self, file: &Path) -> &[&'a Path] {
+    pub(super) fn includes_for_file(&self, file: &Path) -> &[IncludeEntry<'a>] {
         self.includes_by_file
             .get(file)
             .map(Vec::as_slice)

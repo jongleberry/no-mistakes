@@ -41,8 +41,17 @@ pub(super) fn build_cargo_plan_view(
     // Exclude standalone helper modules under `tests/` (`common/mod.rs`, etc.)
     // discovered by path fallback so editing them traces to tests that use them
     // instead of selecting the helper as a self-test with unresolved targets.
+    let disabled: PathSet = facts
+        .workspace_deps
+        .packages
+        .values()
+        .flat_map(|package| &package.targets)
+        .filter(|target| !target.enabled)
+        .map(|target| target.entry.clone())
+        .collect();
     let helper_retain = |path: &PathBuf| {
-        facts.test_module_targets.contains_key(path) || !facts.explicit_test_helper(path)
+        facts.test_module_targets.contains_key(path)
+            || (!disabled.contains(path) && !facts.explicit_test_helper(path))
     };
     unfiltered_discovered.tests.retain(helper_retain);
     unfiltered_discovered

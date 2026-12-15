@@ -81,3 +81,31 @@ impl PreparedTestPlanInputs {
         Ok(())
     }
 }
+
+// The ordinary inventory prunes fixtures. Let Cargo check workspace membership
+// for Rust inputs there while keeping explicit skips and nested exclusions.
+pub(super) fn include_cargo_fixtures(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible: &[PathBuf],
+    files: &mut Vec<PathBuf>,
+) {
+    use no_mistakes::codebase::ts_source::{
+        discover_files_from_visible, is_under_configured_skip_directories,
+    };
+    let fixtures = crate::config::resolve(root, Path::new("fixtures"));
+    let inputs: Vec<_> = visible
+        .iter()
+        .filter(|path| {
+            path.starts_with(&fixtures)
+                && (path.ends_with("Cargo.toml") || path.extension().is_some_and(|ext| ext == "rs"))
+                && !is_under_configured_skip_directories(
+                    root,
+                    path,
+                    &config.filesystem.skip_directories,
+                )
+        })
+        .cloned()
+        .collect();
+    files.extend(discover_files_from_visible(&fixtures, &[], &inputs));
+}

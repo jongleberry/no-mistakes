@@ -1,0 +1,6 @@
+tests:
+  rust:
+    packages:
+      - engine
+      - fixtures/client
+      - test-cases/consumer

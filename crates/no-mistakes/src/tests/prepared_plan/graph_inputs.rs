@@ -54,7 +54,7 @@ impl PreparedTestPlanInputs {
             let excluded_configs =
                 framework_plan.excluded_config_paths(root, config, root_visible_paths);
             let super::helpers::PlanScopeFiles {
-                discovery_files,
+                mut discovery_files,
                 skipped_files,
                 resource_candidates,
                 runner_graph_indexable,
@@ -68,6 +68,14 @@ impl PreparedTestPlanInputs {
             );
             // Only generic plans opt into symbol edges.
             let graph_plan = super::plan_inputs_guard::plan_graph_build_plan(args, config);
+            if graph_plan.rust_test_plan {
+                super::plan_inputs_guard::include_cargo_fixtures(
+                    root,
+                    config,
+                    root_visible_paths,
+                    &mut discovery_files,
+                );
+            }
             let codebase_config = no_mistakes::codebase::config::config_from_loaded_v2(
                 root,
                 args.config.as_deref(),

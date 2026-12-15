@@ -323,3 +323,17 @@ fn routine_recreation_uses_the_current_type_search_path() {
         assert_eq!(view.has_proven_definition(), proven, "{fixture}");
     }
 }
+
+#[test]
+fn conditional_type_drop_can_leave_a_view_bound_to_the_fallback_overload() {
+    let before = replay_review_fixture("replay-status-before.sql");
+    assert!(!before
+        .functions
+        .values()
+        .next()
+        .unwrap()
+        .has_proven_identity());
+    let state = replay_review_fixture("replay-status-fallback.sql");
+    let relation = state.relation("public", "responses").unwrap();
+    assert!(!relation.view.as_ref().unwrap().has_proven_definition());
+}

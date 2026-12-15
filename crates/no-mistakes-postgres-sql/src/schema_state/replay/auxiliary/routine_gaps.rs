@@ -112,17 +112,22 @@ pub(super) fn replacement_keys(
 
 fn type_binding_is_known(state: &SchemaState, ty: &str, known_path: bool) -> bool {
     // Types use the full search path, including schemas beyond the creation namespace.
-    let Some(first) = state
-        .search_path
-        .first()
-        .filter(|schema| known_path && schema.as_str() != "$user")
-    else {
+    let Some(first) = state.search_path.first() else {
         return false;
     };
+    if !known_path || first == "$user" {
+        return false;
+    }
+    let identity = object_type_identity(ty, state, &state.search_path);
+    if let Some(key) = &identity {
+        let absent = state.enums.get(key).is_some_and(|e| e.possibly_dropped);
+        if absent || state.uncertain_domains.contains(key) {
+            return false;
+        }
+    }
     state.search_path.len() == 1
         || catalog_argument_precedes_temp(state, ty)
-        || object_type_identity(ty, state, &state.search_path)
-            .is_some_and(|(owner, _)| owner == *first)
+        || identity.is_some_and(|(owner, _)| owner == *first)
 }
 
 fn catalog_argument_precedes_temp(state: &SchemaState, ty: &str) -> bool {

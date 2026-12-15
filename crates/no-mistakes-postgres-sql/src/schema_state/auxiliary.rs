@@ -85,7 +85,6 @@ pub struct SchemaView {
     pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
     pub dependencies_complete: bool,
 }
-
 impl SchemaView {
     pub(crate) fn has_proven_identity(&self) -> bool {
         self.has_proven_presence() && !self.identity_uncertain

@@ -12,6 +12,33 @@ pub(super) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     compile_with_scope(opts, || Ok(())).map(|(_, policy)| policy)
 }
 #[test]
+fn embedded_and_unanalyzable_options_compile() {
+    let compiled = compile_options(&Options {
+        import_specifier: "@other/db".into(),
+        executor_names: vec!["run".into()],
+        unanalyzable_sql: "ignore".into(),
+        relations: vec![RelationOption {
+            table: "topics".into(),
+            require: vec!["parent_id IS NOT NULL".into()],
+            ..Default::default()
+        }],
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!compiled.fail_unanalyzable);
+    assert_eq!(compiled.embedded.import_specifier, "@other/db");
+    assert_eq!(compiled.embedded.executor_names, ["run"]);
+    assert!(
+        compile_options(&Options {
+            unanalyzable_sql: "fail".into(),
+            ..Default::default()
+        })
+        .unwrap()
+        .fail_unanalyzable
+    );
+}
+
+#[test]
 fn rejects_unknown_unanalyzable_sql() {
     let error = compile_options(&Options {
         unanalyzable_sql: "fial".into(),

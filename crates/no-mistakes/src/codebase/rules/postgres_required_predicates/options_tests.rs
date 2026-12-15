@@ -28,37 +28,11 @@ fn config_yaml(yaml: &str) -> NoMistakesConfig {
 }
 
 #[test]
-fn include_exclude_and_option_overrides() {
+fn invalid_exclude_glob_errors() {
     let root = fixture("fail");
     let sql = root.join("sql/001.sql");
     let error = check_with_files(&root, &config_yaml("exclude: ['[']"), &[sql]).expect_err("glob");
     assert!(error.to_string().contains("invalid glob"), "{error}");
-    let compiled = compile_options(&Options {
-        sql_include: vec!["migrations/**/*.sql".into()],
-        import_specifier: "@other/db".into(),
-        executor_names: vec!["run".into()],
-        unanalyzable_sql: "ignore".into(),
-        relations: vec![RelationOption {
-            table: "topics".into(),
-            require: vec!["parent_id IS NOT NULL".into()],
-            ..Default::default()
-        }],
-        ..Default::default()
-    })
-    .unwrap();
-    assert!(!compiled.policy.fail_unanalyzable);
-    assert_eq!(compiled.schema.sql_include, ["migrations/**/*.sql"]);
-    assert_eq!(compiled.policy.embedded.import_specifier, "@other/db");
-    assert_eq!(compiled.policy.embedded.executor_names, ["run"]);
-    assert!(
-        compile_options(&Options {
-            unanalyzable_sql: "fail".into(),
-            ..Default::default()
-        })
-        .unwrap()
-        .policy
-        .fail_unanalyzable
-    );
 }
 
 #[test]

@@ -187,6 +187,14 @@ pub(super) fn assert_saved_fixture_checked(
         "postgres_lock_reason",
         "postgres_lock_inventory",
         "postgres_conflict_ordering",
+        "postgres_required_predicates",
+        "postgres_no_test_state_mutation",
+        "postgres_sql_statement_policy",
+        "postgres_generated_column_predicates",
+        "postgres_no_generated_column_writes",
+        "postgres_unproven_member_query_sites",
+        "postgres_nullable_executors",
+        "postgres_generated_replay_default_drop",
     ]
     .iter()
     .any(|prefix| name.starts_with(prefix))

@@ -46,6 +46,7 @@ pub mod required_comments;
 pub mod required_predicates;
 pub mod simple_schema_rule;
 pub mod sql_shape_policy;
+pub mod sql_statement_policy;
 pub mod status_with_lifecycle_timestamps;
 pub mod table_shape;
 pub mod unanalyzable_schema;

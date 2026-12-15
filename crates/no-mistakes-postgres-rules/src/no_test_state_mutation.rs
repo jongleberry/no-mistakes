@@ -1,9 +1,69 @@
 //! Apply test isolation policy to prepared PostgreSQL operations.
+use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::no_test_state_mutation::{operations, Operation};
+use no_mistakes_postgres_engine::{EmbeddedSqlOptions, SqlIdentifierAssertion, TrustedSqlTag};
 use no_mistakes_postgres_sql::{statement_facts::SqlFactSite, SqlStatementFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use serde::Deserialize;
 
 pub const RULE_ID: &str = "postgres-no-test-state-mutation";
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Options {
+    pub test_globs: Vec<String>,
+    pub helper_roots: Vec<String>,
+    pub import_specifier: String,
+    pub executor_names: Vec<String>,
+    pub extra_executor_names: Option<Vec<String>>,
+    pub exclude_executor_names: Vec<String>,
+    pub executor_factory_names: Vec<String>,
+    pub executor_type_names: Vec<String>,
+    pub trusted_sql_tags: Vec<TrustedSqlTag>,
+    pub raw_sql_tags: Vec<TrustedSqlTag>,
+    pub sql_identifier_assertions: Vec<SqlIdentifierAssertion>,
+    pub unanalyzable_sql: String,
+}
+
+pub struct CompiledOptions {
+    pub embedded: EmbeddedSqlOptions,
+    pub fail_unanalyzable: bool,
+    pub advise_unanalyzable: bool,
+}
+
+pub fn compile_with_scope<S>(
+    options: &Options,
+    scope: impl FnOnce() -> Result<S>,
+) -> Result<(S, CompiledOptions)> {
+    if options.test_globs.is_empty() {
+        bail!("{RULE_ID}: testGlobs must list at least one test-file glob");
+    }
+    let scope = scope()?;
+    let compiled = CompiledOptions {
+        embedded: EmbeddedSqlOptions::configured(
+            &options.import_specifier,
+            &options.executor_names,
+        )
+        .with_extra_executor_names(options.extra_executor_names.as_deref())
+        .with_exclude_executor_names(&options.exclude_executor_names)
+        .with_scoped_executors(
+            &options.executor_factory_names,
+            &options.executor_type_names,
+        )
+        .with_trusted_sql_tags(&options.trusted_sql_tags)
+        .with_sql_identifier_assertions(&options.sql_identifier_assertions)
+        .with_raw_sql_tags(&options.raw_sql_tags),
+        fail_unanalyzable: no_mistakes_postgres_engine::rule_options::fail_unanalyzable_sql(
+            RULE_ID,
+            &options.unanalyzable_sql,
+        )?,
+        advise_unanalyzable: options
+            .unanalyzable_sql
+            .trim()
+            .eq_ignore_ascii_case("advise"),
+    };
+    Ok((scope, compiled))
+}
 
 fn mutations(facts: &SqlStatementFileFacts) -> impl Iterator<Item = (SqlFactSite, usize, &str)> {
     operations(facts).filter_map(|(site, line, operation)| {

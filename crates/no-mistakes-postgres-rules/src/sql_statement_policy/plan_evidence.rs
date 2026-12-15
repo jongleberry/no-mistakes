@@ -1,26 +1,26 @@
-use super::{RuleFinding, RULE_ID};
-use crate::codebase::postgres::{normalize_schema_catalog_path, SqlSchemaFileFacts};
-use crate::codebase::rules::PostgresFindings;
-use crate::codebase::ts_source::{is_portably_absolute_path, relative_slash_path, SourceStore};
+use super::RULE_ID;
 use anyhow::{anyhow, ensure, Context, Result};
+use no_mistakes_postgres_engine::{catalog::normalize_catalog_path, SqlSchemaFileFacts};
 use no_mistakes_postgres_sql::SqlQueryComplexity;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::paths::{is_portably_absolute_path, relative_slash_path};
 use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {
+pub struct Options {
     directory: String,
     shapes: BTreeSet<SqlQueryComplexity>,
 }
 
-pub(in crate::codebase::rules) struct Compiled {
+pub struct Compiled {
     directory: PathBuf,
     shapes: BTreeSet<SqlQueryComplexity>,
 }
 
-pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled> {
+pub fn compile(options: &Options) -> Result<Compiled> {
     ensure!(
         !is_portably_absolute_path(Path::new(&options.directory))
             && !options.directory.contains('\\'),
@@ -29,7 +29,7 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled>
     let directory = if matches!(options.directory.as_str(), "." | "./") {
         PathBuf::from(".")
     } else {
-        normalize_schema_catalog_path(&options.directory).map_err(|_| {
+        normalize_catalog_path(&options.directory).map_err(|_| {
             anyhow!(
                 "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
             )
@@ -45,13 +45,12 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<Compiled>
     })
 }
 
-pub(super) fn collect(
+pub fn collect(
     root: &Path,
     files: &[&SqlSchemaFileFacts],
-    sources: &SourceStore,
     options: &Compiled,
-    findings: &mut PostgresFindings,
-) -> Result<()> {
+    artifact_json_valid: impl Fn(&Path) -> bool,
+) -> Result<Vec<RuleFinding>> {
     let repository = root
         .canonicalize()
         .context("resolve repository for PostgreSQL plan evidence")?;
@@ -61,6 +60,7 @@ pub(super) fn collect(
         .ok()
         .filter(|path| path.starts_with(&repository) && path.is_dir());
     let mut known = HashMap::new();
+    let mut findings = Vec::new();
     for file in files {
         for query in &file.complex_queries {
             let names: Vec<_> = query
@@ -75,9 +75,9 @@ pub(super) fn collect(
             let id = query.plan_scenario.as_deref();
             let message = match id {
                 Some(id)
-                    if *known
-                        .entry(id.to_string())
-                        .or_insert_with(|| artifact_exists(directory.as_deref(), sources, id)) =>
+                    if *known.entry(id.to_string()).or_insert_with(|| {
+                        artifact_exists(directory.as_deref(), &artifact_json_valid, id)
+                    }) =>
                 {
                     continue;
                 }
@@ -104,16 +104,20 @@ pub(super) fn collect(
             });
         }
     }
-    Ok(())
+    Ok(findings)
 }
 
-fn artifact_exists(directory: Option<&Path>, sources: &SourceStore, id: &str) -> bool {
+fn artifact_exists(
+    directory: Option<&Path>,
+    artifact_json_valid: &impl Fn(&Path) -> bool,
+    id: &str,
+) -> bool {
     directory.is_some_and(|directory| {
         directory
             .join(format!("{id}.json"))
             .canonicalize()
             .ok()
             .filter(|path| path.starts_with(directory) && path.is_file())
-            .is_some_and(|path| sources.parse_json_path(&path).is_ok())
+            .is_some_and(|path| artifact_json_valid(&path))
     })
 }

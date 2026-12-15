@@ -16,8 +16,8 @@ pub(super) fn scan(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for path in files {
         let rel = relative_slash_path(root, path);
-        let embedded = facts.embedded_sql(path, &options.embedded)?;
-        let statements = facts.postgres_statements(path, Some(&options.embedded))?;
+        let embedded = facts.embedded_sql(path, &options.policy.embedded)?;
+        let statements = facts.postgres_statements(path, Some(&options.policy.embedded))?;
         if facts.wants_sql_verdicts() {
             crate::codebase::postgres::record_sql_policy_verdicts(
                 crate::codebase::postgres::SqlPolicyVerdictContext {
@@ -27,9 +27,9 @@ pub(super) fn scan(
                 },
                 RULE_ID,
                 &rel,
-                &options.embedded,
+                &options.policy.embedded,
                 &["test-state-mutation".to_string()],
-                options.advise_unanalyzable,
+                options.policy.advise_unanalyzable,
                 |_, _, statement| {
                     if violates(statement) {
                         SqlBranchJudgment::violation(true)
@@ -39,7 +39,7 @@ pub(super) fn scan(
                 },
             );
         }
-        if options.fail_unanalyzable {
+        if options.policy.fail_unanalyzable {
             let mut projected = statements.iter();
             for call in &embedded.calls {
                 let mut known_mutation = false;
@@ -55,7 +55,7 @@ pub(super) fn scan(
         }
         let source = super::super::read_language_source(sources, path);
         for statement in statements {
-            if options.fail_unanalyzable && !violates(statement) {
+            if options.policy.fail_unanalyzable && !violates(statement) {
                 for (site, line) in statement.parse_failure_sites() {
                     dedup.push(
                         &mut findings,

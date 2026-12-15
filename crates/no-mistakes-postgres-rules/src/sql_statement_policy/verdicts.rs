@@ -1,7 +1,7 @@
-use super::super::{clauses::clause_target, CompiledOptions};
-use crate::codebase::postgres::{SqlBranchJudgment, SqlStatementFileFacts};
+use super::{clauses::clause_target, CompiledOptions};
+use no_mistakes_postgres_engine::{SqlBranchJudgment, SqlStatementFileFacts};
 
-pub(super) fn checks(opts: &CompiledOptions) -> Vec<String> {
+pub fn checks(opts: &CompiledOptions) -> Vec<String> {
     let mut checks = opts
         .banned
         .iter()
@@ -13,7 +13,7 @@ pub(super) fn checks(opts: &CompiledOptions) -> Vec<String> {
     checks
 }
 
-pub(super) fn judge(check: &str, statement: &SqlStatementFileFacts) -> SqlBranchJudgment {
+pub fn judge(check: &str, statement: &SqlStatementFileFacts) -> SqlBranchJudgment {
     let violates = match check.split_once(':') {
         Some(("statement", kind)) => statement
             .statement_kinds

@@ -1,72 +1,36 @@
 //! Prevent persistent database mutations in explicitly selected test code.
 mod scan;
 
-use super::{path_filter::GlobMatcher};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::EmbeddedSqlOptions;
+use super::path_filter::GlobMatcher;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
-use anyhow::{bail, Result};
-use serde::Deserialize;
+use anyhow::Result;
+use no_mistakes_postgres_rules::no_test_state_mutation as evaluator;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub use no_mistakes_postgres_rules::no_test_state_mutation::RULE_ID;
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(in crate::codebase::rules) struct Options {
-    test_globs: Vec<String>,
-    helper_roots: Vec<String>,
-    import_specifier: String,
-    executor_names: Vec<String>,
-    extra_executor_names: Option<Vec<String>>,
-    exclude_executor_names: Vec<String>,
-    executor_factory_names: Vec<String>,
-    executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    raw_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    sql_identifier_assertions: Vec<crate::codebase::postgres::SqlIdentifierAssertion>,
-    unanalyzable_sql: String,
-}
+pub(crate) use evaluator::Options;
+pub use evaluator::RULE_ID;
 
 pub(in crate::codebase::rules) struct CompiledOptions {
     tests: GlobMatcher,
     helpers: GlobMatcher,
-    embedded: EmbeddedSqlOptions,
-    fail_unanalyzable: bool,
-    advise_unanalyzable: bool,
+    policy: evaluator::CompiledOptions,
 }
 
 impl CompiledOptions {
     pub(super) fn new(options: &Options) -> Result<Self> {
-        if options.test_globs.is_empty() {
-            bail!("{RULE_ID}: testGlobs must list at least one test-file glob");
-        }
+        let ((tests, helpers), policy) = evaluator::compile_with_scope(options, || {
+            let tests = GlobMatcher::new(&options.test_globs, &format!("{RULE_ID} testGlobs"))?;
+            let helpers =
+                GlobMatcher::new(&options.helper_roots, &format!("{RULE_ID} helperRoots"))?;
+            Ok((tests, helpers))
+        })?;
         Ok(Self {
-            tests: GlobMatcher::new(&options.test_globs, &format!("{RULE_ID} testGlobs"))?,
-            helpers: GlobMatcher::new(&options.helper_roots, &format!("{RULE_ID} helperRoots"))?,
-            embedded: EmbeddedSqlOptions::configured(
-                &options.import_specifier,
-                &options.executor_names,
-            )
-            .with_extra_executor_names(options.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&options.exclude_executor_names)
-            .with_scoped_executors(
-                &options.executor_factory_names,
-                &options.executor_type_names,
-            )
-            .with_trusted_sql_tags(&options.trusted_sql_tags)
-            .with_sql_identifier_assertions(&options.sql_identifier_assertions)
-            .with_raw_sql_tags(&options.raw_sql_tags),
-            fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
-                RULE_ID,
-                &options.unanalyzable_sql,
-            )?,
-            advise_unanalyzable: options
-                .unanalyzable_sql
-                .trim()
-                .eq_ignore_ascii_case("advise"),
+            tests,
+            helpers,
+            policy,
         })
     }
 

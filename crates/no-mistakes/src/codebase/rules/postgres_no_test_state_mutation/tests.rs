@@ -54,12 +54,9 @@ fn files(root: &Path) -> Vec<PathBuf> {
 }
 
 #[test]
-fn test_globs_are_required_and_validated() {
+fn invalid_test_glob_is_validated() {
     let root = fixture();
     let mut config = config(false);
-    config.rules[0].options["testGlobs"] = serde_yaml::from_str("[]").unwrap();
-    let error = check_with_files(&root, &config, &files(&root)).unwrap_err();
-    assert!(error.to_string().contains("testGlobs must list"), "{error}");
     config.rules[0].options["testGlobs"] = serde_yaml::from_str("['[']").unwrap();
     let error = check_with_files(&root, &config, &files(&root)).unwrap_err();
     assert!(error.to_string().contains("invalid glob"), "{error}");
@@ -111,12 +108,9 @@ fn advice_and_ignore_retain_definite_mutations_and_record_residuals() {
 }
 
 #[test]
-fn invalid_policy_and_missing_prepared_facts_propagate_actionable_errors() {
+fn missing_prepared_facts_propagate_actionable_errors() {
     let root = fixture();
     let mut config = config(false);
-    config.rules[0].options["unanalyzableSql"] = "maybe".into();
-    let error = check_with_files(&root, &config, &[]).unwrap_err();
-    assert!(error.to_string().contains("unanalyzableSql"), "{error}");
     config.rules[0].options["unanalyzableSql"] = "fail".into();
     let files = [root.join("tests/dynamic.test.ts")];
     let sources = super::super::source_store_for_files(&files);

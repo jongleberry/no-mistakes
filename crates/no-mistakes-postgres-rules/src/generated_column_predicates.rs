@@ -5,6 +5,8 @@ pub mod compile;
 #[cfg(test)]
 #[macro_use]
 mod tests;
+#[cfg(test)]
+mod options_tests;
 mod scan;
 mod validate;
 pub use scan::{applied_moves, Evaluation};

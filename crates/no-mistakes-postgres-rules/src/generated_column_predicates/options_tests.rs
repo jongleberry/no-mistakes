@@ -1,20 +1,8 @@
-use super::*;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
+use super::{compile::compile_options, CompiledOptions, Options};
+use anyhow::Result;
 
 fn compiled(yaml: &str) -> Result<CompiledOptions> {
-    let config = NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            options: crate::codebase::postgres::tests::fixture_rule_options(yaml),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let opts: Options = config.rules[0].try_rule_options()?;
+    let opts: Options = serde_yaml::from_str(yaml)?;
     compile_options(&opts)
 }
 

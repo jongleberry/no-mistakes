@@ -1,36 +1,19 @@
 use super::path_filter::GlobMatcher;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{fail_unanalyzable_sql, EmbeddedSqlOptions, PostgresSchemaOptions};
+use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use crate::codebase::ts_source::{discover_files, relative_slash_path};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_postgres_rules::no_generated_column_writes::{ExtraGeneratedColumn, Policy};
+use no_mistakes_postgres_rules::no_generated_column_writes as evaluator;
+use no_mistakes_postgres_rules::no_generated_column_writes::Policy;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 mod scan;
 pub use no_mistakes_postgres_rules::no_generated_column_writes::RULE_ID;
 const DEFAULT_DML_EXTENSIONS: &[&str] = &["ts", "mts", "tsx", "js", "sql"];
 
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sql_include: Vec<String>,
-    pub(crate) schema_catalog_path: String,
-    pub(crate) sql_include_locked: bool,
-    pub(crate) include: Vec<String>,
-    pub(crate) import_specifier: Option<String>,
-    pub(crate) executor_names: Vec<String>,
-    pub(crate) extra_executor_names: Option<Vec<String>>,
-    pub(crate) exclude_executor_names: Vec<String>,
-    pub(crate) executor_factory_names: Vec<String>,
-    pub(crate) executor_type_names: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
-    pub(crate) extra_generated_columns: Vec<ExtraGeneratedColumn>,
-    pub(crate) trigger_maintained_columns: Vec<String>,
-    pub(crate) unanalyzable_sql: String,
-}
+pub(crate) use evaluator::Options;
 
 pub(in crate::codebase::rules) struct CompiledOptions {
     include: GlobMatcher,
@@ -95,35 +78,17 @@ pub(crate) fn check_with_files_sources_and_facts(
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
+    let policy = evaluator::compile_options(opts)?;
     Ok(CompiledOptions {
         include,
-        schema_catalog_path: opts.schema_catalog_path.clone(),
-        schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
-        },
-        embedded: embedded_options(opts),
-        policy: Policy::new(
-            &opts.extra_generated_columns,
-            &opts.trigger_maintained_columns,
-        )?,
-        fail_unanalyzable: fail_unanalyzable_sql(RULE_ID, &opts.unanalyzable_sql)?,
-        advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
+        schema_catalog_path: policy.schema_catalog_path,
+        schema: policy.schema,
+        embedded: policy.embedded,
+        policy: policy.policy,
+        fail_unanalyzable: policy.fail_unanalyzable,
+        advise_unanalyzable: policy.advise_unanalyzable,
         delegate_sql_gaps: false,
     })
-}
-
-fn embedded_options(opts: &Options) -> EmbeddedSqlOptions {
-    EmbeddedSqlOptions::configured(
-        opts.import_specifier.as_deref().unwrap_or_default(),
-        &opts.executor_names,
-    )
-    .with_extra_executor_names(opts.extra_executor_names.as_deref())
-    .with_exclude_executor_names(&opts.exclude_executor_names)
-    .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-    .with_trusted_sql_tags(&opts.trusted_sql_tags)
 }
 
 fn is_default_dml_path(path: &Path) -> bool {

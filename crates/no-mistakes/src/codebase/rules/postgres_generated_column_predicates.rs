@@ -131,7 +131,5 @@ fn allowed(root: &Path, path: &Path, include: &GlobMatcher, exclude: &GlobMatche
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod history_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod options_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

@@ -26,25 +26,6 @@ fn messages(yaml: &str, names: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn config_errors_name_the_option() {
-    for (yaml, expected) in [
-        (
-            "triggerMaintainedColumns: ['']\n",
-            "option triggerMaintainedColumns: empty column name",
-        ),
-        (
-            "triggerMaintainedColumns: [updated_at, UPDATED_AT]\n",
-            "option triggerMaintainedColumns: duplicate entry updated_at",
-        ),
-    ] {
-        let error = check_with_files(&root(), &config_with_options(yaml), &files(&["schema.sql"]))
-            .expect_err("config")
-            .to_string();
-        assert!(error.contains(expected), "{error}");
-    }
-}
-
-#[test]
 fn suppression_directives_hide_trigger_writes() {
     let paths = files(&[
         "schema.sql",

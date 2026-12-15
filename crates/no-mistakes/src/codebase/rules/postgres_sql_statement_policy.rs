@@ -1,40 +1,20 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions, SqlPolicyClause};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use std::collections::HashSet;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod clauses;
-pub(in crate::codebase::rules) mod options;
 mod scan;
-pub(crate) use options::Options;
-
-pub const RULE_ID: &str = "postgres-sql-statement-policy";
-
-const DEFAULT_BANNED: &[&str] = &[
-    "CREATE TABLE",
-    "ALTER TABLE",
-    "CREATE INDEX",
-    "CREATE VIEW",
-    "TRUNCATE",
-    "DROP INDEX",
-    "DROP VIEW",
-];
+pub(crate) use no_mistakes_postgres_rules::sql_statement_policy::Options;
+use no_mistakes_postgres_rules::sql_statement_policy::{
+    compile_with_scope, CompiledOptions as Policy,
+};
+pub use no_mistakes_postgres_rules::sql_statement_policy::RULE_ID;
 
 pub(in crate::codebase::rules) struct CompiledOptions {
     paths: super::RuleGlobFilter,
-    schema: PostgresSchemaOptions,
-    banned: HashSet<String>,
-    settings: HashSet<String>,
-    clauses: HashSet<SqlPolicyClause>,
-    single_statement_transactions: bool,
-    plan_evidence: Option<scan::plan_evidence::Compiled>,
-    embedded: EmbeddedSqlOptions,
-    fail_unanalyzable: bool,
-    advise_unanalyzable: bool,
+    policy: Policy,
 }
 
 pub(crate) fn check_with_files(
@@ -105,69 +85,10 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let mut banned = HashSet::new();
-    for value in &opts.banned_statements {
-        let kind = value
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_ascii_uppercase();
-        if kind == "DDL" {
-            banned.extend(
-                crate::codebase::postgres::SUPPORTED_KINDS
-                    .iter()
-                    .map(|kind| (*kind).to_string()),
-            );
-        } else if kind == "TRANSACTION-CONTROL" {
-            banned.extend(
-                crate::codebase::postgres::TRANSACTION_CONTROL_KINDS
-                    .iter()
-                    .map(|kind| (*kind).to_string()),
-            );
-        } else if crate::codebase::postgres::SUPPORTED_KINDS.contains(&kind.as_str())
-            || crate::codebase::postgres::TRANSACTION_CONTROL_KINDS.contains(&kind.as_str())
-        {
-            banned.insert(kind);
-        } else {
-            anyhow::bail!("{RULE_ID}: unknown bannedStatements kind or group `{value}`");
-        }
-    }
-    let clauses = opts
-        .banned_clauses
-        .iter()
-        .map(|value| {
-            SqlPolicyClause::from_name(value)
-                .ok_or_else(|| anyhow::anyhow!("{RULE_ID}: unknown bannedClauses entry `{value}`"))
-        })
-        .collect::<Result<_>>()?;
-    Ok(CompiledOptions {
-        clauses,
-        single_statement_transactions: opts.single_statement_transactions,
-        plan_evidence: opts.plan_evidence.as_ref().map(scan::plan_evidence::compile).transpose()?,
-        paths: super::RuleGlobFilter::new(RULE_ID, &opts.include, &opts.exclude)?,
-        schema: PostgresSchemaOptions {
-            sql_include: crate::codebase::postgres::effective_sql_include(
-                &opts.sql_include,
-                opts.sql_include_locked,
-            ),
-        },
-        banned,
-        settings: opts
-            .banned_settings
-            .iter()
-            .map(|name| name.trim().to_ascii_lowercase())
-            .collect(),
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
-        fail_unanalyzable: crate::codebase::postgres::fail_unanalyzable_sql(
-            RULE_ID,
-            &opts.unanalyzable_sql,
-        )?,
-        advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
-    })
+    let (paths, policy) = compile_with_scope(opts, || {
+        super::RuleGlobFilter::new(RULE_ID, &opts.include, &opts.exclude)
+    })?;
+    Ok(CompiledOptions { paths, policy })
 }
 
 fn sql_rel(root: &Path, path: &Path) -> String {

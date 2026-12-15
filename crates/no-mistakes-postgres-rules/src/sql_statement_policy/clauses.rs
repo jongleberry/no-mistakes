@@ -1,12 +1,12 @@
 use super::{CompiledOptions, RULE_ID};
+use no_mistakes_postgres_sql::{SqlPolicyClause, SqlPolicyClauseUse};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::postgres::{SqlPolicyClause, SqlPolicyClauseUse};
 
-pub(super) fn clause_target(clause: SqlPolicyClause) -> String {
+pub fn clause_target(clause: SqlPolicyClause) -> String {
     format!("clause:{}", clause.name())
 }
 
-pub(super) fn clause_finding(
+pub fn clause_finding(
     file: &str,
     used: &SqlPolicyClauseUse,
     opts: &CompiledOptions,

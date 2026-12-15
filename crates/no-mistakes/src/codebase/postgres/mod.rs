@@ -102,7 +102,6 @@ pub use locking::{
     JoinEquality, LockingSelectMetadata,
 };
 pub use migration::extract_migration_facts;
-pub(crate) use migration::{SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
 #[doc(hidden)]
 pub use no_mistakes_postgres_sql::erased_visit::VisitErased;
 pub use offset::{

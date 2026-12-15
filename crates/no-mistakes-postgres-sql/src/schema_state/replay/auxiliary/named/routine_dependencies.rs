@@ -150,9 +150,10 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_function(
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_function(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
+    cascade: bool,
     at: &SchemaProvenance,
 ) {
-    super::expression_dependents::invalidate_untracked_function(state, name, at);
+    super::expression_dependents::invalidate_untracked_function(state, name, cascade, at);
     effects::invalidate_view_calls(state, name, at);
     let candidates = candidate_callers(state, name);
     invalidate_functions(state, candidates, at);

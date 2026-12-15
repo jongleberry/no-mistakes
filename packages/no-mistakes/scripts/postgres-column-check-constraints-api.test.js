@@ -98,7 +98,7 @@ test(
     const deferred = await api.check({ root: deferredRoot });
     assert.deepEqual(
       deferred.rules.map((finding) => finding.target),
-      ["column:via_op_items.item_count", "column:via_cast_items.item_count"],
+      ["column:via_op_items.item_count", "column:via_cast_items.item_count", "table:via_op_items"],
     );
     assert.match(deferred.warnings.join("\n"), /incomplete migration evidence/);
     const batch = await api.analyzeProject({ root: deferredRoot, reports: [{ type: "check" }] });

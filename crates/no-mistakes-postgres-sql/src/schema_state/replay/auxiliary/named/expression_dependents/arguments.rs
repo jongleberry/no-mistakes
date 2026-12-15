@@ -24,7 +24,7 @@ pub(super) enum DroppedObject<'a> {
         possible: &'a BTreeSet<RelationKey>,
         role_domain: Option<&'a RoleDomain>,
     },
-    UntrackedFunction(&'a SqlQualifiedName),
+    UntrackedFunction(&'a SqlQualifiedName, bool),
     UntrackedType(&'a SqlQualifiedName),
 }
 
@@ -36,7 +36,7 @@ pub(super) enum Reference {
 impl DroppedObject<'_> {
     pub(super) fn reason(self) -> &'static str {
         match self {
-            Self::Function { .. } | Self::UntrackedFunction(_) => {
+            Self::Function { .. } | Self::UntrackedFunction(..) => {
                 "expression may reference a dropped function"
             }
             Self::NamedTypes { .. } | Self::UntrackedType(_) => {
@@ -72,10 +72,10 @@ impl DroppedObject<'_> {
                 matches_name(&cast.name, cast.schema.as_deref(), target)
                     .then_some(Reference::Unresolved)
             }
-            Self::UntrackedFunction(_) if super::custom_operator(expression) => {
+            Self::UntrackedFunction(_, true) if super::possible_operator(expression, columns) => {
                 Some(Reference::Unresolved)
             }
-            Self::UntrackedFunction(target) => {
+            Self::UntrackedFunction(target, _) => {
                 if let Some(reference) = procedure_reference(expression, target, false) {
                     return Some(reference);
                 }

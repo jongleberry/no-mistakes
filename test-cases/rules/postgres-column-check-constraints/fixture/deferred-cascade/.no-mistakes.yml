@@ -10,3 +10,10 @@ rules:
         - pattern: "*_count"
           types: [integer]
           require: non-negative
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: catalog-items
+          tablePattern: ^via_op_items$
+          primaryKeyTypes: [uuid]

@@ -14,7 +14,7 @@ pub(super) fn apply(
 ) {
     let keys = function_keys(state, &target.name, target.argument_types.as_deref());
     if keys.is_empty() && cascade {
-        routine_dependencies::invalidate_untracked_function(state, &target.name, at);
+        routine_dependencies::invalidate_untracked_function(state, &target.name, true, at);
     }
     match keys.as_slice() {
         [key] if state.functions[key].has_proven_identity() => {

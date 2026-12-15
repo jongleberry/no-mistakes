@@ -26,3 +26,8 @@ CREATE TABLE public.via_cast_items (
     CHECK (item_count >= 0 AND public.valid_id(id::item_id) > 0)
 );
 DROP FUNCTION public.valid_id(public.item_id) CASCADE;
+CREATE TABLE public.renamed_items (
+    id integer, item_count integer,
+    CHECK (item_count >= 0 AND (id OPERATOR(public.+) 1))
+);
+ALTER FUNCTION public.same_int(integer, integer) RENAME TO same_integer;

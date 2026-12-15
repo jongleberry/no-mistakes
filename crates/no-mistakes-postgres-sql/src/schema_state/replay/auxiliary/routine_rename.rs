@@ -30,7 +30,7 @@ pub(super) fn apply(
         );
     }
     if keys.is_empty() {
-        named::invalidate_untracked_function(state, &target.name, at);
+        named::invalidate_untracked_function(state, &target.name, false, at);
         return;
     }
     let unproven_definitions: Vec<_> = keys

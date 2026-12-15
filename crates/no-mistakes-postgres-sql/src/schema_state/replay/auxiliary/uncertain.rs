@@ -126,7 +126,7 @@ fn invalidate_routine(
     let roots = routine_targets(state, target, replace, known_path);
     if cascade {
         if roots.is_empty() || !known_path {
-            named::invalidate_untracked_function(state, &target.name, at);
+            named::invalidate_untracked_function(state, &target.name, true, at);
         }
         named::invalidate_functions(state, roots, at);
     } else {

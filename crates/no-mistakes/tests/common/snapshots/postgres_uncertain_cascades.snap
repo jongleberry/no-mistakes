@@ -35,6 +35,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "postgres-materialized-view-shape: materialized-view:ordinary at schema.sql:11 has no proven index inventory; supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:summary at schema.sql:6 has no proven index inventory; supply a complete schema catalog or a live database to check it"
       ]
     }
@@ -48,6 +49,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: table:via_op_items: (shape catalog-items) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.via_op_items (",
+          "target": "table:via_op_items"
+        },
         {
           "file": "schema.sql",
           "line": 17,
@@ -66,7 +75,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
   }

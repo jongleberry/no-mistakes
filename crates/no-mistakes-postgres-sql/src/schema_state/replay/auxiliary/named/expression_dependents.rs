@@ -12,17 +12,34 @@ use arguments::DroppedObject;
 mod inspection;
 use inspection::Inspection;
 
-// The operator and its implementation may both predate the selected migrations.
-// Their schemas need not match.
-fn custom_operator(expr: &sqlparser::ast::Expr) -> bool {
-    use sqlparser::ast::{BinaryOperator, Expr};
-    matches!(
-        expr,
+// PostgreSQL resolves symbolic tokens through the search path. Only boolean
+// connectives and proven integer comparisons are independent of user operators.
+fn possible_operator(
+    expr: &sqlparser::ast::Expr,
+    columns: &std::collections::BTreeMap<String, String>,
+) -> bool {
+    use sqlparser::ast::{BinaryOperator as Op, Expr, UnaryOperator, Value};
+    let integer = |operand: &Expr| match crate::idents::unwrap_expr(operand) {
+        Expr::Identifier(id) => columns
+            .get(&crate::idents::ident_key(id))
+            .is_some_and(|ty| ty == "integer"),
+        Expr::Value(v) => matches!(&v.value, Value::Number(n, _) if n.parse::<i32>().is_ok()),
+        _ => false,
+    };
+    match expr {
         Expr::BinaryOp {
-            op: BinaryOperator::Custom(_) | BinaryOperator::PGCustomBinaryOperator(_),
+            op: Op::And | Op::Or,
             ..
-        }
-    )
+        } => false,
+        Expr::BinaryOp {
+            left,
+            op: Op::Eq | Op::NotEq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq,
+            right,
+        } => !(integer(left) && integer(right)),
+        Expr::BinaryOp { .. } => true,
+        Expr::UnaryOp { op, .. } => !matches!(op, UnaryOperator::Not),
+        _ => false,
+    }
 }
 
 #[derive(Default)]
@@ -76,9 +93,10 @@ pub(super) fn drop_named_types(
 pub(super) fn invalidate_untracked_function(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
+    cascade: bool,
     at: &SchemaProvenance,
 ) {
-    drop_expressions(state, DroppedObject::UntrackedFunction(name), at);
+    drop_expressions(state, DroppedObject::UntrackedFunction(name, cascade), at);
 }
 
 pub(super) fn invalidate_untracked_type(
@@ -158,8 +176,12 @@ fn mark_uncertain(
         && !unknown.contains(&Cat::Columns)
         && (relation.coverage.constraints.is_proven()
             || relation.coverage.only_possible_check_drops());
-    relation.mark_unknown(category, reason, at);
-    if checks_only {
+    if !checks_only {
+        relation.mark_unknown(category, reason, at);
+    } else {
+        relation
+            .coverage
+            .mark_non_primary_constraint_unknown(reason, at);
         if let crate::schema_state::CategoryCoverage::Unknown { removal_only, .. } =
             &mut relation.coverage.constraints
         {

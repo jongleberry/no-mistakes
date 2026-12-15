@@ -211,6 +211,7 @@ fn deferred_cascade_keeps_unproven_checks_without_counting_them_as_proof() {
             relation.coverage.constraints.allows_only_removal(),
             "{table}"
         );
+        assert!(relation.coverage.primary_key_proven());
         assert_eq!(relation.check_constraints.len(), 2);
         for check in relation.check_constraints.values() {
             assert_eq!(
@@ -229,6 +230,8 @@ fn untracked_cascades_limit_uncertainty_to_possible_dependents() {
     );
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let ordinary = state.relation("public", "ordinary").unwrap();
+    assert!(!ordinary.coverage.indexes.is_proven());
     let summary = state.relation("public", "summary").unwrap();
     assert!(!summary.coverage.indexes.is_proven());
     assert!(summary.indexes.contains_key("summary_partial"));
@@ -252,5 +255,38 @@ fn untracked_cascades_limit_uncertainty_to_possible_dependents() {
         .unwrap()
         .coverage
         .columns
+        .is_proven());
+}
+
+#[test]
+fn ordinary_operator_dependencies_share_cascade_uncertainty() {
+    let sql = include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/ordinary_operator_dependents.sql"
+    );
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let control = state.relation("public", "numeric_items").unwrap();
+    assert!(
+        control.coverage.all_proven(),
+        "{:?}",
+        state.opaque_statements
+    );
+    let checks = state.relation("public", "only_checks").unwrap();
+    assert!(checks.coverage.constraints.allows_only_removal());
+    assert!(checks.coverage.primary_key_proven());
+    let items = state.relation("public", "token_items").unwrap();
+    assert!(!items.coverage.columns.is_proven());
+    assert!(!items.coverage.primary_key_proven());
+    assert!(!items.coverage.rls.is_proven());
+    assert!(!items.coverage.triggers.is_proven());
+    assert!(items
+        .check_constraints
+        .values()
+        .any(|check| !check.is_proven(&items.coverage)));
+    assert!(!state
+        .relation("public", "token_parts")
+        .unwrap()
+        .coverage
+        .partitions
         .is_proven());
 }

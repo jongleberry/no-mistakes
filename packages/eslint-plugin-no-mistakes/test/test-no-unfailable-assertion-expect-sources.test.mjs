@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence -- exercises the rule through the plugin registry and Oxlint
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";

@@ -40,14 +40,15 @@ const CONSTANT_VALUE_MATCHERS = new Set([
 ]);
 
 // Configured `expectSources` extend the framework modules for this file only.
+// Keyed by the options array so files linted under different overrides never share a set.
 const moduleSets = new WeakMap();
 function assertionModules(context) {
   const sources = options(context).expectSources;
   if (!sources?.length) return ASSERTION_MODULES;
-  let modules = moduleSets.get(context);
+  let modules = moduleSets.get(sources);
   if (!modules) {
     modules = new Set([...ASSERTION_MODULES, ...sources]);
-    moduleSets.set(context, modules);
+    moduleSets.set(sources, modules);
   }
   return modules;
 }

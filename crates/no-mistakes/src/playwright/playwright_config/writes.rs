@@ -156,3 +156,7 @@ struct Writes<'s, 'a> {
     confined_span: Option<Span>,
     active_returns: RefCell<BTreeSet<Span>>,
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "writes_tests.rs"]
+mod tests;

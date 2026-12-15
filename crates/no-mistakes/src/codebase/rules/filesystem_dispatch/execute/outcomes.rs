@@ -1,3 +1,4 @@
+use super::rules::FINITE_SET_CONSISTENCY;
 use super::{next_config, Path, PathBuf, PreparedFilesystemRuleInputs, Result, RuleFinding};
 use crate::codebase::analysis_session::AnalysisSession;
 

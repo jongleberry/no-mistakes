@@ -6,6 +6,7 @@ const { binding, unwrap } = require("./local-policy");
 function guard(context, fn, args, test) {
   const negated = test.type === "UnaryExpression" && test.operator === "!";
   const id = negated ? test.argument : test;
+  if (id.type === "Literal") return Boolean(id.value) !== negated;
   if (id.type !== "Identifier") return;
   const variable = binding(context, id);
   const index = fn.params.findIndex((param) => variable?.identifiers.includes(param));
@@ -13,6 +14,24 @@ function guard(context, fn, args, test) {
   if (args.slice(0, index).some((arg) => arg.type === "SpreadElement")) return;
   const argument = unwrap(args[index]);
   if (argument?.type === "Literal") return Boolean(argument.value) !== negated;
+}
+
+// Only direct returns and simple guards in straight-line blocks can prove
+// whether an immediate function reaches a later write.
+function beforeWrite(context, fn, exits, offset) {
+  for (const exit of exits) {
+    if (exit.range[1] > offset) continue;
+    if (unconditional(exit, fn.body, false)) return "skipped";
+    let statement = exit;
+    if (exit.parent.type === "BlockStatement" && exit.parent.body.length === 1)
+      statement = exit.parent;
+    const branch = statement.parent;
+    if (branch.type !== "IfStatement" || !unconditional(branch, fn.body, false)) return "uncertain";
+    const taken = guard(context, fn, fn.parent.arguments, branch.test);
+    if (taken === undefined) return "uncertain";
+    if (taken === (branch.consequent === statement)) return "skipped";
+  }
+  return "reached";
 }
 
 // Plain blocks and a try with straight-line cleanup preserve a direct return.
@@ -104,4 +123,4 @@ function resetBefore(context, assignment, variable) {
   );
 }
 
-module.exports = { reachesExit, selectedReturn, resetBefore };
+module.exports = { beforeWrite, reachesExit, selectedReturn, resetBefore };

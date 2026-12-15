@@ -1,6 +1,6 @@
 "use strict";
 
-const { reachesExit, resetBefore } = require("./factory-paths");
+const { beforeWrite, reachesExit, resetBefore } = require("./factory-paths");
 
 function immediate(fn) {
   return (
@@ -10,14 +10,19 @@ function immediate(fn) {
 
 // Sort body events after the arguments but before the call returns. Preserve
 // source order inside each invocation, including nested immediate functions.
-function position(context, node, offset) {
+function position(context, node, offset, returns) {
+  let status = "reached";
   const order = [offset];
   let scope = context.sourceCode.getScope(node).variableScope;
   while (immediate(scope.block)) {
-    order.unshift(scope.block.parent.range[1] - 0.5);
+    const fn = scope.block;
+    const exits = returns?.get(fn);
+    if (exits && status === "reached") status = beforeWrite(context, fn, exits, offset);
+    offset = fn.parent.range[0];
+    order.unshift(fn.parent.range[1] - 0.5);
     scope = scope.upper.variableScope;
   }
-  return { order, scope };
+  return { order, scope, status };
 }
 
 function compare(a, b) {
@@ -36,7 +41,7 @@ function visible(scope, owner) {
 
 // A straight-line write replaces earlier candidates. Stop at conditional
 // boundaries, including an invocation that is itself conditional.
-function definite(ref, ancestors, returns) {
+function definite(ref, ancestors) {
   let current = ref.writeExpr.parent;
   if (current.type === "VariableDeclarator") current = current.parent;
   else if (current.type !== "AssignmentExpression" || current.operator !== "=") return false;
@@ -52,8 +57,6 @@ function definite(ref, ancestors, returns) {
         continue;
       }
       if (!immediate(parent.parent)) return false;
-      if (returns.get(parent.parent)?.some((exit) => exit.range[0] < current.range[0]))
-        return false;
       current = parent.parent.parent;
     } else if (parent.type === "ArrowFunctionExpression" && immediate(parent)) {
       current = parent.parent;
@@ -83,7 +86,7 @@ function atInvocation(context, event, invocations) {
   return { ...event, order, scope };
 }
 
-function skippedFallback(entries, index, context, returns, variable) {
+function skippedFallback(entries, index, context, variable) {
   const { ref, scope } = entries[index];
   const assignment = ref.writeExpr.parent;
   if (!["??=", "||="].includes(assignment.operator)) return false;
@@ -100,15 +103,14 @@ function skippedFallback(entries, index, context, returns, variable) {
     value.type === "Literal" &&
     (assignment.operator === "??=" ? value.value != null : Boolean(value.value))
   )
-    return definite(prior.ref, context.sourceCode.getAncestors(assignment), returns);
+    return definite(prior.ref, context.sourceCode.getAncestors(assignment));
   return (
     [
       "FunctionExpression",
       "ArrowFunctionExpression",
       "ObjectExpression",
       "ArrayExpression",
-    ].includes(value.type) &&
-    definite(prior.ref, context.sourceCode.getAncestors(assignment), returns)
+    ].includes(value.type) && definite(prior.ref, context.sourceCode.getAncestors(assignment))
   );
 }
 
@@ -118,8 +120,9 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
       .filter((ref) => ref.writeExpr)
       .map((ref) => ({
         ref,
-        ...position(context, ref.identifier, ref.writeExpr.range[1]),
-      }));
+        ...position(context, ref.identifier, ref.writeExpr.range[1], returns),
+      }))
+      .filter((entry) => entry.status !== "skipped");
     cache.set(
       variable,
       entries.sort((a, b) => compare(b.order, a.order)),
@@ -144,10 +147,11 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
     // enclosing binding initialized after the function was defined.
     const future = compare(order, read.order) > 0;
     if (future && !live && scope === read.scope) continue;
-    if (skippedFallback(entries, index, context, returns, variable)) continue;
+    if (entries[index].status === "uncertain") return;
+    if (skippedFallback(entries, index, context, variable)) continue;
     yield ref;
     if (future && !live) continue;
-    if (definite(ref, context.sourceCode.getAncestors(id), returns)) return;
+    if (definite(ref, context.sourceCode.getAncestors(id))) return;
   }
   // Only fall back to a hoisted function or import if no write replaced it.
   yield null;

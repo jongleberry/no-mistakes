@@ -121,3 +121,27 @@ function nestedBlocks() {
   { return factory; }
 }
 nestedBlocks()();
+
+let preserved = spin;
+((skip) => { { if (skip) return; preserved = local; } })(true);
+preserved();
+
+let overwritten = spin;
+((skip) => { { if (skip) return; overwritten = local; } })(false);
+overwritten();
+
+let neverAssigned = local;
+((skip) => { { if (skip) return; neverAssigned = spin; } })(true);
+neverAssigned();
+
+let unresolved = spin;
+((skip) => { { if (skip) return; unresolved = local; } })(unknown);
+unresolved();
+
+let nestedReturn = spin;
+(() => { { if (true) return; (() => { nestedReturn = local; })(); } })();
+nestedReturn();
+
+let skippedAssignment = local;
+(() => { return; skippedAssignment = spin; })();
+skippedAssignment();

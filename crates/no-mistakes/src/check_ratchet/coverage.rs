@@ -39,6 +39,7 @@ pub struct SqlScopes {
     runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
     recovered_ownerless: BTreeSet<(String, PathBuf, String)>,
+    uncertain_members: BTreeSet<String>,
     owner_missing: owner_transfer::OwnerMissingCache,
 }
 use test_no_duplicate_bodies::project_paths::ProjectPaths;
@@ -82,6 +83,7 @@ impl BaselineCoverage {
                 runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
                 recovered_ownerless: BTreeSet::new(),
+                uncertain_members: Default::default(),
                 owner_missing: Default::default(),
             }),
         })
@@ -92,7 +94,11 @@ impl BaselineCoverage {
             scopes.runner_policy.set_directory_covered(covered);
         }
     }
-
+    pub fn retain_member_allowances(&mut self, file: &str) {
+        if let Self::Complete { scopes, .. } = self {
+            scopes.uncertain_members.insert(file.to_owned());
+        }
+    }
     pub fn set_live_catalog(&mut self, live: bool) {
         if live {
             if let Self::Complete { scopes, .. } = self {
@@ -169,6 +175,11 @@ impl Coverage for BaselineCoverage {
     }
 
     fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
+        if entry.kind == "unproven-query"
+            && matches!(self, Self::Complete { scopes, .. } if scopes.uncertain_members.contains(&entry.file))
+        {
+            return true;
+        }
         if self.checked(entry) {
             return false;
         }

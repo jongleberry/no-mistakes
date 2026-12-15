@@ -92,7 +92,7 @@ impl<'a> AssetPaths<'a> {
     }
 
     pub(super) fn covers(
-        &mut self,
+        &self,
         origin: &PathOrigin,
         site: &ResolvedCallSite,
         facts: Option<&TsFileFacts>,
@@ -102,12 +102,19 @@ impl<'a> AssetPaths<'a> {
             || !has_flat_traversal(
                 site,
                 facts.and_then(|facts| call_argument_values(facts, site.offset)),
-                facts.is_some_and(|facts| absent_option(facts, site.offset, None)),
+                facts,
             )
         {
             return false;
         }
         let glob = is_glob(site);
+        if glob
+            && !super::enumerators::is_import_meta_glob(site)
+            && !super::enumerators::uses_glob_cwd(site)
+        {
+            // A second target may open a wildcard as a literal directory.
+            return false;
+        }
         if unsafe_glob_pattern(Some(origin), site, self.root) {
             return false;
         }
@@ -126,29 +133,16 @@ impl<'a> AssetPaths<'a> {
                 contains(&asset.root, &base)
                     && (!glob || !asset.root.contains(['*', '?']))
                     && self
-                        .resolved_base(&base)
+                        .resolved
+                        .get(&base)
+                        .and_then(Option::as_deref)
                         .is_some_and(|real| contains(&asset.root, real))
             })
         })
     }
-
-    fn resolved_base(&mut self, base: &Path) -> Option<&Path> {
-        let root = self
-            .canonical_root
-            .get_or_init(|| self.root.canonicalize().ok())
-            .as_deref()?;
-        // Resolve each candidate once, including missing paths and escaping links.
-        self.resolved
-            .entry(base.to_owned())
-            .or_insert_with(|| {
-                let resolved = RepoPath::resolve_native_path(root, base)
-                    .canonicalize()
-                    .ok()?;
-                Some(resolved.strip_prefix(root).ok()?.to_owned())
-            })
-            .as_deref()
-    }
 }
+
+mod prepare;
 
 fn preserves_glob_root(facts: &TsFileFacts, offset: u32) -> bool {
     if raw_scan_origin(facts, offset).is_some_and(|pattern| {
@@ -174,7 +168,7 @@ fn preserves_glob_root(facts: &TsFileFacts, offset: u32) -> bool {
     }
 }
 
-fn absent_option(facts: &TsFileFacts, offset: u32, member: Option<&str>) -> bool {
+pub(super) fn absent_option(facts: &TsFileFacts, offset: u32, member: Option<&str>) -> bool {
     path_provenance(facts)
         .and_then(|paths| paths.absent_or_non_finite_args.get(&offset))
         .is_some_and(|places| {

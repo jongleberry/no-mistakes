@@ -6,6 +6,21 @@ use oxc_ast::{
 };
 
 impl Projector<'_, '_> {
+    pub(super) fn global_url_stable(&mut self) -> bool {
+        *self.immutable.global_url.get_or_insert_with(|| {
+            let nodes = self.semantic.nodes();
+            nodes.iter().all(|node| {
+                let object = match node.kind() {
+                    AstKind::StaticMemberExpression(m) if m.property.name == "URL" => &m.object,
+                    AstKind::ComputedMemberExpression(m) if matches!(m.expression.get_inner_expression(), Expression::StringLiteral(key) if key.value == "URL") => &m.object,
+                    _ => return true,
+                };
+                !matches!(object.get_inner_expression(), Expression::Identifier(id) if id.name == "globalThis" && self.semantic.scoping().get_reference(id.reference_id()).symbol_id().is_none())
+                    || !member_assignment_target(nodes, node.id())
+            })
+        })
+    }
+
     pub(super) fn commonjs_paths_stable(&mut self) -> bool {
         *self.immutable.commonjs_paths.get_or_insert_with(|| {
             let scoping = self.semantic.scoping();

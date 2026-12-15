@@ -52,6 +52,7 @@ pub(super) fn collect(
                     crate::check_ratchet::fingerprint(site.prefixes)
                 },
                 unproven: false,
+                uncertain: false,
                 exemption: reasons.get(&site.line).cloned(),
             })
         })

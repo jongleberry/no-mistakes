@@ -52,7 +52,7 @@ pub(crate) fn has_diagnostic_leading_statement(sql: &str) -> bool {
         .any(|candidate| keyword.eq_ignore_ascii_case(candidate))
 }
 
-fn leading_keyword(mut sql: &str) -> &str {
+pub(crate) fn leading_keyword(mut sql: &str) -> &str {
     loop {
         sql = sql.trim_start();
         if let Some(comment) = sql.strip_prefix("--") {

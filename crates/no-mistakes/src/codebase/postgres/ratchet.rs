@@ -35,6 +35,7 @@ pub(crate) fn collect(
                 .unwrap_or_default();
             let mut proven = BTreeSet::new();
             let mut unproven = SqlGapSites::new();
+            let mut uncertain = BTreeSet::new();
             for (profile, embedded) in &postgres.embedded_sql {
                 let Some(&(full, independent)) = postgres.ratchet_profiles.get(profile) else {
                     continue;
@@ -61,6 +62,9 @@ pub(crate) fn collect(
                     proven.extend(embedded.call_spans.iter().copied());
                 }
                 for site in embedded.ratchet_unproven.iter().flatten() {
+                    if site.ratchet_only && site.recovered_sql.is_empty() {
+                        uncertain.insert(site.span);
+                    }
                     record_unproven(&mut unproven, site.span, site.line, &site.recovered_sql)
                         .analysis_profiles
                         .insert(profile.clone());
@@ -74,12 +78,15 @@ pub(crate) fn collect(
                 .map(|(profile, _, _)| profile_id(profile, true))
                 .collect();
             for (span, line, text) in &postgres.sql_identifier_syntax.ratchet_members {
+                if text.is_none() {
+                    uncertain.insert(*span);
+                }
                 let site = if max_spans.contains(span) {
                     unproven
                         .get_mut(span)
                         .expect("max_spans holds keys present in unproven")
                 } else {
-                    record_unproven(&mut unproven, *span, *line, std::slice::from_ref(text))
+                    record_unproven(&mut unproven, *span, *line, text.as_slice())
                 };
                 site.analysis_profiles.extend(low_profiles.iter().cloned());
             }
@@ -123,6 +130,7 @@ pub(crate) fn collect(
                         std::iter::once(call).chain(site.prefixes),
                     ),
                     unproven,
+                    uncertain: unproven && uncertain.contains(&span),
                     exemption,
                 }
             };

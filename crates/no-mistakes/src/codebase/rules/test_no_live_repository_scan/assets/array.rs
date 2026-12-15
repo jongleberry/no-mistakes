@@ -12,7 +12,7 @@ use std::ops::ControlFlow;
 
 impl AssetPaths<'_> {
     pub(in super::super) fn scan_origin<'a>(
-        &mut self,
+        &self,
         facts: Option<&'a TsFileFacts>,
         site: &ResolvedCallSite,
         options: &Options,

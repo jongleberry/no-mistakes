@@ -177,3 +177,42 @@ fn baseline_ratchet_respects_native_lock_and_catalog_scopes() {
     );
     assert_eq!(fs::read(&baseline).unwrap(), before);
 }
+
+#[test]
+fn member_evidence_check_json_snapshot() {
+    let root = fixture("member-evidence");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "baseline_member_evidence",
+        &[
+            ("low", root.clone(), root.join(".no-mistakes.yml")),
+            ("max", root.clone(), root.join("max.yml")),
+        ],
+    );
+}
+
+#[test]
+fn unresolved_member_refresh_keeps_unmatched_allowances() {
+    let root = crate::saved_fixture::materialize_path(&fixture("member-evidence"));
+    let (status, report) = check(root.path(), &["--write-baseline"]);
+    assert_eq!(status, 1, "{report}");
+    let baseline = &report["baselineRatchet"];
+    assert_eq!(baseline["baselined"][0]["line"], 3, "{report}");
+    assert_eq!(baseline["new"][0]["line"], 4);
+    assert!(baseline["new"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("retained"));
+    assert_eq!(baseline["stale"], json!([]));
+    let saved: Value =
+        serde_json::from_slice(&fs::read(root.path().join(".no-mistakes-baseline.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        saved["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["count"].as_u64().unwrap())
+            .sum::<u64>(),
+        2
+    );
+}

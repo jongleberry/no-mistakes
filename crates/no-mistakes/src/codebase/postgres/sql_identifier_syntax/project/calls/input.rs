@@ -36,6 +36,13 @@ fn collect_alias_chain(
     let mut pending = vec![reference];
     let mut seen = FxHashSet::default();
     while let Some(reference) = pending.pop() {
+        if owners
+            .get(&reference)
+            .is_some_and(|b| b.imported && b.runtime)
+        {
+            chain.push(reference);
+            continue;
+        }
         let Some(binding) = local_binding_span(owners, reference) else {
             continue;
         };
@@ -138,47 +145,6 @@ pub(super) fn ratchet_call_inits(
     for inits in out.values_mut() {
         inits.sort_unstable();
         inits.dedup();
-    }
-    out
-}
-
-pub(super) fn ratchet_members(
-    syntax: &mut Syntax,
-    owners: &Owners<'_>,
-) -> Vec<(Span, u32, String)> {
-    let mut out = Vec::new();
-    for (span, input) in syntax.ratchet_members.take().into_iter().flatten() {
-        if syntax
-            .recovery
-            .sinks
-            .values()
-            .any(|sinks| sinks.contains(&span))
-        {
-            continue;
-        }
-        let line = crate::codebase::ts_source::byte_offset_to_line(syntax.source, span.0 as usize);
-        let mut push_sql = |item: &Input| {
-            if let Input::Sql { text, .. } = item {
-                if super::super::super::embedded::has_diagnostic_leading_statement(text) {
-                    out.push((span, line, text.clone()));
-                }
-            }
-        };
-        match &input {
-            Input::Reference(reference) => {
-                if let Some(binding) = local_binding_span(owners, *reference) {
-                    if let Some(item) = syntax.constants.get(&binding) {
-                        push_sql(item);
-                    }
-                    if let Some(items) = syntax.ratchet_constants.get(&binding) {
-                        for item in items {
-                            push_sql(item);
-                        }
-                    }
-                }
-            }
-            _ => push_sql(&input),
-        }
     }
     out
 }

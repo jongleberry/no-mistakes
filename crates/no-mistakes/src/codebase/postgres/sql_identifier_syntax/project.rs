@@ -137,7 +137,15 @@ fn collect_prepared(
         output.profiles.push((profile.clone(), calls));
     }
     output.ratchet_call_inits = calls::ratchet_call_inits(&syntax, &owners);
-    output.ratchet_members = calls::ratchet_members(&mut syntax, &owners);
+    calls::ratchet_members(&mut syntax, &owners, &mut output);
+    for binding in module.bindings.iter().filter(|b| b.scope_id == 0) {
+        if let Some(text) = syntax
+            .member_literals
+            .remove(&(binding.span.start, binding.span.end))
+        {
+            output.member_literals.insert(binding.name.clone(), text);
+        }
+    }
     syntax.finish(module, &selections, &mut output, program, source);
     output
 }

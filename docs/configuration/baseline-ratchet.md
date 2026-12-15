@@ -4,6 +4,11 @@ A baseline separates existing debt from new findings. New or stale entries fail
 the gate so that a previously fixed problem cannot silently return under an old
 allowance.
 
+An unresolved member query can still account for an existing allowance.
+When an imported builder hides the SQL or a spread can overwrite the final
+query text, the report explains the uncertainty. Refresh keeps unmatched
+member-query allowances in that file until the scan can distinguish them.
+
 JSON Lines storage keeps each entry together during merges. Competing
 changes to a count and its analysis scope surface as a conflict.
 

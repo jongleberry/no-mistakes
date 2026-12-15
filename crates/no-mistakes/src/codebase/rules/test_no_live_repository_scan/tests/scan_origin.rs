@@ -95,9 +95,7 @@ fn missing_prepared_path_provenance_keeps_recorded_argument_facts_unresolved() {
     site.source_callee = "readdirSync".into();
     assert_eq!(scan_origin(&facts, &site), Some(&fixture));
     Arc::make_mut(facts.module_bindings.as_mut().unwrap()).path_provenance = None;
-    assert!(
-        super::super::super::call_policy::call_argument_values(&facts, site.offset).is_some()
-    );
+    assert!(super::super::super::call_policy::call_argument_values(&facts, site.offset).is_some());
     assert_eq!(scan_origin(&facts, &site), None);
     assert_eq!(
         classify(scan_origin(&facts, &site), DEFAULT_FIXTURE_DIRS),
@@ -157,4 +155,71 @@ fn target_emptiness_tracks_single_unknown_and_consumed_alternatives() {
     assert!(!targets.is_empty());
     assert!(targets.next().is_some());
     assert!(targets.is_empty());
+}
+
+#[test]
+fn wildcard_asset_must_also_cover_literal_directory_reads() {
+    use crate::codebase::dependencies::graph::{
+        KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate,
+    };
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        targets: Vec<(String, String)>,
+        path: Vec<String>,
+    }
+    let input: Fixture = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-no-live-repository-scan/unit-fixture/asset-targets.json"
+    )))
+    .unwrap();
+    let targets = input
+        .targets
+        .into_iter()
+        .map(|(specifier, export_path)| ResolvedCallCandidate {
+            target: KnownCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                callable_id: None,
+            },
+            node: None,
+        })
+        .collect();
+    let mut site = site(ResolvedCallTarget::Alternatives(
+        ResolvedCallAlternatives::new(targets, false).into(),
+    ));
+    let path = origin(
+        PathAnchor::Module,
+        &input.path.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let facts = facts(path.clone(), path.clone());
+    struct Files(TsFileFacts);
+    impl crate::codebase::dependencies::graph::TsFactLookup for Files {
+        fn get_ts_facts(&self, _: &std::path::Path) -> Option<&TsFileFacts> {
+            Some(&self.0)
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-live-repository-scan/issue-6420");
+    site.file = root.join("options.test.mjs");
+    let options = super::super::config::Options {
+        runtime_assets: vec![super::super::config::RuntimeAsset {
+            root: input.path[0].clone(),
+            reason: "shipped inputs".into(),
+        }],
+        ..Default::default()
+    };
+    let files = Files(facts);
+    let mut paths = super::super::assets::AssetPaths::new(&root);
+    paths.prepare(std::iter::once(&site), &files, &options);
+    assert!(super::super::enumerators::is_glob(&site));
+    assert!(!uses_glob_cwd(&site));
+    assert!(!paths.covers(&path, &site, Some(&files.0), &options.runtime_assets));
+    site.target = ResolvedCallTarget::ModuleExport {
+        specifier: "node:fs".into(),
+        export_path: "globSync".into(),
+        repository_target: None,
+        callable_id: None,
+    };
+    assert!(paths.covers(&path, &site, Some(&files.0), &options.runtime_assets));
 }

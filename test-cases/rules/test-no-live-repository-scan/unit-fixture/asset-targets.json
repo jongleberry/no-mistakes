@@ -1,0 +1,4 @@
+{
+  "targets": [["node:fs", "globSync"], ["node:fs", "readdirSync"]],
+  "path": ["assets", "*.txt"]
+}

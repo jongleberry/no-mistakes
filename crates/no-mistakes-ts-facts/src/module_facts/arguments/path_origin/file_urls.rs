@@ -30,7 +30,11 @@ impl<'a> Projector<'a, '_> {
         if !meta_property(base, "url") {
             return PathOrigin::unknown();
         }
-        let mut path = self.origin(base, depth + 1);
+        // URL resolution drops the module filename.
+        let mut path = PathOrigin::anchored(super::PathAnchor::Module);
+        if !self.module_meta_paths_stable() {
+            path.mark_inexact();
+        }
         let suffix_start = text
             .bytes()
             .position(|byte| matches!(byte, b'?' | b'#'))
@@ -55,13 +59,14 @@ impl<'a> Projector<'a, '_> {
         path.with_value_kind(PathValueKind::Mutable)
     }
 
-    fn node_url_constructor(&self, callee: &Expression<'a>) -> bool {
+    fn node_url_constructor(&mut self, callee: &Expression<'a>) -> bool {
         let Expression::Identifier(id) = callee.get_inner_expression() else {
             return false;
         };
-        self.binding_symbol(id).map_or(id.name == "URL", |symbol| {
-            self.node_url_binding(symbol, Some("URL"))
-        })
+        match self.binding_symbol(id) {
+            Some(symbol) => self.node_url_binding(symbol, Some("URL")),
+            None => id.name == "URL" && self.global_url_stable(),
+        }
     }
 
     fn node_url_binding(&self, symbol: oxc_semantic::SymbolId, export: Option<&str>) -> bool {
@@ -89,7 +94,7 @@ impl<'a> Projector<'a, '_> {
     }
 
     pub(super) fn exact_url_conversion(
-        &self,
+        &mut self,
         call: &CallExpression<'a>,
         name: &str,
         input: &Expression<'a>,

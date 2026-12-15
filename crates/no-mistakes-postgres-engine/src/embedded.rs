@@ -2,7 +2,6 @@ use oxc_allocator::Allocator;
 use oxc_ast::ast::Program;
 use oxc_span::SourceType;
 use std::path::Path;
-
 #[cfg(not(any(test, feature = "test-instrumentation")))]
 macro_rules! record_embedded_collection {
     ($($counter:tt)*) => {};
@@ -53,8 +52,8 @@ pub use undeclared::{
     summarize_undeclared_executor_types, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
 };
 pub use unproven::{
-    has_diagnostic_leading_statement, member_query_text, query_text_alternatives,
-    retain_unproven_spans, UnprovenMemberQuery,
+    baseline_statement, has_diagnostic_leading_statement, member_query_text,
+    query_text_alternatives, retain_unproven_spans, uncertain_text, UnprovenMemberQuery,
 };
 pub mod scoped_bindings;
 pub mod site_identity;

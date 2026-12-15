@@ -71,7 +71,7 @@ impl<'a> Projector<'a, '_> {
                 if module {
                     let mut origin = PathOrigin::anchored(PathAnchor::Module);
                     // The module anchor omits the filename component.
-                    if member.property.name == "filename" || !self.module_meta_paths_stable() {
+                    if member.property.name != "dirname" || !self.module_meta_paths_stable() {
                         origin.mark_inexact();
                     }
                     origin

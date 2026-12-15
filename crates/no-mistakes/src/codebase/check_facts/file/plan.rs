@@ -42,8 +42,9 @@ pub(super) fn ts_extract_plan(
             .as_ref()
             .is_some_and(|scope| scope.applies(path));
     }
-    ts_plan.module_bindings |=
-        crate::codebase::postgres_analysis::identifier_plan::selected(root, path, plan);
+    let low_sql = crate::codebase::postgres_analysis::identifier_plan::selected(root, path, plan);
+    ts_plan.module_bindings |= low_sql;
+    ts_plan.imports |= low_sql && plan.baseline_ratchet;
     ts_plan.imports |= plan.production_import_paths.contains(path);
     if playwright.is_some_and(|plan| plan.file(path).is_some()) {
         ts_plan.include(TsFactPlan::imports());

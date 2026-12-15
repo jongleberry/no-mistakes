@@ -184,5 +184,6 @@ include!("calls/loads.rs");
 include!("calls/runtime.rs");
 
 include!("calls/input.rs");
+include!("calls/ratchet.rs");
 
 include!("calls/obligations.rs");

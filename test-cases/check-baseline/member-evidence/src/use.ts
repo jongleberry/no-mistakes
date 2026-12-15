@@ -1,0 +1,13 @@
+import { statement, opaque, build } from "./barrel";
+const alias = statement;
+client.query(alias);
+client.query(opaque);
+client.query(build());
+client.query({ ...options, text: "SELECT 2" });
+client.query({ text: "ignored", ["text"]: "SELECT 3" });
+client.query({ text: "SELECT 4", ...options });
+client.query("SEL" + "ECT 5");
+const joined = "SEL" + "ECT 6";
+client.query(joined);
+client.query("VALUES (1)");
+client.query("not SQL");

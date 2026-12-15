@@ -36,6 +36,8 @@ pub(super) fn unproven_site(
                 crate::embedded::query_text_alternatives(text, |branch| {
                     push_text_branch(visitor, branch, &mut alternatives);
                 });
+            } else if crate::embedded::uncertain_text(call) {
+                return None;
             } else if visitor.head_calls_only {
                 if let Some((sql, _)) = crate::embedded::first_call_argument(call)
                     .and_then(|arg| super::super::compose::composed_sql(arg, visitor))
@@ -43,7 +45,7 @@ pub(super) fn unproven_site(
                     alternatives.push(crate::embedded::placeholders::publish_placeholders(sql));
                 }
             }
-            alternatives
+            Some(alternatives)
         },
     )
 }

@@ -63,6 +63,7 @@ pub struct RatchetSqlSite {
     pub line: usize,
     pub fingerprint: String,
     pub unproven: bool,
+    pub uncertain: bool,
     pub exemption: Option<String>,
     pub analysis_profiles: std::collections::BTreeSet<String>,
 }

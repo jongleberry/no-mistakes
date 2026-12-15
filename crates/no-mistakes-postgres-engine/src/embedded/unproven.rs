@@ -19,34 +19,42 @@ impl UnprovenMemberQuery {
         source: &str,
         recovered: &super::EmbeddedSqlCall,
         retain_sql: bool,
-        object_sql: impl FnOnce() -> Vec<String>,
+        object_sql: impl FnOnce() -> Option<Vec<String>>,
     ) -> Option<Self> {
-        let mut sql = recovered
-            .sql_text
-            .iter()
-            .chain(recovered.variants.iter().map(|variant| &variant.sql_text))
-            .filter(|sql| has_diagnostic_leading_statement(sql));
-        let (recovered_sql, ratchet_only) = match sql.next() {
-            Some(first) if retain_sql => {
-                (std::iter::once(first).chain(sql).cloned().collect(), false)
-            }
-            Some(_) => (Vec::new(), false),
-            None if retain_sql => {
-                let mut sql = object_sql();
-                sql.retain(|text| has_diagnostic_leading_statement(text));
-                if sql.is_empty() {
-                    return None;
+        let texts = || {
+            recovered
+                .sql_text
+                .iter()
+                .chain(recovered.variants.iter().map(|variant| &variant.sql_text))
+        };
+        let legacy = texts().any(|text| has_diagnostic_leading_statement(text));
+        let recovered_sql = if retain_sql {
+            let mut sql: Vec<_> = texts()
+                .filter(|text| baseline_statement(text))
+                .cloned()
+                .collect();
+            if !legacy {
+                // None denotes a possible overwrite. Keep the site without attributing
+                // the superseded text to it. A known non-SQL string is not a gap.
+                if let Some(extra) = object_sql() {
+                    sql.extend(extra.into_iter().filter(|text| baseline_statement(text)));
+                    if sql.is_empty() {
+                        return None;
+                    }
                 }
-                (sql, true)
             }
-            None => return None,
+            sql
+        } else if legacy {
+            Vec::new()
+        } else {
+            return None;
         };
         Some(Self {
             span: (call.start, call.end),
             line: recovered.line,
             receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
             recovered_sql,
-            ratchet_only,
+            ratchet_only: !legacy,
         })
     }
 }
@@ -59,26 +67,37 @@ pub fn member_query_text<'a>(call: &'a CallExpression<'a>) -> Option<&'a Express
     else {
         return None;
     };
-    let mut text = None;
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return None;
-        };
-        if property.key.is_computed() {
-            return None;
-        }
-        if property
-            .key
-            .static_name()
-            .is_some_and(|name| name == "text")
-        {
-            if text.is_some() {
-                return None;
+    for property in object.properties.iter().rev() {
+        let property = match property {
+            ObjectPropertyKind::ObjectProperty(property) => property,
+            ObjectPropertyKind::MethodProperty(method) if method.key.static_name()? != "text" => {
+                continue
             }
-            text = Some(&property.value);
+            _ => return None,
+        };
+        let name = property.key.static_name()?;
+        if name == "text" {
+            return Some(&property.value);
         }
     }
-    text
+    None
+}
+
+#[doc(hidden)]
+pub fn baseline_statement(sql: &str) -> bool {
+    has_diagnostic_leading_statement(sql)
+        || super::walk::scope::leading_keyword(sql).eq_ignore_ascii_case("values")
+}
+
+#[doc(hidden)]
+pub fn uncertain_text(call: &CallExpression<'_>) -> bool {
+    let Some(Expression::ObjectExpression(object)) =
+        super::first_call_argument(call).map(unwrap_ts_wrappers)
+    else {
+        return false;
+    };
+    member_query_text(call).is_none() && object.properties.iter().any(|prop| matches!(prop,
+        ObjectPropertyKind::ObjectProperty(p) if p.key.static_name().is_some_and(|name| name == "text")))
 }
 
 #[doc(hidden)]

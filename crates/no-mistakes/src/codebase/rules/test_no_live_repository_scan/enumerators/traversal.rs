@@ -1,12 +1,13 @@
 use super::{fs_enumerator_name, glob_target, is_import_meta_glob, FS_MODULES};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, ArgumentValues};
 
 /// Whether a lexically flat scan stays flat under the API's traversal options.
 pub(in super::super) fn has_flat_traversal(
     site: &ResolvedCallSite,
     arguments: Option<&ArgumentValues>,
-    options_absent: bool,
+    facts: Option<&TsFileFacts>,
 ) -> bool {
     is_import_meta_glob(site)
         || (!site.has_unknown_target()
@@ -31,9 +32,13 @@ pub(in super::super) fn has_flat_traversal(
                     return false;
                 }
                 let options = arguments.values.get(1);
+                let absent = |key| {
+                    facts
+                        .is_some_and(|ts| super::super::assets::absent_option(ts, site.offset, key))
+                };
                 let disabled = |key, default| match options {
                     None => default,
-                    Some(ArgumentValue::Unknown) if options_absent => default,
+                    Some(ArgumentValue::Unknown) if absent(None) => default,
                     Some(ArgumentValue::Object(options)) => match options.get(key) {
                         None => default,
                         Some(value) => {
@@ -52,12 +57,13 @@ pub(in super::super) fn has_flat_traversal(
                         ) {
                             return false;
                         }
-                        matches!(
-                            options,
-                            Some(ArgumentValue::Scalar(serde_json::Value::String(_)))
-                        ) || disabled("recursive", true)
+                        disabled("recursive", true)
+                            || flat_fs_default(module, path, options, facts, site.offset)
                     }
-                    "glob" => disabled("matchBase", true),
+                    "glob" => {
+                        disabled("matchBase", true)
+                            || arguments.values.first().is_some_and(qualified_pattern)
+                    }
                     "fast-glob" => disabled("baseNameMatch", true),
                     "globby" => {
                         disabled("expandDirectories", false) && disabled("baseNameMatch", true)
@@ -68,10 +74,7 @@ pub(in super::super) fn has_flat_traversal(
             }))
 }
 
-pub(in super::super) fn node_callback_glob(
-    site: &ResolvedCallSite,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-) -> bool {
+pub(in super::super) fn node_callback_glob(site: &ResolvedCallSite, facts: &TsFileFacts) -> bool {
     super::super::owned::path_provenance(facts)
         .is_some_and(|p| p.second_arg_callbacks.contains(&site.offset))
         && super::uses_glob_cwd(site)
@@ -85,4 +88,43 @@ pub(in super::super) fn node_callback_glob(
                 }
             )
         })
+}
+
+// npm glob decides whether to rewrite a basename before applying cwd.
+fn qualified_pattern(value: &ArgumentValue) -> bool {
+    match value {
+        ArgumentValue::Scalar(serde_json::Value::String(pattern)) => pattern.contains('/'),
+        ArgumentValue::Array(patterns) => {
+            !patterns.is_empty() && patterns.iter().all(qualified_pattern)
+        }
+        _ => false,
+    }
+}
+
+fn flat_fs_default(
+    module: &str,
+    path: &str,
+    options: Option<&ArgumentValue>,
+    facts: Option<&TsFileFacts>,
+    offset: u32,
+) -> bool {
+    use serde_json::Value;
+    match options {
+        Some(ArgumentValue::Scalar(Value::Null | Value::String(_))) => true,
+        Some(ArgumentValue::Object(map)) => {
+            matches!(
+                map.get("recursive"),
+                Some(ArgumentValue::Scalar(Value::Null))
+            ) || facts.is_some_and(|ts| {
+                super::super::assets::absent_option(ts, offset, Some("recursive"))
+            })
+        }
+        _ => {
+            module == "fs"
+                && matches!(path, "readdir" | "opendir")
+                && facts
+                    .and_then(super::super::owned::path_provenance)
+                    .is_some_and(|p| p.second_arg_callbacks.contains(&offset))
+        }
+    }
 }

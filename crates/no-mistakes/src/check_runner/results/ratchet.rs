@@ -42,7 +42,7 @@ pub(super) fn sites(
                 fingerprint: site.fingerprint,
                 legacy_fingerprints: Vec::new(),
                 exemption: site.exemption,
-                message: None,
+                message: site.uncertain.then(|| "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.".to_owned()),
             }),
     );
     (sites, failures)
@@ -82,6 +82,18 @@ impl CheckResults {
             coverage.set_incomplete_unused_directive_paths(std::mem::take(
                 &mut self.incomplete_unused_directive_paths,
             ));
+            for site in &self.baseline_sites {
+                if site.kind == "unproven-query" {
+                    if let Some(message) = &site.message {
+                        coverage.retain_member_allowances(&site.file);
+                        self.warnings.push(format!(
+                            "{}:{}: {message}",
+                            site.file,
+                            site.line.unwrap_or_default()
+                        ));
+                    }
+                }
+            }
             self.baseline_ratchet =
                 Some(baseline.finish(std::mem::take(&mut self.baseline_sites), coverage)?);
         }

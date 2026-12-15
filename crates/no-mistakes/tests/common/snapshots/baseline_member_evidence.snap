@@ -1,0 +1,194 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "src/use.ts",
+            "fingerprint": "8e743cdedb873b1b1aaace4499ce84db",
+            "kind": "unproven-query",
+            "line": 3,
+            "sourceLine": "client.query(alias);"
+          }
+        ],
+        "counts": {
+          "unproven-query": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 8,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/use.ts",
+            "fingerprint": "00b055e3f360858877c98a46630e4cb7",
+            "kind": "unproven-query",
+            "line": 11,
+            "sourceLine": "client.query(joined);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "1d79667bcef7cdc4a3f225a4b5d4f202",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query(\"SEL\" + \"ECT 5\");"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "2725c68871fe583a791d35ae913d3cec",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "550863a5a2e272c0e5778d9834710f0f",
+            "kind": "unproven-query",
+            "line": 8,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query({ text: \"SELECT 4\", ...options });"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "9f7aa8802af4b881649e3f4c3a5ea3b9",
+            "kind": "unproven-query",
+            "line": 4,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(opaque);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "a0db353ca1c676d9e80ac8e955bd80eb",
+            "kind": "unproven-query",
+            "line": 12,
+            "sourceLine": "client.query(\"VALUES (1)\");"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "c1552b584595b48335654d5c7ed3ef46",
+            "kind": "unproven-query",
+            "line": 5,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query(build());"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "eb27c3676b2edb63cac93ee8d2d8533e",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "src/use.ts:4: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/use.ts:5: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/use.ts:8: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 6,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/use.ts",
+            "fingerprint": "1d79667bcef7cdc4a3f225a4b5d4f202",
+            "kind": "unproven-query",
+            "line": 9,
+            "sourceLine": "client.query(\"SEL\" + \"ECT 5\");"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "2725c68871fe583a791d35ae913d3cec",
+            "kind": "unproven-query",
+            "line": 6,
+            "sourceLine": "client.query({ ...options, text: \"SELECT 2\" });"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "4fcba3832df6de185f05a0dd9c2a541d",
+            "kind": "unproven-query",
+            "line": 11,
+            "sourceLine": "client.query(joined);"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "550863a5a2e272c0e5778d9834710f0f",
+            "kind": "unproven-query",
+            "line": 8,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "client.query({ text: \"SELECT 4\", ...options });"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "a0db353ca1c676d9e80ac8e955bd80eb",
+            "kind": "unproven-query",
+            "line": 12,
+            "sourceLine": "client.query(\"VALUES (1)\");"
+          },
+          {
+            "file": "src/use.ts",
+            "fingerprint": "eb27c3676b2edb63cac93ee8d2d8533e",
+            "kind": "unproven-query",
+            "line": 7,
+            "sourceLine": "client.query({ text: \"ignored\", [\"text\"]: \"SELECT 3\" });"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/use.ts",
+          "line": 11,
+          "receiver": "client",
+          "sourceLine": "client.query(joined);"
+        },
+        {
+          "file": "src/use.ts",
+          "line": 9,
+          "receiver": "client",
+          "sourceLine": "client.query(\"SEL\" + \"ECT 5\");"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": [
+        "src/use.ts:8: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
+    }
+  }
+}

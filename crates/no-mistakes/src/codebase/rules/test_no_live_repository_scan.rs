@@ -77,14 +77,16 @@ pub(crate) fn check_with_graph(
         let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
         let mut sites = requires::Sites::default();
         let owners = std::cell::OnceCell::new();
+        let selected = graph.resolved_call_sites().iter().filter(|site| {
+            site.invocation == crate::codebase::dependencies::extract::InvocationKind::Call
+                && reachable.contains(&site_source_node(site))
+                && filter.is_match(&site.file)
+        });
+        if !options.runtime_assets.is_empty() {
+            asset_paths.prepare(selected.clone(), facts, &options);
+        }
         trace("test-no-live-repository-scan.evaluate", || {
-            for site in graph.resolved_call_sites() {
-                if site.invocation != crate::codebase::dependencies::extract::InvocationKind::Call
-                    || !reachable.contains(&site_source_node(site))
-                    || !filter.is_match(&site.file)
-                {
-                    continue;
-                }
+            for site in selected {
                 analyzers.note(&mut diagnostics, site);
                 let loads =
                     node_loaders::findings(&root, application, site, facts, &options.enumerators);

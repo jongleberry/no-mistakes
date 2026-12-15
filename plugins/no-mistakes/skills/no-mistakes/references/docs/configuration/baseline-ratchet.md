@@ -102,6 +102,15 @@ argument (such as `client.query({ text: ... })`, not an identifier-bound object
 variable) can supply a statically recoverable `text` property, including SQL
 from alternatives of a conditional expression. This also applies to low-effort
 scans. Edits to SQL recovered from a local constant change the fingerprint.
+Low-effort scans also follow local imports and re-exports of literal constants.
+A final explicit `text` or `["text"]` wins over earlier properties and spreads.
+Static string concatenations and standalone `VALUES` count toward the baseline.
+The legacy member-query fields keep their original eligibility.
+
+An unresolved imported initializer, imported builder call, or possible later
+overwrite of `text` produces a warning. A refresh keeps unmatched
+`unproven-query` allowances in that file because the old fingerprints carry
+no call location. Supply a static final value and rerun the scan to prune them.
 Configure the executor's import, factory, or type so the relevant rules can
 check its SQL.
 

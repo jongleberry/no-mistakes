@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 mod constants;
 mod locate;
 mod lock_helpers;
+mod members;
 mod program;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -40,9 +41,14 @@ mod tests;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
-        file.postgres().embedded_sql.iter().any(|(_, embedded)| {
-            !embedded.pending_imported.is_empty() || !embedded.imported_lock_helpers.is_empty()
-        })
+        !file
+            .postgres()
+            .sql_identifier_syntax
+            .member_imports
+            .is_empty()
+            || file.postgres().embedded_sql.iter().any(|(_, embedded)| {
+                !embedded.pending_imported.is_empty() || !embedded.imported_lock_helpers.is_empty()
+            })
     })
 }
 
@@ -59,8 +65,9 @@ type CompletedBatch = (
 
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
-    resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
+    mut resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
+    members::project(files, &mut resolve);
     let (completed, prerequisites, locks, definitions, invalidations) = complete(files, resolve);
     for ((path, profile), spans) in definitions {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;

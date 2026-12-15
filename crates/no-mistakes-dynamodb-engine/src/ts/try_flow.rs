@@ -12,8 +12,7 @@ impl<'a> TsCollector<'a> {
             self.push_return_exit_frame();
         }
         let has_catch = stmt.handler.is_some();
-        let mut pushed_fin_throw =
-            !has_catch && stmt.finalizer.is_some() && !self.throw_exit_frames.is_empty();
+        let mut pushed_fin_throw = !has_catch && stmt.finalizer.is_some();
         if has_catch || pushed_fin_throw {
             self.push_throw_exit_frame();
         }
@@ -73,7 +72,7 @@ impl<'a> TsCollector<'a> {
             if has_exits {
                 let normal_after = self.snapshot_scopes();
                 self.run_finalizer_exits(finalizer, before_reachable, pending_returns, true, true);
-                self.run_finalizer_exits(finalizer, before_reachable, pending_throws, true, false);
+                self.run_finalizer_exits(finalizer, before_reachable, pending_throws, false, false);
                 self.swap_snapshot(normal_after);
             }
             self.reachable = normal_after_reachable;
@@ -85,15 +84,8 @@ impl<'a> TsCollector<'a> {
             self.reachable = false;
             return;
         }
-        let had_returns = !pending_returns.is_empty();
         self.run_finalizer_exits(finalizer, before_reachable, pending_returns, false, true);
-        self.run_finalizer_exits(
-            finalizer,
-            before_reachable,
-            pending_throws,
-            had_returns,
-            false,
-        );
+        self.run_finalizer_exits(finalizer, before_reachable, pending_throws, false, false);
         self.reachable = false;
     }
 

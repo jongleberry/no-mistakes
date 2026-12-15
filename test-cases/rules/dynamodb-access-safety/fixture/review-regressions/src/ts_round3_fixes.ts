@@ -743,3 +743,18 @@ export async function finallySendsScanReturnedFromSwitch(mode: string) {
     await client.send(cmd as never);
   }
 }
+
+export async function finallySendsScanThrownWithoutCatch(skip: boolean) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  try {
+    if (skip) return;
+    cmd = new ScanCommand({ TableName: "orders" });
+    throw new Error("scan");
+  } finally {
+    await client.send(cmd as never);
+  }
+}

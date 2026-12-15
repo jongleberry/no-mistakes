@@ -80,7 +80,7 @@ pub(super) fn classify_cargo_trigger(
     } else if rel
         .split('/')
         .any(|segment| matches!(segment, "test-cases" | "fixtures"))
-        && (!traced.contains(&rel) || facts.computed_only_fixtures.contains(path))
+        && !traced.contains(&rel)
     {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         Some((msg.clone(), msg, true))

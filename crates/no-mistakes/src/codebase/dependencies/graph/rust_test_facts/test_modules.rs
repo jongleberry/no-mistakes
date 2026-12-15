@@ -66,7 +66,7 @@ pub(super) fn populate(
     facts.workspace_deps = workspace_deps;
     fixtures::record_file_flags(facts, modules);
     collect_test_module_targets(facts, packages, modules);
-    facts.computed_only_fixtures = fixtures::emit_special_rust_edges(
+    facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         &facts.harness_containers,
         modules,
         inventory,

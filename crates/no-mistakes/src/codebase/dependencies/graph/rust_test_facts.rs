@@ -34,7 +34,7 @@ pub struct RustTestFacts {
     pub macro_export_files: PathSet,
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
-    pub computed_only_fixtures: PathSet,
+    pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
 }

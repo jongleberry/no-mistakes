@@ -29,7 +29,7 @@ pub(super) fn emit_special_rust_edges(
     inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-) -> PathSet {
+) -> FxHashMap<PathBuf, PathSet> {
     for (parent, child) in modules.test_only_attachments() {
         edges.push((
             NodeId::file_in(interner, child),
@@ -59,19 +59,20 @@ fn emit_fixture_edges(
     (root, all_files): (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-) -> PathSet {
-    let mut computed = PathSet::default();
-    let mut confirmed = PathSet::default();
+) -> FxHashMap<PathBuf, PathSet> {
+    let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
     if !modules
         .inventory
         .values()
         .any(|(_, parsed)| !parsed.fixture_refs.is_empty())
     {
-        return computed;
+        return possible;
     }
     let (suffix_index, dir_index) = build_fixture_indexes(root, all_files);
     let all_file_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
     for (&file, (owner, parsed)) in &modules.inventory {
+        let mut computed = PathSet::default();
+        let mut confirmed = PathSet::default();
         for spec in &parsed.fixture_refs {
             let (spec, targets) = match spec.strip_prefix("computed:") {
                 Some(prefix) => (prefix, &mut computed),
@@ -88,11 +89,15 @@ fn emit_fixture_edges(
                 targets.insert(target);
             }
         }
+        // Only an exact edge from this same reader supersedes its prefix.
+        for target in computed.difference(&confirmed) {
+            possible
+                .entry(target.clone())
+                .or_default()
+                .insert(file.to_path_buf());
+        }
     }
-    // A possible dependency selects its reader but cannot establish that
-    // any test names this fixture. Preserve fallback for prefix-only hits.
-    computed.retain(|path| !confirmed.contains(path));
-    computed
+    possible
 }
 
 fn build_fixture_indexes(

@@ -4,7 +4,7 @@ use std::ops::Range;
 #[path = "mdx_esm_detect.rs"]
 mod mdx_esm_detect;
 
-use super::{html_fallback, HtmlFallbackMode, MermaidFenceCollector};
+use super::{delimiter::source_line_start, html_fallback, HtmlFallbackMode, MermaidFenceCollector};
 
 impl MermaidFenceCollector<'_> {
     pub(super) fn advance_mdx_expression_to(&mut self, end: usize) {
@@ -62,6 +62,13 @@ impl MermaidFenceCollector<'_> {
         }
         if !self.mdx_scanning_enabled {
             return false;
+        }
+        if self.blockquote_depth > 0 && matches!(kind, CodeBlockKind::Fenced(_)) {
+            // Resolve a deferred export at the fence marker before its Markdown
+            // container prefix can be mistaken for a JavaScript continuation.
+            self.advance_mdx_expression_to(source_line_start(self.source, range.start));
+            self.mdx_expression
+                .resolve_deferred_esm_before_markdown(self.source, range.start);
         }
         self.advance_mdx_expression_to(range.start);
         if matches!(kind, CodeBlockKind::Indented) && self.mdx_expression.is_masking_markdown() {

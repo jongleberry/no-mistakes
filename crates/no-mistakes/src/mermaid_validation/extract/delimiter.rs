@@ -8,9 +8,7 @@ pub(super) fn opening_delimiter(
     offset: usize,
     inside_list_item: bool,
 ) -> Option<FenceDelimiter> {
-    let line_start = source[..offset.min(source.len())]
-        .rfind(['\n', '\r'])
-        .map_or(0, |index| index + 1);
+    let line_start = source_line_start(source, offset);
     let line_end = source[line_start..]
         .find(['\n', '\r'])
         .map_or(source.len(), |index| line_start + index);
@@ -52,6 +50,12 @@ pub(super) fn opening_delimiter(
         }
     }
     None
+}
+
+pub(super) fn source_line_start(source: &str, offset: usize) -> usize {
+    source[..offset.min(source.len())]
+        .rfind(['\n', '\r'])
+        .map_or(0, |index| index + 1)
 }
 
 pub(super) fn line_number(source: &str, offset: usize) -> usize {

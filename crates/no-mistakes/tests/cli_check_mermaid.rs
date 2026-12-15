@@ -73,7 +73,7 @@ fn reports_invalid_and_unclosed_fences() {
         .filter(|finding| finding["rule"] == "markdown-mermaid-validation")
         .collect::<Vec<_>>();
 
-    assert_eq!(findings.len(), 59, "{body}");
+    assert_eq!(findings.len(), 60, "{body}");
     for file in [
         "invalid-flowchart.md",
         "invalid-markdown.markdown",

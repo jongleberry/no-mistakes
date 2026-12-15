@@ -130,6 +130,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "mdx-esm-html-blockquote-fence.mdx",
+          "line": 4,
+          "message": "invalid Mermaid diagram (sequence) at diagram line 2, column 13: unexpected statement separator; expected plus, minus, central, actor",
+          "rule": "markdown-mermaid-validation",
+          "sourceLine": "> ```mermaid"
+        },
+        {
           "file": "mdx-esm-html-continuation.mdx",
           "line": 11,
           "message": "invalid Mermaid diagram (sequence) at diagram line 2, column 13: unexpected statement separator; expected plus, minus, central, actor",

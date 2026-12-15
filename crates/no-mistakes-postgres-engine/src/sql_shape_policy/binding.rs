@@ -1,5 +1,5 @@
 use super::{relation_part_key, SchemaCatalog};
-use no_mistakes_postgres_sql::statement_facts::PendingChange;
+use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlRelationPresence as Presence};
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.
 pub(super) fn binding<'a>(
@@ -37,9 +37,7 @@ fn lookup<'a>(
     name: &str,
     local: &std::collections::BTreeMap<&str, bool>,
 ) -> Option<&'a str> {
-    use no_mistakes_postgres_sql::{
-        statement_facts::SqlRelationPresence as Presence, SearchPathResolution,
-    };
+    use no_mistakes_postgres_sql::SearchPathResolution;
     for schema in path {
         let key = format!("{}.{name}", relation_part_key(schema));
         if let Some(present) = local.get(schema.as_str()) {
@@ -51,6 +49,14 @@ fn lookup<'a>(
         match change.presence.get(&key) {
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
+            Some(Presence::IfPresent(from)) => {
+                let source = super::relation_suffix_key(from);
+                match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {
+                    SearchPathResolution::Temporary => continue,
+                    SearchPathResolution::Unknown => return None,
+                    SearchPathResolution::Physical(_) => {}
+                }
+            }
             Some(_) => return None,
             None if (catalog.declared_schema().is_some() || catalog.has_exact_relation(&key))
                 && catalog.bounded_relation(&key).is_some() => {}
@@ -82,7 +88,26 @@ pub(super) fn source_owner<'a>(
                 && relation_part_key(&item.table) == source
         }) {
             let owner = if item.schema.is_some() || item.creates_table || item.rename.is_some() {
-                binding(catalog, item, defaults)?
+                let Some(owner) = binding(catalog, item, defaults) else {
+                    if item.rename.is_some() {
+                        continue;
+                    }
+                    return None;
+                };
+                // A qualified IF EXISTS destination still depends on the
+                // source inventory. Leave it for lookup to resolve.
+                if item.rename.is_some()
+                    && matches!(
+                        change
+                            .presence
+                            .get(&format!("{}.{source}", relation_part_key(owner))),
+                        Some(Presence::IfPresent(_))
+                    )
+                {
+                    local.remove(owner);
+                    continue;
+                }
+                owner
             } else {
                 let at_drop = match item.path.as_deref()? {
                     [] => defaults,

@@ -21,11 +21,16 @@ pub(super) fn copied_columns(
     if let Some([parent]) = table.inherits.as_deref() {
         return Some(Inherited(object_name_identity(parent)));
     }
-    (table.inherits.is_some()
+    // An empty CREATE still replaces a dropped table before ADD COLUMN.
+    if table.inherits.is_some()
         || table.partition_of.is_some()
         || table.query.is_some()
-        || table.clone.is_some())
-    .then_some(CopiedColumns)
+        || table.clone.is_some()
+    {
+        Some(CopiedColumns)
+    } else {
+        table.columns.is_empty().then_some(Other)
+    }
 }
 
 /// SQL compatibility rewrites can retain just one LIKE. Check the original

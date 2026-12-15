@@ -38,3 +38,13 @@ async function literalTrimmedExactFetch() {
   page.rows = page.rows.slice(0, 25);
   return { hasNext: page.rows.length >= 25 };
 }
+async function literalCopiedExactFetch() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalNegativeStartTrim() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(-25);
+  return { hasNext: page.rows.length === 25 };
+}

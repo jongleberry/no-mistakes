@@ -11,8 +11,11 @@ opt in to page sizes other than `limit`.
 
 Trimming extra rows back to the page size (`page.rows = page.rows.slice(0, 25)`
 after fetching 26) leaves exactly 25 rows whether or not an extra row existed, so
-comparing the trimmed length to 25 is reported for a literal bound too. The rule is
-single-file and best effort: a list sliced directly at its declaration is not judged.
+comparing the trimmed length to 25 is reported for a literal bound too. `slice(-25)`
+trims the same way, and `slice(0)` leaves the fetched list as it was. `slice(1)`
+(cursor row removed) and `slice(0, -1)` (extra row removed) are not trims, so a length check
+after them is not reported. The rule is single-file and best effort: a list sliced directly
+at its declaration is not judged.
 
 ## Disallowed
 

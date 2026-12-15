@@ -86,3 +86,18 @@ async function literalCursorRowRemoved() {
   page.rows = page.rows.slice(1);
   return { hasNext: page.rows.length === 25 };
 }
+async function literalCopiedOverfetch() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(0);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalExtraRowDropped() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(0, -1);
+  return { hasNext: page.rows.length === 25 };
+}
+async function literalLastRowOnly() {
+  const page = await read({ limit: 26 });
+  page.rows = page.rows.slice(-1);
+  return { hasNext: page.rows.length === 25 };
+}

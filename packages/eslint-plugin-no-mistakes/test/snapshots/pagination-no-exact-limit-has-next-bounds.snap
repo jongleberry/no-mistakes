@@ -105,6 +105,28 @@
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
         "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 44,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 44,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 49,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/bounds-invalid.mjs",
+        "line": 49,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
       }
     ],
     "options": {

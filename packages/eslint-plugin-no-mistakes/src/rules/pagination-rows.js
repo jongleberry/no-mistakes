@@ -12,7 +12,7 @@ const { coversPath, memberWrites, rootIdentifier, staticPath } = require("./pagi
 // to a sliced list after the fetch, so the comparison reads the trimmed list, not the fetch.
 function fetchedListCall(rows, context, bounds) {
   const direct = directListCall(rows, context);
-  if (direct) return { call: direct, trimmed: false };
+  if (direct) return { call: direct, trimmed: false, size: null };
   const target = unwrapExpression(rows);
   if (
     bounds.rows.size === 0 ||
@@ -30,7 +30,7 @@ function fetchedListCall(rows, context, bounds) {
     (write) =>
       coversPath(staticPath(write.target), path) && write.target.range[0] < target.range[0],
   );
-  if (writes.length === 0) return { call, trimmed: false };
+  if (writes.length === 0) return { call, trimmed: false, size: null };
   // Only a plain reassignment to a slice is understood; any other write is not judged.
   const sliced = writes.every(({ target: written, assignment }) => {
     const value = unwrapExpression(assignment?.right);
@@ -39,16 +39,39 @@ function fetchedListCall(rows, context, bounds) {
       assignment?.operator === "=" &&
       value?.type === "CallExpression" &&
       memberPropertyName(unwrapExpression(value.callee)) === "slice" &&
-      startsAtZero(value)
+      sliceTrim(value) !== undefined
     );
   });
-  return sliced ? { call, trimmed: true } : null;
+  if (!sliced) return null;
+  // `slice(0)` copies the list, so it leaves the fetch untrimmed.
+  const trims = writes.map(({ assignment }) => sliceTrim(unwrapExpression(assignment.right)));
+  const last = trims.filter(Boolean).at(-1);
+  return { call, trimmed: Boolean(last), size: last?.size ?? null };
 }
 
-// Only `slice(0, n)` cuts a page down to its size; `slice(1)` drops a cursor row instead.
-function startsAtZero(call) {
+function numberValue(node) {
+  if (node?.type === "Literal" && typeof node.value === "number") return node.value;
+  if (node?.type === "UnaryExpression" && node.operator === "-") {
+    const inner = numberValue(unwrapExpression(node.argument));
+    return inner === null ? null : -inner;
+  }
+  return null;
+}
+
+// `slice(0, n)` and `slice(-n)` cut a page down to its size (`size` is the literal n, or null),
+// and `slice(0)` is a copy (`false`). `slice(1)` drops a cursor row and `slice(0, -1)` drops
+// the extra row, so neither is understood (`undefined`).
+function sliceTrim(call) {
   const [start, end] = call.arguments.map((argument) => unwrapExpression(argument));
-  return start?.type === "Literal" && start.value === 0 && end !== undefined;
+  const from = numberValue(start);
+  if (call.arguments.length === 1) {
+    if (from === 0) return false;
+    return from !== null && from < 0 ? { size: -from } : undefined;
+  }
+  if (call.arguments.length !== 2 || from !== 0) return undefined;
+  const to = numberValue(end);
+  if (to !== null && to < 0) return undefined;
+  return { size: to };
 }
 
 function directListCall(rows, context) {

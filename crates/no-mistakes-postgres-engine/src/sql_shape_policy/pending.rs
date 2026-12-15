@@ -96,7 +96,10 @@ pub(super) fn last_change<'a>(
             (true, Some(false)) if !unknown_column_type => return Some(ColumnType::Known(false)),
             (true, Some(false)) => return Some(ColumnType::PossibleBoolean),
             _ => {
-                unknown_column_type |= change.column.is_some() && change.boolean.is_none();
+                // A guarded add skips an existing column. An intervening
+                // DROP still invalidates the earlier type as we walk back.
+                unknown_column_type |=
+                    !change.guarded_add && change.column.is_some() && change.boolean.is_none();
                 uncertain = true;
             }
         }

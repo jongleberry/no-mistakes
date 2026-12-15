@@ -32,7 +32,8 @@ impl TemporaryRelations {
                           inherited: Option<String>,
                           column: Option<String>,
                           boolean: Option<bool>,
-                          renamed_from: Option<String>| {
+                          renamed_from: Option<String>,
+                          guarded_add: bool| {
             let name = crate::idents::object_name_identity(name);
             let temp = (!creates_table)
                 .then(|| self.possible_temporary(&name))
@@ -63,6 +64,7 @@ impl TemporaryRelations {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
+                    guarded_add,
                     table: table.clone(),
                     schema: schema.clone(),
                     // Table identity changes cannot alter descendants' column types.
@@ -102,6 +104,7 @@ impl TemporaryRelations {
                                 Some(ident_key(column_name)),
                                 boolean_type(data_type),
                                 None,
+                                false,
                             );
                         }
                         Op::AddColumn {
@@ -120,11 +123,13 @@ impl TemporaryRelations {
                                 Some(ident_key(&column_def.name)),
                                 boolean,
                                 None,
+                                *if_not_exists,
                             );
                         }
                         Op::DropColumn { column_names, .. } => {
                             for column in column_names {
-                                record(&table.name, None, Some(ident_key(column)), None, None);
+                                let key = Some(ident_key(column));
+                                record(&table.name, None, key, None, None, false);
                             }
                         }
                         Op::RenameColumn {
@@ -137,14 +142,15 @@ impl TemporaryRelations {
                                 Some(ident_key(new_column_name)),
                                 None,
                                 Some(ident_key(old_column_name)),
+                                false,
                             );
                         }
                         Op::RenameTable { table_name } => {
-                            let owner = record(&table.name, None, None, None, None);
+                            let owner = record(&table.name, None, None, None, None, false);
                             let (RenameTableNameKind::To(name) | RenameTableNameKind::As(name)) =
                                 table_name;
                             let source = crate::idents::object_name_identity(&table.name);
-                            record(name, owner, None, None, Some(source));
+                            record(name, owner, None, None, Some(source), false);
                         }
                         // Defaults, nullability and constraints leave the argument type intact.
                         _ => {}
@@ -159,6 +165,7 @@ impl TemporaryRelations {
                         Some(ident_key(&column.name)),
                         boolean_type(&column.data_type),
                         None,
+                        false,
                     );
                 }
             }
@@ -168,7 +175,7 @@ impl TemporaryRelations {
                 ..
             } => {
                 for name in names {
-                    record(name, None, None, None, None);
+                    record(name, None, None, None, None, false);
                 }
             }
             _ => {}

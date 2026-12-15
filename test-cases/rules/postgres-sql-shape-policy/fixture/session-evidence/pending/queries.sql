@@ -91,3 +91,12 @@ SELECT COUNT(active) FROM public.free;
 ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::boolean::integer;
 SELECT COUNT(active) FROM public.free;
 ROLLBACK;
+
+BEGIN;
+ALTER TABLE public.free ALTER COLUMN active TYPE integer USING active::integer;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active boolean;
+SELECT COUNT(active) FROM public.free;
+ALTER TABLE public.free DROP COLUMN active;
+ALTER TABLE public.free ADD COLUMN IF NOT EXISTS active boolean;
+SELECT COUNT(active) FROM public.free;
+ROLLBACK;

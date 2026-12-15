@@ -46,12 +46,23 @@ impl<'a> Visit<'a> for ChunkSources {
     }
 
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
-        if declaration.kind == VariableDeclarationKind::Let {
-            for item in &declaration.declarations {
-                if let Some(id) = item.id.get_binding_identifier() {
-                    self.owners.insert(id.span.start, self.body);
+        match declaration.kind {
+            VariableDeclarationKind::Let => {
+                for item in &declaration.declarations {
+                    if let Some(id) = item.id.get_binding_identifier() {
+                        self.owners.insert(id.span.start, self.body);
+                    }
                 }
             }
+            VariableDeclarationKind::Var => {
+                // An initialized var can overwrite a parameter in the same binding.
+                for item in declaration.declarations.iter().filter(|item| item.init.is_some()) {
+                    for id in item.id.get_binding_identifiers() {
+                        self.writes.push((id.span.start, self.body));
+                    }
+                }
+            }
+            _ => {}
         }
         walk::walk_variable_declaration(self, declaration);
     }

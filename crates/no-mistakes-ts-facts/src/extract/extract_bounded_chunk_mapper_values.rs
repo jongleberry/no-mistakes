@@ -13,7 +13,7 @@ impl MapperReads<'_, '_> {
                 branch.consequent.get_inner_expression(),
                 branch.alternate.get_inner_expression(),
             );
-            if distinct && self.compound_guard(&branch.test) {
+            if !self.nested && distinct && self.compound_guard(&branch.test) {
                 self.visit_expression(&branch.test);
                 self.parameter_return = true;
                 return;
@@ -166,22 +166,8 @@ fn direct_mapper_return<'a, 'b>(statement: &'b Statement<'a>) -> Option<&'b Expr
 }
 
 fn distinct_scalar_results(left: &Expression<'_>, right: &Expression<'_>) -> bool {
-    use Expression::*;
-    if !scalar_overwrite(left) || !scalar_overwrite(right) {
-        return false;
-    }
-    match (left, right) {
-        (StringLiteral(a), StringLiteral(b)) => a.value != b.value,
-        (NumericLiteral(a), NumericLiteral(b)) => a.value != b.value,
-        (BooleanLiteral(a), BooleanLiteral(b)) => a.value != b.value,
-        (BigIntLiteral(a), BigIntLiteral(b)) => a.value != b.value,
-        (NullLiteral(_), NullLiteral(_)) => false,
-        (TemplateLiteral(a), TemplateLiteral(b)) => a.single_quasi() != b.single_quasi(),
-        (TemplateLiteral(a), StringLiteral(b)) | (StringLiteral(b), TemplateLiteral(a)) => {
-            a.single_quasi() != Some(b.value)
-        }
-        _ => true,
-    }
+    matches!((scalar_result(left), scalar_result(right)),
+        (Some(left), Some(right)) if left != right)
 }
 
 fn binding_offset(spans: &FxHashMap<u32, u32>, identifier: u32) -> u32 {

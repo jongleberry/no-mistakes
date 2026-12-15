@@ -96,3 +96,15 @@ fn query_reached_per_item_callback_followups_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn query_reached_per_item_chunk_mapper_results_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_chunk_mapper_results",
+        &[rule(
+            "mapper_results",
+            "query-reached-per-item/bounded-shapes/chunk-mapper-results",
+            ".no-mistakes.yml",
+        )],
+    );
+}

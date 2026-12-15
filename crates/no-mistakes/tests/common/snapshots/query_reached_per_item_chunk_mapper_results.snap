@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mapper_results": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "discarded-label.mts",
+          "import": "read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => (log(row.active && enabled ? 'yes' : 'no'), 'fixed')));",
+          "target": "postgres: readLabels → read"
+        },
+        {
+          "file": "redeclared-flag.mjs",
+          "import": "read",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via overwrittenFlag → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? 'yes' : 'no'));",
+          "target": "postgres: overwrittenFlag → read"
+        },
+        {
+          "file": "scalar-arms.mts",
+          "import": "read",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? -0 : 0));",
+          "target": "postgres: readLabels → read"
+        },
+        {
+          "file": "scalar-arms.mts",
+          "import": "read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? -0n : 0n));",
+          "target": "postgres: readLabels → read"
+        },
+        {
+          "file": "scalar-arms.mts",
+          "import": "read",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? -0x1n : -1n));",
+          "target": "postgres: readLabels → read"
+        },
+        {
+          "file": "scalar-arms.mts",
+          "import": "read",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? ('same' as const) : `same`));",
+          "target": "postgres: readLabels → read"
+        },
+        {
+          "file": "scalar-arms.mts",
+          "import": "read",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via readLabels → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? -1 : -1));",
+          "target": "postgres: readLabels → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

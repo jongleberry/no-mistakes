@@ -10,14 +10,47 @@ impl ChunkCalls<'_, '_> {
     }
 }
 
-fn scalar_overwrite(expression: &Expression<'_>) -> bool {
+#[derive(PartialEq)]
+enum ScalarResult<'a> {
+    String(oxc_str::JSStr<'a>),
+    Number(f64),
+    BigInt {
+        magnitude: oxc_str::Str<'a>,
+        negative: bool,
+    },
+    Boolean(bool),
+    Null,
+}
+
+fn scalar_result<'a>(expression: &'a Expression<'a>) -> Option<ScalarResult<'a>> {
+    use Expression::*;
     let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
-    (expression.is_literal() && !matches!(expression, Expression::RegExpLiteral(_)))
-        || expression.is_no_substitution_template()
-        || matches!(expression, Expression::UnaryExpression(unary)
-            if unary.operator == oxc_ast::ast::UnaryOperator::UnaryNegation
-                && matches!(unary.argument.get_inner_expression(),
-                    Expression::NumericLiteral(_) | Expression::BigIntLiteral(_)))
+    Some(match expression {
+        StringLiteral(literal) => ScalarResult::String(literal.value),
+        TemplateLiteral(template) => ScalarResult::String(template.single_quasi()?),
+        NumericLiteral(literal) => ScalarResult::Number(literal.value),
+        BigIntLiteral(literal) => ScalarResult::BigInt {
+            magnitude: literal.value,
+            negative: false,
+        },
+        BooleanLiteral(literal) => ScalarResult::Boolean(literal.value),
+        NullLiteral(_) => ScalarResult::Null,
+        UnaryExpression(unary) if unary.operator == oxc_ast::ast::UnaryOperator::UnaryNegation => {
+            match unary.argument.get_inner_expression() {
+                NumericLiteral(literal) => ScalarResult::Number(-literal.value),
+                BigIntLiteral(literal) => ScalarResult::BigInt {
+                    magnitude: literal.value,
+                    negative: literal.value != "0",
+                },
+                _ => return None,
+            }
+        }
+        _ => return None,
+    })
+}
+
+fn scalar_overwrite(expression: &Expression<'_>) -> bool {
+    scalar_result(expression).is_some()
 }
 
 fn literal_record(expression: &Expression<'_>) -> bool {

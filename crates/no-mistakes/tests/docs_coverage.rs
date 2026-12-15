@@ -20,7 +20,8 @@ mod rule_docs_helpers;
 mod rule_inventory;
 #[path = "support/docs_rule_inventory_regressions.rs"]
 mod rule_inventory_regressions;
-use rule_docs_helpers::{read, repo_root, rule_ids_from_source};
+pub(super) use rule_docs_helpers::rule_ids_from_source;
+use rule_docs_helpers::{read, repo_root};
 #[path = "support/docs_review_regressions.rs"]
 mod docs_review_regressions;
 use cli_docs_helpers::{

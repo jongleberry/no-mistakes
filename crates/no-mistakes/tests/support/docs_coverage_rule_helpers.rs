@@ -2,7 +2,7 @@ use super::{rust_sources, BTreeSet, Path, PathBuf};
 
 const MARKDOWN_INPUTS: &str = include_str!("../../../../.github/scripts/rust-markdown-inputs.txt");
 
-pub(super) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
+pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
     let rules_dir = root.join("crates/no-mistakes/src/codebase/rules");
     let mut sources = rust_sources(&rules_dir);
     sources.extend(rust_sources(
@@ -37,6 +37,15 @@ pub(super) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                 })
                 .collect::<Vec<_>>()
         })
+        // Include the destination crates' IDs without walking additional source trees.
+        .chain(
+            [
+                no_mistakes_rules_quality::query_reached_per_item::RULE_ID,
+                no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID,
+                no_mistakes_rules_queues::queue_rate_limit_error_delay::RULE_ID,
+            ]
+            .map(str::to_owned),
+        )
         .collect()
 }
 

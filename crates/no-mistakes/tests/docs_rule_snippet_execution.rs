@@ -12,7 +12,7 @@ mod materialized_view_snippets;
 #[path = "support/docs_uuid_predicate_operands.rs"]
 mod uuid_predicate_operands;
 
-use std::collections::BTreeSet;
+use crate::docs_coverage::rule_ids_from_source;
 use std::path::{Path, PathBuf};
 
 fn repo_root() -> PathBuf {
@@ -26,63 +26,6 @@ fn load_page(rule: &str) -> docs_rule_snippets::RulePage {
 
 fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|err| panic!("{}: {err}", path.display()))
-}
-
-fn rust_sources(dir: &Path) -> Vec<PathBuf> {
-    let mut paths = Vec::new();
-    collect_rust_files(dir, &mut paths);
-    paths.sort();
-    paths
-}
-
-fn collect_rust_files(dir: &Path, paths: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            collect_rust_files(&path, paths);
-            continue;
-        }
-        if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
-            paths.push(path);
-        }
-    }
-}
-
-fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
-    [
-        "crates/no-mistakes/src/codebase/rules",
-        "crates/no-mistakes-postgres-rules/src",
-        "crates/no-mistakes-rules-actions/src",
-    ]
-    .into_iter()
-    .flat_map(|dir| rust_sources(&root.join(dir)))
-    .chain([
-        root.join("crates/no-mistakes/src/codebase/unique_exports.rs"),
-        root.join("crates/no-mistakes/src/playwright/rules.rs"),
-    ])
-    .flat_map(|path| {
-        read(&path)
-            .lines()
-            .filter_map(|line| {
-                let line = line.trim();
-                let is_rule_constant = line.starts_with("pub const RULE_ID: &str = \"")
-                    || line.starts_with("pub const REQUIRED_DOC_SECTION_RULE_ID: &str = \"")
-                    || line.starts_with("pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = \"")
-                    || line.starts_with(
-                        "pub(crate) const TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID: &str = \"",
-                    )
-                    || line.starts_with("pub const PLAYWRIGHT_");
-                is_rule_constant
-                    .then(|| line.split_once("= \"")?.1.split_once('"').map(|(id, _)| id))
-                    .flatten()
-                    .map(str::to_string)
-            })
-            .collect::<Vec<_>>()
-    })
-    .collect()
 }
 
 #[test]

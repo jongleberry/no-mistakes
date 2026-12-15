@@ -248,7 +248,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "orders": {
       "checkConstraints": {},
@@ -363,7 +364,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     }
   },
   "views": {}

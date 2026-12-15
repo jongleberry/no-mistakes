@@ -65,7 +65,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     }
   },
   "views": {}

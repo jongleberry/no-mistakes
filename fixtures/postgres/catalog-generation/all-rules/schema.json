@@ -244,7 +244,8 @@
             "email"
           ]
         }
-      }
+      },
+      "visibleVarcharComparison": false
     },
     "alias_tags": {
       "checkConstraints": {},
@@ -325,7 +326,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "archived_posts": {
       "checkConstraints": {},
@@ -385,7 +387,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "blocked_posts": {
       "checkConstraints": {},
@@ -467,7 +470,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "current_posts": {
       "checkConstraints": {},
@@ -527,7 +531,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "direct_tags": {
       "checkConstraints": {},
@@ -608,7 +613,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "events": {
       "checkConstraints": {},
@@ -705,7 +711,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "external_enum_domain_keys": {
       "checkConstraints": {},
@@ -765,7 +772,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "external_enum_keys": {
       "checkConstraints": {},
@@ -825,7 +833,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "external_enum_name_keys": {
       "checkConstraints": {},
@@ -885,7 +894,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "invoices": {
       "checkConstraints": {
@@ -1046,7 +1056,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "live_topics": {
       "checkConstraints": {},
@@ -1112,7 +1123,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "local_key_leaf": {
       "checkConstraints": {},
@@ -1184,7 +1196,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "nested_events": {
       "checkConstraints": {},
@@ -1270,7 +1283,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "nested_events_2026": {
       "checkConstraints": {},
@@ -1358,7 +1372,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "nullable_slugs": {
       "checkConstraints": {},
@@ -1419,7 +1434,8 @@
             "slug"
           ]
         }
-      }
+      },
+      "visibleVarcharComparison": false
     },
     "order_history": {
       "checkConstraints": {},
@@ -1479,7 +1495,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "order_lines": {
       "checkConstraints": {},
@@ -1599,7 +1616,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "orders": {
       "checkConstraints": {},
@@ -1838,7 +1856,8 @@
           "definition": "CREATE TRIGGER trigger_orders_no_delete BEFORE DELETE ON catalog_demo.orders FOR EACH ROW EXECUTE FUNCTION fn_reject_order_delete()"
         }
       },
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "post_reads": {
       "checkConstraints": {},
@@ -1931,7 +1950,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "post_tags": {
       "checkConstraints": {},
@@ -2024,7 +2044,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "posts": {
       "checkConstraints": {},
@@ -2158,7 +2179,8 @@
             "slug"
           ]
         }
-      }
+      },
+      "visibleVarcharComparison": false
     },
     "ratings": {
       "checkConstraints": {},
@@ -2199,7 +2221,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "request_items": {
       "checkConstraints": {},
@@ -2270,7 +2293,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     },
     "topic_memberships": {
       "checkConstraints": {},
@@ -2351,7 +2375,8 @@
         "policies": {}
       },
       "triggers": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "visibleVarcharComparison": false
     }
   },
   "views": {
@@ -2418,7 +2443,8 @@
           "valid": true
         }
       },
-      "materialized": true
+      "materialized": true,
+      "visibleVarcharComparison": false
     },
     "open_orders": {
       "columns": {
@@ -2434,7 +2460,8 @@
       "comment": "Orders that are not yet paid.",
       "definition": " SELECT id,\n    account_id\n   FROM orders\n  WHERE state <> 'paid'::invoice_state;",
       "indexes": {},
-      "materialized": false
+      "materialized": false,
+      "visibleVarcharComparison": false
     },
     "unbounded_orders": {
       "columns": {
@@ -2450,7 +2477,8 @@
       "comment": null,
       "definition": " SELECT id,\n    total_cents\n   FROM orders;",
       "indexes": {},
-      "materialized": true
+      "materialized": true,
+      "visibleVarcharComparison": false
     }
   }
 }

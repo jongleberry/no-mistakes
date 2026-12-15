@@ -102,6 +102,22 @@ test("a caller-supplied fixture contains a bounded pattern", () => {
   boundedGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
 });
 
+function directGlobFromFixtureCaller(cwd: string) {
+  globSync("{../../src,local}/*.txt", { cwd });
+}
+
+function boundedDirectGlobFromFixtureCaller(cwd: string) {
+  globSync("local/*.txt", { cwd });
+}
+
+test("a direct caller-supplied fixture does not contain an escaping brace arm", () => {
+  directGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
+test("a direct caller-supplied fixture contains a bounded pattern", () => {
+  boundedDirectGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
 function normalizedGlobFromFixtureCaller(cwd: string) {
   globSync(normalize("scratch/../*.txt"), { cwd });
 }

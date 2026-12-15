@@ -11,11 +11,11 @@ const target = object({ source: text, factories: list(text), owners: list(text) 
 
 function invoked(context, node) {
   const callee = unwrap(node.callee);
-  if (callee.type !== "MemberExpression") return callee;
+  if (callee.type !== "MemberExpression") return [callee];
   const name = key(context, callee);
   if (["apply", "construct"].includes(name) && globalName(context, callee.object, "Reflect"))
-    return node.arguments[0];
-  return ["call", "apply"].includes(name) ? callee.object : callee;
+    return [node.arguments[0]];
+  return ["call", "apply"].includes(name) ? [callee, callee.object] : [callee];
 }
 
 module.exports = policy(
@@ -29,9 +29,10 @@ module.exports = policy(
     );
     if (!targets.length) return {};
     const returns = new WeakMap();
+    const writes = new WeakMap();
     const uses = [];
     function use(node, value, exporting = false) {
-      uses.push({ node, value, exporting });
+      uses.push({ node, values: [value], exporting });
     }
     return {
       ReturnStatement(node) {
@@ -48,7 +49,7 @@ module.exports = policy(
         returns.get(fn).push(node.argument);
       },
       CallExpression(node) {
-        use(node, invoked(context, node));
+        uses.push({ node, values: invoked(context, node), exporting: false });
       },
       NewExpression(node) {
         use(node, node.callee);
@@ -86,12 +87,20 @@ module.exports = policy(
             report(spec);
         }
         if (node.declaration?.type === "VariableDeclaration") {
-          for (const decl of node.declaration.declarations) use(decl, decl.init, true);
+          for (const variable of context.sourceCode.getDeclaredVariables(node.declaration)) {
+            for (const id of variable.identifiers) use(id, id, true);
+          }
         }
       },
       "Program:exit"() {
-        for (const { node, value, exporting } of uses) {
-          if (targets.some((item) => traceFactory(context, item, returns, value, exporting)))
+        for (const { node, values, exporting } of uses) {
+          if (
+            values.some((value) =>
+              targets.some((item) =>
+                traceFactory(context, item, returns, value, exporting, writes),
+              ),
+            )
+          )
             report(node);
         }
       },

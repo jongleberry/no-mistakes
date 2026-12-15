@@ -5,7 +5,7 @@
       {"file":"bench.ts","member":"unseal","source":"ceramics","imported":"Kiln","value":"cold"},
       {"file":"bench.ts","member":"unseal","source":"ceramics","imported":"Kiln","option":"heat","value":0}
     ]}],
-    "no-mistakes/restricted-factory-usage": ["error",{"targets":[{"source":"weaving","factories":["loom","default"],"owners":["studio.ts"]}]}],
+    "no-mistakes/restricted-factory-usage": ["error",{"targets":[{"source":"weaving","factories":["loom","default","call","apply"],"owners":["studio.ts"]},{"source":"dyes","factories":["default"],"owners":["studio.ts"]}]}],
     "no-mistakes/no-eager-promise-fanout": ["error",{"functions":["glaze"]}]
   }
 }

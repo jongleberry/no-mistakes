@@ -69,6 +69,16 @@
       35,
       1,
       "Replace the member without reading its live value."
+    ],
+    [
+      39,
+      1,
+      "Replace the member without reading its live value."
+    ],
+    [
+      41,
+      1,
+      "Replace the member without reading its live value."
     ]
   ],
   "shop.ts": [
@@ -230,6 +240,36 @@
     [
       62,
       1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      64,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      66,
+      16,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      67,
+      15,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      68,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      69,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      75,
+      23,
       "Invoke or export this factory only from its owner."
     ]
   ],

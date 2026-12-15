@@ -36,16 +36,25 @@ function loader(context, callee) {
 // return, keeping a factory's result distinct from the factory itself.
 const CALL = Symbol("call");
 
-function traceFactory(context, target, returns, node, exporting) {
+function traceFactory(context, target, returns, node, exporting, writes) {
   let budget = 512;
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
     // A definite later assignment in the same statement list kills older
     // candidates. Conditional writes remain possible on just one branch.
-    for (let i = variable.references.length - 1; i >= 0; i--) {
-      const ref = variable.references[i];
-      if (ref.init || !ref.writeExpr || ref.identifier.range[0] >= id.range[0]) continue;
+    if (!writes.has(variable)) {
+      writes.set(
+        variable,
+        variable.references.filter((ref) => !ref.init && ref.writeExpr).reverse(),
+      );
+    }
+    for (const ref of writes.get(variable)) {
+      if (ref.identifier.range[0] >= id.range[0]) continue;
+      const writeScope = context.sourceCode.getScope(ref.identifier).variableScope;
+      let scope = context.sourceCode.getScope(id);
+      while (scope && scope !== writeScope) scope = scope.upper;
+      if (!scope) continue;
       if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
       const assignment = ref.identifier.parent;
       if (

@@ -60,3 +60,16 @@ function pretend(Reflect, Proxy) {
 const boundOnly = spin.bind(null);
 const forwarded = (await import("weaving")).default;
 forwarded.loom();
+export * from "dyes";
+export * as palette from "dyes";
+export const { preview } = tools;
+export const { pick } = { pick: spin };
+export const [launch] = [tools.loom];
+tools.call();
+tools.apply();
+let pending = other.loom;
+function delayed() { pending = spin; }
+pending();
+let external;
+if (ready) external = spin;
+function laterUse() { external(); }

@@ -22,7 +22,7 @@ rack.unseal = fake;
 
 ## Options
 
-List property names in `members`. Each `allowCalls` entry requires an exact `file` relative to the linter working directory, `member`, module `source`, original `imported` name and literal `value`. Without `option`, call the import directly with that literal or a const holding it. With `option`, call with no arguments on a const constructed via new with one object argument. The last effective option must match. An unknown later spread prevents the exception. Optional calls and extracted methods never qualify. Set `message` to customize the diagnostic.
+List property names in `members`. Each `allowCalls` entry requires an exact `file` relative to the linter working directory, `member`, module `source`, original `imported` name and literal `value`. Without `option`, call the import directly with that literal or a const holding it. With `option`, call with no arguments on a const constructed via new with one object argument. The last effective option must match. An unknown later spread prevents the exception. A const options object qualifies only if previous uses were object spreads, since other uses could change its properties. Optional calls and extracted methods never qualify. Set `message` to customize the diagnostic.
 
 ```json
 {

@@ -30,10 +30,23 @@ function literal(context, node, value) {
   return resolved?.type === "Literal" && resolved.value === value;
 }
 
+// A const binding does not freeze its object. Reject previous escapes and
+// mutations. Spreading into another literal copies the option by value.
+function stableOptions(context, node) {
+  const id = unwrap(node);
+  if (id.type !== "Identifier") return true;
+  return binding(context, id).references.every((ref) => {
+    if (ref.init || ref.identifier.range[0] >= id.range[0]) return true;
+    const parent = ref.identifier.parent;
+    return parent.type === "SpreadElement" && parent.parent.type === "ObjectExpression";
+  });
+}
+
 // Only a definitely absent key lets an earlier property survive a spread.
 function effective(context, node, rule, seen) {
   const obj = constant(context, node);
-  if (obj?.type !== "ObjectExpression" || seen.has(obj)) return false;
+  if (obj?.type !== "ObjectExpression" || seen.has(obj) || !stableOptions(context, node))
+    return false;
   seen.add(obj);
   for (let i = obj.properties.length - 1; i >= 0; i--) {
     const prop = obj.properties[i];

@@ -12,6 +12,7 @@ on:
       - .complexity-baseline.json
       - .config/**
       - .crap-baseline.json
+      - .duplication-baseline.json
       - .gitattributes
       - .github/**
       - .gitignore

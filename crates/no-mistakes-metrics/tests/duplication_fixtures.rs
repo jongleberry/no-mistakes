@@ -365,4 +365,8 @@ fn rust_tokens_ignore_doc_comments_and_keep_path_segments_fixed() {
     let invalid_source = std::fs::read_to_string(invalid).unwrap();
     assert!(collect_rust_tokens(&invalid_source).is_err());
     assert!(!rust_tokens("rust-struct.rs").is_empty());
+
+    let spaced = collect_rust_tokens("fn a(x: &u32) -> &u32 { let v = &x; v }").unwrap();
+    let compact = collect_rust_tokens("fn a(x: &u32) -> &u32 { let v=&x; v }").unwrap();
+    assert_eq!(spaced.len(), compact.len());
 }

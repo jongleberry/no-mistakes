@@ -2,6 +2,41 @@ use std::collections::BTreeSet;
 use syn::visit::{self, Visit};
 use syn::{ExprField, ExprMethodCall, FieldPat, FieldValue, File, Member};
 
+pub(super) const RUST_KEYWORDS: &[&str] = &[
+    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
+    "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref",
+    "return", "self", "Self", "static", "struct", "super", "trait", "type", "unsafe", "use",
+    "where", "while",
+];
+
+pub(super) fn is_rust_multi_punct(text: &str) -> bool {
+    matches!(
+        text,
+        "::" | "->"
+            | "=>"
+            | ".."
+            | "..="
+            | "=="
+            | "!="
+            | "<="
+            | ">="
+            | "&&"
+            | "||"
+            | "<<"
+            | ">>"
+            | "+="
+            | "-="
+            | "*="
+            | "/="
+            | "%="
+            | "&="
+            | "|="
+            | "^="
+            | "<<="
+            | ">>="
+    )
+}
+
 pub(super) fn collect_fixed_names(ast: &File, offset: usize) -> BTreeSet<u32> {
     let mut visitor = RustFixedNames {
         offset,

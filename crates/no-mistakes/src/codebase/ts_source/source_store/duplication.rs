@@ -20,7 +20,7 @@ impl SourceStore {
         );
         slot.get_or_init(|| {
             let source = self
-                .read_path(path)
+                .read_source_path(path)
                 .map_err(|error| format!("failed to read source: {error}"))?;
             let tokens = match language {
                 DuplicationLanguage::Rust => collect_rust_tokens(&source)

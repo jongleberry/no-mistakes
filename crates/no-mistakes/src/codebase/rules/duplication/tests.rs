@@ -181,4 +181,26 @@ fn duplication_languages_cover_display_names_and_errors() {
     let file = root.join("src/original.rs");
     let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
     assert!(sources.duplication_tokens(&file, JsTs).is_err());
+
+    let go_a = collect_tree_sitter_tokens(Go, "package p\nfunc f(x int) T { return T{ID: x} }").unwrap();
+    let go_b = collect_tree_sitter_tokens(Go, "package p\nfunc g(y int) T { return T{Code: y} }").unwrap();
+    assert!(no_mistakes_metrics::duplication::detect(
+        &[
+            DuplicationSource { file: "a.go", tokens: &go_a, suppressed: &[] },
+            DuplicationSource { file: "b.go", tokens: &go_b, suppressed: &[] },
+        ],
+        go_a.len(),
+        0,
+    ).is_empty());
+
+    let kt_a = collect_tree_sitter_tokens(Kotlin, "fun f(limit: Int) { for (i in 0..limit) {} }").unwrap();
+    let kt_b = collect_tree_sitter_tokens(Kotlin, "fun g(count: Int) { for (j in 0..count) {} }").unwrap();
+    assert!(!no_mistakes_metrics::duplication::detect(
+        &[
+            DuplicationSource { file: "a.kt", tokens: &kt_a, suppressed: &[] },
+            DuplicationSource { file: "b.kt", tokens: &kt_b, suppressed: &[] },
+        ],
+        kt_a.len(),
+        0,
+    ).is_empty());
 }

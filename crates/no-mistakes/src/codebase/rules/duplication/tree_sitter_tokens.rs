@@ -46,7 +46,7 @@ pub(crate) fn collect_tree_sitter_tokens(
                             range.end as u32,
                             fixed,
                         ));
-                        prev_was_member_sep = is_member_separator(text);
+                        prev_was_member_sep = is_member_separator(text, language);
                     }
                 }
                 descending = false;
@@ -79,8 +79,9 @@ fn is_comment_kind(kind: &str) -> bool {
     )
 }
 
-fn is_member_separator(text: &str) -> bool {
-    matches!(text, "." | "?." | "&." | "->" | "?->" | "::" | ".." | "?..")
+fn is_member_separator(text: &str, language: DuplicationLanguage) -> bool {
+    matches!(text, "." | "?." | "&." | "->" | "?->" | "::")
+        || (language == DuplicationLanguage::Dart && matches!(text, ".." | "?.."))
 }
 
 fn classify_leaf(
@@ -164,6 +165,16 @@ fn is_fixed_member_context(node: Node<'_>) -> bool {
     ) {
         return parent.child(0) != Some(node)
             || matches!(parent_kind, "label" | "name_colon" | "argument_label");
+    }
+    if parent_kind == "literal_element"
+        && parent
+            .parent()
+            .is_some_and(|gp| gp.kind() == "keyed_element")
+        && parent
+            .next_sibling()
+            .is_some_and(|next| next.kind() == ":")
+    {
+        return true;
     }
     if matches!(
         parent_kind,

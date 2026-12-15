@@ -1,16 +1,9 @@
 mod fixed_names;
 
 use super::{DuplicationTokenKind, SourceToken, TokenEncoder};
-use fixed_names::collect_fixed_names;
+use fixed_names::{collect_fixed_names, is_rust_multi_punct, RUST_KEYWORDS};
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 use std::collections::BTreeSet;
-
-const RUST_KEYWORDS: &[&str] = &[
-    "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
-    "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref",
-    "return", "self", "Self", "static", "struct", "super", "trait", "type", "unsafe", "use",
-    "where", "while",
-];
 
 /// Parses Rust source with `proc-macro2` and `syn` and projects duplication tokens.
 pub fn collect_rust_tokens(source: &str) -> syn::Result<Vec<SourceToken>> {
@@ -148,6 +141,15 @@ impl RustTokenCollector<'_> {
             };
             let next_range = next.span().byte_range();
             if next_range.start != end {
+                break;
+            }
+            let Some(candidate) = self
+                .source
+                .get(self.offset + range.start..self.offset + next_range.end)
+            else {
+                break;
+            };
+            if !is_rust_multi_punct(candidate) {
                 break;
             }
             end = next_range.end;

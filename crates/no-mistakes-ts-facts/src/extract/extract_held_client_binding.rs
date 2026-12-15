@@ -48,12 +48,15 @@ impl Flow<'_> {
             _ => None,
         };
         for (index, hold) in active.iter_mut().enumerate() {
-            let alias = {
-                let names = prior
-                    .and_then(|holds| holds.get(index))
-                    .map_or(&hold.names, |prior| &prior.names);
-                source_name.is_some_and(|source| names.iter().any(|n| n == source))
-            };
+            let alias = source_name.is_some_and(|source| {
+                let names = match prior {
+                    Some(holds) => holds
+                        .get(index)
+                        .map_or(&[][..], |prior| prior.names.as_slice()),
+                    None => hold.names.as_slice(),
+                };
+                names.iter().any(|n| n == source)
+            });
             if alias == hold.names.iter().any(|n| n == name) {
                 continue;
             }

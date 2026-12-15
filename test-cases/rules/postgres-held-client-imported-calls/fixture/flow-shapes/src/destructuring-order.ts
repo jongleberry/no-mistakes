@@ -1,4 +1,4 @@
-import { pool } from "./db";
+import { auditPool, pool } from "./db";
 
 export async function repeatedTargetWrites(replacement) {
   let client;
@@ -19,6 +19,22 @@ export async function defaultAfterRhsWrite(replacement) {
   const [alias = client] = [void 0, (client = replacement)];
   alias.release();
   await pool.query("select 'default-after-rhs-write'");
+}
+
+export async function capturedOldClient() {
+  let client = await auditPool.connect();
+  let alias;
+  [client, alias] = [await pool.connect(), client];
+  alias.release();
+  await pool.query("select 'captured-old-client'");
+  client.release();
+}
+
+export async function uncertainSkippedSlot() {
+  let n = 0;
+  const [,, client] = [(n = 1), n, await pool.connect()];
+  await pool.query("select 'uncertain-skipped-slot'");
+  client.release();
 }
 
 export async function explicitUndefinedDeclaration() {

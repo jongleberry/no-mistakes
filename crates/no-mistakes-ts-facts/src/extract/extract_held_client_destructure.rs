@@ -6,6 +6,7 @@ enum Source<'a> {
     Expression(&'a Expression<'a>),
     Undefined,
     Unknown,
+    UnknownPosition,
 }
 
 pub(super) struct ProjectedBinding<'a> {
@@ -17,7 +18,7 @@ impl<'a> ProjectedBinding<'a> {
     fn new(name: String, source: Source<'a>) -> Self {
         let init = match source {
             Source::Expression(expr) => Some(expr),
-            Source::Undefined | Source::Unknown => None,
+            Source::Undefined | Source::Unknown | Source::UnknownPosition => None,
         };
         Self { name, init }
     }
@@ -77,9 +78,12 @@ fn binding_pattern<'a>(
             };
             for (index, element) in array.elements.iter().enumerate() {
                 let source = array_element_source(&elements, index);
-                if matches!(source, Source::Unknown) {
+                if matches!(source, Source::Unknown | Source::UnknownPosition) {
                     if let Some(pattern) = element.as_binding_pattern() {
                         invalidate_binding_pattern(pattern, out);
+                    }
+                    if matches!(source, Source::Unknown) {
+                        continue;
                     }
                     for rest in array
                         .elements
@@ -124,6 +128,7 @@ enum LiteralArrayElement<'a> {
     Exact(&'a Expression<'a>),
     Hole,
     Unknown,
+    UnknownPosition,
 }
 
 fn source_elements<'a>(source: Source<'a>) -> Option<LiteralArrayElements<'a>> {
@@ -139,12 +144,12 @@ fn source_elements<'a>(source: Source<'a>) -> Option<LiteralArrayElements<'a>> {
     for item in &array.elements {
         let mut item_writes = Vec::new();
         let element = if open_ended {
-            LiteralArrayElement::Unknown
+            LiteralArrayElement::UnknownPosition
         } else {
             match item {
                 ArrayExpressionElement::SpreadElement(_) => {
                     open_ended = true;
-                    LiteralArrayElement::Unknown
+                    LiteralArrayElement::UnknownPosition
                 }
                 ArrayExpressionElement::Elision(_) => LiteralArrayElement::Hole,
                 _ => item
@@ -176,7 +181,8 @@ fn array_element_source<'a>(elements: &LiteralArrayElements<'a>, index: usize) -
         Some(LiteralArrayElement::Exact(expr)) => Source::Expression(expr),
         Some(LiteralArrayElement::Hole) => Source::Undefined,
         Some(LiteralArrayElement::Unknown) => Source::Unknown,
-        None if elements.open_ended => Source::Unknown,
+        Some(LiteralArrayElement::UnknownPosition) => Source::UnknownPosition,
+        None if elements.open_ended => Source::UnknownPosition,
         None => Source::Undefined,
     }
 }

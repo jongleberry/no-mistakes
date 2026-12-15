@@ -392,6 +392,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/destructuring-order.ts",
           "import": "pool.query",
+          "line": 29,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 'captured-old-client'\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/destructuring-order.ts",
+          "import": "pool.query",
+          "line": 36,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 'uncertain-skipped-slot'\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/destructuring-order.ts",
+          "import": "pool.query",
           "line": 7,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",

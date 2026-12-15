@@ -42,9 +42,12 @@ fn assignment_target<'a>(
             };
             for (index, element) in array.elements.iter().enumerate() {
                 let source = array_element_source(&elements, index);
-                if matches!(source, Source::Unknown) {
+                if matches!(source, Source::Unknown | Source::UnknownPosition) {
                     if let Some(target) = element.as_assignment_target_maybe_default() {
                         invalidate_assignment_maybe_target(target, out);
+                    }
+                    if matches!(source, Source::Unknown) {
+                        continue;
                     }
                     for rest in array
                         .elements

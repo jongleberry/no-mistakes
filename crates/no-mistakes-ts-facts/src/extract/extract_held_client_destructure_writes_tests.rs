@@ -104,6 +104,20 @@ async function defaultAfterRhsWrite(pool, replacement) {
   alias.release();
   await pool.query("DEFAULT_RHS_WRITE");
 }
+async function capturedOldValue(pool, auditPool) {
+  let client = await auditPool.connect();
+  let alias;
+  [client, alias] = [await pool.connect(), client];
+  alias.release();
+  await pool.query("CAPTURED_OLD_VALUE");
+  client.release();
+}
+async function skippedUncertainValue(pool) {
+  let n = 0;
+  const [,, client] = [(n = 1), n, await pool.connect()];
+  await pool.query("SKIPPED_UNCERTAIN_VALUE");
+  client.release();
+}
 "#;
     let facts = extract_held_client(source);
     let covers = |marker| {
@@ -116,6 +130,8 @@ async function defaultAfterRhsWrite(pool, replacement) {
     assert!(covers("REPEATED_TARGET"), "{:?}", facts.checkouts);
     assert!(covers("RHS_WRITE"), "{:?}", facts.checkouts);
     assert!(covers("DEFAULT_RHS_WRITE"), "{:?}", facts.checkouts);
+    assert!(covers("CAPTURED_OLD_VALUE"), "{:?}", facts.checkouts);
+    assert!(covers("SKIPPED_UNCERTAIN_VALUE"), "{:?}", facts.checkouts);
 }
 
 #[test]

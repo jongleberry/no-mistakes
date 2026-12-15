@@ -31,6 +31,14 @@ A loop can also run a query in a destructured parameter default. For
 `function load({ page = query() })`, both `load({})` and
 `load({ page: undefined })` run the initializer. Supplying a page skips it.
 
+A literal condition selects one callback arm. `false ? save : clean` is
+`clean`, and an unknown condition keeps both arms. Assigning
+`Promise.resolve` changes an awaited `Promise.resolve(callback)` only after
+that assignment has run. A write inside a function that startup does not
+call, or a write after a top-level await that an earlier sibling has already
+finished, leaves that earlier initializer unchanged. When the awaited
+callback is still unproven, the finding stays.
+
 A loop can reach a query through an override on a constructed subclass or
 through a direct call to a base method with `super`. A new finding can
 therefore expose an existing round trip even when the loop itself is unchanged.

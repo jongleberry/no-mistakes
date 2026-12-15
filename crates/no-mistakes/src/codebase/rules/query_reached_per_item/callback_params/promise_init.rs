@@ -16,6 +16,7 @@ struct PromiseWriteFlags {
     post_await_top_level: bool,
     in_callable: bool,
     first_top_level_await: Option<u32>,
+    unconditional_await_end: Option<u32>,
     has_top_level_exec: bool,
 }
 
@@ -50,8 +51,7 @@ impl PromiseOverrideIndex {
     ) -> Self {
         let mut writers = FxHashSet::default();
         for file in facts.graph_file_universe() {
-            if usable_ts(facts, file)
-                .is_some_and(|ts| ts.value_flow.callbacks.promise_resolve.any)
+            if usable_ts(facts, file).is_some_and(|ts| ts.value_flow.callbacks.promise_resolve.any)
             {
                 writers.insert(file.to_path_buf());
             }
@@ -82,15 +82,18 @@ impl PromiseOverrideIndex {
                     post_await_top_level: pr.post_await_top_level,
                     in_callable: pr.in_callable,
                     first_top_level_await: pr.first_top_level_await,
+                    unconditional_await_end: pr.unconditional_top_level_await_end,
                     has_top_level_exec: pr.has_top_level_exec,
                 },
                 ..FileInitEdges::default()
             };
             for imp in &ts.imports {
                 if imp.kind == ImportKind::Static && !imp.computed {
-                    if let Some(target) =
-                        graph.resolved_import_file_for_kind(file, &imp.specifier, ImportKind::Static)
-                    {
+                    if let Some(target) = graph.resolved_import_file_for_kind(
+                        file,
+                        &imp.specifier,
+                        ImportKind::Static,
+                    ) {
                         let target = target.to_path_buf();
                         reverse
                             .entry(target.clone())

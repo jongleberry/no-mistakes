@@ -120,8 +120,15 @@ independently—even when multiple callers pass different callbacks to the same
 helper—and findings report at the call site where an effect-reaching callback is
 passed rather than inside the shared helper body. The rule follows the known
 callback arms of a conditional passed inline or through a `const` binding,
-including when another arm calls a factory whose result is opaque. When no arm proves a sink,
-a reachable factory arm yields an `unresolved-dispatch` advisory. A known
+including when another arm calls a factory whose result is opaque. A literal
+condition keeps only the live arm (`false ? save : clean` is `clean`); an
+unknown condition keeps both. When no arm proves a sink,
+a reachable factory arm yields an `unresolved-dispatch` advisory. A global
+`Promise.resolve` write applies to an awaited `Promise.resolve(callback)` only
+after module evaluation has run that write. A write inside a function that
+startup does not call, or a write after a top-level await that an earlier
+sibling has already finished, does not change that earlier initializer. An
+awaited callback that is still unproven stays a finding. A known
 function in `clean || save` rules out the fallback to `save`. A binding
 that can be reassigned cannot use its initializer as proof. Merely passing,
 retaining, or storing a callback does not execute it. Unknown or dynamically

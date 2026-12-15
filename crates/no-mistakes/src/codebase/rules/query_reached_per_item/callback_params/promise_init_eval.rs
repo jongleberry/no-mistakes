@@ -45,11 +45,7 @@ fn eval_module(
     state: &mut EvalState,
 ) -> ModuleEvalSummary {
     if !state.visited.insert(file.to_path_buf()) {
-        return state
-            .summaries
-            .get(file)
-            .copied()
-            .unwrap_or_default();
+        return state.summaries.get(file).copied().unwrap_or_default();
     }
     state.loaded.insert(file.to_path_buf());
     let Some(info) = edges.get(file) else {
@@ -83,8 +79,20 @@ fn eval_module(
         state.async_override_active = true;
         state.any_override_active = true;
         summary.awaits_post_await_override = true;
+        // Calls before the suspending await still see the previous global.
+        let boundary = info.writes.unconditional_await_end.unwrap_or(0);
+        record_override_at(&mut state.override_at, file, boundary);
     }
     for (dep, kind, end_offset) in &info.runtime_loads {
+        // A load that finishes at or after the suspending await runs after the write.
+        if info.writes.post_await_top_level
+            && info
+                .writes
+                .unconditional_await_end
+                .is_none_or(|boundary| *end_offset >= boundary)
+        {
+            state.sync_override_active = true;
+        }
         let dep_summary = eval_module(dep, edges, state);
         summary.reaches_callable_writer |= dep_summary.reaches_callable_writer;
         let awaited_dynamic = *kind == ImportKind::Dynamic;
@@ -98,6 +106,11 @@ fn eval_module(
         {
             record_override_at(&mut state.override_at, file, *end_offset);
         }
+    }
+    // This module's evaluation promise includes those writes, so later siblings do too.
+    // Earlier siblings were evaluated before this flag was set.
+    if summary.awaits_post_await_override {
+        state.sync_override_active = true;
     }
     state.summaries.insert(file.to_path_buf(), summary);
     summary

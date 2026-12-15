@@ -753,6 +753,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlConditionalNestedSpread → read"
         },
         {
+          "file": "independence.mts",
+          "import": "read",
+          "line": 24,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via Getter/run → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM items WHERE id = ANY(${chunk})`);",
+          "target": "postgres: Getter/run → read"
+        },
+        {
           "file": "lexical-batch.mts",
           "import": "read",
           "line": 21,
@@ -805,6 +814,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, head);",
           "target": "postgres: initializedItemAndDestructuring → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via project → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: project → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via project → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: project → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 47,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via project → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? 'yes' : 'yes'));",
+          "target": "postgres: project → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 51,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via project → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled));",
+          "target": "postgres: project → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 55,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via project → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => row.active && enabled ? other.id : 'no'));",
+          "target": "postgres: project → read"
+        },
+        {
+          "file": "mapper-independence.mts",
+          "import": "read",
+          "line": 62,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowed → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: shadowed → read"
         },
         {
           "file": "mapper-origins.mts",

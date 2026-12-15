@@ -1,3 +1,5 @@
+include!("extract_bounded_chunk_mapper_locals.rs");
+
 impl MapperReads<'_, '_> {
     fn record_return(&mut self, value: Option<&Expression<'_>>) {
         if let Some(Expression::ConditionalExpression(branch)) =
@@ -7,6 +9,15 @@ impl MapperReads<'_, '_> {
                 self.record_return(Some(if truthy { &branch.consequent } else { &branch.alternate }));
                 return;
             }
+            let distinct = distinct_scalar_results(
+                branch.consequent.get_inner_expression(),
+                branch.alternate.get_inner_expression(),
+            );
+            if distinct && self.compound_guard(&branch.test) {
+                self.visit_expression(&branch.test);
+                self.parameter_return = true;
+                return;
+            }
             let guarded = self.visit_guarded_branches(
                 &branch.test,
                 &branch.consequent,
@@ -14,10 +25,7 @@ impl MapperReads<'_, '_> {
                 |reads, arm| reads.record_return(Some(arm)),
                 |_| false,
             );
-            self.parameter_return |= guarded && distinct_scalar_results(
-                branch.consequent.get_inner_expression(),
-                branch.alternate.get_inner_expression(),
-            );
+            self.parameter_return |= guarded && distinct;
             return;
         }
         if let Some(Expression::LogicalExpression(logical)) =

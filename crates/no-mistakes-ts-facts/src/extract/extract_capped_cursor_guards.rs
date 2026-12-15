@@ -126,6 +126,21 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         }
         self.chunk_mapper = previous_mapper;
     }
+    fn visit_throw_statement(&mut self, statement: &oxc_ast::ast::ThrowStatement<'a>) {
+        // The built-in Error receives no references and the mapper exits.
+        if let (true, Some((collector, _)), Expression::NewExpression(new)) =
+            (self.chunk_mapper, self.chunk_source, &statement.argument)
+        {
+            if matches!(&new.callee, Expression::Identifier(id) if id.name == "Error"
+                && !collector.bounded_domains.value_binding_spans.contains_key(&id.span.start))
+                && matches!(new.arguments.as_slice(), [Argument::StringLiteral(_)])
+            {
+                return;
+            }
+        }
+        walk::walk_throw_statement(self, statement);
+    }
+
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.opaque = true;
     }

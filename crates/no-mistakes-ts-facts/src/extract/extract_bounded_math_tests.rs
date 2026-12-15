@@ -123,16 +123,18 @@ fn chunk_item_provenance_requires_a_stable_replacement() {
 #[test]
 fn chunk_mapper_results_require_live_origins_and_varying_arms() {
     let source = chunk_fixture!("chunk-clamped/mapper-origins.mts");
-    assert_eq!(
-        unbounded_read_lines(source),
-        [8, 12, 16, 30, 34, 47, 53, 59, 65]
-    );
+    let lines = unbounded_read_lines(source);
+    assert_eq!(lines, [8, 12, 16, 30, 34, 47, 53, 59, 65]);
+    let cases = chunk_fixture!("chunk-clamped/mapper-independence.mts");
+    assert_eq!(unbounded_read_lines(cases), [16, 34, 47, 51, 55, 62]);
 }
 
 #[test]
 fn chunk_tag_availability_follows_eager_class_and_callback_order() {
     let source = chunk_fixture!("chunk-clamped/tag-order.mts");
     assert_eq!(unbounded_read_lines(source), [10, 20, 28]);
+    let metadata = chunk_fixture!("chunk-clamped/independence.mts");
+    assert_eq!(unbounded_read_lines(metadata), [24]);
 }
 
 #[test]

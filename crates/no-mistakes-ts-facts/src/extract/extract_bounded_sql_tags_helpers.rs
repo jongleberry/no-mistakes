@@ -61,12 +61,25 @@ impl<'a> TdzCollector<'a, '_> {
         if let Some(heritage) = &class.heritage {
             self.visit_expr(&heritage.expression);
         }
+        // Only the built-in name is inert. Exclude overrides (including
+        // computed getters), decorators, static blocks and other eager fields.
+        let plain_name = class.heritage.is_none() && class.body.body.iter().all(|item| {
+            match item {
+                MethodDefinition(m) => m.decorators.is_empty() && !m.key.is_computed()
+                    && (!m.r#static || m.key.static_name().is_some_and(|key| key.as_str() != Some("name"))),
+                PropertyDefinition(p) => p.decorators.is_empty() && !p.key.is_computed()
+                    && (!p.r#static || (p.key.static_name().is_some_and(|key| key.as_str() != Some("name"))
+                        && matches!(&p.value, Some(Expression::StaticMemberExpression(m))
+                            if matches!(m.object, Expression::ThisExpression(_)) && m.property.name == "name"))),
+                _ => false,
+            }
+        });
         let previous = std::mem::take(&mut self.saw_this);
         for element in &class.body.body {
             match element {
                 MethodDefinition(m) if m.decorators.is_empty() && m.key.as_expression().is_none() => {}
                 PropertyDefinition(p) if p.decorators.is_empty() && p.key.as_expression().is_none() => {
-                    if let Some(value) = p.value.as_ref().filter(|_| p.r#static) {
+                    if let Some(value) = p.value.as_ref().filter(|_| p.r#static && !plain_name) {
                         self.visit_expr(value);
                     }
                 }

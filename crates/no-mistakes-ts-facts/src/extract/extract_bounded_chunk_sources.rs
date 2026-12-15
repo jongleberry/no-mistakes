@@ -6,6 +6,7 @@ struct ChunkSources {
     body: Option<u32>,
     owners: FxHashMap<u32, Option<u32>>,
     writes: Vec<(u32, Option<u32>)>,
+    inputs: FxHashSet<u32>,
     captured_writes: FxHashSet<u32>,
 }
 
@@ -14,6 +15,7 @@ impl ChunkSources {
         self.visit_program(program);
         for (offset, owner) in self.writes.drain(..) {
             let binding = binding_offset(spans, offset);
+            self.inputs.remove(&binding);
             if self.owners.get(&binding).is_some_and(|decl| *decl != owner) {
                 self.captured_writes.insert(binding);
             }
@@ -22,6 +24,15 @@ impl ChunkSources {
 }
 
 impl<'a> Visit<'a> for ChunkSources {
+    fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
+        for param in &params.items {
+            if let Some(id) = param.pattern.get_binding_identifier() {
+                self.inputs.insert(id.span.start);
+            }
+        }
+        walk::walk_formal_parameters(self, params);
+    }
+
     fn visit_function(&mut self, function: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
         let outer = self.body.replace(function.span.start);
         walk::walk_function(self, function, flags);

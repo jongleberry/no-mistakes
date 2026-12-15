@@ -183,14 +183,16 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
     }
 
     fn visit_sequence_expression(&mut self, sequence: &oxc_ast::ast::SequenceExpression<'a>) {
-        if let Some((value, effects)) = sequence.expressions.split_last() {
-            let nested = std::mem::replace(&mut self.nested, true);
-            for effect in effects {
-                self.visit_expression(effect);
-            }
-            self.nested = nested;
-            self.visit_expression(value);
-        }
+        self.visit_sequence_value(sequence);
+    }
+
+    fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
+        walk::walk_block_statement(self, block);
+        self.forget_block_aliases(&block.body);
+    }
+
+    fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        self.visit_mapper_statements(statements);
     }
 
     fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}

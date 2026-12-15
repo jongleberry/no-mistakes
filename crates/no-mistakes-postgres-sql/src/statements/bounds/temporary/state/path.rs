@@ -35,7 +35,7 @@ impl State {
         // quoted identifier named "default" is an ordinary schema instead.
         if matches!(values, [Expr::Identifier(name)] if name.quote_style.is_none() && name.value.eq_ignore_ascii_case("default"))
         {
-            self.search_path = None;
+            self.search_path = Some(Vec::new());
             return Some(Vec::new());
         }
         let known = values.iter().all(|value| match value {
@@ -57,7 +57,10 @@ impl State {
 
     pub fn ddl_names(&self, name: &str) -> BTreeSet<Vec<String>> {
         let parts = decoded_parts(name);
-        if let ([relation], Some(path)) = (parts.as_slice(), &self.search_path) {
+        if let ([relation], Some(path)) = (
+            parts.as_slice(),
+            self.search_path.as_ref().filter(|p| !p.is_empty()),
+        ) {
             // Both implicit namespaces remain eligible even when omitted from SET.
             path.iter()
                 .map(String::as_str)

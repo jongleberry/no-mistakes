@@ -14,7 +14,7 @@ pub(super) fn unambiguous_persistent_schema<'a>(
     table_name: &str,
 ) -> Option<&'a str> {
     if state.has_unmodeled_temp_tables
-        || state.unmodeled_temp_names.contains(table_name)
+        || state.unmodeled_temp_names.contains_key(table_name)
         || state.search_path.iter().any(|schema| schema == "$user")
     {
         return None;
@@ -78,10 +78,15 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
             state.has_unmodeled_temp_tables = true;
             state.dropped_tables.clear();
         }
-        OpaqueTablePresence::TempTable(Some(name)) => {
-            state.unmodeled_temp_names.insert(name.clone());
+        OpaqueTablePresence::TempTable(Some(name), expires) => {
+            // A surviving alternative keeps the name live across commit.
+            state
+                .unmodeled_temp_names
+                .entry(name.clone())
+                .and_modify(|all_drop| *all_drop &= *expires)
+                .or_insert(*expires);
         }
-        OpaqueTablePresence::TempTable(None) => state.has_unmodeled_temp_tables = true,
+        OpaqueTablePresence::TempTable(None, _) => state.has_unmodeled_temp_tables = true,
         OpaqueTablePresence::Schema(schema) => {
             state.dropped_tables.retain(|(s, _), _| s != schema);
         }

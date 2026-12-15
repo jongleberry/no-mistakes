@@ -36,7 +36,7 @@ pub(super) fn apply_opaque(
         _ => {}
     }
     apply_table::invalidate_opaque_presence(state, table_presence, false);
-    if matches!(table_presence, OpaqueTablePresence::TempTable(_)) {
+    if matches!(table_presence, OpaqueTablePresence::TempTable(..)) {
         if let Some(target) = target.as_ref() {
             let temp = crate::schema_state::SqlQualifiedName {
                 schema: Some("pg_temp".to_string()),

@@ -15,35 +15,75 @@ pub fn normalized_predicate(text: &str) -> String {
     no_mistakes_postgres_sql::predicate_normalization::normalize(&rendered)
 }
 
-pub fn boolean_count(
+const BOOLEAN: &str = "COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.";
+const UNCERTAIN: &str = "COUNT may include false values. The session search_path could shadow the boolean column. Qualify the table or supply defaultSearchPath and catalog evidence.";
+
+pub fn count_message(
     shape: &SqlQueryShape,
     catalog: Option<&SchemaCatalog>,
     file: &str,
     line: usize,
-) -> bool {
-    match shape {
-        SqlQueryShape::CountBooleanExpression => true,
-        SqlQueryShape::CountColumn {
-            table,
-            column,
-            pending_ddl,
-            possible_temporary,
-        } => catalog.is_some_and(|catalog| {
-            let Some(table) = count_input(catalog, table, possible_temporary.as_ref()) else {
-                return false;
-            };
-            if pending_ancestor(catalog, table, pending_ddl) {
-                return false;
-            }
-            table.columns.iter().any(|candidate| {
-                candidate.name == *column
-                    && candidate.type_uncertainty.is_none()
-                    && candidate.data_type == "boolean"
-                    && catalog.boolean_type_applies(file, line, &table.name, column)
-            })
-        }),
-        SqlQueryShape::ConstantMaterializedCte => false,
+    default_path: &[String],
+) -> Option<&'static str> {
+    let SqlQueryShape::CountColumn {
+        table,
+        column,
+        pending_ddl,
+        possible_temporary,
+    } = shape
+    else {
+        return matches!(shape, SqlQueryShape::CountBooleanExpression).then_some(BOOLEAN);
+    };
+    let catalog = catalog?;
+    let (table, message) = if possible_temporary.is_none()
+        && relation_suffix_key(table) == table
+        && (pending_ddl.restored_default || !default_path.is_empty())
+    {
+        default_input(catalog, table, default_path, pending_ddl)?
+    } else {
+        (
+            count_input(catalog, table, possible_temporary.as_ref())?,
+            BOOLEAN,
+        )
+    };
+    if pending_ancestor(catalog, table, pending_ddl) {
+        return None;
     }
+    table
+        .columns
+        .iter()
+        .any(|candidate| {
+            candidate.name == *column
+                && candidate.type_uncertainty.is_none()
+                && candidate.data_type == "boolean"
+                && catalog.boolean_type_applies(file, line, &table.name, column)
+        })
+        .then_some(message)
+}
+
+fn default_input<'a>(
+    catalog: &'a SchemaCatalog,
+    table: &str,
+    path: &[String],
+    pending: &no_mistakes_postgres_sql::statement_facts::PendingDdl,
+) -> Option<(&'a CatalogTable, &'static str)> {
+    for schema in path {
+        let name = format!("{}.{table}", relation_part_key(schema));
+        if let Some(input) = catalog.bounded_relation(&name) {
+            return Some((input, BOOLEAN));
+        }
+        // A known relation outside the selected catalog still stops lookup.
+        if pending.parents.contains_key(&name) || catalog.has_exact_relation(&name) {
+            return None;
+        }
+        if !matches!(
+            catalog.resolve_before_temp(std::slice::from_ref(schema), table),
+            SearchPathResolution::Temporary
+        ) {
+            break;
+        }
+    }
+    Some((catalog.bounded_relation(table)?, UNCERTAIN))
 }
 
 fn count_input<'a>(
@@ -51,15 +91,12 @@ fn count_input<'a>(
     table: &str,
     temporary: Option<&SqlPossibleTemporary>,
 ) -> Option<&'a CatalogTable> {
-    let Some(temporary) = temporary else {
-        return catalog.bounded_relation(table);
+    let earlier = match temporary {
+        Some(temp) if temp.uncertain_lifetime => return None,
+        Some(temp) => &temp.earlier_schemas[..],
+        None => return catalog.bounded_relation(table),
     };
-    if temporary.uncertain_lifetime {
-        return None;
-    }
-    let SearchPathResolution::Physical(schema) =
-        catalog.resolve_before_temp(&temporary.earlier_schemas, table)
-    else {
+    let SearchPathResolution::Physical(schema) = catalog.resolve_before_temp(earlier, table) else {
         return None;
     };
     // Only the relation proved to precede pg_temp can supply the argument's type.
@@ -78,13 +115,31 @@ fn pending_ancestor(
     table: &CatalogTable,
     pending: &no_mistakes_postgres_sql::statement_facts::PendingDdl,
 ) -> bool {
-    if pending.is_empty() {
+    if pending.recursive.is_empty() {
         return false;
     }
     let mut work = vec![table];
     let mut visited = std::collections::BTreeSet::new();
     while let Some(child) = work.pop() {
-        for name in child.partition_of.iter().chain(&child.inherited_from) {
+        let key = if let Some(schema) = catalog.declared_schema() {
+            format!(
+                "{}.{}",
+                relation_part_key(schema),
+                relation_suffix_key(&child.name)
+            )
+        } else {
+            child.name.clone()
+        };
+        let parents = pending
+            .parents
+            .get(&key)
+            .or_else(|| pending.parents.get(&child.name));
+        let fallback = child
+            .partition_of
+            .iter()
+            .chain(&child.inherited_from)
+            .filter(|_| parents.is_none());
+        for name in parents.into_iter().flatten().chain(fallback) {
             if !visited.insert(name) {
                 continue;
             }
@@ -93,7 +148,7 @@ fn pending_ancestor(
                 [.., owner, _] => Some(owner.as_str()),
                 _ => catalog.declared_schema(),
             };
-            if pending.iter().any(|(relation, owner)| {
+            if pending.recursive.iter().any(|(relation, owner)| {
                 parts.last() == Some(relation)
                     && owner.as_deref().zip(schema).is_none_or(|(a, b)| a == b)
             }) {

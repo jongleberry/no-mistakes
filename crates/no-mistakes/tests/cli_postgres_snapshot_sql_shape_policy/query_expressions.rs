@@ -23,3 +23,21 @@ fn postgres_sql_shape_policy_query_expressions_check_json_snapshot() {
     .map(|(name, fixture, config)| (name, rules_path(rule, "fixture", fixture), config));
     assert_saved_fixture("postgres_sql_shape_policy_query_expressions", &cases);
 }
+
+#[test]
+fn postgres_session_evidence_check_json_snapshot() {
+    let root = rules_path("postgres-sql-shape-policy", "fixture", "session-evidence");
+    let observed = root.join("observed");
+    assert_saved_fixture(
+        "postgres_session_evidence",
+        &[
+            ("count", root.clone(), Default::default()),
+            ("public", root.clone(), root.join("public.yml")),
+            ("unspecified", root.clone(), root.join("unspecified.yml")),
+            ("commit", root.join("comments"), Default::default()),
+            ("unobserved", observed.clone(), Default::default()),
+            ("present", observed.clone(), observed.join("present.yml")),
+            ("missing", observed.clone(), observed.join("missing.yml")),
+        ],
+    );
+}

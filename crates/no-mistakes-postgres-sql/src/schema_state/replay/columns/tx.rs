@@ -103,6 +103,7 @@ impl TxState {
         chain: bool,
     ) {
         self.restore_local_path(state);
+        state.unmodeled_temp_names.retain(|_, expires| !*expires);
         for (key, (possible, provenance)) in std::mem::take(&mut self.commit_drop_tables) {
             if state.relations.contains_key(&key) {
                 super::super::apply_table::apply_commit_drop(

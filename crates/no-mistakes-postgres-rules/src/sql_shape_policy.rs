@@ -12,6 +12,7 @@ pub mod statement_shapes;
 mod tests;
 pub mod verdicts;
 pub struct Evaluator<'a> {
+    pub default_search_path: &'a [String],
     pub shapes: &'a BannedShapes,
     pub iteration: &'a iteration::IterationOptions,
     pub usage: Option<&'a no_mistakes_rule_kernel::allow_usage::AllowUsage>,

@@ -46,6 +46,7 @@ fn prepared_calls_preserve_quoted_case_and_report_lines() {
     let names =
         functions::compile(&config.banned_function_call, shapes.banned_function_call).unwrap();
     let evaluator = Evaluator {
+        default_search_path: &[],
         shapes: &shapes,
         iteration: &iteration::compile(&config).unwrap(),
         usage: None,
@@ -71,6 +72,7 @@ fn branch_verdicts_distinguish_the_enabled_checks_on_one_statement() {
     let shapes = banned_shapes(&[NOT_IN_SUBQUERY.into(), LITERAL_LIMIT.into()]).unwrap();
     let options = iteration::compile(&iteration::ShapeOptions::default()).unwrap();
     let evaluator = Evaluator {
+        default_search_path: &[],
         shapes: &shapes,
         iteration: &options,
         usage: None,

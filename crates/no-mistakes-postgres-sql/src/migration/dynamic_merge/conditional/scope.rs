@@ -55,7 +55,10 @@ pub(super) fn conditional_scope(
                 (
                     Some(&create.table),
                     Cat::ALL.to_vec(),
-                    OpaqueTablePresence::TempTable(Some(create.table.name.clone())),
+                    OpaqueTablePresence::TempTable(
+                        Some(create.table.name.clone()),
+                        create.on_commit_drop,
+                    ),
                 )
             } else {
                 (

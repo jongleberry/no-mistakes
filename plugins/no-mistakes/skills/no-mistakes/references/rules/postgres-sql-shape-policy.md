@@ -295,6 +295,12 @@ With migration or supplemental schema evidence, `COUNT(is_calibrated)` also repo
 the SELECT has one direct base table and the catalog resolves the argument to
 a boolean column. The same check recognizes a table-qualified column or a
 column qualified by the table alias, including in that SELECT's `ORDER BY`.
+Set `options.defaultSearchPath: [analyst, public]` in the shared check
+configuration for a role whose schema precedes public. Supply the actual
+schema names in lookup order, expanding `$user` to the role name. This
+applies to unqualified COUNT inputs at session start and after RESET or
+SET DEFAULT. SET LOCAL lasts through its transaction. If an earlier schema
+cannot be ruled out, qualify the relation or supply catalog evidence.
 When a temporary relation can shadow the table, the catalog must prove that
 an earlier search-path entry resolves to a permanent table. Ambiguous DDL
 keeps a possible temporary name in scope until its identity is known.

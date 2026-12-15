@@ -147,7 +147,7 @@ impl TemporaryRelations {
             {
                 self.state.temp_first = true;
                 self.state.earlier_schemas = None;
-                self.state.search_path = None;
+                self.state.search_path = Some(Vec::new());
                 self.state.local_path = None;
             }
             _ => {}

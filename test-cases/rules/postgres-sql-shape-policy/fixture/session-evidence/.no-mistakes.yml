@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [session.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      defaultSearchPath: [analyst, public]
+      sqlInclude: [session.sql]
+      bannedShapes: [count-boolean-expression]

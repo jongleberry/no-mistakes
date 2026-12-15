@@ -50,7 +50,7 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
             table, partition, ..
         } => unqualified(table) || partition.iter().any(unqualified),
         Kind::Opaque {
-            table_presence: crate::schema_state::OpaqueTablePresence::TempTable(_),
+            table_presence: crate::schema_state::OpaqueTablePresence::TempTable(..),
             ..
         } => false,
         _ => event_target(kind).is_some_and(unqualified),
@@ -143,7 +143,9 @@ pub(in crate::schema_state::replay) fn invalidate_unknown_path_presence(
     match kind {
         Kind::CreateTable(create) if !create.temporary => {
             if create.table.schema.is_none() {
-                state.unmodeled_temp_names.insert(create.table.name.clone());
+                state
+                    .unmodeled_temp_names
+                    .insert(create.table.name.clone(), false);
             }
             apply_table::invalidate_dropped_name(
                 state,

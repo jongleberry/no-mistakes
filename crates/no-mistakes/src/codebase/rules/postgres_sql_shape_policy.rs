@@ -41,6 +41,7 @@ pub(crate) struct Options {
     pub(crate) executor_type_names: Vec<String>,
     pub(crate) trusted_sql_tags: Vec<crate::codebase::postgres::TrustedSqlTag>,
     pub(crate) upsert_overwrite_reasons: std::collections::BTreeMap<String, String>,
+    pub(crate) default_search_path: Vec<String>,
     pub(crate) lookup_tables: Vec<String>,
     pub(crate) banned_shapes: Vec<String>,
     pub(crate) unanalyzable_sql: String,
@@ -61,12 +62,14 @@ pub(crate) struct CompiledOptions {
     iteration: iteration::IterationOptions,
     banned_functions: Vec<functions::CompiledFunction>,
     upsert_overwrite_reasons: std::collections::BTreeMap<String, String>,
+    default_search_path: Vec<String>,
     lookup_tables: std::collections::BTreeSet<String>,
 }
 
 impl CompiledOptions {
     fn evaluator(&self) -> Evaluator<'_> {
         Evaluator {
+            default_search_path: &self.default_search_path,
             shapes: &self.shapes,
             iteration: &self.iteration,
             usage: self.audit.as_ref().map(|a| &a.audit.usage),
@@ -153,6 +156,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         fail_standalone_unanalyzable: fail_unanalyzable,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
         shapes,
+        default_search_path: opts.default_search_path.clone(),
         upsert_overwrite_reasons: opts.upsert_overwrite_reasons.clone(),
         banned_functions: functions::compile(
             &opts.shape_options.banned_function_call,

@@ -298,7 +298,7 @@ fn conditional_temp_tables_only_shadow_the_named_relation() {
             facts.schema_events.iter().any(|event| matches!(
                 &event.kind,
                 SqlSchemaEventKind::Opaque {
-                    table_presence: OpaqueTablePresence::TempTable(Some(table)), ..
+                    table_presence: OpaqueTablePresence::TempTable(Some(table), _), ..
                 } if table == "items" && event.line == 5
             )),
             "{name}: {:?}",

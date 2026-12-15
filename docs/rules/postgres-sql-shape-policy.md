@@ -38,10 +38,15 @@ file or on an earlier line. A later type change cannot prove the earlier type.
 The current table and column names must also predate the query. For an
 explicit search path the first schema selects the candidate. During a
 transaction the check withholds type evidence for tables with pending DDL.
-The check follows inheritance and partition links for recursive changes.
+Recursive changes follow inheritance and partition links visible at the
+read. A later attachment or an `ALTER TABLE ONLY` on a parent leaves an
+independent child’s boolean evidence intact.
 Unrelated changes in a different known schema leave the read eligible.
 Rollback restores the prior evidence, including at a savepoint.
 `SET search_path TO DEFAULT` restores the same lookup as `RESET search_path`.
+A role schema can hide a boolean column behind a same-named integer column.
+When the restored path is unknown, the finding explains this uncertainty.
+Schema-qualified reads bypass that lookup.
 Copied and inherited columns begin at the destination declaration.
 Explicit boolean expressions work independently of replay.
 

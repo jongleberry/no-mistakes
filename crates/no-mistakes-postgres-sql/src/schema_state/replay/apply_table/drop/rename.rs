@@ -34,7 +34,7 @@ fn rename_candidates(
         if schema == "pg_temp" {
             let key = (schema, target_name.to_string());
             if state.has_unmodeled_temp_tables
-                || state.unmodeled_temp_names.contains(target_name)
+                || state.unmodeled_temp_names.contains_key(target_name)
                 || state.relations.contains_key(&key)
                 || state.sequences.contains_key(&key)
             {
@@ -90,7 +90,7 @@ pub(in crate::schema_state::replay) fn mark_unmodeled_temp_rename(
             && (state
                 .relations
                 .contains_key(&("pg_temp".to_string(), table.name.clone()))
-                || state.unmodeled_temp_names.contains(&table.name)))
+                || state.unmodeled_temp_names.contains_key(&table.name)))
     {
         state.has_unmodeled_temp_tables = true;
     }

@@ -154,7 +154,7 @@ pub(in crate::schema_state::replay) fn may_have_untracked_binding(
 ) -> bool {
     schema == "$user"
         || (schema == "pg_temp"
-            && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains(name)))
+            && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains_key(name)))
 }
 pub(in crate::schema_state::replay) fn earlier_untracked_binding(
     state: &SchemaState,

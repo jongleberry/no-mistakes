@@ -18,7 +18,7 @@ pub fn located_findings(
     let mut findings =
         iteration::located_findings(file, facts, shapes, opts.iteration, opts.usage, &line_at);
     findings.extend(query_expressions::located_findings(
-        file, facts, shapes, catalog, &line_at,
+        file, facts, opts, catalog, &line_at,
     ));
     if shapes.noop_upsert {
         findings.extend(facts.inserts.iter().enumerate().filter_map(|(index, insert)| {

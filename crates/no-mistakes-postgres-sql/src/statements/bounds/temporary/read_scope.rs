@@ -7,9 +7,11 @@ impl TemporaryRelations {
     // Final replay may have discarded a mutation visible to a read before rollback.
     pub(in crate::statements) fn track_pending_ddl(&mut self, statement: &Statement) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
+        self.track_parents(statement);
         if self.transaction.is_none() {
             return;
         }
+        let recursive = !matches!(statement, Statement::AlterTable(table) if table.only);
         let mut record = |name, inherited: Option<String>| {
             let parts = crate::decoded_parts(&super::sql_name(name));
             let schema = match parts.as_slice() {
@@ -17,8 +19,12 @@ impl TemporaryRelations {
                 _ => inherited.or_else(|| self.single_schema()),
             };
             if let Some(table) = parts.last() {
-                std::sync::Arc::make_mut(&mut self.state.pending_ddl)
-                    .insert((table.clone(), schema.clone()));
+                let pending = &mut self.state.pending_ddl;
+                let key = (table.clone(), schema.clone());
+                std::sync::Arc::make_mut(&mut pending.direct).insert(key.clone());
+                if recursive {
+                    std::sync::Arc::make_mut(&mut pending.recursive).insert(key);
+                }
             }
             schema
         };
@@ -46,7 +52,9 @@ impl TemporaryRelations {
     }
 
     pub(in crate::statements) fn pending_ddl(&self) -> crate::statement_facts::PendingDdl {
-        self.state.pending_ddl.clone()
+        let mut pending = self.state.pending_ddl.clone();
+        pending.restored_default = self.state.search_path.as_ref().is_some_and(Vec::is_empty);
+        pending
     }
 
     fn single_schema(&self) -> Option<String> {
@@ -62,25 +70,30 @@ impl TemporaryRelations {
         let (qualified, schema) = match parts.as_slice() {
             [.., schema, _] => (name, Some(schema)),
             _ => match &self.state.search_path {
-                Some(path) => {
+                Some(path) if !path.is_empty() => {
                     let schema = path.first()?;
                     (
                         format!("{}.{name}", crate::idents::relation_part_key(schema)),
                         Some(schema),
                     )
                 }
-                None if self.state.temp_first => (name, None),
-                None => return None,
+                _ if self.state.temp_first => (name, None),
+                _ => return None,
             },
         };
         // An unknown namespace can overlap any schema of the same relation.
-        let pending = self.state.pending_ddl.iter().any(|(relation, owner)| {
-            relation == table
-                && owner
-                    .as_ref()
-                    .zip(schema)
-                    .is_none_or(|(left, right)| left == right)
-        });
+        let pending = self
+            .state
+            .pending_ddl
+            .direct
+            .iter()
+            .any(|(relation, owner)| {
+                relation == table
+                    && owner
+                        .as_ref()
+                        .zip(schema)
+                        .is_none_or(|(left, right)| left == right)
+            });
         (!pending).then_some(qualified)
     }
 

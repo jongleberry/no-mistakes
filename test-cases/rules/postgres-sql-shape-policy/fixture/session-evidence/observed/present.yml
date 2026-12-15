@@ -1,0 +1,16 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [comments.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: [boolean]
+          namePattern: '^is_'
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [table, column]
+      schemaCatalogPath: present.json
+unanalyzable: error

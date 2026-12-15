@@ -187,7 +187,7 @@ pub struct ConstraintGuard {
 pub enum OpaqueTablePresence {
     None,
     All,
-    TempTable(Option<String>),
+    TempTable(Option<String>, bool),
     Schema(String),
     DroppedTable,
     CreatedSequence,

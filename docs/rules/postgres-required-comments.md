@@ -6,6 +6,11 @@ A schema comment is the documentation that travels with the database. It shows
 up in psql, in generated types, and in AI tooling. Without a check, new tables
 and views land with no `COMMENT ON`.
 
+A conditional temporary table can shadow an unqualified comment without
+changing the permanent column’s name or type. After commit, a temporary
+binding declared with `ON COMMIT DROP` expires. Another possible binding
+that survives commit keeps the target uncertain.
+
 A table comment is independent of its column definitions. An unresolved
 `LIKE` source can hide columns and their comments, but it cannot change a
 comment on the destination table. A conditional change to that table comment

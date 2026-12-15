@@ -1,6 +1,14 @@
 /// Schema-qualified changes visible at this statement, including those
 /// whose transaction will ultimately roll back.
-pub type PendingDdl = std::sync::Arc<std::collections::BTreeSet<(String, Option<String>)>>;
+type Names = std::sync::Arc<std::collections::BTreeSet<(String, Option<String>)>>;
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PendingDdl {
+    pub restored_default: bool,
+    pub direct: Names,
+    pub recursive: Names,
+    /// Only locally established links override final catalog ancestry.
+    pub parents: std::sync::Arc<std::collections::BTreeMap<String, Vec<String>>>,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlQueryShape {

@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "active": { "dataType": "boolean", "nullable": true, "ordinalPosition": 1, "comment": "confirmed" }
+      }
+    }
+  }
+}

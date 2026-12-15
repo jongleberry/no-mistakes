@@ -1664,6 +1664,13 @@ run unless it also selects Rust. When two matching pushes compete, the
 newer run checks its entire suite on a tree containing both changes.
 Running jobs finish. GitHub keeps the newest waiting run in each group.
 
+The quality workflow scans the whole checkout for inline fixture writes and
+raw paths. The repository check evaluates test correspondence against the
+checked-in baseline, and the Node script validates its format. A replaced
+push can therefore never become the starting point for a partial scan.
+Pull requests and merge groups also compare baselines to their base commits
+to catch growth.
+
 | Workflow | Rust source | JS rule | CI build docs | Cargo.lock | CI script |
 | --- | --- | --- | --- | --- | --- |
 | [Rust backstop](../../.github/workflows/rust-backstop.yml) | Yes | No | Yes | Yes | Yes |

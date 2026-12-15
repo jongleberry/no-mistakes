@@ -210,3 +210,18 @@ test("source and quality suites include the checks that main cache warming skips
   for (const job of ["rust-quality", "links", "ast-analysis"])
     assert.equal(jobs[job].if, undefined);
 });
+
+test("main checks the whole tree even when a pending quality run was replaced", () => {
+  const { steps } = workflows.get("quality-main").jobs["ast-analysis"];
+  const repository = steps.find((step) => step.name === "Check repository");
+  assert.equal(repository.if, undefined);
+  assert.equal(repository.run, "target/debug/no-mistakes check --timeout 90");
+
+  const baselines = steps.find((step) => step.run?.includes("check-inline-fixture-writes.py"));
+  assert.equal(baselines.if, undefined);
+  assert.deepEqual(baselines.run.trim().split("\n"), [
+    "python3 .ast-grep/check-inline-fixture-writes.py --require-empty-baseline",
+    "python3 .ast-grep/check-raw-path-strings.py",
+    "node .github/scripts/test-correspondence-baseline.mts",
+  ]);
+});

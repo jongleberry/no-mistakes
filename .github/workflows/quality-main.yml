@@ -23,6 +23,7 @@ on:
       - .oxlintrc.json
       - .pr-shepherdrc.yml
       - .test-correspondence-baseline.json
+      - .test-no-live-repository-scan-rust-baseline.json
       - Cargo.lock
       - Cargo.toml
       - clippy.toml
@@ -288,8 +289,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # A single push may contain several commits before the new head.
-          fetch-depth: 0
       - name: Install Rust
         timeout-minutes: 5
         uses: ./.github/actions/install-rust
@@ -317,11 +316,10 @@ jobs:
         run: |
           ast-grep test --skip-snapshot-tests
           ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
-      - name: Compare violation baselines
+      # A newer push can replace a pending run. Check the entire checkout.
+      - name: Check violation baselines
         timeout-minutes: 5
-        env:
-          BASE_SHA: ${{ github.event.before }}
         run: |
-          python3 .ast-grep/check-inline-fixture-writes.py --base "$BASE_SHA"
-          python3 .ast-grep/check-raw-path-strings.py --base "$BASE_SHA"
-          node .github/scripts/test-correspondence-baseline.mts "$BASE_SHA"
+          python3 .ast-grep/check-inline-fixture-writes.py --require-empty-baseline
+          python3 .ast-grep/check-raw-path-strings.py
+          node .github/scripts/test-correspondence-baseline.mts

@@ -75,9 +75,11 @@ continuation can run on that suspension. `const pending = schedule();
 client.release(); await pending` stays quiet: `release` runs before this
 function suspends, so the continuation has not started. A call that is not
 saved and not awaited, then released with no intervening suspension, stays
-quiet too. When a checkout segment still covers a later suspension, the rule
-cannot prove the saved promise joins only after release, and the call stays
-reported.
+quiet too. A configured transaction holds its pool throughout the callback,
+so even a conditional `await pending` can expose the query. A suspension in
+the opposite arm of the same `if` cannot run on that path unless a loop can
+revisit the branch. When the rule
+cannot prove the suspension happens only after release, it keeps the finding.
 
 A joined mapper can be an inline function or a named repository function.
 

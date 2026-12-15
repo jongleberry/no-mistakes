@@ -68,14 +68,13 @@ pub(super) fn project_call_sites(
                 **receiver = ArgExpr::Array;
             }
         }
+        let span = (call.offset, call.end);
         let mut projected = CallSite {
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
             offset: site.offset,
-            awaited: flow
-                .held_client
-                .awaited_calls
-                .contains(&(call.offset, call.end)),
+            awaited: flow.held_client.awaited_calls.contains(&span),
+            callback_join: flow.held_client.callback_joins.contains(&span),
             source_callee: site.source_callee.clone(),
             callee_expr,
             // Bound arguments capture values at bind time, before the current aliases.

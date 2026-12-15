@@ -21,6 +21,7 @@ fn dummy_site(target: CallTarget) -> CallSite {
         line: 1,
         offset: 1,
         awaited: false,
+        callback_join: false,
         source_callee: "tx".to_owned(),
         callee_expr: ArgExpr::Unknown,
         arguments: vec![],

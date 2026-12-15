@@ -43,8 +43,10 @@ pub(super) fn collect_findings(
             if held_pools.is_empty() {
                 continue;
             }
+            let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
+            let joined = site.awaited || (callback_pools.is_some() && site.callback_join);
             if let Some((target, body)) =
-                direct_hit(project, options, pools, file_id, site, &held_pools)
+                direct_hit(project, options, pools, file_id, site, &held_pools, joined)
             {
                 if reported.insert((site.offset, target)) {
                     findings.push(make_finding(&file.path, site, target, body, custom_message));
@@ -54,10 +56,14 @@ pub(super) fn collect_findings(
                 continue;
             };
             let same_file = callee.file == file_id;
-            let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
             let all_names = active_client_names(site, &held_checkouts, None);
-            let summary = summaries.summarize(*callee, site.awaited);
+
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
+                let callback_hold = callback_pools.is_some_and(|pools| pools.contains(&held_pool));
+                let summary = summaries.summarize(
+                    *callee,
+                    site.awaited || (callback_hold && site.callback_join),
+                );
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
@@ -72,19 +78,10 @@ pub(super) fn collect_findings(
                         MSG_PASSED_POOL
                     })
                 } else if summary.queried_pools.contains(&held_pool)
-                    && !(same_file
-                        && callback_pools.is_none_or(|pools| !pools.contains(&held_pool))
-                        && {
-                            let names = active_client_names(site, &held_checkouts, Some(held_pool));
-                            guard_suppresses(
-                                file,
-                                site,
-                                *callee,
-                                &names,
-                                summaries,
-                                Some(held_pool),
-                            )
-                        })
+                    && !(same_file && !callback_hold && {
+                        let names = active_client_names(site, &held_checkouts, Some(held_pool));
+                        guard_suppresses(file, site, *callee, &names, summaries, Some(held_pool))
+                    })
                 {
                     Some(if same_file {
                         MSG_SAME_FILE_POOL
@@ -114,8 +111,8 @@ pub(super) fn collect_findings(
             let suppress_external = same_file
                 && callback_pools.is_none()
                 && guard_suppresses(file, site, *callee, &all_names, summaries, None);
-            if site.awaited
-                && summary.has_external_call
+            if joined
+                && summaries.summarize(*callee, true).has_external_call
                 && !suppress_external
                 && reported.insert((site.offset, TARGET_EXTERNAL_CALL))
             {

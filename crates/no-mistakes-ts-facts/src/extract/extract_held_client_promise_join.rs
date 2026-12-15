@@ -3,17 +3,32 @@ use super::extract_held_client_helpers::collect_awaited_calls;
 use super::ImportCollector;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AwaitExpression, ForOfStatement, FunctionBody, Statement,
+    ArrowFunctionExpression, AwaitExpression, ForOfStatement, FunctionBody, IfStatement, Statement,
     VariableDeclaration, YieldExpression,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::{GetSpan, Span};
 
 impl ImportCollector {
+    pub(super) fn note_held_client_await(&mut self, await_expr: &AwaitExpression<'_>) {
+        if !self.value_flow.held_client.enabled {
+            return;
+        }
+        let promise_is_global = self.callee_binding_scope("Promise").is_none();
+        collect_awaited_calls(
+            &await_expr.argument,
+            promise_is_global,
+            &mut self.value_flow.held_client.awaited_calls,
+        );
+    }
+
     pub(super) fn note_held_client_promise_joins(&mut self, statements: &[Statement<'_>]) {
         if !self.value_flow.held_client.enabled {
             return;
         }
         let mut scan = JoinScan {
+            branches: Vec::new(),
+            loops: Vec::new(),
             produced: FxHashSet::default(),
             suspensions: Vec::new(),
             promise_is_global: self.callee_binding_scope("Promise").is_none(),
@@ -25,12 +40,24 @@ impl ImportCollector {
         let checkouts = &self.value_flow.held_client.checkouts;
         let awaited = &mut self.value_flow.held_client.awaited_calls;
         for call in scan.produced {
-            // A later suspension on any checkout segment that still holds this
-            // client can run the saved continuation. A segment that stops at a
-            // synchronous release does not cover that await, so the call stays
-            // unjoined. If any segment still covers a suspension, the join is
-            // not proven to happen after release and the finding stays.
-            if suspension_while_held(call.0, owner, checkouts, &scan.suspensions) {
+            // Only discard a suspension when the AST proves the two sites
+            // are in opposite arms. A join on even one possible path counts.
+            let possible = scan.suspensions.iter().copied().filter(|&at| {
+                (at > call.0
+                    || scan
+                        .loops
+                        .iter()
+                        .any(|span| span.start <= at && call.0 < span.end))
+                    && !scan.branches.iter().any(|(yes, no)| {
+                        (yes.start..yes.end).contains(&call.0) && (no.start..no.end).contains(&at)
+                    })
+            });
+            // The transaction helper is resolved later. Its hold spans the
+            // callback even if an unrelated local checkout ends earlier.
+            if possible.clone().next().is_some() {
+                self.value_flow.held_client.callback_joins.insert(call);
+            }
+            if suspension_while_held(call.0, owner, checkouts, possible) {
                 awaited.insert(call);
             }
         }
@@ -41,7 +68,7 @@ pub(super) fn suspension_while_held(
     call_at: u32,
     owner: Option<crate::extract::CallableId>,
     checkouts: &[HeldClientCheckout],
-    suspensions: &[u32],
+    mut suspensions: impl Iterator<Item = u32>,
 ) -> bool {
     let mut connects = Vec::new();
     for checkout in checkouts {
@@ -56,18 +83,19 @@ pub(super) fn suspension_while_held(
     if connects.is_empty() {
         return false;
     }
-    suspensions.iter().any(|at| {
-        *at > call_at
-            && checkouts.iter().any(|checkout| {
-                checkout.owner == owner
-                    && connects.contains(&checkout.connect_call_start)
-                    && checkout.hold_start <= *at
-                    && *at < checkout.hold_end
-            })
+    suspensions.any(|at| {
+        checkouts.iter().any(|checkout| {
+            checkout.owner == owner
+                && connects.contains(&checkout.connect_call_start)
+                && checkout.hold_start <= at
+                && at < checkout.hold_end
+        })
     })
 }
 
 struct JoinScan {
+    branches: Vec<(Span, Span)>,
+    loops: Vec<Span>,
     produced: FxHashSet<(u32, u32)>,
     suspensions: Vec<u32>,
     promise_is_global: bool,
@@ -77,6 +105,26 @@ impl<'a> Visit<'a> for JoinScan {
     fn visit_function_body(&mut self, _: &FunctionBody<'a>) {}
 
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+
+    fn visit_statement(&mut self, stmt: &Statement<'a>) {
+        if stmt.is_iteration_statement() {
+            self.loops.push(stmt.span());
+        }
+        walk::walk_statement(self, stmt);
+    }
+
+    fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
+        // Different iterations may take different arms before release.
+        if let Some(other) = stmt.alternate.as_ref().filter(|_| {
+            !self
+                .loops
+                .iter()
+                .any(|span| span.contains_inclusive(stmt.span))
+        }) {
+            self.branches.push((stmt.consequent.span(), other.span()));
+        }
+        walk::walk_if_statement(self, stmt);
+    }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         if decl.kind.is_const() {

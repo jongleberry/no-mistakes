@@ -1,12 +1,12 @@
 use super::extract_held_client_closure::record_closure_guards;
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::Exits;
-use super::extract_held_client_helpers::{collect_awaited_calls, suspension_end};
+use super::extract_held_client_helpers::suspension_end;
 use super::ImportCollector;
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{AwaitExpression, BindingPattern, Expression, Statement};
+use oxc_ast::ast::{BindingPattern, Expression, Statement};
 
 /// Span where `client_names` from `await <pool>.connect()` may still be checked out.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,7 +63,8 @@ pub struct HeldClientFacts {
     pub checkouts: Vec<HeldClientCheckout>,
     /// Helpers that release a closed-over client before a pool or external call.
     pub closure_guards: Vec<HeldClosureGuard>,
-    /// Spans `(start, end)` of call expressions directly awaited (including `Promise.all([...])`).
+    /// Saved calls that may resume during a whole-callback transaction hold.
+    pub callback_joins: FxHashSet<(u32, u32)>,
     pub awaited_calls: FxHashSet<(u32, u32)>,
 }
 
@@ -139,18 +140,6 @@ impl ImportCollector {
                 }
             }
         }
-    }
-
-    pub(super) fn note_held_client_await(&mut self, await_expr: &AwaitExpression<'_>) {
-        if !self.value_flow.held_client.enabled {
-            return;
-        }
-        let promise_is_global = self.callee_binding_scope("Promise").is_none();
-        collect_awaited_calls(
-            &await_expr.argument,
-            promise_is_global,
-            &mut self.value_flow.held_client.awaited_calls,
-        );
     }
 
     pub(super) fn note_held_client_checkouts(&mut self, statements: &[Statement<'_>]) {

@@ -14,6 +14,7 @@ fn site(offset: u32, target: CallTarget) -> CallSite {
         line: 1,
         offset,
         awaited: true,
+        callback_join: false,
         source_callee: "call".to_owned(),
         callee_expr: ArgExpr::Unknown,
         arguments: vec![],

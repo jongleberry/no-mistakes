@@ -132,6 +132,7 @@ pub struct CallSite {
     pub line: u32,
     pub offset: u32,
     pub awaited: bool,
+    pub callback_join: bool,
     pub source_callee: String,
     pub callee_expr: ArgExpr,
     pub arguments: Vec<ArgExpr>,

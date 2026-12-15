@@ -20,11 +20,12 @@ pub(super) fn direct_hit<'a>(
     file_id: FileId,
     site: &CallSite,
     held_pools: &[PoolId],
+    joined: bool,
 ) -> Option<(&'static str, &'static str)> {
     if direct_pool(pools, file_id, site, held_pools) {
         return Some((TARGET_HELD_POOL_QUERY, MSG_DIRECT_POOL));
     }
-    if site.awaited && is_direct_external_call(project, options, file_id, site) {
+    if joined && is_direct_external_call(project, options, file_id, site) {
         return Some((TARGET_EXTERNAL_CALL, MSG_DIRECT_EXTERNAL));
     }
     None

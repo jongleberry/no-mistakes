@@ -191,5 +191,5 @@ async function schedule() {
 
 #[test]
 fn suspension_without_a_checkout_is_not_a_join() {
-    assert!(!suspension_while_held(10, None, &[], &[20]));
+    assert!(!suspension_while_held(10, None, &[], std::iter::once(20)));
 }

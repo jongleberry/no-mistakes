@@ -77,33 +77,10 @@ impl<'a> TsCollector<'a> {
         }
     }
 
-    pub(super) fn push_return_exit_frame(&mut self) {
-        self.return_exit_frames.push((
-            self.const_shadow_scopes.len(),
-            self.command_var_scopes.len(),
-            self.client_var_scopes.len(),
-            Vec::new(),
-        ));
-    }
-
-    pub(super) fn pop_return_exit_frame(&mut self) -> Vec<super::client_scope::BranchSnapshot> {
-        self.return_exit_frames
-            .pop()
-            .map(|(_, _, _, exits)| exits)
-            .unwrap_or_default()
-    }
-
-    pub(super) fn record_iife_return_exit(&mut self) {
-        if let Some(&(const_d, cmd_d, client_d, _)) = self.return_exit_frames.last() {
-            let snap = self.snapshot_at_depth(const_d, cmd_d, client_d);
-            if let Some((_, _, _, exits)) = self.return_exit_frames.last_mut() {
-                exits.push(snap);
-            }
-        }
-    }
-
     pub(super) fn with_fn_scope_inner(&mut self, propagate: bool, walk_fn: impl FnOnce(&mut Self)) {
         let prev_reachable = self.reachable;
+        let prev_breaks = std::mem::take(&mut self.break_exit_frames);
+        let prev_label = self.pending_label.take();
         self.reachable = true;
         let saved = (!propagate).then(|| {
             (
@@ -112,6 +89,7 @@ impl<'a> TsCollector<'a> {
                 self.command_var_scopes.clone(),
                 self.client_var_scopes.clone(),
                 std::mem::take(&mut self.return_exit_frames),
+                std::mem::take(&mut self.throw_exit_frames),
             )
         });
         if propagate {
@@ -123,7 +101,10 @@ impl<'a> TsCollector<'a> {
         let prev_immediate = self.immediate_callee_start.take();
         walk_fn(self);
         self.immediate_callee_start = prev_immediate;
-        if let Some((consts, shadows, cmds, clients, frames)) = saved {
+        self.break_exit_frames = prev_breaks;
+        self.pending_label = prev_label;
+        if let Some((consts, shadows, cmds, clients, frames, throws)) = saved {
+            self.throw_exit_frames = throws;
             self.return_exit_frames = frames;
             self.client_var_scopes = clients;
             self.command_var_scopes = cmds;

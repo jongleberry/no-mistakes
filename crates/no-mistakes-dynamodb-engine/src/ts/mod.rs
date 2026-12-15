@@ -4,11 +4,13 @@ mod client_scope;
 mod command_join;
 mod const_scope;
 mod control_flow;
+mod exit_frames;
 mod expr;
 mod imports;
 mod literals;
 mod member_mut;
 mod scope;
+mod try_flow;
 mod visit;
 mod visit_calls;
 
@@ -94,6 +96,9 @@ fn analyze_program(
         immediate_callee_start: None,
         reachable: true,
         return_exit_frames: Vec::new(),
+        throw_exit_frames: Vec::new(),
+        break_exit_frames: Vec::new(),
+        pending_label: None,
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,

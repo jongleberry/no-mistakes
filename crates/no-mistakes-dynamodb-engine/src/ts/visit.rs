@@ -4,9 +4,10 @@ use super::literals::StaticExpr;
 use super::scope::CommandVarEntry;
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, ForInStatement,
-    ForOfStatement, FunctionBody, IfStatement, ReturnStatement, ThrowStatement, TryStatement,
-    UnaryExpression, UnaryOperator, VariableDeclarator,
+    ArrowFunctionExpression, AssignmentExpression, BlockStatement, BreakStatement, CallExpression,
+    ContinueStatement, ForInStatement, ForOfStatement, FunctionBody, IfStatement, LabeledStatement,
+    ReturnStatement, SwitchStatement, ThrowStatement, TryStatement, UnaryExpression, UnaryOperator,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -29,12 +30,10 @@ pub(super) struct TsCollector<'a> {
     pub(super) direct_return_call_start: Option<u32>,
     pub(super) immediate_callee_start: Option<u32>,
     pub(super) reachable: bool,
-    pub(super) return_exit_frames: Vec<(
-        usize,
-        usize,
-        usize,
-        Vec<super::client_scope::BranchSnapshot>,
-    )>,
+    pub(super) return_exit_frames: Vec<super::exit_frames::ExitFrame>,
+    pub(super) throw_exit_frames: Vec<super::exit_frames::ExitFrame>,
+    pub(super) break_exit_frames: Vec<super::exit_frames::BreakExitFrame>,
+    pub(super) pending_label: Option<String>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
@@ -79,7 +78,36 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
         walk::walk_throw_statement(self, stmt);
-        self.reachable = false;
+        if self.reachable {
+            self.record_throw_exit();
+            self.reachable = false;
+        }
+    }
+
+    fn visit_break_statement(&mut self, stmt: &BreakStatement<'a>) {
+        if self.reachable {
+            self.record_break_exit(stmt.label.as_ref().map(|l| l.name.as_str()));
+            self.reachable = false;
+        }
+    }
+
+    fn visit_continue_statement(&mut self, stmt: &ContinueStatement<'a>) {
+        if self.reachable {
+            self.record_continue_exit(stmt.label.as_ref().map(|l| l.name.as_str()));
+            self.reachable = false;
+        }
+    }
+
+    fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
+        self.walk_switch_statement(stmt);
+    }
+
+    fn visit_labeled_statement(&mut self, stmt: &LabeledStatement<'a>) {
+        let prev = self
+            .pending_label
+            .replace(stmt.label.name.as_str().to_owned());
+        walk::walk_labeled_statement(self, stmt);
+        self.pending_label = prev;
     }
 
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {

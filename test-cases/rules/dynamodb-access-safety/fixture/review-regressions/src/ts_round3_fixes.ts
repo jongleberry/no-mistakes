@@ -537,3 +537,127 @@ export async function branchAndTryCatchJoinCoverage(
   }
   await client.send(throwCmd as never);
 }
+
+export async function caughtThrowPreservesScan(exportAll: boolean) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  try {
+    if (exportAll) {
+      cmd = new ScanCommand({ TableName: "orders" });
+      throw new Error("use fallback");
+    }
+  } catch {
+    void exportAll;
+  }
+  await client.send(cmd as never);
+}
+
+export async function switchReturnDoesNotHideOtherCases(enabled: boolean, mode: string) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  if (enabled) {
+    switch (mode) {
+      case "skip":
+        return;
+      default:
+        cmd = new ScanCommand({ TableName: "orders" });
+    }
+  }
+  await client.send(cmd as never);
+
+  let cmd2: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  switch (mode) {
+    case "scan":
+      cmd2 = new ScanCommand({ TableName: "orders" });
+      break;
+  }
+  await client.send(cmd2 as never);
+
+  let cmd3: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  if (enabled) {
+    switch (mode) {
+      case "a":
+        cmd3 = new ScanCommand({ TableName: "orders" });
+        return;
+      default:
+        return;
+    }
+  }
+  await client.send(cmd3 as never);
+}
+
+export async function loopBreakAndContinuePreserveScan(enabled: boolean, selected: boolean) {
+  let cmd: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  while (enabled) {
+    cmd = new ScanCommand({ TableName: "orders" });
+    if (selected) break;
+    return;
+  }
+  await client.send(cmd as never);
+
+  let cmd2: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  for (let i = 0; i < 1; i++) {
+    cmd2 = new ScanCommand({ TableName: "orders" });
+    if (selected) break;
+    return;
+  }
+  await client.send(cmd2 as never);
+
+  let cmd3: unknown = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :p",
+    Limit: 1,
+  });
+  outer: while (enabled) {
+    if (selected) {
+      cmd3 = new ScanCommand({ TableName: "orders" });
+      continue outer;
+    }
+    return;
+  }
+  await client.send(cmd3 as never);
+}
+
+export async function multilineSpreadQueryWarnings(paging: Record<string, unknown>) {
+  const r1 = await client.send(
+    new QueryCommand({
+      ...paging,
+      TableName: "orders",
+      KeyConditionExpression: "pk = :pk\nAND\nsk >= :start",
+      FilterExpression: "amount > :min",
+      Limit: 1,
+    }),
+  );
+  const r2 = await client.send(
+    new QueryCommand({
+      ...paging,
+      TableName: "orders",
+      KeyConditionExpression: "sk BETWEEN :a AND :b",
+      FilterExpression: "amount > :min",
+      Limit: 1,
+    }),
+  );
+  return [r1.Items, r2.Items];
+}

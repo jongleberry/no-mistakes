@@ -84,13 +84,37 @@ fn round3_ts_and_rust_fixes_cover_all_blocking_and_devin_findings() {
 
     // TS lexical client scope, block reassignments, for-init assignment, for-of shadow, nested scan,
     // uncalled helper isolation (180), differing-input Scan branch join (215), guarded IIFE scan (319),
-    // mixed Scan/Query IIFE (416), and IIFE try/return/finally pending return scan (448);
-    // returning-if-arm (366, 377) and try/finally Query replacement (432) stay silent.
+    // mixed Scan/Query IIFE (416), IIFE try/return/finally pending return scan (448),
+    // caught throw scan (555), switch default/no-default scans (572, 584), and loop break/continue (614, 626, 640);
+    // returning-if-arm (366, 377), try/finally Query replacement (432), and all-return switch (600) stay silent.
     let ts_scans = ts_findings("scan");
     assert_eq!(
         ts_scans,
-        vec![136, 143, 152, 158, 165, 180, 215, 319, 416, 448, 506],
+        vec![136, 143, 152, 158, 165, 180, 215, 319, 416, 448, 506, 555, 572, 584, 614, 626, 640],
         "TS scans: {ts_scans:?}"
+    );
+
+    let warn_opts = DynamodbAccessSafetyOptions {
+        warnings: DynamoWarningPolicy::Report,
+        custom_wrappers: vec!["custom_exec".to_owned()],
+        ..Default::default()
+    };
+    let warn_out =
+        evaluate_facts("dynamodb-access-safety", &facts, Some(&schema), &warn_opts).unwrap();
+    let post_read_lines: Vec<usize> = warn_out
+        .findings
+        .iter()
+        .filter(|f| {
+            f.file == "src/ts_round3_fixes.ts"
+                && f.target.as_deref() == Some("post-read-filtering")
+                && f.line >= 643
+        })
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(
+        post_read_lines,
+        vec![653],
+        "multiline pk\\nAND\\nsk (644) must not emit post-read-filtering, BETWEEN (653) must: {post_read_lines:?}"
     );
 
     let ts_allow_opts = DynamodbAccessSafetyOptions {

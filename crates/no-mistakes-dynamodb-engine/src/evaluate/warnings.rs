@@ -2,7 +2,7 @@ use super::options::DynamodbAccessSafetyOptions;
 use crate::facts::{
     DynamoOpKind, DynamoOperationFact, DynamoPaginationState, DynamoRetryState, StaticValue,
 };
-use crate::key_condition::check_key_condition_with_uncertainty;
+use crate::key_condition::{check_key_condition_with_uncertainty, top_level_clause_count};
 use crate::schema::DynamoSchema;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -80,7 +80,7 @@ pub(super) fn check_warnings(
                     .has_sort_key_condition
                 })
             }
-            (_, _, Some(kce), _) => !kce.to_ascii_uppercase().contains(" AND "),
+            (_, _, Some(kce), _) => top_level_clause_count(kce) < 2,
             _ => false,
         };
         if lacks_sort_key {

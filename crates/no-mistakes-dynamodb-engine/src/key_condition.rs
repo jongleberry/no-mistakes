@@ -137,6 +137,11 @@ fn invalid(reason: String) -> KeyConditionCheck {
     }
 }
 
+/// Return the number of top-level `AND`-separated clauses in a `KeyConditionExpression`.
+pub(crate) fn top_level_clause_count(expression: &str) -> usize {
+    split_top_level_and(expression).len()
+}
+
 /// Extract attribute names referenced in an expression when unambiguous.
 pub fn referenced_attributes(
     expression: &str,

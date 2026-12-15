@@ -126,3 +126,23 @@ live = spin;
 let snapshot = local;
 export const fixed = snapshot;
 snapshot = spin;
+let recursive = spin;
+function readCurrent() { return recursive; }
+recursive = readCurrent();
+recursive();
+let current = local;
+function getCurrent() { return current; }
+const saved = getCurrent();
+current = spin;
+saved();
+getCurrent()();
+export let existing = () => 1;
+existing ??= spin;
+export let empty;
+empty ??= spin;
+export let alternate = function () {};
+alternate ||= spin;
+export let present = false;
+present ??= spin;
+export let [absent] = [];
+absent ??= spin;

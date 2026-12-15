@@ -60,7 +60,48 @@ function definite(ref, ancestors, returns) {
   return false;
 }
 
-function* reachingWrites(context, variable, id, cache, returns, live) {
+// A captured binding is read when the wrapper executes. The assignment
+// receiving the result has not completed at that point.
+function cutoff(context, use, scope, invocations) {
+  let remaining = invocations.size;
+  while (remaining-- > 0 && use.scope !== scope && invocations.has(use.scope.block)) {
+    const call = invocations.get(use.scope.block);
+    const outer = position(context, call, call.range[1] - 0.5);
+    if (outer.scope === use.scope) break;
+    use = outer;
+  }
+  return use;
+}
+
+function skippedFallback(entries, index, context, returns) {
+  const { ref, scope } = entries[index];
+  const assignment = ref.writeExpr.parent;
+  if (!["??=", "||="].includes(assignment.operator)) return false;
+  const prior = entries[index + 1];
+  if (
+    !prior ||
+    prior.scope !== scope ||
+    !["VariableDeclarator", "AssignmentExpression"].includes(prior.ref.identifier.parent.type)
+  )
+    return false;
+  const value = prior.ref.writeExpr;
+  if (
+    value.type === "Literal" &&
+    (assignment.operator === "??=" ? value.value != null : Boolean(value.value))
+  )
+    return definite(prior.ref, context.sourceCode.getAncestors(assignment), returns);
+  return (
+    [
+      "FunctionExpression",
+      "ArrowFunctionExpression",
+      "ObjectExpression",
+      "ArrayExpression",
+    ].includes(value.type) &&
+    definite(prior.ref, context.sourceCode.getAncestors(assignment), returns)
+  );
+}
+
+function* reachingWrites(context, variable, id, cache, returns, live, invocations) {
   if (!cache.has(variable)) {
     const entries = variable.references
       .filter((ref) => ref.writeExpr)
@@ -76,12 +117,14 @@ function* reachingWrites(context, variable, id, cache, returns, live) {
   const entries = cache.get(variable);
 
   const use = position(context, id, id.range[0]);
-  for (const { ref, order, scope } of entries) {
+  for (const [index, { ref, order, scope }] of entries.entries()) {
     if (!visible(use.scope, scope)) continue;
     // Named exports are live bindings. A deferred body may also read an
     // enclosing binding initialized after the function was defined.
-    const future = compare(order, use.order) > 0;
-    if (future && !live && scope === use.scope) continue;
+    const read = cutoff(context, use, scope, invocations);
+    const future = compare(order, read.order) > 0;
+    if (future && !live && scope === read.scope) continue;
+    if (skippedFallback(entries, index, context, returns)) continue;
     yield ref;
     if (future && !live) continue;
     if (definite(ref, context.sourceCode.getAncestors(id), returns)) return;

@@ -36,10 +36,10 @@ function loader(context, callee) {
 
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
-const CALL = Symbol("call");
 
 function traceFactory(context, target, returns, node, exporting, writes) {
   let budget = 512;
+  const invocations = new Map();
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
@@ -47,7 +47,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       exporting &&
       id === node &&
       (id.parent.type === "ExportSpecifier" || variable.identifiers.includes(id));
-    for (const ref of reachingWrites(context, variable, id, writes, returns, live)) {
+    for (const ref of reachingWrites(context, variable, id, writes, returns, live, invocations)) {
       if (ref) {
         if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
         continue;
@@ -67,7 +67,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       return moduleMatch(target, value.arguments[0]?.value, "default", path, exporting);
     if (callee.type === "MemberExpression" && key(context, callee) === "bind")
       return trace(callee.object, path);
-    return trace(callee, [CALL, ...path]);
+    return trace(callee, [value, ...path]);
   }
 
   function trace(raw, path) {
@@ -108,12 +108,15 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "FunctionDeclaration":
       case "FunctionExpression":
       case "ArrowFunctionExpression":
-        return (
-          head === CALL &&
-          (value.body.type === "BlockStatement"
+        if (head?.type !== "CallExpression" || invocations.has(value)) return false;
+        invocations.set(value, head);
+        try {
+          return value.body.type === "BlockStatement"
             ? returns.get(value)?.some((result) => trace(result.argument, tail))
-            : trace(value.body, tail))
-        );
+            : trace(value.body, tail);
+        } finally {
+          invocations.delete(value);
+        }
       default:
         return false;
     }

@@ -45,7 +45,7 @@ impl ImportCollector {
         preserve_nullishness: bool,
         projection: Projection,
     ) -> ValueExpression {
-        if let Some(truthy) = super::super::super::literal_truthiness(&value.test) {
+        if let Some(truthy) = crate::extract::literal_truthiness(&value.test) {
             let selected = if truthy {
                 &value.consequent
             } else {
@@ -124,7 +124,7 @@ pub(super) fn has_dynamic_member(expression: &Expression<'_>, projection: Projec
             contains(&value.argument)
         }
         Expression::ConditionalExpression(value) => {
-            if let Some(truthy) = super::super::super::literal_truthiness(&value.test) {
+            if let Some(truthy) = crate::extract::literal_truthiness(&value.test) {
                 contains(if truthy {
                     &value.consequent
                 } else {

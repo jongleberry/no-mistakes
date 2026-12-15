@@ -44,9 +44,10 @@ pub(super) fn create<'a>(
             let same_order = complete && old.has_known_order()
                 && old.columns.iter().map(|c| c.name).eq(columns.iter().map(|c| c.name.as_str()));
             let same_shape = same_order && old.columns.iter().zip(columns)
-                .all(|(old, new)| old.generated == new.is_generated
-                    && old.generated_sources.as_ref() == new.generated_source_columns.as_slice());
-            if !same_shape {
+                .all(|(old, new)| old.generated == new.is_generated);
+            if same_shape {
+                old.reconcile_sources(columns);
+            } else {
                 old.columns.retain(|prior| prior.generated && columns.iter().any(|new| {
                     new.is_generated && prior.name == new.name
                 }));
@@ -166,6 +167,9 @@ pub(super) fn drop_columns(
                 .iter()
                 .map(|col| (col.name, col.generated_sources.as_ref())),
         );
+        if cascade && entry.divergent_cascade(&removed, columns) {
+            entry.creation_uncertain = true;
+        }
         if cascade
             && (!entry.complete
                 || entry

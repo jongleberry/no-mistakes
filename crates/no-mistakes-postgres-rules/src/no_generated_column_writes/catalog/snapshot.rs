@@ -36,6 +36,7 @@ pub(crate) fn before_migrations<'a>(
                 name: column.name.as_str(),
                 generated: column.generated.is_some(),
                 generated_after_guard: None,
+                alternate_sources: Vec::new(),
                 generated_sources: Cow::Owned(
                     column
                         .generated_expression

@@ -37,5 +37,6 @@ INSERT INTO audit.kept VALUES (1, 2);
 CREATE TABLE audit.deps (a int, b int, g int GENERATED ALWAYS AS (a + 1) STORED);
 DROP TABLE IF EXISTS deps;
 CREATE TABLE IF NOT EXISTS audit.deps (a int, b int, g int GENERATED ALWAYS AS (b + 1) STORED);
+UPDATE audit.deps SET b = 7;
 ALTER TABLE audit.deps DROP COLUMN a CASCADE;
 UPDATE audit.deps SET g = 1;

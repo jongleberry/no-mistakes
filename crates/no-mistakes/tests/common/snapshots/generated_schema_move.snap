@@ -220,8 +220,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "moved.sql",
-          "line": 41,
-          "message": "moved.sql:41: write to `audit.deps` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
+          "line": 42,
+          "message": "moved.sql:42: write to `audit.deps` cannot be checked because the catalog does not establish whether CREATE TABLE IF NOT EXISTS ran; specify the table schema in the catalog and migration, or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.deps SET g = 1;",
           "target": "unanalyzable"

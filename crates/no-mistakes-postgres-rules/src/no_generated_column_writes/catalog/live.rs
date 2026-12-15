@@ -29,6 +29,7 @@ pub(crate) struct LiveColumn<'a> {
     pub(super) name: &'a str,
     pub(super) generated: bool,
     pub(super) generated_after_guard: Option<bool>,
+    pub(super) alternate_sources: Vec<&'a [String]>,
     pub(super) generated_sources: Cow<'a, [String]>,
 }
 
@@ -38,6 +39,7 @@ impl<'a> From<&'a SqlColumnMetadata> for LiveColumn<'a> {
             name: &column.name,
             generated: column.is_generated,
             generated_after_guard: None,
+            alternate_sources: Vec::new(),
             generated_sources: Cow::Borrowed(&column.generated_source_columns),
         }
     }
@@ -58,6 +60,29 @@ pub(crate) struct LiveTable<'a> {
     pub(in super::super) identity: Identity,
     pub(in super::super) possibly_dropped: bool,
     pub(in super::super) creation_uncertain: bool,
+}
+
+impl<'a> LiveTable<'a> {
+    // Guarded recreation can change dependencies without changing writability.
+    // Save the alternatives until a cascade actually separates the definitions.
+    pub(super) fn reconcile_sources(&mut self, columns: &'a [SqlColumnMetadata]) {
+        for (prior, new) in self.columns.iter_mut().zip(columns) {
+            let sources = new.generated_source_columns.as_slice();
+            if prior.generated_sources.as_ref() != sources
+                && !prior.alternate_sources.contains(&sources)
+            {
+                prior.alternate_sources.push(sources);
+            }
+        }
+    }
+
+    pub(super) fn divergent_cascade(&self, removed: &std::collections::BTreeSet<String>, explicit: &[String]) -> bool {
+        self.columns.iter().any(|column| {
+            !explicit.iter().any(|name| name == column.name) && column.alternate_sources.iter().any(|sources| {
+                removed.contains(column.name) != sources.iter().any(|name| removed.contains(name))
+            })
+        })
+    }
 }
 
 impl Relation for LiveTable<'_> {

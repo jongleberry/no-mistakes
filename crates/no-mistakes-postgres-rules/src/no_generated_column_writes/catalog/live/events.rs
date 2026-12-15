@@ -38,6 +38,7 @@ pub(super) fn apply_file<'a>(
                     name: &column.column_name,
                     generated: column.is_generated,
                     generated_after_guard: None,
+                    alternate_sources: Vec::new(),
                     generated_sources: Cow::default(),
                 },
                 false,

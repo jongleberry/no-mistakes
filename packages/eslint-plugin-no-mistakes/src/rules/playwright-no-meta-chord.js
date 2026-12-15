@@ -22,6 +22,7 @@ function keyArgument(call, context, fixtures) {
   const positions = new Map();
   function position(expression) {
     const node = unwrapExpression(expression);
+    if (!node) return undefined;
     if (node.type === "ConditionalExpression") {
       const left = position(node.consequent);
       return left === position(node.alternate) ? left : undefined;

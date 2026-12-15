@@ -22,3 +22,4 @@ scenario("duplicate a tile", async ({ page: canvas }) => {
   const keys = canvas.keyboard;
   await keys.press("Meta+U");
 });
+(0, recorder.press)("Meta+Z");

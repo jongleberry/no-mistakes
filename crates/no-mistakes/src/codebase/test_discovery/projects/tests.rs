@@ -37,6 +37,7 @@ fn config_project(config: &str, policy_name: &str, include: &str) -> ConfigProje
         scope: None,
         include: vec![include.to_string()],
         exclude: Vec::new(),
+        unresolved_directory: false,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

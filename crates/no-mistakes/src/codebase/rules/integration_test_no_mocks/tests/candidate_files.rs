@@ -1,6 +1,9 @@
 use super::super::*;
 use crate::config::v2::{
-    schema::{Project, RuleDef, RuleTestTargets, TestProjectPolicy, Tests, VitestConfig},
+    schema::{
+        PlaywrightTestConfig, Project, RuleDef, RuleTestTargets, StringOrList, TestProjectPolicy,
+        Tests, VitestConfig,
+    },
     NoMistakesConfig,
 };
 
@@ -58,4 +61,42 @@ fn project_scoped_test_target_rules_intersect_project_and_test_filters() {
     );
 
     assert_eq!(files, vec![integration]);
+}
+
+#[test]
+fn unreadable_playwright_dir_keeps_named_policy_fallback_while_resolved_empty_match_does_not() {
+    let root = super::fixture("playwright-unreadable-dir");
+    let spec = root.join("tests/e2e/users.spec.ts");
+    let make_config = |file: &str| NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: RULE_ID.to_string(),
+            tests: RuleTestTargets {
+                playwright: vec!["desktop".to_string()],
+                ..Default::default()
+            },
+            ..Default::default()
+        }],
+        tests: Tests {
+            playwright: PlaywrightTestConfig {
+                configs: Some(StringOrList::One(file.to_string())),
+                projects: std::collections::BTreeMap::from([(
+                    "desktop".to_string(),
+                    TestProjectPolicy::default(),
+                )]),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+
+    for file in ["dynamic-dir.config.ts", "computed-dir.config.ts"] {
+        let findings = check_with_files(&root, &make_config(file), std::slice::from_ref(&spec)).unwrap();
+        assert_eq!(findings.len(), 1, "{file}: {findings:#?}");
+        assert_eq!(findings[0].import.as_deref(), Some("msw"), "{file}");
+    }
+
+    let findings =
+        check_with_files(&root, &make_config("resolved-empty.config.ts"), &[spec]).unwrap();
+    assert!(findings.is_empty(), "{findings:#?}");
 }

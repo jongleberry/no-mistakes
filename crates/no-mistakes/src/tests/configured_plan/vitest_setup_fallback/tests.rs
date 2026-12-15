@@ -15,6 +15,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         scope: scope.map(str::to_string),
         include: Vec::new(),
         exclude: Vec::new(),
+        unresolved_directory: false,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

@@ -283,6 +283,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
         scope: Some("tests".to_string()),
         include: vec!["tests/**/*.test.ts".to_string()],
         exclude: Vec::new(),
+        unresolved_directory: false,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

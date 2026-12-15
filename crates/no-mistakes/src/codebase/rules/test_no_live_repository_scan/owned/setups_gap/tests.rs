@@ -21,6 +21,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         scope: None,
         include: vec![include.to_string()],
         exclude: Vec::new(),
+        unresolved_directory: false,
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),

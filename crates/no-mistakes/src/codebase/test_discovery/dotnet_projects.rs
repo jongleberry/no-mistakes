@@ -104,6 +104,7 @@ fn collect_projects(
             },
             include: project_includes(root, &facts, &configured_project, &project_path),
             exclude: prefix_globs(root, root, &configured_project.exclude),
+            unresolved_directory: false,
             declared_deadlines: Default::default(),
             matcher_warnings: Vec::new(),
             vitest_concurrent: false,

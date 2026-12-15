@@ -147,6 +147,7 @@ pub fn project_filters_from_visible(
         .flat_map(|runner| {
             projects::runner_projects_lossy_from_visible(root, config, runner, visible_paths, tsconfig)
                 .into_iter()
+                .filter(|project| !project.unresolved_directory)
                 .filter_map(|project| compile_project_filter(&project).ok())
                 .map(move |filter| (runner, filter))
         })
@@ -182,7 +183,10 @@ pub(crate) fn named_project_filters_from_visible(
 ) -> Vec<ProjectTestFilter> {
     projects::runner_projects_lossy_from_visible(root, config, runner, visible_paths, tsconfig)
         .into_iter()
-        .filter(|project| project.policy_name.as_ref().is_some_and(|name| names.contains(name)))
+        .filter(|project| {
+            !project.unresolved_directory
+                && project.policy_name.as_ref().is_some_and(|name| names.contains(name))
+        })
         .filter_map(|project| compile_project_filter(&project).ok())
         .collect()
 }

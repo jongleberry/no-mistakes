@@ -115,6 +115,7 @@ fn configured_project(
         scope: None,
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
+        unresolved_directory: false,
         matcher_warnings: Vec::new(),
         vitest_setup: runtime.setups,
         vitest_concurrent: runtime.concurrent,

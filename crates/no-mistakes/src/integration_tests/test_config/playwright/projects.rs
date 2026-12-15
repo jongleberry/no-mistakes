@@ -53,6 +53,7 @@ impl ParsedPlaywrightConfig {
                     scope,
                     include,
                     exclude,
+                    unresolved_directory: project.directory_unknown,
                     declared_deadlines: project.deadlines,
                     matcher_warnings,
                     vitest_concurrent: false,

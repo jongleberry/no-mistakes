@@ -151,6 +151,14 @@ fn computed_accessors_preserve_uncertainty_for_root_and_project_directories() {
         });
         assert!(first.get().is_none(), "{file}: {:?}", first.get());
         assert!(!projects.is_empty(), "{file}: expected non-empty projects");
+        for project in &projects {
+            assert_eq!(
+                project.unresolved_directory,
+                project.scope.is_none(),
+                "{file}: {:?}",
+                project.policy_name
+            );
+        }
         for project in projects.iter().filter(|project| project.scope.is_none()) {
             assert!(project.include.is_empty(), "{file}: {:?}", project.include);
             assert!(project.exclude.is_empty(), "{file}: {:?}", project.exclude);

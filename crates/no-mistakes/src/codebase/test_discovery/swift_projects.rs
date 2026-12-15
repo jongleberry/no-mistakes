@@ -74,6 +74,7 @@ fn from_packages(
                                 })
                                 .collect(),
                             exclude: super::filters::swift_exclusions(root, target),
+                            unresolved_directory: false,
                             declared_deadlines: Default::default(),
                             matcher_warnings: Vec::new(),
                             vitest_concurrent: false,
@@ -94,6 +95,7 @@ fn from_packages(
                 scope: Some(package_slash.to_string()),
                 include: vec![format!("{package_slash}/Tests/**/*.swift")],
                 exclude: Vec::new(),
+                unresolved_directory: false,
                 declared_deadlines: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_concurrent: false,
@@ -152,6 +154,7 @@ fn configured_swift_project(
         scope: None,
         include: prefix_globs(root, root, &policy.include),
         exclude: prefix_globs(root, root, &policy.exclude),
+        unresolved_directory: false,
         declared_deadlines: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,

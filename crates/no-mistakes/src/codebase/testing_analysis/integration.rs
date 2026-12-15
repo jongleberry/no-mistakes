@@ -121,6 +121,9 @@ pub(crate) struct ConfigProject {
     pub(crate) scope: Option<String>,
     pub(crate) include: Vec<String>,
     pub(crate) exclude: Vec<String>,
+    /// True when the project is kept only for config/policy identity because its
+    /// effective test directory could not be resolved statically.
+    pub(crate) unresolved_directory: bool,
     /// Static runner matcher uncertainty retained for every consumer of this project.
     pub(crate) matcher_warnings:
         Vec<crate::codebase::playwright_facts::test_patterns::PatternWarning>,

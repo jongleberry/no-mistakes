@@ -9,6 +9,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         scope: None,
         include: vec!["**/*.test.mts".to_string()],
         exclude: Vec::new(),
+        unresolved_directory: false,
         matcher_warnings: Vec::new(),
         vitest_setup: Vec::new(),
         vitest_concurrent: concurrent,

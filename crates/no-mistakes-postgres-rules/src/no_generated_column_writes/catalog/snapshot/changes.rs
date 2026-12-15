@@ -27,6 +27,7 @@ impl<'a> MigrationChanges<'a> {
         let events = ordered_schema(schema)
             .into_iter()
             .flat_map(|file| file.table_events.iter().map(move |event| (file, event)));
+        let mut visible = moves::initial_names(events.clone().rev(), catalog, namespace);
         for (ordinal, (file, event)) in events.enumerate() {
             if let SqlTableSchemaEvent::Create {
                 relation_key,
@@ -46,7 +47,9 @@ impl<'a> MigrationChanges<'a> {
                 .search_path()
                 .or_else(|| file.search_path_before(event.position()));
             if let SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } = event {
-                changes.record_move(relation_key, schema, *if_exists, scope, namespace);
+                if let Some(pair) = moves::identities(relation_key, schema, scope, namespace, &visible) {
+                    changes.record_move(pair, *if_exists, &mut visible);
+                }
                 continue;
             }
             if let Some(key) = permanent_target(
@@ -54,15 +57,14 @@ impl<'a> MigrationChanges<'a> {
                 scope,
                 namespace,
                 &mut temporary,
-                |key| {
-                    catalog.contains_key(key)
-                        || changes
-                            .exact
-                            .get(key)
-                            .is_some_and(|table| table.recreated && !table.table_dropped)
-                },
+                |key| visible.contains(key),
                 |key| changes.was_dropped(key, namespace),
             ) {
+                if matches!(event, SqlTableSchemaEvent::Create { .. }) {
+                    visible.insert(key.to_string());
+                } else if matches!(event, SqlTableSchemaEvent::Drop { .. }) {
+                    visible.remove(key.as_ref());
+                }
                 changes
                     .exact
                     .entry(key.into_owned())

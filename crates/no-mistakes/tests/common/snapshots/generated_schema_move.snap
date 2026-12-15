@@ -181,11 +181,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "review.sql",
+          "import": "app.peer.g",
+          "line": 31,
+          "message": "review.sql:31: do not write generated column `app.peer.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.peer SET g = 1;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
           "import": "audit.changed.g",
           "line": 21,
           "message": "review.sql:21: do not write generated column `audit.changed.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE audit.changed SET g = 6;",
+          "target": "g"
+        },
+        {
+          "file": "review.sql",
+          "import": "audit.peer.g",
+          "line": 32,
+          "message": "review.sql:32: do not write generated column `audit.peer.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE audit.peer SET g = 2;",
           "target": "g"
         },
         {

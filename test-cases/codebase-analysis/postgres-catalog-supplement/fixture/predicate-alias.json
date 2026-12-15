@@ -29,6 +29,11 @@
           "dataType": "character varying",
           "nullable": true,
           "ordinalPosition": 5
+        },
+        "phase": {
+          "dataType": "character varying(20)",
+          "nullable": true,
+          "ordinalPosition": 6
         }
       },
       "rowSecurity": {
@@ -111,12 +116,30 @@
           "valid": true,
           "ready": true,
           "live": true
+        },
+        "same_status": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX same_status ON contacts USING btree (id) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
         }
       },
       "visibleVarcharComparison": false,
       "checkConstraints": {
         "paid": {
           "definition": "CHECK (((status)::text = 'paid'::text))"
+        },
+        "same_paid": {
+          "definition": "CHECK ((phase = 'paid'::character varying))"
         }
       }
     }

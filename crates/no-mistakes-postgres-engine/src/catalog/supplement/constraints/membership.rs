@@ -5,7 +5,7 @@ use sqlparser::ast::{
 };
 
 mod casts;
-pub(in crate::catalog::supplement) use casts::is_varchar_type;
+use casts::is_varchar_type;
 pub(in crate::catalog) use casts::unwrap_varchar_cast;
 mod functions;
 mod quantified;
@@ -19,8 +19,29 @@ use quantified::parse_quantified;
 pub(super) fn matches<'a>(
     left: &str,
     right: &str,
+    overloaded: bool,
     column_type: impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
+    if overloaded {
+        // Accept the exact varchar reprint without treating a text cast as equivalent.
+        let varchar = |name: &str| {
+            column_type(name)
+                .filter(|ty| is_varchar_type(ty))
+                .map(|ty| (ty, true))
+        };
+        let normalize = |expr| {
+            crate::catalog::expressions::normalize_predicate_expression(
+                expr,
+                &varchar,
+                &Default::default(),
+            )
+        };
+        if normalize(left) == normalize(right) {
+            return true;
+        }
+    }
+    let column_type =
+        |name: &str| column_type(name).filter(|ty| !overloaded || !is_varchar_type(ty));
     let (Some(left), Some(right)) = (
         parse_postgres_expression(left),
         parse_postgres_expression(right),

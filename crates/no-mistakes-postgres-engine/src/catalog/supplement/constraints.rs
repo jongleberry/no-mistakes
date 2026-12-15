@@ -1,10 +1,8 @@
 mod membership;
-pub(super) use membership::is_varchar_type;
-pub(in crate::catalog) use membership::unwrap_varchar_cast;
-
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
 use crate::catalog::snapshot::{SnapshotForeignKey, SnapshotTable};
+pub(in crate::catalog) use membership::unwrap_varchar_cast;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
 };
@@ -146,15 +144,17 @@ fn check_matches(
     }
     normalize_expression(left_expr) == normalize_expression(right_expr)
         || (relation.coverage.columns.is_proven()
-            && membership::matches(left_expr, right_expr, |name| {
-                let migration = relation.columns.iter().find(|column| column.name == name)?;
-                let catalog = candidate.columns.as_ref()?.get(name)?;
-                if candidate.visible_varchar_comparison && is_varchar_type(&catalog.data_type) {
-                    return None;
-                }
-                super::columns::equivalent_type(&migration.data_type, &catalog.data_type)
-                    .then_some(migration.data_type.as_str())
-            }))
+            && membership::matches(
+                left_expr,
+                right_expr,
+                candidate.visible_varchar_comparison,
+                |name| {
+                    let migration = relation.columns.iter().find(|column| column.name == name)?;
+                    let catalog = candidate.columns.as_ref()?.get(name)?;
+                    super::columns::equivalent_type(&migration.data_type, &catalog.data_type)
+                        .then_some(migration.data_type.as_str())
+                },
+            ))
 }
 
 pub(super) fn split_check_definition(definition: &str) -> (&str, bool) {

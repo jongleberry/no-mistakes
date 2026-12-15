@@ -37,10 +37,8 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
     observed_schema: Option<&str>,
     reconciled: bool,
     visible_varchar_comparison: bool,
-) -> Option<&'a str> {
-    if !relation.coverage.columns.is_proven()
-        || (visible_varchar_comparison && super::super::constraints::is_varchar_type(observed_type))
-    {
+) -> Option<(&'a str, bool)> {
+    if !relation.coverage.columns.is_proven() {
         return None;
     }
     let migration = relation.columns.iter().find(|column| column.name == name)?;
@@ -55,7 +53,7 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
         observed_schema,
     );
     if equivalent_type(&replayed_type, observed_type) {
-        return Some(observed_type);
+        return Some((observed_type, visible_varchar_comparison));
     }
     // Unscoped replay qualifies local enum columns, but the predicate still
     // uses the catalog's search path. Only undo that exact qualification.
@@ -67,4 +65,5 @@ pub(in crate::catalog::supplement) fn matching_column_type<'a>(
     observed_type
         .strip_prefix(&format!("{schema}."))
         .filter(|bare| *bare == replayed_type)
+        .map(|bare| (bare, visible_varchar_comparison))
 }

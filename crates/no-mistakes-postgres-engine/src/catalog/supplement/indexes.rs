@@ -16,7 +16,7 @@ pub(super) fn merge<'a>(
     relation: &SchemaRelation,
     baseline: &mut BTreeMap<String, SnapshotIndex>,
     candidate: &BTreeMap<String, SnapshotIndex>,
-    column_type: impl Fn(&str) -> Option<&'a str>,
+    column_type: impl Fn(&str) -> Option<(&'a str, bool)>,
     context: &mut Comparison<'_>,
 ) {
     let inventory_proven = relation.coverage.indexes.is_proven();
@@ -108,7 +108,7 @@ fn equivalent<'a>(
     index: &SchemaIndex,
     known: &SnapshotIndex,
     supplied: &SnapshotIndex,
-    column_type: &impl Fn(&str) -> Option<&'a str>,
+    column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
 ) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
@@ -151,7 +151,7 @@ fn equivalent<'a>(
 fn predicate_matches<'a>(
     index: &SchemaIndex,
     supplied: &Option<String>,
-    column_type: &impl Fn(&str) -> Option<&'a str>,
+    column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
 ) -> bool {
     let normalize = |predicate| {
         normalize_predicate_expression(predicate, column_type, &index.catalog_numeric_aliases)

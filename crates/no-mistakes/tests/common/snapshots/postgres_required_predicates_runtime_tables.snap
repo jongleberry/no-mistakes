@@ -234,6 +234,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT e.id FROM public.events_202601 AS e(id, owner) WHERE e.owner IN (SELECT owner FROM public.accounts);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "subquery.sql",
+          "import": "e.tenant_id",
+          "line": 5,
+          "message": "subquery.sql:5: could not prove which relation the predicate constrains for relation:events_202601:column:tenant_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT e.id FROM public.events_202601 AS e(id, owner) WHERE e.owner IN (SELECT owner FROM public.accounts AS a(owner) TABLESAMPLE BERNOULLI (owner));",
+          "target": "unanalyzable"
         }
       ],
       "sqlVerdicts": [],

@@ -5,7 +5,12 @@ use std::ops::ControlFlow;
 pub(super) struct RowDependentScan<'a> {
     check: &'a dyn Fn(&Expr) -> bool,
     pub(super) found: bool,
-    locals: Vec<Vec<String>>,
+    locals: Vec<LocalColumns>,
+}
+
+struct LocalColumns {
+    names: Vec<String>,
+    visible: bool,
 }
 
 impl<'a> RowDependentScan<'a> {
@@ -22,7 +27,7 @@ impl Visitor for RowDependentScan<'_> {
     type Break = ();
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        // Only a plain table proves these aliases are local throughout the SELECT.
+        // Only a plain table proves these aliases are local to the SELECT.
         // Lateral inputs and joins can have narrower visibility.
         let mut names = Vec::new();
         if let [source] = select.from.as_slice() {
@@ -37,7 +42,10 @@ impl Visitor for RowDependentScan<'_> {
                 }
             }
         }
-        self.locals.push(names);
+        self.locals.push(LocalColumns {
+            names,
+            visible: true,
+        });
         ControlFlow::Continue(())
     }
 
@@ -46,10 +54,30 @@ impl Visitor for RowDependentScan<'_> {
         ControlFlow::Continue(())
     }
 
+    // FROM inputs such as TABLESAMPLE are evaluated before their own
+    // aliases become visible. Enclosing SELECT scopes remain in effect.
+    fn pre_visit_table_factor(&mut self, _: &TableFactor) -> ControlFlow<()> {
+        if let Some(local) = self.locals.last_mut() {
+            local.visible = false;
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_table_factor(&mut self, _: &TableFactor) -> ControlFlow<()> {
+        if let Some(local) = self.locals.last_mut() {
+            local.visible = true;
+        }
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         if let Expr::Identifier(ident) = crate::idents::unwrap_expr(expr) {
             let name = ident_key(ident);
-            if self.locals.iter().any(|columns| columns.contains(&name)) {
+            if self
+                .locals
+                .iter()
+                .any(|local| local.visible && local.names.contains(&name))
+            {
                 return ControlFlow::Continue(());
             }
         }

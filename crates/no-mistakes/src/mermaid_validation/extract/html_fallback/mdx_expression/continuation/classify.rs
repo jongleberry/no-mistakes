@@ -45,7 +45,12 @@ fn with_parsed<T>(
     let allocator = Allocator::default();
     let sentinel = Path::new(SENTINEL_PATH);
     let parsed = with_token_demand(sentinel, true, || {
-        parse(sentinel, &allocator, source, SourceType::mjs())
+        parse(
+            sentinel,
+            &allocator,
+            source,
+            SourceType::mjs().with_jsx(true),
+        )
     });
     f(
         &parsed.tokens,

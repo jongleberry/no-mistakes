@@ -333,6 +333,8 @@ fn classifies_same_line_closed_block_comment_suffixes() {
         b"(JavaScript's note)",
         b"[JavaScript's link](https://example.com)",
         b"/* note */ + 'unclosed",
+        b"/* note */ <Widget />",
+        b"/* note */ <details>It's broken</details>",
     ] {
         assert!(
             matches!(leading_esm_continuation(prose), LeadingContinuation::End),
@@ -356,6 +358,8 @@ fn classifies_same_line_closed_block_comment_suffixes() {
         b"/* call */ (String.raw`",
         b"/* index */ [String.raw`",
         b"/* ternary */ ? String.raw`",
+        b"/* choice */ ? <Widget /> : String.raw`",
+        b"/* choice */ ? <Widget /> : fallback",
         b"/* opt */ ?.render(String.raw`",
         b"/* a */ != /* b */ String.raw`",
         b"/* a */ +/* b */ `",

@@ -145,3 +145,21 @@ fn workspace_config_opt_out_retains_package_fallback() {
     assert!(selected_files(&app).contains(&"crates/app/tests/sub_a.rs"));
     assert!(!selected_files(&app).contains(&"crates/core/src/alpha.rs"));
 }
+
+#[test]
+fn workspace_opt_out_still_schedules_the_root_package() {
+    let root = super::cargo_workspace_fixture().with_file_name("constructors");
+    let plan = plan_cargo_in(
+        &root,
+        &[
+            "--changed-file",
+            "Cargo.toml",
+            "--global-config-fallback=false",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        ["tests/computed.rs", "tests/literal.rs", "tests/plain.rs"]
+    );
+}

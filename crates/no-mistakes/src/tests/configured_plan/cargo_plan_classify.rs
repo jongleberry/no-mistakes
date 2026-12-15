@@ -30,7 +30,8 @@ pub(super) fn classify_cargo_trigger(
     let owner = owner_pkg_dir(facts, view, path);
 
     if name == Some("Cargo.lock")
-        || facts.workspace_deps.workspace_manifests.contains(path)
+        || (view.workspace_config_fallback
+            && facts.workspace_deps.workspace_manifests.contains(path))
         || (name == Some("Cargo.toml") && owner.is_none())
     {
         if view.workspace_config_fallback {

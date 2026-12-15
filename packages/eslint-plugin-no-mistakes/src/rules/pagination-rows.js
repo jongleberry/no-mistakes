@@ -25,6 +25,7 @@ function fetchedListCall(rows, context, bounds) {
   if (!call) return null;
   const root = rootIdentifier(target);
   const path = staticPath(target);
+  if (path === null) return null;
   const writes = memberWrites(root ? resolveVariable(root, context) : null).filter(
     (write) =>
       coversPath(staticPath(write.target), path) && write.target.range[0] < target.range[0],
@@ -35,7 +36,7 @@ function fetchedListCall(rows, context, bounds) {
     const value = unwrapExpression(assignment?.right);
     return (
       staticPath(written) === path &&
-      assignment.operator === "=" &&
+      assignment?.operator === "=" &&
       value?.type === "CallExpression" &&
       memberPropertyName(unwrapExpression(value.callee)) === "slice"
     );

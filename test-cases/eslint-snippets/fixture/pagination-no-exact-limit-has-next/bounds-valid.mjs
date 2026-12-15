@@ -48,3 +48,13 @@ async function otherFieldWrite(options) {
   options.offset = 10;
   return { hasNext: rows.length >= options.limit };
 }
+async function deletedRows(pageLimit) {
+  const page = await read({ limit: pageLimit });
+  delete page.rows;
+  return { hasNext: page.rows.length === pageLimit };
+}
+async function templateKeyRows(pageLimit) {
+  const page = await read({ limit: pageLimit });
+  page.rows = dedupe(page.rows);
+  return { hasNext: page[`rows`].length === pageLimit };
+}

@@ -92,7 +92,7 @@ function memberWrites(variable) {
 
 // True when `path` is `written` itself or lives below it (`options` covers `options.limit`).
 function coversPath(written, path) {
-  return written !== null && (written === path || path.startsWith(`${written}.`));
+  return written !== null && path !== null && (written === path || path.startsWith(`${written}.`));
 }
 
 module.exports = {

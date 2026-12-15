@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 mod create;
 mod permanent;
 mod temporary;
-pub(in super::super) use permanent::live_columns_and_temp_prefixes;
+pub(in super::super) use permanent::replay_schema;
+pub use permanent::applied_moves;
 pub(in super::super) use temporary::{
     has_temporary_tables, has_tracked_temporary_tables, TemporaryCursor,
 };
@@ -40,6 +41,13 @@ fn apply_event(
         .or_else(|| file.search_path_before(event.execution_position()));
     match event {
         event @ SqlTableSchemaEvent::Create { .. } => create::apply(tables, event, file),
+        SqlTableSchemaEvent::SetSchema { relation_key, schema, if_exists, .. } => {
+            let (key, moved) = replay::move_table(tables, scope, None, relation_key, schema, *if_exists)?;
+            if moved {
+                tables.get_mut(&key)?.display = key.clone();
+            }
+            Some(key)
+        }
         SqlTableSchemaEvent::AddColumn {
             table,
             relation_key,

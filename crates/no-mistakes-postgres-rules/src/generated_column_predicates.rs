@@ -7,7 +7,7 @@ pub mod compile;
 mod tests;
 mod scan;
 mod validate;
-pub use scan::Evaluation;
+pub use scan::{applied_moves, Evaluation};
 pub const RULE_ID: &str = "postgres-generated-column-predicates";
 
 #[derive(Deserialize, Default, Clone)]

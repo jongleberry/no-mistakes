@@ -1,7 +1,7 @@
 pub(super) fn live_cols(
     s: &[&no_mistakes_postgres_engine::SqlSchemaFileFacts],
 ) -> super::LiveColumns {
-    super::live_columns_and_temp_prefixes(s).0
+    super::replay_schema(s, &mut Default::default()).0
 }
 
 #[test]

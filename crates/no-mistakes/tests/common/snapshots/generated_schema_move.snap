@@ -593,6 +593,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "unresolved.sql",
+          "line": 10,
+          "message": "unresolved.sql:10: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 12,
+          "message": "unresolved.sql:12: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE archive.items SET SCHEMA public;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 12,
+          "message": "unresolved.sql:12: SQL statement `ALTER TABLE archive.items SET SCHEMA public` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE archive.items SET SCHEMA public;",
+          "target": "ALTER TABLE archive.items SET SCHEMA public"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 13,
+          "message": "unresolved.sql:13: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 17,
+          "message": "unresolved.sql:17: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 21,
+          "message": "unresolved.sql:21: WHERE filters public.local_items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.local_items WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 23,
+          "message": "unresolved.sql:23: SQL could not be analyzed for generated column predicates",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE scratch SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unresolved.sql",
+          "line": 23,
+          "message": "unresolved.sql:23: SQL statement `ALTER TABLE scratch SET SCHEMA archive` could not be analyzed for postgres-generated-column-predicates (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-generated-column-predicates: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "ALTER TABLE scratch SET SCHEMA archive;",
+          "target": "ALTER TABLE scratch SET SCHEMA archive"
+        },
+        {
+          "file": "unresolved.sql",
           "line": 3,
           "message": "unresolved.sql:3: SQL could not be analyzed for generated column predicates",
           "rule": "postgres-generated-column-predicates",

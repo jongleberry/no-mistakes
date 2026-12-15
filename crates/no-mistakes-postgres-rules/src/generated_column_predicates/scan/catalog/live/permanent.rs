@@ -1,7 +1,9 @@
+mod moves;
 use super::super::{LiveColumns, LiveTable};
 use super::{apply_event, column_map, create, has_temporary_tables, Identity, LiveEntry};
-use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_part_key};
+use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use moves::{record, rolled_back, Applied};
 use no_mistakes_postgres_sql::schema_state::{
     SqlQualifiedName, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
@@ -62,46 +64,49 @@ pub(super) fn replay_file_events(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'
     events
 }
 
-fn replay_file_events_by_order(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'_>> {
-    let mut events = collect_file_events(file);
-    events.sort_by(|l, r| {
-        let l_unk = l.source_order.first() == Some(&usize::MAX);
-        let r_unk = r.source_order.first() == Some(&usize::MAX);
-        if !l_unk && !r_unk {
-            l.source_order.cmp(r.source_order).then(l.pos.cmp(&r.pos))
-        } else {
-            l.pos.cmp(&r.pos).then(l.source_order.cmp(r.source_order))
-        }
-    });
-    events
+pub fn applied_moves<'a>(
+    schema: &[&'a SqlSchemaFileFacts],
+) -> Applied<'a> {
+    let mut applied = Applied::new();
+    if schema.iter().any(|file| has_moves(file)) {
+        live_columns_internal(schema, false, &mut applied);
+    }
+    applied
 }
 
-pub(in super::super::super) fn live_columns_and_temp_prefixes<'a>(
+pub(in super::super::super) fn replay_schema<'a>(
     schema: &[&'a SqlSchemaFileFacts],
+    applied: &mut Applied<'a>,
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
-    live_columns_internal(schema, true)
+    live_columns_internal(schema, true, applied)
 }
 
 fn live_columns_internal<'a>(
     schema: &[&'a SqlSchemaFileFacts],
     collect_prefixes: bool,
+    applied: &mut Applied<'a>,
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
     let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
     let mut prefixes = BTreeMap::new();
     for file in schema {
         tables.retain(|key, _| !key.starts_with("pg_temp."));
-        if collect_prefixes && has_temporary_tables(file) {
+        let moves = has_moves(file);
+        if collect_prefixes && (moves || has_temporary_tables(file)) {
             prefixes.entry(file.path.as_path()).or_insert_with(|| {
                 let mut snapshot = tables.clone();
-                for entry in snapshot.values_mut() {
+                for entry in snapshot.values_mut().filter(|_| !moves) {
                     entry.columns.clear();
                 }
                 snapshot
             });
         }
-        apply_file_tables(&mut tables, file);
+        apply_file_tables(&mut tables, file, applied);
     }
-    let live = tables
+    (permanent_columns(tables), prefixes)
+}
+
+pub(super) fn permanent_columns(tables: BTreeMap<String, LiveEntry>) -> LiveColumns {
+    tables
         .into_iter()
         .filter(|(key, _)| !key.starts_with("pg_temp."))
         .map(|(key, entry)| {
@@ -114,11 +119,14 @@ fn live_columns_internal<'a>(
                 },
             )
         })
-        .collect();
-    (live, prefixes)
+        .collect()
 }
 
-fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaFileFacts) {
+fn apply_file_tables<'a>(
+    tables: &mut BTreeMap<String, LiveEntry>,
+    file: &'a SqlSchemaFileFacts,
+    applied: &mut Applied<'a>,
+) {
     if !file.table_events_collected {
         for table in &file.tables {
             let key = parse_relation_identity(&table.table_name)
@@ -134,10 +142,14 @@ fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaF
             );
         }
     }
-    for event in replay_file_events_by_order(file) {
+    for (event, transient) in moves::ordered(file) {
         match event.kind {
             ReplayEventKind::Table(table_event) => {
-                apply_event(tables, table_event, file);
+                if transient {
+                    rolled_back(tables, file, table_event, applied);
+                } else {
+                    record(tables, file, table_event, applied);
+                }
             }
             ReplayEventKind::Rename {
                 table,
@@ -153,4 +165,11 @@ fn apply_file_tables(tables: &mut BTreeMap<String, LiveEntry>, file: &SqlSchemaF
             }
         }
     }
+}
+
+pub(super) fn has_moves(file: &SqlSchemaFileFacts) -> bool {
+    file.table_events
+        .iter()
+        .chain(file.rolled_back_table_events.iter().map(|(event, _)| event))
+        .any(|event| matches!(event, SqlTableSchemaEvent::SetSchema { .. }))
 }

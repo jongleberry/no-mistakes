@@ -6,6 +6,7 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};
 mod catalog;
+pub use catalog::applied_moves;
 mod messages;
 mod ownership;
 mod verdicts;
@@ -16,6 +17,7 @@ use ownership::{column_checks_active, owner};
 pub struct Evaluation<'a> {
     opts: &'a CompiledOptions,
     tracked: Vec<Tracked>,
+    applied: BTreeMap<&'a Path, std::collections::BTreeSet<(usize, usize)>>,
     columns: ColumnIndex,
     schema_by_path: rustc_hash::FxHashMap<&'a Path, &'a SqlSchemaFileFacts>,
     temp_prefixes: BTreeMap<&'a Path, BTreeMap<String, catalog::LiveEntry>>,
@@ -26,7 +28,8 @@ impl<'a> Evaluation<'a> {
         opts: &'a CompiledOptions,
         emit: impl Fn(usize, String, String, String) -> RuleFinding,
     ) -> (Option<Self>, Vec<RuleFinding>) {
-        let (live, temp_prefixes) = catalog::live_columns_and_temp_prefixes(schema);
+        let mut applied = BTreeMap::new();
+        let (live, temp_prefixes) = catalog::replay_schema(schema, &mut applied);
         let tracked = catalog::tracked_columns(&live, opts);
         let columns = catalog::column_index(&live).with_external_relations(&tracked);
         let stale = catalog::stale_extras(&live, &opts.extras, emit);
@@ -51,6 +54,7 @@ impl<'a> Evaluation<'a> {
                 opts,
                 tracked,
                 columns,
+                applied,
                 schema_by_path,
                 temp_prefixes,
             }),
@@ -104,7 +108,7 @@ impl<'a> Evaluation<'a> {
     ) {
         let opts = self.opts;
         if opts.fail_unanalyzable && file.parse_failed {
-            for (site, line) in file.parse_failure_sites() {
+            for (site, line) in catalog::unhandled_failures(file, self.applied.get(file.path.as_path())) {
                 emit(
                     site,
                     sql_finding(
@@ -118,7 +122,7 @@ impl<'a> Evaluation<'a> {
         }
         let schema_file = self.schema_by_path.get(file.path.as_path()).copied();
         let mut temp_cursor = schema_file
-            .filter(|file_facts| catalog::has_temporary_tables(file_facts))
+            .filter(|file_facts| self.temp_prefixes.contains_key(file_facts.path.as_path()))
             .map(|file_facts| {
                 catalog::TemporaryCursor::with_permanent(
                     self.temp_prefixes
@@ -152,21 +156,24 @@ impl<'a> Evaluation<'a> {
         if temp_cursor.is_some() {
             uses.sort_by_key(|(_, use_)| (use_.line, use_.position_column));
         }
+        let mut local = None;
         for (site, use_) in uses {
             let active = if let Some(cursor) = temp_cursor.as_mut() {
                 cursor.advance_before((use_.line, use_.position_column));
+                local = cursor.permanent_catalog().cloned();
                 cursor.active_catalog()
             } else {
                 None
             };
             let search_path = schema_file
                 .and_then(|schema| schema.search_path_before((use_.line, use_.position_column)));
+            let (tracked, columns) = local.as_deref().map_or((&self.tracked, &self.columns), |(t, c)| (t, c));
             let checked = column_checks_active(
                 rel,
                 std::slice::from_ref(use_),
                 opts,
-                &self.tracked,
-                &self.columns,
+                tracked,
+                columns,
                 active,
                 search_path,
             );

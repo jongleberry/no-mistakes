@@ -143,7 +143,7 @@ fn append_rule(
             .iter()
             .map(|path| facts.postgres_schema_file(path))
             .collect::<Result<Vec<_>>>()?;
-        super::postgres_generated_column_predicates::applied_moves(&schema)
+        no_mistakes_postgres_rules::generated_column_predicates::applied_moves(&schema)
     } else {
         Default::default()
     };

@@ -2,13 +2,13 @@ use super::super::super::super::compile::compile_options;
 use super::super::super::super::Options;
 use super::super::super::ownership::column_checks_active;
 use super::super::{column_index, tracked_columns, LiveColumns};
-use super::{live_columns_and_temp_prefixes, LiveEntry, TemporaryCursor};
+use super::{replay_schema, LiveEntry, TemporaryCursor};
 use no_mistakes_postgres_engine::{extract_sql_statement_facts, SqlSchemaFileFacts};
 use no_mistakes_postgres_sql::extract_migration_facts;
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 
 fn live_columns(schema: &[&SqlSchemaFileFacts]) -> LiveColumns {
-    live_columns_and_temp_prefixes(schema).0
+    replay_schema(schema, &mut Default::default()).0
 }
 
 fn temp_cursor<'a>(
@@ -16,7 +16,7 @@ fn temp_cursor<'a>(
     file: &'a SqlSchemaFileFacts,
     opts: &'a super::super::super::super::CompiledOptions,
 ) -> TemporaryCursor<'a> {
-    let (_, mut prefixes) = live_columns_and_temp_prefixes(schema);
+    let (_, mut prefixes) = replay_schema(schema, &mut Default::default());
     let permanent: std::collections::BTreeMap<String, LiveEntry> =
         prefixes.remove(file.path.as_path()).unwrap_or_default();
     TemporaryCursor::with_permanent(permanent, file, opts)
@@ -157,7 +157,7 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
         ..Default::default()
     })
     .unwrap();
-    let (rename_live, prefixes) = super::live_columns_and_temp_prefixes(&[&rename_schema]);
+    let (rename_live, prefixes) = super::replay_schema(&[&rename_schema], &mut Default::default());
     let tracked = tracked_columns(&rename_live, &opts);
     let columns = column_index(&rename_live);
     let mut cursor = TemporaryCursor::with_permanent(
@@ -184,7 +184,7 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     let keep_perm = predicate_sql!("keep-permanent.sql");
     let keep_schema = extract_migration_facts(keep_perm);
     let keep_facts = extract_sql_statement_facts(keep_perm);
-    let (keep_live, keep_prefixes) = super::live_columns_and_temp_prefixes(&[&keep_schema]);
+    let (keep_live, keep_prefixes) = super::replay_schema(&[&keep_schema], &mut Default::default());
     let mut keep_cursor = TemporaryCursor::with_permanent(
         keep_prefixes
             .get(keep_schema.path.as_path())
@@ -210,7 +210,7 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     file1.path = std::path::PathBuf::from("001.sql");
     let mut file2 = extract_migration_facts(predicate_sql!("second-temp.sql"));
     file2.path = std::path::PathBuf::from("002.sql");
-    let (_, multi_prefixes) = super::live_columns_and_temp_prefixes(&[&file1, &file2]);
+    let (_, multi_prefixes) = super::replay_schema(&[&file1, &file2], &mut Default::default());
     let p2 = &multi_prefixes[file2.path.as_path()];
     assert!(p2.contains_key("public.perm"));
     assert!(!p2.contains_key("pg_temp.t1"));
@@ -218,7 +218,7 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     let recreated_perm_sql = predicate_sql!("recreate-permanent.sql");
     let rec_schema = extract_migration_facts(recreated_perm_sql);
     let rec_facts = extract_sql_statement_facts(recreated_perm_sql);
-    let (rec_live, rec_prefixes) = super::live_columns_and_temp_prefixes(&[&rec_schema]);
+    let (rec_live, rec_prefixes) = super::replay_schema(&[&rec_schema], &mut Default::default());
     let mut rec_cursor = TemporaryCursor::with_permanent(
         rec_prefixes
             .get(rec_schema.path.as_path())
@@ -247,7 +247,7 @@ fn ordered_qualification_permanent_renames_and_multi_file_prefixes() {
     let unrec_sql = predicate_sql!("unresolved-recreate.sql");
     let unrec_schema = extract_migration_facts(unrec_sql);
     let unrec_facts = extract_sql_statement_facts(unrec_sql);
-    let (unrec_live, unrec_prefixes) = super::live_columns_and_temp_prefixes(&[&unrec_schema]);
+    let (unrec_live, unrec_prefixes) = super::replay_schema(&[&unrec_schema], &mut Default::default());
     let mut unrec_cursor = TemporaryCursor::with_permanent(
         unrec_prefixes
             .get(unrec_schema.path.as_path())
@@ -300,7 +300,7 @@ fn round9_execute_order_qualified_rename_temp_commit_and_do_rollback() {
     let temp_rename_sql = predicate_sql!("on-commit-drop.sql");
     let temp_schema = extract_migration_facts(temp_rename_sql);
     let temp_facts = extract_sql_statement_facts(temp_rename_sql);
-    let (temp_live, temp_prefixes) = super::live_columns_and_temp_prefixes(&[&temp_schema]);
+    let (temp_live, temp_prefixes) = super::replay_schema(&[&temp_schema], &mut Default::default());
     let mut temp_cursor = TemporaryCursor::with_permanent(
         temp_prefixes
             .get(temp_schema.path.as_path())
@@ -376,4 +376,16 @@ fn generated_column_bare_mutations_preserve_qualified_namesakes() {
     assert!(live["audit.items"]["g"].is_generated);
     assert!(!live.contains_key("retired"));
     assert!(live.contains_key("app.retired") && live.contains_key("audit.retired"));
+}
+
+#[test]
+fn generated_column_moves_keep_surviving_predicate_definitions() {
+    let file = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-generated-replay/move/moved.sql"
+    )));
+    let live = live_columns(&[&file]);
+    assert!(live["audit.items"]["g"].is_generated);
+    assert!(!live["app.items"]["g"].is_generated);
+    assert!(!live.contains_key("public.items"));
 }

@@ -42,5 +42,6 @@ pub mod required_predicates;
 pub mod sql_shape_policy;
 pub mod status_with_lifecycle_timestamps;
 pub mod table_shape;
+pub mod unanalyzable_schema;
 pub mod undeclared_executors;
 pub mod unmatched_executors;

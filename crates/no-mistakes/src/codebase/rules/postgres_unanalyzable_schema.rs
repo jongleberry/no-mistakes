@@ -5,27 +5,13 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::{postgres::postgres_sql_paths, ts_source::relative_slash_path};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-mod statements;
-
-/// Rules that consume migration facts from the lenient SQL parser. Catalog
-/// snapshot rules load JSONC and cannot contain a synthetic SQL marker.
-pub const RULE_IDS: &[&str] = &[
-    "postgres-constraint-validate",
-    "postgres-fk-index",
-    "postgres-generated-column-predicates",
-    "postgres-idempotent-insert",
-    "postgres-identifier-length",
-    "postgres-no-add-column",
-    "postgres-no-generated-column-writes",
-    "postgres-redundant-index",
-    "postgres-require-fk-on-delete",
-    "postgres-require-named-constraints",
-    "postgres-sql-statement-policy",
-];
+pub use no_mistakes_postgres_rules::unanalyzable_schema::RULE_IDS;
+pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
+use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -109,19 +95,6 @@ fn diagnostics_for_ids(
     Ok(output)
 }
 
-pub(crate) fn uses_ddl_projection(rule_id: &str) -> bool {
-    matches!(
-        rule_id,
-        "postgres-constraint-validate"
-            | "postgres-fk-index"
-            | "postgres-identifier-length"
-            | "postgres-no-add-column"
-            | "postgres-redundant-index"
-            | "postgres-require-fk-on-delete"
-            | "postgres-require-named-constraints"
-    )
-}
-
 fn append_rule(
     root: &Path,
     rule_id: &str,
@@ -142,34 +115,8 @@ fn append_rule(
         } else {
             facts.postgres_schema_file(path)?
         };
-        let file = if uses_ddl_projection(rule_id) {
-            file.ddl_facts()
-        } else {
-            file
-        };
         let rel = relative_slash_path(root, path);
-        for (line, head, advisory_by_default) in statements::for_rule(file, rule_id) {
-            let line = line.max(1);
-            let policy = if advisory_by_default && !explicit_policy {
-                Unanalyzable::Advise
-            } else {
-                policy
-            };
-            output.unanalyzable(
-                policy,
-                RuleFinding { causes: Vec::new(),
-                    rule: rule_id.to_owned(),
-                    file: rel.clone(),
-                    line,
-                    message: format!(
-                        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
-                    ),
-                    import: None,
-                    target: Some(head.to_owned()),
-                    uncovered_lines: Vec::new(),
-                },
-            );
-        }
+        append_diagnostics(file, &rel, rule_id, policy, explicit_policy, output);
     }
     Ok(())
 }

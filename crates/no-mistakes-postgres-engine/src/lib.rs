@@ -26,6 +26,7 @@ pub mod statements;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod types;
+pub mod unanalyzable_schema;
 pub mod unmatched_executors;
 pub mod verdict;
 pub mod view_bounds;

@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::*;
 use crate::codebase::postgres::extract_migration_facts;
 use crate::codebase::rules::source_store_for_files;
@@ -41,31 +42,6 @@ fn prepared(root: &Path, config_name: &str) -> (NoMistakesConfig, Vec<PathBuf>, 
         crate::codebase::postgres::prepare_rule_sql_facts(root, &files, sources, &config, RULE_IDS)
             .unwrap();
     (config, files, facts)
-}
-
-#[test]
-fn migration_facts_keep_each_failed_chunk_but_not_real_discard() {
-    let sql = std::fs::read_to_string(fixture().join("migrations/001.sql")).unwrap();
-    let markers = extract_migration_facts(&sql).unanalyzable_statements;
-    assert_eq!(markers.len(), 2, "{markers:?}");
-    assert_eq!(markers[0].line, 3);
-    assert!(markers[0].head.starts_with("ALTER TABLE accounts"));
-    assert_eq!(markers[1].line, 6);
-    assert!(markers[1].head.starts_with("FROBULATE accounts"));
-}
-
-#[test]
-fn nested_do_markers_keep_individual_heads_and_lines() {
-    let root = fixture().join("nested");
-    let sql = std::fs::read_to_string(root.join("migrations/001.sql")).unwrap();
-    let markers = extract_migration_facts(&sql).unanalyzable_statements;
-    assert_eq!(markers.len(), 2, "{markers:?}");
-    assert_eq!(
-        markers.iter().map(|item| item.line).collect::<Vec<_>>(),
-        [4, 5]
-    );
-    assert!(markers[0].head.contains("alpha"));
-    assert!(markers[1].head.contains("beta"));
 }
 
 #[test]

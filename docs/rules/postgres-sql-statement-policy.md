@@ -30,6 +30,18 @@ INSERT INTO foo (id) VALUES ('00000000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 ```
 
+## Plan evidence for expensive shapes
+
+A change to a query can invalidate the plan a reviewer approved. Standalone
+SQL can name a scenario in a comment. For executor calls, a scenario list
+links each selected statement to a saved plan without adding comments to
+application SQL.
+
+For example, a plan for `SELECT DISTINCT id FROM jobs` covers
+`execute("select distinct id from jobs")`. Changing the projection to
+`owner` requires a matching scenario and fresh evidence. A simple
+`SELECT id FROM jobs` needs no plan when only DISTINCT is selected.
+
 ## Counterexample
 
 ```sql

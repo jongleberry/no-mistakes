@@ -1,0 +1,16 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["queries.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [run]
+      bannedStatements: []
+      unanalyzableSql: fail
+      planEvidence:
+        directory: plans
+        shapes: [distinct]
+        embeddedScenarios:
+          - { id: jobs, sql: SELECT DISTINCT id FROM jobs }
+          - { id: jobs, sql: SELECT DISTINCT status FROM jobs }
+          - { id: queue, sql: SELECT DISTINCT queue FROM jobs }

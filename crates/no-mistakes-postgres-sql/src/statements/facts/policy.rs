@@ -1,6 +1,32 @@
 use super::{PreparedSql, SqlStatementFileFacts, StatementPolicySources};
 use sqlparser::ast::Statement;
 
+pub(super) fn plan_queries(
+    prepared: &PreparedSql<'_>,
+    statements: &[Statement],
+    sources: &super::StatementSources<'_>,
+) -> Vec<crate::statement_facts::SqlPlanQuery> {
+    use crate::migration::statements::query_complexity;
+    if !sources.policy.collect_plan_queries {
+        return Vec::new();
+    }
+    statements
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| sources.statement_is_complete(*i))
+        .filter_map(|(i, statement)| {
+            let locations = sources.policy.statement_locations?;
+            let start = locations.get(i)?;
+            let query = query_complexity::extract(start.line as usize, statement, &[])?;
+            Some(crate::statement_facts::SqlPlanQuery {
+                query,
+                column: start.column as usize,
+                key: crate::statement_facts::PlanStatementKey::statement(prepared.tokens(), *start),
+            })
+        })
+        .collect()
+}
+
 pub(super) fn apply(
     sql: &str,
     prepared_sql: &PreparedSql<'_>,

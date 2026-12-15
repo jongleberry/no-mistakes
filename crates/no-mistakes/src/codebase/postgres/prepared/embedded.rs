@@ -146,6 +146,7 @@ pub(super) fn collect(
                             collect_index_probes: plan.postgres_index_probes,
                             collect_body_bounds: plan.postgres_body_bounds,
                             collect_lookup_steps: profile.track_lookup_key_bindings,
+                            collect_plan_queries: plan.postgres_query_complexity,
                             collect_grouping: plan.postgres_grouping,
                             ..Default::default()
                         },

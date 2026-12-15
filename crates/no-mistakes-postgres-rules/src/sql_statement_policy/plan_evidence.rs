@@ -8,14 +8,20 @@ use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+mod embedded;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
+    #[serde(rename = "embeddedScenarios")]
+    embedded_scenarios: Option<Vec<embedded::Scenario>>,
     directory: String,
     shapes: BTreeSet<SqlQueryComplexity>,
 }
 
 pub struct Compiled {
+    scenarios:
+        HashMap<no_mistakes_postgres_sql::statement_facts::PlanStatementKey, embedded::Scenario>,
     directory: PathBuf,
     shapes: BTreeSet<SqlQueryComplexity>,
 }
@@ -40,6 +46,7 @@ pub fn compile(options: &Options) -> Result<Compiled> {
         "{RULE_ID} option planEvidence.shapes: must select at least one query shape"
     );
     Ok(Compiled {
+        scenarios: embedded::compile(options.embedded_scenarios.as_deref())?,
         directory,
         shapes: options.shapes.clone(),
     })
@@ -50,7 +57,7 @@ pub fn collect(
     files: &[&SqlSchemaFileFacts],
     options: &Compiled,
     artifact_json_valid: impl Fn(&Path) -> bool,
-) -> Result<Vec<RuleFinding>> {
+) -> Result<(Vec<RuleFinding>, Option<PathBuf>)> {
     let repository = root
         .canonicalize()
         .context("resolve repository for PostgreSQL plan evidence")?;
@@ -76,7 +83,7 @@ pub fn collect(
             let message = match id {
                 Some(id)
                     if *known.entry(id.to_string()).or_insert_with(|| {
-                        artifact_exists(directory.as_deref(), &artifact_json_valid, id)
+                        artifact(directory.as_deref(), id).is_some_and(|path| artifact_json_valid(&path))
                     }) =>
                 {
                     continue;
@@ -104,20 +111,20 @@ pub fn collect(
             });
         }
     }
-    Ok(findings)
+    Ok((findings, directory))
 }
 
-fn artifact_exists(
-    directory: Option<&Path>,
-    artifact_json_valid: &impl Fn(&Path) -> bool,
-    id: &str,
-) -> bool {
-    directory.is_some_and(|directory| {
-        directory
-            .join(format!("{id}.json"))
-            .canonicalize()
-            .ok()
-            .filter(|path| path.starts_with(directory) && path.is_file())
-            .is_some_and(|path| artifact_json_valid(&path))
-    })
+fn artifact(directory: Option<&Path>, id: &str) -> Option<PathBuf> {
+    let directory = directory?;
+    directory
+        .join(format!("{id}.json"))
+        .canonicalize()
+        .ok()
+        .filter(|path| path.starts_with(directory) && path.is_file())
+}
+
+impl Compiled {
+    pub fn has_scenarios(&self) -> bool {
+        !self.scenarios.is_empty()
+    }
 }

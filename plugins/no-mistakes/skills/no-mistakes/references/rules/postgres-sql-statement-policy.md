@@ -551,3 +551,38 @@ With the configuration above, the example requires
 `db/plans/pending-jobs-by-owner.json`. Add the actual scenario plan or simplify
 the query. For an intentional exception, use file suppression or place the
 next-line suppression on the statement with the reason on the directive.
+
+### Embedded executor scenarios
+
+Add a nonempty `embeddedScenarios` list to opt in for TS/JS. Omit it to
+keep the standalone check alone. For example, these rule options cover
+`run("select distinct id from jobs")` imported from `@example/db`.
+
+```yaml
+importSpecifier: "@example/db"
+executorNames: [run]
+planEvidence:
+  directory: plans
+  shapes: [distinct]
+  embeddedScenarios:
+    - id: jobs
+      sql: SELECT DISTINCT id FROM jobs
+```
+
+Save `plans/jobs.json` with the matching SQL and a non-null plan.
+
+```json
+{ "sql": "SELECT DISTINCT id FROM jobs", "plan": [{ "Plan": { "Node Type": "Unique" } }] }
+```
+
+Put one PostgreSQL statement in each entry. Matching uses parsed SQL, so
+keyword case and formatting can differ from the executor call. Copy the
+entry's SQL exactly into the artifact, including whitespace.
+Each SQL string and scenario ID must be unique. IDs use the same characters
+as standalone markers. Regenerate the plan and update both SQL strings
+when a statement changes. The check compares the saved SQL and checks for
+a plan payload. It cannot verify how the plan was captured.
+
+The usual import, executor and trusted tag settings select calls.
+`unanalyzableSql` controls unresolved calls. Suppress an exception on the
+executor statement with the usual next-line directive.

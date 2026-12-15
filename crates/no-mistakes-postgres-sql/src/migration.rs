@@ -13,7 +13,7 @@ pub(super) use locating::qualified_relation;
 pub(crate) use locating::statement_keyword_position;
 mod predicate;
 mod recovery;
-mod statements;
+pub(crate) mod statements;
 mod table_events;
 mod trigger_locks;
 #[doc(hidden)]

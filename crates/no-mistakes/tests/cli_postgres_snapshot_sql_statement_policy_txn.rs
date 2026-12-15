@@ -362,7 +362,11 @@ fn postgres_sql_statement_policy_labeled_setting_partition_review_check_json_sna
         .join("../../fixtures/postgres/schema-supplement/foreign-partition");
     let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_labeled_setting",
-        &[("labeled-setting", root.clone(), root.join("labeled-setting.yml"))],
+        &[(
+            "labeled-setting",
+            root.clone(),
+            root.join("labeled-setting.yml"),
+        )],
         &[],
         &[],
     );
@@ -391,4 +395,60 @@ fn labeled_block_statement_and_clause_check_json_snapshot() {
     assert!(findings
         .iter()
         .any(|f| f["target"] == "clause:create-extension-version"));
+}
+
+#[test]
+fn embedded_plan_evidence_check_json_snapshot() {
+    let root = rules_path("postgres-sql-statement-policy", "fixture", "embedded-plans");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_embedded_plans",
+        &[
+            "policy",
+            "duplicate",
+            "invalid",
+            "empty",
+            "unsafe",
+            "repeated",
+            "unconfigured",
+        ]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
+        &[],
+        &[],
+    );
+    assert_eq!(
+        reports["policy"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
+fn embedded_plan_verdicts_check_json_snapshot() {
+    let root = rules_path("postgres-sql-statement-policy", "fixture", "embedded-plans");
+    assert_saved_fixture_report(
+        "postgres_sql_statement_policy_embedded_verdicts",
+        &[("advise", root.clone(), root.join("advise.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}
+
+#[test]
+fn embedded_plan_identity_check_json_snapshot() {
+    let root = rules_path("postgres-sql-statement-policy", "fixture", "embedded-plans");
+    let reports = assert_saved_fixture_report(
+        "postgres_sql_statement_policy_embedded_identity",
+        &[("variants", root.clone(), root.join("variants.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(
+        reports["variants"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
 }

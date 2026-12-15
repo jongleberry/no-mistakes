@@ -1,0 +1,1 @@
+{"sql":"SELECT DISTINCT id, priority FROM jobs ORDER BY priority LIMIT (10)","plan":[{"Plan":{"Node Type":"Limit"}}]}

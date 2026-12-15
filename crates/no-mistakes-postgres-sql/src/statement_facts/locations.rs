@@ -16,6 +16,7 @@ pub enum SqlFactSite {
     Origin,
     ParseFailure(usize),
     Annotation,
+    PlanQuery(usize),
     StatementKind(usize),
     Setting(usize),
     Clause(usize),

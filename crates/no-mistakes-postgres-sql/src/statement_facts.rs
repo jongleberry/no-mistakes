@@ -1,4 +1,6 @@
 mod bounds;
+mod plan_query;
+pub use plan_query::{PlanStatementKey, SqlPlanQuery};
 mod debug;
 mod grouping;
 mod insert;
@@ -81,6 +83,8 @@ pub struct SqlStatementFileFacts {
     pub path: PathBuf,
     /// Statement categories shared with schema policy, including static routine DDL.
     pub statement_kinds: Vec<super::types::SqlStatementKind>,
+    #[doc(hidden)]
+    pub plan_queries: Vec<SqlPlanQuery>,
     pub setting_uses: Vec<super::types::SqlSettingUse>,
     #[doc(hidden)]
     pub clause_uses: Vec<super::SqlPolicyClauseUse>,

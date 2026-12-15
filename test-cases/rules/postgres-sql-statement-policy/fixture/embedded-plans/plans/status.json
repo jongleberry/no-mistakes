@@ -1,0 +1,1 @@
+{"sql":"SELECT DISTINCT state FROM jobs","plan":[{"Plan":{"Node Type":"Unique"}}]}

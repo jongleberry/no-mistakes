@@ -88,7 +88,7 @@ pub fn collect(
         .collect()
 }
 
-fn extract(
+pub(crate) fn extract(
     line: usize,
     statement: &Statement,
     tokens: &[TokenWithSpan],

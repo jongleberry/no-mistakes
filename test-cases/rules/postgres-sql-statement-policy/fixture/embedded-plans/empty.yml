@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["queries.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [run]
+      bannedStatements: []
+      unanalyzableSql: fail
+      planEvidence:
+        directory: plans
+        shapes: [distinct]
+        embeddedScenarios: []

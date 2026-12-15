@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "variants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "variants.ts",
+          "line": 3,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"INSERT INTO jobs (id) SELECT DISTINCT id FROM pending ON CONFLICT (id) WHERE active DO NOTHING\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "variants.ts",
+          "line": 5,
+          "message": "plan scenario `active` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const statement = sql`SELECT DISTINCT id FROM pending`;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "variants.ts",
+          "line": 5,
+          "message": "plan scenario `pending` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const statement = sql`SELECT DISTINCT id FROM pending`;",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "variants.ts",
+          "line": 9,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"SELECT DISTINCT id, priority FROM jobs ORDER BY priority FETCH FIRST (10) ROWS WITH TIES; DO $$ BEGIN PERFORM set_config('app.test', 'yes', true); END $$;\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

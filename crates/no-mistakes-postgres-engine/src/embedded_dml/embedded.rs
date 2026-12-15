@@ -16,6 +16,9 @@ pub(super) fn embedded_call_facts_with_policy(
     mut policy: crate::statements::StatementPolicySources<'_>,
 ) -> Vec<SqlStatementFileFacts> {
     policy.sql_batch = true;
+    let needs_statement_policy = policy.collect_plan_queries
+        || policy.collect_grouping
+        || policy.collect_duplicate_keyed_lookups;
     let exact_locations = demand != SqlLocationDemand::None;
     file.calls
         .iter()
@@ -73,8 +76,7 @@ pub(super) fn embedded_call_facts_with_policy(
             } else if conflict_only {
                 extract_sql_conflict_policy_facts(sql, &call.recovered_placeholder_positions)
             } else if call.lock_scope_analysis
-                && !policy.collect_grouping
-                && !policy.collect_duplicate_keyed_lookups
+                && !needs_statement_policy
                 && !call.track_share_lock_writes
                 && !call.track_redundant_prelocks
             {
@@ -91,10 +93,9 @@ pub(super) fn embedded_call_facts_with_policy(
             } else if opaque_sql_prefix
                 || call.lock_scope_analysis
                 || policy.collect_json_writes
-                || policy.collect_duplicate_keyed_lookups
+                || needs_statement_policy
                 || policy.collect_index_probes
                 || policy.collect_body_bounds
-                || policy.collect_grouping
                 || policy.collect_lookup_steps
                 || policy.collect_lock_inventory
             {

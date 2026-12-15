@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicate": {
+    "exitCode": 2,
+    "stderr": "error: duplicate.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: duplicate scenario id `jobs`\n"
+  },
+  "empty": {
+    "exitCode": 2,
+    "stderr": "error: empty.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: expected at least one scenario\n"
+  },
+  "invalid": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: expected one SQL statement for `jobs`\n"
+  },
+  "policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 10,
+          "message": "queries.ts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(dynamicSql);",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "queries.ts",
+          "line": 5,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT owner FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "queries.ts",
+          "line": 6,
+          "message": "plan scenario `status` for distinct has stale or incomplete evidence in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT status FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "plan scenario `queue` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT queue FROM jobs\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repeated": {
+    "exitCode": 2,
+    "stderr": "error: repeated.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: duplicate SQL for `status`\n"
+  },
+  "unconfigured": {
+    "exitCode": 2,
+    "stderr": "error: unconfigured.yml:11: postgres-sql-statement-policy option planEvidence.embeddedScenarios requires configured executors\n"
+  },
+  "unsafe": {
+    "exitCode": 2,
+    "stderr": "error: unsafe.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: invalid scenario id `../jobs`\n"
+  }
+}

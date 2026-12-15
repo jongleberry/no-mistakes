@@ -37,4 +37,12 @@ export type PostgresQueryPlanShape =
 export interface PostgresQueryPlanEvidence {
   directory: string;
   shapes: PostgresQueryPlanShape[];
+  /** Match parsed executor statements to checked-in JSON plans. */
+  embeddedScenarios?: PostgresQueryPlanScenario[];
+}
+
+export interface PostgresQueryPlanScenario {
+  id: string;
+  /** One PostgreSQL statement. Copy this text into the JSON plan artifact. */
+  sql: string;
 }

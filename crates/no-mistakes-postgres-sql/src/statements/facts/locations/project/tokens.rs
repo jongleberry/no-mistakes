@@ -18,6 +18,9 @@ pub(super) fn collect(
             token.span.start.column as usize,
         );
     }
+    for (i, plan) in facts.plan_queries.iter().enumerate() {
+        out.insert(Site::PlanQuery(i), plan.query.line, plan.column);
+    }
     let mut seen = FxHashMap::default();
     for (i, fact) in facts.statement_kinds.iter().enumerate() {
         let word = fact.kind.split_whitespace().next().unwrap_or_default();

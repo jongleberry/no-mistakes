@@ -369,6 +369,7 @@
   "PostgresPolymorphicTargetAllowEntry",
   "PostgresPolymorphicTargetOptions",
   "PostgresQueryPlanEvidence",
+  "PostgresQueryPlanScenario",
   "PostgresQueryPlanShape",
   "PostgresRawSqlTag",
   "PostgresRelationalStorageColumnEntry",

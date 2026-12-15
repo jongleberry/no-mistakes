@@ -9,11 +9,24 @@ pub fn checks(opts: &CompiledOptions) -> Vec<String> {
         .chain(opts.settings.iter().map(|name| format!("setting:{name}")))
         .chain(opts.clauses.iter().map(|clause| clause_target(*clause)))
         .collect::<Vec<_>>();
+    if opts
+        .plan_evidence
+        .as_ref()
+        .is_some_and(|o| o.has_scenarios())
+    {
+        checks.push("plan-evidence".into());
+    }
     checks.sort();
     checks
 }
 
-pub fn judge(check: &str, statement: &SqlStatementFileFacts) -> SqlBranchJudgment {
+pub fn judge(
+    check: &str,
+    statement: &SqlStatementFileFacts,
+    plan_finding: impl Fn(
+        &no_mistakes_postgres_sql::statement_facts::SqlPlanQuery,
+    ) -> Option<no_mistakes_rule_kernel::finding::RuleFinding>,
+) -> SqlBranchJudgment {
     let violates = match check.split_once(':') {
         Some(("statement", kind)) => statement
             .statement_kinds
@@ -27,6 +40,10 @@ pub fn judge(check: &str, statement: &SqlStatementFileFacts) -> SqlBranchJudgmen
             .clause_uses
             .iter()
             .any(|used| used.clause.name() == name),
+        None if check == "plan-evidence" => statement
+            .plan_queries
+            .iter()
+            .any(|query| plan_finding(query).is_some()),
         _ => false,
     };
     if violates {

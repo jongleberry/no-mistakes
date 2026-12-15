@@ -7,6 +7,9 @@ pub(super) fn policy_lines(
     for (i, failure) in facts.parse_failures.iter_mut().enumerate() {
         failure.line = line(SqlFactSite::ParseFailure(i), failure.line, failure.column);
     }
+    for (i, plan) in facts.plan_queries.iter_mut().enumerate() {
+        plan.query.line = line(SqlFactSite::PlanQuery(i), plan.query.line, plan.column);
+    }
     for (i, setting) in facts.setting_uses.iter_mut().enumerate() {
         setting.line = line(SqlFactSite::Setting(i), setting.line, 1);
     }

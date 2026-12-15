@@ -1,0 +1,200 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.ts",
+          "line": 10,
+          "message": "queries.ts:10: postgres-sql-statement-policy application #0 has unresolved SQL for plan-evidence: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(dynamicSql);",
+          "target": "plan-evidence"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 5,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT owner FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "queries.ts",
+          "line": 6,
+          "message": "plan scenario `status` for distinct has stale or incomplete evidence in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT status FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "plan scenario `queue` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "execute(\"SELECT DISTINCT queue FROM jobs\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            119,
+            80
+          ],
+          "status": "proven-clear",
+          "subcheck": "plan-evidence"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            121,
+            163
+          ],
+          "status": "violation",
+          "subcheck": "plan-evidence"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            165,
+            208
+          ],
+          "status": "violation",
+          "subcheck": "plan-evidence"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            210,
+            252
+          ],
+          "status": "violation",
+          "subcheck": "plan-evidence"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            254,
+            284
+          ],
+          "status": "proven-clear",
+          "subcheck": "plan-evidence"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "run"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            328,
+            347
+          ],
+          "status": "abstain",
+          "subcheck": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

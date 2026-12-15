@@ -73,5 +73,15 @@ pub fn compile_with_scope<S>(
         )?,
         advise_unanalyzable: opts.unanalyzable_sql.trim().eq_ignore_ascii_case("advise"),
     };
+    if compiled
+        .plan_evidence
+        .as_ref()
+        .is_some_and(|o| o.has_scenarios())
+    {
+        anyhow::ensure!(
+            compiled.embedded.selects_executors(),
+            "{RULE_ID} option planEvidence.embeddedScenarios requires configured executors"
+        );
+    }
     Ok((scope, compiled))
 }

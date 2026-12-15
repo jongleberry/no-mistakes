@@ -1,0 +1,24 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["variants.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [run]
+      trustedSqlTags: [{ module: "@example/db", name: sql }]
+      bannedStatements: []
+      unanalyzableSql: ignore
+      planEvidence:
+        directory: plans
+        shapes: [distinct]
+        embeddedScenarios:
+          - id: insert
+            sql: INSERT INTO jobs (id) SELECT DISTINCT id FROM pending ON CONFLICT (id) DO NOTHING
+          - id: pending
+            sql: SELECT DISTINCT id FROM pending
+          - id: active
+            sql: SELECT DISTINCT id FROM pending WHERE active
+          - id: jobs
+            sql: SELECT DISTINCT id FROM jobs
+          - id: limited
+            sql: SELECT DISTINCT id, priority FROM jobs ORDER BY priority LIMIT (10)

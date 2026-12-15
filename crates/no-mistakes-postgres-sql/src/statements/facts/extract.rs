@@ -160,6 +160,7 @@ pub(super) fn extract_from_parsed_and_sources(
         duplicate_keyed_lookups: keyed_lookups.duplicates,
         view_uses: keyed_lookups.view_uses,
         grouping_queries: groups,
+        plan_queries: policy::plan_queries(prepared_sql, statements, &sources),
         inserts,
         selects,
         index_probes,

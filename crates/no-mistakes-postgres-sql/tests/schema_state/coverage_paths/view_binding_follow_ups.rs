@@ -350,3 +350,10 @@ fn conditional_replacement_preserves_the_other_category_overload() {
         );
     }
 }
+
+#[test]
+fn potentially_dropped_row_type_can_expose_the_fallback_overload() {
+    let state = replay_review_fixture("replay-row-overload.sql");
+    let function = state.functions.values().next().unwrap();
+    assert!(!function.has_proven_definition());
+}

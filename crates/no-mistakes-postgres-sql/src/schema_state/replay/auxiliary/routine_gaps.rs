@@ -120,8 +120,9 @@ fn type_binding_is_known(state: &SchemaState, ty: &str, known_path: bool) -> boo
     }
     let identity = object_type_identity(ty, state, &state.search_path);
     if let Some(key) = &identity {
-        let absent = state.enums.get(key).is_some_and(|e| e.possibly_dropped);
-        if absent || state.uncertain_domains.contains(key) {
+        let row = state.possibly_removed_tables.contains(key);
+        let enumeration = state.enums.get(key).is_some_and(|e| e.possibly_dropped);
+        if row || enumeration || state.uncertain_domains.contains(key) {
             return false;
         }
     }

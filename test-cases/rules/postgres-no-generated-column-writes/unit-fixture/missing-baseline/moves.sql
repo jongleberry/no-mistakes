@@ -1,3 +1,9 @@
+UPDATE before_change SET g = 1;
+ALTER TABLE public.before_change DROP COLUMN g;
+ALTER TABLE public.before_change ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+DROP TABLE IF EXISTS archive.before_change;
+ALTER TABLE IF EXISTS before_change SET SCHEMA archive;
+UPDATE archive.before_change SET g = 1;
 DROP TABLE IF EXISTS archive.refilled;
 ALTER TABLE IF EXISTS refilled SET SCHEMA archive;
 UPDATE archive.refilled SET g = 1;

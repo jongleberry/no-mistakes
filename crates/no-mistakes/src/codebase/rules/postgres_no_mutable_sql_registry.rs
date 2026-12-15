@@ -5,17 +5,19 @@ use super::postgres_sql_cross_file::{
 };
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
-mod write_index;
 mod writes;
-use writes::{mutated_exports, MutatedExport};
+use no_mistakes_postgres_rules::no_mutable_sql_registry::{
+    matching_writer, message, MutatedExport,
+};
+use writes::mutated_exports;
 
-pub const RULE_ID: &str = "postgres-no-mutable-sql-registry";
+pub use no_mistakes_postgres_rules::no_mutable_sql_registry::RULE_ID;
 
 pub(crate) fn check_with_graph(
     root: &Path,
@@ -126,19 +128,15 @@ fn registry_finding(
         ),
         Provenance::ProcessEnv(_) => return None,
     };
-    let matched = writes
-        .iter()
-        .find(|write| write.producer == unique.producer && write.exported == unique.exported)?;
-    let producer = relative_slash_path(root, &matched.producer);
-    let writer = relative_slash_path(root, &matched.writer);
+    let writer = matching_writer(writes, &unique.producer, &unique.exported)?;
+    let producer = relative_slash_path(root, &unique.producer);
+    let writer = relative_slash_path(root, writer);
     Some(finding(
         root,
         RULE_ID,
         &call.file,
         call.call.line,
-        format!(
-            "Cross-file write to exported registry `{name}` in {producer} ({writer}) reaches SQL identifier interpolation in this executor call. Member assignment after export is not a declared literal map. Consolidate the literal registry in {producer} and import it; const does not freeze members."
-        ),
+        message(name, &producer, &writer),
         Some(name.to_string()),
         Some(producer),
     ))

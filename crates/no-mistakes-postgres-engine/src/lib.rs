@@ -16,6 +16,7 @@ pub mod generated_replay;
 pub mod hooks;
 pub mod lock_inventory;
 pub mod lock_reason;
+pub mod no_mutable_sql_registry;
 pub mod no_offset;
 pub mod no_test_state_mutation;
 pub mod on_conflict;

@@ -1,24 +1,21 @@
-use crate::codebase::dependencies::extract::{
-    ValueAssignedMutations, ValueExpression, ValueMutationHistory,
+//! Index member writes once per writer using prepared value-flow facts.
+use no_mistakes_ts_facts::extract::{
+    ValueAssignedMutations, ValueExpression, ValueFlowFacts, ValueMutationHistory,
 };
-use crate::codebase::ts_source::facts::TsFileFacts;
+
 use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
-pub(super) struct WriteIndex {
+pub struct WriteIndex {
     writes: FxHashSet<String>,
     namespace: FxHashMap<String, std::collections::BTreeSet<String>>,
     #[cfg(feature = "test-instrumentation")]
-    pub(super) work: usize,
+    pub work: usize,
 }
 impl WriteIndex {
-    pub(super) fn new(ts: Option<&TsFileFacts>) -> Self {
+    pub fn new(flow: &ValueFlowFacts) -> Self {
         let mut result = Self::default();
-        let Some(ts) = ts else {
-            return result;
-        };
-        for by_name in ts
-            .value_flow
+        for by_name in flow
             .receiver_mutations
             .iter()
             .flat_map(|histories| histories.values())
@@ -44,7 +41,7 @@ impl WriteIndex {
                 }
             }
         }
-        for call in &ts.value_flow.calls {
+        for call in &flow.calls {
             result.record();
             if is_property_mutator(&call.callee) {
                 if let Some(ValueExpression::Named { name, .. }) = call.arguments.first() {
@@ -54,10 +51,10 @@ impl WriteIndex {
         }
         result
     }
-    pub(super) fn member_write(&self, local: &str) -> bool {
+    pub fn member_write(&self, local: &str) -> bool {
         self.writes.contains(local)
     }
-    pub(super) fn namespace_writes(&self, local: &str) -> Vec<String> {
+    pub fn namespace_writes(&self, local: &str) -> Vec<String> {
         self.namespace
             .get(local)
             .map_or_else(Vec::new, |names| names.iter().cloned().collect())
@@ -93,3 +90,6 @@ fn nested_write(history: &ValueMutationHistory) -> bool {
 fn named_members(assigned: Option<&ValueAssignedMutations>) -> bool {
     assigned.is_some_and(|assigned| !assigned.members.is_empty() || assigned.dynamic.is_some())
 }
+
+#[cfg(test)]
+mod tests;

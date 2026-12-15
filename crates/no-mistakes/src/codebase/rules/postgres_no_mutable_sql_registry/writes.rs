@@ -4,13 +4,10 @@ use super::super::postgres_sql_cross_file::{
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::dependencies::graph::{DepGraph, TsFactLookup};
-use std::path::{Path, PathBuf};
-
-pub(super) struct MutatedExport {
-    pub producer: PathBuf,
-    pub exported: String,
-    pub writer: PathBuf,
-}
+use crate::codebase::ts_source::facts::TsFileFacts;
+use no_mistakes_postgres_engine::no_mutable_sql_registry::WriteIndex;
+use no_mistakes_postgres_rules::no_mutable_sql_registry::MutatedExport;
+use std::path::Path;
 
 pub(super) fn mutated_exports(
     graph: &DepGraph,
@@ -22,22 +19,9 @@ pub(super) fn mutated_exports(
         let Some(ts) = facts.get_ts_facts(writer) else {
             continue;
         };
-        if ts.parse_error.is_some() || ts.operational_error.is_some() {
+        let Some(index) = writer_index(ts) else {
             continue;
-        }
-        if !ts
-            .imported_bindings
-            .iter()
-            .any(|binding| !binding.is_type_only)
-            && !ts
-                .value_flow
-                .bindings
-                .iter()
-                .any(|binding| binding.owner.is_none())
-        {
-            continue;
-        }
-        let index = super::write_index::WriteIndex::new(Some(ts));
+        };
         for binding in &ts.imported_bindings {
             if binding.is_type_only {
                 continue;
@@ -90,17 +74,8 @@ pub(super) fn mutated_exports(
             }
         }
     }
-    out.sort_by(|left, right| {
-        left.producer
-            .cmp(&right.producer)
-            .then(left.exported.cmp(&right.exported))
-            .then(left.writer.cmp(&right.writer))
-    });
-    out.dedup_by(|left, right| {
-        left.producer == right.producer
-            && left.exported == right.exported
-            && left.writer == right.writer
-    });
+    out.sort();
+    out.dedup();
     out
 }
 
@@ -116,4 +91,23 @@ fn push_write(out: &mut Vec<MutatedExport>, unique: Option<UniqueExport>, writer
         exported: unique.exported,
         writer: writer.to_path_buf(),
     });
+}
+
+pub(super) fn writer_index(ts: &TsFileFacts) -> Option<WriteIndex> {
+    if ts.parse_error.is_some() || ts.operational_error.is_some() {
+        return None;
+    }
+    if !ts
+        .imported_bindings
+        .iter()
+        .any(|binding| !binding.is_type_only)
+        && !ts
+            .value_flow
+            .bindings
+            .iter()
+            .any(|binding| binding.owner.is_none())
+    {
+        return None;
+    }
+    Some(WriteIndex::new(&ts.value_flow))
 }

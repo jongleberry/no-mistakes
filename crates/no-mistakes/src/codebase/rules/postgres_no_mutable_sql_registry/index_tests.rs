@@ -1,5 +1,5 @@
 use super::super::postgres_sql_cross_file::{registry_route, RegistryRoutes};
-use super::write_index::WriteIndex;
+use super::writes::writer_index;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::codebase::dependencies::graph::test_support::from_typed_maps;
@@ -49,7 +49,7 @@ fn many_require_routes_index_fact_rows_and_edges_once() {
     // Cold, unused route indexes do not visit or retain any fact rows.
     assert_eq!(routes.work.get(), [0; 3]);
     let ts = facts.get_ts_facts(&writer).unwrap();
-    let writes = WriteIndex::new(Some(ts));
+    let writes = writer_index(ts).unwrap();
     let bindings = &ts.value_flow.bindings;
     assert_eq!(bindings.len(), 96);
     let mut first = None;

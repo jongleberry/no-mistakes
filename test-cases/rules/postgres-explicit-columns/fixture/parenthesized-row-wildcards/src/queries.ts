@@ -46,3 +46,11 @@ query(`SELECT (address).* FROM contacts AS c`);
 query(`SELECT (payload).* FROM envelopes AS payload`);
 
 query(`SELECT (w).* FROM widgets AS w JOIN uncataloged AS u ON u.id = w.id`);
+
+query(`SELECT (payload).* FROM envelopes, (SELECT 1 AS a) AS payload`);
+
+query(`SELECT (w).* FROM widgets AS w(w, label)`);
+
+query(`SELECT (address).* FROM contacts AS address(id, renamed_addr)`);
+
+query(`SELECT (address).* FROM contact_envelopes AS address`);

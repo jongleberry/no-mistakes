@@ -5,7 +5,9 @@ pub(in crate::explicit_columns) enum FragmentStarKind {
     ParenthesizedIdent {
         ident: String,
         scope_relations: Vec<String>,
+        explicit_columns: Vec<String>,
         has_opaque_scope_relation: bool,
+        matched_local_non_base: bool,
     },
     StaticCast,
     UnrecognizedExpr,
@@ -39,10 +41,37 @@ pub(in crate::explicit_columns) struct Rel {
     pub(in crate::explicit_columns) table: String,
     pub(in crate::explicit_columns) alias: Option<String>,
     pub(in crate::explicit_columns) join_aliases: Vec<String>,
+    pub(in crate::explicit_columns) explicit_columns: Vec<String>,
+    pub(in crate::explicit_columns) has_column_aliases: bool,
     pub(in crate::explicit_columns) is_local_derived: bool,
     pub(in crate::explicit_columns) physical_target: bool,
     pub(in crate::explicit_columns) hidden_by_join_alias: bool,
     pub(in crate::explicit_columns) depth: usize,
+}
+
+pub(super) fn alias_columns(alias: Option<&sqlparser::ast::TableAlias>) -> Vec<String> {
+    alias
+        .map(|a| {
+            a.columns
+                .iter()
+                .map(|c| no_mistakes_postgres_sql::idents::ident_key(&c.name))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub(super) fn opaque_derived_rel(alias: Option<&sqlparser::ast::TableAlias>) -> Rel {
+    Rel {
+        table: String::new(),
+        alias: alias.map(|a| super::ident_ref(&a.name)),
+        join_aliases: Vec::new(),
+        explicit_columns: alias_columns(alias),
+        has_column_aliases: false,
+        is_local_derived: true,
+        physical_target: false,
+        hidden_by_join_alias: false,
+        depth: 0,
+    }
 }
 
 #[derive(Clone, Copy)]

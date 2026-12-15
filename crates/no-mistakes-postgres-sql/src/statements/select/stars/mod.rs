@@ -22,6 +22,7 @@ pub(super) fn returning(
 struct BaseRel {
     table: String,
     alias: Option<String>,
+    has_column_aliases: bool,
 }
 
 pub(super) fn collect(
@@ -67,11 +68,8 @@ fn collect_items(
                     let ident_norm = ident_key(ident);
                     let key = relation_part_key(&ident_norm);
                     let matched = resolve(&scope.rels, &ObjectName::from(vec![ident.clone()]));
-                    if matched.is_none()
-                        && scope.local_non_base_names.iter().any(|name| name == &key)
-                    {
-                        continue;
-                    }
+                    let matched_local_non_base =
+                        matched.is_none() && scope.local_non_base_names.iter().any(|n| n == &key);
                     push(
                         out,
                         matched.map_or("", |rel| rel.table.as_str()),
@@ -83,6 +81,7 @@ fn collect_items(
                             scope_relations: scope.relation_names(),
                             scope_explicit_columns: scope.explicit_columns.clone(),
                             has_opaque_scope_relation: scope.has_opaque_relation,
+                            matched_local_non_base,
                         },
                     );
                 }

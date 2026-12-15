@@ -60,3 +60,15 @@ export function fragmentParenthesizedIdentUncatalogedPeer(extra?: SQLStatement) 
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function fragmentExplicitColumnAlias(extra?: SQLStatement) {
+  const q = sql`SELECT (w).* FROM widgets AS w(w, label) WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function fragmentColumnShadowsDerivedAlias(extra?: SQLStatement) {
+  const q = sql`SELECT (payload).* FROM envelopes, (SELECT 1 AS a) AS payload WHERE 1 = 1`;
+  if (extra) q.append(extra);
+  return query(q);
+}

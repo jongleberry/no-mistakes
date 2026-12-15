@@ -77,11 +77,13 @@ fn push_resolved_name(
     paren_ident: Option<String>,
     out: &mut Vec<FragmentStar>,
 ) {
-    let make_kind = || match &paren_ident {
+    let make_kind = |matched_local_non_base: bool| match &paren_ident {
         Some(ident) => FragmentStarKind::ParenthesizedIdent {
             ident: ident.clone(),
             scope_relations: token_scope_relations(ctx, returning),
+            explicit_columns: Vec::new(),
             has_opaque_scope_relation: token_scope_is_opaque(ctx),
+            matched_local_non_base,
         },
         None => FragmentStarKind::Relation,
     };
@@ -90,23 +92,28 @@ fn push_resolved_name(
     });
     if !resolved.is_empty() {
         for (relation, physical, is_cte) in resolved {
-            if !is_cte {
+            if !is_cte || paren_ident.is_some() {
                 out.push(FragmentStar {
                     returning,
-                    physical_target: physical,
+                    physical_target: physical && !is_cte,
                     qualifier: qualifier.clone(),
-                    relation: Some(relation),
+                    relation: (!is_cte).then_some(relation),
                     within_function: func.clone(),
                     line: pos.0,
                     column: pos.1,
-                    kind: make_kind(),
+                    kind: make_kind(is_cte),
                 });
             }
         }
-    } else if !qualifier
-        .as_deref()
-        .is_some_and(|name| is_known_cte_or_derived(ctx, name))
+    } else if paren_ident.is_some()
+        || !qualifier
+            .as_deref()
+            .is_some_and(|name| is_known_cte_or_derived(ctx, name))
     {
+        let matched_local_non_base = paren_ident.is_some()
+            && qualifier
+                .as_deref()
+                .is_some_and(|name| is_known_cte_or_derived(ctx, name));
         out.push(FragmentStar {
             returning,
             physical_target: false,
@@ -115,7 +122,7 @@ fn push_resolved_name(
             within_function: func,
             line: pos.0,
             column: pos.1,
-            kind: make_kind(),
+            kind: make_kind(matched_local_non_base),
         });
     }
 }

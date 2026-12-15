@@ -164,4 +164,6 @@ impl<S: RuleSources> StarEnv<'_, S> {
 }
 
 #[cfg(test)]
+mod row_wildcard_tests;
+#[cfg(test)]
 mod tests;

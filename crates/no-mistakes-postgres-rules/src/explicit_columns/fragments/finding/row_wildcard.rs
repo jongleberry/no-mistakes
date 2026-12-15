@@ -46,15 +46,20 @@ impl FileScanner<'_> {
         let FragmentStarKind::ParenthesizedIdent {
             ident,
             scope_relations,
+            explicit_columns,
             has_opaque_scope_relation,
+            matched_local_non_base,
         } = &star.kind
         else {
             return;
         };
+        let mut saw_local_non_base = *matched_local_non_base;
         let candidates: Vec<_> = resolved_relations(star, ctx)
             .into_iter()
             .filter(|(rel, phys)| {
-                !self.is_local_relation_alias(star, ctx, pieces, index, rel, *phys)
+                let is_local = self.is_local_relation_alias(star, ctx, pieces, index, rel, *phys);
+                saw_local_non_base |= is_local;
+                !is_local
             })
             .map(|(rel, _)| rel)
             .collect();
@@ -79,7 +84,12 @@ impl FileScanner<'_> {
                 .iter()
                 .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
 
-        if candidates.is_empty() && all_scope.is_empty() && !has_opaque {
+        if candidates.is_empty()
+            && all_scope.is_empty()
+            && explicit_columns.is_empty()
+            && !has_opaque
+            && !saw_local_non_base
+        {
             if star
                 .qualifier
                 .as_deref()
@@ -102,8 +112,9 @@ impl FileScanner<'_> {
                 ident,
                 matched_relation: matched,
                 scope_relations: &all_scope,
-                scope_explicit_columns: &[],
+                scope_explicit_columns: explicit_columns,
                 has_opaque_scope_relation: has_opaque,
+                matched_local_non_base: saw_local_non_base,
                 kind,
             },
             self.opts,

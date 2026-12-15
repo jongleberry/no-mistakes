@@ -88,7 +88,7 @@ fn parenthesized_row_wildcard_token_fallback_edges() {
         ),
         (
             "WITH cte AS (SELECT id FROM wide) SELECT (cte).* FROM cte WHERE id =",
-            vec![],
+            vec![None],
         ),
         (
             "SELECT (unparseable !!).* FROM wide w WHERE id =",

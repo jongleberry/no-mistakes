@@ -1,8 +1,9 @@
 use super::dml::{visit_join_constraint, visit_table_args};
 use super::ident_ref;
+use super::types::{alias_columns, opaque_derived_rel};
 use super::{collect_query_projection, FragmentStar, Rel, Scope};
 use no_mistakes_postgres_sql::idents::{object_name_ident, object_name_identity};
-use no_mistakes_postgres_sql::star_projection::WholeRowUses;
+use no_mistakes_postgres_sql::star_projection::{derived_output_columns, WholeRowUses};
 use sqlparser::ast::{OrderByExpr, Select, TableFactor, TableWithJoins};
 
 pub(super) fn extend_outer(local: &[Rel], outer: &[Rel]) -> Vec<Rel> {
@@ -89,6 +90,8 @@ fn push_factor(
                     table: String::new(),
                     alias: binding.map(ident_ref),
                     join_aliases: Vec::new(),
+                    explicit_columns: alias_columns(alias.as_ref()),
+                    has_column_aliases: false,
                     is_local_derived: true,
                     physical_target: false,
                     hidden_by_join_alias: false,
@@ -98,10 +101,14 @@ fn push_factor(
             }
             let table = object_name_identity(name);
             let is_cte = name.0.len() == 1 && scope.ctes.iter().any(|cte| cte == &table);
+            let explicit_columns = alias_columns(alias.as_ref());
+            let has_column_aliases = !is_cte && !explicit_columns.is_empty();
             rels.push(Rel {
                 table,
                 alias: alias.as_ref().map(|a| ident_ref(&a.name)),
                 join_aliases: Vec::new(),
+                explicit_columns,
+                has_column_aliases,
                 is_local_derived: is_cte,
                 physical_target: false,
                 hidden_by_join_alias: false,
@@ -125,15 +132,11 @@ fn push_factor(
             } else {
                 collect_query_projection(subquery, scope, false, narrowed, &[], out);
             }
-            rels.push(Rel {
-                table: String::new(),
-                alias: alias.as_ref().map(|a| ident_ref(&a.name)),
-                join_aliases: Vec::new(),
-                is_local_derived: true,
-                physical_target: false,
-                hidden_by_join_alias: false,
-                depth: 0,
-            });
+            let mut rel = opaque_derived_rel(alias.as_ref());
+            if rel.explicit_columns.is_empty() {
+                rel.explicit_columns = derived_output_columns(subquery).unwrap_or_default();
+            }
+            rels.push(rel);
         }
         TableFactor::NestedJoin {
             table_with_joins,
@@ -154,7 +157,15 @@ fn push_factor(
             }
             rels.extend(inner);
         }
-        _ => {}
+        TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::UNNEST { alias, .. }
+        | TableFactor::JsonTable { alias, .. }
+        | TableFactor::XmlTable { alias, .. }
+        | TableFactor::OpenJsonTable { alias, .. } => {
+            rels.push(opaque_derived_rel(alias.as_ref()));
+        }
+        _ => rels.push(opaque_derived_rel(None)),
     }
 }
 

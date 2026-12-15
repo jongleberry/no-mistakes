@@ -1,5 +1,6 @@
 use sqlparser::ast::{
-    Distinct, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetOperator, SetQuantifier,
+    Distinct, Expr, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, SetOperator,
+    SetQuantifier,
 };
 
 mod ctes;
@@ -9,6 +10,33 @@ mod whole_row;
 pub use ctes::narrowed_ctes;
 pub use qualified::{classify_qualified_wildcard, QualifiedWildcardTarget};
 pub use whole_row::WholeRowUses;
+
+pub fn derived_output_columns(query: &Query) -> Option<Vec<String>> {
+    let mut body = query.body.as_ref();
+    while let SetExpr::Query(inner) = body {
+        body = &inner.body;
+    }
+    let SetExpr::Select(select) = body else {
+        return None;
+    };
+    let mut cols = Vec::with_capacity(select.projection.len());
+    for item in &select.projection {
+        match item {
+            SelectItem::ExprWithAlias { alias, .. } => {
+                cols.push(crate::idents::ident_key(alias));
+            }
+            SelectItem::UnnamedExpr(Expr::Identifier(id)) => {
+                cols.push(crate::idents::ident_key(id));
+            }
+            SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => {
+                cols.push(crate::idents::ident_key(parts.last()?));
+            }
+            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..) => return None,
+            _ => {}
+        }
+    }
+    Some(cols)
+}
 
 pub fn query_order(query: &Query) -> &[OrderByExpr] {
     match query.order_by.as_ref().map(|order| &order.kind) {

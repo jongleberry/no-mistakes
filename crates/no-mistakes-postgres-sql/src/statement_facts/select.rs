@@ -74,6 +74,7 @@ pub enum SqlStarTargetKind {
         scope_relations: Vec<String>,
         scope_explicit_columns: Vec<String>,
         has_opaque_scope_relation: bool,
+        matched_local_non_base: bool,
     },
     StaticCast,
     UnrecognizedExpr,

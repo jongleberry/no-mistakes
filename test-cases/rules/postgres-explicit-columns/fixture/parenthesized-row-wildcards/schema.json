@@ -20,5 +20,13 @@
         "payload": { "dataType": "widgets", "ordinalPosition": 2 }
       }
     }
+  },
+  "views": {
+    "contact_envelopes": {
+      "columns": {
+        "address": { "dataType": "address_record", "ordinalPosition": 1 },
+        "payload": { "dataType": "widgets", "ordinalPosition": 2 }
+      }
+    }
   }
 }

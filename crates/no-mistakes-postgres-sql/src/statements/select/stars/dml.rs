@@ -28,6 +28,7 @@ fn collect(
                         .table_alias
                         .as_ref()
                         .map(|alias| relation_part_key(&ident_key(&alias.alias))),
+                    has_column_aliases: false,
                 };
                 emit(
                     &target,
@@ -148,6 +149,7 @@ fn target_factor(factor: &TableFactor) -> Option<BaseRel> {
             alias: alias
                 .as_ref()
                 .map(|alias| relation_part_key(&ident_key(&alias.name))),
+            has_column_aliases: false,
         }),
         _ => None,
     }

@@ -1,7 +1,8 @@
 use super::super::super::predicates::base_table;
 use super::BaseRel;
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
-use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableAlias, TableFactor, TableWithJoins};
+use crate::star_projection::derived_output_columns;
+use sqlparser::ast::{TableAlias, TableFactor, TableWithJoins};
 
 #[derive(Default)]
 pub(super) struct StarScope {
@@ -40,13 +41,18 @@ impl StarScope {
                     if table.is_empty() {
                         return;
                     }
+                    let has_column_aliases = alias.as_ref().is_some_and(|a| !a.columns.is_empty());
+                    if has_column_aliases {
+                        self.has_opaque_relation = true;
+                        record_alias_columns(alias.as_ref(), &mut self.explicit_columns);
+                    }
                     self.rels.push(BaseRel {
                         table,
                         alias: alias
                             .as_ref()
                             .map(|alias| relation_part_key(&ident_key(&alias.name))),
+                        has_column_aliases,
                     });
-                    record_alias_columns(alias.as_ref(), &mut self.explicit_columns);
                 } else {
                     self.has_opaque_relation = true;
                     let key = alias
@@ -100,7 +106,11 @@ impl StarScope {
     }
 
     pub(super) fn relation_names(&self) -> Vec<String> {
-        self.rels.iter().map(|rel| rel.table.clone()).collect()
+        self.rels
+            .iter()
+            .filter(|rel| !rel.has_column_aliases)
+            .map(|rel| rel.table.clone())
+            .collect()
     }
 }
 
@@ -108,27 +118,4 @@ fn record_alias_columns(alias: Option<&TableAlias>, out: &mut Vec<String>) {
     if let Some(alias) = alias {
         out.extend(alias.columns.iter().map(|col| ident_key(&col.name)));
     }
-}
-
-fn derived_output_columns(query: &Query) -> Option<Vec<String>> {
-    let mut body = query.body.as_ref();
-    while let SetExpr::Query(inner) = body {
-        body = &inner.body;
-    }
-    let SetExpr::Select(select) = body else {
-        return None;
-    };
-    let mut cols = Vec::with_capacity(select.projection.len());
-    for item in &select.projection {
-        match item {
-            SelectItem::ExprWithAlias { alias, .. } => cols.push(ident_key(alias)),
-            SelectItem::UnnamedExpr(Expr::Identifier(id)) => cols.push(ident_key(id)),
-            SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => {
-                cols.push(ident_key(parts.last()?));
-            }
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..) => return None,
-            _ => {}
-        }
-    }
-    Some(cols)
 }

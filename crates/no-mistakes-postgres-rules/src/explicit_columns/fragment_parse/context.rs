@@ -67,6 +67,7 @@ fn consume_from_factor(
             if matches!(tok.token, Token::LParen) {
                 let after = skip_paren_group(tokens, paren_i);
                 let (end, alias) = read_optional_alias(tokens, after);
+                let end = consume_column_alias_list(tokens, end, ctx);
                 let inner_end = if after > paren_i + 1
                     && matches!(tokens.get(after - 1).map(|t| &t.token), Some(Token::RParen))
                 {
@@ -91,6 +92,7 @@ fn consume_from_factor(
         }
     }
     let (next_i, rel) = read_table_and_alias(tokens, index)?;
+    let next_i = consume_column_alias_list(tokens, next_i, ctx);
     if is_into {
         ctx.mutation_target = Some(rel);
     } else {
@@ -176,6 +178,20 @@ fn consume_clause_relation(
         }
         state.in_from = false;
         state.in_join = false;
+    }
+    index
+}
+
+fn consume_column_alias_list(
+    tokens: &[TokenWithSpan],
+    index: usize,
+    ctx: &mut FragmentContext,
+) -> usize {
+    if let Some((lp_i, tok)) = next_code(tokens, index) {
+        if matches!(tok.token, Token::LParen) {
+            ctx.has_derived_from = true;
+            return skip_paren_group(tokens, lp_i);
+        }
     }
     index
 }

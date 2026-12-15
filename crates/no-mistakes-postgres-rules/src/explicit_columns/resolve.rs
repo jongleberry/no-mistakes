@@ -1,7 +1,9 @@
-use super::finding::{matches_configured_relation, relation_width};
+mod catalog;
+
 use super::StarPolicy;
+use catalog::column_matches;
+pub(super) use catalog::resolve_known_relation;
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_postgres_sql::statements::{SqlStarProjectionFact, SqlStarTargetKind};
 
 pub(super) enum ResolvedStarTarget {
@@ -36,6 +38,7 @@ pub(super) fn resolve_star_target(
             scope_relations,
             scope_explicit_columns,
             has_opaque_scope_relation,
+            matched_local_non_base,
         } => {
             let matched = (!star.relation.is_empty()).then_some(star.relation.as_str());
             resolve_parenthesized_ident(
@@ -45,6 +48,7 @@ pub(super) fn resolve_star_target(
                     scope_relations,
                     scope_explicit_columns,
                     has_opaque_scope_relation: *has_opaque_scope_relation,
+                    matched_local_non_base: *matched_local_non_base,
                     kind,
                 },
                 opts,
@@ -60,6 +64,7 @@ pub(super) struct ParenthesizedIdentQuery<'a> {
     pub(super) scope_relations: &'a [String],
     pub(super) scope_explicit_columns: &'a [String],
     pub(super) has_opaque_scope_relation: bool,
+    pub(super) matched_local_non_base: bool,
     pub(super) kind: &'a str,
 }
 
@@ -72,21 +77,8 @@ pub(super) fn resolve_parenthesized_ident(
     let mut any_unknown_relation = false;
 
     for rel in query.scope_relations {
-        if let Some(cols) = catalog.relation_columns(rel) {
-            for col in cols {
-                if column_matches(&col.name, query.ident) {
-                    matched_targets.push(resolve_known_relation(&col.data_type, opts, catalog));
-                }
-            }
-        } else if let Some(builtin) = catalog.builtin_relation(rel) {
-            for &col in builtin.columns {
-                if column_matches(col, query.ident) {
-                    matched_targets.push(None);
-                }
-            }
-        } else {
-            any_unknown_relation = true;
-        }
+        any_unknown_relation |=
+            collect_relation_column_matches(rel, query.ident, opts, catalog, &mut matched_targets);
     }
 
     if !matched_targets.is_empty() {
@@ -108,6 +100,14 @@ pub(super) fn resolve_parenthesized_ident(
         return uncertain_ident(query.kind, query.ident);
     }
 
+    if query.matched_local_non_base {
+        return if any_unknown_relation {
+            uncertain_ident(query.kind, query.ident)
+        } else {
+            ResolvedStarTarget::NonTableColumn
+        };
+    }
+
     if !any_unknown_relation && !query.has_opaque_scope_relation {
         if let Some(rel) = query.matched_relation {
             return ResolvedStarTarget::Relation(rel.to_string());
@@ -121,44 +121,65 @@ pub(super) fn resolve_parenthesized_ident(
     uncertain_ident(query.kind, query.ident)
 }
 
+fn collect_relation_column_matches(
+    rel: &str,
+    ident: &str,
+    opts: &StarPolicy,
+    catalog: &SchemaCatalog,
+    matched_targets: &mut Vec<Option<String>>,
+) -> bool {
+    if let Some(table) = catalog.relation(rel) {
+        let incomplete = !catalog.has_column_inventory(&table.name)
+            || catalog.skipped().columns(&table.name).is_some();
+        let cols = table
+            .columns
+            .iter()
+            .map(|c| (c.name.as_str(), c.data_type.as_str()));
+        scan_relation_columns(ident, opts, catalog, cols, matched_targets);
+        return incomplete;
+    }
+    if let Some(view) = catalog.view_relation(rel) {
+        let Some(cols) = &view.columns else {
+            return true;
+        };
+        let iter = cols
+            .iter()
+            .map(|(name, col)| (name.as_str(), col.data_type.as_str()));
+        scan_relation_columns(ident, opts, catalog, iter, matched_targets);
+        return false;
+    }
+    if let Some(cols) = catalog.runtime_table_columns(rel) {
+        let iter = cols.iter().map(|c| (c.name.as_str(), c.data_type.as_str()));
+        scan_relation_columns(ident, opts, catalog, iter, matched_targets);
+        return false;
+    }
+    if let Some(builtin) = catalog.builtin_relation(rel) {
+        for &col in builtin.columns {
+            if column_matches(col, ident) {
+                matched_targets.push(None);
+            }
+        }
+        return false;
+    }
+    true
+}
+
+fn scan_relation_columns<'a>(
+    ident: &str,
+    opts: &StarPolicy,
+    catalog: &SchemaCatalog,
+    cols: impl Iterator<Item = (&'a str, &'a str)>,
+    out: &mut Vec<Option<String>>,
+) {
+    for (name, data_type) in cols {
+        if column_matches(name, ident) {
+            out.push(resolve_known_relation(data_type, opts, catalog));
+        }
+    }
+}
+
 fn uncertain_ident(kind: &str, ident: &str) -> ResolvedStarTarget {
     ResolvedStarTarget::Uncertain(format!(
         "unknown-row-wildcard: {kind} on `({ident}).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
     ))
-}
-
-fn column_matches(col_name: &str, ident: &str) -> bool {
-    col_name == ident
-        || parse_relation_identity(col_name).is_some_and(|normalized| normalized == ident)
-}
-
-pub(super) fn resolve_known_relation(
-    name: &str,
-    opts: &StarPolicy,
-    catalog: &SchemaCatalog,
-) -> Option<String> {
-    let raw = name.trim();
-    if raw.is_empty() {
-        return None;
-    }
-    let normalized = parse_relation_identity(raw);
-    for candidate in std::iter::once(raw).chain(normalized.as_deref()) {
-        if let Some(table) = catalog.relation(candidate) {
-            return Some(table.name.clone());
-        }
-        if let Some(view) = catalog.view_relation(candidate) {
-            return Some(view.name.clone());
-        }
-        if relation_width(catalog, candidate).is_some() {
-            return Some(candidate.to_string());
-        }
-        if opts
-            .relations
-            .iter()
-            .any(|configured| matches_configured_relation(configured, candidate))
-        {
-            return Some(normalized.clone().unwrap_or_else(|| raw.to_string()));
-        }
-    }
-    None
 }

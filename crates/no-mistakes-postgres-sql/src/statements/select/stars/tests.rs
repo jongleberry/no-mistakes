@@ -254,9 +254,10 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         star.target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             ident: "w".to_string(),
-            scope_relations: vec!["widgets".to_string()],
+            scope_relations: Vec::new(),
             scope_explicit_columns: vec!["w".to_string(), "label".to_string()],
-            has_opaque_scope_relation: false,
+            has_opaque_scope_relation: true,
+            matched_local_non_base: false,
         }
     );
 
@@ -269,6 +270,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             .target_kind,
         SqlStarTargetKind::ParenthesizedIdent {
             has_opaque_scope_relation: true,
+            matched_local_non_base: false,
             ..
         }
     ));
@@ -281,6 +283,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             scope_relations: Vec::new(),
             scope_explicit_columns: vec!["a".to_string(), "b".to_string()],
             has_opaque_scope_relation: false,
+            matched_local_non_base: false,
         }
     );
 
@@ -292,6 +295,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             scope_relations: Vec::new(),
             scope_explicit_columns: vec!["x".to_string()],
             has_opaque_scope_relation: true,
+            matched_local_non_base: false,
         }
     );
 
@@ -301,9 +305,23 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
         SqlStarTargetKind::ParenthesizedIdent {
             scope_relations,
             has_opaque_scope_relation: true,
+            matched_local_non_base: false,
             ..
         } if scope_relations == &vec!["widgets".to_string()]
     ));
+
+    let col_shadows_derived =
+        all_stars("SELECT (payload).* FROM envelopes, (SELECT 1 AS a) AS payload");
+    assert_eq!(
+        col_shadows_derived[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            ident: "payload".to_string(),
+            scope_relations: vec!["envelopes".to_string()],
+            scope_explicit_columns: vec!["a".to_string()],
+            has_opaque_scope_relation: false,
+            matched_local_non_base: true,
+        }
+    );
 
     let upd = extract_sql_statement_facts("UPDATE widgets AS w SET id = 1 RETURNING (w).*");
     assert!(matches!(
@@ -322,5 +340,66 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
     assert_eq!(
         call_star[0].target_kind,
         SqlStarTargetKind::UnrecognizedExpr
+    );
+
+    let nested_derived = all_stars("SELECT (id).* FROM ((SELECT a.id FROM widgets AS a)) AS x");
+    assert!(matches!(
+        &nested_derived[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent { scope_explicit_columns, .. }
+        if scope_explicit_columns == &vec!["id".to_string()]
+    ));
+
+    let values_derived = all_stars("SELECT (x).* FROM (VALUES (1)) AS x");
+    assert!(matches!(
+        &values_derived[0].target_kind,
+        SqlStarTargetKind::ParenthesizedIdent {
+            has_opaque_scope_relation: true,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn derived_output_columns_covers_nested_compound_and_values() {
+    use sqlparser::{
+        ast::{Query, SetExpr, Statement},
+        dialect::PostgreSqlDialect,
+        parser::Parser,
+    };
+
+    let parse_query = |sql: &str| match Parser::parse_sql(&PostgreSqlDialect {}, sql)
+        .unwrap()
+        .pop()
+        .unwrap()
+    {
+        Statement::Query(q) => q,
+        other => panic!("expected query, got {other:?}"),
+    };
+
+    let base = parse_query("SELECT id, t.label, 1 AS k, 42 FROM widgets AS t");
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&base),
+        Some(vec!["id".to_string(), "label".to_string(), "k".to_string()])
+    );
+
+    let wrapped = Query {
+        body: Box::new(SetExpr::Query(base)),
+        ..*parse_query("SELECT 1")
+    };
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&wrapped),
+        Some(vec!["id".to_string(), "label".to_string(), "k".to_string()])
+    );
+
+    let wildcard = parse_query("SELECT * FROM widgets");
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&wildcard),
+        None
+    );
+
+    let values = parse_query("VALUES (1)");
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&values),
+        None
     );
 }

@@ -186,3 +186,6 @@ fn write_site(
         SqlFactSite::Write(index)
     }
 }
+
+#[cfg(test)]
+mod tests;

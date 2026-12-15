@@ -1,0 +1,17 @@
+tests:
+  rust:
+    packages: [.]
+  dotnet:
+    projects:
+      unit:
+        project: Unit/Unit.csproj
+        test: true
+  swift:
+    packages: [Kit]
+changes:
+  categories:
+    inputs:
+      paths: ["inputs/**"]
+      tests: ["tests/**", "Unit/**", "Kit/Tests/**"]
+      match: 'input:{id}'
+      fallback: full-suite

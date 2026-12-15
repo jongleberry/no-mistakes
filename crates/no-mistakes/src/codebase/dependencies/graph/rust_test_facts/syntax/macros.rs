@@ -35,6 +35,18 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
     ) {
         return true;
     }
+    if *name == "cfg" && first.ident == "std" && invocation.path.leading_colon.is_some() {
+        let Ok(predicate) = syn::parse2::<syn::MetaNameValue>(invocation.tokens.clone()) else {
+            return false;
+        };
+        if predicate.path.is_ident("feature")
+            && matches!(predicate.value, Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(_), attrs }) if attrs.is_empty())
+        {
+            visitor.std_feature_cfg = true;
+            return true;
+        }
+        return false;
+    }
     if *name == "matches" {
         let Ok(arguments) = syn::parse2::<Matches>(invocation.tokens.clone()) else {
             return false;

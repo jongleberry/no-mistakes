@@ -8,7 +8,6 @@ mod manifest_files;
 mod manifests;
 mod modules;
 mod owners;
-use owners::find_owner;
 mod resolution;
 mod syntax;
 mod test_modules;
@@ -48,7 +47,7 @@ pub(crate) struct InlineTest {
 
 impl RustTestFacts {
     pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
-        find_owner(path, &self.target_owners, &self.crates)
+        owners::find_owner(path, &self.target_owners, &self.crates)
     }
 
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
@@ -84,6 +83,7 @@ pub(super) fn collect(
             roots: &prep.roots,
             external: &prep.external_targets,
             packages: &prep.crates,
+            raw: &prep.raw,
         },
         &mut facts.target_owners,
         sources,

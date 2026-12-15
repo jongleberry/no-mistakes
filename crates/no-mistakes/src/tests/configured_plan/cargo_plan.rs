@@ -65,7 +65,7 @@ pub(super) fn cargo_fallback_selection(
     let changes = changed_files.iter().chain(deleted_files);
     let mut uncertain = BTreeSet::new();
     if !changed_files.is_empty() || !deleted_files.is_empty() {
-        uncertain.extend(&facts.unresolved_fixture_readers);
+        uncertain.extend(ctx.uncertain_readers(true));
         uncertain.extend(facts.failed.iter().filter(|path| {
             facts.test_module_targets.contains_key(*path) || facts.explicit_test_helper(path)
         }));

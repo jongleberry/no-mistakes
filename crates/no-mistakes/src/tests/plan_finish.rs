@@ -1,5 +1,4 @@
 mod cargo_merge;
-pub(crate) use cargo_merge::cargo_commands_or_targets;
 
 use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, TestPlan};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;

@@ -1,0 +1,12 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&selection).unwrap()"
+---
+{
+  "fallback": true,
+  "files": [
+    "src/lib.rs",
+    "tests/a.rs",
+    "tests/b.rs"
+  ]
+}

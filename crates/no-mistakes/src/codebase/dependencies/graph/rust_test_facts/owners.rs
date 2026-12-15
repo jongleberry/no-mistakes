@@ -39,6 +39,7 @@ pub(super) struct OwnershipInput<'a, 'b> {
     pub(super) inventory: &'a PathSet,
     pub(super) roots: &'b PathSet,
     pub(super) external: &'b [(PathBuf, PathBuf)],
+    pub(super) raw: &'b FxHashMap<PathBuf, toml::Value>,
     pub(super) packages: &'a FxHashMap<PathBuf, Package>,
 }
 
@@ -54,6 +55,7 @@ pub(super) fn owned_files<'a>(
         roots,
         external,
         packages,
+        raw,
     } = input;
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
@@ -120,9 +122,21 @@ pub(super) fn owned_files<'a>(
     files
         .iter()
         .filter_map(|file| {
-            let parsed = parsed.remove(file.as_path())?;
+            let mut parsed = parsed.remove(file.as_path())?;
             let owner_dir = find_owner(file, owners, packages)?;
-            let owner = packages.get_key_value(owner_dir)?.0.as_path();
+            let (dir, package) = packages.get_key_value(owner_dir)?;
+            let owner = dir.as_path();
+            if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
+                // Only modern editions resolve absolute paths via the extern prelude.
+                if package.legacy(|| Some(file))
+                    || raw
+                        .get(owner)
+                        .is_none_or(super::manifests::workspace_deps::binds_std)
+                {
+                    source.unjudgeable_test_macro = true;
+                    source.unresolved_fixture_read = true;
+                }
+            }
             Some((file, owner, parsed))
         })
         .collect()

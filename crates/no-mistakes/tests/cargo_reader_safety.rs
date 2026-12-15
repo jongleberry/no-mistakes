@@ -308,3 +308,78 @@ fn opted_in_benches_keep_shared_tests_and_custom_harnesses() {
         );
     }
 }
+
+#[test]
+fn reader_scope_and_manifest_ownership() {
+    for (fixture, changed, options, snapshot) in [
+        ("reader-scope", "app/tests/a.rs", &[][..], "independent"),
+        (
+            "reader-scope",
+            "app/tests/a.rs",
+            &["--config", "all.yml"],
+            "configured",
+        ),
+        (
+            "reader-scope",
+            "app/tests/a.rs",
+            &["--config", "dependent.yml"],
+            "transitive",
+        ),
+        (
+            "virtual",
+            "nested/Cargo.toml",
+            &["--global-config-fallback=false"],
+            "nested",
+        ),
+        (
+            "virtual",
+            "nested/Cargo.toml",
+            &["--global-config-fallback=true"],
+            "global",
+        ),
+        (
+            "virtual",
+            "Cargo.toml",
+            &["--global-config-fallback=false"],
+            "combined",
+        ),
+        ("feature", "tests/a.rs", &[], "feature"),
+        ("shadow", "tests/a.rs", &[], "shadow"),
+        ("opaque-cfg", "tests/a.rs", &[], "opaque-cfg"),
+        ("alias", "tests/a.rs", &[], "alias"),
+        ("std-alias", "tests/a.rs", &[], "std-alias"),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let mut args = vec!["--changed-file", changed];
+        args.extend_from_slice(options);
+        let plan = plan_cargo_in(&root, &args);
+        let selection = serde_json::json!({
+            "fallback": plan["fallback_triggered"],
+            "files": selected_files(&plan),
+        });
+        insta::assert_snapshot!(snapshot, serde_json::to_string_pretty(&selection).unwrap());
+    }
+}
+
+#[test]
+fn mixed_commands_preserve_native_groups() {
+    let root = cargo_workspace_fixture().with_file_name("mixed-native");
+    for report in ["report.json", "focused.json"] {
+        let output = super::run(&[
+            "tests",
+            "plan",
+            "--root",
+            root.to_str().unwrap(),
+            "--changes",
+            report,
+            "--format",
+            "commands",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        insta::assert_snapshot!(report, super::stdout(&output));
+    }
+}

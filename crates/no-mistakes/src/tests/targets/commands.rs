@@ -4,15 +4,23 @@ use anyhow::{bail, Result};
 use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
 
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
-    if plan
+    let mut commands = Vec::new();
+    // Cargo has already merged module filters. Native runners use the grouped
+    // rows below so a full suite subsumes its individual class filters.
+    for target in plan
         .execution_targets
         .iter()
-        .any(|target| target.runner == "cargo")
+        .filter(|t| t.runner == "cargo")
     {
-        return crate::tests::plan_finish::cargo_commands_or_targets(plan);
+        let mut command = target.base_command.clone();
+        command.extend_from_slice(&target.runner_args);
+        commands.push(shell_join(&command));
     }
-    let mut commands = Vec::new();
+    let merged_cargo = !commands.is_empty();
     for row in plan.execution_rows() {
+        if merged_cargo && row.target.runner == "cargo" {
+            continue;
+        }
         let mut command = row.target.base_command.to_vec();
         command.extend_from_slice(row.target.runner_args);
         commands.push(shell_join(&command));

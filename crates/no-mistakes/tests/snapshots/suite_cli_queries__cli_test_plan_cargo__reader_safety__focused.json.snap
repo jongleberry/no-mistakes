@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "super::stdout(&output)"
+---
+cargo test --manifest-path Cargo.toml -p subject --test smoke
+dotnet test Unit/Unit.csproj --no-restore --filter 'FullyQualifiedName~ExampleTests'
+swift test --package-path Kit --filter '^KitTests\.(ExampleTests)/'

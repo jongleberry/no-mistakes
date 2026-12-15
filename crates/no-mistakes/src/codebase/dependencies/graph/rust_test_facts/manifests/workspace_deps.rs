@@ -183,3 +183,8 @@ pub(in super::super) fn member_paths(
         })
         .collect()
 }
+
+// A renamed dependency can replace the standard crate in the extern prelude.
+pub(in super::super) fn binds_std(manifest: &toml::Value) -> bool {
+    dep_entries(manifest).iter().any(|(name, _)| *name == "std")
+}

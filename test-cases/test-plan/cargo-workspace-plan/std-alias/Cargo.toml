@@ -1,0 +1,9 @@
+[package]
+name = "subject"
+version = "0.1.0"
+edition = "2021"
+[features]
+png = []
+
+[dependencies]
+std = { package = "replacement", path = "replacement" }

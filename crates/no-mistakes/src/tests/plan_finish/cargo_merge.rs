@@ -1,6 +1,6 @@
 #[path = "cargo_package.rs"]
 mod cargo_package;
-use super::{GroupedExecutionTarget, TestPlan};
+use super::GroupedExecutionTarget;
 use std::collections::{BTreeMap, BTreeSet};
 
 type CargoMergeKey = (
@@ -62,32 +62,6 @@ pub(super) fn merge_cargo_execution_targets(
         }
     }
     out
-}
-
-pub(crate) fn cargo_commands_or_targets(plan: &TestPlan) -> Vec<String> {
-    let mut commands = Vec::new();
-    if !plan.execution_targets.is_empty() {
-        for target in &plan.execution_targets {
-            if target.runner == "cargo" {
-                let mut cmd = target.base_command.clone();
-                cmd.extend(target.runner_args.iter().cloned());
-                commands.push(crate::tests::targets::shell_join(&cmd));
-            }
-        }
-    }
-    for test in &plan.selected_tests {
-        for target in &test.targets {
-            if target.runner == "cargo" && !plan.execution_targets.is_empty() {
-                continue;
-            }
-            let mut cmd = target.base_command.clone();
-            cmd.extend(target.runner_args.iter().cloned());
-            commands.push(crate::tests::targets::shell_join(&cmd));
-        }
-    }
-    commands.sort();
-    commands.dedup();
-    commands
 }
 
 fn combine_cargo_bucket(

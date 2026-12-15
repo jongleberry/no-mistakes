@@ -14,6 +14,7 @@ use module_attributes::{cfg_test, module_path};
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
     pub(super) has_test_functions: bool,
     pub(super) has_macro_def: bool,

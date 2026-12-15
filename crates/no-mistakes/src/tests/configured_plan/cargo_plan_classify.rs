@@ -12,6 +12,8 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) traced: &'a HashSet<String>,
 }
 
+mod scope;
+
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
@@ -29,6 +31,7 @@ pub(super) fn classify_cargo_trigger(
     let name = path.file_name().and_then(|n| n.to_str());
     let owner = owner_pkg_dir(facts, view, path);
 
+    if facts.workspace_deps.workspace_manifests.contains(path) && ctx.nested_workspace(path, owner.as_deref()) { return; }
     if name == Some("Cargo.lock")
         || (view.workspace_config_fallback
             && facts.workspace_deps.workspace_manifests.contains(path))

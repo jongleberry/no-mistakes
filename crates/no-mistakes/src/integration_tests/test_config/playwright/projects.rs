@@ -157,3 +157,40 @@ impl super::PlaywrightProject {
         }
     }
 }
+
+pub(super) fn effective_directory_known(
+    project: &super::Options,
+    root: &super::Options,
+    policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
+    any_unknown: &mut bool,
+) -> anyhow::Result<bool> {
+    let known_only = matches!(
+        policy,
+        crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(_)
+    );
+    let mut is_unknown = |flag| {
+        *any_unknown |= flag;
+        flag && known_only
+    };
+    if !project.directory_known(policy)? || is_unknown(project.directory_unknown) {
+        return Ok(false);
+    }
+    if project.test_dir.is_none()
+        && (!root.directory_known(policy)? || is_unknown(root.directory_unknown))
+    {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+pub(super) fn record_unknown_directory(
+    path: &Path,
+    root_object: &oxc_ast::ast::ObjectExpression<'_>,
+    source: &str,
+) {
+    crate::integration_tests::runner_config::record_unresolved_projects(
+        path,
+        project_line(root_object, source),
+        crate::codebase::playwright_hooks::UnresolvedPlaywrightCause::Directory,
+    );
+}

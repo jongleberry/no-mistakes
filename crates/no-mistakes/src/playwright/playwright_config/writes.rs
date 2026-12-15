@@ -100,6 +100,7 @@ pub(super) fn filter_bindings<'a>(
         depth: 0,
         confined_span: None,
         active_returns: RefCell::new(BTreeSet::new()),
+        generator_reads: Vec::new(),
     };
     writes.visit_program(program);
     let exported =
@@ -110,6 +111,7 @@ pub(super) fn filter_bindings<'a>(
             writes.invalid.insert(symbol, Mutation::Write);
         }
     }
+    writes.check_generator_reads(profile);
     let opaque = super::ast_nav::export_value(program, bindings, |call| {
         writes.config_wrapper(call.callee.get_inner_expression())
     })
@@ -150,6 +152,7 @@ struct Writes<'s, 'a> {
     pending: Vec<(Target, Mutation)>,
     aliases: BTreeMap<SymbolId, Vec<Target>>,
     maps: std::collections::BTreeSet<(SymbolId, String)>,
+    generator_reads: Vec<(oxc_span::Span, String, Target)>,
     name_only: bool,
     strict_all: bool,
     imports: Option<ImportContext<'s>>,

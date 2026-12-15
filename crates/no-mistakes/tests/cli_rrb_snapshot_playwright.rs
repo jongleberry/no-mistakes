@@ -232,6 +232,35 @@ fn playwright_config_arguments_json_matches_snapshot() {
             case("helper", root, ".helper.yml"),
             case("alias", root, ".alias.yml"),
             case("namespace", root, ".namespace.yml"),
+            case(
+                "primitive_define_config",
+                root,
+                ".primitive-define-config.yml",
+            ),
+            case("primitive_helper", root, ".primitive-helper.yml"),
+        ],
+    );
+}
+
+#[test]
+fn playwright_computed_accessors_json_matches_snapshot() {
+    let root = "test-cases/check-runner/playwright-computed-accessors/fixture";
+    assert_saved_fixture(
+        "playwright_computed_accessors",
+        &[
+            case("project_computed", root, ".project-computed.yml"),
+            case(
+                "project_computed_settled",
+                root,
+                ".project-computed-settled.yml",
+            ),
+            case(
+                "root_computed_inherited",
+                root,
+                ".root-computed-inherited.yml",
+            ),
+            case("root_computed_settled", root, ".root-computed-settled.yml"),
+            case("root_computed_empty", root, ".root-computed-empty.yml"),
         ],
     );
 }

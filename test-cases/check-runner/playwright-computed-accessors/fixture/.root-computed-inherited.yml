@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: root-computed-inherited.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

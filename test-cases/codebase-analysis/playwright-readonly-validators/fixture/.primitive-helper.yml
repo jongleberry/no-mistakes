@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: primitive-helper.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

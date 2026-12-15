@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: project-computed.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

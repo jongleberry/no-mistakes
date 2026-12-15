@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "project_computed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "project-computed.config.ts",
+          "message": "project-computed.config.ts: cannot determine Playwright projects. The effective testDir is unknown. Set a literal testDir after any spreads or computed keys.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project_computed_settled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root_computed_empty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "root-computed-empty.config.ts",
+          "message": "root-computed-empty.config.ts: cannot determine Playwright projects. The effective testDir is unknown. Set a literal testDir after any spreads or computed keys.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "root_computed_inherited": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "root-computed-inherited.config.ts",
+          "message": "root-computed-inherited.config.ts: cannot determine Playwright projects. The effective testDir is unknown. Set a literal testDir after any spreads or computed keys.",
+          "property": "projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "root-computed-inherited.config.ts:4: Playwright testIgnore cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode).",
+        "root-computed-inherited.config.ts:4: Playwright testMatch cannot be fully analyzed statically; test selection and coverage are uncertain for this project. Use string globs or supported RegExp literals (without lookaround, backreferences, Unicode character classes, identity escapes, or v-mode)."
+      ]
+    }
+  },
+  "root_computed_settled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

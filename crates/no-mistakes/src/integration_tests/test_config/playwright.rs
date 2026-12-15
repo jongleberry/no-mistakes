@@ -75,10 +75,19 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
     }
+    let mut any_unknown_dir = false;
     if project_options.is_empty() {
+        let known = projects::effective_directory_known(
+            &Options::default(),
+            &root_options,
+            policy,
+            &mut any_unknown_dir,
+        )?;
+        if any_unknown_dir && unresolved.is_none() {
+            projects::record_unknown_directory(path, root_object, source);
+        }
         return Ok(ParsedPlaywrightConfig {
-            projects: root_options
-                .directory_known(policy)?
+            projects: known
                 .then(|| merge_project(config_dir, &root_options, None))
                 .into_iter()
                 .collect(),
@@ -86,9 +95,12 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     }
     let mut projects = Vec::new();
     for mut project_options in project_options {
-        if !project_options.directory_known(policy)?
-            || (project_options.test_dir.is_none() && !root_options.directory_known(policy)?)
-        {
+        if !projects::effective_directory_known(
+            &project_options,
+            &root_options,
+            policy,
+            &mut any_unknown_dir,
+        )? {
             continue;
         }
         if unproved_binding {
@@ -103,6 +115,9 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             &root_options,
             Some(project_options),
         ));
+    }
+    if any_unknown_dir && unresolved.is_none() {
+        projects::record_unknown_directory(path, root_object, source);
     }
     Ok(ParsedPlaywrightConfig { projects })
 }

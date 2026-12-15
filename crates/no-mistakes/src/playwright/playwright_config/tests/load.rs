@@ -447,6 +447,18 @@ fn literal_projects_after_dynamic_properties_preserve_directory_diagnostics() {
         }
         let error = load_config("mutated.config.ts").err().unwrap();
         assert!(error.to_string().contains("remove later writes"), "{error}");
+        let inherited = load_config("inherited-filters.config.ts").unwrap();
+        assert_eq!(inherited.projects.len(), 1);
+        let project = &inherited.projects[0];
+        assert_eq!(project.test_dir, "browser");
+        if resolver.is_none() {
+            assert!(project.test_match.is_empty() && project.test_ignore.is_empty());
+            assert!(!inherited.matcher_warnings(&root).is_empty());
+        } else {
+            assert_eq!(project.test_match, vec!["**/*.e2e.ts"]);
+            assert_eq!(project.test_ignore, vec!["**/wip/**"]);
+            assert!(inherited.matcher_warnings(&root).is_empty());
+        }
     }
 }
 

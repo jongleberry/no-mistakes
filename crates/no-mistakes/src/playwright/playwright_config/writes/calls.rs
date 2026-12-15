@@ -121,9 +121,15 @@ impl<'a> Writes<'_, 'a> {
                 for argument in self.roots(expr) {
                     // Yield can expose an argument even without a local write. Preserve
                     // parameter links too, since nested writes can reach shared settings.
-                    if func.generator && !self.primitive_property(expr, argument.symbol) {
-                        self.pending
-                            .push((argument.clone().unwrapped(), super::Mutation::Call));
+                    if func.generator {
+                        if let Some((id_span, prop)) = super::primitive::static_member_property(expr)
+                        {
+                            self.generator_reads
+                                .push((id_span, prop, argument.clone()));
+                        } else {
+                            self.pending
+                                .push((argument.clone().unwrapped(), super::Mutation::Call));
+                        }
                     }
                     if let Some(param) = func.params.items.get(index) {
                         self.bind_pattern(unwrap_assignment_pattern(&param.pattern), argument);

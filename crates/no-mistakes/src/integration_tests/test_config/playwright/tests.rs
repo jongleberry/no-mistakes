@@ -76,3 +76,86 @@ fn playwright_imported_default_records_the_selection_failure() {
         ]
     );
 }
+
+#[test]
+fn computed_accessors_preserve_uncertainty_for_root_and_project_directories() {
+    use crate::codebase::playwright_hooks::UnresolvedPlaywrightCause;
+    use crate::integration_tests::{
+        prepare_runner_configs, runner_config::take_unresolved_projects,
+    };
+    use crate::playwright::test_support::fixture_path;
+
+    let root = fixture_path(&["check-runner", "playwright-computed-accessors"]);
+    let tsconfig = TsConfig::default();
+
+    for (file, expected_scopes, expected_cause) in [
+        (
+            "project-computed.config.ts",
+            vec!["sibling"],
+            Some(UnresolvedPlaywrightCause::Directory),
+        ),
+        (
+            "project-computed-override.config.ts",
+            vec!["sibling"],
+            Some(UnresolvedPlaywrightCause::Directory),
+        ),
+        ("project-computed-settled.config.ts", vec!["settled"], None),
+        (
+            "root-computed-inherited.config.ts",
+            vec!["sibling"],
+            Some(UnresolvedPlaywrightCause::Directory),
+        ),
+        (
+            "root-computed-all-explicit.config.ts",
+            vec!["sibling"],
+            None,
+        ),
+        ("root-computed-settled.config.ts", vec!["settled"], None),
+        (
+            "root-computed-empty.config.ts",
+            vec![],
+            Some(UnresolvedPlaywrightCause::Directory),
+        ),
+        (
+            "root-computed-default.config.ts",
+            vec![],
+            Some(UnresolvedPlaywrightCause::RootComputedKey),
+        ),
+    ] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let configs = prepare_runner_configs(
+            &root,
+            &Default::default(),
+            std::slice::from_ref(&path),
+            &tsconfig,
+        );
+        let first = std::cell::OnceCell::new();
+        let ((issues, projects), _) = configs.with_request_cache(None, || {
+            let parsed = crate::ast::with_program(&path, &source, |program, source| {
+                parse_program_with_resolver(
+                    program,
+                    source,
+                    &path,
+                    &root,
+                    &ImportResolver::new(&tsconfig),
+                    crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(&first),
+                )
+                .unwrap()
+            })
+            .unwrap();
+            (
+                take_unresolved_projects(),
+                parsed.into_projects(&root, file),
+            )
+        });
+        assert!(first.get().is_none(), "{file}: {:?}", first.get());
+        let scopes: Vec<_> = projects
+            .iter()
+            .filter_map(|project| project.scope.as_deref())
+            .collect();
+        assert_eq!(scopes, expected_scopes, "{file}");
+        let actual_cause = issues.first().map(|issue| issue.cause);
+        assert_eq!(actual_cause, expected_cause, "{file}: {issues:?}");
+    }
+}

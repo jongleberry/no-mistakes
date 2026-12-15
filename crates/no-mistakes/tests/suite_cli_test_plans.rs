@@ -30,6 +30,8 @@ mod cli_test_plan_scope;
 mod cli_test_plan_scope_manifests;
 #[path = "cli_test_plan_scope_playwright.rs"]
 mod cli_test_plan_scope_playwright;
+#[path = "cli_test_plan_playwright_computed_accessors.rs"]
+mod cli_test_plan_playwright_computed_accessors;
 #[path = "cli_test_plan_scope_workflow_devdeps.rs"]
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]

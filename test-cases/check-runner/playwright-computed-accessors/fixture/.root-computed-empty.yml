@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: root-computed-empty.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository

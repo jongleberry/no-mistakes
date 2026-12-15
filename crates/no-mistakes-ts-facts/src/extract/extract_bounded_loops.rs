@@ -32,7 +32,10 @@ impl ImportCollector {
         }
         let calls = ChunkCalls {
             collector: self,
-            written_roots,
+            written_roots: guards.writes.iter()
+                .filter(|(_, offsets)| offsets.iter().any(|offset| !guards.ordered_member_writes.contains(offset)))
+                .filter_map(|(key, _)| key.split('.').next())
+                .collect(),
             counter,
             array,
             step,
@@ -43,7 +46,7 @@ impl ImportCollector {
             carry_edges: FxHashMap::default(),
             shared_item_write: false,
             item_objects: FxHashSet::default(),
-            invalidated: FxHashSet::default(),
+            invalidated: ChunkInvalidations::default(),
             offsets: Vec::new(),
         };
         for offset in calls.batch_offsets(&statement.body) {

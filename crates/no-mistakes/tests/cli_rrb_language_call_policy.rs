@@ -220,6 +220,11 @@ fn query_reached_per_item_receiver_dispatch() {
                 ".no-mistakes.yml",
             ),
             rule(
+                "binding_defaults",
+                "query-reached-per-item/binding-defaults",
+                ".no-mistakes.yml",
+            ),
+            rule(
                 "defaults",
                 "query-reached-per-item/receiver-defaults",
                 ".no-mistakes.yml",

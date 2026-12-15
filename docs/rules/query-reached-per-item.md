@@ -23,6 +23,14 @@ row loses it. A captured mutable array can also change before a callback runs,
 and two settings paths initialized from the same object can change together.
 In either case the rule reports the read when it cannot prove a stable batch.
 
+Reading a scalar from a chunk keeps the batch intact. Mutating the chunk
+through an array or object alias invalidates the proof for later reads on
+that path. Passing a single indexed item alongside a batch still counts.
+
+A loop can also run a query in a destructured parameter default. For
+`function load({ page = query() })`, both `load({})` and
+`load({ page: undefined })` run the initializer. Supplying a page skips it.
+
 A loop can reach a query through an override on a constructed subclass or
 through a direct call to a base method with `super`. A new finding can
 therefore expose an existing round trip even when the loop itself is unchanged.

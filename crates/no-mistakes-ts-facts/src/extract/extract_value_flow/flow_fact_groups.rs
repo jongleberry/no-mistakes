@@ -6,6 +6,13 @@ pub struct WrittenMemberValue {
     pub value: ValueExpression,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DefaultRange {
+    pub span: std::ops::Range<u32>,
+    pub slot: usize,
+    pub path: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CallbackFacts {
     /// Callback projections keyed by call span and normalized argument index.
@@ -27,8 +34,8 @@ pub struct CallbackFacts {
     pub array_spread_calls: FxHashSet<u32>,
     /// Indices in ValueFlowFacts::returns with array shape but unknown elements.
     pub spread_array_returns: FxHashSet<usize>,
-    /// Top-level default initializer ranges in parameter order.
-    pub initializer_ranges: FxHashMap<CallableId, Vec<(u32, u32, usize)>>,
+    /// Default spans, argument slots and binding paths in source order.
+    pub initializer_ranges: FxHashMap<CallableId, Vec<DefaultRange>>,
     pub discarded_calls: FxHashSet<(u32, u32)>,
     pub generators_with_simple_parameters: FxHashSet<CallableId>,
 }

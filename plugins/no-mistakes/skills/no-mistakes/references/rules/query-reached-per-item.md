@@ -333,7 +333,7 @@ library convention; configure exact exported type and factory/member paths.
 
 Use exact `{file, callee, line}` entries as a reviewed rollout baseline. Omit
 `line` to allow that callee throughout one file; omit `callee` to allow the file.
-Remove baseline entries as helpers gain batch equivalents.
+Remove only baseline entries reported by `unused-allow-entry`.
 
 ### Finite groups, batches, and keyset pages
 
@@ -755,8 +755,8 @@ entries are also reported when unused. Remove obsolete entries or correct their
 selectors; see [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail.
-On upgrade, remove entries that targeted a newly recognized batch call, such
-as a query on a local slice or a tagged SQL call with mapped batch substitutions.
+On upgrade, remove only entries reported by `unused-allow-entry`. Keep broad
+allowances that still match individual-item findings.
 `ignore` omits unused-entry diagnostics.
 See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

@@ -1,4 +1,18 @@
 impl ChunkCalls<'_, '_> {
+    fn invalidate_references(&mut self, expression: &Expression<'_>, include_members: bool) {
+        if !include_members && expression.get_inner_expression().as_member_expression().is_some() {
+            let mut origins = FxHashSet::default();
+            self.retained_origins(expression, false, &mut origins);
+            self.invalidated.extend(origins);
+            return;
+        }
+        for name in cursor_plain_references(expression, include_members) {
+            if let Some(binding) = self.values.get(name.as_str()) {
+                self.invalidated.extend(binding.retained_origins(false));
+            }
+        }
+    }
+
     fn alternative_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<u32>) {
         let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
         if let Some((left, right)) = chunk_alternatives(expression) {
@@ -61,7 +75,7 @@ impl ChunkCalls<'_, '_> {
             if self.read_only_map_result(call).is_some() || self.is_batch_slice_copy(call))
         {
             // Fall back to referenced bindings when the result is not proven fresh.
-            let references = callback_escape_references(expression)
+            let references = self.callback_escape_references(expression)
                 .unwrap_or_else(|| cursor_plain_references(expression, false));
             for name in references {
                 if let Some(binding) = self.values.get(name.as_str()) {
@@ -84,31 +98,57 @@ fn chunk_alternatives<'e, 'a>(
     }
 }
 
-fn callback_escape_references(expression: &Expression<'_>) -> Option<FxHashSet<String>> {
-    let params = match expression {
-        Expression::ArrowFunctionExpression(function) => &function.params,
-        Expression::FunctionExpression(function) => &function.params,
-        _ => return None,
-    };
+impl ChunkCalls<'_, '_> {
+    fn callback_escape_references(&self, expression: &Expression<'_>) -> Option<FxHashSet<String>> {
+        if !matches!(expression, Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) {
+            return None;
+        }
+        let mut captures = ChunkCaptures { calls: self, names: FxHashSet::default() };
+        captures.visit_expression(expression);
+        Some(captures.names)
+    }
+}
 
-    struct CalledReceivers(FxHashSet<String>);
+struct ChunkCaptures<'b, 'c, 'a> {
+    calls: &'b ChunkCalls<'c, 'a>,
+    names: FxHashSet<String>,
+}
 
-    impl<'a> Visit<'a> for CalledReceivers {
-        fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-            // Array slice reads its receiver and returns a copy.
-            if !matches!(&call.callee, Expression::StaticMemberExpression(member)
-                if member.property.name == "slice")
+impl<'a> Visit<'a> for ChunkCaptures<'_, '_, '_> {
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        let spans = &self.calls.collector.bounded_domains.value_binding_spans;
+        if let Some(binding) = self.calls.values.get(id.name.as_str()) {
+            if spans.get(&id.span.start).is_none_or(|offset|
+                *offset == binding_offset(spans, binding.declaration))
             {
-                self.0.extend(cursor_plain_references(&call.callee, true));
+                self.names.insert(id.name.to_string());
             }
-            walk::walk_call_expression(self, call);
         }
     }
 
-    let mut references = CalledReceivers(cursor_plain_references(expression, false));
-    references.visit_expression(expression);
-    for binding in params.items.iter().flat_map(|param| param.pattern.get_binding_identifiers()) {
-        references.0.remove(binding.name.as_str());
+    fn visit_expression(&mut self, expression: &Expression<'a>) {
+        // Assignment targets are visited separately and still count as writes.
+        if !matches!(expression, Expression::StaticMemberExpression(member)
+            if member.property.name == "length" && matches!(member.object, Expression::Identifier(_))
+                && self.calls.argument(&member.object) == ChunkValue::Batch)
+        {
+            walk::walk_expression(self, expression);
+        }
     }
-    Some(references.0)
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        // A lookup or fresh copy cannot write its receiver. Its arguments still can.
+        if matches!(&call.callee, Expression::StaticMemberExpression(member)
+            if !call.optional && !member.optional
+                && matches!(member.property.name.as_str(), "slice" | "includes" | "indexOf" | "lastIndexOf")
+                && matches!(&member.object, Expression::Identifier(_))
+                && self.calls.argument(&member.object) == ChunkValue::Batch)
+        {
+            for argument in &call.arguments {
+                self.visit_argument(argument);
+            }
+        } else {
+            walk::walk_call_expression(self, call);
+        }
+    }
 }

@@ -1,0 +1,9 @@
+effects:
+  postgres:
+    functions: [read]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: [projection.mts, mutable-overwrites.mts]
+    options:
+      effects: [postgres]

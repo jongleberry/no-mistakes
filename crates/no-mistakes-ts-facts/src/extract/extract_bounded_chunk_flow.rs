@@ -1,4 +1,5 @@
 include!("extract_bounded_chunk_carries.rs");
+include!("extract_bounded_chunk_branches.rs");
 
 impl<'a> ChunkCalls<'_, 'a> {
     fn batch_offsets(mut self, body: &Statement<'a>) -> Vec<u32> {
@@ -16,7 +17,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             // An enclosing binding or a var can still hold an item at the next
             // loop entry. Replay with those bindings until they stop growing.
             self.offsets.clear();
-            self.invalidated.clear();
+            self.invalidated = ChunkInvalidations::default();
             self.item_objects.clear();
             self.mutable_items.clear();
             self.values.clear();
@@ -47,7 +48,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             object_origin,
         });
         let value = self.argument(init);
-        if value == ChunkValue::Independent {
+        if value == ChunkValue::Independent && self.alias_binding(init).is_none() {
             return;
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
@@ -71,6 +72,9 @@ impl<'a> ChunkCalls<'_, 'a> {
             {
                 self.retained_origins(init, false, &mut tracked.contained);
             }
+            member if member.as_member_expression().is_some() => {
+                self.retained_origins(init, false, &mut tracked.contained);
+            }
             _ => {}
         }
         if self.written_roots.contains(name) {
@@ -84,14 +88,6 @@ impl<'a> ChunkCalls<'_, 'a> {
             return None;
         };
         self.values.get(id.name.as_str())
-    }
-
-    fn invalidate_references(&mut self, expression: &Expression<'_>, include_members: bool) {
-        for name in cursor_plain_references(expression, include_members) {
-            if let Some(binding) = self.values.get(name.as_str()) {
-                self.invalidated.extend(binding.retained_origins(false));
-            }
-        }
     }
 
     fn read_only_map_result(&self, call: &CallExpression<'_>) -> Option<ChunkValue> {
@@ -139,14 +135,21 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         self.visit_chunk_assignment(assignment, None);
     }
 
+    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+        self.alternatives(
+            |arm| arm.visit_expression(&expr.consequent),
+            |arm| arm.visit_expression(&expr.alternate),
+        );
+    }
+
     fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
         self.visit_expression(&statement.test);
         if let Some(alternate) = &statement.alternate {
-            let after_test = self.invalidated.clone();
-            self.visit_statement(&statement.consequent);
-            let after_consequent = std::mem::replace(&mut self.invalidated, after_test);
-            self.visit_statement(alternate);
-            self.invalidated.extend(after_consequent);
+            self.alternatives(
+                |arm| arm.visit_statement(&statement.consequent),
+                |arm| arm.visit_statement(alternate),
+            );
         } else {
             self.visit_statement(&statement.consequent);
         }

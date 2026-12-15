@@ -41,3 +41,33 @@ export async function filterReplacement(ids: string[]) {
     await read(chunk, filter);
   }
 }
+
+export async function cleanReset(ids: string[], mutate: (obj: unknown) => void) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { id: ids[i] };
+    filter = { id: 'all' };
+    await read(chunk, filter);
+  }
+}
+
+export async function aliasReset(ids: string[], mutate: (obj: unknown) => void) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { id: ids[i] };
+    filter = { id: 'all' };
+    const alias = filter;
+    alias.id = ids[i];
+    await read(chunk, filter);
+  }
+}
+
+export async function escapeReset(ids: string[], mutate: (obj: unknown) => void) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { id: ids[i] };
+    filter = { id: 'all' };
+    mutate(filter);
+    await read(chunk, filter);
+  }
+}

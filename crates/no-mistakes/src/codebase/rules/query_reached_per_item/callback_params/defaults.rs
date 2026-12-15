@@ -17,9 +17,9 @@ impl Entry {
             .callbacks
             .initializer_ranges
             .get(&site.caller_id?)?;
-        let index = ranges.partition_point(|(_, end, _)| *end <= site.offset);
-        let &(start, _, parameter) = ranges.get(index)?;
-        (start <= site.offset).then_some(Self::Default(parameter))
+        let index = ranges.partition_point(|range| range.span.end <= site.offset);
+        let start = ranges.get(index)?.span.start;
+        (start <= site.offset).then_some(Self::Default(index))
     }
 
     pub(super) fn runs(

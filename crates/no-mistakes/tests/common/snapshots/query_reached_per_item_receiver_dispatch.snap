@@ -51,6 +51,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "binding_defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via nested → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function nested({ opts: { page: result = loadBinding(write) } }: { opts: { page?: number } }) {",
+          "target": "storage: nested → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via missing → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function missing({ page = loadBinding(write) }: { page?: unknown }) { return page }",
+          "target": "storage: missing → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 36,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via pair → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "fresh = loadBinding(write),",
+          "target": "storage: pair → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via tuple → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function tuple([page = loadBinding(write)]: unknown[]) { return page }",
+          "target": "storage: tuple → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via fetchPage → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function fetchPage({ page = loadBinding(write) }: { page?: unknown }) { return page }",
+          "target": "storage: fetchPage → loadBinding → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "controls": {
     "exitCode": 1,
     "report": {

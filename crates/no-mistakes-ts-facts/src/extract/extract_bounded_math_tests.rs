@@ -13,20 +13,7 @@ export async function run(ids: string[], size: number) {
 "#;
 
 fn per_item_count(source: &str) -> usize {
-    let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
-    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    extract_import_facts_from_program_with_source_and_demands(
-        &parsed.program,
-        source,
-        false,
-        true,
-        false,
-    )
-    .per_item_calls
-    .iter()
-    .filter(|call| call.callee == "read" && !call.bounded_batch)
-    .count()
+    unbounded_read_lines(source).len()
 }
 
 #[test]
@@ -115,11 +102,22 @@ fn chunk_mapper_fallback_resolves_saved_lexical_bindings() {
 }
 
 #[test]
-fn chunk_item_provenance_clears_after_a_definite_scalar_overwrite() {
+fn chunk_item_provenance_requires_a_stable_replacement() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
     );
-    assert_eq!(per_item_count(source), 3);
+    assert_eq!(unbounded_read_lines(source), [22, 31, 41, 61, 71]);
+}
+
+#[test]
+fn chunk_projections_retain_nested_aliases_and_item_provenance() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/projection.mts"
+    );
+    assert_eq!(
+        unbounded_read_lines(source),
+        [22, 32, 42, 52, 60, 69, 78, 94, 102, 144, 152, 161, 169, 187, 195]
+    );
 }
 
 #[test]

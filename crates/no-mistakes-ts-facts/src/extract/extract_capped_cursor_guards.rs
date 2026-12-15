@@ -3,6 +3,7 @@ struct CursorGuards<'c> {
     bindings: FxHashSet<String>,
     shadowed_bindings: FxHashSet<String>,
     writes: FxHashMap<String, Vec<u32>>,
+    ordered_member_writes: FxHashSet<u32>,
     opaque: bool,
     chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
@@ -54,6 +55,13 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        // Only defer writes the ordered visitor will actually see. Destructuring
+        // targets and writes inside mapper bodies keep the loop-wide guard.
+        if self.chunk_source.is_some() && !self.chunk_mapper
+            && matches!(chunk_assignment_root(&assignment.left), Some((_, true)))
+        {
+            self.ordered_member_writes.insert(assignment.span.start);
+        }
         for (name, _, _) in extract_value_flow::write_targets::targets(&assignment.left) {
             self.writes
                 .entry(name)

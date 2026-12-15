@@ -1,3 +1,4 @@
+include!("extract_binding_defaults.rs");
 // Additional eligibility facts never remove the historical syntactic call edges.
 fn record_dead_statement_suffix(collector: &mut ImportCollector, statements: &[Statement<'_>]) {
     if !collector.collect_call_eligibility {
@@ -148,12 +149,16 @@ fn record_callable_eligibility(
     if conditional {
         if let Some(owner) = collector.current_function_id() {
             if collector.collect_per_item_calls {
+                let mut ranges = Vec::new();
                 for (index, param) in params.items.iter().enumerate() {
+                    binding_defaults(&param.pattern, index, &mut Vec::new(), &mut ranges);
                     if let Some(initializer) = &param.initializer {
                         let span = initializer.span();
-                        collector.value_flow.callbacks.initializer_ranges.entry(owner)
-                            .or_default().push((span.start, span.end, index));
+                        ranges.push(extract_value_flow::DefaultRange { span: span.start..span.end, slot: index, path: Vec::new() });
                     }
+                }
+                if !ranges.is_empty() {
+                    collector.value_flow.callbacks.initializer_ranges.insert(owner, ranges);
                 }
             }
             collector

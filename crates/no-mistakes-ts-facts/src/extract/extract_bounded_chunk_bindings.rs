@@ -1,3 +1,4 @@
+include!("extract_bounded_chunk_resets.rs");
 impl<'a> ChunkCalls<'_, 'a> {
     fn is_item_object(&self, name: &str) -> bool {
         self.mutable_items.get(name).and_then(|local| local.object_origin)
@@ -59,6 +60,9 @@ impl<'a> ChunkCalls<'_, 'a> {
         let name = root.name.as_str();
         let local = self.mutable_items.get(name).copied();
         if member_write {
+            if let Some(binding) = self.values.get(name) {
+                self.invalidated.extend(binding.retained_origins(false));
+            }
             if self.argument(&assignment.right) == ChunkValue::PerItem {
                 self.record_item_property_write(name, assignment.span.start, local);
             }
@@ -100,12 +104,15 @@ impl<'a> ChunkCalls<'_, 'a> {
         let value = self.argument(expression);
         if value == ChunkValue::PerItem {
             self.mark_assigned_item(name, declaration);
-        } else if value == ChunkValue::Independent
-            && definite_replacement
-            && scalar_overwrite(expression)
-        {
-            // Only a scalar replacement cannot acquire an item through a later property write.
-            self.values.remove(name);
+        } else if value == ChunkValue::Independent && definite_replacement {
+            if scalar_overwrite(expression) {
+                self.values.remove(name);
+            } else if literal_record(expression) {
+                let mut reset = ChunkBinding::per_item(declaration);
+                reset.declaration = self.mutable_items[name].declaration;
+                reset.value = ChunkValue::Independent;
+                self.values.insert(name, reset);
+            }
         }
     }
 
@@ -139,12 +146,6 @@ fn chunk_assignment_root<'a, 'b>(
     }
 }
 
-fn scalar_overwrite(expression: &Expression<'_>) -> bool {
-    let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
-    (expression.is_literal() && !matches!(expression, Expression::RegExpLiteral(_)))
-        || expression.is_no_substitution_template()
-}
-
 impl<'a> ChunkCalls<'_, 'a> {
     fn remember_chunk_destructuring(
         &mut self,
@@ -167,7 +168,11 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         }
         let mut contained = FxHashSet::default();
-        self.retained_origins(init, false, &mut contained);
+        let elements = matches!(&declaration.id, BindingPattern::ArrayPattern(array)
+            if array.rest.is_none() && array.elements.iter().all(|element|
+                matches!(element.as_binding_pattern(), Some(BindingPattern::BindingIdentifier(_)))))
+            && self.argument(init) == ChunkValue::Batch;
+        self.retained_origins(init, elements, &mut contained);
         for identifier in identifiers {
             let name = identifier.name.as_str();
             if function_scoped {

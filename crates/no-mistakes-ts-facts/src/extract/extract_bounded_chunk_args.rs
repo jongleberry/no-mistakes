@@ -11,7 +11,7 @@ struct ChunkCalls<'c, 'a> {
     carry_edges: FxHashMap<&'a str, Vec<(&'a str, u32)>>,
     shared_item_write: bool,
     item_objects: FxHashSet<u32>,
-    invalidated: FxHashSet<u32>,
+    invalidated: ChunkInvalidations,
     offsets: Vec<u32>,
 }
 
@@ -89,7 +89,7 @@ impl ChunkCalls<'_, '_> {
                     return ChunkValue::PerItem;
                 }
                 if let Some(binding) = self.values.get(id.name.as_str()) {
-                    return if binding.retained_origins(false).any(|origin| self.invalidated.contains(&origin))
+                    return if binding.retained_origins(false).any(|origin| self.invalidated.origins.contains(&origin))
                     {
                         ChunkValue::PerItem
                     } else {

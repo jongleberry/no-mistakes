@@ -1,0 +1,74 @@
+use super::extract_binding_names::assignment_target_names;
+use crate::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{
+    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, Function,
+    UpdateExpression,
+};
+use oxc_ast_visit::{walk, Visit};
+
+pub(super) fn undefined_expression(expr: &Expression<'_>) -> bool {
+    matches!(
+        unwrap_ts_wrappers(expr),
+        Expression::UnaryExpression(unary)
+            if unary.operator == oxc_syntax::operator::UnaryOperator::Void
+    )
+}
+
+pub(super) fn written_identifiers(expression: &Expression<'_>) -> Vec<String> {
+    let mut visitor = WriteVisitor::default();
+    visitor.visit_expression(expression);
+    visitor.names
+}
+
+pub(super) fn identifier_written_before(writes: &[Vec<String>], expr: &Expression<'_>) -> bool {
+    let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
+        return false;
+    };
+    writes
+        .iter()
+        .any(|writes| writes.iter().any(|name| name == id.name.as_str()))
+}
+
+#[derive(Default)]
+struct WriteVisitor {
+    names: Vec<String>,
+}
+
+impl<'a> Visit<'a> for WriteVisitor {
+    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        self.names.extend(assignment_target_names(&assignment.left));
+        walk::walk_assignment_expression(self, assignment);
+    }
+
+    fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
+        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(identifier) =
+            &update.argument
+        {
+            self.names.push(identifier.name.to_string());
+        }
+        walk::walk_update_expression(self, update);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        walk::walk_call_expression(self, call);
+        match call.callee.without_parentheses() {
+            Expression::FunctionExpression(function) => {
+                if let Some(body) = &function.body {
+                    walk::walk_function_body(self, body);
+                }
+            }
+            Expression::ArrowFunctionExpression(arrow) => {
+                if let Some(body) = crate::ast::arrow_function_body(&arrow.body) {
+                    walk::walk_function_body(self, body);
+                } else if let Some(expression) = arrow.body.as_expression() {
+                    self.visit_expression(expression);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn visit_function(&mut self, _: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {}
+
+    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+}

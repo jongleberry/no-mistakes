@@ -47,8 +47,7 @@ impl Flow<'_> {
             Some(Expression::Identifier(id)) => Some(id.name.as_str()),
             _ => None,
         };
-        let len = prior.map_or(active.len(), <[Hold]>::len);
-        for (index, hold) in active.iter_mut().enumerate().take(len) {
+        for (index, hold) in active.iter_mut().enumerate() {
             let alias = {
                 let names = prior
                     .and_then(|holds| holds.get(index))

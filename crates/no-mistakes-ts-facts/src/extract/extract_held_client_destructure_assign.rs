@@ -1,6 +1,7 @@
 use super::super::extract_binding_names::{
     assignment_target_maybe_default_names, assignment_target_names,
 };
+use super::super::extract_held_client_destructure_writes::written_identifiers;
 use super::{array_element_source, default_source, source_elements, ProjectedBinding, Source};
 use oxc_ast::ast::{AssignmentTarget, AssignmentTargetMaybeDefault, Expression};
 
@@ -9,7 +10,8 @@ pub(in crate::extract) fn assignment_projections<'a>(
     init: &'a Expression<'a>,
 ) -> Vec<ProjectedBinding<'a>> {
     let mut out = Vec::new();
-    let mutated = assignment_target_names(target);
+    let mut mutated = assignment_target_names(target);
+    mutated.extend(written_identifiers(init));
     assignment_target(target, Source::Expression(init), &mutated, &mut out);
     out
 }

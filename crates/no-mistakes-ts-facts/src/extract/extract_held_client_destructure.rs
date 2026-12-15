@@ -26,6 +26,9 @@ impl<'a> ProjectedBinding<'a> {
 #[path = "extract_held_client_destructure_assign.rs"]
 mod assignment;
 
+use super::extract_held_client_destructure_writes::{
+    identifier_written_before, undefined_expression, written_identifiers,
+};
 pub(super) use assignment::{assignment_projections, unknown_assignment_projections};
 
 pub(super) fn binding_projections<'a>(
@@ -39,11 +42,12 @@ pub(super) fn binding_projections<'a>(
             Source::Expression(init),
         ));
     } else {
-        let mutated: Vec<String> = pattern
+        let mut mutated: Vec<String> = pattern
             .get_binding_identifiers()
             .iter()
             .map(|id| id.name.to_string())
             .collect();
+        mutated.extend(written_identifiers(init));
         binding_pattern(pattern, Source::Expression(init), &mutated, &mut out);
     }
     out
@@ -111,6 +115,7 @@ fn default_source<'a>(expr: &'a Expression<'a>, mutated: &[String]) -> Source<'a
 
 pub(super) struct LiteralArrayElements<'a> {
     items: Vec<LiteralArrayElement<'a>>,
+    writes: Vec<Vec<String>>,
     open_ended: bool,
 }
 
@@ -130,7 +135,9 @@ fn source_elements<'a>(source: Source<'a>) -> Option<LiteralArrayElements<'a>> {
     };
     let mut open_ended = false;
     let mut items = Vec::new();
+    let mut writes = Vec::new();
     for item in &array.elements {
+        let mut item_writes = Vec::new();
         let element = if open_ended {
             LiteralArrayElement::Unknown
         } else {
@@ -142,16 +149,30 @@ fn source_elements<'a>(source: Source<'a>) -> Option<LiteralArrayElements<'a>> {
                 ArrayExpressionElement::Elision(_) => LiteralArrayElement::Hole,
                 _ => item
                     .as_expression()
-                    .map_or(LiteralArrayElement::Unknown, LiteralArrayElement::Exact),
+                    .map_or(LiteralArrayElement::Unknown, |expression| {
+                        item_writes = written_identifiers(expression);
+                        LiteralArrayElement::Exact(expression)
+                    }),
             }
         };
         items.push(element);
+        writes.push(item_writes);
     }
-    Some(LiteralArrayElements { items, open_ended })
+    Some(LiteralArrayElements {
+        items,
+        writes,
+        open_ended,
+    })
 }
 
 fn array_element_source<'a>(elements: &LiteralArrayElements<'a>, index: usize) -> Source<'a> {
     match elements.items.get(index) {
+        Some(LiteralArrayElement::Exact(expr)) if undefined_expression(expr) => Source::Undefined,
+        Some(LiteralArrayElement::Exact(expr))
+            if identifier_written_before(&elements.writes[..index], expr) =>
+        {
+            Source::Unknown
+        }
         Some(LiteralArrayElement::Exact(expr)) => Source::Expression(expr),
         Some(LiteralArrayElement::Hole) => Source::Undefined,
         Some(LiteralArrayElement::Unknown) => Source::Unknown,

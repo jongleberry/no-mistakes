@@ -70,8 +70,12 @@ after `const original = client` and `client = replacement`, a pool query
 still reports until `original.release()`. A direct alias can also release
 the checkout while both names still refer to it. A matching position in an
 array-literal source, such as `const [alias] = [client]`, preserves that
-identity; a replacement value, uncertain default, nested non-match, or position
-made uncertain by a spread stays conservative.
+identity. A missing or provably undefined selected value, such as `void 0`,
+runs a default, so `const [alias = client] = [void 0]` preserves it too.
+Repeated targets write in destructuring order, and writes inside the source
+array can invalidate later identifier projections; a replacement value,
+uncertain default, nested non-match, or position made uncertain by a spread
+stays conservative.
 
 Inside an awaited helper, a `break` or `continue` can skip the release in a
 `do` loop.

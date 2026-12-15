@@ -12,14 +12,14 @@ pub(super) fn collect(
     requests: &[BatchCheckFactRequest],
     demands: &mut BTreeMap<PathBuf, Vec<FactDemand>>,
 ) -> Vec<CollectedDemand> {
-    collect_with_lookup_observer(session, requests, demands, &|_, _, _| {})
+    collect_inner(session, requests, demands, |_, _, _| {})
 }
 
-pub(super) fn collect_with_lookup_observer(
+fn collect_inner(
     session: &AnalysisSession,
     requests: &[BatchCheckFactRequest],
     demands: &mut BTreeMap<PathBuf, Vec<FactDemand>>,
-    on_lookup: &(dyn Fn(&Path, usize, &str) + Sync),
+    on_lookup: impl Fn(&Path, usize, &str) + Sync,
 ) -> Vec<CollectedDemand> {
     if !requests
         .iter()

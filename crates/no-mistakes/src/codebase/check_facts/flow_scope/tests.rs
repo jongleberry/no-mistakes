@@ -1,10 +1,8 @@
-use super::collect_with_lookup_observer;
+use super::collect_inner;
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::batch::{
-    collect_check_fact_batch_with_session, demands_by_path, BatchCheckFactRequest,
-};
+use crate::codebase::check_facts::batch::{tests::demands_by_path, BatchCheckFactRequest};
 use crate::codebase::check_facts::{
-    CheckFactPlan, FamilyPathScope, PlaywrightFactPlan, PlaywrightFactSelection,
+    CheckFactPlan, CheckFileFacts, FamilyPathScope, PlaywrightFactPlan, PlaywrightFactSelection,
 };
 use crate::codebase::ts_source::facts::TsFactPlan;
 use crate::codebase::ts_source::VisiblePathSnapshot;
@@ -22,12 +20,7 @@ fn flow_scope_fixture() -> (tempfile::TempDir, PathBuf) {
     (fixture, root)
 }
 
-fn batch_request(
-    session: &AnalysisSession,
-    root: &Path,
-    spec: &Path,
-    files: &[PathBuf],
-) -> BatchCheckFactRequest {
+fn batch_request(root: &Path, spec: &Path, files: &[PathBuf]) -> BatchCheckFactRequest {
     let snapshot = VisiblePathSnapshot::new(root);
     let sources = snapshot.source_store_for(root);
     let visible = snapshot.paths_for(root);
@@ -54,7 +47,6 @@ fn batch_request(
     });
     playwright.include_flow_tests([spec.to_path_buf()]);
     playwright.configure_module_resolution(tsconfig, workspace, &snapshot, root);
-    let _ = session;
     let mut plan = CheckFactPlan {
         playwright_test_flow: true,
         graph: TsFactPlan::imports(),
@@ -81,23 +73,19 @@ fn support_lookup_runs_once_per_importer_projection_and_specifier() {
     let files = vec![spec.clone(), shared.clone(), other.clone()];
     let session = AnalysisSession::new(None);
     let requests = vec![
-        batch_request(&session, &root, &spec, &files),
-        batch_request(&session, &root, &spec, &files),
+        batch_request(&root, &spec, &files),
+        batch_request(&root, &spec, &files),
     ];
 
-    let observer_requests = vec![
-        batch_request(&session, &root, &spec, &files),
-        batch_request(&session, &root, &spec, &files),
-    ];
-    let mut demands = demands_by_path(&observer_requests);
+    let mut demands = demands_by_path(&requests);
     let recorded = Arc::new(Mutex::new(Vec::<(PathBuf, usize, String)>::new()));
     let hook_log = Arc::clone(&recorded);
     let scope_root = root.clone();
-    collect_with_lookup_observer(
+    let collected = collect_inner(
         &session,
-        &observer_requests,
+        &requests,
         &mut demands,
-        &move |path, request, specifier| {
+        move |path, request, specifier| {
             if path.starts_with(&scope_root) {
                 hook_log
                     .lock()
@@ -106,7 +94,6 @@ fn support_lookup_runs_once_per_importer_projection_and_specifier() {
             }
         },
     );
-    let maps = collect_check_fact_batch_with_session(&session, requests);
 
     let mut wave_lookups = recorded.lock().unwrap().clone();
     wave_lookups.sort();
@@ -123,19 +110,30 @@ fn support_lookup_runs_once_per_importer_projection_and_specifier() {
             (shared.clone(), 1, "@playwright/test".to_string()),
         ]
     );
-    assert_eq!(maps.len(), 2);
-    for map in &maps {
-        assert!(map
-            .ts
-            .get(&spec)
+    assert!(
+        demands.is_empty(),
+        "flow wave should consume all fixture demands"
+    );
+    let mut facts_by_request: [BTreeMap<&Path, &CheckFileFacts>; 2] =
+        [BTreeMap::new(), BTreeMap::new()];
+    for (path, variants, facts) in &collected {
+        for (variant, facts) in variants.iter().zip(facts) {
+            if let Some(facts) = facts {
+                facts_by_request[variant.request].insert(path.as_path(), facts);
+            }
+        }
+    }
+    for by_path in &facts_by_request {
+        assert_eq!(by_path.len(), 3);
+        assert!(by_path
+            .get(spec.as_path())
             .and_then(|f| f.playwright_test_flow.as_ref())
             .is_some());
-        assert!(map
-            .ts
-            .get(&shared)
+        assert!(by_path
+            .get(shared.as_path())
             .and_then(|f| f.fixture_initializers.as_ref())
             .is_some());
-        assert!(map.ts.contains_key(&other));
+        assert!(by_path.contains_key(other.as_path()));
     }
 }
 
@@ -147,7 +145,7 @@ fn independent_lookups_overlap_on_multi_worker_pool() {
     let other = root.join("support/other.ts");
     let files = vec![spec.clone(), shared, other];
     let session = AnalysisSession::new(None);
-    let request = batch_request(&session, &root, &spec, &files);
+    let request = batch_request(&root, &spec, &files);
 
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(2)
@@ -159,11 +157,11 @@ fn independent_lookups_overlap_on_multi_worker_pool() {
 
     let mut demands = demands_by_path(std::slice::from_ref(&request));
     pool.install(|| {
-        collect_with_lookup_observer(
+        collect_inner(
             &session,
             std::slice::from_ref(&request),
             &mut demands,
-            &move |path, _request, specifier| {
+            move |path, _request, specifier| {
                 if path != spec_path
                     || !matches!(specifier, "../support/shared" | "../support/other")
                 {

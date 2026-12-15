@@ -1,4 +1,5 @@
 mod hits;
+mod nulls;
 mod refs;
 mod sets;
 mod types;
@@ -133,7 +134,8 @@ fn columns_from_expr(predicate: &Expr, ctx: &Ctx<'_, impl super::Projection>) ->
             | BinaryOperator::LtEq => compare(predicate, left, right, ctx),
             _ => Cols::default(),
         },
-        Expr::IsNull(expr) => hits::null_test(column_hit(expr, ctx)),
+        Expr::IsNull(expr) => nulls::test(expr, ctx),
+        Expr::Value(value) => nulls::literal(&value.value),
         Expr::Between {
             expr,
             negated: false,

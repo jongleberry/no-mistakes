@@ -109,6 +109,7 @@ pub(super) fn textual_require(
     file: &str,
     select: &SqlSelectFact,
     opts: &CompiledOptions,
+    catalog: Option<&SchemaCatalog>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for relation in &opts.relations {
@@ -120,7 +121,7 @@ pub(super) fn textual_require(
             continue;
         }
         for required in &relation.require {
-            if !contains_predicate(select, &relation.table, required) {
+            if !contains_predicate(select, &relation.table, required, catalog) {
                 findings.push(sql_finding(
                     file,
                     select.line.max(1),
@@ -156,22 +157,8 @@ fn equality_hint(predicate_sql: &str, required: &str) -> String {
     )
 }
 
-pub(super) fn contains_predicate(select: &SqlSelectFact, table: &str, required: &str) -> bool {
-    let needle = normalize(required);
-    if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
-        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    }) {
-        let mut matches = select
-            .relations
-            .iter()
-            .filter(|r| r.table.eq_ignore_ascii_case(table))
-            .peekable();
-        if matches.peek().is_some() {
-            return matches.all(|r| r.null_columns.iter().any(|name| name == column));
-        }
-    }
-    normalize(&select.predicate_sql).contains(&needle)
-}
+mod required;
+pub(super) use required::contains_predicate;
 
 fn normalize(sql: &str) -> String {
     sql.split_whitespace()

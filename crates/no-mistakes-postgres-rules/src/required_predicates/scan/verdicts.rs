@@ -70,7 +70,7 @@ fn judge(
                         .tables
                         .iter()
                         .any(|found| found.eq_ignore_ascii_case(table))
-                    && !columns::contains_predicate(select, table, required)
+                    && !columns::contains_predicate(select, table, required, catalog)
             }) {
                 SqlBranchJudgment::violation(false)
             } else {

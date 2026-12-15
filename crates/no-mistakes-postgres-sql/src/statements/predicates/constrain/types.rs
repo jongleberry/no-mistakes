@@ -44,6 +44,7 @@ pub(in super::super) struct Instance<'a> {
 
 #[derive(Default)]
 pub(super) struct Cols {
+    pub never_true: bool,
     pub null_columns: BTreeSet<String>,
     pub proven: BTreeSet<String>,
     pub pending: BTreeSet<String>,

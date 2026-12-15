@@ -35,7 +35,7 @@ pub fn statement_findings(
             continue;
         }
         findings.extend(
-            textual_require(file, select, opts)
+            textual_require(file, select, opts, catalog)
                 .into_iter()
                 .map(|finding| (SqlFactSite::Select(select_index), finding.into())),
         );

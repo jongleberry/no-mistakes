@@ -44,3 +44,14 @@ fn predicate_guarantees_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn null_ownership_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "null-ownership");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_null_ownership",
+        &[("sql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

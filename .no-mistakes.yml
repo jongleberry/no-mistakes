@@ -259,6 +259,7 @@ checks:
         - "test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity/migration.sql"
         - "test-cases/rules/postgres-no-generated-column-writes/unit-fixture/conditional-alter/schema.sql"
         - "test-cases/rules/postgres-idempotent-insert/fixture/{fail-volatile,pass-trigger-drop-keywords-in-comments}/sql/001.sql"
+        - "test-cases/rules/postgres-explicit-columns/fixture/catalog-generated-identity/schema.json"
         - "test-cases/rules/postgres-no-generated-column-writes/unit-fixture/**"
         - "crates/no-mistakes-postgres-rules/**"
         - "fixtures/performance/postgres-bounds/**"

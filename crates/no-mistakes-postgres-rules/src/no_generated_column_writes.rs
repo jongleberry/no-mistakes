@@ -3,11 +3,8 @@ use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 #[cfg(test)]
-macro_rules! write_fixture {
-    ($case:literal) => {
-        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-no-generated-column-writes/unit-fixture/write-replay/", $case))
-    };
-}
+#[macro_use]
+mod tests;
 mod catalog;
 mod scan;
 pub use scan::{
@@ -38,8 +35,6 @@ impl Policy {
         !self.trigger_maintained_columns.is_empty()
     }
 }
-#[cfg(test)]
-mod tests;
 fn trigger_columns(values: &[String]) -> Result<Vec<String>> {
     let mut names = Vec::new();
     let mut seen = Vec::new();

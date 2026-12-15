@@ -63,7 +63,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             name,
             if_exists,
             cascade,
-        } => types::drop(state, name, *if_exists, *cascade, at),
+        } => types::drop(state, name, *if_exists, *cascade, event, at),
         Event::CreateFunction(create) => {
             let (schema, name) = creation_key(state, &create.target.name);
             let key = SchemaFunctionKey {

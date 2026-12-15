@@ -151,6 +151,9 @@ fn view_source_key(
         return resolve::relation_key(state, name);
     }
     for schema in path {
+        if may_have_untracked_binding(state, schema, &name.name) {
+            return None;
+        }
         let key = (schema.clone(), name.name.clone());
         if state.relations.contains_key(&key) {
             return Some(key);

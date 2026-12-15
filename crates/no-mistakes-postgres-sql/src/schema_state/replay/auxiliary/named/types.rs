@@ -14,6 +14,7 @@ pub(super) fn drop(
     name: &SqlQualifiedName,
     if_exists: bool,
     cascade: bool,
+    event: &crate::schema_state::SqlSchemaAuxiliaryEvent,
     at: &SchemaProvenance,
 ) {
     let key = qualified_type_identity(
@@ -42,6 +43,12 @@ pub(super) fn drop(
         }
         return;
     };
+    if name.schema.is_none()
+        && super::super::super::possible_tables::earlier_untracked_binding(state, &key.0, &key.1)
+    {
+        super::super::uncertain::invalidate_named_mutation(state, event, true, at);
+        return;
+    }
     drop_known_type(state, key, cascade, at);
 }
 

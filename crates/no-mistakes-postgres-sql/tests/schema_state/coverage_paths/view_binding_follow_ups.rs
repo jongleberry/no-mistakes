@@ -242,3 +242,21 @@ fn possible_rename_between_cascade_and_retry_prevents_vacancy_proof() {
     let child = state.relation("public", "child_view").unwrap();
     assert!(!child.view.as_ref().unwrap().has_proven_presence());
 }
+
+#[test]
+fn role_schema_can_shadow_cascade_sources() {
+    let mut mistaken = Vec::new();
+    for (fixture, name) in [
+        ("replay-shadowed-retry.sql", "child_view"),
+        ("replay-shadowed-objects.sql", "type_moved"),
+        ("replay-shadowed-objects.sql", "function_moved"),
+    ] {
+        let state = replay_review_fixture(fixture);
+        if state.relation("public", name).is_some_and(|table| {
+            table.kind == SchemaRelationKind::Table && table.coverage.columns.is_proven()
+        }) {
+            mistaken.push(name);
+        }
+    }
+    assert!(mistaken.is_empty(), "{mistaken:?}");
+}

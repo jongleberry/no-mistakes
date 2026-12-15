@@ -13,6 +13,18 @@ pub(super) fn apply(
     at: &SchemaProvenance,
 ) {
     let keys = function_keys(state, &target.name, target.argument_types.as_deref());
+    if target.name.schema.is_none()
+        && keys.iter().any(|key| {
+            state
+                .search_path
+                .iter()
+                .take_while(|schema| **schema != key.schema)
+                .any(|schema| schema == "$user")
+        })
+    {
+        super::super::uncertain::invalidate_named_mutation(state, event, true, at);
+        return;
+    }
     if keys.is_empty() && cascade {
         routine_dependencies::invalidate_untracked_function(state, &target.name, true, at);
     }

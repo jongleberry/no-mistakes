@@ -1,34 +1,19 @@
-use crate::codebase::rules::{self, RuleFinding};
+use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use std::path::{Path, PathBuf};
-
-mod diagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_actions::rules::run_command_policy as moved;
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::run_command_policy::options;
 pub use no_mistakes_rules_actions::run_command_policy::RULE_ID;
+use std::path::{Path, PathBuf};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
-    rules::check_sourced_standalone(root, config, check_with_files)
+    super::check_sourced_standalone(root, config, check_with_files)
 }
 
-pub(crate) fn check_with_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-) -> Result<Vec<RuleFinding>> {
-    rules::check_with_borrowed_source_store(root, config, all_files, check_with_files_and_sources)
-}
-
-pub(crate) fn check_with_files_and_sources(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Vec<RuleFinding>> {
-    check_with_files_sources_and_deferred_suppression(root, config, all_files, sources, false)
-}
+super::borrowed_source_rule_entrypoints!();
 
 pub(crate) fn check_with_files_sources_and_deferred_suppression(
     root: &Path,
@@ -48,8 +33,6 @@ pub fn diagnostics_with_files_and_sources(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    diagnostics::run(root, config, files, sources, defer_suppression)
+    let host = NoMistakesActionsHost::new(root, config, sources);
+    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

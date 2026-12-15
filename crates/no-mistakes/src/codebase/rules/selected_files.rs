@@ -77,30 +77,6 @@ pub(crate) fn check_indexed_standalone(
     check(&root, config, &files)
 }
 
-pub(crate) fn run_selected_workflow_rule<O: DeserializeOwned + Default, C>(
-    context: super::SourcedRuleContext<'_>,
-    rule_id: &str,
-    compile: impl Fn(O) -> C,
-    include: impl Fn(&C) -> &[String],
-    scan: impl Fn(&Path, &C, &[PathBuf], &crate::codebase::ts_source::SourceStore) -> Vec<RuleFinding>,
-) -> Result<Vec<RuleFinding>> {
-    let super::SourcedRuleContext {
-        root,
-        config,
-        all_files,
-        sources,
-    } = context;
-    super::run_rule_applications(config, rule_id, |rule| {
-        let compiled = compile(rule.try_rule_options()?);
-        let (files, target_roots) = selected_rule_files_with_roots(root, config, rule, all_files)?;
-        if files.is_empty() {
-            return Ok(Vec::new());
-        }
-        let files = super::matching_files(root, include(&compiled), &files, &target_roots)?;
-        Ok(scan(root, &compiled, &files, sources))
-    })
-}
-
 pub(crate) fn configured_includes(include: Vec<String>, defaults: &[&str]) -> Vec<String> {
     if include.is_empty() {
         defaults
@@ -119,6 +95,29 @@ pub(crate) fn check_sourced_standalone(
 ) -> Result<Vec<RuleFinding>> {
     let files = discover_files(root, &config.filesystem.skip_directories);
     check(root, config, &files)
+}
+
+pub(crate) fn check_sourced_diagnostics_standalone(
+    root: &Path,
+    config: &NoMistakesConfig,
+    run: impl Fn(
+        &Path,
+        &NoMistakesConfig,
+        &[PathBuf],
+        &crate::codebase::ts_source::SourceStore,
+        bool,
+    ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics>,
+) -> Result<Vec<RuleFinding>> {
+    check_sourced_standalone(root, config, |root, config, files| {
+        super::check_with_borrowed_source_store(
+            root,
+            config,
+            files,
+            |root, config, files, sources| {
+                run(root, config, files, sources, false).map(|output| output.findings)
+            },
+        )
+    })
 }
 
 pub(crate) struct RuleGlobFilter {

@@ -1,0 +1,64 @@
+use super::super::host::ActionsRuleHost;
+use anyhow::Result;
+use no_mistakes_rule_kernel::config::analysis_policy::Effort;
+use no_mistakes_rule_kernel::config::rules::RuleDef;
+
+const PARTNER: &str = "github-actions-step-timeouts";
+
+/// Match the partner's supported options, refusing exceptions and unknown selectors.
+pub fn partner_scope(_: &RuleDef, partner: &RuleDef) -> bool {
+    partner.tests == Default::default()
+        && (partner.options.is_null()
+            || partner.options.as_mapping().is_some_and(|options| {
+                options.keys().all(|key| {
+                    matches!(
+                        key.as_str(),
+                        Some(
+                            "include"
+                                | "maxMinutes"
+                                | "allow"
+                                | "actionCaps"
+                                | "onlyConfiguredActions"
+                                | "effort"
+                                | "unanalyzable"
+                        )
+                    )
+                })
+            }))
+        && partner
+            .options
+            .get("onlyConfiguredActions")
+            .is_none_or(|only| only.as_bool() == Some(false))
+        && partner
+            .options
+            .get("allow")
+            .is_none_or(|allow| allow.as_sequence().is_some_and(Vec::is_empty))
+        && partner
+            .options
+            .get("maxMinutes")
+            .is_none_or(|cap| cap.as_u64().is_some())
+        && partner.options.get("include").is_none_or(|include| {
+            include
+                .as_sequence()
+                .is_some_and(|patterns| patterns.iter().all(|pattern| pattern.as_str().is_some()))
+        })
+}
+
+pub(super) fn certified_cap(host: &impl ActionsRuleHost, rule: &RuleDef) -> Result<Option<u64>> {
+    if host.effective_rule_analysis(rule)?.effort != Effort::Low {
+        return Ok(None);
+    }
+    Ok(host
+        .rule_applications(PARTNER)
+        .into_iter()
+        .filter(|partner| partner_scope(rule, partner))
+        .map(|partner| {
+            partner
+                .options
+                .get("maxMinutes")
+                .and_then(serde_yaml::Value::as_u64)
+                .unwrap_or(360)
+                .min(360)
+        })
+        .max())
+}

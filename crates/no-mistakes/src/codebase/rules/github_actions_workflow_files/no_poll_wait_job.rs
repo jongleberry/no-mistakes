@@ -1,15 +1,15 @@
 use crate::codebase::rules;
-use crate::codebase::rules::file_diagnostics::{self, InputUncertainty};
+use crate::codebase::rules::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(in crate::codebase::rules) use no_mistakes_rules_actions::no_poll_wait_job::{
-    compile, Options,
-};
-pub use no_mistakes_rules_actions::no_poll_wait_job::RULE_ID;
+use no_mistakes_rules_actions::rules::workflow_files::no_poll_wait_job as moved;
 use std::path::{Path, PathBuf};
+
+pub(in crate::codebase::rules) use no_mistakes_rules_actions::no_poll_wait_job::compile;
+pub use no_mistakes_rules_actions::no_poll_wait_job::RULE_ID;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -36,44 +36,6 @@ pub fn diagnostics_with_files_and_sources(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let mut output = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
-        let opts: Options = rule.try_rule_options()?;
-        let files = rules::selected_rule_files(root, config, rule, all_files)?;
-        let polls = compile(&opts)?;
-        let (mut findings, failures) = super::scan_yaml_files(
-            root,
-            &files,
-            sources,
-            RULE_ID,
-            &super::gha_kind,
-            &|rel, source, value, action| {
-                no_mistakes_rules_actions::no_poll_wait_job::check_parsed(
-                    rel,
-                    source,
-                    value,
-                    action,
-                    &polls,
-                    opts.ignore_for_loops,
-                )
-            },
-        );
-        if !defer_suppression {
-            rules::suppress_rule_findings_with_sources(root, &mut findings, sources);
-        }
-        output.findings.extend(findings);
-        output.append(file_diagnostics::application(
-            root,
-            sources,
-            config,
-            rule,
-            failures,
-            defer_suppression,
-            InputUncertainty::ReadOrParse,
-        )?);
-    }
-    Ok(file_diagnostics::sorted(output))
+    let host = NoMistakesActionsHost::new(root, config, sources);
+    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
 }
-
-#[cfg(test)]
-mod tests;

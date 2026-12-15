@@ -62,18 +62,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
 use super::ValidationContext;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
-use no_mistakes_rule_kernel::validate_options::{globs, includes, invalid, nonblank, option};
+use no_mistakes_rule_kernel::validate_options::{globs, includes, invalid, option};
 
 fn action_timeout_pair(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::github_actions_action_timeout_pair::Options = rule.strict_rule_options()?;
-    includes(&rule.rule, &options.include)?;
-    for (index, value) in options.uses.iter().enumerate() {
-        nonblank(&rule.rule, option("uses").index(index), value)?;
-    }
-    if options.nested_timeout_seconds.is_some() || options.nested_below_step_timeout {
-        nonblank(&rule.rule, option("nestedInput"), &options.nested_input)?;
-    }
-    Ok(())
+    rules::github_actions_action_timeout_pair::validate_rule(rule)
 }
 
 fn composite_step_schema(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

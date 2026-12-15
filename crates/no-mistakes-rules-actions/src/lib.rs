@@ -25,6 +25,7 @@ pub mod pinned_hash;
 pub mod pr_diff_range;
 pub mod reusable_reference;
 pub mod reusable_workflow_permissions;
+pub mod rules;
 pub mod run_command_policy;
 pub mod run_scripts;
 pub mod runner_policy;

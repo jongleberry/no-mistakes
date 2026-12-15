@@ -50,7 +50,7 @@ impl PreparedDisableDirectives {
     ) -> Result<Self> {
         sources.guard_workflows(
             super::super::github_actions_runner_policy::workflows_needing_runner_document(
-                root, config, files,
+                root, config, files, sources,
             )?,
         );
         let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();

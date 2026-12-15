@@ -1,20 +1,12 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use super::file_diagnostics::{self, InputUncertainty};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use rayon::prelude::*;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+pub use no_mistakes_rules_actions::no_insta_snapshot_updates::RULE_ID;
+use no_mistakes_rules_actions::rules::no_insta_snapshot_updates as moved;
 use std::path::{Path, PathBuf};
-
-mod scan;
-
-pub const RULE_ID: &str = "github-actions-no-insta-snapshot-updates";
-
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Options {}
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -43,26 +35,6 @@ pub fn diagnostics_with_files_and_sources(
     sources: &SourceStore,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let mut output = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
-        let _opts: Options = rule.try_rule_options()?;
-        let files = super::selected_rule_files(root, config, rule, all_files)?;
-        let findings: Vec<RuleFinding> = files
-            .par_iter()
-            .flat_map(|path| scan::check_workflow(root, path, sources))
-            .collect();
-        output.append(file_diagnostics::application(
-            root,
-            sources,
-            config,
-            rule,
-            findings,
-            defer_suppression,
-            InputUncertainty::ReadOrParse,
-        )?);
-    }
-    Ok(file_diagnostics::sorted(output))
+    let host = NoMistakesActionsHost::new(root, config, sources);
+    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
 }
-
-#[cfg(test)]
-mod tests;

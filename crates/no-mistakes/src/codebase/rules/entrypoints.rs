@@ -30,6 +30,9 @@ pub(crate) use prepared_rule_entrypoints;
 /// The language rules share the same source-owned and deferred-suppression entry points.
 macro_rules! borrowed_source_rule_entrypoints {
     () => {
+        super::borrowed_source_rule_entrypoints!(false);
+    };
+    ($defer:expr) => {
         pub fn check_with_files(
             root: &std::path::Path,
             config: &crate::config::v2::NoMistakesConfig,
@@ -50,7 +53,7 @@ macro_rules! borrowed_source_rule_entrypoints {
             sources: &crate::codebase::ts_source::SourceStore,
         ) -> anyhow::Result<Vec<super::RuleFinding>> {
             check_with_files_sources_and_deferred_suppression(
-                root, config, all_files, sources, false,
+                root, config, all_files, sources, $defer,
             )
         }
     };
@@ -60,7 +63,10 @@ pub(crate) use borrowed_source_rule_entrypoints;
 /// Required source rules expose the same two diagnostic channels at every boundary.
 macro_rules! diagnostic_source_rule_entrypoints {
     () => {
-        super::borrowed_source_rule_entrypoints!();
+        super::diagnostic_source_rule_entrypoints!(false);
+    };
+    ($defer:expr) => {
+        super::borrowed_source_rule_entrypoints!($defer);
 
         pub(crate) fn check_with_files_sources_and_deferred_suppression(
             root: &std::path::Path,

@@ -2,6 +2,7 @@ use super::{once_lock_slot, SourceStore};
 use crate::codebase::ts_source::normalize_discovery_path;
 use crate::codebase::yaml_document::{Document, SingleDocumentError};
 use dashmap::DashMap;
+pub(crate) use no_mistakes_rules_actions::rules::host::PositionalYaml;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -11,12 +12,6 @@ type Outcome = Result<Arc<Document>, SingleDocumentError>;
 pub(super) struct Slots {
     documents: DashMap<PathBuf, Arc<OnceLock<Outcome>>>,
     images: DashMap<PathBuf, Arc<OnceLock<Arc<PositionalYaml>>>>,
-}
-
-pub(crate) struct PositionalYaml {
-    pub(crate) document: Document,
-    pub(crate) incomplete_line: Option<usize>,
-    pub(crate) recovery: Option<Document>,
 }
 
 impl SourceStore {

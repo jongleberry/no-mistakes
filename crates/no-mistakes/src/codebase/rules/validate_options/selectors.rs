@@ -11,9 +11,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
         rules::github_actions_checkout_credentials::RULE_ID,
         |rule, _| {
-            rule.strict_rule_options::<rules::github_actions_checkout_credentials::Options>()?
-                .default_branch()
-                .map(drop)
+            rules::github_actions_checkout_credentials::validate_options(
+                &rule.strict_rule_options()?,
+            )
         },
     ),
     (rules::CSHARP_MAX_LINES_PER_FILE, |rule, context| {

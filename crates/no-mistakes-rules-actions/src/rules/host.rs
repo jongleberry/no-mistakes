@@ -1,0 +1,129 @@
+use crate::yaml_document::{Document, SingleDocumentError};
+use anyhow::Result;
+use no_mistakes_rule_kernel::config::analysis_policy::{EffectiveRuleAnalysis, Unanalyzable};
+use no_mistakes_rule_kernel::config::rules::RuleDef;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::path_filter::RulePathFilter;
+use no_mistakes_rule_kernel::source_access::RuleSources;
+use no_mistakes_rule_kernel::suppression::{
+    suppress_domain_findings_with_sources, SuppressedFinding, SuppressionSources, SuppressionTarget,
+};
+use std::collections::BTreeSet;
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+#[derive(Clone, Debug)]
+pub struct YamlParseError {
+    pub line: usize,
+    pub message: String,
+}
+
+pub struct PositionalYaml {
+    pub document: Document,
+    pub incomplete_line: Option<usize>,
+    pub recovery: Option<Document>,
+}
+
+impl fmt::Display for YamlParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
+    fn root(&self) -> &Path;
+    fn resolve_path(&self, path: &Path) -> PathBuf;
+    fn rule_applications(&self, rule_id: &str) -> Vec<&RuleDef>;
+    fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis>;
+    fn unanalyzable_override(&self) -> Option<Unanalyzable>;
+    fn rule_path_filter(&self, rule: &RuleDef) -> Result<RulePathFilter>;
+    fn filter_rule_files(&self, rule: &RuleDef, files: &[PathBuf]) -> Result<Vec<PathBuf>>;
+    fn selected_rule_files(&self, rule: &RuleDef, all_files: &[PathBuf]) -> Result<Vec<PathBuf>>;
+    fn selected_rule_files_with_roots(
+        &self,
+        rule: &RuleDef,
+        all_files: &[PathBuf],
+    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)>;
+    fn selected_rule_files_with_roots_and_sources(
+        &self,
+        rule: &RuleDef,
+        all_files: &[PathBuf],
+    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)>;
+    fn selected_rule_files_matching_with_sources(
+        &self,
+        rule: &RuleDef,
+        all_files: &[PathBuf],
+        matches: &(dyn Fn(&Path) -> bool + Sync),
+    ) -> Result<Vec<PathBuf>>;
+    fn target_roots(&self, rule: &RuleDef) -> Vec<PathBuf>;
+    fn allowed_by_roots_and_skip(&self, path: &Path, roots: &[PathBuf]) -> bool;
+    fn parse_yaml_path(&self, path: &Path) -> Result<Arc<serde_yaml::Value>, YamlParseError>;
+    fn parse_yaml_documents_path(&self, path: &Path) -> Result<(), String>;
+    fn positional_yaml(&self, path: &Path, source: &str) -> Arc<PositionalYaml>;
+    fn parse_loaded_yaml(
+        &self,
+        path: &Path,
+        source: &str,
+        trim_bom: bool,
+    ) -> Result<Arc<serde_yaml::Value>, YamlParseError>;
+    fn parse_loaded_positional_yaml(
+        &self,
+        path: &Path,
+        source: &str,
+    ) -> Result<Arc<Document>, SingleDocumentError>;
+    fn is_workflow_path(&self, path: &Path) -> bool;
+    fn workflow_in_root(&self, path: &Path) -> Result<bool, Arc<std::io::Error>>;
+    fn guard_workflows(&self, paths: Vec<PathBuf>);
+    fn workflow_is_guarded(&self, path: &Path) -> bool;
+    fn classify_suppression(
+        &self,
+        finding: &RuleFinding,
+        advisory: bool,
+    ) -> Option<SuppressedFinding>
+    where
+        Self: Sized,
+    {
+        let mut candidate = vec![finding];
+        let mut suppressed =
+            suppress_domain_findings_with_sources(self.root(), &mut candidate, self, |item| {
+                SuppressionTarget {
+                    domain: "filesystem",
+                    rule: &item.rule,
+                    file: &item.file,
+                    line: Some(item.line),
+                    reason: &item.message,
+                    identity: None,
+                }
+            });
+        suppressed.pop().map(|mut record| {
+            record.native_advisory = advisory;
+            record
+        })
+    }
+    fn missing_allow_audit_scope_incomplete(&self) -> bool;
+    fn missing_file_findings(
+        &self,
+        rule: &RuleDef,
+        option: &str,
+        entries: &[(String, String)],
+    ) -> Vec<RuleFinding>;
+    fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>);
+    fn suppress_with_source(&self, findings: &mut Vec<RuleFinding>, source: &str);
+    fn has_disable_file_comment(&self, source: &str, rule_id: &str) -> bool;
+    fn file_disabled(&self, path: &Path, rule_id: &str) -> bool;
+    fn skip_empty_allow_audit(&self, rule: &RuleDef, allow_empty: bool) -> bool;
+    fn validated_regular_path(&self, candidate: &Path) -> Option<PathBuf>;
+    fn git_index_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>>;
+    fn collect_config_errors(
+        &self,
+        config_path: Option<&Path>,
+        rule_id: &str,
+        collect: &(dyn Fn(&RuleDef) -> Result<BTreeSet<String>> + Sync),
+        errors: &mut Vec<String>,
+    );
+    fn trace<T>(&self, _name: &str, f: impl FnOnce() -> T) -> T {
+        f()
+    }
+    fn is_valid_branch_name(&self, ref_name: &str) -> bool;
+}

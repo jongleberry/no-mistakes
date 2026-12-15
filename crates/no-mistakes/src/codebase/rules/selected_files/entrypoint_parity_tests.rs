@@ -132,6 +132,16 @@ fn configured_entrypoints_keep_primary_findings_and_suppressions_identical() {
             rules::lockfile_allowlist::check,
             rules::lockfile_allowlist::check_with_files,
         ),
+        (
+            "github-actions-checkout-credentials",
+            rules::github_actions_checkout_credentials::check,
+            rules::github_actions_checkout_credentials::check_with_files,
+        ),
+        (
+            "github-actions-job-permissions",
+            rules::github_actions_job_permissions::check,
+            rules::github_actions_job_permissions::check_with_files,
+        ),
     ];
     for &(rule, standalone, prepared) in checks {
         for fails in [false, true] {

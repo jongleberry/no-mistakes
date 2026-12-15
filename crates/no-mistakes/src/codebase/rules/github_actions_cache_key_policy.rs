@@ -1,51 +1,39 @@
-use crate::config::v2::NoMistakesConfig;
+use super::github_actions_host::NoMistakesActionsHost;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(crate) use no_mistakes_rules_actions::cache_key_policy::options;
 pub use no_mistakes_rules_actions::cache_key_policy::RULE_ID;
-use no_mistakes_rules_actions::cache_key_policy::{evaluate, hit, local_action_dir};
-use std::path::Path;
-
-mod execution;
-
-#[doc(hidden)]
-pub use execution::diagnostics_with_files_and_sources;
-super::diagnostic_source_rule_entrypoints!();
+use no_mistakes_rules_actions::rules::cache_key_policy as moved;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     super::check_sourced_standalone(&root, config, check_with_files)
 }
 
-pub(crate) fn collect_config_errors(
+super::diagnostic_source_rule_entrypoints!();
+
+#[doc(hidden)]
+pub fn diagnostics_with_files_and_sources(
     root: &Path,
-    config_path: Option<&Path>,
     config: &NoMistakesConfig,
-    errors: &mut Vec<String>,
-) {
-    super::validate_options::collect_config_errors(
-        root,
-        config_path,
-        config,
-        RULE_ID,
-        collect_application_errors,
-        errors,
-    );
+    files: &[PathBuf],
+    sources: &SourceStore,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let host = NoMistakesActionsHost::new(root, config, sources);
+    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
 }
 
 pub(super) fn collect_application_errors(
     root: &Path,
     config: &NoMistakesConfig,
-    rule: &crate::config::v2::schema::RuleDef,
-) -> Result<std::collections::BTreeSet<String>> {
-    let mut app_errors = std::collections::BTreeSet::new();
-    if let Err(error) = super::path_filter::RulePathFilter::new(root, config, rule) {
-        app_errors.insert(format!("{error:#}"));
-    }
-    let opts = rule.strict_rule_options::<options::Options>()?;
-    options::collect_errors(&opts, &mut app_errors);
-    Ok(app_errors)
+    rule: &RuleDef,
+) -> Result<BTreeSet<String>> {
+    let sources = super::source_store_for_files(&[]);
+    let host = NoMistakesActionsHost::new(root, config, &sources);
+    moved::collect_application_errors(&host, rule)
 }
-
-#[cfg(test)]
-mod tests;

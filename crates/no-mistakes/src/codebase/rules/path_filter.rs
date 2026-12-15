@@ -142,6 +142,10 @@ impl RulePathFilter {
     pub(crate) fn is_match(&self, path: &Path) -> bool {
         self.0.is_match(path)
     }
+
+    pub(crate) fn into_kernel(self) -> kernel::RulePathFilter {
+        self.0
+    }
 }
 
 fn has_test_target(rule: &RuleDef) -> bool {

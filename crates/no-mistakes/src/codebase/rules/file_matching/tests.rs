@@ -1,4 +1,5 @@
 use super::*;
+use std::path::{Path, PathBuf};
 
 // `matching_files` returns matched paths; that result is not a check report.
 

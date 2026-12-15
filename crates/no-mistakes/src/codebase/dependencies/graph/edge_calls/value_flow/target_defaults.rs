@@ -5,19 +5,19 @@ fn target_executes_default(
     call: &ValueCall,
     callee: &FlowValue,
     target: (&std::path::Path, CallableId),
-    range: &crate::codebase::dependencies::extract::DefaultRange,
+    (slot, path): (usize, &[(String, Option<ValueExpression>)]),
 ) -> bool {
     let mut layouts = Vec::new();
-    target_bound_arguments(callee, target, range.slot, flow.indexes, flow.facts, &mut layouts);
+    target_bound_arguments(callee, target, slot, flow.indexes, flow.facts, &mut layouts);
     if !layouts.is_empty() {
         return layouts.iter().any(|layout| {
-            layout_executes_default(flow, &site.file, target.0, call, layout, &range.path)
+            layout_executes_default(flow, &site.file, target.0, call, layout, path)
         });
     }
-    range.path.is_empty()
+    path.is_empty()
         && matches!(callee.executor(), FlowValue::Unknown)
         && target.0 == site.file.as_path()
-        && direct_method_default(index, site, call, target.1, range.slot)
+        && direct_method_default(index, site, call, target.1, slot)
 }
 
 fn layout_executes_default(

@@ -86,7 +86,7 @@ pub(in super::super) fn project_defaults(
                     call,
                     &callee,
                     (file.as_ref(), owner),
-                    range,
+                    (range.slot, &range.path),
                 ) {
                     pass.call_execution
                         .entry(site.file.clone())

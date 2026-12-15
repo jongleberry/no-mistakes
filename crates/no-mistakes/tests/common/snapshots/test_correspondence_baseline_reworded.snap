@@ -38,6 +38,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "legacy-reworded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "legacy.json",
+          "import": "test-correspondence",
+          "line": 2,
+          "message": "legacy.json: unused test-correspondence baselineFile row `existing.test.ts: test has no corresponding source in its expected location` matches no current finding; remove it so it cannot suppress a new finding",
+          "rule": "unused-allow-entry",
+          "sourceLine": "[",
+          "target": "existing.test.ts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "existing.test.ts",
+          "line": 1,
+          "message": "reworded test correspondence message",
+          "rule": "test-correspondence",
+          "sourceLine": "export {};"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reworded": {
     "exitCode": 0,
     "report": {

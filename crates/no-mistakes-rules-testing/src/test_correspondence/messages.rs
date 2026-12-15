@@ -1,5 +1,7 @@
 use super::baseline_audit;
-use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::file_diagnostics::{
+    route_application, AnalysisDiagnostics, Unanalyzable,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 
@@ -88,19 +90,21 @@ pub fn route_classified_with_policy(
     raw: Vec<ClassifiedFinding>,
 ) -> RoutedFindings {
     let mut routed = RoutedFindings::default();
-    for mut entry in raw {
-        if let Some(custom) = message {
-            entry.finding.message = custom.to_owned();
-        }
-        if entry.finding.target.as_deref() == Some("unanalyzable") {
-            match policy {
-                Unanalyzable::Report | Unanalyzable::Error => routed.findings.push(entry),
-                Unanalyzable::Advise => routed.advisories.push(entry),
-                Unanalyzable::Ignore => {}
-            }
-        } else {
-            routed.findings.push(entry);
-        }
+    for entry in raw {
+        let kind = entry.kind;
+        let mut diagnostics = route_application(policy, message, vec![entry.finding], |_| true);
+        routed.findings.extend(
+            diagnostics
+                .findings
+                .drain(..)
+                .map(|finding| ClassifiedFinding { kind, finding }),
+        );
+        routed.advisories.extend(
+            diagnostics
+                .advisories
+                .drain(..)
+                .map(|finding| ClassifiedFinding { kind, finding }),
+        );
     }
     routed
 }

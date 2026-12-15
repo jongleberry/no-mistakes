@@ -239,9 +239,23 @@ omitted when the finding has no target):
 }
 ```
 
-Supported `check` ids are `inline-subject`, `test-subject`, `foreign-subject`,
-`subject-parse-failure`, `test-location`, `source-location`,
-`manifest-parse-failure`, and `source-parse-failure`. Keying rows by `check`
+Each `check` id belongs to one standard message (a custom `message` replaces the
+text but not the id):
+
+| `check` | Standard message |
+| --- | --- |
+| `inline-subject` | inline test module must use its parent module |
+| `test-subject` | test must use its corresponding source module |
+| `foreign-subject` | test subject lives in another package; move the test to `<package>` |
+| `subject-parse-failure` | could not analyze test subject: `<reason>` |
+| `test-location` | test has no corresponding source in its expected location |
+| `source-location` | source has no corresponding test |
+| `manifest-parse-failure` | could not parse Cargo.toml, so its crate is not checked |
+| `source-parse-failure` | could not parse Rust test correspondence source |
+
+The `subject-parse-failure`, `manifest-parse-failure`, and `source-parse-failure`
+findings carry the target `unanalyzable`, and matching compares targets exactly,
+so their rows need `"target": "unanalyzable"`. Keying rows by `check`
 instead of message text keeps existing baselines valid when diagnostic wording
 or a rule's custom `message` changes. Legacy JSON arrays of
 `[file, message, target]` triples remain accepted for compatibility. Each row
@@ -251,8 +265,8 @@ tests are fixed.
 
 A row that no longer matches a finding is reported as an `unused-allow-entry`
 diagnostic where the JSON row starts, including when several rows share a line.
-A stale row could otherwise suppress a new finding with the same file and
-message. Every rule application that names the baseline can consume its rows,
+A stale row could otherwise suppress a new finding with the same file,
+check id, and target. Every rule application that names the baseline can consume its rows,
 so a row counts as used when any of them reports the finding. A row for an existing file stays
 silent when no application checks it, including
 when a layout filter excludes it or its analysis is unavailable. No row is

@@ -460,6 +460,7 @@ fn test_correspondence_versioned_baseline_survives_reworded_messages() {
         "test_correspondence_baseline_reworded",
         &[
             case("reworded", root, ".no-mistakes.yml"),
+            case("legacy-reworded", root, "legacy-reworded.yml"),
             case("with-new", root, "with-new.yml"),
             case("stale", root, "stale.yml"),
             case("invalid-version", root, "invalid-version.yml"),
@@ -477,6 +478,14 @@ fn test_correspondence_versioned_baseline_survives_reworded_messages() {
         .as_array()
         .unwrap()
         .is_empty());
+    // A legacy message-keyed row stops matching once the message is reworded.
+    assert_eq!(report["legacy-reworded"]["exitCode"], 1, "{report}");
+    let legacy = &report["legacy-reworded"]["report"];
+    assert_eq!(legacy["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(
+        legacy["advisories"][0]["rule"], "unused-allow-entry",
+        "{report}"
+    );
     assert_eq!(report["with-new"]["exitCode"], 1, "{report}");
     let new_findings = report["with-new"]["report"]["rules"].as_array().unwrap();
     assert_eq!(new_findings.len(), 1, "{report}");

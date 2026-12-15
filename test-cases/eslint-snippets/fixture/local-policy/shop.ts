@@ -146,3 +146,11 @@ export let present = false;
 present ??= spin;
 export let [absent] = [];
 absent ??= spin;
+let chosen;
+function select() { chosen = spin; return chosen; }
+chosen = local;
+select()();
+const catalog = () => ({ item: spin, pick: () => catalog().item });
+catalog().pick()();
+function recursiveChoice() { return recursiveChoice(); }
+recursiveChoice()();

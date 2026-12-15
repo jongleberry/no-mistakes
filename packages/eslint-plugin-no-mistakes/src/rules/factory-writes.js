@@ -60,17 +60,18 @@ function definite(ref, ancestors, returns) {
   return false;
 }
 
-// A captured binding is read when the wrapper executes. The assignment
-// receiving the result has not completed at that point.
-function cutoff(context, use, scope, invocations) {
-  let remaining = invocations.size;
-  while (remaining-- > 0 && use.scope !== scope && invocations.has(use.scope.block)) {
-    const call = invocations.get(use.scope.block);
+// Place both reads and writes inside their active calls. Walking the
+// frames from inside out keeps repeated calls to the same wrapper distinct.
+function atInvocation(context, event, invocations) {
+  let { order, scope } = event;
+  for (let i = invocations.length - 1; i >= 0; i--) {
+    const { fn, call } = invocations[i];
+    if (scope.block !== fn) continue;
     const outer = position(context, call, call.range[1] - 0.5);
-    if (outer.scope === use.scope) break;
-    use = outer;
+    order = [...outer.order, ...order];
+    scope = outer.scope;
   }
-  return use;
+  return { ...event, order, scope };
 }
 
 function skippedFallback(entries, index, context, returns) {
@@ -114,14 +115,19 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
       entries.sort((a, b) => compare(b.order, a.order)),
     );
   }
-  const entries = cache.get(variable);
-
+  const original = cache.get(variable);
   const use = position(context, id, id.range[0]);
+  const read = atInvocation(context, use, invocations);
+  const entries = invocations.length
+    ? original
+        .filter((entry) => visible(use.scope, entry.scope))
+        .map((entry) => atInvocation(context, entry, invocations))
+        .sort((a, b) => compare(b.order, a.order))
+    : original;
   for (const [index, { ref, order, scope }] of entries.entries()) {
-    if (!visible(use.scope, scope)) continue;
+    if (!invocations.length && !visible(use.scope, scope)) continue;
     // Named exports are live bindings. A deferred body may also read an
     // enclosing binding initialized after the function was defined.
-    const read = cutoff(context, use, scope, invocations);
     const future = compare(order, read.order) > 0;
     if (future && !live && scope === read.scope) continue;
     if (skippedFallback(entries, index, context, returns)) continue;

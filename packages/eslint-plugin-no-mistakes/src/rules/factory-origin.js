@@ -39,7 +39,7 @@ function loader(context, callee) {
 
 function traceFactory(context, target, returns, node, exporting, writes) {
   let budget = 512;
-  const invocations = new Map();
+  const invocations = [];
   function identifier(id, path) {
     const variable = binding(context, id);
     if (!variable) return false;
@@ -108,14 +108,18 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       case "FunctionDeclaration":
       case "FunctionExpression":
       case "ArrowFunctionExpression":
-        if (head?.type !== "CallExpression" || invocations.has(value)) return false;
-        invocations.set(value, head);
+        if (
+          head?.type !== "CallExpression" ||
+          invocations.some((frame) => frame.fn === value && frame.call === head)
+        )
+          return false;
+        invocations.push({ fn: value, call: head });
         try {
           return value.body.type === "BlockStatement"
             ? returns.get(value)?.some((result) => trace(result.argument, tail))
             : trace(value.body, tail);
         } finally {
-          invocations.delete(value);
+          invocations.pop();
         }
       default:
         return false;

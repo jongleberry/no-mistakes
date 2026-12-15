@@ -19,6 +19,7 @@ for (const [fixture, snapshot, cases] of [
       supplemental: "supplemental",
       unsupported: "computed",
       unsupported_types: "unsupported",
+      advisory: "advise",
       missing_target: "missing",
     },
   ],
@@ -41,7 +42,7 @@ for (const [fixture, snapshot, cases] of [
         assert.deepEqual(batch.reports[0].result, standalone);
         const report = expected[name].report;
         // The CLI harness annotates each row with the corresponding fixture text.
-        for (const row of report.rules) delete row.sourceLine;
+        for (const row of [...report.rules, ...report.advisories]) delete row.sourceLine;
         assert.deepEqual(standalone, report);
       }
     },

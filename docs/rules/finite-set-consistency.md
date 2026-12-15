@@ -47,7 +47,9 @@ declarations that lack the respective members.
 
 The literal extractors inspect the named module declarations. Computed
 properties, spreads and nonliteral members leave the inventory uncertain,
-so the check reports their locations before comparing sets.
+so the check reports their locations as unanalyzable and skips comparisons
+that depend on either incomplete set. For example, if the registry is built
+by a function call, the check cannot tell which pigments are missing.
 
 ## Related rules
 

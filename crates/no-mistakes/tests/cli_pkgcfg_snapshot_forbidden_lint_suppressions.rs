@@ -56,6 +56,7 @@ fn registry_literals_json_matches_snapshot() {
                 root.clone(),
                 root.join("unsupported.yml"),
             ),
+            ("advisory", root.clone(), root.join("advise.yml")),
             ("missing_target", root.clone(), root.join("missing.yml")),
         ],
     );

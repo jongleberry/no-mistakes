@@ -1,3 +1,5 @@
+import type { Unanalyzable } from "./traversal-types";
+
 /** AST-backed TypeScript declarations selected by finite-set-consistency. */
 export type TypeScriptLiteralSetKind = "ts-literal-union" | "ts-const-object-values";
 
@@ -21,6 +23,7 @@ export interface FiniteSetComparison {
 
 /** Options for comparing named TypeScript declarations across files. */
 export interface TypeScriptLiteralSetOptions {
+  unanalyzable?: Unanalyzable;
   sets: TypeScriptLiteralSet[];
   comparisons: FiniteSetComparison[];
 }

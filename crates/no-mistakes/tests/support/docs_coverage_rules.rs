@@ -411,3 +411,17 @@ fn check_baseline_ratchet_flag_is_documented_with_its_config_and_node_api() {
         );
     }
 }
+
+#[test]
+fn registry_comparison_documents_both_extractors_and_uncertainty() {
+    let root = repo_root();
+    let reference = skill_reference(&root, "finite-set-consistency");
+    for option in [
+        "ts-literal-union",
+        "ts-const-object-values",
+        "excludeValues",
+        "unanalyzable",
+    ] {
+        assert!(reference.contains(option), "missing {option}");
+    }
+}

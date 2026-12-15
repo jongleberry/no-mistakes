@@ -21,9 +21,9 @@ pub(super) fn extract(
             file: relative_slash_path(root, path),
             line,
             message: format!(
-                "Cannot extract `{target}`: {reason}. Provide a top-level {expected}."
+                "`{target}` is unanalyzable: {reason}. Provide a top-level {expected}."
             ),
-            target: Some(target.clone()),
+            target: Some("unanalyzable".into()),
         })
     };
     let Some(file) = facts.and_then(|map| map.get_ts_facts(path)) else {

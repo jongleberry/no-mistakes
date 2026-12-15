@@ -1,11 +1,11 @@
 use super::extract::{self, extract_set_with_sources, ExtractedSet, ExtractionIssue};
 use super::extraction_completeness;
 use super::{comparison, Options, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -66,6 +66,15 @@ pub(super) fn scan(
         };
         let mut extracted =
             extract_set_with_sources(root, spec, extract_files, target_roots, sources, facts)?;
+        // A partial declaration proves neither membership nor minimum size,
+        // even when the diagnostic is advisory, ignored or suppressed.
+        if !extracted.issues.is_empty() && spec.literal_key().is_some() {
+            for issue in extracted.issues {
+                output.unanalyzable(policy.unanalyzable, finding(&issue));
+            }
+            unsupported_sets.insert(spec.name.as_str());
+            continue;
+        }
         for value in &spec.exclude_values {
             extracted.values.remove(value);
         }
@@ -76,16 +85,7 @@ pub(super) fn scan(
     let findings = &mut output.findings;
     for set in sets.values() {
         for issue in &set.issues {
-            findings.push(RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: issue.file.clone(),
-                line: issue.line,
-                message: issue.message.clone(),
-                import: None,
-                target: issue.target.clone(),
-            });
+            findings.push(finding(issue));
         }
     }
     let mut incomplete_sets = BTreeSet::new();
@@ -135,4 +135,17 @@ fn enforce_min_size(spec: &super::SetSpec, set: &mut ExtractedSet) {
         ),
         target: None,
     });
+}
+
+fn finding(issue: &ExtractionIssue) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.into(),
+        file: issue.file.clone(),
+        line: issue.line,
+        message: issue.message.clone(),
+        import: None,
+        target: issue.target.clone(),
+    }
 }

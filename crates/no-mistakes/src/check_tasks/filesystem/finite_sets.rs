@@ -1,6 +1,6 @@
 use anyhow::Result;
 use no_mistakes::codebase::rules::{self, analysis_policy::AnalysisDiagnostics};
-use no_mistakes::config::v2::{Effort, NoMistakesConfig};
+use no_mistakes::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 use std::path::{Path, PathBuf};
 
 pub(super) fn run(
@@ -12,8 +12,8 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    // Default max retains its existing dispatch without cloning configuration.
-    if !enabled || !has_low_application(config)? {
+    // The findings-only path drops advisories even at max effort.
+    if !enabled || !needs_diagnostics(config)? {
         return super::payload_compatibility::run(
             root,
             config,
@@ -60,13 +60,14 @@ pub(super) fn run(
     Ok(output)
 }
 
-fn has_low_application(config: &NoMistakesConfig) -> Result<bool> {
+fn needs_diagnostics(config: &NoMistakesConfig) -> Result<bool> {
     for rule in config
         .rules
         .iter()
         .filter(|rule| rule.enabled && rule.rule == rules::finite_set_consistency::RULE_ID)
     {
-        if config.effective_rule_analysis(rule)?.effort == Effort::Low {
+        let policy = config.effective_rule_analysis(rule)?;
+        if policy.effort == Effort::Low || policy.unanalyzable == Unanalyzable::Advise {
             return Ok(true);
         }
     }

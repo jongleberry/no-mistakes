@@ -24,6 +24,14 @@ pub(super) fn extract_held_client(source: &str) -> super::HeldClientFacts {
     .held_client
 }
 
+pub(super) fn covers_query(facts: &super::HeldClientFacts, source: &str, marker: &str) -> bool {
+    let offset = source.find(marker).unwrap() as u32;
+    facts
+        .checkouts
+        .iter()
+        .any(|checkout| checkout.hold_start <= offset && offset < checkout.hold_end)
+}
+
 #[test]
 fn held_client_helpers_cover_connect_release_and_awaited_call_shapes() {
     let source = r#"

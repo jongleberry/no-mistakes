@@ -15,7 +15,11 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
     let Statement::ExpressionStatement(expr_stmt) = stmt else {
         return None;
     };
-    let expr = match unwrap_ts_wrappers(&expr_stmt.expression) {
+    release_expression(&expr_stmt.expression)
+}
+
+pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool)> {
+    let expr = match unwrap_ts_wrappers(expr) {
         Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
         other => other,
     };
@@ -31,6 +35,19 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
 }
 
 impl super::extract_held_client_flow::Flow<'_> {
+    pub(super) fn apply_release_expression(
+        &mut self,
+        active: &mut Vec<super::extract_held_client_hold::Hold>,
+        expr: &Expression<'_>,
+        end: u32,
+    ) -> bool {
+        let Some((name, _)) = release_expression(expr) else {
+            return false;
+        };
+        super::extract_held_client_hold::close_name(active, name, end, self.owner, self.out);
+        true
+    }
+
     pub(super) fn apply_assignment(
         &mut self,
         active: &mut Vec<super::extract_held_client_hold::Hold>,

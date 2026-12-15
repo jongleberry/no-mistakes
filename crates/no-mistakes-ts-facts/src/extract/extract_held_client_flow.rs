@@ -82,7 +82,7 @@ impl Flow<'_> {
         }
         match stmt {
             Statement::VariableDeclaration(decl) => {
-                self.declaration(active, decl);
+                self.declaration(active, decl, exits);
             }
             Statement::ExpressionStatement(expr) => {
                 extend(active, stmt.span().end);
@@ -113,14 +113,42 @@ impl Flow<'_> {
         true
     }
 
-    pub(super) fn declaration(&mut self, active: &mut Vec<Hold>, decl: &VariableDeclaration<'_>) {
+    pub(super) fn declaration(
+        &mut self,
+        active: &mut Vec<Hold>,
+        decl: &VariableDeclaration<'_>,
+        exits: &mut Exits,
+    ) {
+        let mut completed = false;
         for item in &decl.declarations {
+            if completed && self.track_throws && item.init.is_some() {
+                exits.add(Exit::Throw, active, item.span.start);
+            }
             let end = item.span.end;
             extend(active, end);
-            let Some(init) = &item.init else { continue };
-            self.bind_projections(active, binding_projections(&item.id, init), end);
+            if let Some(init) = &item.init {
+                self.bind_projections(active, binding_projections(&item.id, init), end);
+            }
+            completed = true;
         }
     }
+}
+
+pub(super) fn statement_locals<'a>(statements: &'a [Statement<'a>]) -> Vec<&'a str> {
+    let mut locals = Vec::new();
+    for stmt in statements {
+        match stmt {
+            Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
+            Statement::ClassDeclaration(class) => {
+                locals.extend(class.id.iter().map(|id| id.name.as_str()))
+            }
+            Statement::FunctionDeclaration(func) => {
+                locals.extend(func.id.iter().map(|id| id.name.as_str()))
+            }
+            _ => {}
+        }
+    }
+    locals
 }
 
 pub(super) fn may_throw(stmt: &Statement<'_>) -> bool {
@@ -151,3 +179,7 @@ pub(super) fn lexical_names<'a>(
         .flat_map(|item| item.id.get_binding_identifiers())
         .map(|id| id.name.as_str())
 }
+
+#[cfg(test)]
+#[path = "extract_held_client_flow_tests.rs"]
+mod flow_tests;

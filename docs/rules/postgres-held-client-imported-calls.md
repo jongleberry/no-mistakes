@@ -82,11 +82,17 @@ helper.
 The hold follows `if`/`else` (a client stays held when any path skips
 `release()`), loops (a `while` that might not run keeps the hold), and
 `try`/`finally` (`finally` release ends the hold after the `try` body). A
-`switch` that can fall through is skipped. A plain read of a lexical binding
-after its initializer in the same statement list does not by itself create a
-throwing path; reads before initialization and bindings shared across switch
-cases stay conservative. An explicit null/undefined comparison that exits a
-lazy-checkout loop can narrow the client after the loop.
+`switch`'s cases share one lexical scope: a binding declared in one case
+shadows outer aliases through later fallthrough cases, and outer aliases resume
+when the whole switch exits. Classic loop initializers, tests, updates, and
+comma operands run in order. A repeated test can run with a checkout acquired
+by the update, and a release earlier in a sequence ends the hold before later
+operands. When a later declarator or loop operand throws, completed writes
+remain visible to the `catch` path. A plain read of a lexical binding after its
+initializer in the same statement list does not by itself create a throwing
+path; reads before initialization and bindings shared across switch cases stay
+conservative. An explicit null/undefined comparison that exits a lazy-checkout
+loop can narrow the client after the loop.
 
 It reports a call whose resolved callee is a repository function when:
 

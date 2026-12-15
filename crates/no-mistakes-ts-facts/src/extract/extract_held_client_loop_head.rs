@@ -32,6 +32,11 @@ pub(super) fn names<'a>(stmt: &'a Statement<'a>) -> Vec<&'a str> {
     decl.into_iter().flat_map(lexical_names).collect()
 }
 
+fn expression_may_throw(expr: &Expression<'_>) -> bool {
+    let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+    !expr.is_literal()
+}
+
 impl Flow<'_> {
     pub(super) fn initialize_loop(
         &mut self,
@@ -41,15 +46,15 @@ impl Flow<'_> {
         body_start: u32,
     ) {
         if let Some(decl) = initializer(stmt) {
-            self.declaration(active, decl);
+            self.declaration(active, decl, exits);
         }
         let mut end = body_start;
         if let Statement::ForStatement(stmt) = stmt {
             if let Some(init) = stmt.init.as_ref().and_then(ForStatementInit::as_expression) {
-                self.loop_expression(init, active);
+                self.loop_expression(init, active, exits);
             }
-            if self.track_throws && stmt.test.is_some() {
-                exits.add(Exit::Throw, active, stmt.span.start);
+            if let Some(test) = &stmt.test {
+                self.loop_expression(test, active, exits);
             }
             if let Some(update) = &stmt.update {
                 end = update.span().start;
@@ -69,26 +74,50 @@ impl Flow<'_> {
         let Statement::ForStatement(stmt) = stmt else {
             return;
         };
-        if self.track_throws && (stmt.test.is_some() || stmt.update.is_some()) {
-            exits.add(Exit::Throw, next, stmt.span.end);
-        }
         if let Some(update) = &stmt.update {
             *next = reset_at(std::mem::take(next), update.span().start);
-            self.loop_expression(update, next);
+            self.loop_expression(update, next, exits);
         }
     }
 
-    fn loop_expression(&mut self, expr: &Expression<'_>, active: &mut Vec<Hold>) {
+    // A repeated classic-loop test runs after the update, even though its
+    // source span precedes both the update and the body.
+    pub(super) fn repeat_test(
+        &mut self,
+        stmt: &Statement<'_>,
+        next: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) {
+        let Statement::ForStatement(stmt) = stmt else {
+            return;
+        };
+        if let Some(test) = &stmt.test {
+            *next = reset_at(std::mem::take(next), test.span().start);
+            self.loop_expression(test, next, exits);
+        }
+    }
+
+    fn loop_expression(
+        &mut self,
+        expr: &Expression<'_>,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) {
         let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
         if let Expression::SequenceExpression(seq) = expr {
             for item in &seq.expressions {
-                self.loop_expression(item, active);
+                self.loop_expression(item, active, exits);
             }
             return;
         }
+        if self.track_throws && expression_may_throw(expr) {
+            exits.add(Exit::Throw, active, expr.span().start);
+        }
         let end = expr.span().end;
         self.cover_until(active, end);
-        self.apply_assignment(active, expr, end);
+        if !self.apply_release_expression(active, expr, end) {
+            self.apply_assignment(active, expr, end);
+        }
     }
 
     // Iteration writes happen only after the iterable yielded a value.

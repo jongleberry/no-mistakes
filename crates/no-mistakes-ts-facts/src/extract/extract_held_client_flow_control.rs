@@ -103,6 +103,7 @@ impl Flow<'_> {
         let repeats = completed || continued || continued_label;
         if repeats {
             self.loop_update(stmt, &mut next, exits);
+            self.repeat_test(stmt, &mut next, exits);
             self.revisit_loop(stmt, body, active, &next, &mut paths);
             paths.take(Exit::Continue(None));
             if let Some(name) = label {
@@ -170,3 +171,7 @@ pub(super) fn loop_body<'a>(stmt: &'a Statement<'a>) -> Option<&'a Statement<'a>
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "extract_held_client_flow_control_tests.rs"]
+mod flow_control_tests;

@@ -1,4 +1,4 @@
-use super::extract_held_client_flow::{lexical_names, Flow};
+use super::extract_held_client_flow::{statement_locals, Flow};
 use super::extract_held_client_hold::{clone_at, reset_at, union_holds, Hold};
 use oxc_ast::ast::Statement;
 use oxc_span::GetSpan;
@@ -61,19 +61,7 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        let mut locals = Vec::new();
-        for stmt in statements {
-            match stmt {
-                Statement::VariableDeclaration(decl) => locals.extend(lexical_names(decl)),
-                Statement::ClassDeclaration(class) => {
-                    locals.extend(class.id.iter().map(|id| id.name.as_str()))
-                }
-                Statement::FunctionDeclaration(func) => {
-                    locals.extend(func.id.iter().map(|id| id.name.as_str()))
-                }
-                _ => {}
-            }
-        }
+        let locals = statement_locals(statements);
         let end = statements.last().map_or(0, |stmt| stmt.span().end);
         self.scoped(locals, end, active, exits, |flow, holds, paths| {
             flow.statements(statements, holds, paths)

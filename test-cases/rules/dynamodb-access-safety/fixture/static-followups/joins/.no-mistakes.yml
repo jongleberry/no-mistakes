@@ -1,0 +1,11 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk

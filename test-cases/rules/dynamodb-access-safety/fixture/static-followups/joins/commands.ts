@@ -1,0 +1,21 @@
+import { DynamoDBClient, QueryCommand, ScanCommand } from "@aws-sdk/client-dynamodb";
+
+const client = new DynamoDBClient({});
+
+export async function choose(flag: boolean) {
+  let cmd = new QueryCommand({ TableName: "orders", IndexName: "missingA" });
+  if (flag) cmd = new QueryCommand({ TableName: "orders", IndexName: "missingB" });
+  await client.send(cmd);
+
+  let replaced = new ScanCommand({ TableName: "orders" });
+  do {
+    replaced = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+  } while (false);
+  await client.send(replaced);
+
+  let retained = new ScanCommand({ TableName: "orders" });
+  while (flag) {
+    retained = new QueryCommand({ TableName: "orders" });
+  }
+  await client.send(retained);
+}

@@ -7,6 +7,7 @@ pub(super) enum KeyOp {
 }
 
 pub(super) fn split_top_level_and(expression: &str) -> Vec<&str> {
+    let expression = strip_outer_parens(expression);
     let bytes = expression.as_bytes();
     let mut clauses = Vec::new();
     let mut start = 0;
@@ -29,9 +30,7 @@ pub(super) fn split_top_level_and(expression: &str) -> Vec<&str> {
                     continue;
                 }
                 let piece = expression[start..i].trim();
-                if !piece.is_empty() {
-                    clauses.push(piece);
-                }
+                clauses.push(piece);
                 i += "AND".len();
                 start = i;
                 continue;
@@ -41,7 +40,7 @@ pub(super) fn split_top_level_and(expression: &str) -> Vec<&str> {
         i += 1;
     }
     let tail = expression[start..].trim();
-    if !tail.is_empty() {
+    if !tail.is_empty() || start != 0 {
         clauses.push(tail);
     }
     clauses
@@ -66,44 +65,54 @@ pub(super) fn parse_clause_attr_and_op(
     attribute_names: &BTreeMap<String, String>,
 ) -> Option<(String, KeyOp, bool)> {
     let trimmed = strip_outer_parens(clause.trim());
-    if let Some(inner) = strip_begins_with(trimmed) {
-        let (attr_raw, _) = inner.split_once(',')?;
-        let (attr, unresolved) = resolve_attr(attr_raw.trim(), attribute_names);
-        return Some((attr, KeyOp::Range, unresolved));
+    let (name, kind) = operands(trimmed)?;
+    if !identifier(name.strip_prefix('#').unwrap_or(name)) {
+        return None;
     }
-    let bytes = trimmed.as_bytes();
-    for i in 0..bytes.len() {
-        if is_word_at(bytes, i, "BETWEEN") {
-            let attr_raw = trimmed[..i].trim();
-            if attr_raw.is_empty() {
-                return None;
-            }
-            let (attr, unresolved) = resolve_attr(attr_raw, attribute_names);
-            return Some((attr, KeyOp::Range, unresolved));
-        }
+    let (attr, unresolved) = resolve_attr(name, attribute_names);
+    Some((attr, kind, unresolved))
+}
+
+// Consume the complete operand. An operator after a placeholder cannot be
+// part of its value, even when the first comparison uses the correct key.
+fn operands(clause: &str) -> Option<(&str, KeyOp)> {
+    if let Some(inner) = strip_begins_with(clause) {
+        let (name, value) = inner.split_once(',')?;
+        return value_token(value.trim()).then_some((name.trim(), KeyOp::Range));
     }
-    for (op, kind) in [
-        ("<=", KeyOp::Range),
-        (">=", KeyOp::Range),
-        ("<", KeyOp::Range),
-        (">", KeyOp::Range),
-        ("=", KeyOp::Eq),
-    ] {
-        if let Some((lhs, rhs)) = trimmed.split_once(op) {
-            let lhs = lhs.trim();
-            let rhs = rhs.trim();
-            if lhs.is_empty() || rhs.is_empty() {
-                return None;
-            }
-            let (attr, unresolved) = if lhs.starts_with(':') && !rhs.starts_with(':') {
-                resolve_attr(rhs, attribute_names)
-            } else {
-                resolve_attr(lhs, attribute_names)
-            };
-            return Some((attr, kind, unresolved));
-        }
+    if let Some(i) = (0..clause.len()).find(|&i| is_word_at(clause.as_bytes(), i, "BETWEEN")) {
+        let mut bounds = clause[i + "BETWEEN".len()..].split_ascii_whitespace();
+        let valid = value_token(bounds.next()?)
+            && bounds.next()?.eq_ignore_ascii_case("AND")
+            && value_token(bounds.next()?)
+            && bounds.next().is_none();
+        return valid.then_some((clause[..i].trim(), KeyOp::Range));
     }
-    None
+    let i = clause.find(['<', '>', '='])?;
+    let lhs = clause[..i].trim();
+    let tail = &clause[i..];
+    let op = ["<=", ">=", "<", ">", "="]
+        .into_iter()
+        .find(|op| tail.starts_with(op))?;
+    let rhs = tail[op.len()..].trim();
+    let kind = if op == "=" { KeyOp::Eq } else { KeyOp::Range };
+    let (name, value) = if lhs.starts_with(':') {
+        (rhs, lhs)
+    } else {
+        (lhs, rhs)
+    };
+    value_token(value).then_some((name, kind))
+}
+
+fn value_token(value: &str) -> bool {
+    value.strip_prefix(':').is_some_and(identifier)
+}
+
+fn identifier(token: &str) -> bool {
+    !token.is_empty()
+        && token
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 fn strip_outer_parens(s: &str) -> &str {
@@ -133,18 +142,10 @@ fn strip_begins_with(s: &str) -> Option<&str> {
     rest.strip_prefix('(')?.strip_suffix(')')
 }
 
-fn is_alias_token(token: &str) -> bool {
-    token.starts_with('#')
-        && token.len() > 1
-        && token[1..]
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-}
-
 fn resolve_attr(raw: &str, attribute_names: &BTreeMap<String, String>) -> (String, bool) {
     let token = raw.trim();
     match attribute_names.get(token) {
         Some(mapped) => (mapped.clone(), false),
-        None => (token.to_owned(), is_alias_token(token)),
+        None => (token.to_owned(), token.starts_with('#')),
     }
 }

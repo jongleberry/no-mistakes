@@ -1,0 +1,7 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [typescript]

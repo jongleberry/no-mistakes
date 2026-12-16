@@ -511,5 +511,7 @@ mod cli_check_postgres_supplement_trigger_fn;
 mod cli_check_selectors;
 #[path = "cli_dynamodb_access_safety_snapshot.rs"]
 mod cli_dynamodb_access_safety_snapshot;
+#[path = "cli_dynamodb_static_followups.rs"]
+mod cli_dynamodb_static_followups;
 #[path = "cli_dynamodb_budgets_snapshot.rs"]
 mod cli_dynamodb_budgets_snapshot;

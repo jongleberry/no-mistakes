@@ -1,0 +1,127 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [alternate]
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      languages: [rust]
+      customWrappers: [read]

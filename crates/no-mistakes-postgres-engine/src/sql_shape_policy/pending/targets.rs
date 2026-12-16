@@ -163,3 +163,13 @@ pub(super) fn on_path(change: &PendingChange, defaults: &[String], schema: &str)
 pub(super) fn reset_source(pending: &super::PendingDdl, position: usize, name: &str) -> bool {
     pending.temporary_resets.contains(&position) && name.starts_with("pg_temp.")
 }
+
+pub(super) fn read_identity<'a>(
+    table: &'a CatalogTable,
+    read_name: &'a str,
+) -> (bool, std::borrow::Cow<'a, str>) {
+    // A schema-less catalog can return a bare key for a qualified read.
+    let bare = relation_suffix_key(read_name) == read_name;
+    let name = if bare { table.name.as_str() } else { read_name };
+    (bare, std::borrow::Cow::Borrowed(name))
+}

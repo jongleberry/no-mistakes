@@ -21,9 +21,7 @@ pub(super) fn last_change<'a>(
     defaults: &[String],
     replayed: bool,
 ) -> Option<ColumnType<'a>> {
-    // A schema-less catalog can return a bare key for a qualified read.
-    let bare = relation_suffix_key(read_name) == read_name;
-    let mut name = std::borrow::Cow::Borrowed(if bare { table.name.as_str() } else { read_name });
+    let (bare, mut name) = targets::read_identity(table, read_name);
     let mut uncertain = false;
     let mut unknown_column_type = false;
     let mut source = None;

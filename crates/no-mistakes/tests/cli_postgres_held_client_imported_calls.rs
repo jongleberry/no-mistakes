@@ -42,6 +42,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let operands = rules_path(RULE, "fixture", "release-operands");
     let replacement_update = rules_path(RULE, "fixture", "replacement-update");
     let fresh_releases = rules_path(RULE, "fixture", "fresh-releases");
+    let shadowed = rules_path(RULE, "fixture", "shadowed-fresh-release");
     let iterations = rules_path(RULE, "fixture", "later-iterations");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
     let correlated = rules_path(RULE, "fixture", "correlated-branch-aliases");
@@ -239,6 +240,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 "fresh_releases",
                 fresh_releases.clone(),
                 fresh_releases.join(".no-mistakes.yml"),
+            ),
+            (
+                "shadowed_fresh_release",
+                shadowed.clone(),
+                shadowed.join(".no-mistakes.yml"),
             ),
             (
                 "later_iterations",

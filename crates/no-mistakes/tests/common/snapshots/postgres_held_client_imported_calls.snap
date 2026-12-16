@@ -1900,6 +1900,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shadowed_fresh_release": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/example.ts",
+          "import": "finish",
+          "line": 18,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "suppression": {
     "exitCode": 0,
     "report": {

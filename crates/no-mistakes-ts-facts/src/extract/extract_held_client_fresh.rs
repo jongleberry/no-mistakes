@@ -99,5 +99,9 @@ pub(super) fn proof(statements: &[Statement<'_>], collector: &ImportCollector) -
     };
     let proof = *collector.fresh_releases.get(&block.span.start)?;
     let (name, _) = release_statement(block.block.body.first()?)?;
-    (collector.callee_binding_scope(name) == Some(proof.scope)).then_some(proof)
+    // The helper scope is known before visiting its try block. Include
+    // block bindings hoisted over the release, including local functions.
+    let locals = super::super::extract_held_client_flow::statement_locals(&block.block.body);
+    (collector.callee_binding_scope(name) == Some(proof.scope) && !locals.contains(&name))
+        .then_some(proof)
 }

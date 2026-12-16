@@ -83,6 +83,7 @@ fn join_ownership_check_json_snapshot() {
     let cases = [
         "row-join",
         "nested-on",
+        "nested-result",
         "schema-peer",
         "schema-exact",
         "schema-declared",

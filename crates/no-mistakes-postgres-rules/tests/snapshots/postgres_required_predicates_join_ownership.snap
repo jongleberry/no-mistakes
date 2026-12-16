@@ -71,6 +71,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nested-result": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN history h) AS j JOIN tags t ON j.deleted_at IS NULL) AS k;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j LEFT JOIN tags t ON j.deleted_at IS NULL) AS k;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "row-join": {
     "exitCode": 1,
     "report": {
@@ -80,6 +109,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "queries.sql",
+          "import": "archive.records.tenant_id",
+          "line": 17,
+          "message": "queries.sql:17: SELECT on archive.records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM public.records CROSS JOIN archive.records JOIN owners o ON (records.tenant_id, records.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;",
+          "target": "archive.records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "public.records.tenant_id",
+          "line": 17,
+          "message": "queries.sql:17: SELECT on public.records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM public.records CROSS JOIN archive.records JOIN owners o ON (records.tenant_id, records.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;",
+          "target": "public.records"
+        },
         {
           "file": "queries.sql",
           "import": "r.tenant_id",
@@ -105,6 +152,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries.sql:13: SELECT on records does not constrain required column tenant_id",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT 1 FROM records r JOIN public.owners ON (r.tenant_id, r.id) = (public.owners.tenant_id, owners.id);",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 16,
+          "message": "queries.sql:16: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON ROW(r.tenant_id, r.id) = ROW(o.id, o.tenant_id) WHERE o.tenant_id = $1;",
           "target": "records"
         },
         {

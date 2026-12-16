@@ -11,3 +11,7 @@ SELECT 1 FROM records r LEFT JOIN owners o ON (r.tenant_id, r.id) = (o.tenant_id
 SELECT 1 FROM owners o INNER JOIN records r ON o.id IS NOT NULL AND (o.id, o.tenant_id) = (r.id, r.tenant_id) WHERE o.tenant_id = $1;
 SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (tenant_id, o.id);
 SELECT 1 FROM records r JOIN public.owners ON (r.tenant_id, r.id) = (public.owners.tenant_id, owners.id);
+SELECT 1 FROM public.records JOIN owners o ON (records.tenant_id, records.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;
+SELECT 1 FROM records r JOIN owners o ON ROW(r.tenant_id, r.id) = ROW(o.tenant_id, o.id) WHERE o.tenant_id = $1;
+SELECT 1 FROM records r JOIN owners o ON ROW(r.tenant_id, r.id) = ROW(o.id, o.tenant_id) WHERE o.tenant_id = $1;
+SELECT 1 FROM public.records CROSS JOIN archive.records JOIN owners o ON (records.tenant_id, records.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;

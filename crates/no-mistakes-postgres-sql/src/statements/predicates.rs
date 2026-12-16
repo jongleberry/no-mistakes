@@ -93,14 +93,7 @@ fn relations_for(
             if join_filters_left(&join.join_operator) {
                 if let Some(on) = on {
                     for instance in &mut gathered.instances[start..right] {
-                        instance.extra_on.push(constrain::ExtraOn {
-                            expr: on,
-                            alias_hidden: instance.outer_alias_hidden,
-                            join_alias: instance.outer_join_alias.clone(),
-                            join_members: instance.outer_join_members.clone(),
-                            join_all_base: instance.outer_join_all_base,
-                            join_has_column_aliases: instance.outer_join_has_column_aliases,
-                        });
+                        gather::record_visible_on(instance, on);
                     }
                 }
             }
@@ -112,7 +105,13 @@ fn relations_for(
                 &mut gathered,
                 projection,
             );
-            gather::rows::record(&mut gathered.instances, start, right, &join.join_operator);
+            gather::rows::record(
+                &mut gathered.instances,
+                start,
+                right,
+                &join.join_operator,
+                projection,
+            );
             let after_right = gathered.instances.len();
             gather::record_using_peers(
                 &mut gathered.instances,

@@ -124,16 +124,31 @@ fn record_nested_on<'a>(
     start: usize,
     right: usize,
     op: &'a sqlparser::ast::JoinOperator,
+    projection: &impl super::Projection,
 ) {
-    rows::record(instances, start, right, op);
+    rows::record(instances, start, right, op, projection);
     if super::join_filters_left(op) {
         if let Some(on) = super::super::select::join_expr(op) {
             // The enclosing alias takes effect only after its ON clauses.
             for instance in &mut instances[start..right] {
                 if !instance.outer_alias_hidden {
                     instance.local_on.push(on);
+                } else {
+                    record_visible_on(instance, on);
                 }
             }
         }
     }
+}
+
+// Capture the current alias before an enclosing join replaces its members.
+pub(super) fn record_visible_on<'a>(instance: &mut Instance<'a>, on: &'a sqlparser::ast::Expr) {
+    instance.extra_on.push(super::constrain::ExtraOn {
+        expr: on,
+        alias_hidden: instance.outer_alias_hidden,
+        join_alias: instance.outer_join_alias.clone(),
+        join_members: instance.outer_join_members.clone(),
+        join_all_base: instance.outer_join_all_base,
+        join_has_column_aliases: instance.outer_join_has_column_aliases,
+    });
 }

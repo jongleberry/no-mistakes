@@ -7,29 +7,35 @@ pub(in super::super) fn record<'a>(
     start: usize,
     right: usize,
     op: &'a JoinOperator,
+    projection: &impl super::super::Projection,
 ) {
     if let JoinOperator::Join(JoinConstraint::On(on))
     | JoinOperator::Inner(JoinConstraint::On(on)) = op
     {
-        collect(&mut instances[start..], right - start, on);
+        collect(&mut instances[start..], right - start, on, projection);
     }
 }
 
 // Only conjuncts are guaranteed. Never lift a pair through OR or NOT.
-fn collect<'a>(sources: &mut [Instance<'a>], split: usize, expr: &'a Expr) {
+fn collect<'a>(
+    sources: &mut [Instance<'a>],
+    split: usize,
+    expr: &'a Expr,
+    projection: &impl super::super::Projection,
+) {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(expr) else {
         return;
     };
     match op {
         BinaryOperator::And => {
-            collect(sources, split, left);
-            collect(sources, split, right);
+            collect(sources, split, left, projection);
+            collect(sources, split, right, projection);
         }
         BinaryOperator::Eq => {
-            if let (Expr::Tuple(lhs), Expr::Tuple(rhs)) = (unwrap_expr(left), unwrap_expr(right)) {
+            if let (Some(lhs), Some(rhs)) = (row(left), row(right)) {
                 if lhs.len() == rhs.len() {
                     for (a, b) in lhs.iter().zip(rhs) {
-                        pair(sources, split, expr, a, b);
+                        pair(sources, split, expr, a, b, projection);
                     }
                 }
             }
@@ -38,8 +44,17 @@ fn collect<'a>(sources: &mut [Instance<'a>], split: usize, expr: &'a Expr) {
     }
 }
 
-fn pair<'a>(sources: &mut [Instance<'a>], split: usize, expr: &'a Expr, a: &'a Expr, b: &'a Expr) {
-    let (Some((i, left)), Some((j, right))) = (owner(sources, a), owner(sources, b)) else {
+fn pair<'a>(
+    sources: &mut [Instance<'a>],
+    split: usize,
+    expr: &'a Expr,
+    a: &'a Expr,
+    b: &'a Expr,
+    projection: &impl super::super::Projection,
+) {
+    let (Some((i, left)), Some((j, right))) =
+        (owner(projection, sources, a), owner(projection, sources, b))
+    else {
         return;
     };
     if left == right && (i < split) != (j < split) {
@@ -48,7 +63,11 @@ fn pair<'a>(sources: &mut [Instance<'a>], split: usize, expr: &'a Expr, a: &'a E
     }
 }
 
-fn owner(sources: &[Instance<'_>], expr: &Expr) -> Option<(usize, String)> {
+fn owner(
+    projection: &impl super::super::Projection,
+    sources: &[Instance<'_>],
+    expr: &Expr,
+) -> Option<(usize, String)> {
     let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) else {
         return None;
     };
@@ -57,8 +76,40 @@ fn owner(sources: &[Instance<'_>], expr: &Expr) -> Option<(usize, String)> {
     };
     let name = ident_key(qualifier);
     let mut matches = sources.iter().enumerate().filter(|(_, source)| {
-        !source.outer_alias_hidden && source.alias.as_deref().unwrap_or(&source.table) == name
+        !source.outer_alias_hidden
+            && source.alias.as_deref().map_or_else(
+                || projection.qualifier_matches(&source.table, &name),
+                |alias| alias == name,
+            )
     });
     let (index, _) = matches.next()?;
     matches.next().is_none().then(|| (index, ident_key(column)))
+}
+
+fn row(expr: &Expr) -> Option<Vec<&Expr>> {
+    use sqlparser::ast::{FunctionArg, FunctionArgExpr, FunctionArguments};
+    match unwrap_expr(expr) {
+        Expr::Tuple(values) => Some(values.iter().collect()),
+        Expr::Function(f)
+            if f.name.to_string().eq_ignore_ascii_case("row")
+                && f.over.is_none()
+                && f.filter.is_none()
+                && f.within_group.is_empty() =>
+        {
+            let FunctionArguments::List(args) = &f.args else {
+                return None;
+            };
+            if args.duplicate_treatment.is_some() || !args.clauses.is_empty() {
+                return None;
+            }
+            args.args
+                .iter()
+                .map(|arg| match arg {
+                    FunctionArg::Unnamed(FunctionArgExpr::Expr(value)) => Some(value),
+                    _ => None,
+                })
+                .collect()
+        }
+        _ => None,
+    }
 }

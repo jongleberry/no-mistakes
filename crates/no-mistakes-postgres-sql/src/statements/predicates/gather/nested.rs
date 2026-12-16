@@ -99,7 +99,13 @@ pub(super) fn walk_nested<'a>(
             gathered,
             projection,
         );
-        super::record_nested_on(&mut gathered.instances, start, right, &join.join_operator);
+        super::record_nested_on(
+            &mut gathered.instances,
+            start,
+            right,
+            &join.join_operator,
+            projection,
+        );
         inner_col_aliases.extend(std::mem::take(&mut gathered.nested_col_aliases));
         inner_using_layout |= std::mem::replace(&mut gathered.nested_using_layout, false);
         let after_right = gathered.instances.len();
@@ -155,29 +161,20 @@ pub(super) fn walk_nested<'a>(
                 group_all_base && inner_col_aliases.is_empty() && !inner_using_layout,
             );
         }
-        if scope.join_alias.is_none() {
-            for instance in &mut gathered.instances[start..end] {
-                for extra in &mut instance.extra_on {
-                    if extra.join_members.is_empty()
-                        && extra.join_alias == instance.outer_join_alias
-                    {
-                        extra.join_members = members.clone();
-                        extra.join_all_base = group_all_base;
-                    }
-                }
-                // General column checks abstain on nested positional layouts.
-                instance.outer_join_column_aliases = if own_has_col_aliases {
-                    instance.null_join_columns.clone()
-                } else if !inner_col_aliases.is_empty() {
-                    Some((Vec::new(), inner_col_aliases.clone()))
-                } else {
-                    None
-                };
-                instance.outer_join_members = members.clone();
-                instance.outer_join_all_base = group_all_base;
-                instance.outer_join_has_column_aliases =
-                    own_has_col_aliases || !inner_col_aliases.is_empty();
-            }
+        for instance in &mut gathered.instances[start..end] {
+            // General column checks abstain on nested positional layouts.
+            instance.outer_join_column_aliases = if own_has_col_aliases {
+                instance.null_join_columns.clone()
+            } else if !inner_col_aliases.is_empty() {
+                Some((Vec::new(), inner_col_aliases.clone()))
+            } else {
+                None
+            };
+            instance.outer_join_alias = Some(own_name.clone());
+            instance.outer_join_members = members.clone();
+            instance.outer_join_all_base = group_all_base;
+            instance.outer_join_has_column_aliases =
+                own_has_col_aliases || !inner_col_aliases.is_empty();
         }
     }
 }

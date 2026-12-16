@@ -70,6 +70,11 @@ fn postgres_session_evidence_check_json_snapshot() {
                 root.join("shadow/incomplete-ignore.yml"),
             ),
             (
+                "child_recreation",
+                root.join("pending"),
+                root.join("pending/child.yml"),
+            ),
+            (
                 "recreation",
                 root.join("pending"),
                 root.join("pending/recreation.yml"),

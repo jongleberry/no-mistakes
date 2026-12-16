@@ -1,0 +1,2 @@
+[patch.crates-io]
+reader = { path = "reader" }

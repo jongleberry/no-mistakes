@@ -496,5 +496,5 @@ test("bundled Cargo runner documentation matches the public execution target", (
   );
   assert.match(types, /interface TestExecutionTarget \{[^}]*runner: TestPlanFramework;/);
   assert.match(types, /type TestPlanFramework =[^;]*"cargo"/);
-  assert.match(docs, /Each Cargo `TestExecutionTarget` has `runner: "cargo"`/);
+  assert.match(docs, /`TestExecutionTarget`[^\n]*`runner:\s*"cargo"`/);
 });

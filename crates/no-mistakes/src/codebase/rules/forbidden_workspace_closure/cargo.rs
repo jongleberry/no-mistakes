@@ -105,6 +105,10 @@ fn run(
         audit(root, &workspace, policy, input, out);
         return Ok(());
     }
+    if workspace.lock.is_none() {
+        out.push(scan::config_finding(input.anchor, input.anchor.option_line("cargo"),
+            "incomplete Cargo closure: unreadable Cargo config"));
+    }
     let forbidden = scan::build_globset(&opts.forbidden)?;
     for (start, member) in starts {
         let (nodes, errors) = closure::project(&workspace, start, &policy.features);

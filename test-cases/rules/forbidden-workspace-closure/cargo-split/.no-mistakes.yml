@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages: [public-patch, public-precedence]
+      forbidden: [forbidden]
+      cargo:
+        manifest: workspace/Cargo.toml

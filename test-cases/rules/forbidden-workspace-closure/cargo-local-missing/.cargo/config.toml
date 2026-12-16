@@ -1,0 +1,4 @@
+include = ["missing.toml"]
+
+[patch.crates-io]
+patched-public = { git = "https://example.invalid/fork" }

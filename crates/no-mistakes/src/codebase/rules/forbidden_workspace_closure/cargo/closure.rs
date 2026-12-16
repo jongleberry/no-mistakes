@@ -112,8 +112,8 @@ pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, 
                     "unresolved path dependency {name} -> {}",
                     edge.name
                 ));
-            } else {
-                match ws.lock.external(&name, member, edge, &mut nodes) {
+            } else if let Some(lock) = &ws.lock {
+                match lock.external(&name, member, edge, &mut nodes) {
                     Ok(dep) => deps.push(dep),
                     Err(error) => {
                         errors.insert(error.to_string());

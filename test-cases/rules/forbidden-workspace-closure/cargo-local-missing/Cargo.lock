@@ -1,0 +1,24 @@
+version = 4
+
+[[package]]
+name = "public-patch"
+version = "0.1.0"
+dependencies = ["patched-public 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)"]
+
+[[package]]
+name = "patched-public"
+version = "1.0.0"
+source = "git+https://example.invalid/fork#0123456789012345678901234567890123456789"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "patched-public"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+[[package]]
+name = "forbidden"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

@@ -47,7 +47,7 @@ pub(super) struct Member {
 pub(super) struct Workspace {
     pub members: BTreeMap<String, Member>,
     pub separate_build: bool,
-    pub lock: locked::Lock,
+    pub lock: Option<locked::Lock>,
 }
 
 impl Workspace {
@@ -144,8 +144,7 @@ pub(super) fn load(
         );
     }
     let config = registry::load(root, dir, sources)?;
-    let patches = registry::apply_patches(patches, config.patches);
-    let lock = locked::Lock::load(dir, files, sources, patches, config.registries)?;
+    let lock = registry::lock(dir, files, sources, patches, config)?;
     Ok(Workspace {
         separate_build,
         members,

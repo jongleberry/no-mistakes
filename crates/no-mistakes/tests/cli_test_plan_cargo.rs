@@ -488,3 +488,6 @@ fn disabled_external_entries_do_not_force_workspace_fallback() {
 
 #[path = "cargo_excluded_readers.rs"]
 mod excluded_readers;
+
+#[path = "cargo_home.rs"]
+mod cargo_home;

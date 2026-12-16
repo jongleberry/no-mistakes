@@ -1,0 +1,3 @@
+[patch.crates-io]
+patched-public = { git = "https://example.invalid/fork" }
+precedence-public = { git = "https://example.invalid/config-fork" }

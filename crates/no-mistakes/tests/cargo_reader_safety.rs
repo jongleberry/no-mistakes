@@ -17,7 +17,6 @@ fn forwarded_features_select_runnable_tests_and_binaries() {
         );
     }
 }
-
 #[test]
 fn unconditional_sibling_keeps_its_selector_in_a_scoped_plan() {
     let root = cargo_workspace_fixture().with_file_name("conditional-forward");
@@ -437,6 +436,7 @@ fn unchanged_cargo_readers_preserve_indirect_tests_and_selective_controls() {
         ("macro-pure", false),
         ("std-alias-reader", true),
         ("config-patch", true),
+        ("config-both", false),
     ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);
         let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);

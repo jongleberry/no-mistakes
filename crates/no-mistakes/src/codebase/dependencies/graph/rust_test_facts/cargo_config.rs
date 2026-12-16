@@ -2,7 +2,7 @@ use super::{Path, PathBuf, SourceStore};
 use crate::fx::FxHashSet;
 
 // Cargo walks upward from its invocation directory. Include member invocations
-// and both filenames, even when hidden files are outside source discovery.
+// and the effective filename, even when hidden files are outside source discovery.
 pub(super) fn overrides<'a>(
     root: &'a Path,
     packages: impl Iterator<Item = &'a PathBuf>,
@@ -13,19 +13,33 @@ pub(super) fn overrides<'a>(
         .chain(packages.map(PathBuf::as_path))
         .flat_map(Path::ancestors)
         .filter(|dir| seen.insert(*dir))
-        .any(|dir| {
-            [".cargo/config.toml", ".cargo/config"].iter().any(|name| {
-                let path = dir.join(name);
-                if matches!(path.try_exists(), Ok(false)) {
-                    return false;
-                }
-                sources
-                    .read_path(&path)
-                    .ok()
-                    .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
-                    .is_none_or(|config| {
-                        config.get("patch").is_some() || config.get("replace").is_some()
-                    })
-            })
+        .map(|dir| dir.join(".cargo"))
+        .chain(
+            std::env::var_os("CARGO_HOME")
+                .filter(|home| !home.is_empty())
+                .map(PathBuf::from),
+        )
+        .any(|dir| overrides_in(&dir, sources))
+}
+
+fn overrides_in(dir: &Path, sources: &SourceStore) -> bool {
+    // Cargo ignores config.toml entirely when the legacy name exists.
+    let legacy = dir.join("config");
+    let path = if matches!(legacy.try_exists(), Ok(false)) {
+        dir.join("config.toml")
+    } else {
+        legacy
+    };
+    if matches!(path.try_exists(), Ok(false)) {
+        return false;
+    }
+    sources
+        .read_path(&path)
+        .ok()
+        .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
+        .is_none_or(|config| {
+            config.get("patch").is_some()
+                || config.get("replace").is_some()
+                || config.get("include").is_some()
         })
 }

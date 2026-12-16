@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["*"]
+
+[patch.crates-io]
+patched-public = { git = "https://example.invalid/manifest-fork" }
+precedence-public = { git = "https://example.invalid/manifest-fork" }

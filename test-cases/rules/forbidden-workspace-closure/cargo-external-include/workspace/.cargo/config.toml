@@ -1,0 +1,4 @@
+include = ["../../../outside.toml"]
+
+[registries.inline]
+index = "https://inline.example.invalid/index"

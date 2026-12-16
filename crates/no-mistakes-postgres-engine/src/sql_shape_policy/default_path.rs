@@ -166,6 +166,7 @@ pub(super) fn replacement_view(
     }
     let local = super::binding::resolve(catalog, &pending.changes, path, true);
     match local.get(name) {
+        None => Some(pending.views.contains(&parts)),
         Some(Presence::Possible) => None,
         Some(Presence::Absent) => Some(false),
         _ => Some(true),

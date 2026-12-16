@@ -16,7 +16,7 @@ impl FlowIndex {
         if self.tracks_expression_paths()
             && (has_expression_paths(&stmt.test) || self.has_joined_response())
         {
-            self.visit_expression_branches(stmt);
+            self.conditional(|flow| flow.visit_expression_branches(stmt));
         } else {
             self.visit_expression(&stmt.test);
             self.conditional(|flow| flow.visit_branches(stmt));
@@ -37,8 +37,15 @@ impl FlowIndex {
         let mut test = self.expression_outcomes(&stmt.test);
         let on_false = self.false_outcome(&mut test);
         let guard = self.leftovers_guard(&stmt.test);
+        let incoming = if test.truthy.is_some() && on_false.is_some() {
+            self.loop_arm_entry()
+        } else {
+            None
+        };
         let mut consequent = self.expression_arm(test.truthy, stmt, guard.as_ref(), true);
+        let first = self.finish_first_loop_arm(incoming);
         let mut alternate = self.expression_arm(on_false, stmt, guard.as_ref(), false);
+        self.join_loop_arms(stmt, first);
         let then_returns = returns(&stmt.consequent);
         let else_returns = stmt.alternate.as_ref().is_some_and(returns);
         // Keep scope depth intact even after a fully terminal statement.
@@ -81,9 +88,7 @@ impl FlowIndex {
     pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
-        let incoming = self
-            .active()
-            .map(|scope| (scope.copies.clone(), scope.writes.clone()));
+        let incoming = self.loop_arm_entry();
         let paths = self.batch_entry();
         let guard = self.leftovers_guard(&stmt.test);
         self.apply_leftovers_guard(guard.as_ref(), true);
@@ -93,21 +98,14 @@ impl FlowIndex {
         self.excluded_cursor_origin = previous;
         let consequent = self.batch_switch(paths);
         self.apply_leftovers_guard(guard.as_ref(), false);
-        let first = incoming.and_then(|(copies, writes)| {
-            let scope = self.active()?;
-            let arm = std::mem::replace(&mut scope.copies, copies);
-            let first_writes = std::mem::replace(&mut scope.writes, writes.clone());
-            Some((arm, writes, first_writes))
-        });
+        let first = self.finish_first_loop_arm(incoming);
         let then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
         }
         self.batch_join(consequent);
-        if let (Some(scope), Some((left, before, middle))) = (self.active(), first) {
-            scope.join_branches(stmt, left, before, middle);
-        }
+        self.join_loop_arms(stmt, first);
         if stmt.alternate.as_ref().is_some_and(returns) {
             self.mutations = then_state;
             return;

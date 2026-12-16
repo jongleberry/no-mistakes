@@ -14,10 +14,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "builders.rs",
           "line": 13,
-          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "let mut query = client.query().table_name(\"orders\").index_name(\"by-customer\")",
-          "target": "unanalyzable"
+          "target": "gsi-strong-read"
         },
         {
           "file": "builders.rs",

@@ -1,4 +1,4 @@
-use crate::flow_index::{Binding, Loop, Request};
+use crate::flow_index::{Binding, FlowIndex, Loop, Request};
 use oxc_ast::ast::{IfStatement, Statement};
 use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
@@ -72,5 +72,33 @@ fn exits(stmt: &Statement<'_>, protected: bool) -> bool {
             block.body.last().is_some_and(|last| exits(last, protected))
         }
         _ => false,
+    }
+}
+
+impl FlowIndex {
+    pub(super) fn loop_arm_entry(&mut self) -> Option<(Copies, Writes)> {
+        self.active()
+            .map(|scope| (scope.copies.clone(), scope.writes.clone()))
+    }
+
+    pub(super) fn finish_first_loop_arm(
+        &mut self,
+        incoming: Option<(Copies, Writes)>,
+    ) -> Option<(Copies, Writes, Writes)> {
+        let (copies, writes) = incoming?;
+        let scope = self.active()?;
+        let arm = std::mem::replace(&mut scope.copies, copies);
+        let first_writes = std::mem::replace(&mut scope.writes, writes.clone());
+        Some((arm, writes, first_writes))
+    }
+
+    pub(super) fn join_loop_arms(
+        &mut self,
+        stmt: &IfStatement<'_>,
+        first: Option<(Copies, Writes, Writes)>,
+    ) {
+        if let (Some(scope), Some((left, before, middle))) = (self.active(), first) {
+            scope.join_branches(stmt, left, before, middle);
+        }
     }
 }

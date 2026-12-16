@@ -5,8 +5,8 @@ use crate::{
 };
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
-    IfStatement, ObjectPropertyKind, ReturnStatement, Statement, StaticMemberExpression,
-    VariableDeclaration, VariableDeclarationKind,
+    ObjectPropertyKind, ReturnStatement, StaticMemberExpression, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -69,7 +69,11 @@ impl FlowIndex {
 
     fn remove(&mut self, object: &Expression<'_>, fields: u8) {
         if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
-            *self.mutations.entry(key).or_default() |= fields;
+            let state = self.mutations.entry(key).or_default();
+            state.removed |= fields & !state.read;
+            if state.consumed_items {
+                self.calls.entry(key).or_default().missing |= state.removed & CURSOR;
+            }
         }
     }
 
@@ -115,8 +119,15 @@ impl FlowIndex {
     pub(super) fn read_field(&mut self, member: &StaticMemberExpression<'_>) {
         if let Some(Binding::Call(key)) = name(&member.object).and_then(|id| self.binding(&id)) {
             let field = member.property.name.as_str();
-            if self.mutations.get(&key).copied().unwrap_or_default() & mask(field) == 0 {
-                self.calls.entry(key).or_default().observe(field);
+            let state = self.mutations.entry(key).or_default();
+            let response = self.calls.entry(key).or_default();
+            if field == "Items" {
+                state.consumed_items = true;
+                response.missing |= state.removed & CURSOR;
+            }
+            if state.removed & mask(field) == 0 {
+                state.read |= mask(field);
+                response.observe(field);
             }
         }
     }
@@ -125,7 +136,7 @@ impl FlowIndex {
         if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
             let response = self.calls.entry(key).or_default();
             response.returned = true;
-            response.missing |= self.mutations.get(&key).copied().unwrap_or_default();
+            response.missing |= self.mutations.get(&key).map_or(0, |s| s.removed);
         }
     }
 
@@ -163,35 +174,5 @@ impl FlowIndex {
         self.pop();
         self.function_base = base;
         self.mutations = mutations;
-    }
-
-    fn arm<'a>(&mut self, stmt: &Statement<'a>) {
-        self.push();
-        self.visit_statement(stmt);
-        self.pop();
-    }
-
-    pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
-        use super::super::bounds::exits;
-        // Both arms start from the same writes. Only fallthrough paths join.
-        let returns = exits(&stmt.consequent, false);
-        let before = (returns || stmt.alternate.is_some()).then(|| self.mutations.clone());
-        self.arm(&stmt.consequent);
-        let Some(before) = before else {
-            return;
-        };
-        let then_writes = std::mem::replace(&mut self.mutations, before);
-        if let Some(other) = &stmt.alternate {
-            let previous = exits(other, false).then(|| self.mutations.clone());
-            self.arm(other);
-            if let Some(saved) = previous {
-                self.mutations = saved;
-            }
-        }
-        if !returns {
-            for (key, fields) in then_writes {
-                *self.mutations.entry(key).or_default() |= fields;
-            }
-        }
     }
 }

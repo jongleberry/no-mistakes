@@ -23,7 +23,9 @@ impl FlowIndex {
         let scope = loop_key
             .and_then(|key| self.loops.get(&key))
             .unwrap_or(&empty_loop);
-        let returned = direct_return || (response.returned && !response.lost_field(fact.operation));
+        let lost = response.lost_field(fact.operation);
+        let returned = direct_return || (response.returned && !lost);
+        let token = response.token && !lost;
         match fact.operation {
             DynamoOpKind::PaginateQuery | DynamoOpKind::PaginateScan => {
                 fact.pagination = pagination(
@@ -42,12 +44,12 @@ impl FlowIndex {
                     pagination(scope.bounded)
                 } else if returned
                     || matches!(fact.limit, StaticValue::Known(1))
-                    || (response.token && !matches!(fact.limit, StaticValue::Unknown))
+                    || (token && !matches!(fact.limit, StaticValue::Unknown))
                 {
                     Pagination::SinglePageExplicit
-                } else if response.token {
+                } else if token {
                     Pagination::ContinuationTokenHandled
-                } else if response.items {
+                } else if response.items || lost {
                     Pagination::ContinuationTokenDropped
                 } else {
                     Pagination::Unknown
@@ -56,7 +58,7 @@ impl FlowIndex {
             DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem => {
                 fact.unprocessed = if returned {
                     Batch::ReturnedToCaller
-                } else if !response.unprocessed {
+                } else if lost || !response.unprocessed {
                     Batch::Discarded
                 } else if !fact.in_loop {
                     Batch::Unknown

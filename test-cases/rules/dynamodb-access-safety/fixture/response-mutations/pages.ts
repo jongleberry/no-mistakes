@@ -102,3 +102,28 @@ export async function joined(flag) {
   consume(page.Items);
   return page;
 }
+
+export async function stripped(strip) {
+  const page = await client.send(query);
+  if (strip) delete page.LastEvaluatedKey;
+  else return { items: page.Items, cursor: page.LastEvaluatedKey };
+  return page;
+}
+
+export async function consumed(strip) {
+  const page = await client.send(query);
+  if (strip) {
+    consume(page.LastEvaluatedKey);
+    delete page.LastEvaluatedKey;
+  } else {
+    return { items: page.Items, cursor: page.LastEvaluatedKey };
+  }
+  return page;
+}
+
+export async function partialRead(flag) {
+  const page = await client.send(query);
+  if (flag) consume(page.LastEvaluatedKey);
+  delete page.LastEvaluatedKey;
+  return page.Items;
+}

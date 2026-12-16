@@ -1,3 +1,4 @@
+mod fields;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Clone, Copy)]
@@ -44,7 +45,7 @@ struct ExitFrame {
 #[derive(Default)]
 pub(crate) struct FlowIndex {
     pub function_base: usize,
-    pub mutations: FxHashMap<usize, u8>,
+    pub mutations: FxHashMap<usize, fields::Fields>,
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,

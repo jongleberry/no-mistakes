@@ -72,6 +72,113 @@
     },
     "multiple reports": {
       "raw": "{\"advisories\": [], \"codebase\": [], \"integration\": [], \"queues\": [], \"react\": [], \"warnings\": [], \"rules\": [{\"rule\": \"postgres-lock-inventory\", \"file\": \"locks.json\", \"line\": 1, \"target\": \"stale-baseline\", \"message\": \"stale PostgreSQL lock baseline contains 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites\"}]} {}"
+    },
+    "shared shrink": {
+      "fields": {
+        "baselineRatchet": {
+          "new": [],
+          "stale": [
+            {
+              "kind": "unproven-query",
+              "file": "src/query.ts",
+              "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+              "count": 1
+            }
+          ]
+        },
+        "rules": []
+      }
+    },
+    "shared and rule shrink": {
+      "fields": {
+        "baselineRatchet": {
+          "new": [],
+          "stale": [
+            {
+              "kind": "unproven-query",
+              "file": "src/query.ts",
+              "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+              "count": 1
+            }
+          ]
+        }
+      }
+    },
+    "shared shrink with new site": {
+      "fields": {
+        "baselineRatchet": {
+          "new": [
+            {
+              "kind": "unproven-query",
+              "file": "src/new.ts",
+              "fingerprint": "bd1734db1ac2e346c7c3cc009261ff41",
+              "line": 7
+            }
+          ],
+          "stale": [
+            {
+              "kind": "unproven-query",
+              "file": "src/query.ts",
+              "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+              "count": 1
+            }
+          ]
+        },
+        "rules": []
+      }
+    },
+    "shared shrink with growth": {
+      "fields": {
+        "baselineRatchet": {
+          "new": [],
+          "stale": [
+            {
+              "kind": "unproven-query",
+              "file": "src/query.ts",
+              "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+              "count": 1
+            }
+          ],
+          "growth": [
+            {
+              "kind": "unproven-query",
+              "previous": 1,
+              "current": 2,
+              "added": 1,
+              "files": { "src/new.ts": 1 }
+            }
+          ]
+        },
+        "rules": []
+      }
+    },
+    "shared shrink with rule violation": {
+      "fields": {
+        "baselineRatchet": {
+          "new": [],
+          "stale": [
+            {
+              "kind": "unproven-query",
+              "file": "src/query.ts",
+              "fingerprint": "ca43bafa58ead6e5f5bda4ac000c8dd1",
+              "count": 1
+            }
+          ]
+        },
+        "rules": [
+          {
+            "rule": "postgres-lock-inventory",
+            "target": "for-update",
+            "message": "new PostgreSQL lock site"
+          }
+        ]
+      }
+    },
+    "empty shared baseline": {
+      "fields": { "baselineRatchet": { "new": [], "stale": [] }, "rules": [] }
+    },
+    "invalid shared stale entry": {
+      "fields": { "baselineRatchet": { "new": [], "stale": [null] }, "rules": [] }
     }
   }
 }

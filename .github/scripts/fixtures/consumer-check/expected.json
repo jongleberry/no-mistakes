@@ -31,5 +31,18 @@
     "status": 0,
     "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
   },
-  "multiple reports": { "status": 1, "summary": "" }
+  "multiple reports": { "status": 1, "summary": "" },
+  "shared shrink": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "shared and rule shrink": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "shared shrink with new site": { "status": 1, "summary": "" },
+  "shared shrink with growth": { "status": 1, "summary": "" },
+  "shared shrink with rule violation": { "status": 1, "summary": "" },
+  "empty shared baseline": { "status": 1, "summary": "" },
+  "invalid shared stale entry": { "status": 1, "summary": "" }
 }

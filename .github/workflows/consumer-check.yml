@@ -337,12 +337,15 @@ jobs:
                   (.rule == "crap" and (.message | endswith("; remove the entry")))
                 ))
               );
+            def no_shared_regression:
+              .new == [] and (has("growth") | not) and
+              (.stale | type == "array" and all(.[]; (.count | type == "number" and . > 0)));
             length == 1 and (.[0] |
               .react == [] and .queues == [] and .integration == [] and .codebase == [] and
               .warnings == [] and (has("incomplete") | not) and
-              ((has("baselineRatchet") | not) or
-                (.baselineRatchet | .new == [] and .stale == [] and (has("growth") | not))) and
-              (.rules | type == "array" and length > 0 and all(.[]; shrink)))
+              (.rules | type == "array" and all(.[]; shrink)) and
+              ((has("baselineRatchet") | not) or (.baselineRatchet | no_shared_regression)) and
+              ((.rules | length) > 0 or (.baselineRatchet.stale | length) > 0))
           ' "$report" >/dev/null; then
             notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."
             echo "::notice::$notice"

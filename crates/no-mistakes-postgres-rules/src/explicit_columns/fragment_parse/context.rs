@@ -9,6 +9,7 @@ struct ClauseState {
     in_from: bool,
     in_join: bool,
     delete: bool,
+    merge: bool,
 }
 
 pub(super) fn extract_context_from_tokens(tokens: &[TokenWithSpan], ctx: &mut FragmentContext) {
@@ -36,7 +37,8 @@ fn step_top_level(
     state: &mut ClauseState,
     ctx: &mut FragmentContext,
 ) -> usize {
-    if is_kw(token, Keyword::WITH) {
+    if is_kw(token, Keyword::WITH) || is_kw(token, Keyword::MERGE) {
+        state.merge = is_kw(token, Keyword::MERGE);
         state.in_from = false;
         state.in_join = false;
         return index;
@@ -159,14 +161,10 @@ fn consume_clause_relation(
     state: &mut ClauseState,
     ctx: &mut FragmentContext,
 ) -> usize {
-    if is_kw(token, Keyword::UPDATE) {
+    if is_kw(token, Keyword::UPDATE) && !state.merge {
         state.in_from = false;
         state.in_join = false;
-        let is_do = (0..i)
-            .rev()
-            .find(|&j| !matches!(tokens[j].token, Token::Whitespace(_)))
-            .is_some_and(|j| is_kw(&tokens[j], Keyword::DO));
-        if !is_do {
+        if !super::clauses::follows_do(tokens, i) {
             if let Some((next_i, rel)) = read_table_and_alias(tokens, index) {
                 ctx.mutation_target = Some(rel);
                 return next_i;
@@ -174,7 +172,7 @@ fn consume_clause_relation(
         }
     } else if is_kw(token, Keyword::INTO)
         || is_kw(token, Keyword::FROM)
-        || (is_kw(token, Keyword::USING) && !state.in_join && state.delete)
+        || (is_kw(token, Keyword::USING) && !state.in_join && (state.delete || state.merge))
     {
         let is_into = is_kw(token, Keyword::INTO);
         state.in_from = !is_into;

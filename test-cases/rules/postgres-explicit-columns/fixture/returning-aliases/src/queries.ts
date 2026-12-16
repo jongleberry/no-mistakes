@@ -39,3 +39,12 @@ export function appended(extra: SQLStatement) {
     new.*`);
   return query(q);
 }
+
+export function mergeAppend(extra: SQLStatement) {
+  const q = sql`MERGE INTO widgets w USING incoming AS old ON w.id = old.id WHEN MATCHED AND `;
+  q.append(extra);
+  q.append(sql` THEN DELETE `);
+  q.append(sql` RETURNING old.*,
+    new.*`);
+  return query(q);
+}

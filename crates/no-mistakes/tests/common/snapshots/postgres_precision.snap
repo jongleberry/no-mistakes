@@ -311,6 +311,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 47,
+          "message": "src/queries.ts:47: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING old.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 48,
+          "message": "src/queries.ts:48: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 5,
           "message": "src/queries.ts:5: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

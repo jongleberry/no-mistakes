@@ -184,3 +184,11 @@ pub(super) fn consume_table_function(
         .push(alias.unwrap_or_else(|| no_mistakes_postgres_sql::idents::relation_part_key(&name)));
     Some(end)
 }
+
+pub(super) fn follows_do(tokens: &[TokenWithSpan], i: usize) -> bool {
+    tokens[..i]
+        .iter()
+        .rev()
+        .find(|token| !matches!(token.token, Token::Whitespace(_)))
+        .is_some_and(|token| super::is_kw(token, Keyword::DO))
+}

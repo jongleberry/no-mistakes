@@ -271,3 +271,32 @@ fn unused_allow_rule_override_rejects_invalid_policy() {
         "{stderr}"
     );
 }
+
+#[test]
+fn queue_allow_paths_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-audit");
+    let cases = ["full.yml", "partial.yml"].map(|name| (name, root.clone(), root.join(name)));
+    assert_saved_fixture("queue_allow_paths", &cases);
+}
+
+#[test]
+fn queue_allow_paths_scoped_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-audit");
+    super::check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "queue_allow_paths_scoped",
+        &[("skip", root.clone(), root.join("full.yml"))],
+        &[],
+        &["--skip", "test-no-retries"],
+    );
+}
+
+#[test]
+fn queue_allow_paths_invalid_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-audit");
+    let cases =
+        ["invalid.yml", "invalid-retention.yml"].map(|name| (name, root.clone(), root.join(name)));
+    assert_saved_fixture("queue_allow_paths_invalid", &cases);
+}

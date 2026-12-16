@@ -12,6 +12,7 @@ mod exceptions;
 mod finding;
 pub(crate) use finding::stale_finding;
 mod missing;
+pub(crate) mod queues;
 mod scope;
 pub(crate) use exceptions::ExceptionAudit;
 pub(crate) use missing::{

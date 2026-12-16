@@ -1,4 +1,4 @@
-use super::top::{allow_paths_globset, validate_allow_paths};
+use super::top::{allow_paths_globset, validate_globs};
 use globset::GlobSet;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -41,8 +41,7 @@ where
         IncludeTestsInput::Enabled(false) => Ok(None),
         IncludeTestsInput::Enabled(true) => Ok(Some(QueueIncludeTestsConfig::All)),
         IncludeTestsInput::Paths(paths) => {
-            validate_allow_paths("queues.includeTests", &paths)
-                .map_err(serde::de::Error::custom)?;
+            validate_globs("queues.includeTests", &paths).map_err(serde::de::Error::custom)?;
             let mut deduped = Vec::new();
             for pattern in paths {
                 if !deduped.contains(&pattern) {

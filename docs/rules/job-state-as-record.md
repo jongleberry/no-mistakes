@@ -48,6 +48,14 @@ export async function retryOrder(ordersQueue: Queue, id: string) {
 }
 ```
 
+## Stale exceptions
+
+A complete aggregate check reports `unused-allow-entry` when an `allowPaths`
+glob suppresses no finding for this rule. A clean file can still match a
+glob after a fix. Keeping that exception would hide a future regression.
+Overlapping globs each count when they suppress the same finding.
+Partial checks leave the exceptions alone.
+
 ## Related rules
 
 - [Unbounded job retention](unbounded-job-retention.md) enforces bounded

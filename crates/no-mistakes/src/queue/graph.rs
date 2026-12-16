@@ -13,6 +13,7 @@ pub fn discover_source_files(root: &Path) -> Vec<PathBuf> {
 
 use crate::queue::graph_build::build_report;
 mod catalog;
+pub use catalog::analyze_project_with_prepared_facts_and_catalog_and_session_for_check;
 mod fact_sources;
 mod resolve;
 mod standalone;

@@ -100,6 +100,14 @@ In aggregate `no-mistakes check`, use `no-mistakes-disable-next-line queues-chec
 const job = await ordersQueue.getJob(id);
 ```
 
+## Audit exceptions
+
+Set `reportUnusedAllowEntries: report` and run `no-mistakes check --root .`
+without selectors. Remove each reported `queues.jobStateAsRecord.allowPaths`
+entry. Use `advise` for non-failing reports or `ignore` to turn them off.
+Only a suppressed finding counts, including for overlapping globs.
+Partial checks cannot prove staleness. Invalid globs fail config loading.
+
 ## Related rules
 
 - [Unbounded job retention](unbounded-job-retention.md) enforces bounded

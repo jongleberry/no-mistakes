@@ -114,15 +114,16 @@ pub(super) fn findings_and_diagnostics(
         if test_scope.is_match(root, path)
             || file.job_state_as_record.is_none()
             || file.job_state_sites.is_empty()
-            || allow
-                .as_ref()
-                .is_some_and(|globset| globset.is_match(relative_string(root, path)))
         {
             continue;
         }
+        let allowance =
+            crate::boundary::Allowance::new(root, path, allow.as_ref(), test_scope, |audit| {
+                &audit.state
+            });
         for site in &file.job_state_sites {
             let Some(queue_name) = &site.queue_name else {
-                if site.unresolved_receiver {
+                if site.unresolved_receiver && !allowance.abstains() {
                     diags.push(Diagnostic {
                         severity: Severity::Warning,
                         file: relative_string(root, path),
@@ -134,6 +135,9 @@ pub(super) fn findings_and_diagnostics(
                 continue;
             };
             if site.uncertain_item {
+                if allowance.abstains() {
+                    continue;
+                }
                 diags.push(Diagnostic {
                     kind: DiagnosticKind::CheckAbstention,
                     severity: Severity::Warning,
@@ -141,6 +145,9 @@ pub(super) fn findings_and_diagnostics(
                     line: site.line,
                     message: "job-state-as-record was not judged because the enqueue argument's listing item dependency is not statically known".to_string(),
                 });
+                continue;
+            }
+            if allowance.suppresses() {
                 continue;
             }
             out.push(CheckFinding {

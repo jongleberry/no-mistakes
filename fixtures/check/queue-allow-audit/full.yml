@@ -1,0 +1,19 @@
+version: 2
+reportUnusedAllowEntries: report
+projects:
+  dispatch:
+    root: .
+    queues:
+      enqueues: ["**/*.ts"]
+      workers: ["**/*.ts"]
+queues:
+  jobStateAsRecord:
+    allowPaths:
+      - live.ts
+      - "./live.*"
+      - fixed/clean.ts
+  unboundedJobRetention:
+    allowPaths:
+      - live.ts
+      - "./live.*"
+      - fixed/clean.ts

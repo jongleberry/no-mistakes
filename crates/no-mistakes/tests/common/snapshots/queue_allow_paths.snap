@@ -1,0 +1,48 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "full.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "full.yml",
+          "import": "job-state-as-record",
+          "line": 14,
+          "message": "stale job-state-as-record allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- fixed/clean.ts",
+          "target": "fixed/clean.ts"
+        },
+        {
+          "file": "full.yml",
+          "import": "unbounded-job-retention",
+          "line": 19,
+          "message": "stale unbounded-job-retention allowPaths entry `fixed/clean.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- fixed/clean.ts",
+          "target": "fixed/clean.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial.yml": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

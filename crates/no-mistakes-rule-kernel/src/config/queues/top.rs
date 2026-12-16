@@ -39,6 +39,17 @@ pub(super) fn allow_paths_globset(patterns: &[String]) -> Option<GlobSet> {
 
 pub(super) fn validate_allow_paths(key: &str, patterns: &[String]) -> Result<(), String> {
     for pattern in patterns {
+        if normalize_allow_path(pattern).trim().is_empty() {
+            return Err(format!(
+                "invalid {key} glob `{pattern}`: expected a non-empty path"
+            ));
+        }
+    }
+    validate_globs(key, patterns)
+}
+
+pub(super) fn validate_globs(key: &str, patterns: &[String]) -> Result<(), String> {
+    for pattern in patterns {
         GlobBuilder::new(normalize_allow_path(pattern))
             .literal_separator(false)
             .build()

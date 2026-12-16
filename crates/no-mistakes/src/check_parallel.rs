@@ -1,6 +1,6 @@
 use crate::check_tasks::{
     run_codebase_check_with_catalog, run_filesystem_rules_check_with_facts, run_integration_check,
-    run_queue_check, run_rules_check, CodebaseCheckInputs,
+    run_queue_check_with_audit, run_rules_check, CodebaseCheckInputs,
 };
 mod catalog;
 pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
@@ -9,6 +9,10 @@ mod react_dispatch;
 pub use inputs::{DomainCheckInputs, DomainResults};
 
 pub fn run_domain_checks(inputs: DomainCheckInputs<'_>) -> DomainResults {
+    run_selected_domains(inputs, false)
+}
+
+fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
     let observer = no_mistakes::diagnostics::current();
     let session = inputs.session;
     let root = inputs.root;
@@ -49,7 +53,7 @@ pub fn run_domain_checks(inputs: DomainCheckInputs<'_>) -> DomainResults {
             )
         });
 
-    let ((react, queues), (rules, (integration, (codebase, filesystem_rules)))) = rayon::join(
+    let ((react, queues), (mut rules, (integration, (codebase, filesystem_rules)))) = rayon::join(
         || {
             rayon::join(
                 || {
@@ -67,7 +71,7 @@ pub fn run_domain_checks(inputs: DomainCheckInputs<'_>) -> DomainResults {
                 },
                 || {
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
-                        run_queue_check(
+                        run_queue_check_with_audit(
                             root,
                             prepared_tsconfig_catalog,
                             queues_enabled,
@@ -173,6 +177,17 @@ pub fn run_domain_checks(inputs: DomainCheckInputs<'_>) -> DomainResults {
             )
         },
     );
+    let queues = queues.map(|(task, audit)| {
+        if audit_queues && session.check_failures().is_empty() {
+            if let Ok(output) = &mut rules {
+                output
+                    .suppression_sources
+                    .extend(std::iter::repeat_n(None, audit.len()));
+                output.findings.extend(audit);
+            }
+        }
+        task
+    });
     (
         react,
         queues,

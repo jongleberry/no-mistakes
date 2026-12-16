@@ -60,6 +60,13 @@ impl ConfigAnchor {
         }
     }
 
+    pub(super) fn at_file(file: String) -> Self {
+        Self {
+            file,
+            ..Self::fallback()
+        }
+    }
+
     pub(crate) fn fallback() -> Self {
         Self {
             file: FALLBACK_FILE.to_string(),

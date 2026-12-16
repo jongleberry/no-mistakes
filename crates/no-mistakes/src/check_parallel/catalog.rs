@@ -1,4 +1,4 @@
-use super::{run_domain_checks, DomainCheckInputs, DomainResults};
+use super::{run_selected_domains, DomainCheckInputs, DomainResults};
 use crate::check_runner::AnalysisOptions;
 use crate::check_tasks::CheckTask;
 use anyhow::Result;
@@ -20,6 +20,7 @@ pub fn run_domain_checks_with_catalogs(
     inputs: DomainCheckInputs<'_>,
     options: &AnalysisOptions,
 ) -> Result<DomainResults> {
+    let full_run = options.only.is_empty() && options.skip.is_empty();
     let Some(projection) = catalog_checks(CatalogCheckInputs {
         root: inputs.root,
         config: inputs.config,
@@ -33,24 +34,30 @@ pub fn run_domain_checks_with_catalogs(
         },
     })?
     else {
-        return Ok(run_domain_checks(inputs));
+        return Ok(run_selected_domains(inputs, full_run));
     };
     record_skipped_application_gaps(&inputs, &projection)?;
-    let mut results = run_domain_checks(DomainCheckInputs {
-        config: &projection.config,
-        facts: &projection.facts,
-        ..inputs.clone()
-    });
+    let mut results = run_selected_domains(
+        DomainCheckInputs {
+            config: &projection.config,
+            facts: &projection.facts,
+            ..inputs.clone()
+        },
+        full_run,
+    );
     if let Some((config, facts)) = projection.alternate {
-        let alternate = run_domain_checks(DomainCheckInputs {
-            config: &config,
-            facts: &facts,
-            react_enabled: false,
-            queues_enabled: false,
-            integration_enabled: false,
-            unique_exports_enabled: false,
-            ..inputs
-        });
+        let alternate = run_selected_domains(
+            DomainCheckInputs {
+                config: &config,
+                facts: &facts,
+                react_enabled: false,
+                queues_enabled: false,
+                integration_enabled: false,
+                unique_exports_enabled: false,
+                ..inputs
+            },
+            false,
+        );
         append_alternate(&mut results.2, alternate.2, &config);
         append_alternate(&mut results.5, alternate.5, &config);
     }

@@ -34,11 +34,13 @@ pub(crate) fn judge_into_facts(
         if test_scope.is_match(root, path) {
             continue;
         }
+        let allowance =
+            crate::boundary::Allowance::new(root, path, allow.as_ref(), test_scope, |audit| {
+                &audit.retention
+            });
         let retention_policy = file.unbounded_job_retention.as_ref();
         if let Some(retention_policy) = retention_policy {
-            for note in
-                retention::judge_file_defaults(root, path, file, retention_policy, allow.as_ref())
-            {
+            for note in retention::judge_file_defaults(path, file, retention_policy, &allowance) {
                 notes.push(Note {
                     path: note.path,
                     line: note.finding.line,
@@ -46,17 +48,11 @@ pub(crate) fn judge_into_facts(
                 });
             }
         }
-        let covered = retention::covered_keys(root, path, retention_policy, allow.as_ref());
+        let covered = retention::covered_keys(retention_policy, &allowance);
         for site in &file.job_option_sites {
             if let Some(retention_policy) = retention_policy {
-                let judgment = retention::judge_site(
-                    root,
-                    path,
-                    site,
-                    retention_policy,
-                    allow.as_ref(),
-                    &defaults,
-                );
+                let judgment =
+                    retention::judge_site(path, site, retention_policy, &allowance, &defaults);
                 if let Some(note) = judgment.finding {
                     notes.push(Note {
                         path: note.path,

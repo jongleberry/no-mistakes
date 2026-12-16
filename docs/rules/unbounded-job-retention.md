@@ -59,6 +59,14 @@ export async function enqueueOrder(id: string) {
 }
 ```
 
+## Stale exceptions
+
+A complete aggregate check reports `unused-allow-entry` when an `allowPaths`
+glob suppresses no finding for this rule. A clean file can still match a
+glob after a fix. Keeping that exception would hide a future regression.
+Overlapping globs each count when they suppress the same finding.
+Partial checks leave the exceptions alone.
+
 ## Related rules
 
 - [Job state as record](job-state-as-record.md) reports code that treats

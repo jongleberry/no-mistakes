@@ -1,0 +1,13 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "invalid-retention.yml": {
+    "exitCode": 2,
+    "stderr": "error: invalid-retention.yml:3: queues.unboundedJobRetention: invalid queues.unboundedJobRetention.allowPaths glob `[unclosed`: error parsing glob '[unclosed': unclosed character class; missing ']'\n"
+  },
+  "invalid.yml": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:3: queues.jobStateAsRecord: invalid queues.jobStateAsRecord.allowPaths glob `./`: expected a non-empty path\n"
+  }
+}

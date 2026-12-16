@@ -5,6 +5,51 @@ use super::{
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 
+pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
+    root: &Path,
+    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    config: &NoMistakesConfig,
+    shared: &crate::codebase::check_facts::CheckFactMap,
+    session: &crate::codebase::analysis_session::AnalysisSession,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> anyhow::Result<(ProjectReport, Vec<crate::codebase::rules::RuleFinding>)> {
+    let (mut report, mut findings) = analyze_with(
+        root,
+        tsconfig_catalog,
+        config,
+        &[],
+        shared,
+        session,
+        |root, producers, workers, facts, scope| {
+            let report = build_report(root, producers, workers, facts, scope);
+            let findings = scope
+                .audit
+                .as_ref()
+                .filter(|_| shared.queue_paths.is_some())
+                .map_or_else(Vec::new, |audit| {
+                    crate::codebase::rules::allow_audit::queues::finish(
+                        root,
+                        config,
+                        sources,
+                        audit,
+                        shared.files(),
+                        scope,
+                    )
+                });
+            (report, findings)
+        },
+    )?;
+    if session
+        .check_failures()
+        .iter()
+        .any(|failure| failure.consumer == "queues")
+    {
+        report.check.clear();
+        findings.clear();
+    }
+    Ok((report, findings))
+}
+
 pub(super) fn analyze(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
@@ -109,7 +154,8 @@ pub(super) fn analyze_with<T>(
     crate::queue::job_options::stamp(&mut facts, &config.queues);
     let (lang_producers, lang_workers) =
         crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
-    let test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
+    let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
+    test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
     let report = resolve_queue_relationships_with_resolver(
         root,
         &facts,

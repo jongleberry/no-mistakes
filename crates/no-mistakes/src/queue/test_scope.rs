@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 #[derive(Default)]
 pub(in crate::queue) struct ConfiguredTestScope {
+    pub(super) audit: Option<super::boundary::QueueAudit>,
     filter: Option<Arc<TestFileFilter>>,
     playwright_include: Option<GlobSet>,
     playwright_exclude: Option<GlobSet>,
@@ -16,6 +17,10 @@ pub(in crate::queue) struct ConfiguredTestScope {
 }
 
 impl no_mistakes_rules_queues::TestScopeMatcher for ConfiguredTestScope {
+    fn allow_audit(&self) -> Option<&super::boundary::QueueAudit> {
+        self.audit.as_ref()
+    }
+
     fn is_match(&self, root: &Path, path: &Path) -> bool {
         ConfiguredTestScope::is_match(self, root, path)
     }
@@ -50,6 +55,7 @@ impl ConfiguredTestScope {
             .as_ref()
             .and_then(|include| include.globset());
         Self {
+            audit: None,
             filter,
             playwright_include,
             playwright_exclude,

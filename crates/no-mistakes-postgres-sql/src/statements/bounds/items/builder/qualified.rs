@@ -1,38 +1,60 @@
+use super::{Condition, SqlBoundItem, SqlBoundItemKind};
 use crate::idents::{ident_key, unwrap_expr};
-use crate::statements::{SqlBoundItem, SqlBoundItemKind};
-use sqlparser::ast::{BinaryOperator, Expr, Value};
+use sqlparser::ast::{BinaryOperator, Expr, Ident, Value};
 
-/// Defer schema-qualified references to a sole unaliased bare table.
-/// An unresolved reference may belong to an enclosing query.
-pub(super) fn collect(expr: &Expr, items: &mut [SqlBoundItem]) {
-    let [item] = items else { return };
-    let SqlBoundItemKind::Table(name) = &item.kind else {
-        return;
+/// Retain only untyped binds and integer literals with an exact int4 signature.
+/// A string or wider numeric operand could select a user-defined overload.
+fn integer_operand(expr: &Expr) -> bool {
+    let Expr::Value(value) = unwrap_expr(expr) else {
+        return false;
     };
-    if item.alias_explicit {
-        return;
+    match &value.value {
+        Value::Placeholder(_) => true,
+        Value::Number(raw, _) => raw.parse::<i32>().is_ok(),
+        _ => false,
     }
-    let parts = crate::decoded_parts(name);
-    let [table] = parts.as_slice() else { return };
+}
+
+pub(super) fn collect(expr: &Expr, items: &mut [SqlBoundItem], conditions: &[Condition<'_>]) {
     let Expr::BinaryOp { left, op, right } = unwrap_expr(expr) else {
         return;
     };
     if *op == BinaryOperator::And {
-        collect(left, items);
-        collect(right, items);
+        collect(left, items, conditions);
+        collect(right, items, conditions);
     } else if *op == BinaryOperator::Eq {
         for (target, value) in [(left, right), (right, left)] {
-            let Expr::CompoundIdentifier(ids) = unwrap_expr(target) else {
-                continue;
-            };
-            if let [schema, relation, column] = ids.as_slice() {
-                if ident_key(relation) == *table
-                    && matches!(unwrap_expr(value), Expr::Value(v) if matches!(v.value, Value::Placeholder(_) | Value::Number(_, _) | Value::SingleQuotedString(_)))
-                {
-                    item.qualified_values
-                        .push((format!("{schema}.{relation}"), ident_key(column)));
+            if let Expr::CompoundIdentifier(ids) = unwrap_expr(target) {
+                if integer_operand(value) {
+                    record(ids, items, conditions);
                 }
             }
         }
+    }
+}
+
+fn record(ids: &[Ident], items: &mut [SqlBoundItem], conditions: &[Condition<'_>]) {
+    match (ids, conditions) {
+        ([schema, relation, column], []) => {
+            let [item] = items else { return };
+            let SqlBoundItemKind::Table(name) = &item.kind else {
+                return;
+            };
+            if !item.alias_explicit && crate::decoded_parts(name) == [ident_key(relation)] {
+                item.qualified_values
+                    .push((Some(format!("{schema}.{relation}")), ident_key(column)));
+            }
+        }
+        // Only a sole joined table shares the entire bare-column ownership scope.
+        ([alias, column], [Condition::Hide(range, name, true)])
+            if range == &(0..items.len()) && ident_key(alias) == *name =>
+        {
+            for item in items {
+                if matches!(item.kind, SqlBoundItemKind::Table(_)) {
+                    item.qualified_values.push((None, ident_key(column)));
+                }
+            }
+        }
+        _ => {}
     }
 }

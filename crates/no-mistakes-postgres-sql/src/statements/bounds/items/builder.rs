@@ -107,8 +107,7 @@ impl<'a> Builder<'a> {
                     resolver.visible = range.clone();
                     (items, *expr)
                 }
-                Condition::Hide(items, alias, plain) => {
-                    resolver.join_output(items, alias, *plain);
+                Condition::Hide(items, alias, _) => {
                     resolver.hide(items.clone(), alias);
                     continue;
                 }
@@ -135,7 +134,7 @@ impl<'a> Builder<'a> {
             using.pins(&resolver, self.positions, &mut found);
         }
         if let Some(selection) = selection {
-            qualified::collect(selection, &mut self.items);
+            qualified::collect(selection, &mut self.items, &self.conditions);
             pins::extract(
                 selection,
                 &resolver,

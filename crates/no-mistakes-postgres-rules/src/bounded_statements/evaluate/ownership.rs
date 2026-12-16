@@ -26,6 +26,12 @@ pub(super) fn owners(items: &[SqlBoundItem], catalog: &SchemaCatalog) -> BTreeMa
         .flat_map(|item| item.pins.iter())
         .filter(|pin| pin.unqualified_candidate)
         .map(|pin| pin.column.clone())
+        .chain(items.iter().flat_map(|item| {
+            item.qualified_values
+                .iter()
+                .filter(|(relation, _)| relation.is_none())
+                .map(|(_, column)| column.clone())
+        }))
         .collect();
     if candidates.is_empty() || catalog.relation_coverage() != CatalogCoverage::Complete {
         return BTreeMap::new();

@@ -17,11 +17,14 @@ pub(in super::super) struct Snapshot {
 impl State {
     pub fn project_path(&self, item: &mut crate::statements::SqlBoundItem) {
         item.pg_catalog_first = self.pg_catalog_first;
-        item.qualified_values.retain(|(qualified, _)| {
-            let parts = decoded_parts(qualified);
-            self.pg_catalog_first && item.possible_temporary.is_none()
-                && matches!(self.search_path.as_deref(), Some([_, owner, ..]) if parts.first() == Some(owner) && owner != "pg_temp")
-        });
+        if self.pg_catalog_first
+            && !item.qualified_values.is_empty()
+            && item.possible_temporary.is_none()
+        {
+            if let Some([_, owner, ..]) = self.search_path.as_deref() {
+                item.key_schema = Some(owner.clone());
+            }
+        }
     }
 
     pub fn save_path(&mut self) {

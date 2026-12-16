@@ -42,8 +42,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "keys.sql",
-          "line": 11,
-          "message": "keys.sql:11: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "line": 10,
+          "message": "keys.sql:10: SELECT can return every row of codes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (codes c CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.code = 'abc';",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 12,
+          "message": "keys.sql:12: SELECT can return every row of pg_namespace; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "(SELECT 1 AS marker FROM pg_namespace WHERE public.pg_namespace.id = 1) q WHERE public.pg_namespace.id = 1;",
+          "target": "table:pg_namespace"
+        },
+        {
+          "file": "keys.sql",
+          "line": 14,
+          "message": "keys.sql:14: DELETE can remove every row of codes; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM codes WHERE public.codes.code = $1;",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 15,
+          "message": "keys.sql:15: SELECT can return every row of codes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (codes c CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.code = $1;",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 16,
+          "message": "keys.sql:16: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM accounts WHERE public.accounts.id = 4294967296;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 19,
+          "message": "keys.sql:19: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
           "sourceLine": "(SELECT id FROM accounts WHERE public.accounts.id = $1) q WHERE public.accounts.id = 1;",
           "target": "table:accounts"
@@ -79,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT 1 FROM (accounts a FULL JOIN (SELECT 1 AS id) s USING (id)) AS j WHERE j.id = 1;",
           "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 9,
+          "message": "keys.sql:9: DELETE can remove every row of codes; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM codes WHERE public.codes.code = 'abc';",
+          "target": "table:codes"
         }
       ],
       "warnings": []

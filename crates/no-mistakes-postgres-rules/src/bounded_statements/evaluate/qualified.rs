@@ -33,20 +33,35 @@ pub(super) fn reads_outer(reads: &[SqlQualifiedRead], catalog: &SchemaCatalog) -
     })
 }
 
-/// A bare fallback alone cannot distinguish a local relation from an outer one.
+/// The complete namespace inventory must rule out an earlier system namesake.
+/// Operator order alone only breaks ties between identical signatures.
 pub(super) fn pins_key(
     item: &no_mistakes_postgres_engine::statements::SqlBoundItem,
     name: &str,
     column: &str,
     catalog: &SchemaCatalog,
+    sole_owner: bool,
 ) -> bool {
-    item.pg_catalog_first
-        && item.qualified_values.iter().any(|(qualified, key)| {
-            key == column
-                && catalog.bounded_relation(qualified).is_some()
-                && catalog.same_relation(qualified, name)
-                && catalog
-                    .builtin_relation(&format!("pg_catalog.{name}"))
-                    .is_none()
+    let Some(schema) = item.key_schema.as_ref() else {
+        return false;
+    };
+    if catalog.declared_schema() != Some(schema) || schema == "pg_temp" {
+        return false;
+    }
+    if !item.qualified_values.iter().any(|(relation, key)| {
+        key == column
+            && relation.as_ref().map_or(sole_owner, |qualified| {
+                catalog.same_relation(qualified, name)
+            })
+    }) {
+        return false;
+    }
+    let path = ["pg_catalog".to_owned(), schema.clone()];
+    matches!(catalog.resolve_before_temp(&path, name),
+        no_mistakes_postgres_sql::SearchPathResolution::Physical(owner) if owner == *schema)
+        && catalog.bounded_relation(name).is_some_and(|table| {
+            table.columns.iter().any(|c| {
+                c.name == column && matches!(c.data_type.as_str(), "integer" | "int4" | "int")
+            })
         })
 }

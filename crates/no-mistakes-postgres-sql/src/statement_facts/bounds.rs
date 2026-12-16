@@ -79,8 +79,10 @@ pub struct SqlBoundItem {
     pub predicate_conjuncts: Vec<Expr>,
     /// Explicit session evidence for resolving built-in text equality.
     pub pg_catalog_first: bool,
-    /// Schema and key column awaiting session and catalog identity checks.
-    pub qualified_values: Vec<(String, String)>,
+    /// An explicit relation qualifier or a joined output awaiting unique ownership.
+    pub qualified_values: Vec<(Option<String>, String)>,
+    /// First application namespace after an explicit pg_catalog.
+    pub key_schema: Option<String>,
     /// Conjuncts that hold only inside one OR alternative, in alternative order.
     pub alternative_predicates: Vec<Vec<Expr>>,
     /// Columns made non-null by raw `=` equality. Sound for every catalog type.

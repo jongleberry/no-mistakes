@@ -7,3 +7,4 @@ rules:
     options:
       executorNames: []
       sqlInclude: [keys.sql]
+      schemaCatalogPath: keys.json

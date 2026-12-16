@@ -70,6 +70,9 @@ pub(super) fn owned_files<'a>(
         let entrypoint = roots.contains(file) || package.inferred_directory(file, owner).is_some();
         (entrypoint && file.starts_with(owner)).then(|| (file.to_path_buf(), owner.to_path_buf()))
     }));
+    // Textual macro scope crosses file boundaries. Without expansion order,
+    // a reachable definition can shadow bare format! in the owning package.
+    let mut format_owners = FxHashSet::default();
     let mut visited = FxHashSet::default();
     for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
@@ -84,6 +87,9 @@ pub(super) fn owned_files<'a>(
             let Some(source) = parsed.entry(file).or_insert_with(|| parse(file, sources)) else {
                 continue;
             };
+            if source.macro_defs.iter().any(|name| name == "format") {
+                format_owners.insert(owner.as_path());
+            }
             for declaration in &source.modules {
                 if let Some(child) = declared_file(file, declaration, inventory, directory_owned) {
                     pending.push((child, roots.contains(child) || declaration.path.is_some()));
@@ -126,6 +132,9 @@ pub(super) fn owned_files<'a>(
             let owner_dir = find_owner(file, owners, packages)?;
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
+            if let Some(source) = parsed.as_mut().filter(|p| p.macro_names.contains("format")) {
+                source.unjudgeable_test_macro |= format_owners.contains(owner);
+            }
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
                 // Only modern editions resolve absolute paths via the extern prelude.
                 if package.legacy(|| Some(file))

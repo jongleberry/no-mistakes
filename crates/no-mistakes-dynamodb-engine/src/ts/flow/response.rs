@@ -2,6 +2,7 @@ use super::super::{control_flow::name, literals::unwrap_ast};
 use crate::flow_index::{subset_mask, Binding, FlowIndex, CURSOR, ITEMS, KEYS};
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
+    VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 

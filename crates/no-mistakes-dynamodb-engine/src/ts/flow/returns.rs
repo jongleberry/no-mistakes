@@ -115,6 +115,15 @@ impl FlowIndex {
                 uncertain: true,
             };
         }
+        // A literal computed token counts only when returned directly.
+        if let Expression::ComputedMemberExpression(member) = unwrap_ast(value) {
+            if member
+                .static_property_name()
+                .is_some_and(|key| key == "LastEvaluatedKey")
+            {
+                self.read_field(&member.object, "LastEvaluatedKey");
+            }
+        }
         self.visit_expression(value);
         ReturnProperty {
             bindings: self.return_binding(value).into_iter().collect(),

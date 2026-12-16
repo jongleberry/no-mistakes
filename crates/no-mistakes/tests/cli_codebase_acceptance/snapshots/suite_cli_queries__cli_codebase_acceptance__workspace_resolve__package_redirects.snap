@@ -208,6 +208,24 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "status": "resolved",
       "resolved": "packages/app/src/foo bar.js",
       "computed": false
+    },
+    {
+      "specifier": "#/utils",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#/utils",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
     }
   ],
   "unresolved": [
@@ -230,6 +248,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "#percent",
     "#ext/a%2fb",
     "#ext/foo bar",
-    "#fixed/item/"
+    "#fixed/item/",
+    "#"
   ]
 }

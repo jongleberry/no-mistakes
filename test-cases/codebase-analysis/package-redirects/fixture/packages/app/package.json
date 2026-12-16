@@ -4,6 +4,8 @@
   "imports": {
     "#dep": ["lodash"],
     "#plain": "lodash",
+    "#/utils": "path",
+    "#": "path",
     "#fixed/*": "lodash",
     "#query/*": "./src/*.js?source=*",
     "#fragment/*": "./src/*.js#*",

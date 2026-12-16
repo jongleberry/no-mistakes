@@ -131,7 +131,6 @@ impl IndexedWorkspaceMap {
     ) -> bool {
         specifier.starts_with('#')
             && specifier != "#"
-            && !specifier.starts_with("#/")
             && !specifier.ends_with('/')
             && self
                 .nearest_package(importer)

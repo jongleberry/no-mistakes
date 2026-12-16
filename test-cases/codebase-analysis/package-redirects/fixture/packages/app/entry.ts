@@ -31,3 +31,6 @@ import "#fixed/item/";
 require("#fixed/item");
 import "#query/foo%20bar";
 require("#fragment/foo%20bar");
+import "#/utils";
+require("#/utils");
+import "#";

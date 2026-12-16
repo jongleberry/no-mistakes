@@ -46,11 +46,29 @@ impl FlowIndex {
     }
 
     // A break can resume the parent after a child loop. A return cannot.
-    pub fn record_break(&mut self) {
-        let Some(key) = self.current else { return };
+    pub fn record_break(&mut self, target: Option<usize>) {
+        let Some(key) = target else { return };
+        let mut reaching = FxHashMap::default();
+        let mut current = self.current;
+        while let Some(at) = current {
+            for frame in self.pending.iter().rev().filter(|f| f.destination == at) {
+                for (id, value) in &frame.copies {
+                    reaching.entry(id.clone()).or_insert(*value);
+                }
+            }
+            if at == key {
+                break;
+            }
+            current = self.loops[&at].parent;
+        }
         let scope = self.loops.entry(key).or_default();
-        for frame in self.pending.iter().filter(|f| f.destination == key) {
-            scope.break_writes.extend(frame.copies.keys().cloned());
+        for (id, value) in reaching {
+            // One advancing path can paginate. A conditional batch write
+            // invalidates the subset proof even if another path preserves it.
+            let prior = scope.break_writes.entry(id).or_insert(value);
+            if matches!(value, Binding::Token(_)) {
+                *prior = value;
+            }
         }
     }
 
@@ -60,26 +78,25 @@ impl FlowIndex {
         let Some(key) = self.current else { return };
         let child = &self.loops[&key];
         let Some(parent) = child.parent else { return };
-        if child.terminal || child.first_continue.is_some() {
-            return;
-        }
+        let falls_through = !child.terminal && child.first_continue.is_none();
         let effects: Vec<_> = child
-            .writes
+            .break_writes
             .keys()
             .chain(
                 child
-                    .break_writes
-                    .iter()
-                    .filter(|id| !child.writes.contains_key(*id)),
+                    .writes
+                    .keys()
+                    .filter(|id| falls_through && !child.break_writes.contains_key(*id)),
             )
             .filter(|id| self.request(&id.0) == **id)
             .map(|id| {
-                (
-                    id.0.clone(),
-                    child.copies.get(id).copied().filter(|value| {
-                        matches!(value, Binding::Token(_)) || !child.break_writes.contains(id)
-                    }),
-                )
+                let normal = child.copies.get(id).copied().filter(|_| falls_through);
+                let value = match child.break_writes.get(id) {
+                    Some(token @ Binding::Token(_)) => Some(*token),
+                    Some(_) => normal.filter(|v| matches!(v, Binding::Token(_))),
+                    None => normal,
+                };
+                (id.0.clone(), value)
             })
             .collect();
         self.current = Some(parent);

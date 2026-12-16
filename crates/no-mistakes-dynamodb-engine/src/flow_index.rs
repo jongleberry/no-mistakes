@@ -32,7 +32,7 @@ pub(crate) struct Response {
 pub(crate) struct Loop {
     parent: Option<usize>,
     carried: Vec<(usize, FxHashMap<Request, Binding>)>,
-    break_writes: FxHashSet<Request>,
+    break_writes: FxHashMap<Request, Binding>,
     pub terminal: bool,
     pub copies: FxHashMap<Request, Binding>,
     pub overwritten: FxHashSet<(usize, Request)>,

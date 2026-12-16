@@ -49,10 +49,17 @@ impl FlowIndex {
         let exits = block.body.last().is_some_and(|last| self.exits(last, true));
         self.with_exit(exits, |flow| {
             oxc_ast_visit::walk::walk_block_statement(flow, block);
-            if let Some(last @ Statement::BreakStatement(_)) = block.body.last() {
-                if flow.exits(last, false) {
-                    flow.record_break();
-                }
+            if let Some(Statement::BreakStatement(stmt)) = block.body.last().filter(|_| exits) {
+                let target = match &stmt.label {
+                    Some(label) => flow
+                        .labels
+                        .iter()
+                        .rev()
+                        .find(|(id, _)| id == label.name.as_str())
+                        .map(|(_, key)| *key),
+                    None => flow.current,
+                };
+                flow.record_break(target);
             }
         });
     }

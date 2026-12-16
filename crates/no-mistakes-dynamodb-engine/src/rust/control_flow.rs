@@ -119,7 +119,7 @@ pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
     flow.with_exit(exits, |flow| {
         syn::visit::visit_block(flow, block);
         if exits && matches!(block.stmts.last(), Some(syn::Stmt::Expr(Expr::Break(_), _))) {
-            flow.record_break();
+            flow.record_break(flow.current);
         }
     });
 }

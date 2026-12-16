@@ -1,18 +1,7 @@
-use super::{
-    chain, span, template_binds, unwrap_ts_wrappers, walk, BindingPattern, CallExpression,
-    EmbeddedSqlOptions, Expression, FxHashMap, FxHashSet, Program, Selection, Span,
-    VariableDeclaration, Visit,
-};
+use super::{EmbeddedSqlOptions, FxHashSet, Program, Selection, Span};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::EffectTargetConfig;
-use no_mistakes_postgres_engine::executor_types::{possible, runtime, strict};
-use no_mistakes_postgres_engine::sql_identifier_syntax::freeze;
-use oxc_ast::ast::TSType;
-
-mod parameters;
-mod patterns;
-mod transports;
-mod visit;
+use no_mistakes_postgres_engine::executor_types::typed::{self, Inputs};
 
 pub(super) fn collect(
     program: &Program<'_>,
@@ -49,136 +38,17 @@ pub(super) fn collect(
                 .map(|binding| binding.binding_id)
         })
         .collect::<FxHashSet<_>>();
-    let bindings = module
-        .bindings
-        .iter()
-        .flat_map(|binding| {
-            std::iter::once(((binding.span.start, binding.span.end), binding.id)).chain(
-                binding
-                    .references
-                    .iter()
-                    .map(|usage| ((usage.span.start, usage.span.end), binding.id)),
-            )
-        })
-        .collect();
-    let (references, values) = strict::annotations(
+    typed::collect(
         program,
+        module,
         &types,
-        &selection.selected,
-        &selection.factories,
-        &bindings,
-    );
-    let candidates = types
-        .union(&selection.unsupported)
-        .copied()
-        .chain(values)
-        .collect();
-    let possible = possible::references(program, module, &candidates, &bindings);
-    let mut visitor = Typed {
-        references,
-        freeze: freeze::Tracker::new(
-            module.diagnostics.is_empty(),
-            !selection.selected.is_empty()
-                || !selection.unsupported.is_empty()
-                || !selection.namespaces.is_empty()
-                || !selection.factories.is_empty()
-                || !selection.advisory_factory_defaults.is_empty()
-                || !selection.advisory_factory_members.is_empty()
-                || !types.is_empty(),
-        ),
-        possible,
-        bindings,
-        selected: FxHashSet::default(),
-        unsupported: FxHashSet::default(),
-        sources: transports::sources(module, selection),
-        advisory_factory_defaults: selection.advisory_factory_defaults.clone(),
-        advisory_factory_members: selection.advisory_factory_members.clone(),
-        transports: FxHashSet::default(),
-        factory_bindings: FxHashMap::default(),
-        factory_arguments: Vec::new(),
-        writes: FxHashSet::default(),
-        immutable: false,
-    };
-    visitor.visit_program(program);
-    let mut facts = runtime::collect(program, &visitor.possible, &visitor.bindings);
-    visitor.transports.extend(facts.transports.iter().copied());
-    visitor.selected.extend(facts.values.iter().copied());
-    visitor.unsupported.extend(facts.values.iter().copied());
-    visitor.finish_transports();
-    let initial = selection
-        .selected
-        .iter()
-        .chain(&selection.namespaces)
-        .chain(&selection.unsupported)
-        .chain(&visitor.selected)
-        .copied()
-        .collect();
-    let producers = facts
-        .functions
-        .union(&selection.factories)
-        .copied()
-        .collect();
-    let proven = visitor
-        .selected
-        .difference(&visitor.unsupported)
-        .copied()
-        .collect();
-    let sources = freeze::Sources {
-        initial: &initial,
-        proven: &proven,
-        factories: &selection.factories,
-        writes: &visitor.writes,
-        candidates: &facts.uses,
-        data: &facts.data,
-        producers: &producers,
-        handled: &visitor.transports,
-    };
-    let proof = std::mem::take(&mut visitor.freeze).finish(&sources);
-    visitor.selected.extend(proof.bindings.iter().copied());
-    visitor.unsupported.extend(proof.bindings);
-    facts.uses.extend(facts.data.iter().copied());
-    facts.uses.extend(proof.runtime);
-    visitor.transports.extend(proof.transports);
-    visitor.finish_factory_arguments();
-    (
-        visitor.selected,
-        visitor.unsupported,
-        facts.uses,
-        visitor.transports,
+        Inputs {
+            selected: &selection.selected,
+            factories: &selection.factories,
+            unsupported: &selection.unsupported,
+            namespaces: &selection.namespaces,
+            advisory_factory_defaults: &selection.advisory_factory_defaults,
+            advisory_factory_members: &selection.advisory_factory_members,
+        },
     )
-}
-
-struct Typed {
-    freeze: freeze::Tracker,
-    references: FxHashSet<Span>,
-    possible: FxHashSet<Span>,
-    bindings: FxHashMap<Span, usize>,
-    selected: FxHashSet<usize>,
-    unsupported: FxHashSet<usize>,
-    sources: FxHashMap<Span, bool>,
-    advisory_factory_defaults: FxHashSet<usize>,
-    advisory_factory_members: FxHashMap<usize, FxHashSet<String>>,
-    transports: FxHashSet<Span>,
-    factory_bindings: FxHashMap<usize, bool>,
-    factory_arguments: Vec<Span>,
-    writes: FxHashSet<usize>,
-    immutable: bool,
-}
-
-impl Typed {
-    fn direct_type(&self, ty: &TSType<'_>) -> bool {
-        use oxc_span::GetSpan;
-        self.references.contains(&span(ty.span()))
-    }
-    fn record(&mut self, binding: &oxc_ast::ast::BindingIdentifier<'_>, ty: &TSType<'_>) {
-        if let Some(id) = self.bindings.get(&span(binding.span)) {
-            let direct = self.direct_type(ty);
-            if direct || possible::contains(&self.possible, ty) {
-                self.selected.insert(*id);
-                if !direct {
-                    self.unsupported.insert(*id);
-                }
-            }
-        }
-    }
 }

@@ -1,15 +1,15 @@
 use super::{
-    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, FxHashMap,
-    Selection, Span, Typed,
+    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, FxHashMap, Inputs,
+    Span, Typed,
 };
-use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
+use no_mistakes_ts_facts::module_facts::TypeScriptModuleFacts;
 use oxc_ast::ast::{FormalParameters, VariableDeclarator};
 mod advisory;
 
 // False = configured direct executor; true = configured executor factory.
 pub(super) fn sources(
     module: &TypeScriptModuleFacts,
-    selection: &Selection,
+    selection: &Inputs<'_>,
 ) -> FxHashMap<Span, bool> {
     module
         .bindings
@@ -78,7 +78,8 @@ impl Typed {
         } else if let BindingPattern::ObjectPattern(object) = &variable.id {
             if object.properties.len() == 1
                 && object.rest.is_none()
-                && crate::ast::property_key_name(&object.properties[0].key).as_deref()
+                && no_mistakes_ts_facts::ast::property_key_name(&object.properties[0].key)
+                    .as_deref()
                     == Some("query")
             {
                 self.unknown_bindings(&object.properties[0].value);

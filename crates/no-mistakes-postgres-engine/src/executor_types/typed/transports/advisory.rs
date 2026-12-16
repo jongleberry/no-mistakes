@@ -26,7 +26,10 @@ impl Typed {
                 let Expression::StringLiteral(key) = unwrap_ts_wrappers(&member.expression) else {
                     return None;
                 };
-                self.advisory_member(&member.object, crate::ast::js_literal(key).as_ref())
+                self.advisory_member(
+                    &member.object,
+                    no_mistakes_ts_facts::ast::js_literal(key).as_ref(),
+                )
             }
             _ => None,
         }

@@ -79,7 +79,7 @@ impl Typed {
     }
     fn object_parameter(&mut self, object: &ObjectPattern<'_>, ty: Option<&TSType<'_>>) {
         for property in &object.properties {
-            let Some(key) = crate::ast::property_key_name(&property.key) else {
+            let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) else {
                 // An unresolved key retains possible uses without proving an executor.
                 if let Some(ty) = ty {
                     self.unknown_pattern(&property.value, ty);
@@ -91,14 +91,15 @@ impl Typed {
                     let TSSignature::TSPropertySignature(signature) = member else {
                         return None;
                     };
-                    (crate::ast::property_key_name(&signature.key).as_deref() == Some(key.as_ref()))
-                        .then(|| {
-                            signature
-                                .type_annotation
-                                .as_ref()
-                                .map(|value| &value.type_annotation)
-                        })
-                        .flatten()
+                    (no_mistakes_ts_facts::ast::property_key_name(&signature.key).as_deref()
+                        == Some(key.as_ref()))
+                    .then(|| {
+                        signature
+                            .type_annotation
+                            .as_ref()
+                            .map(|value| &value.type_annotation)
+                    })
+                    .flatten()
                 }),
                 // Only the existing query member of a configured receiver is an executor.
                 Some(ty) if key == "query" && self.direct_type(ty) => Some(ty),

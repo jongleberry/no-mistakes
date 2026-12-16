@@ -9,3 +9,4 @@ use oxc_ast_visit::{walk, Visit};
 pub mod possible;
 pub mod runtime;
 pub mod strict;
+pub mod typed;

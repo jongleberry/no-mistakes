@@ -1,0 +1,166 @@
+//! Collect typed executor bindings and transports from the caller's parsed program.
+use super::{
+    possible, span, strict, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap,
+    FxHashSet, Program, Span, TSType, TypeScriptModuleFacts, VariableDeclaration, Visit,
+};
+use crate::sql_identifier_syntax::{chain, freeze};
+use oxc_ast::ast::CallExpression;
+
+mod parameters;
+mod patterns;
+mod transports;
+mod visit;
+
+pub struct Inputs<'a> {
+    pub selected: &'a FxHashSet<usize>,
+    pub factories: &'a FxHashSet<usize>,
+    pub unsupported: &'a FxHashSet<usize>,
+    pub namespaces: &'a FxHashSet<usize>,
+    pub advisory_factory_defaults: &'a FxHashSet<usize>,
+    pub advisory_factory_members: &'a FxHashMap<usize, FxHashSet<String>>,
+}
+
+struct Typed {
+    freeze: freeze::Tracker,
+    references: FxHashSet<Span>,
+    possible: FxHashSet<Span>,
+    bindings: FxHashMap<Span, usize>,
+    selected: FxHashSet<usize>,
+    unsupported: FxHashSet<usize>,
+    sources: FxHashMap<Span, bool>,
+    advisory_factory_defaults: FxHashSet<usize>,
+    advisory_factory_members: FxHashMap<usize, FxHashSet<String>>,
+    transports: FxHashSet<Span>,
+    factory_bindings: FxHashMap<usize, bool>,
+    factory_arguments: Vec<Span>,
+    writes: FxHashSet<usize>,
+    immutable: bool,
+}
+
+impl Typed {
+    fn direct_type(&self, ty: &TSType<'_>) -> bool {
+        use oxc_span::GetSpan;
+        self.references.contains(&span(ty.span()))
+    }
+    fn record(&mut self, binding: &oxc_ast::ast::BindingIdentifier<'_>, ty: &TSType<'_>) {
+        if let Some(id) = self.bindings.get(&span(binding.span)) {
+            let direct = self.direct_type(ty);
+            if direct || possible::contains(&self.possible, ty) {
+                self.selected.insert(*id);
+                if !direct {
+                    self.unsupported.insert(*id);
+                }
+            }
+        }
+    }
+}
+
+pub fn collect(
+    program: &Program<'_>,
+    module: &TypeScriptModuleFacts,
+    types: &FxHashSet<usize>,
+    selection: Inputs<'_>,
+) -> (
+    FxHashSet<usize>,
+    FxHashSet<usize>,
+    FxHashSet<Span>,
+    FxHashSet<Span>,
+) {
+    let bindings = module
+        .bindings
+        .iter()
+        .flat_map(|binding| {
+            std::iter::once(((binding.span.start, binding.span.end), binding.id)).chain(
+                binding
+                    .references
+                    .iter()
+                    .map(|usage| ((usage.span.start, usage.span.end), binding.id)),
+            )
+        })
+        .collect();
+    let (references, values) = strict::annotations(
+        program,
+        types,
+        selection.selected,
+        selection.factories,
+        &bindings,
+    );
+    let candidates = types
+        .union(selection.unsupported)
+        .copied()
+        .chain(values)
+        .collect();
+    let possible = possible::references(program, module, &candidates, &bindings);
+    let mut visitor = Typed {
+        references,
+        freeze: freeze::Tracker::new(
+            module.diagnostics.is_empty(),
+            !selection.selected.is_empty()
+                || !selection.unsupported.is_empty()
+                || !selection.namespaces.is_empty()
+                || !selection.factories.is_empty()
+                || !selection.advisory_factory_defaults.is_empty()
+                || !selection.advisory_factory_members.is_empty()
+                || !types.is_empty(),
+        ),
+        possible,
+        bindings,
+        selected: FxHashSet::default(),
+        unsupported: FxHashSet::default(),
+        sources: transports::sources(module, &selection),
+        advisory_factory_defaults: selection.advisory_factory_defaults.clone(),
+        advisory_factory_members: selection.advisory_factory_members.clone(),
+        transports: FxHashSet::default(),
+        factory_bindings: FxHashMap::default(),
+        factory_arguments: Vec::new(),
+        writes: FxHashSet::default(),
+        immutable: false,
+    };
+    visitor.visit_program(program);
+    let mut facts = super::runtime::collect(program, &visitor.possible, &visitor.bindings);
+    visitor.transports.extend(facts.transports.iter().copied());
+    visitor.selected.extend(facts.values.iter().copied());
+    visitor.unsupported.extend(facts.values.iter().copied());
+    visitor.finish_transports();
+    let initial = selection
+        .selected
+        .iter()
+        .chain(selection.namespaces)
+        .chain(selection.unsupported)
+        .chain(&visitor.selected)
+        .copied()
+        .collect();
+    let producers = facts
+        .functions
+        .union(selection.factories)
+        .copied()
+        .collect();
+    let proven = visitor
+        .selected
+        .difference(&visitor.unsupported)
+        .copied()
+        .collect();
+    let sources = freeze::Sources {
+        initial: &initial,
+        proven: &proven,
+        factories: selection.factories,
+        writes: &visitor.writes,
+        candidates: &facts.uses,
+        data: &facts.data,
+        producers: &producers,
+        handled: &visitor.transports,
+    };
+    let proof = std::mem::take(&mut visitor.freeze).finish(&sources);
+    visitor.selected.extend(proof.bindings.iter().copied());
+    visitor.unsupported.extend(proof.bindings);
+    facts.uses.extend(facts.data.iter().copied());
+    facts.uses.extend(proof.runtime);
+    visitor.transports.extend(proof.transports);
+    visitor.finish_factory_arguments();
+    (
+        visitor.selected,
+        visitor.unsupported,
+        facts.uses,
+        visitor.transports,
+    )
+}

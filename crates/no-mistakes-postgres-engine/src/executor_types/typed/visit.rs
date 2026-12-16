@@ -85,7 +85,7 @@ impl<'a> Visit<'a> for Typed {
         target: &oxc_ast::ast::SimpleAssignmentTarget<'a>,
     ) {
         self.freeze.write(target, &self.bindings);
-        if let Some(at) = super::template_binds::assignment_root(target) {
+        if let Some(at) = crate::sql_identifier_syntax::assignment_root(target) {
             self.write(at);
         }
         if let oxc_ast::ast::SimpleAssignmentTarget::ComputedMemberExpression(value) = target {

@@ -805,3 +805,94 @@ async function appendFinalizerCaughtThrowHandledPending(preview) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendFinalizerCaughtThrowUncaughtPending(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      throw new Error("pending");
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowRecoveredPendingReturn(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      try {
+        throw new Error("pending");
+      } finally {
+        try {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        } catch {}
+      }
+      return { hasNext: false };
+    }
+  } catch {
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowLocalBreak(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      switch (page.mode) {
+        case "cached":
+          break;
+      }
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowPendingLabeledBreak() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  outer: switch (page.mode) {
+    case "preview":
+      try {
+        break outer;
+      } finally {
+        try {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        } catch {}
+      }
+      return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowLocalLabeledBreak(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      outer: switch (page.mode) {
+        case "cached":
+          break outer;
+      }
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}

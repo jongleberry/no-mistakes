@@ -12,6 +12,7 @@ const {
   catchingTry,
   containsNode,
   hasStatement,
+  jumpEscapesSubtree,
   jumpMayReachTarget,
   sharedLoops,
 } = require("./pagination-control-flow");
@@ -40,15 +41,18 @@ function continuationScan(statements, index, target = null) {
 }
 
 // A finally that finishes normally resumes a pending jump or throw from its try or handler.
-// That pending completion skips every fallback after the try, so it invalidates an exit proof
-// unless the finalizer itself already exits. A catch clears exceptions from the try block, so
-// only the handler's own throwing or jumping completion matters when one is present.
-function finalizerMayResumeNonlocalCompletion(statement) {
-  if (jumpMayReachTarget(statement.block)) return true;
+// That pending completion skips every fallback after the try unless the finalizer itself exits.
+// A catch clears exceptions from the try block, so only the handler's own throwing completion
+// matters when one is present.
+function finalizerMayResumeThrow(statement) {
   if (statement.handler === null) return statementCompletionMayThrow(statement.block);
+  return statementCompletionMayThrow(statement.handler.body);
+}
+
+function finalizerMayResumeJump(statement) {
   return (
-    jumpMayReachTarget(statement.handler.body) ||
-    statementCompletionMayThrow(statement.handler.body)
+    jumpEscapesSubtree(statement.block) ||
+    (statement.handler !== null && jumpEscapesSubtree(statement.handler.body))
   );
 }
 
@@ -102,13 +106,9 @@ function continuationExitPrevents(caught, loops, target = null) {
     if (parent.type === "TryStatement" && current !== parent.finalizer) {
       recoveryMayThrow ||= statementCompletionMayThrow(parent.finalizer);
     }
-    if (
-      parent.type === "TryStatement" &&
-      current === parent.finalizer &&
-      !exitProven &&
-      finalizerMayResumeNonlocalCompletion(parent)
-    ) {
-      return false;
+    if (parent.type === "TryStatement" && current === parent.finalizer && !exitProven) {
+      if (finalizerMayResumeJump(parent)) return false;
+      recoveryMayThrow ||= finalizerMayResumeThrow(parent);
     }
     current = parent;
   }

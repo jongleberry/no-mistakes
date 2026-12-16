@@ -87,7 +87,8 @@ fn alternatives_preserve_invalid_indexes_and_only_reachable_scans() {
         [
             (8, "invalid-index".into()),
             (8, "invalid-index".into()),
-            (20, "scan".into())
+            (20, "scan".into()),
+            (37, "scan".into())
         ]
     );
     let rust = targets("joins/builders.rs");

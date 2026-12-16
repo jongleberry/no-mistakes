@@ -95,6 +95,7 @@ impl<'a> TsCollector<'a> {
                         .get(1)
                         .and_then(|a| a.as_expression())
                         .map(|e| capture_static_expr(e, &self.consts));
+                    self.walk_nested_call_args(call);
                     self.insert_local_paginator(name, (op, call.span, captured));
                     return;
                 }

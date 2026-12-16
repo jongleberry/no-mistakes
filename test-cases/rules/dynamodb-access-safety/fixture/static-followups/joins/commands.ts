@@ -19,3 +19,20 @@ export async function choose(flag: boolean) {
   }
   await client.send(retained);
 }
+
+export async function exits(flag: boolean) {
+  let next = new ScanCommand({ TableName: "orders" });
+  do {
+    next = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+    if (flag) continue;
+    break;
+  } while (false);
+  await client.send(next);
+
+  let early = new ScanCommand({ TableName: "orders" });
+  do {
+    if (flag) break;
+    early = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+  } while (false);
+  await client.send(early);
+}

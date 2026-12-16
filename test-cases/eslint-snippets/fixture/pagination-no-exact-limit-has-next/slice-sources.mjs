@@ -157,3 +157,39 @@ async function removingSpliceClosure() {
   remove();
   return { hasNext: page.rows.length === 25 };
 }
+async function appendThrowCatchReturns(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      page.rows.push({ summary: true });
+      throw new Error("preview");
+    }
+  } catch {
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowCheckInsideTry(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      page.rows.push({ summary: true });
+      throw new Error("preview");
+    }
+    return { hasNext: page.rows.length === 25 };
+  } catch {
+    return { hasNext: false };
+  }
+}
+async function appendThrowCheckInsideCatch() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    throw new Error("preview");
+  } catch {
+    return { hasNext: page.rows.length === 25 };
+  }
+}

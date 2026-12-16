@@ -7,6 +7,7 @@ const {
   listStatements,
   statementList,
 } = require("./pagination-statement-lists");
+const { thrownCompletionCanReachMatcher } = require("./test-no-delayed-rejects-transfers");
 
 const ARRAY_GROWTH_METHODS = new Set(["push", "splice", "unshift"]);
 
@@ -46,18 +47,6 @@ function containsNode(outer, node) {
   return outer !== null && outer.range[0] <= node.range[0] && node.range[1] <= outer.range[1];
 }
 
-// A throw inside a try block can be resumed by its handler, so it does not prove that the
-// comparison after the try is unreachable.
-function catchHandlesExit(exit) {
-  if (exit.type !== "ThrowStatement") return false;
-  for (let node = exit.parent; node; node = node.parent) {
-    if (node.type === "TryStatement" && node.handler !== null && containsNode(node.block, exit)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // A finally block runs even when the try or handler returns or throws, so a comparison in
 // that finalizer can still read rows mutated before the exit.
 function finallyReachesTarget(exit, target) {
@@ -92,7 +81,7 @@ function exitsBeforeTarget(call, target) {
   return (
     (next?.type === "ReturnStatement" || next?.type === "ThrowStatement") &&
     next.range[1] <= target.range[0] &&
-    !catchHandlesExit(next) &&
+    (next.type !== "ThrowStatement" || !thrownCompletionCanReachMatcher(next, target)) &&
     !finallyReachesTarget(next, target)
   );
 }

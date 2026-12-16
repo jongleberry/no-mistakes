@@ -36,7 +36,10 @@ rules:
 
 ## What it catches
 
-The rule counts objects in the live schema produced by migration replay.
+The rule counts objects in the live schema produced by migration replay. SQL
+shape selectors count both standalone SQL files and statically recoverable SQL
+embedded in configured TypeScript or JavaScript executor calls; unresolvable
+embedded SQL follows the configured PostgreSQL unanalyzable-SQL policy.
 
 ## Valid example
 

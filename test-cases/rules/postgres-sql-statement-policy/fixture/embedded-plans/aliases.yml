@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["aliases.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [run]
+      bannedStatements: []
+      unanalyzableSql: fail
+      planEvidence:
+        directory: plans
+        shapes: [distinct]
+        embeddedScenarios:
+          - { id: explicit, sql: SELECT DISTINCT id AS job_id FROM jobs }
+          - { id: implicit, sql: SELECT DISTINCT id job_id FROM jobs }

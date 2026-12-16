@@ -5,10 +5,11 @@ type Namesakes = BTreeMap<String, std::collections::BTreeSet<String>>;
 
 // State snapshots restore this index with presence on rollback. Keep absent
 // destinations indexed because a bare rename can revive them as candidates.
-pub(super) fn index(names: &mut Namesakes, key: &str) {
+pub(super) fn index(names: &mut std::sync::Arc<Namesakes>, key: &str) {
     let suffix = relation_suffix_key(key);
     if suffix != key {
-        names
+        // Bare renames leave the shared savepoint index untouched.
+        std::sync::Arc::make_mut(names)
             .entry(suffix.to_owned())
             .or_default()
             .insert(key.to_owned());
@@ -25,10 +26,10 @@ pub(super) fn candidates(
     // A bare source may bind a qualified recreation on the default path.
     // Capture candidates at ALTER time, before later DDL can change them.
     if relation_suffix_key(old) == old {
-        let candidates: Vec<_> = names
-            .get(old)
-            .into_iter()
-            .flatten()
+        let candidates = names.get(old).into_iter().flatten();
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        let candidates = candidates.inspect(|_| crate::statements::work::rename_candidate());
+        let candidates: Vec<_> = candidates
             .filter(|key| presence.get(*key) != Some(&Presence::Absent))
             .filter(|key| {
                 path.is_empty()

@@ -181,6 +181,11 @@ fn swift_viewmodel_main_actor_json_matches_snapshot() {
     assert_saved_fixture(
         "swift_viewmodel_main_actor",
         &[
+            c(
+                "suffix",
+                "swift-viewmodel-main-actor/fixture/suffix",
+                ".no-mistakes.yml",
+            ),
             c("fail", fail, ".no-mistakes.yml"),
             c(
                 "cli_config",

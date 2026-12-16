@@ -54,6 +54,10 @@ fn check_file(
         |source, code, rel| {
             let classes = CLASS_DECL.captures_iter(code).filter_map(|cap| {
                 let name = cap.get(1)?;
+                // Avoid rescanning the source prefix and attributes for unrelated classes.
+                if !name.as_str().ends_with(&opts.suffix) {
+                    return None;
+                }
                 let start = cap.get(0).map_or(name.start(), |m| m.start());
                 let line = source[..start].bytes().filter(|&b| b == b'\n').count() + 1;
                 Some(ClassDeclaration {

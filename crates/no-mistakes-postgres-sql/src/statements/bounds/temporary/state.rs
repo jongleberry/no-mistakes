@@ -20,7 +20,7 @@ pub(super) enum Dependency {
 pub(super) struct State {
     /// Catalog type proof must retain possible temporary names after ambiguous DDL.
     pub retain_uncertain_shadows: bool,
-    pub namesakes: BTreeMap<String, BTreeSet<String>>,
+    pub namesakes: std::sync::Arc<BTreeMap<String, BTreeSet<String>>>,
     pub ddl_gap: bool,
     pub pending_ddl: crate::statement_facts::PendingDdl,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
@@ -45,7 +45,7 @@ pub(super) struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            namesakes: BTreeMap::new(),
+            namesakes: Default::default(),
             ddl_gap: false,
             pending_ddl: Default::default(),
             retain_uncertain_shadows: false,

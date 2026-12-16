@@ -51,6 +51,8 @@ pub(in crate::schema_state::replay) fn incoming_by_target<'a>(
         .collect();
     if !incoming.is_empty() {
         for (key, relation) in &state.relations {
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            crate::statements::work::referrer_relation();
             for fk in relation.foreign_keys.values() {
                 let target = (fk.referenced_schema.clone(), fk.referenced_table.clone());
                 let Some(keys) = incoming.get_mut(&target) else {
@@ -71,3 +73,6 @@ pub(in crate::schema_state::replay) fn incoming_by_target<'a>(
         );
     }
 }
+
+#[cfg(test)]
+mod tests;

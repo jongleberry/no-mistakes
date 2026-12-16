@@ -2,6 +2,8 @@
 use std::cell::Cell;
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Counts {
+    pub rename_candidates: usize,
+    pub referrer_relations: usize,
     pub json_key_walks: usize,
     pub grouping_roots: usize,
     pub grouping_parameter_copies: usize,
@@ -54,4 +56,12 @@ pub(crate) fn grouping_root() {
 
 pub(crate) fn grouping_parameter_copy() {
     record(|counts| counts.grouping_parameter_copies += 1);
+}
+
+pub(crate) fn rename_candidate() {
+    record(|counts| counts.rename_candidates += 1);
+}
+
+pub(crate) fn referrer_relation() {
+    record(|counts| counts.referrer_relations += 1);
 }

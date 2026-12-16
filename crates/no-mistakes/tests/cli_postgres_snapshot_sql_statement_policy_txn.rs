@@ -403,6 +403,7 @@ fn embedded_plan_evidence_check_json_snapshot() {
     let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_embedded_plans",
         &[
+            "aliases",
             "policy",
             "duplicate",
             "invalid",

@@ -34,3 +34,22 @@ fn quoted_candidates_follow_the_statement_path_and_rollback() {
         Presence::Absent
     );
 }
+
+#[test]
+fn bare_rename_shares_snapshot_and_visits_only_namesakes() {
+    let sql = include_str!("../../../../../../../test-cases/postgres/replay-batches/savepoint.sql");
+    let mut session = TemporaryRelations::default();
+    crate::statements::work::begin();
+    for statement in Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap() {
+        session.track_parents(&statement);
+        session.apply(&statement, &mut [], None, None);
+        if matches!(statement, sqlparser::ast::Statement::AlterTable(_)) {
+            assert!(std::sync::Arc::ptr_eq(
+                &session.savepoints[0].1.namesakes,
+                &session.state.namesakes,
+            ));
+        }
+    }
+    assert_eq!(crate::statements::work::finish().rename_candidates, 2);
+    assert!(!session.state.namesakes.contains_key("later"));
+}

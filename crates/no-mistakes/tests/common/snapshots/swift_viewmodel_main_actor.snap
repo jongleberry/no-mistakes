@@ -191,5 +191,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "suffix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Screen.swift",
+          "line": 1,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "class FirstPresenter {}"
+        },
+        {
+          "file": "Screen.swift",
+          "line": 15,
+          "message": "ViewModel classes must be @MainActor so UI state is not mutated off the main actor",
+          "rule": "swift-viewmodel-main-actor",
+          "sourceLine": "public final class LastPresenter {}"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

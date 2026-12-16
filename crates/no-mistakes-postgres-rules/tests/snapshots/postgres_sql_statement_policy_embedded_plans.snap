@@ -2,6 +2,51 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "aliases.ts",
+          "line": 3,
+          "message": "plan scenario `explicit` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"SELECT DISTINCT id AS job_id FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "aliases.ts",
+          "line": 4,
+          "message": "plan scenario `implicit` for distinct has no JSON artifact in plans",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"SELECT DISTINCT id job_id FROM jobs\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "aliases.ts",
+          "line": 5,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run('SELECT DISTINCT id AS \"job_id\" FROM jobs');",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "aliases.ts",
+          "line": 6,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "run(\"SELECT DISTINCT 'id' AS job_id FROM jobs\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "duplicate": {
     "exitCode": 2,
     "stderr": "error: duplicate.yml:13: postgres-sql-statement-policy option planEvidence.embeddedScenarios: duplicate scenario id `jobs`\n"

@@ -91,7 +91,8 @@ fn confirmed_reachability(
         return *value;
     }
     let start = NodeId::file(fixture);
-    let mut visited = HashSet::from([start.clone()]);
+    let mut visited = crate::fx::FxHashSet::default();
+    visited.insert(start.clone());
     let mut queue = VecDeque::from([(start, 0usize)]);
     let mut reaches = false;
     while let Some((node, depth)) = queue.pop_front() {

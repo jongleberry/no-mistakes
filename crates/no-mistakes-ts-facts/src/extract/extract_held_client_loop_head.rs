@@ -34,6 +34,22 @@ pub(in crate::extract) fn names<'a>(stmt: &'a Statement<'a>) -> Vec<&'a str> {
     decl.into_iter().flat_map(lexical_names).collect()
 }
 
+fn test_expression<'a>(stmt: &'a Statement<'a>) -> Option<&'a Expression<'a>> {
+    match stmt {
+        Statement::WhileStatement(stmt) => Some(&stmt.test),
+        Statement::ForStatement(stmt) => stmt.test.as_ref(),
+        _ => None,
+    }
+}
+
+fn iterated_expression<'a>(stmt: &'a Statement<'a>) -> Option<&'a Expression<'a>> {
+    match stmt {
+        Statement::ForInStatement(stmt) => Some(&stmt.right),
+        Statement::ForOfStatement(stmt) => Some(&stmt.right),
+        _ => None,
+    }
+}
+
 fn expression_may_throw(expr: &Expression<'_>) -> bool {
     let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
     !expr.is_literal()
@@ -50,23 +66,20 @@ impl Flow<'_> {
         if let Some(decl) = initializer(stmt) {
             self.declaration(active, decl, exits);
         }
-        if let Statement::ForOfStatement(iter) = stmt {
-            self.ordered_expression(&iter.right, active, exits);
-        }
-        if let Statement::WhileStatement(stmt) = stmt {
-            invalidate_expression_writes(&mut self.write_counts, active, &stmt.test);
-        }
         let mut end = body_start;
         if let Statement::ForStatement(stmt) = stmt {
             if let Some(init) = stmt.init.as_ref().and_then(ForStatementInit::as_expression) {
                 self.ordered_expression(init, active, exits);
             }
-            if let Some(test) = &stmt.test {
-                self.ordered_expression(test, active, exits);
-            }
             if let Some(update) = &stmt.update {
                 end = update.span().start;
             }
+        }
+        if let Some(test) = test_expression(stmt) {
+            self.ordered_expression(test, active, exits);
+        }
+        if let Some(right) = iterated_expression(stmt) {
+            self.ordered_expression(right, active, exits);
         }
         self.cover_until(active, end);
     }
@@ -81,9 +94,6 @@ impl Flow<'_> {
         exits: &mut Exits,
     ) {
         let end = stmt.span().end;
-        if let Statement::WhileStatement(stmt) = stmt {
-            invalidate_expression_writes(&mut self.write_counts, active, &stmt.test);
-        }
         let mut carried = active.len();
         let mut start = stmt.span().start;
         if let Statement::ForStatement(loop_stmt) = stmt {
@@ -92,6 +102,11 @@ impl Flow<'_> {
                 *active = reset_at(std::mem::take(active), expr.span().start);
                 self.header_part(expr, active, exits, end, &mut carried);
             }
+        } else if let Statement::WhileStatement(loop_stmt) = stmt {
+            start = loop_stmt.body.span().start;
+            let test = &loop_stmt.test;
+            *active = reset_at(std::mem::take(active), test.span().start);
+            self.header_part(test, active, exits, end, &mut carried);
         }
         for hold in &active[..carried] {
             self.back_edges
@@ -135,43 +150,6 @@ impl Flow<'_> {
         self.ordered_expression(expr, active, exits);
     }
 
-    pub(in crate::extract) fn ordered_expression<'a>(
-        &mut self,
-        expr: &'a Expression<'a>,
-        active: &mut Vec<Hold>,
-        exits: &mut Exits,
-    ) -> &'a Expression<'a> {
-        let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
-        if let Expression::SequenceExpression(seq) = expr {
-            // Each operand sees the state left by its predecessors. Only
-            // the final value flows into a declaration binding.
-            let mut value = expr;
-            for item in &seq.expressions {
-                value = self.ordered_expression(item, active, exits);
-                self.forget_operand_writes(active, crate::syntax_helpers::unwrap_ts_wrappers(item));
-            }
-            return value;
-        }
-        invalidate_expression_writes(&mut self.write_counts, active, expr);
-        let release = release_expression(expr);
-        let known_release = release.is_some_and(|(name, may_throw)| {
-            !may_throw
-                && active
-                    .iter()
-                    .any(|hold| hold.names.iter().any(|alias| alias == name))
-        });
-        if self.track_throws && expression_may_throw(expr) && !known_release {
-            exits.add(Exit::Throw, active, expr.span().start);
-        }
-        let end = expr.span().end;
-        let released = self.apply_release_expression(active, expr);
-        self.cover_until(active, end);
-        if !released {
-            self.apply_assignment(active, expr, end);
-        }
-        expr
-    }
-
     // Iteration writes happen only after the iterable yielded a value.
     pub(super) fn iteration_target(
         &mut self,
@@ -196,3 +174,5 @@ impl Flow<'_> {
         }
     }
 }
+
+include!("extract_held_client_ordered_expression.rs");

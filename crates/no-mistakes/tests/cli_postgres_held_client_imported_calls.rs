@@ -321,7 +321,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let correlated = &reports["correlated_branch_aliases"];
     assert_eq!(correlated["exitCode"], 1);
     let correlated_rules = correlated["report"]["rules"].as_array().unwrap();
-    assert_eq!(correlated_rules.len(), 2);
+    assert_eq!(correlated_rules.len(), 5);
     assert!(
         correlated_rules
             .iter()
@@ -332,7 +332,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         .iter()
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(correlated_lines, [32, 50]);
+    assert_eq!(correlated_lines, [129, 165, 32, 50, 91]);
 
     let same_file_ext = &reports["same_file_external_fetch"];
     assert_eq!(same_file_ext["exitCode"], 1);

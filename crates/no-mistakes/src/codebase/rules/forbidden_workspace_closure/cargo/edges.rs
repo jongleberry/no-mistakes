@@ -122,8 +122,8 @@ impl Tables {
 }
 
 impl Spec {
-    pub fn patches(&self, alias: &str, name: &str, url: &url::Url) -> bool {
-        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.source.matches(url))
+    pub fn patches(&self, alias: &str, name: &str, url: &url::Url, unversioned: bool) -> bool {
+        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.source.matches(url, unversioned))
     }
 
     fn detail(&self) -> Detail {

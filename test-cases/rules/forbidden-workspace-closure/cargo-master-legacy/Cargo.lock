@@ -1,0 +1,15 @@
+[[package]]
+name = "helper"
+version = "1.0.0"
+source = "git+https://example.invalid/helper#0123456789012345678901234567890123456789"
+dependencies = ["web-api"]
+
+[[package]]
+name = "web-api"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "worker"
+version = "0.1.0"
+dependencies = ["helper"]

@@ -223,7 +223,10 @@ Correct unknown entries before interpreting the closure. Dependency features
 propagate through workspace paths. Dev-only
 edges stay outside production traversal. Use `cargo tree -p worker --edges normal,build --target all`
 to compare the graph. Cargo mode reads the adjacent Cargo.lock for
-external packages. Keep it current. The lockfile records possible external
+external packages. Keep it current. Only an unmarked legacy lockfile can
+encode an explicit `branch = "master"` without a branch selector. For a
+versioned lockfile, refresh the lock if the selector is missing.
+The lockfile records possible external
 dependencies across targets and features, so an external chain can be
 broader than one machine's build. Ambiguous versions, missing packages
 and unsupported local overrides require resolution before trusting a clean

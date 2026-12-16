@@ -302,6 +302,8 @@ fn forbidden_workspace_closure_cargo() {
         "fork",
         "git-url",
         "git-branch",
+        "master-legacy",
+        "master-modern",
         "git-tag",
         "git-rev",
         "namesake",

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct Lock {
     path: PathBuf,
     packages: Vec<CargoRecord>,
+    unversioned: bool,
     patches: std::collections::BTreeMap<String, super::edges::Specs>,
 }
 
@@ -25,11 +26,12 @@ impl Lock {
         let text = sources
             .read_path(&path)
             .map_err(|_| anyhow!("cannot read Cargo.lock"))?;
-        let packages =
+        let parsed =
             parse_cargo_dependencies(&text).ok_or_else(|| anyhow!("invalid Cargo.lock"))?;
         Ok(Self {
             path,
-            packages,
+            packages: parsed.records,
+            unversioned: parsed.version.is_none(),
             patches,
         })
     }
@@ -95,11 +97,11 @@ impl Lock {
                 };
                 let patched = self.patches.iter().any(|(upstream, specs)| {
                     super::git::same_repository(upstream, git)
-                        && specs
-                            .iter()
-                            .any(|(alias, spec)| spec.patches(alias, &edge.name, &url))
+                        && specs.iter().any(|(alias, spec)| {
+                            spec.patches(alias, &edge.name, &url, self.unversioned)
+                        })
                 });
-                if !edge.source.matches(&url) && !patched {
+                if !edge.source.matches(&url, self.unversioned) && !patched {
                     continue;
                 }
             }

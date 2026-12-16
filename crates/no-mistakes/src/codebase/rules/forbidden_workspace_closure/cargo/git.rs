@@ -10,7 +10,7 @@ pub(super) struct Git {
 }
 
 impl Git {
-    pub fn matches(&self, locked: &Url) -> bool {
+    pub fn matches(&self, locked: &Url, unversioned: bool) -> bool {
         let Some(url) = self.git.as_deref() else {
             return false;
         };
@@ -22,7 +22,11 @@ impl Git {
             .map(|v| ("branch", v))
             .or_else(|| self.tag.as_deref().map(|v| ("tag", v)))
             .or_else(|| self.rev.as_deref().map(|v| ("rev", v)));
-        selector.as_ref().map(|(k, v)| (k.as_ref(), v.as_ref())) == expected
+        // Cargo v1/v2 encoded an explicit master as the default Git branch.
+        let actual = selector.as_ref().map(|(k, v)| (k.as_ref(), v.as_ref()));
+        let legacy_master =
+            unversioned && actual.is_none() && expected == Some(("branch", "master"));
+        (actual == expected || legacy_master)
             && pairs.next().is_none()
             && same_repository(url, locked.as_str())
     }

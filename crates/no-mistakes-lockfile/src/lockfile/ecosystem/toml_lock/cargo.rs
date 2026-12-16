@@ -36,10 +36,21 @@ pub struct CargoRecord {
     pub dependencies: Vec<String>,
 }
 
-pub fn parse_cargo_dependencies(content: &str) -> Option<Vec<CargoRecord>> {
+pub struct CargoDependencies {
+    /// Cargo omitted the format marker for both v1 and v2.
+    pub version: Option<NonZeroU32>,
+    pub records: Vec<CargoRecord>,
+}
+
+pub fn parse_cargo_dependencies(content: &str) -> Option<CargoDependencies> {
     let lock: CargoLock<CargoRecord> = toml::from_str(content).ok()?;
     let records: Vec<_> = lock.package.into_iter().chain(lock.root).collect();
-    (!records.is_empty() && records.iter().all(|r| cargo_version(&r.version))).then_some(records)
+    (!records.is_empty() && records.iter().all(|r| cargo_version(&r.version))).then_some(
+        CargoDependencies {
+            version: lock.version,
+            records,
+        },
+    )
 }
 
 pub(super) fn parse(content: &str) -> Result<Vec<ResolvedPackage>, TomlError> {

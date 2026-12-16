@@ -1,4 +1,4 @@
-pub use ecosystem::{parse_cargo_dependencies, CargoRecord};
+pub use ecosystem::{parse_cargo_dependencies, CargoDependencies, CargoRecord};
 pub mod bun;
 mod ecosystem;
 #[doc(hidden)]

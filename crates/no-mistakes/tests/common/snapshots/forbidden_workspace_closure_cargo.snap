@@ -339,6 +339,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "master-legacy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper@1.0.0 (git+https://example.invalid/helper#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper@1.0.0 (git+https://example.invalid/helper#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[[package]]",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "master-modern": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: expected one locked version of helper from worker",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing": {
     "exitCode": 1,
     "report": {

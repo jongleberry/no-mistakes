@@ -57,6 +57,7 @@ pub(super) struct Local {
 pub(super) struct Guard<'a> {
     pub(super) locals: Vec<Local>,
     pub(super) blocked: Vec<String>,
+    pub(super) nonthrowing: Option<u32>,
     pub(super) in_try: bool,
     pub(super) name: &'a str,
     pub(super) collector: &'a ImportCollector,
@@ -71,8 +72,11 @@ impl Guard<'_> {
     }
 
     pub(super) fn releases_capture(&self, target: &str) -> bool {
-        target == self.name
-            && !self.locals.iter().any(|local| local.name == target)
+        target == self.name && self.unshadowed(target)
+    }
+
+    pub(super) fn unshadowed(&self, target: &str) -> bool {
+        !self.locals.iter().any(|local| local.name == target)
             && !self.blocked.iter().any(|name| name == target)
     }
 

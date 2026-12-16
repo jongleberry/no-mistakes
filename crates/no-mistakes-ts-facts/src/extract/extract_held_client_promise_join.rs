@@ -10,6 +10,14 @@ use oxc_ast::ast::{AwaitExpression, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 
+pub(super) type BackEdges = crate::fx::FxHashMap<(u32, u32), Edge>;
+
+#[derive(Default)]
+pub(super) struct Edge {
+    pub(super) header: Vec<std::ops::Range<u32>>,
+    pub(super) body_start: Option<u32>,
+}
+
 impl ImportCollector {
     pub(super) fn note_held_client_await(&mut self, await_expr: &AwaitExpression<'_>) {
         if !self.value_flow.held_client.enabled {
@@ -75,11 +83,18 @@ impl ImportCollector {
                 checkouts,
                 possible,
                 &scan.releases,
-                |at, connect| {
+                |at, connect, covered| {
                     scan.loops.iter().any(|span| {
                         span.start <= at
                             && call.0 < span.end
-                            && self.held_client_back_edges.contains(&(span.end, connect))
+                            && self
+                                .held_client_back_edges
+                                .get(&(span.end, connect))
+                                .is_some_and(|edge| {
+                                    edge.header.iter().any(|range| range.contains(&at))
+                                        || (covered
+                                            && edge.body_start.is_some_and(|start| start <= at))
+                                })
                     })
                 },
             ) {
@@ -106,7 +121,7 @@ pub(super) fn suspension_while_held(
     checkouts: &[HeldClientCheckout],
     mut suspensions: impl Iterator<Item = u32>,
     releases: &FxHashSet<(u32, u32)>,
-    carried: impl Fn(u32, u32) -> bool,
+    carried: impl Fn(u32, u32, bool) -> bool,
 ) -> bool {
     let mut connects = Vec::new();
     for checkout in checkouts {
@@ -123,12 +138,18 @@ pub(super) fn suspension_while_held(
         return false;
     }
     suspensions.any(|at| {
-        checkouts.iter().any(|checkout| {
-            checkout.owner == owner
-                && connects.contains(&checkout.connect_call_start)
-                && checkout.hold_start <= at
-                && at < checkout.hold_end
-                && (at > call_at || carried(at, checkout.connect_call_start))
+        connects.iter().any(|&connect| {
+            let covered = checkouts.iter().any(|checkout| {
+                checkout.owner == owner
+                    && checkout.connect_call_start == connect
+                    && checkout.hold_start <= at
+                    && at < checkout.hold_end
+            });
+            if at > call_at {
+                covered
+            } else {
+                carried(at, connect, covered)
+            }
         })
     })
 }

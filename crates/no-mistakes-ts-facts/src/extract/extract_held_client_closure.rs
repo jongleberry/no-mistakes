@@ -1,12 +1,7 @@
-use super::extract_held_client::HeldClosureGuard;
-use super::extract_held_client_closure_scan::{
-    collect_release_names, return_arm_span, CallFinder, Guard,
-};
+use super::extract_held_client_closure_scan::{return_arm_span, CallFinder, Guard};
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_flow_exits::Exit;
-use super::extract_held_client_release::{call_before_release, release_statement};
-use super::ImportCollector;
-use crate::extract::CallableId;
+use super::extract_held_client_release::release_statement;
 use oxc_ast::ast::Statement;
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
@@ -14,44 +9,11 @@ use oxc_span::GetSpan;
 #[path = "extract_held_client_closure_try.rs"]
 mod closure_try;
 
-/// For each name a helper releases, records the calls proven to follow the release.
-pub(super) fn record_closure_guards(
-    statements: &[Statement<'_>],
-    owner: CallableId,
-    collector: &mut ImportCollector,
-) {
-    let mut names = Vec::new();
-    collect_release_names(statements, &mut names);
-    names.sort_unstable();
-    names.dedup();
-    for name in names {
-        let mut state = PathState::default();
-        walk_statements(
-            statements,
-            &Guard {
-                name: &name,
-                collector,
-                locals: Vec::new(),
-                blocked: Vec::new(),
-                in_try: false,
-            },
-            &mut state,
-        );
-        let name_scope = collector.callee_binding_scope(&name);
-        let immediate_call = call_before_release(statements, &name);
-        let guards = &mut collector.value_flow.held_client.closure_guards;
-        guards.push(HeldClosureGuard {
-            owner,
-            name,
-            name_scope,
-            last_release: state.last_release,
-            immediate_call,
-            after_release: state.calls,
-            released_regions: state.regions,
-            exited_regions: state.exited,
-        });
-    }
-}
+#[path = "extract_held_client_fresh.rs"]
+pub(super) mod fresh;
+#[path = "extract_held_client_closure_record.rs"]
+mod record;
+pub(super) use record::record_closure_guards;
 
 #[derive(Clone, Default)]
 pub(super) struct PathState {
@@ -81,7 +43,9 @@ fn walk_statement(stmt: &Statement<'_>, guard: &Guard<'_>, state: &mut PathState
         return true;
     }
     let release = release_statement(stmt).filter(|(target, _)| guard.releases_capture(target));
-    if release.map_or_else(|| guard.may_throw(stmt), |(_, throws)| throws) {
+    let fresh = guard.nonthrowing == Some(stmt.span().start)
+        && release_statement(stmt).is_some_and(|(name, _)| guard.unshadowed(name));
+    if !fresh && release.map_or_else(|| guard.may_throw(stmt), |(_, throws)| throws) {
         state.pending.push(Exit::Throw);
     }
     match stmt {

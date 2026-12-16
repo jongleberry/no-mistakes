@@ -132,6 +132,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
                 name: guard.name.clone(),
                 name_scope: guard.name_scope,
                 immediate_call: guard.immediate_call,
+                requires_checkout: guard.requires_checkout,
                 after_release: guard.after_release.clone(),
             })
         })

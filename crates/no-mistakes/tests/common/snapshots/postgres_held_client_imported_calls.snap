@@ -1011,6 +1011,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fresh_releases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/example.ts",
+          "import": "finish",
+          "line": 32,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "finish",
+          "line": 46,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "helper_uses_client": {
     "exitCode": 0,
     "report": {
@@ -1452,6 +1484,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Imported helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return loadLines(pool, id);",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "replacement_update": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 30,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
           "target": "held-pool-query"
         }
       ],

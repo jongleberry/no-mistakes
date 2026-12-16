@@ -35,7 +35,7 @@ pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a st
     release_call(expr).map(|(name, throws, _)| (name, throws))
 }
 
-fn release_call<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool, u32)> {
+pub(super) fn release_call<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool, u32)> {
     let expr = match unwrap_ts_wrappers(expr) {
         Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
         other => other,

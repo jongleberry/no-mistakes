@@ -184,8 +184,9 @@ struct ImportCollector {
     later_exported_type_names: FxHashSet<String>,
     held_client_slots: extract_held_client_block_scopes::PendingScopes,
     // (loop end, connect start) for checkouts carried into another iteration.
-    held_client_back_edges: FxHashSet<(u32, u32)>,
+    held_client_back_edges: extract_held_client_promise_join::BackEdges,
     held_client_covered: FxHashSet<usize>,
+    fresh_releases: FxHashMap<u32, extract_held_client_closure::fresh::Proof>,
     held_client_guarded: FxHashSet<CallableId>,
 }
 include!("extract_collector_maps.rs");

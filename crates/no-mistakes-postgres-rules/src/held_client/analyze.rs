@@ -80,7 +80,15 @@ pub(super) fn collect_findings(
                 } else if summary.queried_pools.contains(&held_pool)
                     && !(same_file && !callback_hold && {
                         let names = active_client_names(site, &held_checkouts, Some(held_pool));
-                        guard_suppresses(file, site, *callee, &names, summaries, Some(held_pool))
+                        guard_suppresses(
+                            file,
+                            site,
+                            *callee,
+                            &names,
+                            &held_checkouts,
+                            summaries,
+                            Some(held_pool),
+                        )
                     })
                 {
                     Some(if same_file {
@@ -110,7 +118,15 @@ pub(super) fn collect_findings(
             };
             let suppress_external = same_file
                 && callback_pools.is_none()
-                && guard_suppresses(file, site, *callee, &all_names, summaries, None);
+                && guard_suppresses(
+                    file,
+                    site,
+                    *callee,
+                    &all_names,
+                    &held_checkouts,
+                    summaries,
+                    None,
+                );
             if joined
                 && summaries.summarize(*callee, true).has_external_call
                 && !suppress_external

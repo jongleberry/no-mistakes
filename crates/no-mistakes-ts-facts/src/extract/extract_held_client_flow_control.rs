@@ -102,10 +102,7 @@ impl Flow<'_> {
         });
         let repeats = completed || continued || continued_label;
         if repeats {
-            self.back_edges
-                .extend(next.iter().map(|hold| (end, hold.connect_call_start)));
-            self.loop_update(stmt, &mut next, exits);
-            self.repeat_test(stmt, &mut next, exits);
+            self.cross_header(stmt, &mut next, exits);
             // A client acquired in the body can first reach the implicit
             // iterator suspension on the next request for a value.
             if let Statement::ForOfStatement(iter) = stmt {
@@ -116,9 +113,14 @@ impl Flow<'_> {
             }
             self.revisit_loop(stmt, body, active, &next, &mut paths);
             for name in std::iter::once(None).chain(label.map(|name| Some(name.to_owned()))) {
-                if let Some(holds) = paths.take(Exit::Continue(name)) {
-                    self.back_edges
-                        .extend(holds.iter().map(|hold| (end, hold.connect_call_start)));
+                if let Some(mut holds) = paths.take(Exit::Continue(name)) {
+                    // Replay contributes join evidence only. Do not emit duplicate
+                    // direct checkout sites or alter the enclosing write counts.
+                    let before = self.out.len();
+                    let counts = std::mem::take(&mut self.write_counts);
+                    self.cross_header(stmt, &mut holds, &mut Exits::default());
+                    self.write_counts = counts;
+                    self.out.truncate(before);
                 }
             }
         }

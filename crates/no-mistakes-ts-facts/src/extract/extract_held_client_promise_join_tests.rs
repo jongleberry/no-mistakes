@@ -180,7 +180,7 @@ fn suspension_without_a_checkout_is_not_a_join() {
         &[],
         std::iter::once(20),
         &Default::default(),
-        |_, _| unreachable!()
+        |_, _, _| unreachable!()
     ));
 }
 
@@ -204,4 +204,11 @@ fn loop_joins_require_a_checkout_carried_to_the_next_iteration() {
     assert!(!awaits_schedule(source, "exitReleased"));
     assert!(awaits_schedule(source, "acquiredInUpdate"));
     assert!(!awaits_schedule(source, "releasedInUpdate"));
+}
+
+#[test]
+fn update_suspension_joins_only_before_releasing_the_original_checkout() {
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/replacement-update/src/example.ts");
+    assert!(!awaits_schedule(source, "releasedFirst"));
+    assert!(awaits_schedule(source, "suspendedFirst"));
 }

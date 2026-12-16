@@ -93,6 +93,7 @@ pub struct ClosureGuard {
     /// Declaring lexical scope of the released binding, resolved from the helper.
     pub name_scope: Option<usize>,
     pub immediate_call: Option<u32>,
+    pub requires_checkout: Option<(u32, u32)>,
     pub after_release: Vec<u32>,
 }
 

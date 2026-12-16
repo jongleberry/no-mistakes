@@ -35,6 +35,8 @@ pub struct HeldClosureGuard {
     pub name_scope: Option<usize>,
     pub last_release: u32,
     pub immediate_call: Option<u32>,
+    /// This alternate guard applies only at (helper call, resolved fresh connect).
+    pub requires_checkout: Option<(u32, u32)>,
     pub after_release: Vec<u32>,
     /// Disjoint statement spans reached only after release, in source order.
     pub released_regions: Vec<(u32, u32)>,
@@ -160,6 +162,7 @@ impl ImportCollector {
                         .first_suspension
                         .insert(owner, end);
                 }
+                super::extract_held_client_closure::fresh::index(statements, self);
                 record_closure_guards(statements, owner, self);
             }
         }

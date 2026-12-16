@@ -14,7 +14,7 @@ pub(super) struct Flow<'a> {
     pub(super) owner: Option<CallableId>,
     pub(super) out: &'a mut Vec<HeldClientCheckout>,
     pub(super) bindings: super::extract_held_client_block_scopes::Bindings,
-    pub(super) back_edges: &'a mut FxHashSet<(u32, u32)>,
+    pub(super) back_edges: &'a mut super::extract_held_client_promise_join::BackEdges,
     pub(super) seen: &'a mut FxHashSet<usize>,
     pub(super) track_throws: bool,
     pub(super) replaying_finalizer: bool,

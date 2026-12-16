@@ -68,38 +68,65 @@ impl Flow<'_> {
         self.cover_until(active, end);
     }
 
-    // The update is written before the body but runs only on fallthrough
-    // or continue, with the bindings and checkouts left by that iteration.
-    pub(super) fn loop_update(
+    // Assignments append new checkouts, releases retain the remaining order.
+    // Only the surviving prefix belongs to the previous iteration, even when
+    // a replacement comes from exactly the same connect expression.
+    pub(super) fn cross_header(
         &mut self,
         stmt: &Statement<'_>,
-        next: &mut Vec<Hold>,
+        active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) {
-        let Statement::ForStatement(stmt) = stmt else {
-            return;
-        };
-        if let Some(update) = &stmt.update {
-            *next = reset_at(std::mem::take(next), update.span().start);
-            self.loop_expression(update, next, exits);
+        let end = stmt.span().end;
+        let mut carried = active.len();
+        let mut start = stmt.span().start;
+        if let Statement::ForStatement(loop_stmt) = stmt {
+            start = loop_stmt.body.span().start;
+            for expr in loop_stmt.update.iter().chain(&loop_stmt.test) {
+                *active = reset_at(std::mem::take(active), expr.span().start);
+                self.header_part(expr, active, exits, end, &mut carried);
+            }
+        }
+        for hold in &active[..carried] {
+            self.back_edges
+                .entry((end, hold.connect_call_start))
+                .or_default()
+                .body_start = Some(start);
         }
     }
 
-    // A repeated classic-loop test runs after the update, even though its
-    // source span precedes both the update and the body.
-    pub(super) fn repeat_test(
+    fn header_part(
         &mut self,
-        stmt: &Statement<'_>,
-        next: &mut Vec<Hold>,
+        expr: &Expression<'_>,
+        active: &mut Vec<Hold>,
         exits: &mut Exits,
+        end: u32,
+        carried: &mut usize,
     ) {
-        let Statement::ForStatement(stmt) = stmt else {
+        let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+        if let Expression::SequenceExpression(seq) = expr {
+            for item in &seq.expressions {
+                self.header_part(item, active, exits, end, carried);
+            }
             return;
-        };
-        if let Some(test) = &stmt.test {
-            *next = reset_at(std::mem::take(next), test.span().start);
-            self.loop_expression(test, next, exits);
         }
+        let span = expr.span();
+        let release = super::super::extract_held_client_release::release_call(expr);
+        for hold in &active[..*carried] {
+            let mut until = span.end;
+            if let Some((_, _, at)) =
+                release.filter(|(name, _, _)| hold.names.iter().any(|alias| alias == name))
+            {
+                until = at;
+                *carried -= 1;
+            }
+            self.back_edges
+                .entry((end, hold.connect_call_start))
+                .or_default()
+                .header
+                .push(span.start..until);
+        }
+        self.loop_expression(expr, active, exits);
     }
 
     fn loop_expression(

@@ -8,6 +8,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(super) type Alias = (String, Option<usize>, bool);
 
 pub(super) struct ResolvedCheckout {
+    pub(super) connect_offset: u32,
     pub(super) owner: Option<u32>,
     pub(super) client_names: Vec<String>,
     pub(super) client_scopes: Vec<Option<usize>>,
@@ -99,6 +100,7 @@ pub(super) fn collect_held_checkouts(
                 return None;
             };
             Some(ResolvedCheckout {
+                connect_offset: checkout.connect_offset,
                 owner: checkout.owner,
                 client_names: checkout.client_names.clone(),
                 client_scopes: checkout.client_scopes.clone(),

@@ -1,5 +1,5 @@
-use super::{declarations::DeclarationOps, top_level_function_bodies, Context, ImportBinding};
-use crate::integration_tests::test_config::shared;
+use super::{declarations::DeclarationOps, Context, ImportBinding};
+
 use anyhow::Result;
 use oxc_ast::ast::{ExportDefaultDeclarationKind, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
@@ -32,18 +32,14 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
 ) -> Result<Option<Vec<T>>> {
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
-    let bindings = shared::top_level_object_bindings(program);
-    let reassigned = if ops.exclude_written_objects {
-        super::written_binding_names(program, &bindings)
-    } else {
-        shared::reassigned_program_names(program)
-    };
+    let (bindings, functions, reassigned) =
+        super::functions::imported_scope(program, ops.exclude_written_objects);
     let mut ctx = Context {
         is_test_object: ops.preserve_test_scope && parent.is_test_object,
         source,
         bindings,
         module: None,
-        functions: top_level_function_bodies(program),
+        functions,
         imports: (ops.import_bindings)(program),
         resolver: parent.resolver,
         path,
@@ -71,6 +67,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
             Statement::ExportDeclaration(export) => {
                 if let Some(options) = super::declarations::declaration_options(
                     &export.declaration,
+                    ops.exclude_written_objects,
                     exported,
                     &mut ctx,
                     &ops.declarations,
@@ -96,6 +93,9 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
                 export_all_sources.push(crate::ast::js_literal(&export.source).into_owned());
             }
             Statement::ExportDefaultDeclaration(export) if exported == "default" => {
+                if ops.exclude_written_objects && !safe_default(program, &export.declaration) {
+                    return Ok(Some(Vec::new()));
+                }
                 return (ops.default_options)(&export.declaration, &mut ctx).map(Some);
             }
             Statement::ExpressionStatement(_) => {
@@ -109,4 +109,13 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
         }
     }
     super::resolve_imported_star_exports(export_all_sources, exported, path, &mut ctx, recurse)
+}
+
+fn safe_default(program: &Program<'_>, export: &ExportDefaultDeclarationKind<'_>) -> bool {
+    let accepts = super::functions::empty_call_check(program);
+    match export {
+        ExportDefaultDeclarationKind::FunctionDeclaration(f) => accepts(&f.params),
+        ExportDefaultDeclarationKind::ArrowFunctionExpression(f) => accepts(&f.params),
+        _ => true,
+    }
 }

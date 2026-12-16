@@ -14,6 +14,7 @@ pub(in crate::integration_tests::test_config) fn parameterless_functions<'a>(
 }
 
 fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
+    let accepts = empty_call_check(program);
     let mut bodies = FnMap::new();
     for statement in &program.body {
         let function = match statement {
@@ -29,11 +30,107 @@ fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
         };
         // A later implementation replaces the previous one even when its
         // parameters prevent static recovery. Bodyless overloads do not.
-        if require_empty && (!function.params.items.is_empty() || function.params.rest.is_some()) {
+        if require_empty && !accepts(&function.params) {
             bodies.remove(id.name.as_str());
         } else {
             bodies.insert(id.name.to_string(), body.as_ref());
         }
     }
     bodies
+}
+
+// The runner calls these helpers without arguments. A default still executes,
+// even when its binding has no references, so only admit inert literals.
+pub(in crate::integration_tests::test_config) fn empty_call_check<'a>(
+    program: &'a Program<'a>,
+) -> impl Fn(&oxc_ast::ast::FormalParameters<'_>) -> bool + 'a {
+    let semantic = std::cell::OnceCell::new();
+    move |params| {
+        use oxc_ast::ast::{BindingPattern, Expression, ObjectPropertyKind};
+        if params.rest.is_some() {
+            return false;
+        }
+        if params.items.is_empty() {
+            return true;
+        }
+        let semantic =
+            semantic.get_or_init(|| oxc_semantic::SemanticBuilder::new().build(program).semantic);
+        let unused = |pattern: &BindingPattern<'_>| {
+            matches!(pattern, BindingPattern::BindingIdentifier(id)
+            if id.symbol_id.get().is_some_and(|s| semantic.scoping().symbol_is_unused(s)))
+        };
+        let literal = |value: &Expression<'_>| {
+            matches!(
+                value.get_inner_expression(),
+                Expression::StringLiteral(_)
+                    | Expression::NumericLiteral(_)
+                    | Expression::BooleanLiteral(_)
+                    | Expression::NullLiteral(_)
+            )
+        };
+        params.items.iter().all(|param| {
+            let default = param.initializer.as_deref();
+            match &param.pattern {
+                BindingPattern::BindingIdentifier(_) => {
+                    unused(&param.pattern) && default.map_or(param.optional, literal)
+                }
+                BindingPattern::ObjectPattern(pattern) => {
+                    pattern.rest.is_none()
+                        && pattern
+                            .properties
+                            .iter()
+                            .all(|p| !p.key.is_computed() && unused(&p.value))
+                        && matches!(default, Some(Expression::ObjectExpression(obj))
+                        if obj.properties.iter().all(|p| matches!(p,
+                            ObjectPropertyKind::ObjectProperty(data)
+                            if !data.key.is_computed() && literal(&data.value))))
+                }
+                _ => false,
+            }
+        })
+    }
+}
+
+pub(in crate::integration_tests::test_config) fn filter_helpers<'a>(
+    program: &'a Program<'a>,
+    bindings: &mut super::ExprMap<'a>,
+) {
+    use oxc_ast::ast::Expression;
+    let accepts = empty_call_check(program);
+    bindings.retain(|_, expr| match expr.get_inner_expression() {
+        Expression::ArrowFunctionExpression(f) => accepts(&f.params),
+        Expression::FunctionExpression(f) => accepts(&f.params),
+        _ => true,
+    });
+}
+
+pub(super) fn imported_scope<'a>(
+    program: &'a Program<'a>,
+    playwright: bool,
+) -> (
+    super::ExprMap<'a>,
+    FnMap<'a>,
+    std::collections::BTreeSet<String>,
+) {
+    use crate::integration_tests::test_config::shared;
+    let mut bindings = shared::top_level_object_bindings(program);
+    if !playwright {
+        return (
+            bindings,
+            top_level_function_bodies(program),
+            shared::reassigned_program_names(program),
+        );
+    }
+    let mut written = shared::reassigned_program_names(program);
+    let original = bindings.clone();
+    crate::playwright::playwright_config::exclude_written(program, &mut bindings);
+    written.extend(
+        original
+            .into_keys()
+            .filter(|name| !bindings.contains_key(name)),
+    );
+    filter_helpers(program, &mut bindings);
+    let mut functions = parameterless_functions(program);
+    functions.retain(|name, _| !written.contains(name));
+    (bindings, functions, written)
 }

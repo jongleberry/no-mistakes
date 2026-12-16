@@ -6,6 +6,41 @@ use oxc_ast::{
 };
 
 impl<'a> Writes<'_, 'a> {
+    // Treat only an unshadowed console.log of a single literal array as
+    // observation. Format strings and additional arguments can invoke coercion.
+    pub(super) fn logs_literal_array(&self, call: &CallExpression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return false;
+        };
+        let Expression::Identifier(id) = member.object.get_inner_expression() else {
+            return false;
+        };
+        if id.name != "console"
+            || member.property.name != "log"
+            || self.symbol(id).is_some()
+            || self
+                .semantic
+                .scoping()
+                .root_unresolved_references()
+                .get("console")
+                .is_none_or(|refs| refs.len() != 1)
+        {
+            return false;
+        }
+        let [arg] = call.arguments.as_slice() else {
+            return false;
+        };
+        let Some(Expression::Identifier(array)) = arg.as_expression() else {
+            return false;
+        };
+        let Some(symbol) = self.symbol(array) else {
+            return false;
+        };
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        matches!(self.semantic.nodes().kind(declaration), AstKind::VariableDeclarator(var)
+            if matches!(var.init.as_ref(), Some(Expression::ArrayExpression(_))))
+    }
+
     pub(super) fn config_wrapper(&self, callee: &Expression<'_>) -> bool {
         let (id, namespace) = match callee {
             Expression::Identifier(id) => (id, false),

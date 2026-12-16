@@ -1,0 +1,65 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{run, stdout};
+
+#[test]
+fn playwright_helper_precision() {
+    let root = crate::common::fixture("playwright-helper-precision");
+    let mut results = String::new();
+    for name in [
+        "alias",
+        "arrow",
+        "default",
+        "default-arrow",
+        "export-arrow",
+        "getter",
+        "import-getter",
+        "mutate",
+        "named",
+        "object",
+        "override",
+        "pattern",
+        "read",
+        "redeclare",
+        "redeclaration",
+        "rest",
+        "shadow-log",
+        "side-effect",
+        "stable",
+        "unused",
+        "write",
+    ] {
+        let dir = root.parent().unwrap().join(name);
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            dir.to_str().unwrap(),
+            "--changed-file",
+            "browser/a.spec.ts",
+            "--format",
+            "json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let fallback = report["fallback_triggered"].as_bool().unwrap();
+        assert!(
+            fallback || report["selected_tests"][0]["test_file"] == "browser/a.spec.ts",
+            "{name}"
+        );
+        use std::fmt::Write;
+        writeln!(
+            results,
+            "{name} file={} project={} fallback={fallback} warnings={}",
+            report["selected_tests"][0]["test_file"],
+            report["execution_targets"][0]["project"],
+            report["warnings"].as_array().unwrap().len()
+        )
+        .unwrap();
+    }
+    insta::assert_snapshot!(results);
+}

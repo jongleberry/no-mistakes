@@ -10,7 +10,7 @@ mod context;
 pub(super) mod declarations;
 pub(super) mod export_scan;
 mod exports;
-mod functions;
+pub(super) mod functions;
 mod member_ops;
 pub(super) mod members;
 pub(super) mod object_calls;
@@ -101,19 +101,14 @@ pub(super) fn imported_function_options<T: Default>(
     let result = read_imported_program(&path, |program, source| {
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
-        let bindings =
-            crate::integration_tests::test_config::shared::top_level_object_bindings(program);
-        let reassigned = if exclude_written_objects {
-            written_binding_names(program, &bindings)
-        } else {
-            crate::integration_tests::test_config::shared::reassigned_program_names(program)
-        };
+        let (bindings, functions, reassigned) =
+            functions::imported_scope(program, exclude_written_objects);
         let mut scoped = Context {
             is_test_object,
             source,
             bindings,
             module: None,
-            functions: top_level_function_bodies(program),
+            functions,
             imports: import_bindings(program),
             resolver,
             path: &path,

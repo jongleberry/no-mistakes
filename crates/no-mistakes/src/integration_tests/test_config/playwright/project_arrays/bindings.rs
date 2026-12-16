@@ -12,14 +12,10 @@ pub(super) fn stable_bindings<'a>(
     if bindings.is_empty() {
         return bindings;
     }
-    // A helper body alone cannot resolve default, rest or destructured parameters.
-    bindings.retain(|_, value| match unwrap_ts_wrappers(value) {
-        Expression::ArrowFunctionExpression(f) => {
-            f.params.items.is_empty() && f.params.rest.is_none()
-        }
-        Expression::FunctionExpression(f) => f.params.items.is_empty() && f.params.rest.is_none(),
-        _ => true,
-    });
+    crate::integration_tests::test_config::shared_project_arrays::functions::filter_helpers(
+        program,
+        &mut bindings,
+    );
     let original = bindings.clone();
     let sources = crate::integration_tests::runner_config::cached_sources();
     crate::playwright::playwright_config::filter_runner_bindings(

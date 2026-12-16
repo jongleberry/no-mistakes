@@ -108,6 +108,9 @@ impl<'a> Writes<'_, 'a> {
 
     pub(super) fn link_arguments(&mut self, call: &CallExpression<'_>) {
         let callee = call.callee.get_inner_expression();
+        if self.logs_literal_array(call) {
+            return;
+        }
         if let Some(func) = self.func_ref(callee) {
             if self.uses_unbound_arguments(func.span) {
                 self.unknown_arguments(&call.arguments);

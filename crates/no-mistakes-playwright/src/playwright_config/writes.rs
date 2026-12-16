@@ -107,7 +107,19 @@ pub(super) fn filter_bindings<'a>(
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
     writes.invalidate(profile);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
-        if !scope.symbol_redeclarations(symbol).is_empty() {
+        // Bare var and type declarations do not change the runtime value.
+        let mut initialized = false;
+        if scope.symbol_redeclarations(symbol).iter().any(|decl| {
+            if !decl.flags.is_value() {
+                return false;
+            }
+            match semantic.nodes().kind(decl.declaration) {
+                oxc_ast::AstKind::VariableDeclarator(var) => {
+                    var.init.is_some() && std::mem::replace(&mut initialized, true)
+                }
+                _ => true,
+            }
+        }) {
             writes.invalid.insert(symbol, Mutation::Write);
         }
     }

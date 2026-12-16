@@ -134,6 +134,13 @@ pub(super) fn merge_property(
         Some("testDir") => {
             // A later spread or declaration can replace an unreadable directory.
             options.directory_accessor = None;
+            if matches!(value, Expression::Identifier(id) if ctx.reassigned.contains(id.name.as_str()))
+            {
+                options.directory_unknown = true;
+                options.directory_error = None;
+                options.test_dir = None;
+                return Ok(());
+            }
             options.directory_unknown = false;
             let directory = shared::required_string(value, ctx.source, "testDir");
             options.directory_error = directory.as_ref().err().map(ToString::to_string);

@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_helpers.rs
+expression: results
+---
+alias file="browser/a.spec.ts" project=null fallback=true warnings=1
+arrow file="browser/a.spec.ts" project="web" fallback=false warnings=0
+default file="browser/a.spec.ts" project=null fallback=true warnings=1
+default-arrow file="browser/a.spec.ts" project=null fallback=true warnings=1
+export-arrow file="browser/a.spec.ts" project=null fallback=true warnings=1
+getter file="browser/a.spec.ts" project="web" fallback=false warnings=0
+import-getter file="browser/a.spec.ts" project="web" fallback=true warnings=1
+mutate file="browser/a.spec.ts" project=null fallback=true warnings=1
+named file="browser/a.spec.ts" project=null fallback=true warnings=1
+object file=null project=null fallback=true warnings=1
+override file="browser/a.spec.ts" project="web" fallback=false warnings=0
+pattern file="browser/a.spec.ts" project="web" fallback=false warnings=0
+read file="browser/a.spec.ts" project="web" fallback=false warnings=0
+redeclare file=null project=null fallback=true warnings=1
+redeclaration file="browser/a.spec.ts" project="web" fallback=false warnings=0
+rest file="browser/a.spec.ts" project=null fallback=true warnings=1
+shadow-log file="browser/a.spec.ts" project=null fallback=true warnings=1
+side-effect file="browser/a.spec.ts" project=null fallback=true warnings=1
+stable file="browser/a.spec.ts" project="web" fallback=false warnings=0
+unused file="browser/a.spec.ts" project="web" fallback=false warnings=0
+write file=null project=null fallback=true warnings=1

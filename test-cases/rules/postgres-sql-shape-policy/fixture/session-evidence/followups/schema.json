@@ -1,4 +1,5 @@
 {
+  "currentDatabase": "app",
   "coverage": "complete",
   "formatVersion": 2,
   "schema": "public",

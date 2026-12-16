@@ -10,6 +10,17 @@ pub(super) struct Links {
     pub edges: BTreeMap<String, bool>,
 }
 
+// A database qualifier can be removed only with catalog evidence.
+// Decode identifier parts first so a quoted dot stays in its identifier.
+fn local_key(catalog: &SchemaCatalog, name: &str) -> Option<String> {
+    match no_mistakes_postgres_sql::decoded_parts(name).as_slice() {
+        [database, schema, table] => (catalog.current_database()? == database)
+            .then(|| format!("{}.{}", relation_part_key(schema), relation_part_key(table))),
+        [_] | [_, _] => Some(name.to_owned()),
+        _ => None,
+    }
+}
+
 fn endpoint(
     catalog: &SchemaCatalog,
     name: &str,
@@ -18,7 +29,7 @@ fn endpoint(
     history: &[PendingChange],
 ) -> Option<String> {
     if relation_suffix_key(name) != name {
-        return Some(name.to_owned());
+        return local_key(catalog, name);
     }
     let path = match edge.path.as_deref()? {
         [] => defaults,
@@ -54,6 +65,7 @@ fn parent_at(
         if source != relation_suffix_key(&bound) {
             continue;
         }
+        local_key(catalog, &rename.source)?;
         let owner = binding::binding_at(catalog, change, defaults, &history[..index])?;
         let schema = relation_part_key(owner);
         if bound == format!("{schema}.{source}") {

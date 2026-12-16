@@ -1,6 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::swift_viewmodel_main_actor::{evaluate, ClassDeclaration};
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -51,73 +52,49 @@ fn check_file(
         ),
         super::super::lexical_mask::swift_code_mask,
         |source, code, rel| {
-            let mut findings = Vec::new();
-            for cap in CLASS_DECL.captures_iter(code) {
-                let Some(name) = cap.get(1) else { continue };
-                if !name.as_str().ends_with(&opts.suffix) {
-                    continue;
-                }
+            let classes = CLASS_DECL.captures_iter(code).filter_map(|cap| {
+                let name = cap.get(1)?;
                 let start = cap.get(0).map_or(name.start(), |m| m.start());
-                if has_attribute(code, start, &opts.attribute) {
-                    continue;
-                }
                 let line = source[..start].bytes().filter(|&b| b == b'\n').count() + 1;
-                findings.push(RuleFinding {
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                    rule: RULE_ID.to_string(),
-                    file: rel.to_string(),
+                Some(ClassDeclaration {
+                    name: name.as_str(),
                     line,
-                    message: opts.message.clone(),
-                    import: None,
-                    target: None,
-                });
-            }
-            findings
+                    attributes: attributes(code, start),
+                })
+            });
+            evaluate(rel, classes, &opts.suffix, &opts.attribute, &opts.message)
         },
     )
 }
 
-fn has_attribute(source: &str, mut i: usize, attr: &str) -> bool {
+fn attributes(source: &str, mut i: usize) -> Vec<&str> {
     let bytes = source.as_bytes();
+    let mut attributes = Vec::new();
     loop {
         i = skip_ws(bytes, i);
         if i == 0 {
-            return false;
+            break;
         }
-        if bytes[i - 1] == b')' {
+        let has_arguments = bytes[i - 1] == b')';
+        if has_arguments {
             let Some(open) = matching_open_paren(bytes, i) else {
-                return false;
+                break;
             };
             i = skip_ws(bytes, open);
-            let Some((ident, start)) = ident_ending_at(source, i) else {
-                return false;
-            };
-            if start > 0 && bytes[start - 1] == b'@' {
-                if ident == attr {
-                    return true;
-                }
-                i = start - 1;
-                continue;
-            }
-            return false;
         }
         let Some((ident, start)) = ident_ending_at(source, i) else {
-            return false;
+            break;
         };
         if start > 0 && bytes[start - 1] == b'@' {
-            if ident == attr {
-                return true;
-            }
+            attributes.push(ident);
             i = start - 1;
-            continue;
-        }
-        if MODIFIERS.contains(&ident) {
+        } else if !has_arguments && MODIFIERS.contains(&ident) {
             i = start;
-            continue;
+        } else {
+            break;
         }
-        return false;
     }
+    attributes
 }
 
 fn skip_ws(bytes: &[u8], mut i: usize) -> usize {

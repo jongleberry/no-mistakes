@@ -7,7 +7,6 @@ use anyhow::{Context, Result};
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
@@ -17,10 +16,11 @@ use std::sync::Arc;
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod demands;
+mod reconcile;
 pub(super) use demands::add_demands;
 mod scope;
+use no_mistakes_rules_testing::coverage_patch::{executable, lcov_files, measure, unavailable};
 pub(super) use scope::PatchScope;
-use no_mistakes_rules_testing::coverage_patch::{executable, lcov_files, v8_reconcile};
 
 pub fn check_with_files(
     root: &Path,
@@ -150,9 +150,15 @@ fn run_application(
                 .as_ref()
                 .is_some_and(|index| index.matching(RULE_ID, Some(line), true).is_some())
         };
-        let reconciled =
-            v8_reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
-        match coverage.measure(file, &lines.added, &reconciled, &baseline, excused) {
+        let reconciled = reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
+        match measure(
+            &coverage,
+            file,
+            &lines.added,
+            &reconciled,
+            &baseline,
+            excused,
+        ) {
             Some(counts) => measured.push(counts),
             None => {
                 if let Some(line) = executable::first_executable_changed_line(
@@ -178,19 +184,6 @@ fn run_application(
         .findings
         .extend(options.evaluate(&measured, entry.as_deref(), rule.message.as_deref()));
     Ok(output)
-}
-
-fn unavailable(file: &str, line: usize, message: &str) -> RuleFinding {
-    RuleFinding {
-        rule: RULE_ID.to_owned(),
-        file: file.to_owned(),
-        line,
-        message: message.to_owned(),
-        import: None,
-        target: Some("unanalyzable".to_owned()),
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    }
 }
 
 #[cfg(all(test, unix))]

@@ -10,8 +10,8 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::crap::{
-    evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions, CrapRuleOptions, EvaluateRequest,
-    LineCoverage,
+    evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions,
+    CrapRuleOptions, EvaluateRequest, LineCoverage,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -89,31 +89,42 @@ fn run_application(
     )?;
     let mut baseline_problem = None;
     let baseline = match options.limits.baseline_file.as_deref() {
-        Some(file) => match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
-            .and_then(|saved| {
-                let index =
-                    BaselineIndex::build(RULE_ID, Some(&saved.file), &options.limits.exceptions)?;
-                options.complexity_ceilings = saved.ceilings;
-                Ok(index)
-            }) {
-            Ok(baseline) => baseline,
-            Err(error) => {
-                baseline_problem = Some(RuleFinding {
-                    rule: RULE_ID.to_owned(),
-                    file: file.to_owned(),
-                    line: 1,
-                    message: format!("could not use CRAP baseline: {error:#}"),
-                    import: None,
-                    target: Some("invalid-baseline".to_owned()),
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                });
-                BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?
+        Some(file) => {
+            match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
+                .and_then(|saved| {
+                    let index = BaselineIndex::build(
+                        RULE_ID,
+                        Some(&saved.file),
+                        &options.limits.exceptions,
+                    )?;
+                    options.complexity_ceilings = saved.ceilings;
+                    Ok(index)
+                }) {
+                Ok(baseline) => baseline,
+                Err(error) => {
+                    baseline_problem = Some(RuleFinding {
+                        rule: RULE_ID.to_owned(),
+                        file: file.to_owned(),
+                        line: 1,
+                        message: format!("could not use CRAP baseline: {error:#}"),
+                        import: None,
+                        target: Some("invalid-baseline".to_owned()),
+                        causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
+                    });
+                    BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?
+                }
             }
-        },
+        }
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
-    let coverage = load_coverage(root, &options.lcov_files, sources);
+    let coverage = LineCoverage::from_lcov_inputs(
+        &no_mistakes_invocation::RepoPath::slash_os_display(root),
+        options
+            .lcov_files
+            .iter()
+            .map(|file| read_lcov(root, file, sources)),
+    );
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(
         EvaluateRequest {
@@ -145,21 +156,10 @@ fn run_application(
     Ok(output)
 }
 
-fn load_coverage(root: &Path, files: &[String], sources: &SourceStore) -> LineCoverage {
-    let root_label = no_mistakes_invocation::RepoPath::slash_os_display(root);
-    let mut coverage = LineCoverage::new(&root_label);
-    for file in files {
-        let Some(bytes) = read_lcov(root, file, sources) else {
-            return LineCoverage::unavailable(&root_label);
-        };
-        coverage.add_lcov(&bytes);
-    }
-    coverage
-}
-
 /// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
 fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
-    let path = sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
+    let path =
+        sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
     match sources.read_path(&path) {
         Ok(text) => Some(text.as_bytes().to_vec()),
         Err(error) => error

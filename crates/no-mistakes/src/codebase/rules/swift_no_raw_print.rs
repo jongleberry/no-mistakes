@@ -5,9 +5,7 @@ use std::path::Path;
 
 mod scan;
 
-pub const RULE_ID: &str = "swift-no-raw-print";
-
-pub(super) const DEFAULT_MESSAGE: &str = "use a logger instead of raw print()";
+pub use no_mistakes_rules_quality::swift_no_raw_print::{DEFAULT_MESSAGE, RULE_ID};
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

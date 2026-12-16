@@ -1,10 +1,10 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use super::file_diagnostics::{self, InputUncertainty};
 use super::masked_source::FileAllow;
 use super::source_access;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use rustc_hash::FxHashSet;
@@ -14,10 +14,10 @@ use std::path::{Path, PathBuf};
 mod conditions;
 mod imports;
 mod packages;
-use imports::Import;
+use no_mistakes_rules_quality::swift_no_unguarded_darwin_import::evaluate;
 use packages::{FileScope, PackageIndex};
 
-pub const RULE_ID: &str = "swift-no-unguarded-darwin-import";
+pub use no_mistakes_rules_quality::swift_no_unguarded_darwin_import::RULE_ID;
 
 const DEFAULT_MODULES: [&str; 1] = ["Darwin"];
 
@@ -128,9 +128,22 @@ fn check_file(
         Ok(source) => {
             options.allow.checked(path);
             let code = super::lexical_mask::swift_declaration_mask(&source);
-            imports::unproven_imports(&code, &options.modules)
-                .map(|(line, module, kind)| finding(&file, line, module, kind, &scope, options))
-                .collect()
+            let uncertainty = match scope {
+                FileScope::Uncertain(reason) => Some(reason),
+                FileScope::Skip | FileScope::PortableTest => None,
+            };
+            imports::evaluate_imports(&code, |line, module, guards| {
+                evaluate(
+                    &file,
+                    line,
+                    module,
+                    guards,
+                    &options.modules,
+                    uncertainty,
+                    options.message.as_deref(),
+                )
+            })
+            .collect()
         }
         Err(error) => vec![source_access::read_failure(root, path, RULE_ID, &error)],
     };
@@ -138,43 +151,6 @@ fn check_file(
         findings.clear();
     }
     findings
-}
-
-fn finding(
-    file: &str,
-    line: usize,
-    module: &str,
-    kind: Import,
-    scope: &FileScope,
-    options: &CompiledOptions,
-) -> RuleFinding {
-    let fix =
-        format!("Wrap the {module} import and the tests that use it in `#if canImport({module})`.");
-    let (mut message, target) = match (scope, kind) {
-        (FileScope::Uncertain(reason), _) => (
-            format!("Cannot verify whether this file belongs to a portable SwiftPM test target ({reason}). {fix}"),
-            Some("unanalyzable".to_owned()),
-        ),
-        (_, Import::Unguarded) => (fix, None),
-        (_, Import::Unproven) => (
-            format!("Cannot verify that this compilation branch guards the {module} import. {fix}"),
-            Some("unanalyzable".to_owned()),
-        ),
-    };
-    if let Some(hint) = options.message.as_deref() {
-        message.push(' ');
-        message.push_str(hint);
-    }
-    RuleFinding {
-        rule: RULE_ID.to_owned(),
-        file: file.to_owned(),
-        line,
-        message,
-        import: None,
-        target,
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

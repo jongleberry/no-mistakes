@@ -1,9 +1,9 @@
 use super::*;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
@@ -43,23 +43,6 @@ fn run_deferred(root: &Path, yaml: &str, defer: bool) -> Vec<RuleFinding> {
     let sources = super::super::source_store_for_files(&files);
     check_with_files_sources_and_deferred_suppression(root, &config(yaml), &files, &sources, defer)
         .unwrap()
-}
-
-#[test]
-fn flags_print_and_swift_print() {
-    let findings = run(&fixture("fail"), "{}");
-    let files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
-    assert!(files.contains(&"FeedView.swift"), "{findings:?}");
-    assert!(files.contains(&"Qualified.swift"), "{findings:?}");
-    assert!(
-        findings.iter().all(|f| f.message == DEFAULT_MESSAGE),
-        "{findings:?}"
-    );
-}
-
-#[test]
-fn accepts_logger_and_method_named_print() {
-    assert!(run(&fixture("pass"), "{}").is_empty());
 }
 
 #[test]

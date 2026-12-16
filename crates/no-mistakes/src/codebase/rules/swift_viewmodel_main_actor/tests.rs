@@ -45,23 +45,6 @@ fn run_deferred(root: &Path, yaml: &str, defer: bool) -> Vec<RuleFinding> {
 }
 
 #[test]
-fn flags_classes_missing_main_actor() {
-    let findings = run(&fixture("fail"), "{}");
-    let files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
-    assert!(files.contains(&"BrokenViewModel.swift"), "{findings:?}");
-    assert!(files.contains(&"BareViewModel.swift"), "{findings:?}");
-    assert!(
-        findings.iter().all(|f| f.message == DEFAULT_MESSAGE),
-        "{findings:?}"
-    );
-}
-
-#[test]
-fn accepts_annotated_structs_actors_and_extensions() {
-    assert!(run(&fixture("pass"), "{}").is_empty());
-}
-
-#[test]
 fn allow_globs_skip_files() {
     assert!(run(&fixture("fail"), "allow: [\"BrokenViewModel.swift\"]")
         .iter()

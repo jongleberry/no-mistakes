@@ -1,0 +1,8 @@
+[
+  {"line": 1, "module": "Darwin", "guards": [], "target": null},
+  {"line": 2, "module": "Darwin", "guards": ["Foundation"], "target": "unanalyzable"},
+  {"line": 3, "module": "Darwin", "guards": ["Darwin"], "skipped": true},
+  {"line": 4, "module": "Foundation", "guards": [], "skipped": true},
+  {"line": 5, "module": "Darwin", "guards": [], "uncertainty": "dynamic targets", "target": "unanalyzable"},
+  {"line": 6, "module": "Darwin", "guards": ["*"], "skipped": true}
+]

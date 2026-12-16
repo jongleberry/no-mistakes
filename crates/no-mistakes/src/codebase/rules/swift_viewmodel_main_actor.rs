@@ -1,19 +1,16 @@
 use super::masked_source::FileAllow;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod scan;
 
-pub const RULE_ID: &str = "swift-viewmodel-main-actor";
-
-pub(super) const DEFAULT_MESSAGE: &str =
-    "ViewModel classes must be @MainActor so UI state is not mutated off the main actor";
-pub(super) const DEFAULT_SUFFIX: &str = "ViewModel";
-pub(super) const DEFAULT_ATTRIBUTE: &str = "MainActor";
+pub use no_mistakes_rules_quality::swift_viewmodel_main_actor::{
+    DEFAULT_ATTRIBUTE, DEFAULT_MESSAGE, DEFAULT_SUFFIX, RULE_ID,
+};
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

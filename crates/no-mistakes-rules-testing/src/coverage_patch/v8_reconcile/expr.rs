@@ -6,7 +6,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use rustc_hash::FxHashSet;
 use std::path::Path;
 
-pub(super) fn is_ts_or_js_source(path: &Path) -> bool {
+pub fn is_ts_or_js_source(path: &Path) -> bool {
     let ext = path.extension().and_then(|ext| ext.to_str());
     let supported = matches!(
         ext,

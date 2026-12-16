@@ -2,7 +2,7 @@ use no_mistakes_coverage::{
     merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnostic, ParseOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 mod aggregate;
 mod options;
@@ -53,38 +53,14 @@ impl PatchCoverage {
         parsed.diagnostics
     }
 
-    /// Returns candidate lines whose merged count is zero and that were omitted
-    /// by at least one shard with positive execution hits elsewhere in `file`.
-    pub fn shards_omitting_zero_lines(
-        &self,
-        file: &str,
-        added: &BTreeSet<u32>,
-    ) -> BTreeMap<u32, Vec<&BTreeMap<u32, u64>>> {
-        let mut out = BTreeMap::new();
-        if self.shards.len() < 2 {
-            return out;
-        }
-        let Some(record) = self.report.files.get(file) else {
-            return out;
-        };
-        for &line in added {
-            if record.lines.get(&line).copied() != Some(0) {
-                continue;
-            }
-            let omitting: Vec<&BTreeMap<u32, u64>> = self
-                .shards
-                .iter()
-                .filter_map(|shard| {
-                    let lines = shard.get(file)?;
-                    (!lines.contains_key(&line) && lines.values().any(|&hits| hits > 0))
-                        .then_some(lines)
-                })
-                .collect();
-            if !omitting.is_empty() {
-                out.insert(line, omitting);
-            }
-        }
-        out
+    /// Borrow the merged line hits for a path normalized by the patch loader.
+    pub fn line_hits(&self, file: &str) -> Option<&BTreeMap<u32, u64>> {
+        self.report.files.get(file).map(|record| &record.lines)
+    }
+
+    /// Borrow each nonempty shard's path-to-line map.
+    pub fn shards(&self) -> &[BTreeMap<String, BTreeMap<u32, u64>>] {
+        &self.shards
     }
 }
 

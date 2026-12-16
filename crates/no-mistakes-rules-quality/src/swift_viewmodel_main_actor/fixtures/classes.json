@@ -1,0 +1,8 @@
+[
+  ["Unrelated", 1, []],
+  ["BrokenViewModel", 2, []],
+  ["IsolatedViewModel", 3, ["Other", "MainActor"]],
+  ["BareViewModel", 4, ["Other"]],
+  ["IsolatedPresenter", 5, ["UIActor"]],
+  ["MissingPresenter", 6, ["MainActor"]]
+]

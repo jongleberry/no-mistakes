@@ -1,7 +1,5 @@
-use super::{describe_lines, PatchCoverage, RULE_ID, TARGET};
-use no_mistakes_rule_kernel::baseline::BaselineIndex;
+use super::{describe_lines, RULE_ID, TARGET};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeSet;
 
 pub struct FileCoverage<'a> {
     file: &'a str,
@@ -11,38 +9,21 @@ pub struct FileCoverage<'a> {
     excused: Vec<u32>,
 }
 
-impl PatchCoverage {
-    pub fn measure<'a>(
-        &self,
+impl<'a> FileCoverage<'a> {
+    pub fn new(
         file: &'a str,
-        added: &BTreeSet<u32>,
-        reconciled: &BTreeSet<u32>,
-        baseline: &BaselineIndex,
-        excused: impl Fn(u32) -> bool,
-    ) -> Option<FileCoverage<'a>> {
-        let record = self.report.files.get(file)?;
-        let mut result = FileCoverage {
+        covered: usize,
+        allowance: usize,
+        missed: Vec<u32>,
+        excused: Vec<u32>,
+    ) -> Self {
+        Self {
             file,
-            covered: 0,
-            allowance: baseline
-                .get(file, TARGET)
-                .map_or(0, |e| e.entry.max as usize),
-            missed: Vec::new(),
-            excused: Vec::new(),
-        };
-        for &line in added {
-            let Some(&hits) = record.lines.get(&line) else {
-                continue;
-            };
-            if hits > 0 || reconciled.contains(&line) {
-                result.covered += 1;
-            } else if excused(line) {
-                result.excused.push(line);
-            } else {
-                result.missed.push(line);
-            }
+            covered,
+            allowance,
+            missed,
+            excused,
         }
-        Some(result)
     }
 }
 

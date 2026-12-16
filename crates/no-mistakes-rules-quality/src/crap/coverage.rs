@@ -24,6 +24,21 @@ impl LineCoverage {
         }
     }
 
+    /// Merge supplied LCOV inputs. A failed read invalidates the whole pool.
+    pub fn from_lcov_inputs(
+        root: &str,
+        inputs: impl IntoIterator<Item = Option<impl AsRef<[u8]>>>,
+    ) -> Self {
+        let mut coverage = Self::new(root);
+        for input in inputs {
+            let Some(input) = input else {
+                return Self::unavailable(root);
+            };
+            coverage.add_lcov(input.as_ref());
+        }
+        coverage
+    }
+
     pub fn add_lcov(&mut self, source: &[u8]) {
         let parsed = parse_lcov_bytes(source, &self.options);
         for diagnostic in parsed.diagnostics {

@@ -1,6 +1,6 @@
 use super::conditions::parse_condition;
+pub(super) use no_mistakes_rules_quality::swift_no_unguarded_darwin_import::Proof;
 use regex::Regex;
-use rustc_hash::FxHashSet;
 use std::sync::LazyLock;
 
 const IDENTIFIER: &str = r"[_\p{XID_Start}][_\p{XID_Continue}]*";
@@ -21,68 +21,17 @@ static EVENTS: LazyLock<Regex> = LazyLock::new(|| {
     .expect("Swift directives and imports")
 });
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Proof<'a> {
-    None,
-    All,
-    Modules(Vec<&'a str>),
-}
-
-impl<'a> Proof<'a> {
-    pub(super) fn covers(&self, module: &str) -> bool {
-        match self {
-            Self::None => false,
-            Self::All => true,
-            Self::Modules(modules) => modules.contains(&module),
-        }
-    }
-
-    pub(super) fn and(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::All, _) | (_, Self::All) => Self::All,
-            (Self::None, rhs) => rhs,
-            (lhs, Self::None) => lhs,
-            (Self::Modules(mut lhs), Self::Modules(rhs)) => {
-                for m in rhs {
-                    if !lhs.contains(&m) {
-                        lhs.push(m);
-                    }
-                }
-                Self::Modules(lhs)
-            }
-        }
-    }
-
-    pub(super) fn or(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::None, _) | (_, Self::None) => Self::None,
-            (Self::All, rhs) => rhs,
-            (lhs, Self::All) => lhs,
-            (Self::Modules(lhs), Self::Modules(rhs)) => {
-                let shared: Vec<_> = lhs.into_iter().filter(|m| rhs.contains(m)).collect();
-                if shared.is_empty() {
-                    Self::None
-                } else {
-                    Self::Modules(shared)
-                }
-            }
-        }
-    }
-}
-
 pub(super) fn valid_module_name(name: &str) -> bool {
     MODULE_NAME.is_match(name)
 }
 
-pub(super) enum Import {
-    Unguarded,
-    Unproven,
-}
-
-pub(super) fn unproven_imports<'a>(
+pub(super) fn evaluate_imports<'a, T>(
     code: &'a str,
-    modules: &'a FxHashSet<String>,
-) -> impl Iterator<Item = (usize, &'a str, Import)> + 'a {
+    mut evaluate: impl FnMut(usize, &'a str, &[Proof<'a>]) -> Option<T> + 'a,
+) -> impl Iterator<Item = T> + 'a
+where
+    T: 'a,
+{
     let mut guards = Vec::new();
     let mut previous_offset = 0;
     let mut line = 1;
@@ -99,16 +48,8 @@ pub(super) fn unproven_imports<'a>(
             .name("module")
             .expect("import module")
             .as_str()
-            .trim_matches('\x60');
-        if !modules.contains(module) || guards.iter().any(|proof| proof.covers(module)) {
-            return None;
-        }
-        let kind = if guards.is_empty() {
-            Import::Unguarded
-        } else {
-            Import::Unproven
-        };
-        Some((line, module, kind))
+            .trim_matches('`');
+        evaluate(line, module, &guards)
     })
 }
 

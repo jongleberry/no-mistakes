@@ -1,5 +1,9 @@
 //! Source and metric rule evaluators backed by `no-mistakes-metrics` and `no-mistakes-rule-kernel`.
 
+pub mod swift_no_raw_print;
+pub mod swift_no_unguarded_darwin_import;
+pub mod swift_viewmodel_main_actor;
+
 pub mod agents_md_max_size;
 pub mod complexity;
 pub mod coverage_patch;

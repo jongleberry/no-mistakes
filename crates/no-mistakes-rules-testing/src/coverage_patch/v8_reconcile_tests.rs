@@ -1,8 +1,34 @@
-use super::reconciled_lines;
+use super::{is_ts_or_js_source, reconciled_lines as evaluate};
 use crate::test_support::{materialize_saved_fixture, FsSources};
+use no_mistakes_invocation::RepoPath;
+use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_rules_quality::coverage_patch::PatchCoverage;
 use std::collections::BTreeSet;
 use std::path::Path;
+
+fn reconciled_lines(
+    root: &Path,
+    file: &str,
+    added: &BTreeSet<u32>,
+    coverage: &PatchCoverage,
+    sources: &FsSources,
+) -> BTreeSet<u32> {
+    let candidates = crate::coverage_patch::shards_omitting_zero_lines(coverage, file, added);
+    let path = RepoPath::resolve_os_path(root, file);
+    if !is_ts_or_js_source(&path) {
+        return BTreeSet::new();
+    }
+    let Ok(source) = sources.read_path(&path) else {
+        return BTreeSet::new();
+    };
+    no_mistakes_ts_facts::ast::with_program_observed(
+        &path,
+        source,
+        || {},
+        |program, source| evaluate(program, source, &candidates),
+    )
+    .unwrap_or_default()
+}
 
 fn fixture_root() -> tempfile::TempDir {
     let saved = Path::new(env!("CARGO_MANIFEST_DIR"))

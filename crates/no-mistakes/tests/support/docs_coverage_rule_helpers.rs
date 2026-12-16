@@ -14,9 +14,14 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
     sources.extend(rust_sources(
         &root.join("crates/no-mistakes-rules-testing/src"),
     ));
-    sources.extend(rust_sources(
-        &root.join("crates/no-mistakes-rules-quality/src"),
-    ));
+    // Keep the same rule pages under snippet execution when these families move.
+    let quality = root.join("crates/no-mistakes-rules-quality/src");
+    sources.extend(rust_sources(&quality).into_iter().filter(|path| {
+        let relative = path.strip_prefix(&quality).unwrap().to_string_lossy();
+        ["structured_", "package_", "pnpm_"]
+            .iter()
+            .any(|prefix| relative.starts_with(prefix))
+    }));
     sources.extend([
         root.join("crates/no-mistakes/src/codebase/unique_exports.rs"),
         root.join("crates/no-mistakes/src/playwright/rules.rs"),

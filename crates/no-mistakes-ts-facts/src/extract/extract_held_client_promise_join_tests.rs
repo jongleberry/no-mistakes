@@ -179,6 +179,7 @@ fn suspension_without_a_checkout_is_not_a_join() {
         None,
         &[],
         std::iter::once(20),
+        &Default::default(),
         |_, _| unreachable!()
     ));
 }
@@ -200,4 +201,7 @@ fn loop_joins_require_a_checkout_carried_to_the_next_iteration() {
     assert!(awaits_schedule(source, "iterated"));
     assert!(!awaits_schedule(source, "released"));
     assert!(awaits_schedule(source, "acquiredInside"));
+    assert!(!awaits_schedule(source, "exitReleased"));
+    assert!(awaits_schedule(source, "acquiredInUpdate"));
+    assert!(!awaits_schedule(source, "releasedInUpdate"));
 }

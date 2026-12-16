@@ -57,3 +57,36 @@ export async function releasedBeforePolling(items) {
     client.release();
   }
 }
+
+export async function exitReleased(items) {
+  let client;
+  for await (const item of items) {
+    if (!client) client = await pool.connect();
+    if (item.done) {
+      const pending = schedule();
+      client.release();
+      return;
+    }
+  }
+  client?.release();
+}
+
+export async function acquiredInUpdate() {
+  let client;
+  for (let i = 0; i < 3; i++, client = await pool.connect()) {
+    if (client) {
+      await 0;
+      const pending = schedule();
+    }
+  }
+  client?.release();
+}
+
+export async function releasedInUpdate() {
+  let client;
+  for (let i = 0; i < 2; client.release(), i++) {
+    await 0;
+    client = await (pool.connect());
+    const pending = schedule();
+  }
+}

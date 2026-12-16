@@ -323,6 +323,24 @@ Replace factories that push into arrays or conditionally
 return different lists with a single static array. For dependency queries, look for
 `unresolved-playwright-projects` in JSON `diagnostics`.
 
+For Playwright and Vitest factories, check for reassignment of the object
+that supplies the project list. In this Playwright example, reading
+`settings.projects` can trigger `test-config-fallback` even though both
+arrays are literal.
+
+```ts
+let settings = { projects: [{ name: "desktop" }] };
+settings = { projects: [{ name: "mobile" }] };
+function projects() {
+  return settings.projects;
+}
+export default { projects: projects() };
+```
+
+Use a single stable binding for the intended list or inline
+`projects: [{ name: "mobile" }]`. Rerun `tests plan playwright` with the
+same changed files and check the warning and selected projects.
+
 For a Playwright `unsupported method or accessor for testDir` diagnostic,
 replace the effective getter, setter, or method with a string property such
 as `testDir: "mobile"`. A run-all environment still needs this directory.

@@ -1,5 +1,5 @@
 use super::extract_uncalled_closures_dynamic::callee_runs_dynamic_code;
-use super::extract_uncalled_closures_scan::BindingSafetyScanner;
+use super::extract_uncalled_closures_scan::BindingUses;
 use oxc_ast::ast::{
     BindingPattern, CallExpression, Expression, ObjectPropertyKind, Statement, UnaryOperator,
     VariableDeclarationKind,
@@ -98,6 +98,7 @@ impl super::ImportCollector {
                 return;
             }
         }
+        let mut uses = None;
         for statement in statements {
             let Statement::VariableDeclaration(decl) = statement else {
                 continue;
@@ -120,15 +121,14 @@ impl super::ImportCollector {
                 if offsets.is_empty() {
                     continue;
                 }
-                let mut scanner =
-                    BindingSafetyScanner::new(id.name.as_str(), kind == ClosureInitKind::Array);
-                for stmt in statements {
-                    scanner.visit_statement(stmt);
-                    if !scanner.is_safe() {
-                        break;
+                let index = uses.get_or_insert_with(|| {
+                    let mut index = BindingUses::default();
+                    for statement in statements {
+                        index.visit_statement(statement);
                     }
-                }
-                if scanner.is_safe() {
+                    index
+                });
+                if index.is_safe(id.name.as_str(), kind == ClosureInitKind::Array) {
                     self.uncalled_closures.extend(offsets);
                 }
             }

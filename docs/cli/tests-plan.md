@@ -9,6 +9,12 @@ unresolved exclusion keeps broader selections in the plan.
 A later spread can replace a Playwright profile and its entire project list.
 An explicit profile after that spread restores a known selection.
 
+Playwright and Vitest project factories can read a list from an object.
+If the variable holding that object is reassigned, its initializer may describe
+a different list from the one the factory returns. Treating the original list
+as complete could skip tests. The planner can instead warn that the project
+list is unresolved and fall back to a broader selection.
+
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that
 depend on that library, including through intermediate projects. Independent

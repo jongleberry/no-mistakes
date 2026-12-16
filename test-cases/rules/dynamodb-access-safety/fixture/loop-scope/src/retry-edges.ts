@@ -145,6 +145,14 @@ export async function paths(queue, original, items) {
       queue = reply.UnprocessedItems;
     }
   }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    await pause(10);
+    try { if (ready()) queue = reply.UnprocessedItems; } finally {
+      if (skip()) continue;
+      queue = reply.UnprocessedItems;
+    }
+  }
 }
 
 export async function pages(cursor, original) {

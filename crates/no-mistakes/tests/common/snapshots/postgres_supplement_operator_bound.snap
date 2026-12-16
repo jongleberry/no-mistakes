@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bound": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "operator-delete.sql",
+          "line": 1,
+          "message": "operator-delete.sql:1: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "operator-delete.sql",
+          "line": 2,
+          "message": "operator-delete.sql:2: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7;",
+          "target": "table:sales"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -119,6 +119,8 @@ pub(super) struct SnapshotIndex {
     pub(super) predicate: Option<String>,
     pub(super) definition: String,
     #[serde(skip)]
+    pub(super) predicate_requires_operator_identity: bool,
+    #[serde(skip)]
     pub(super) static_uniqueness: bool,
     #[serde(skip)]
     pub(super) state_unobserved: bool,

@@ -15,7 +15,10 @@ pub struct BoundedUniqueIndex {
 }
 
 pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<BoundedUniqueIndex> {
+    // The implication matcher erases casts and cannot prove that a query
+    // uses the comparison operator bound by this partial index.
     let supported = (index.unique || index.primary)
+        && !index.predicate_requires_operator_identity
         && (index.static_uniqueness || (index.valid && index.ready && index.live.unwrap_or(true)))
         && index.immediate.unwrap_or(true)
         && index.access_method.eq_ignore_ascii_case("btree")

@@ -277,3 +277,20 @@ fn postgres_supplement_operator_drift_check_json_snapshot() {
     assert!(mixed.contains("public.sales.early"));
     assert!(mixed.contains("public.sales.wide"));
 }
+
+#[test]
+fn postgres_supplement_operator_bound_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_operator_bound",
+        &[("bound", root.clone(), root.join("operator-bound.yml"))],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    let rows = reports["bound"]["report"]["rules"].as_array().unwrap();
+    let lines: Vec<_> = rows
+        .iter()
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [1, 2]);
+}

@@ -1,0 +1,53 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "sales": {
+      "columns": {
+        "tenant_id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 1
+        },
+        "order_id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "phase": {
+          "dataType": "character varying",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "visibleVarcharComparison": true,
+      "indexes": {
+        "one_paid": {
+          "accessMethod": "btree",
+          "definition": "CREATE UNIQUE INDEX one_paid ON public.sales USING btree (tenant_id) WHERE ((phase)::text = 'paid'::text)",
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "((phase)::text = 'paid'::text)",
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true
+        }
+      },
+      "varcharOperators": {
+        "=": "public"
+      }
+    }
+  }
+}

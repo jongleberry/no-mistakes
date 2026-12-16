@@ -81,6 +81,7 @@ pub(super) fn merge<'a>(
         // Downstream prefix checks must see the casts that distinguish them.
         if reprinted {
             known.predicate.clone_from(&supplied.predicate);
+            known.predicate_requires_operator_identity = true;
         }
         known.valid = supplied.valid;
         known.ready = supplied.ready;

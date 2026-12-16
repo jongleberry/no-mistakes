@@ -10,6 +10,7 @@ mod imports;
 mod literals;
 mod loop_carry;
 mod member_mut;
+mod operations;
 mod scope;
 mod try_flow;
 mod visit;
@@ -106,14 +107,14 @@ fn analyze_program(
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
-        operations: Vec::new(),
+        operations: operations::Operations::default(),
     };
     collector.visit_program(program);
     collector.pop_paginator_scope();
     DynamoFileFacts {
         file: rel_path.to_owned(),
         language: DynamoLanguage::TypeScript,
-        operations: collector.operations,
+        operations: collector.operations.facts,
         parse_error: None,
     }
 }

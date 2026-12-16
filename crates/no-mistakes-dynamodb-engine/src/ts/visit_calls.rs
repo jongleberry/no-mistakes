@@ -16,14 +16,14 @@ impl<'a> TsCollector<'a> {
             .unwrap_or_default()
     }
 
-    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, call_start: u32) {
+    pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, span: Span) {
         fact.in_loop = self.loop_depth > 0;
         let block = self
             .scope_stack
             .last()
             .map_or(self.source, |s| self.span_str(*s));
         let hdr = self.loop_header.map(|s| self.span_str(s));
-        let direct_return = self.direct_return_call_start == Some(call_start);
+        let direct_return = self.direct_return_call_start == Some(span.start);
         control_flow::apply_block_context(
             &mut fact,
             block,
@@ -36,7 +36,7 @@ impl<'a> TsCollector<'a> {
                 .entry(fn_name.clone())
                 .or_insert(fact.operation);
         }
-        self.operations.push(fact);
+        self.operations.record(span, fact);
     }
 
     pub(super) fn record_op(
@@ -57,7 +57,7 @@ impl<'a> TsCollector<'a> {
         if let Some(expr) = input {
             populate_command_input(expr, self.source, &self.consts, &mut fact);
         }
-        self.finish_fact(fact, span.start);
+        self.finish_fact(fact, span);
     }
 
     pub(super) fn record_captured_op(
@@ -78,7 +78,7 @@ impl<'a> TsCollector<'a> {
         if let Some(expr) = input {
             populate_from_static_expr(expr, &mut fact);
         }
-        self.finish_fact(fact, span.start);
+        self.finish_fact(fact, span);
     }
 
     pub(super) fn match_command_new<'b>(

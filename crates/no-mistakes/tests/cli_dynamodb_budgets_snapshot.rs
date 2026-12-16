@@ -14,6 +14,21 @@ fn dynamodb_access_budgets_check_json_snapshot() {
         "dynamodb_access_budgets",
         &[
             (
+                "absent-scenario",
+                base.join("absent-scenario"),
+                base.join("absent-scenario/.no-mistakes.yml"),
+            ),
+            (
+                "unmatched",
+                base.join("unmatched"),
+                base.join("unmatched/.no-mistakes.yml"),
+            ),
+            (
+                "missing-source",
+                base.join("missing-source"),
+                base.join("missing-source/.no-mistakes.yml"),
+            ),
+            (
                 "cost-amplification",
                 cost.clone(),
                 cost.join(".no-mistakes.yml"),

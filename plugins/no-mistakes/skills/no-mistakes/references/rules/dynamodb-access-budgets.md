@@ -6,6 +6,11 @@ credentials and static SDK AST analysis.
 
 ## Setup
 
+Supply inline `metrics`, explicit `metricsPaths`, or discovery through
+`include` or `exclude`. For `unmatched-metrics`, check the positive globs
+against the project roots. For `missing-fault-scenario`, record the named
+scenario with its required faults in at least one input.
+
 ```yaml
 rules:
   - rule: dynamodb-access-budgets

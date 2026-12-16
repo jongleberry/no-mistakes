@@ -14,6 +14,13 @@ amplification-ratio, and capacity budgets alongside fault-recovery invariants.
 
 ## What it catches
 
+A cost budget needs a metrics source. Missing sources and discovery globs
+that match no files can otherwise make an unevaluated budget look successful.
+Project exclusions still apply. A named budget requiring contention faults
+also requires its scenario to appear, even when other scenarios are present.
+For example, a successful read cannot establish that a throttled retry ran.
+A named cost limit alone applies only when its scenario is recorded.
+
 - Evaluations exceeding `maxRequests`, `maxPages`, `maxRetries`, `maxEvaluatedItems`, `maxReadCapacityUnits`, or `maxWriteCapacityUnits`.
 - Excessive scan amplification (`scannedCount / visibleRows > maxScanToVisibleRatio`), including application-level filters where `count == scannedCount` but `visibleRows` is small.
 - Missing consumed capacity when `requireCapacityKnown: true` (keeping omitted capacity as `unknown` and distinguishing `simulated` from `measured` sources).

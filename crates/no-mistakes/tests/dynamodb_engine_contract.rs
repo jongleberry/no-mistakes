@@ -230,3 +230,22 @@ fn dynamodb_budgets_project_scope_exclusions_and_discovery_contracts() {
             .any(|f| f["target"].as_str() == Some("sanitization-or-parse"))
     }));
 }
+
+#[test]
+fn dynamodb_finally_keeps_distinct_calls_and_path_alternatives() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/finally");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "dynamodb", "analyze", "--root"])
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["operationsCount"], 7);
+    insta::assert_snapshot!(
+        "dynamodb_finally",
+        String::from_utf8(output.stdout).unwrap()
+    );
+}

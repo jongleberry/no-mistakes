@@ -241,3 +241,15 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
     let no_inputs = evaluate_metrics_report(&[], &fault_opts).unwrap();
     assert!(no_inputs.violations.is_empty());
 }
+
+#[test]
+fn unrelated_metrics_do_not_satisfy_named_fault_requirements() {
+    let path = fixture_file("absent-scenario", ".no-mistakes.yml");
+    let config: serde_yaml::Value =
+        serde_yaml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let options = serde_yaml::from_value(config["rules"][0]["options"].clone()).unwrap();
+    let report = evaluate_metrics_report(&[], &options).unwrap();
+    assert_eq!(report.violations.len(), 1);
+    assert_eq!(report.violations[0].scenario, "retry");
+    assert_eq!(report.violations[0].target, "missing-fault-scenario");
+}

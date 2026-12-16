@@ -1,0 +1,318 @@
+---
+source: crates/no-mistakes/tests/dynamodb_engine_contract.rs
+expression: "String::from_utf8(output.stdout).unwrap()"
+---
+{
+  "files": [
+    {
+      "file": "alternatives.ts",
+      "language": "typescript",
+      "operations": [
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 12,
+          "operation": "query",
+          "table": {
+            "status": "known",
+            "value": "orders"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        },
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 13,
+          "operation": "query",
+          "table": {
+            "status": "known",
+            "value": "orders"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        },
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 14,
+          "operation": "scan",
+          "table": {
+            "status": "unknown"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        },
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 14,
+          "operation": "scan",
+          "table": {
+            "status": "unknown"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        },
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 12,
+          "operation": "scan",
+          "table": {
+            "status": "known",
+            "value": "orders"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        },
+        {
+          "language": "typescript",
+          "file": "alternatives.ts",
+          "line": 13,
+          "operation": "query",
+          "table": {
+            "status": "known",
+            "value": "archive"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "unknown"
+          },
+          "writtenStringAttributes": {},
+          "partitionKeyLiteral": null,
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "unknown",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        }
+      ]
+    },
+    {
+      "file": "get.ts",
+      "language": "typescript",
+      "operations": [
+        {
+          "language": "typescript",
+          "file": "get.ts",
+          "line": 6,
+          "operation": "getItem",
+          "table": {
+            "status": "known",
+            "value": "orders"
+          },
+          "indexName": {
+            "status": "unknown"
+          },
+          "consistentRead": {
+            "status": "unknown"
+          },
+          "keyConditionExpression": {
+            "status": "unknown"
+          },
+          "filterExpression": {
+            "status": "unknown"
+          },
+          "expressionAttributeNames": {},
+          "limit": {
+            "status": "unknown"
+          },
+          "batchSize": {
+            "status": "unknown"
+          },
+          "transactionTargets": [],
+          "writtenAttributes": {
+            "status": "known",
+            "value": [
+              "pk"
+            ]
+          },
+          "writtenStringAttributes": {
+            "pk": "1"
+          },
+          "partitionKeyLiteral": "1",
+          "inLoop": false,
+          "postReadFilter": false,
+          "pagination": "notApplicable",
+          "unprocessed": "notApplicable",
+          "retry": "none",
+          "viaWrapper": null,
+          "unresolvedBuilder": false
+        }
+      ]
+    }
+  ],
+  "operationsCount": 7
+}

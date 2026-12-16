@@ -54,6 +54,22 @@ pub fn evaluate_metrics_report(
             evaluate_scenario(summary, options, &mut violations);
         }
     }
+    if let Some(first) = scenarios.first() {
+        for budget in &options.budgets {
+            let Some(name) = &budget.scenario else {
+                continue;
+            };
+            if !budget.required_faults.is_empty() && !scenarios.iter().any(|s| s.scenario == *name)
+            {
+                violations.push(DynamoBudgetViolation {
+                    file: first.file.clone(),
+                    scenario: name.clone(),
+                    target: "missing-fault-scenario".to_owned(),
+                    message: format!("No DynamoDB metrics recorded for scenario `{name}`. Record the scenario with its required contention faults."),
+                });
+            }
+        }
+    }
     violations.sort_by(|a, b| {
         a.file
             .cmp(&b.file)

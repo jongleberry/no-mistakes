@@ -1,0 +1,5 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      defaultBudget: { maxRequests: 2 }

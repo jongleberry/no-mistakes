@@ -2,7 +2,7 @@ use super::const_scope::unwrap_call_start;
 use super::imports::TsDynamoImports;
 use super::literals::StaticExpr;
 use super::scope::CommandVarEntry;
-use crate::facts::{DynamoOpKind, DynamoOperationFact};
+use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, BreakStatement, CallExpression,
     ContinueStatement, ForInStatement, ForOfStatement, FunctionBody, IfStatement, LabeledStatement,
@@ -40,7 +40,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
-    pub(super) operations: Vec<DynamoOperationFact>,
+    pub(super) operations: super::operations::Operations,
 }
 
 impl<'a> Visit<'a> for TsCollector<'a> {

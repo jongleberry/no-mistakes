@@ -1,0 +1,6 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      include: ["missing/*.json"]
+      budgets: [{ scenario: read, maxRequests: 2 }]

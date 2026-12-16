@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "absent-scenario": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<inline-options>",
+          "line": 1,
+          "message": "No DynamoDB metrics recorded for scenario `retry`. Record the scenario with its required contention faults.",
+          "rule": "dynamodb-access-budgets",
+          "target": "missing-fault-scenario"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "capacity-and-source": {
     "exitCode": 1,
     "report": {
@@ -229,6 +249,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<discovery>",
+          "line": 1,
+          "message": "DynamoDB budgets need a metrics source. Configure metricsPaths, include, exclude or inline metrics.",
+          "rule": "dynamodb-access-budgets",
+          "target": "missing-metrics-source"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "sanitization-reject": {
     "exitCode": 1,
     "report": {
@@ -245,6 +285,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-budgets",
           "sourceLine": "{",
           "target": "sanitization-or-parse"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<discovery>",
+          "line": 1,
+          "message": "No DynamoDB metrics files matched discovery. Check the configured globs and project roots.",
+          "rule": "dynamodb-access-budgets",
+          "target": "unmatched-metrics"
         }
       ],
       "warnings": []

@@ -1,3 +1,4 @@
+mod discovery;
 use super::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
@@ -8,9 +9,7 @@ use no_mistakes_dynamodb_engine::budgets::model::{
     DynamoMetricsInput, DynamodbAccessBudgetsOptions,
 };
 use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
-use no_mistakes_dynamodb_engine::budgets::{
-    append_empty_required_faults, evaluate_metrics_report, violations_to_findings,
-};
+use no_mistakes_dynamodb_engine::budgets::{evaluate_metrics_report, violations_to_findings};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -72,10 +71,10 @@ fn evaluate_application(
         load_metrics_inputs(root, &candidate_paths, sources, session, unanalyzable)?;
     let mut report = evaluate_metrics_report(&inputs, &options)?;
     if discovery_empty && options.metrics.is_none() && report.scenarios.is_empty() {
-        append_empty_required_faults("<discovery>", &options, &mut report.violations);
+        discovery::report_empty(&options, &mut report.violations);
     }
     for finding in violations_to_findings(RULE_ID, &report) {
-        if finding.target.as_deref() == Some("unknown-visible-rows") {
+        if discovery::is_unanalyzable(finding.target.as_deref()) {
             diagnostics.unanalyzable(unanalyzable, finding);
         } else {
             diagnostics.findings.push(finding);
@@ -100,7 +99,11 @@ fn resolve_candidate_paths(
             .collect();
         (explicit, false)
     } else if !options.include.is_empty() || !options.exclude.is_empty() {
-        let mut raw: Vec<_> = files.iter().filter(|p| is_metrics_file(p)).cloned().collect();
+        let mut raw: Vec<_> = files
+            .iter()
+            .filter(|p| discovery::is_metrics_file(p))
+            .cloned()
+            .collect();
         if !options.include.is_empty() {
             super::path_filter::retain_scoped(root, RULE_ID, &options.include, &[], &mut raw)?;
         }
@@ -121,7 +124,8 @@ fn resolve_candidate_paths(
         let empty = positive.is_empty();
         (positive, empty)
     } else {
-        return Ok((Vec::new(), false));
+        let configured = options.default_budget.is_some() || !options.budgets.is_empty();
+        return Ok((Vec::new(), configured));
     };
     let mut scoped = super::selected_rule_files_matching_with_sources(
         root,
@@ -187,12 +191,6 @@ fn record_missing_input(rel: &str, session: Option<&AnalysisSession>) -> Result<
         message: err.message,
     });
     Ok(())
-}
-
-fn is_metrics_file(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| matches!(e, "json" | "yml" | "yaml"))
 }
 
 #[cfg(test)]

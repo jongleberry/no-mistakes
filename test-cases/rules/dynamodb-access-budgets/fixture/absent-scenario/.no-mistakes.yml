@@ -1,0 +1,16 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metrics:
+        scenarios:
+          - scenario: read
+            source: simulated
+            events: [{ operation: query, requests: 1 }]
+      budgets:
+        - scenario: retry
+          requiredFaults: [throttling]
+        - scenario: optional
+          maxRequests: 2
+        - scenario: read
+          maxRequests: 1

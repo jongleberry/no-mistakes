@@ -15,26 +15,7 @@ impl FlowIndex {
             }
             Statement::BlockStatement(b) => b.body.last().is_some_and(|stmt| self.terminal(stmt)),
             Statement::ContinueStatement(_) | Statement::ThrowStatement(_) => true,
-            _ => self.exits(stmt),
-        }
-    }
-
-    pub(super) fn exits(&self, stmt: &Statement<'_>) -> bool {
-        match stmt {
-            Statement::BreakStatement(b) => match &b.label {
-                None => self.switch_loop != self.current,
-                Some(label) => self
-                    .labels
-                    .iter()
-                    .rev()
-                    .find(|(id, _)| id == label.name.as_str())
-                    .is_some_and(|(_, key)| Some(*key) == self.current),
-            },
-            Statement::ReturnStatement(_) => true,
-            Statement::BlockStatement(block) => {
-                block.body.last().is_some_and(|stmt| self.exits(stmt))
-            }
-            _ => false,
+            _ => self.exits(stmt, true),
         }
     }
 }
@@ -157,7 +138,7 @@ impl FlowIndex {
             cap(test, false, &advances) || update.is_some_and(|step| counted(test, step, scope))
         }) || statements.iter().any(|stmt| {
             matches!(stmt, Statement::IfStatement(branch)
-                if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent) && cap(&branch.test,true,&advances))
+                if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent, false) && cap(&branch.test,true,&advances))
         });
         let backoff = prefix.clone().any(|stmt| matches!(stmt, Statement::ExpressionStatement(e) if self.timers.delayed(&e.expression)));
         let terminal = statements.last().is_some_and(|last| self.terminal(last));

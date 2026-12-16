@@ -17,21 +17,42 @@ use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression, Expression,
-    ObjectExpression, ObjectPropertyKind, VariableDeclarator,
+    ObjectExpression, ObjectPropertyKind, Statement, VariableDeclarator,
 };
 
 impl FlowIndex {
+    // An outer break stops this child but cannot resume its parent.
+    // A label on a plain block still falls through inside the loop.
+    pub(super) fn exits(&self, stmt: &Statement<'_>, enclosing: bool) -> bool {
+        match stmt {
+            Statement::BreakStatement(b) => match &b.label {
+                None => self.switch_loop != self.current,
+                Some(label) => self
+                    .labels
+                    .iter()
+                    .rev()
+                    .find(|(id, _)| id == label.name.as_str())
+                    .is_some_and(|(_, key)| {
+                        Some(*key) == self.current || (enclosing && self.loops.contains_key(key))
+                    }),
+            },
+            Statement::ReturnStatement(_) => true,
+            Statement::BlockStatement(block) => block
+                .body
+                .last()
+                .is_some_and(|stmt| self.exits(stmt, enclosing)),
+            _ => false,
+        }
+    }
+
     pub(super) fn visit_exit_block(&mut self, block: &oxc_ast::ast::BlockStatement<'_>) {
-        let exits = block.body.last().is_some_and(|last| self.exits(last));
+        let exits = block.body.last().is_some_and(|last| self.exits(last, true));
         self.with_exit(exits, |flow| {
             oxc_ast_visit::walk::walk_block_statement(flow, block);
-            if exits
-                && matches!(
-                    block.body.last(),
-                    Some(oxc_ast::ast::Statement::BreakStatement(_))
-                )
-            {
-                flow.record_break();
+            if let Some(last @ Statement::BreakStatement(_)) = block.body.last() {
+                if flow.exits(last, false) {
+                    flow.record_break();
+                }
             }
         });
     }

@@ -193,6 +193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rename.sql",
+          "line": 10,
+          "message": "rename.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM source;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "rename.sql",
           "line": 4,
           "message": "rename.sql:4: COUNT may include false values. The first matching relation on the search path has no proven column type. Qualify the table or supply column types for that relation.",
           "rule": "postgres-sql-shape-policy",

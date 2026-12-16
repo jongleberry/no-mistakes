@@ -3,3 +3,8 @@ ALTER TABLE IF EXISTS analyst.a RENAME TO b;
 ALTER TABLE IF EXISTS analyst.b RENAME TO c;
 SELECT COUNT(active) FROM c;
 SELECT COUNT(active) FROM public.c;
+CREATE TABLE analyst.src(active boolean);
+DROP TABLE analyst.source;
+DISCARD ALL;
+ALTER TABLE src RENAME TO source;
+SELECT COUNT(active) FROM source;

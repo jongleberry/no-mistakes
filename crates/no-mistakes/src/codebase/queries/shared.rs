@@ -29,9 +29,7 @@ pub(crate) struct Target {
 pub(crate) struct ReversePrepared {
     pub graph_files: crate::codebase::dependencies::graph::GraphFiles,
     pub tsconfig_catalog: crate::codebase::ts_resolver::TsConfigCatalog,
-    /// Compatibility projection used by ordinary reverse results.
     pub workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
-    /// Runtime projection used only for created-require redirects.
     pub runtime_workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
 }
 

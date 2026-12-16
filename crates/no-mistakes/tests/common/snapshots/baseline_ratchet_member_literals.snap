@@ -1,0 +1,60 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {
+          "unproven-query": {
+            "baselined": 0,
+            "exempted": 0,
+            "new": 3,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [
+          {
+            "file": "src/client.ts",
+            "fingerprint": "455855c68ea519fc63d4f2e92382e955",
+            "kind": "unproven-query",
+            "line": 17,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "search.query(unresolved);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "7ac3ee38cf46defdf2a5dbfe6f9d3fa4",
+            "kind": "unproven-query",
+            "line": 15,
+            "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+            "sourceLine": "search.query(dynamic);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "a43bb074d013c84ccaccec74f2e6389d",
+            "kind": "unproven-query",
+            "line": 19,
+            "sourceLine": "search.query(statement);"
+          }
+        ],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "src/client.ts:15: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
+        "src/client.ts:17: Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained."
+      ]
+    }
+  }
+}

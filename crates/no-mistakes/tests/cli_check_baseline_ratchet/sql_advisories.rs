@@ -481,3 +481,11 @@ fn baseline_ratchet_records_native_and_ts_shape_policy_advisories() {
         "{report}"
     );
 }
+
+#[test]
+fn baseline_ratchet_skips_only_proven_non_string_literals() {
+    crate::check_json_snapshot::assert_saved_fixture(
+        "baseline_ratchet_member_literals",
+        &[("members", fixture("member-literals"), PathBuf::new())],
+    );
+}

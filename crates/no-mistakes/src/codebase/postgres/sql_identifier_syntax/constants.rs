@@ -43,16 +43,19 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                             self.syntax.constants.insert(binding, value);
                         }
                         _ if self.syntax.ratchet_members.is_some()
-                            && matches!(
-                                unwrap_ts_wrappers(init),
-                                Expression::ConditionalExpression(_)
-                            ) =>
+                            && (input::non_string_literal(init)
+                                || matches!(
+                                    unwrap_ts_wrappers(init),
+                                    Expression::ConditionalExpression(_)
+                                )) =>
                         {
-                            // Only the object branches can be skipped, never the whole binding.
+                            // An empty list distinguishes proven non-query values from opaque initializers.
                             let safe_options = self.syntax.non_query_objects.remove(&binding);
                             let mut alternatives = Vec::new();
                             super::super::embedded::query_text_alternatives(init, |branch| {
-                                if safe_options && input::non_query_object(branch) {
+                                if input::non_string_literal(branch)
+                                    || (safe_options && input::non_query_object(branch))
+                                {
                                     return;
                                 }
                                 let item = input(

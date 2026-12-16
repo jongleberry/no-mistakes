@@ -17,3 +17,21 @@ it("snapshots slice caps and slice sources after an exact fetch", async () => {
     `snapshots/${rule}-slices.snap`,
   );
 });
+
+it("snapshots slice caps in try blocks and switch cases", async () => {
+  const rows = ["slice-try.mjs", "slice-switch.mjs"].map((fixtureName) => {
+    const file = `test-cases/eslint-snippets/fixture/${rule}/${fixtureName}`;
+    return {
+      file,
+      options,
+      findings: pluginFindings(fixture(`${rule}/${fixtureName}`), rule, options, file),
+    };
+  });
+  // Guaranteed caps in a no-catch try and in the same switch case stay silent. Caps that a
+  // catch, condition, or different case can skip still report.
+  expect(rows.map(({ findings }) => findings.map(({ line }) => line))).toEqual([
+    [14, 24],
+    [17, 29],
+  ]);
+  await expect(snapshotDocument(rows)).toMatchFileSnapshot(`snapshots/${rule}-control-flow.snap`);
+});

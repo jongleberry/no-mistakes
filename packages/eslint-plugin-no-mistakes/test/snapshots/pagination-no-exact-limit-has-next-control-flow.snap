@@ -1,0 +1,68 @@
+[
+  {
+    "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-try.mjs",
+    "findings": [
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 14,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-try.mjs",
+        "line": 14,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 24,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-try.mjs",
+        "line": 24,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      }
+    ],
+    "options": {
+      "literalFetchSizes": true,
+      "rowProperties": [
+        "rows"
+      ]
+    }
+  },
+  {
+    "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-switch.mjs",
+    "findings": [
+      {
+        "column": 16,
+        "endColumn": 48,
+        "endLine": 17,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-switch.mjs",
+        "line": 17,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 16,
+        "endColumn": 48,
+        "endLine": 29,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-switch.mjs",
+        "line": 29,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      }
+    ],
+    "options": {
+      "literalFetchSizes": true,
+      "rowProperties": [
+        "rows"
+      ]
+    }
+  }
+]

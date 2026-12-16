@@ -18,7 +18,7 @@ function fallbackLocal({ page = load(write) }) {
 
 export function pairedLocal(ids, override) {
   const ready = {};
-  const selected = override ?? { fetch: fallbackLocal, page: ready };
+  const selected = (override ?? ({ fetch: fallbackLocal, page: ready } as const));
   const fetch = selected.fetch;
   for (const id of ids) fetch({ page: selected.page ?? undefined });
 }

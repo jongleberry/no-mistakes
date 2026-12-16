@@ -21,11 +21,18 @@ impl ImportCollector {
                 let super::BindingPattern::BindingIdentifier(id) = &binding.id else {
                     continue;
                 };
-                let Some(Expression::LogicalExpression(init)) = &binding.init else {
+                let Some(Expression::LogicalExpression(init)) = binding
+                    .init
+                    .as_ref()
+                    .map(super::expressions::unwrap_value_wrappers)
+                else {
                     continue;
                 };
                 if init.operator == oxc_ast::ast::LogicalOperator::Coalesce
-                    && matches!(init.right, Expression::ObjectExpression(_))
+                    && matches!(
+                        super::expressions::unwrap_value_wrappers(&init.right),
+                        Expression::ObjectExpression(_)
+                    )
                 {
                     self.value_flow
                         .callbacks

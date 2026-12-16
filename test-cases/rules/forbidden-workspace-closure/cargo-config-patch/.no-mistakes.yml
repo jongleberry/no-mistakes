@@ -2,7 +2,7 @@ rules:
   - rule: forbidden-workspace-closure
     scope: repository
     options:
-      packages: [public-patch]
+      packages: [public-patch, public-precedence]
       forbidden: [forbidden]
       cargo:
         manifest: Cargo.toml

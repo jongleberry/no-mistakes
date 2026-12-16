@@ -12,6 +12,17 @@ source = "git+https://example.invalid/fork#0123456789012345678901234567890123456
 dependencies = ["forbidden"]
 
 [[package]]
+name = "public-precedence"
+version = "0.1.0"
+dependencies = ["precedence-public"]
+
+[[package]]
+name = "precedence-public"
+version = "1.0.0"
+source = "git+https://example.invalid/manifest-fork#0123456789012345678901234567890123456789"
+dependencies = ["forbidden"]
+
+[[package]]
 name = "forbidden"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

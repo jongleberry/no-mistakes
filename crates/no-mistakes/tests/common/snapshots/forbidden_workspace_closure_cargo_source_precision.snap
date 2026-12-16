@@ -19,6 +19,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-workspace-closure",
           "sourceLine": "version = 4",
           "target": "forbidden"
+        },
+        {
+          "file": "public-precedence/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for public-precedence: expected one locked version of precedence-public from public-precedence",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
         }
       ],
       "warnings": []

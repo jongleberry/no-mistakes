@@ -151,7 +151,7 @@ function returnedCleanup(context, variable, read, fallback, live, prior, definit
 function resetBeforeRead(context, declaration, read, live) {
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);
-  if (live || !call) return true;
+  if (live || !call || read.previous) return true;
   const reset = position(context, call, call.range[1]);
   if (reset.scope === read.scope) return compare(reset.order, read.order) < 0;
   const reader = read.scope.block;

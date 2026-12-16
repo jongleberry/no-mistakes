@@ -179,4 +179,14 @@ function* replayedWrites(ancestors, variable, entries, iterations) {
   }
 }
 
-module.exports = { immediate, position, compare, atInvocation, replayedWrites };
+// An alias on the RHS must use the same pass as the write that selected it.
+function* inIteration(ref, previous, iterations) {
+  if (previous) iterations.push(previous);
+  try {
+    yield ref;
+  } finally {
+    if (previous) iterations.pop();
+  }
+}
+
+module.exports = { immediate, position, compare, atInvocation, inIteration, replayedWrites };

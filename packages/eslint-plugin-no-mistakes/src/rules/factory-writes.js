@@ -10,7 +10,14 @@ const {
 const { binding } = require("./local-policy");
 const { reachesExit, resetBefore } = require("./factory-paths");
 
-const { immediate, position, compare, atInvocation, replayedWrites } = require("./factory-timing");
+const {
+  immediate,
+  position,
+  compare,
+  atInvocation,
+  inIteration,
+  replayedWrites,
+} = require("./factory-timing");
 
 function visible(scope, owner) {
   for (let current = scope; current; current = current.upper) {
@@ -130,10 +137,13 @@ function* reachingWrites(context, variable, id, cache, returns, request) {
   const use = position(context, id, id.range[0]);
   const read = atInvocation(context, use, invocations, variable.scope.block);
   read.path = path;
-  read.beforeRead = (write) => {
-    const event = position(context, write, write.range[1]);
+  read.memberTiming = (write) => {
+    const event = position(context, write, write.range[1], returns);
     const end = atInvocation(context, event, invocations, variable.scope.block);
-    return end.scope !== read.scope || compare(end.order, read.order) < 0;
+    return {
+      status: event.status,
+      before: end.scope !== read.scope || compare(end.order, read.order) < 0,
+    };
   };
   const entries = invocations.length
     ? original
@@ -150,15 +160,8 @@ function* reachingWrites(context, variable, id, cache, returns, request) {
   const site = read.site ?? id;
   const callers = context.sourceCode.getAncestors(site);
   for (const replay of replayedWrites(callers, variable, entries, iterations)) {
-    yield* candidates(
-      replay,
-      read,
-      live,
-      context,
-      [...ancestors, ...callers],
-      variable,
-      iterations,
-    );
+    const enclosing = [...ancestors, ...callers];
+    yield* candidates(replay, read, live, context, enclosing, variable, iterations);
   }
 }
 
@@ -207,16 +210,6 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
   }
   // Only fall back to a hoisted function or import if no write replaced it.
   yield null;
-}
-
-// An alias on the RHS must use the same pass as the write that selected it.
-function* inIteration(ref, previous, iterations) {
-  if (previous) iterations.push(previous);
-  try {
-    yield ref;
-  } finally {
-    if (previous) iterations.pop();
-  }
 }
 
 module.exports = { reachingWrites };

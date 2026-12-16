@@ -150,6 +150,7 @@ function resetBefore(context, assignment, variable) {
 // Only a straight-line replacement proves the new member origin.
 function cleanupMember(context, variable, block, read, fallback, installed) {
   let result = installed ? "fallback" : "prior";
+  let current;
   const [member] = read.path;
   if (!read.path.length || member?.call) return result;
   const start = installed ? fallback.range[1] : block.range[0];
@@ -163,11 +164,12 @@ function cleanupMember(context, variable, block, read, fallback, installed) {
       !(write.argument === access && ["delete", "++", "--"].includes(write.operator))
     )
       continue;
-    // The replayed cleanup completed before the current pass began.
-    if (!read.previous && !read.beforeRead(write)) continue;
+    const timing = read.memberTiming(write);
+    if (timing.status === "skipped" || (!read.previous && !timing.before)) continue;
     const name = key(context, access);
     if (name != null && member != null && name !== member) continue;
     result =
+      timing.status === "reached" &&
       name != null &&
       name === member &&
       write.operator === "=" &&
@@ -175,8 +177,10 @@ function cleanupMember(context, variable, block, read, fallback, installed) {
       write.parent.parent === block
         ? { memberWrite: true, identifier, writeExpr: write.right }
         : "unknown";
+    // A definite overwrite before this call supersedes the previous pass.
+    if (timing.before && result.memberWrite) current = result;
   }
-  return result;
+  return read.previous ? (current ?? result) : result;
 }
 
 module.exports = { cleanupMember, beforeWrite, reachesExit, selectedReturn, resetBefore };

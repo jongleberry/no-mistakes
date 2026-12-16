@@ -88,6 +88,9 @@ impl FlowIndex {
                 AssignmentTarget::ComputedMemberExpression(member) => &member.object,
                 _ => return,
             };
+            if copies_same_table(expr) {
+                return;
+            }
             if let Some(id) = name(object) {
                 self.record_member_write(&id);
             }
@@ -106,5 +109,44 @@ impl FlowIndex {
         }
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
         self.bind_value(target.name.to_string(), value);
+    }
+}
+
+// Only a plain copy from the same static entry preserves every request.
+fn copies_same_table(expr: &AssignmentExpression<'_>) -> bool {
+    use super::member_mut::computed_prop_name;
+    use oxc_ast::ast::ArrayExpressionElement;
+    if !expr.operator.is_assign() {
+        return false;
+    }
+    let (object, key) = match &expr.left {
+        AssignmentTarget::StaticMemberExpression(m) => {
+            (&m.object, Some(m.property.name.to_string()))
+        }
+        AssignmentTarget::ComputedMemberExpression(m) => {
+            (&m.object, computed_prop_name(&m.expression))
+        }
+        _ => return false,
+    };
+    let (Some(id), Some(key)) = (name(object), key) else {
+        return false;
+    };
+    let value = match unwrap_ast(&expr.right) {
+        Expression::ArrayExpression(array) => {
+            let [ArrayExpressionElement::SpreadElement(spread)] = array.elements.as_slice() else {
+                return false;
+            };
+            unwrap_ast(&spread.argument)
+        }
+        value => value,
+    };
+    match value {
+        Expression::StaticMemberExpression(m) => {
+            name(&m.object).as_ref() == Some(&id) && m.property.name == key.as_str()
+        }
+        Expression::ComputedMemberExpression(m) => {
+            name(&m.object).as_ref() == Some(&id) && computed_prop_name(&m.expression) == Some(key)
+        }
+        _ => false,
     }
 }

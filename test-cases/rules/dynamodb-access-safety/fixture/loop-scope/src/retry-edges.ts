@@ -261,6 +261,22 @@ export async function restoreEntries() {
     try { queue = reply.UnprocessedItems; }
     finally { if (queue) queue.orders = original.orders; }
   }
+  for (let n = 0; n < 3; n++) {
+    await pause(10);
+    if (paused()) continue;
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    if (!queue?.["orders"]?.length) break;
+    queue["orders"] = [...queue["orders"]];
+  }
+  for (let n = 0; n < 3; n++) {
+    await pause(10);
+    if (paused()) continue;
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    if (!queue?.["orders"]?.length) break;
+    queue["orders"] = [...original["orders"]];
+  }
 }
 
 export async function pages(cursor, original) {
@@ -271,5 +287,11 @@ export async function pages(cursor, original) {
   while (cursor) {
     const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
     try { cursor = page.LastEvaluatedKey; continue; } finally { cursor = original; }
+  }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor["sk"] = { ...cursor["sk"] };
   }
 }

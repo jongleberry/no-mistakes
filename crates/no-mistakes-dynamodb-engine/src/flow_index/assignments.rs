@@ -18,11 +18,16 @@ impl FlowIndex {
         self.record_copy_to(self.request(target), value);
     }
 
-    fn record_write(&mut self, request: Request) {
+    fn record_write(&mut self, request: Request, member: bool) {
+        // Editing a cursor key does not replace the continuation token.
+        let preserves =
+            |value: Option<&Binding>| member && matches!(value, Some(Binding::Token(_)));
         if let Some(key) = self.current {
             let scope = self.loops.entry(key).or_default();
             for (position, edge) in &mut scope.carried {
-                if self.cleanup.iter().any(|span| span.contains(position)) {
+                if !preserves(edge.get(&request))
+                    && self.cleanup.iter().any(|span| span.contains(position))
+                {
                     if let Some(Binding::Subset(call)) =
                         edge.insert(request.clone(), Binding::Written)
                     {
@@ -33,11 +38,17 @@ impl FlowIndex {
             // An early continue sees this write, but fallthrough past the
             // exiting branch still carries the incoming subset.
             if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
+                if preserves(frame.copies.get(&request)) {
+                    return;
+                }
                 if let Some(Binding::Subset(call)) =
                     frame.copies.insert(request.clone(), Binding::Written)
                 {
                     frame.overwritten.insert((call, request));
                 }
+                return;
+            }
+            if preserves(scope.copies.get(&request)) {
                 return;
             }
             *scope.writes.entry(request.clone()).or_default() += 1;
@@ -54,7 +65,7 @@ impl FlowIndex {
                 path.write_member(&request);
             }
         }
-        self.record_write(request);
+        self.record_write(request, true);
     }
 
     pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize) {
@@ -63,7 +74,7 @@ impl FlowIndex {
         if let Some(paths) = self.batch_paths() {
             paths.write_subset(&request, &receiver, call);
         }
-        self.record_write(request.clone());
+        self.record_write(request.clone(), false);
         self.record_copy_to(request, Binding::Subset(call));
     }
 
@@ -73,7 +84,7 @@ impl FlowIndex {
         if let Some(scope) = self.active() {
             scope.batch_paths.write(&request, value, alias.as_ref());
         }
-        self.record_write(request.clone());
+        self.record_write(request.clone(), false);
         if let Some(value) = value {
             self.record_copy_to(request, value);
         }

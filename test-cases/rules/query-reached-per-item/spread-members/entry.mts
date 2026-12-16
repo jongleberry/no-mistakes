@@ -27,3 +27,18 @@ export async function unresolved(callbacks: (typeof write)[]) {
   // no-mistakes-disable-next-line query-reached-per-item: reviewed unknown spread
   await run(...callbacks);
 }
+
+async function withDefault(cb: typeof write = write) {
+  for (const id of rows) await cb(id);
+}
+
+async function clean(_id: string) {}
+
+export async function choices(flag: boolean, key: any) {
+  await withDefault(...[flag ? write[key] : undefined]);
+  const missing = [flag ? write[key] : undefined] as const;
+  await withDefault(...missing);
+  await withDefault(...[flag ? write[key] : clean]);
+  await withDefault(...[flag ? clean : write]);
+  await withDefault(...[clean]);
+}

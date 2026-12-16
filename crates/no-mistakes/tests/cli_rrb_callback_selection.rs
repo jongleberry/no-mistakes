@@ -136,15 +136,16 @@ fn query_reached_per_item_projection_check_json_snapshot() {
         &["--include-suppressed"],
     );
     for (case, expected) in [
-        ("captures", [13, 24].as_slice()),
-        ("members", &[16, 18]),
+        ("captures", [13, 24, 56, 91, 106].as_slice()),
+        ("members", &[16, 18, 38, 40, 42]),
         ("defaults", &[7]),
     ] {
         let findings = result[case]["report"]["rules"].as_array().unwrap();
-        let lines: Vec<_> = findings
+        let mut lines: Vec<_> = findings
             .iter()
             .map(|item| item["line"].as_u64().unwrap())
             .collect();
+        lines.sort_unstable();
         assert_eq!(lines, expected, "{case}");
     }
     let members = &result["members"]["report"];
@@ -153,5 +154,5 @@ fn query_reached_per_item_projection_check_json_snapshot() {
         .unwrap()
         .iter()
         .any(|item| { item["line"] == 26 && item["causes"][0]["kind"] == "unresolved-dispatch" }));
-    assert_eq!(members["suppressed"].as_array().unwrap().len(), 2);
+    assert_eq!(members["suppressed"].as_array().unwrap().len(), 3);
 }

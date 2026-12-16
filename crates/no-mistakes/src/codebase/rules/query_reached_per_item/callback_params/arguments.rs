@@ -73,33 +73,52 @@ impl EffectParamIndex<'_> {
     ) -> ArgOutcome {
         let mut out = ArgOutcome::default();
 
-        match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
-            super::spreads::ExpandedArg::Exact(arg) if !matches!(arg, ValueExpression::Undefined) => {
+        use super::spreads::ExpandedArg;
+        let use_default = match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
+            ExpandedArg::Element(arg) => resolve_element(ctx, arg, &mut out),
+            ExpandedArg::Exact(ValueExpression::Undefined) | ExpandedArg::Omitted => true,
+            ExpandedArg::Exact(arg) => {
                 resolve::resolve_arg(ctx, arg, &mut out);
+                false
             }
-            super::spreads::ExpandedArg::UnknownSpread => {
+            ExpandedArg::UnknownSpread => {
                 out.unresolved = true;
+                false
             }
-            super::spreads::ExpandedArg::Exact(_) | super::spreads::ExpandedArg::Omitted => {
-                let Some(default_expr) =
-                    self.shared
-                        .param_defaults
-                        .get(&(target_file.clone(), owner, idx))
-                else {
-                    return out;
-                };
-                let Some(ts) = usable_ts(ctx.facts, &target_file) else {
-                    return out;
-                };
-                let target = resolve::ResolveContext {
-                    ts,
-                    file: &target_file,
-                    ..*ctx
-                };
-                resolve::resolve_arg(&target, default_expr, &mut out);
-            }
+        };
+        if use_default {
+            let Some(default_expr) = self.shared.param_defaults.get(&(target_file.clone(), owner, idx))
+            else { return out };
+            let Some(ts) = usable_ts(ctx.facts, &target_file) else { return out };
+            let target = resolve::ResolveContext { ts, file: &target_file, ..*ctx };
+            resolve::resolve_arg(&target, default_expr, &mut out);
         }
         out
+    }
+}
+
+// Resolve every supplied arm in the caller. Only explicit undefined selects
+// the parameter initializer, which belongs to the callee.
+fn resolve_element(
+    ctx: &resolve::ResolveContext<'_>,
+    value: &ValueExpression,
+    out: &mut ArgOutcome,
+) -> bool {
+    match value {
+        ValueExpression::Undefined => true,
+        ValueExpression::Either(left, right) => {
+            let left_missing = resolve_element(ctx, left, out);
+            let right_missing = resolve_element(ctx, right, out);
+            left_missing || right_missing
+        }
+        ValueExpression::OpaqueMember(_) => {
+            out.unresolved = true;
+            false
+        }
+        _ => {
+            resolve::resolve_arg(ctx, value, out);
+            false
+        }
     }
 }
 

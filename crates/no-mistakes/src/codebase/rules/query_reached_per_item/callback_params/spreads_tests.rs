@@ -77,7 +77,7 @@ fn expanded_argument_edge_cases_cover_preceding_args_missing_facts_and_escapes()
         once: false,
         repeated: false,
     };
-    assert!(matches!(expanded_argument_at(&ts, &call, 1), ExpandedArg::Exact(v) if *v == second));
+    assert!(matches!(expanded_argument_at(&ts, &call, 1), ExpandedArg::Element(v) if *v == second));
 
     // When a spread is empty, a trailing ordinary argument maps to its expanded slot.
     ts.value_flow.callbacks.arguments.insert(

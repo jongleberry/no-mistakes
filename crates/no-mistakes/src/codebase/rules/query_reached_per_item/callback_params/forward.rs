@@ -85,12 +85,12 @@ fn propagate_sites<'a>(
                 .collect()
         };
         for (idx, mut route, mut path) in forwarded {
-            let super::spreads::ExpandedArg::Exact(ValueExpression::Named {
-                name,
-                scope: Some(scope),
-                ..
-            }) = super::spreads::expanded_argument_at(ts, call, idx)
-            else {
+            use super::spreads::ExpandedArg;
+            let arg = match super::spreads::expanded_argument_at(ts, call, idx) {
+                ExpandedArg::Exact(arg) | ExpandedArg::Element(arg) => arg,
+                ExpandedArg::UnknownSpread | ExpandedArg::Omitted => continue,
+            };
+            let ValueExpression::Named { name, scope: Some(scope), .. } = arg else {
                 continue;
             };
             if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {

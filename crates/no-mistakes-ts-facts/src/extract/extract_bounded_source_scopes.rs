@@ -1,6 +1,6 @@
 #[derive(Clone, Copy)]
 enum ChunkSourceBinding {
-    Pending { written: bool },
+    Pending { written: bool, escaped: bool },
     Source,
     Other,
 }
@@ -13,7 +13,7 @@ impl CursorGuards<'_> {
             if decl.kind != VariableDeclarationKind::Var {
                 for item in &decl.declarations {
                     for id in item.id.get_binding_identifiers() {
-                        scope.insert(id.name.to_string(), ChunkSourceBinding::Pending { written: false });
+                        scope.insert(id.name.to_string(), ChunkSourceBinding::Pending { written: false, escaped: false });
                     }
                 }
             }
@@ -24,8 +24,16 @@ impl CursorGuards<'_> {
         if self.chunk_source.is_some() {
             self.visit_expression(&switch.discriminant);
             self.with_source_scope(|guards| {
+                // All cases share one lexical scope, including fallthrough.
                 for case in &switch.cases {
-                    guards.visit_switch_case(case);
+                    guards.declare_chunk_bindings(&case.consequent);
+                }
+                for case in &switch.cases {
+                    if let Some(test) = &case.test {
+                        guards.visit_expression(test);
+                    }
+                    // Declarations are already pending. Do not reset earlier captures.
+                    walk::walk_statements(guards, &case.consequent);
                 }
             });
         } else {
@@ -67,7 +75,11 @@ impl CursorGuards<'_> {
     fn note_escaped_names(&mut self, names: &FxHashSet<String>) {
         if self.chunk_source.is_some() {
             for name in names {
-                if self.is_source(name) {
+                if let Some(ChunkSourceBinding::Pending { escaped, .. }) = self.source_alias_scopes
+                    .iter_mut().rev().find_map(|scope| scope.get_mut(name))
+                {
+                    *escaped = true;
+                } else if self.is_source(name) {
                     self.source_escaped = true;
                 } else if !self.is_lexically_shadowed(name) {
                     self.unshadowed_uses.insert(name.clone());
@@ -133,10 +145,11 @@ impl CursorGuards<'_> {
             return;
         }
         // A mapper can resume after a later declaration initializes its capture.
-        if let Some(ChunkSourceBinding::Pending { written }) = self.source_alias_scopes
+        if let Some(ChunkSourceBinding::Pending { written, .. }) = self.source_alias_scopes
             .iter_mut().rev().find_map(|scope| scope.get_mut(root))
         {
-            *written = true;
+            // Rebinding the captured local does not mutate the original array.
+            *written |= property.is_some();
         } else if self.is_source(root) {
             self.source_written = true;
         } else if !self.is_lexically_shadowed(root) {
@@ -148,7 +161,10 @@ impl CursorGuards<'_> {
         if self.lexical_declaration {
             if let Some(scope) = self.source_alias_scopes.last_mut() {
                 let previous = scope.insert(name, ChunkSourceBinding::Source);
-                self.source_written |= matches!(previous, Some(ChunkSourceBinding::Pending { written: true }));
+                if let Some(ChunkSourceBinding::Pending { written, escaped }) = previous {
+                    self.source_written |= written;
+                    self.source_escaped |= escaped;
+                }
             }
         } else if is_source {
             self.hoisted_var_sources.insert(name.clone());

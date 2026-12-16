@@ -14,6 +14,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "entry.mts",
           "import": "readRows",
+          "line": 106,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via fallthrough → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: fallthrough → readRows"
+        },
+        {
+          "file": "entry.mts",
+          "import": "readRows",
           "line": 13,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via captured → readRows",
           "rule": "query-reached-per-item",
@@ -28,6 +37,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await readRows(ids.slice(i, i + CAP));",
           "target": "postgres: mutable → readRows"
+        },
+        {
+          "file": "entry.mts",
+          "import": "readRows",
+          "line": 56,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via helper → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: helper → readRows"
+        },
+        {
+          "file": "entry.mts",
+          "import": "readRows",
+          "line": 91,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via sourceRebound → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: sourceRebound → readRows"
         }
       ],
       "suppressed": [],
@@ -82,6 +109,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "entry.mts",
               "kind": "unresolved-dispatch",
+              "line": 13,
+              "sourceLine": "await run(...[write[key]]);"
+            }
+          ],
+          "file": "entry.mts",
+          "import": "run",
+          "line": 13,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...[write[key]]);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 15,
+              "sourceLine": "await run(...tuple);"
+            }
+          ],
+          "file": "entry.mts",
+          "import": "run",
+          "line": 15,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...tuple);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "entry.mts",
+              "kind": "unresolved-dispatch",
               "line": 26,
               "sourceLine": "await run(...callbacks);"
             }
@@ -94,12 +157,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await run(...callbacks);"
         },
         {
+          "causes": [
+            {
+              "callee": "withDefault",
+              "detail": "a possible callback target could not be resolved",
+              "file": "entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 41,
+              "sourceLine": "await withDefault(...[flag ? write[key] : clean]);"
+            }
+          ],
           "file": "entry.mts",
-          "line": 19,
-          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "// no-mistakes-disable-next-line query-reached-per-item: reviewed opaque dispatch",
-          "target": "query-reached-per-item"
+          "import": "withDefault",
+          "line": 41,
+          "message": "per-item callback argument to `withDefault` has an unresolved target via withDefault → cb (entry.mts:32)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withDefault(...[flag ? write[key] : clean]);"
         }
       ],
       "codebase": [],
@@ -124,9 +197,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await second(...pair);",
           "target": "postgres: dispatch → second → cb (entry.mts:8) → write"
+        },
+        {
+          "file": "entry.mts",
+          "import": "withDefault",
+          "line": 38,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withDefault` reaches `postgres` via choices → withDefault → cb (entry.mts:32) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withDefault(...[flag ? write[key] : undefined]);",
+          "target": "postgres: choices → withDefault → cb (entry.mts:32) → write"
+        },
+        {
+          "file": "entry.mts",
+          "import": "withDefault",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withDefault` reaches `postgres` via choices → withDefault → cb (entry.mts:32) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withDefault(...missing);",
+          "target": "postgres: choices → withDefault → cb (entry.mts:32) → write"
+        },
+        {
+          "file": "entry.mts",
+          "import": "withDefault",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `withDefault` reaches `postgres` via choices → withDefault → cb (entry.mts:32) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await withDefault(...[flag ? clean : write]);",
+          "target": "postgres: choices → withDefault → cb (entry.mts:32) → write"
         }
       ],
       "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 19
+          },
+          "domain": "advisories",
+          "file": "entry.mts",
+          "line": 20,
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "await run(...[write[key]]);"
+        },
         {
           "directive": {
             "kind": "nextLine",

@@ -6,6 +6,7 @@ use crate::fx::FxHashMap;
 
 pub(super) enum ExpandedArg<'a> {
     Exact(&'a ValueExpression),
+    Element(&'a ValueExpression),
     Omitted,
     UnknownSpread,
 }
@@ -54,7 +55,7 @@ pub(super) fn expanded_argument_at<'a>(
                     return ExpandedArg::UnknownSpread;
                 };
                 if idx < expanded_idx + elements.len() {
-                    return ExpandedArg::Exact(elements[idx - expanded_idx]);
+                    return ExpandedArg::Element(elements[idx - expanded_idx]);
                 }
                 expanded_idx += elements.len();
             }

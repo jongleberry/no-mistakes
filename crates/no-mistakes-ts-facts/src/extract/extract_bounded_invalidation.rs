@@ -31,7 +31,6 @@ impl ImportCollector {
             }
         }
     }
-
     fn invalidate_bounded_expression(&mut self, expression: &Expression<'_>) {
         if self.bounded_domains.values.is_empty() {
             return;
@@ -40,7 +39,6 @@ impl ImportCollector {
             self.invalidate_bounded_name(&name, true);
         }
     }
-
     fn invalidate_bounded_call(&mut self, call: &CallExpression<'_>) {
         if self.bounded_domains.values.is_empty() {
             return;
@@ -86,7 +84,6 @@ impl ImportCollector {
         }
         self.invalidate_bounded_arguments(&call.arguments);
     }
-
     fn bounded_array_read(&self, call: &CallExpression<'_>) -> bool {
         let Some((name, method)) = self.bounded_array_method(call) else {
             return false;
@@ -98,7 +95,6 @@ impl ImportCollector {
             _ => false,
         }
     }
-
     fn invalidate_bounded_callee(&mut self, callee: &Expression<'_>) {
         if self.bounded_domains.values.is_empty() {
             return;
@@ -112,7 +108,6 @@ impl ImportCollector {
             self.invalidate_bounded_name(&name, true);
         }
     }
-
     fn invalidate_bounded_arguments(&mut self, arguments: &[Argument<'_>]) {
         if self.bounded_domains.values.is_empty() {
             return;
@@ -148,6 +143,11 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
                 return;
             }
             let params = match expression {
+                // Plain assignment exposes the RHS alone. CursorGuards checks the write.
+                Expression::AssignmentExpression(a) if self.chunk
+                    && a.operator == oxc_ast::ast::AssignmentOperator::Assign
+                    && matches!(a.left, AssignmentTarget::AssignmentTargetIdentifier(_)) =>
+                    return self.visit_expression(&a.right),
                 Expression::ArrowFunctionExpression(f) if self.chunk => &f.params,
                 Expression::FunctionExpression(f) if self.chunk => &f.params,
                 _ => return walk::walk_expression(self, expression),

@@ -286,3 +286,18 @@ async function appendThrowInnerLoopRepeatBeforeOuterReturn(outerModes, modes) {
     } catch {}
   }
 }
+async function appendThrowNestedUnbracedLoopFallbackReturn(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    for (const mode of group) {
+      try {
+        if (mode === "preview") {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        }
+        return { hasNext: page.rows.length === 25 };
+      } catch {}
+      return { hasNext: false };
+    }
+}

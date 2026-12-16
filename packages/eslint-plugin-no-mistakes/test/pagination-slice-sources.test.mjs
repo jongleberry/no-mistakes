@@ -30,8 +30,8 @@ it("snapshots slice caps around caught throws", async () => {
   // nested-loop recovery, inner-loop repetition, and a recoverable awaited fallback report;
   // returning catches, checks left inside the skipped try, outer-function finalizers, fallback
   // returns after a catch, fallback returns after an outer catch or nested outer catch, awaited
-  // fallback returns without recovery, unrecovered rethrows, and jumps earlier in the throw's own
-  // finalizer stay silent.
+  // fallback returns without recovery, unrecovered rethrows, unbraced nested outer loops, and jumps
+  // earlier in the throw's own finalizer stay silent.
   expect(findings.map(({ line }) => line)).toEqual([8, 17, 53, 65, 85, 99, 157, 195, 241, 282]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-throws.snap`,

@@ -44,7 +44,7 @@ function continuationScan(statements, index) {
 }
 
 function continuationExitPreventsRepeat(caught, innerLoop, outerLoop) {
-  if (innerLoop.body?.type !== "BlockStatement" || outerLoop.body?.type !== "BlockStatement") {
+  if (innerLoop.body?.type !== "BlockStatement") {
     return false;
   }
   let current = caught;

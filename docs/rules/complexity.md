@@ -55,7 +55,10 @@ their decision points, as do the value and count in a `vec!` repetition.
 decisions once, and each `tokio::select!` branch adds one decision, a `, if`
 precondition another, and `else` none; futures, preconditions and handlers are
 scored as ordinary code. Both macros are recognized by their qualified path or
-an explicit `use` (including `as` renames); a same-name macro from anywhere
+an explicit `use` in the same module or block (including `as` renames); a
+name shadowed by a `macro_rules!` or imported two ways is unanalyzable, a
+block handler may end in `.call()` or `?`, and a misplaced `else` is
+unanalyzable. A same-name macro from anywhere
 else, or a body that does not parse, stays opaque.
 Opaque macro arguments follow the rule's unanalyzable policy at their source
 location. Other functions in the file still receive scores. Macro expansions

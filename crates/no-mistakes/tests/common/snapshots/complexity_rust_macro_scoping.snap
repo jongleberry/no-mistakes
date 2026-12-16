@@ -1,0 +1,122 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/modules.rs",
+          "line": 11,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 11, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 20,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 20, column 13; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 24,
+          "message": "function `nested::block_import` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn block_import(ok: bool) -> serde_json::Value {",
+          "target": "nested::block_import"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 36,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 36, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 4,
+          "message": "function `imported::scored` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn scored(ok: bool) -> serde_json::Value {",
+          "target": "imported::scored"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 1,
+          "message": "function `trailing_call` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn trailing_call() {",
+          "target": "trailing_call"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 15,
+          "message": "function `else_last` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn else_last() {",
+          "target": "else_last"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 20,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 20, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "tokio::select! { else => (), _ = first() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 24,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 24, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "tokio::select! { _ = first() => (), else => (), else => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 8,
+          "message": "function `trailing_try` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn trailing_try() -> Result<(), ()> {",
+          "target": "trailing_try"
+        },
+        {
+          "file": "src/shadow.rs",
+          "line": 11,
+          "message": "function `qualified` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn qualified(ok: bool) -> serde_json::Value {",
+          "target": "qualified"
+        },
+        {
+          "file": "src/shadow.rs",
+          "line": 25,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 25, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "select! { _ = first() => (), _ = second() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadow.rs",
+          "line": 8,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 8, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

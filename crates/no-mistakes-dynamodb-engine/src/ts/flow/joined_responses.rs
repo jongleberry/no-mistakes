@@ -1,4 +1,11 @@
-use crate::flow_index::{Binding, FlowIndex};
+use super::super::{
+    control_flow::name,
+    literals::{prop_key_name, unwrap_ast},
+};
+use crate::flow_index::{Binding, FlowIndex, CURSOR};
+use oxc_ast::ast::{Expression, ObjectPropertyKind, ReturnStatement};
+use oxc_ast_visit::Visit;
+use rustc_hash::FxHashSet;
 
 impl Binding {
     pub(super) fn is_response(self) -> bool {
@@ -7,6 +14,19 @@ impl Binding {
 }
 
 impl FlowIndex {
+    pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
+        self.return_response(stmt);
+        self.record_batch_return(stmt);
+        if let Some(value) = &stmt.argument {
+            if !self.forwards_selected_cursor(value) {
+                self.visit_expression(value);
+            }
+        }
+        if let Some(paths) = self.batch_paths() {
+            paths.break_to(None);
+        }
+    }
+
     pub(super) fn join_response_bindings(
         &mut self,
         left: Option<Binding>,
@@ -29,19 +49,103 @@ impl FlowIndex {
     }
 
     pub(super) fn flag_ambiguous_items(&mut self, binding: Binding) {
-        let mut pending = vec![binding];
-        while let Some(binding) = pending.pop() {
-            match binding {
-                Binding::ResponseAlternatives(index)
-                    if self.visited_ambiguous_items.insert(index) =>
-                {
-                    let (first, second) = self.response_alternatives[index];
-                    pending.push(first);
-                    pending.extend(second);
-                }
-                Binding::Call(call) => self.calls.entry(call).or_default().ambiguous_items = true,
-                _ => {}
-            }
+        let calls = response_origins(
+            &self.response_alternatives,
+            binding,
+            &mut self.visited_ambiguous_items,
+        );
+        for call in calls {
+            self.calls.entry(call).or_default().ambiguous_items = true;
         }
     }
+
+    pub(super) fn strip_joined_cursor(&mut self, binding: Binding) {
+        for call in response_origins(
+            &self.response_alternatives,
+            binding,
+            &mut FxHashSet::default(),
+        ) {
+            self.mutations.entry(call).or_default().stripped |= CURSOR;
+        }
+    }
+
+    fn forwards_selected_cursor(&self, value: &Expression<'_>) -> bool {
+        if self.response_alternatives.is_empty() {
+            return false;
+        }
+        let Expression::ObjectExpression(object) = unwrap_ast(value) else {
+            return false;
+        };
+        let mut keys = FxHashSet::default();
+        let mut selected = None;
+        let mut items = false;
+        let mut cursor = false;
+        // A plain projection preserves both fields of the same selected
+        // response. Reject property expressions that can change the selection.
+        for entry in &object.properties {
+            let ObjectPropertyKind::ObjectProperty(prop) = entry else {
+                return false;
+            };
+            if prop.key.is_computed()
+                || !prop_key_name(&prop.key).is_some_and(|key| keys.insert(key))
+            {
+                return false;
+            }
+            let value = unwrap_ast(&prop.value);
+            if value.is_literal() {
+                continue;
+            }
+            let Expression::StaticMemberExpression(member) = value else {
+                return false;
+            };
+            let Some(response @ Binding::ResponseAlternatives(_)) =
+                name(&member.object).and_then(|id| self.binding(&id))
+            else {
+                return false;
+            };
+            if selected.get_or_insert(response) != &response {
+                return false;
+            }
+            items |= member.property.name == "Items";
+            cursor |= member.property.name == "LastEvaluatedKey";
+        }
+        items
+            && cursor
+            && selected.is_some_and(|binding| {
+                response_origins(
+                    &self.response_alternatives,
+                    binding,
+                    &mut FxHashSet::default(),
+                )
+                .into_iter()
+                .all(|call| {
+                    self.mutations
+                        .get(&call)
+                        .is_none_or(|state| state.stripped & CURSOR == 0)
+                })
+            })
+    }
+}
+
+fn response_origins(
+    alternatives: &[(Binding, Option<Binding>)],
+    binding: Binding,
+    visited: &mut FxHashSet<usize>,
+) -> FxHashSet<usize> {
+    let mut calls = FxHashSet::default();
+    let mut pending = vec![binding];
+    while let Some(binding) = pending.pop() {
+        match binding {
+            Binding::ResponseAlternatives(index) if visited.insert(index) => {
+                let (first, second) = alternatives[index];
+                pending.push(first);
+                pending.extend(second);
+            }
+            Binding::Call(call) => {
+                calls.insert(call);
+            }
+            _ => {}
+        }
+    }
+    calls
 }

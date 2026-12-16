@@ -121,12 +121,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
-        self.return_response(stmt);
-        self.record_batch_return(stmt);
-        walk::walk_return_statement(self, stmt);
-        if let Some(paths) = self.batch_paths() {
-            paths.break_to(None);
-        }
+        self.visit_flow_return(stmt);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

@@ -54,7 +54,13 @@ impl FlowIndex {
     }
 
     fn remove(&mut self, object: &Expression<'_>, fields: u8) {
-        if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
+        let binding = name(object).and_then(|id| self.binding(&id));
+        if let Some(binding @ Binding::ResponseAlternatives(_)) = binding {
+            if fields & CURSOR != 0 {
+                self.strip_joined_cursor(binding);
+            }
+        }
+        if let Some(Binding::Call(key)) = binding {
             if fields & (KEYS | ITEMS) != 0 {
                 self.strip_batch_response(key);
             }

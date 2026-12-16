@@ -26,3 +26,23 @@ export async function canDeleteBeforeReading(strip) {
   if (strip || page.LastEvaluatedKey) delete page.LastEvaluatedKey;
   return page;
 }
+
+export async function forwardsSelectedCursor() {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function forwardsDifferentCursor() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  return { items: page.Items, next: original.LastEvaluatedKey };
+}
+
+export async function forwardsClearedCursor() {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}

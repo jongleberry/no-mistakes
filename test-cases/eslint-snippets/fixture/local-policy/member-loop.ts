@@ -37,3 +37,15 @@ for (const item of [1, 2]) {
   const reset = (() => { try { return () => { retained ??= { run: local }; }; } finally { retained.run(); retained ??= {}; retained.run = spin; } })();
   reset();
 }
+let nullish = { run: local };
+for (const item of [1, 2]) {
+  const reset = (() => { try { return () => { nullish = {}; }; } finally { nullish.run ??= local; nullish.run(); nullish ??= {}; nullish.run = spin; } })();
+}
+let falsy = { run: local };
+for (const item of [1, 2]) {
+  const reset = (() => { try { return () => { falsy = {}; }; } finally { falsy.run ||= local; falsy.run(); falsy ??= {}; falsy.run = spin; } })();
+}
+let truthy = { run: local };
+for (const item of [1, 2]) {
+  const reset = (() => { try { return () => { truthy = {}; }; } finally { truthy.run &&= local; truthy.run(); truthy ??= {}; truthy.run = spin; } })();
+}

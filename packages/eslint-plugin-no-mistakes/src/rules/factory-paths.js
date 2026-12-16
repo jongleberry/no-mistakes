@@ -167,6 +167,8 @@ function cleanupMember(context, variable, block, read, fallback, installed) {
     const timing = read.memberTiming(write);
     if (timing.status === "skipped" || (!read.previous && !timing.before)) continue;
     const name = key(context, access);
+    // An existing callable survives both nullish and falsy fallbacks.
+    if (["??=", "||="].includes(write.operator)) continue;
     if (name != null && member != null && name !== member) continue;
     result =
       timing.status === "reached" &&

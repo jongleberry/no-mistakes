@@ -163,6 +163,16 @@
       37,
       91,
       "Invoke or export this factory only from its owner."
+    ],
+    [
+      42,
+      99,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      46,
+      95,
+      "Invoke or export this factory only from its owner."
     ]
   ],
   "loop-exits.ts": [

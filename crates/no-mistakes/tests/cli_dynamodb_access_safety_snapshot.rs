@@ -11,6 +11,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let configs = base.join("configs");
     let mutations = base.join("fixture/response-mutations");
     let loops = base.join("fixture/loop-scope");
+    let proof = base.join("fixture/retry-proof");
 
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_access_safety",
@@ -21,6 +22,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 mutations.join(".no-mistakes.yml"),
             ),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
+            ("retry-proof", proof.clone(), proof.join(".no-mistakes.yml")),
             ("ts-fail", ts_fail.clone(), ts_fail.join(".no-mistakes.yml")),
             ("ts-pass", ts_pass.clone(), ts_pass.join(".no-mistakes.yml")),
             (

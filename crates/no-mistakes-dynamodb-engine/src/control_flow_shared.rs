@@ -2,7 +2,7 @@ use crate::facts::{
     DynamoBatchUnprocessedState as Batch, DynamoOpKind, DynamoOperationFact,
     DynamoPaginationState as Pagination, DynamoRetryState as Retry, StaticValue,
 };
-use crate::flow_index::{FlowIndex, Loop, Response};
+use crate::flow_index::{Binding, FlowIndex, Loop, Response};
 
 pub(crate) fn has_any(text: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|p| text.contains(p))
@@ -39,7 +39,7 @@ impl FlowIndex {
                     && response
                         .cursor
                         .as_ref()
-                        .is_some_and(|key| response.next.contains(key))
+                        .is_some_and(|key| matches!(scope.copies.get(key), Some(Binding::Token(source)) if *source == call))
                 {
                     pagination(scope.bounded)
                 } else if returned
@@ -62,10 +62,10 @@ impl FlowIndex {
                     Batch::Discarded
                 } else if !fact.in_loop {
                     Batch::Unknown
-                } else if response.subset_retry() {
+                } else if response.subset_retry(scope, call) {
                     fact.retry = retry(scope);
                     Batch::HandledOnlyUnprocessed
-                } else if response.unchanged(scope) {
+                } else if response.full_batch(scope, call) {
                     fact.retry = Retry::RetryingFullBatch;
                     Batch::RetriedFullBatch
                 } else {
@@ -79,6 +79,18 @@ impl FlowIndex {
         if fact.in_loop && scope.retry {
             fact.retry = retry(scope);
         }
+    }
+}
+
+impl Loop {
+    // Reject resets and same-named loop locals, even when one write advances.
+    pub fn single_write(&self, counter: &str) -> bool {
+        self.writes
+            .iter()
+            .filter(|((id, _), _)| id == counter)
+            .map(|(_, count)| count)
+            .sum::<usize>()
+            == 1
     }
 }
 
@@ -101,17 +113,19 @@ fn retry(scope: &Loop) -> Retry {
 }
 
 impl Response {
-    pub fn subset_retry(&self) -> bool {
-        matches!(self.requests.as_slice(), [Some(id)] if self.subset.contains(id))
+    pub fn subset_retry(&self, scope: &Loop, call: usize) -> bool {
+        matches!(self.requests.as_slice(), [Some(id)] if matches!(scope.copies.get(id), Some(Binding::Subset(source)) if *source == call))
     }
 
-    pub fn unchanged(&self, scope: &Loop) -> bool {
+    pub fn full_batch(&self, scope: &Loop, call: usize) -> bool {
         self.fixed_request
             || (!self.requests.is_empty()
-                && self
-                    .requests
-                    .iter()
-                    .all(|item| item.as_ref().is_some_and(|id| !scope.writes.contains(id))))
+                && self.requests.iter().all(|item| {
+                    item.as_ref().is_some_and(|id| {
+                        !scope.writes.contains_key(id)
+                            || scope.overwritten.contains(&(call, id.clone()))
+                    })
+                }))
     }
 
     pub fn observe(&mut self, field: &str) {

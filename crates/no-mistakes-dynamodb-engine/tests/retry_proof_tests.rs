@@ -1,0 +1,36 @@
+use no_mistakes_dynamodb_engine::{
+    extract_file_facts,
+    facts::{
+        DynamoBatchUnprocessedState as Batch, DynamoPaginationState as Page,
+        DynamoRetryState as Retry,
+    },
+};
+use std::path::Path;
+
+#[test]
+fn retry_evidence_survives_only_on_a_continuing_path_to_the_same_request() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src");
+    for file in ["retries.ts", "lib.rs"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let (batches, reads) = facts.operations.split_at(facts.operations.len() - 3);
+        assert_eq!(batches[0].retry, Retry::UnboundedLoop, "{file}");
+        assert_eq!(batches[1].retry, Retry::UnboundedLoop, "{file}");
+        assert_eq!(batches[2].retry, Retry::BoundedWithBackoff, "{file}");
+        assert_eq!(batches[3].retry, Retry::BoundedWithBackoff, "{file}");
+        assert_eq!(batches[4].retry, Retry::UnboundedLoop, "{file}");
+        for op in &batches[5..batches.len() - 1] {
+            assert_eq!(op.retry, Retry::BoundedImmediate, "{file}:{}", op.line);
+        }
+        assert_eq!(
+            batches.last().unwrap().unprocessed,
+            Batch::RetriedFullBatch,
+            "{file}"
+        );
+        assert_eq!(reads[0].pagination, Page::SinglePageExplicit, "{file}");
+        assert_eq!(reads[1].pagination, Page::UnboundedPaginator, "{file}");
+        assert_eq!(reads[2].pagination, Page::SinglePageExplicit, "{file}");
+    }
+}

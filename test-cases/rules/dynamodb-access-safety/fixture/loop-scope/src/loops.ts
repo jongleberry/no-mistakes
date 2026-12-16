@@ -1,6 +1,6 @@
 import { DynamoDBClient, QueryCommand, BatchWriteItemCommand, paginateQuery } from "@aws-sdk/client-dynamodb";
 const client = new DynamoDBClient({});
-
+import { setTimeout as sleep } from "node:timers/promises";
 export async function pages() {
   for await (const page of paginateQuery({ client }, { TableName: "orders", KeyConditionExpression: "pk = :pk" })) {
     for (let i = 0; i < 2; i++) consume(page, i);

@@ -19,7 +19,7 @@ async fn batches(client: &aws_sdk_dynamodb::Client, mut queue: Queue) {
     for _ in 0..3 {
         let reply = client.batch_write_item().set_request_items(queue).send().await.unwrap();
         queue = reply.unprocessed_items().cloned();
-        sleep(10).await;
+        tokio::time::sleep(duration()).await;
     }
 }
 
@@ -30,7 +30,7 @@ async fn bounded(client: &aws_sdk_dynamodb::Client, mut queue: Queue) {
         queue = reply.unprocessed_items().cloned();
         attempts += 1;
         if attempts >= 3 { break; }
-        sleep(10).await;
+        tokio::time::sleep(duration()).await;
     }
     let _ = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().take(3).collect::<Vec<_>>().await;
 }
@@ -87,6 +87,6 @@ async fn copies(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut pendi
         let reply = client.batch_write_item().request_items("orders", pending.clone()).send().await.unwrap();
         let Some(remaining) = reply.unprocessed_items().and_then(|map| map.get("orders")) else { break };
         pending.clone_from(remaining);
-        sleep(10).await;
+        tokio::time::sleep(duration()).await;
     }
 }

@@ -19,25 +19,26 @@ pub(crate) struct Response {
     pub returned: bool,
     pub loss: fields::Loss,
     pub unprocessed: bool,
-    pub subset: FxHashSet<Request>,
     pub requests: Vec<Option<Request>>,
     pub take: bool,
     pub fixed_request: bool,
-    pub cursor: Option<String>,
-    pub next: FxHashSet<String>,
+    pub cursor: Option<Request>,
 }
 
 #[derive(Default)]
 pub(crate) struct Loop {
+    pub copies: FxHashMap<Request, Binding>,
+    pub overwritten: FxHashSet<(usize, Request)>,
+    pub first_continue: Option<usize>,
     pub bounded: bool,
-    pub writes: FxHashSet<Request>,
+    pub writes: FxHashMap<Request, usize>,
     pub retry: bool,
     pub backoff: bool,
 }
 
 struct ExitFrame {
     destination: usize,
-    copies: Vec<(Request, Binding)>,
+    copies: FxHashMap<Request, Binding>,
 }
 
 /// The call position identifies a response even when adjacent sends share a line.
@@ -46,6 +47,8 @@ struct ExitFrame {
 pub(crate) struct FlowIndex {
     pub function_base: usize,
     pub mutations: FxHashMap<usize, fields::Fields>,
+    pub setters: FxHashMap<usize, Request>,
+    pub timers: crate::ts::delay::Timers,
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
@@ -115,7 +118,7 @@ impl FlowIndex {
         if let Some(destination) = self.current.filter(|_| exits) {
             self.pending.push(ExitFrame {
                 destination,
-                copies: Vec::new(),
+                copies: FxHashMap::default(),
             });
             walk(self);
             self.pending.pop();
@@ -124,7 +127,7 @@ impl FlowIndex {
         }
     }
 
-    pub fn carry_pending(&mut self, label: Option<&str>) {
+    pub fn carry_pending(&mut self, label: Option<&str>, position: usize) {
         let destination = match label {
             Some(id) => self
                 .labels
@@ -134,38 +137,27 @@ impl FlowIndex {
                 .map(|(_, key)| *key),
             None => self.current,
         };
-        for frame in &mut self.pending {
-            if Some(frame.destination) == destination {
-                for (target, value) in frame.copies.drain(..) {
-                    Self::record_copy(&mut self.calls, target, value);
+        if let Some(key) = destination {
+            let scope = self.loops.entry(key).or_default();
+            scope.first_continue.get_or_insert(position);
+            for frame in &mut self.pending {
+                if frame.destination == key {
+                    scope.copies.extend(frame.copies.drain());
                 }
             }
         }
     }
 
     pub fn copy_field(&mut self, target: &str, value: Binding) {
-        // Resolve the name before a pattern inside the continue branch can shadow it.
         let request = self.request(target);
         if let Some(frame) = self
             .pending
             .last_mut()
             .filter(|f| Some(f.destination) == self.current)
         {
-            frame.copies.push((request, value));
-        } else {
-            Self::record_copy(&mut self.calls, request, value);
-        }
-    }
-
-    fn record_copy(calls: &mut FxHashMap<usize, Response>, request: Request, value: Binding) {
-        match value {
-            Binding::Token(key) => {
-                calls.entry(key).or_default().next.insert(request.0);
-            }
-            Binding::Subset(key) => {
-                calls.entry(key).or_default().subset.insert(request);
-            }
-            Binding::Call(_) | Binding::PropertyKey(_) => {}
+            frame.copies.insert(request, value);
+        } else if let Some(scope) = self.active() {
+            scope.copies.insert(request, value);
         }
     }
 
@@ -181,8 +173,21 @@ impl FlowIndex {
 
     pub fn write(&mut self, name: &str) {
         let request = self.request(name);
-        if let Some(scope) = self.active() {
-            scope.writes.insert(request);
+        if let Some(key) = self.current {
+            let scope = self.loops.entry(key).or_default();
+            // A replaced subset differs from a request transformed by an unknown helper.
+            for copies in self
+                .pending
+                .iter_mut()
+                .filter(|f| f.destination == key)
+                .map(|frame| &mut frame.copies)
+                .chain(std::iter::once(&mut scope.copies))
+            {
+                if let Some(Binding::Subset(call)) = copies.remove(&request) {
+                    scope.overwritten.insert((call, request.clone()));
+                }
+            }
+            *scope.writes.entry(request).or_default() += 1;
         }
     }
 }

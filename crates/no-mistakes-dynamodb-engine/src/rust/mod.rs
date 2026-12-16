@@ -1,4 +1,5 @@
 mod bindings;
+mod bounds;
 mod builder;
 mod builder_batch;
 mod builder_scalar;
@@ -125,9 +126,13 @@ impl<'a> RustCollector<'a> {
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
     ) -> (DynamoOperationFact, BuilderAccum) {
         fact.in_loop = self.loop_depth > 0;
-        for (method, args, _) in chain {
+        for (method, _, _) in chain {
             if *method == "set_exclusive_start_key" || *method == "exclusive_start_key" {
-                accum.cursor = args.first().and_then(|arg| flow::name(arg));
+                accum.cursor = self
+                    .flow
+                    .setters
+                    .get(&method.span().byte_range().start)
+                    .cloned();
             }
         }
         apply_chain_setters(chain, &mut fact, &mut accum, &self.local_vec_scopes);
@@ -139,7 +144,7 @@ impl<'a> RustCollector<'a> {
         mut fact: DynamoOperationFact,
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
         saved_paginator: bool,
-        cursor: Option<String>,
+        cursor: Option<crate::flow_index::Request>,
     ) {
         let block = self
             .fn_bodies

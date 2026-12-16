@@ -1,7 +1,7 @@
 use crate::flow_index::FlowIndex;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{BinOp, Block, Expr, Local, Pat, Stmt};
+use syn::{Block, Expr, Local, Pat, Stmt};
 
 pub(super) fn name(expr: &Expr) -> Option<String> {
     match expr {
@@ -29,24 +29,6 @@ pub(super) fn send(mut expr: &Expr) -> Option<usize> {
             _ => return None,
         }
     }
-}
-
-fn cap(expr: &Expr, exit: bool) -> bool {
-    let Expr::Binary(b) = expr else { return false };
-    if matches!(b.op, BinOp::And(_)) && !exit || matches!(b.op, BinOp::Or(_)) && exit {
-        return cap(&b.left, exit) || cap(&b.right, exit);
-    }
-    let direction = if exit {
-        matches!(b.op, BinOp::Ge(_) | BinOp::Gt(_))
-    } else {
-        matches!(b.op, BinOp::Lt(_) | BinOp::Le(_))
-    };
-    direction
-        && matches!(
-            name(&b.left).as_deref(),
-            Some("pages" | "page_count" | "attempt" | "attempts" | "retries")
-        )
-        && matches!(&*b.right, Expr::Lit(_) | Expr::Path(_))
 }
 
 impl<'a> Visit<'a> for FlowIndex {
@@ -104,35 +86,35 @@ impl<'a> Visit<'a> for FlowIndex {
                 self.current = Some(key);
                 super::control_flow::register_label(self, expr, key);
                 let scope = self.loops.entry(key).or_default();
-                match expr {
-                    Expr::ForLoop(f) => {
-                        scope.retry = matches!(&*f.pat, Pat::Ident(id) if id.ident == "attempt");
-                        scope.bounded = matches!(&*f.expr, Expr::Range(r) if r.end.is_some())
-                            || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
-                    }
-                    Expr::While(w) => {
-                        scope.bounded = cap(&w.cond, false);
-                    }
-                    _ => {}
+                if let Expr::ForLoop(f) = expr {
+                    scope.retry = matches!(&*f.pat, Pat::Ident(id) if id.ident == "attempt");
+                    scope.bounded = matches!(&*f.expr, Expr::Range(r) if r.end.is_some())
+                        || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
                 }
             }
-            Expr::Continue(c) => {
-                self.carry_pending(c.label.as_ref().map(|id| id.ident.to_string()).as_deref())
-            }
+            Expr::Continue(c) => self.carry_pending(
+                c.label.as_ref().map(|id| id.ident.to_string()).as_deref(),
+                c.span().byte_range().start,
+            ),
             Expr::Closure(_) => self.current = None,
-            Expr::If(i) => {
-                if let Some(scope) = self.active() {
-                    scope.bounded |= cap(&i.cond, true)
-                        && matches!(
-                            i.then_branch.stmts.last(),
-                            Some(Stmt::Expr(Expr::Break(_) | Expr::Return(_), _))
-                        );
-                }
-            }
             Expr::MethodCall(m) => super::control_flow::method(self, expr, m),
             Expr::Field(f) => {
                 if let (Some(id), syn::Member::Named(field)) = (name(&f.base), &f.member) {
                     self.observe(&id, &field.to_string());
+                }
+            }
+            Expr::Binary(b)
+                if matches!(
+                    b.op,
+                    syn::BinOp::AddAssign(_)
+                        | syn::BinOp::SubAssign(_)
+                        | syn::BinOp::MulAssign(_)
+                        | syn::BinOp::DivAssign(_)
+                        | syn::BinOp::RemAssign(_)
+                ) =>
+            {
+                if let Some(id) = name(&b.left) {
+                    self.write(&id);
                 }
             }
             Expr::Assign(a) => {
@@ -149,16 +131,6 @@ impl<'a> Visit<'a> for FlowIndex {
                 }
                 return;
             }
-            Expr::Call(c) => {
-                if let (Some(scope), Expr::Path(path)) = (self.active(), &*c.func) {
-                    scope.backoff |= path.path.segments.last().is_some_and(|s| {
-                        matches!(
-                            s.ident.to_string().as_str(),
-                            "sleep" | "delay" | "backoff" | "jitter"
-                        )
-                    });
-                }
-            }
             Expr::Path(_) => {
                 if let Some(scope) = self.active() {
                     scope.retry |=
@@ -173,6 +145,12 @@ impl<'a> Visit<'a> for FlowIndex {
             _ => {}
         }
         visit::visit_expr(self, expr);
+        match expr {
+            Expr::Loop(l) => super::bounds::finish(self, &l.body, None),
+            Expr::While(w) => super::bounds::finish(self, &w.body, Some(&w.cond)),
+            Expr::ForLoop(f) => super::bounds::finish(self, &f.body, None),
+            _ => {}
+        }
         self.labels.truncate(depth);
         self.current = outer;
     }

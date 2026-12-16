@@ -36,7 +36,8 @@ impl FlowIndex {
             if prop_key_name(&prop.key).as_deref() == Some("ExclusiveStartKey") {
                 if let Expression::Identifier(id) = unwrap_ast(&prop.value) {
                     let key = command.span.start as usize;
-                    self.calls.entry(key).or_default().cursor = Some(id.name.to_string());
+                    self.calls.entry(key).or_default().cursor =
+                        Some(self.request(id.name.as_str()));
                     return Some(key);
                 }
             }
@@ -60,7 +61,7 @@ impl FlowIndex {
     pub(super) fn declare_response(&mut self, decl: &VariableDeclarator<'_>) {
         let value = decl.init.as_ref().and_then(|expr| self.value(expr));
         for id in decl.id.get_binding_identifiers() {
-            self.write(id.name.as_str());
+            self.declare(id.name.as_str(), id.span.start as usize);
             self.bind_value(id.name.to_string(), None);
         }
         match (&decl.id, value) {

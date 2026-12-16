@@ -35,6 +35,12 @@ pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall)
             flow.write(&id);
         }
     }
+    if m.method == "set_exclusive_start_key" || m.method == "exclusive_start_key" {
+        if let Some(id) = m.args.first().and_then(name) {
+            flow.setters
+                .insert(m.method.span().byte_range().start, flow.request(&id));
+        }
+    }
     if m.method == "take" {
         if let Expr::MethodCall(send) = &*m.receiver {
             if send.method == "send" {

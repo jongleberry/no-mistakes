@@ -5,6 +5,7 @@ mod client_scope;
 mod command_join;
 mod const_scope;
 mod control_flow;
+pub(crate) mod delay;
 mod exit_frames;
 mod expr;
 mod flow;

@@ -12,7 +12,7 @@ const {
 
 // A break, continue, or throw in a finalizer can override a pending return or throw. Keep
 // the growth only when that overriding jump or recovered throw can still reach the comparison.
-function finalizerMayOverrideExit(exit, target) {
+function finalizerMayOverrideExit(exit, target, context = null) {
   const owner = scopeOwner(exit);
   for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (
@@ -24,8 +24,8 @@ function finalizerMayOverrideExit(exit, target) {
     }
     if (jumpMayReachTarget(node.finalizer)) return true;
     if (
-      statementCompletionMayThrow(node.finalizer) &&
-      throwCanReachTarget(node.finalizer, target)
+      statementCompletionMayThrow(node.finalizer, context) &&
+      throwCanReachTarget(node.finalizer, target, context)
     ) {
       return true;
     }
@@ -58,13 +58,16 @@ function controlJumpMayReachTarget(exit) {
 // The shared throw analysis covers ordinary catch and finally control flow. Loop re-entry
 // and break or continue destinations need the two conservative checks above before a throw
 // can be treated as proof that the comparison is unreachable.
-function throwCanReachTarget(exit, target) {
+function throwCanReachTarget(exit, target, context = null) {
   const caught = catchingTry(exit);
-  const continuationBlocked = caught !== null && continuationExitPrevents(caught, [], target);
+  const continuationBlocked =
+    caught !== null && continuationExitPrevents(caught, [], target, context);
   return (
-    (thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit), statementCompletionMayThrow) &&
+    (thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit), (statement) =>
+      statementCompletionMayThrow(statement, context),
+    ) &&
       !continuationBlocked) ||
-    catchMayRepeatLoop(exit, target) ||
+    catchMayRepeatLoop(exit, target, context) ||
     controlJumpMayReachTarget(exit)
   );
 }

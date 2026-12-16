@@ -953,3 +953,199 @@ async function appendRecoveringHandlerReturnThrows() {
   } catch {}
   return { hasNext: page.rows.length === 25 };
 }
+async function appendPreMutationConditionThrows() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (isPreview()) page.rows.push({ summary: true });
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendSafeFallbackRead() {
+  const fallback = { rows: [] };
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: fallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendEscapedFallbackRead() {
+  const fallback = { rows: [] };
+  inspect(fallback);
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: fallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCatchBindingFailure() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      return { hasNext: false };
+    } finally {
+      try {
+        throw failure;
+      } catch ({ message }) {
+        void message;
+      }
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCatchIdentifierBinding() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      return { hasNext: false };
+    } finally {
+      try {
+        throw failure;
+      } catch (error) {
+        void error;
+      }
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendOuterCallThrows() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    consume(page.rows.push({ summary: true }));
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendRecoveringHandlerSafeFallbackRead() {
+  const fallback = { rows: [] };
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      throw failure;
+    } catch {
+      return fallback.rows;
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendIfTestThrowsAfterMutation() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if ((page.rows.push({ summary: true }), isPreview())) {
+      consume(true);
+    }
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendIfSameBranchThrows(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) (page.rows.push({ summary: true }), fail());
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendIfAlternateDoesNotThrowAfterMutation(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) page.rows.push({ summary: true });
+    else fail();
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendConditionalSameBranchThrows(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    preview ? (page.rows.push({ summary: true }), fail()) : 0;
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendConditionalAlternateDoesNotThrow(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    preview ? page.rows.push({ summary: true }) : fail();
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendDirectFallbackRead() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: { rows: [] }.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendGetterFallbackRead() {
+  const fallback = {
+    rows: [],
+    get rows() {
+      throw failure;
+    },
+  };
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: fallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendMethodReceiverMutatesFallback() {
+  const fallback = {
+    rows: [],
+    define() {
+      Object.defineProperty(this, "rows", {
+        get() {
+          throw failure;
+        },
+      });
+    },
+  };
+  fallback.define();
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: fallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerArrayCatchBindingFailure() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      return { hasNext: false };
+    } finally {
+      try {
+        throw failure;
+      } catch ([message]) {
+        void message;
+      }
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}

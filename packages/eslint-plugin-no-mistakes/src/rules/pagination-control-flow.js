@@ -38,6 +38,14 @@ function catchingTry(exit) {
   return null;
 }
 
+function innermostLoop(node) {
+  const owner = scopeOwner(node);
+  for (let current = node.parent; current && current !== owner; current = current.parent) {
+    if (isLoop(current)) return current;
+  }
+  return null;
+}
+
 function sharedLoops(exit, target) {
   const owner = scopeOwner(exit);
   const loops = new Set();
@@ -100,6 +108,7 @@ module.exports = {
   isLoop,
   jumpEscapesSubtree,
   jumpMayReachTarget,
+  innermostLoop,
   scopeOwner,
   sharedLoops,
 };

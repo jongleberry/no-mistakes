@@ -178,3 +178,44 @@ async function laterLoopMutationAfterComparison() {
   }
   return { hasNext };
 }
+async function loopSliceReappliedPushBefore(items) {
+  const page = await read({ limit: 25 });
+  while (items.length > 0) {
+    page.rows.push(items.shift());
+    page.rows = page.rows.slice(0, 24);
+    const hasNext = page.rows.length === 25;
+    consume(hasNext);
+  }
+  return { hasNext: false };
+}
+async function loopSliceReappliedPushAfter(items) {
+  const page = await read({ limit: 25 });
+  while (items.length > 0) {
+    page.rows = page.rows.slice(0, 24);
+    const hasNext = page.rows.length === 25;
+    consume(hasNext);
+    page.rows.push(items.shift());
+  }
+  return { hasNext: false };
+}
+async function innerLoopComparisonCanRepeatWithoutSlice(items) {
+  const page = await read({ limit: 25 });
+  while (items.length > 0) {
+    page.rows = page.rows.slice(0, 24);
+    for (const item of items) {
+      const hasNext = page.rows.length === 25;
+      consume(hasNext);
+      page.rows.push(item);
+    }
+  }
+  return { hasNext: false };
+}
+async function unbracedLoopReturnsWithoutHandler(extras, preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    for (const item of extras) page.rows.push(item);
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}

@@ -2,9 +2,11 @@
 
 const { memberPropertyName } = require("./async-target-bindings");
 const { completionMayThrow } = require("./pagination-completion");
-const { isLoop, sharedLoops } = require("./pagination-control-flow");
+const { innermostLoop, isLoop, sharedLoops } = require("./pagination-control-flow");
 const { staticPath } = require("./pagination-bounds");
+const { completionMayThrowOutside } = require("./pagination-post-mutation");
 const {
+  always,
   containingStatement,
   listStatements,
   statementList,
@@ -75,28 +77,10 @@ function finallyReachesTarget(exit, target) {
   return false;
 }
 
-// Evaluate the mutation statement apart from the mutation call itself: a later comma or
-// property read can throw after rows were inserted but before the adjacent exit runs.
-function completionMayThrowOutside(node, excluded) {
-  if (!node || typeof node.type !== "string") return false;
-  if (node === excluded) return false;
-  if (!containsNode(node, excluded)) {
-    if (/Function/.test(node.type)) return false;
-    return completionMayThrow(node);
-  }
-  return Object.keys(node).some((key) => {
-    if (key === "parent") return false;
-    const value = node[key];
-    return Array.isArray(value)
-      ? value.some((child) => completionMayThrowOutside(child, excluded))
-      : completionMayThrowOutside(value, excluded);
-  });
-}
-
 // A mutation cannot reach a later comparison when the statement immediately after it exits
 // the function. Only an adjacent exit is used: an exception in an intervening statement could
 // otherwise be caught and still reach the comparison.
-function exitsBeforeTarget(call, target) {
+function exitsBeforeTarget(call, target, context) {
   let list = null;
   for (let node = call.parent; node; node = node.parent) {
     if (statementList(node) !== null) {
@@ -106,7 +90,7 @@ function exitsBeforeTarget(call, target) {
   }
   if (list === null) return false;
   const containing = containingStatement(call, list);
-  if (containing === null || isLoop(containing)) return false;
+  if (containing === null) return false;
   const statements = listStatements(list);
   const next = statements[statements.indexOf(containing) + 1];
   if (
@@ -117,14 +101,15 @@ function exitsBeforeTarget(call, target) {
   }
   const abruptExit =
     next.type === "ThrowStatement" ||
-    (next.type === "ReturnStatement" && completionMayThrow(next.argument));
+    (next.type === "ReturnStatement" && completionMayThrow(next.argument, context));
   const mutationThrows =
-    completionMayThrowOutside(containing, call) && throwCanReachTarget(call, target);
+    (isLoop(containing) || completionMayThrowOutside(containing, call, context)) &&
+    throwCanReachTarget(call, target, context);
   const reachesTarget =
     finallyReachesTarget(next, target) ||
-    finalizerMayOverrideExit(next, target) ||
+    finalizerMayOverrideExit(next, target, context) ||
     mutationThrows ||
-    (abruptExit && throwCanReachTarget(next, target));
+    (abruptExit && throwCanReachTarget(next, target, context));
   return !reachesTarget;
 }
 
@@ -141,10 +126,17 @@ function repeatsInLoop(call) {
   return false;
 }
 
+// A cap inside the innermost loop containing the comparison is applied again before the next
+// comparison. Growth elsewhere in that loop then cannot accumulate across the back edge.
+function sliceReappliedInLoop(start, end) {
+  const loop = innermostLoop(end);
+  return loop !== null && containsNode(loop, start) && always(start, end);
+}
+
 // Total rows that direct mutations can add between the cap and comparison, or null when
 // one mutation inserts an unknown number or may repeat. Calls behind an unconditional exit
 // do not count; calls in nested functions are unknown however they are ordered in source.
-function growthBetween(calls, start, end) {
+function growthBetween(calls, start, end, context) {
   let rows = 0;
   for (const growth of calls) {
     const inserted = insertedRows(growth);
@@ -153,10 +145,12 @@ function growthBetween(calls, start, end) {
     const inSourceRange =
       growth.call.range[0] > start.range[1] && growth.call.range[0] < end.range[0];
     if (!inSourceRange) {
-      if (sharedLoops(growth.call, end).length > 0) return null;
+      if (sharedLoops(growth.call, end).length > 0 && !sliceReappliedInLoop(start, end)) {
+        return null;
+      }
       continue;
     }
-    if (exitsBeforeTarget(growth.call, end)) continue;
+    if (exitsBeforeTarget(growth.call, end, context)) continue;
     if (inserted === null || repeatsInLoop(growth.call)) return null;
     rows += inserted;
   }

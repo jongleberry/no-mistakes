@@ -155,6 +155,17 @@
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
         "severity": 2
+      },
+      {
+        "column": 13,
+        "endColumn": 46,
+        "endLine": 206,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-sources.mjs",
+        "line": 206,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
       }
     ],
     "options": {

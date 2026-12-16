@@ -60,7 +60,7 @@ function fetchedListCall(rows, context, bounds) {
     .map(({ assignment }, index) => {
       const size = trims[index]?.size;
       if (!always(assignment, target) || typeof size !== "number") return null;
-      const growth = growthBetween(growthCalls, assignment, target);
+      const growth = growthBetween(growthCalls, assignment, target, context);
       return growth === null ? null : size + growth;
     })
     .filter((size) => typeof size === "number");

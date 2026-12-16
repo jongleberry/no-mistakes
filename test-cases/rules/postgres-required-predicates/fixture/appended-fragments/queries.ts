@@ -27,4 +27,7 @@ export function list(query: TransactionQuery) {
     WHERE EXISTS (SELECT 1 FROM records r)`));
   query(sql`SELECT i.id FROM items i`.append(sql`
     WHERE EXISTS (SELECT 1 FROM records WHERE deleted_at IS NULL)`));
+  query(sql`SELECT * FROM items record_visibility_for_regional_inventory_entry_with_shared_pref1`.append(sql`
+    WHERE EXISTS (SELECT 1 FROM records record_visibility_for_regional_inventory_entry_with_shared_pref2
+      WHERE record_visibility_for_regional_inventory_entry_with_shared_pref1.deleted_at IS NULL)`));
 }

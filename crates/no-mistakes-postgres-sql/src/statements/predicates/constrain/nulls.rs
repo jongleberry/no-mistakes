@@ -110,7 +110,8 @@ pub(super) fn exists(
     else {
         return Cols::default();
     };
-    if ident_key(&local.name) == *outer
+    if crate::idents::stored_identifier(&ident_key(&local.name))
+        == crate::idents::stored_identifier(outer)
         || !source.joins.is_empty()
         || !matches!(
             select.projection.as_slice(),

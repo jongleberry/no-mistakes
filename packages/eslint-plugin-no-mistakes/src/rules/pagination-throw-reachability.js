@@ -1,8 +1,9 @@
 "use strict";
 
 const { thrownCompletionCanReachMatcher } = require("./test-no-delayed-rejects-transfers");
-const { catchMayRepeatLoop } = require("./pagination-catch-continuation");
+const { catchMayRepeatLoop, continuationExitPrevents } = require("./pagination-catch-continuation");
 const {
+  catchingTry,
   containsNode,
   hasStatement,
   jumpMayReachTarget,
@@ -53,8 +54,10 @@ function controlJumpMayReachTarget(exit) {
 // and break or continue destinations need the two conservative checks above before a throw
 // can be treated as proof that the comparison is unreachable.
 function throwCanReachTarget(exit, target) {
+  const caught = catchingTry(exit);
+  const continuationBlocked = caught !== null && continuationExitPrevents(caught, [], target);
   return (
-    thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit)) ||
+    (thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit)) && !continuationBlocked) ||
     catchMayRepeatLoop(exit, target) ||
     controlJumpMayReachTarget(exit)
   );

@@ -1,7 +1,7 @@
 "use strict";
 
 const { memberPropertyName } = require("./async-target-bindings");
-const { completionMayThrow } = require("./pagination-catch-continuation");
+const { completionMayThrow } = require("./pagination-completion");
 const { staticPath } = require("./pagination-bounds");
 const {
   containingStatement,

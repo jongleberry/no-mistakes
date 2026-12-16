@@ -659,3 +659,55 @@ async function appendThrowingReturnExpressionCatchReturns() {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendThrowingReturnExpressionFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      page.rows.push({ summary: true });
+      return recover();
+    } catch {}
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowingReturnExpressionRecoveredFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      try {
+        page.rows.push({ summary: true });
+        return recover();
+      } catch {}
+      return recoverFallback();
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowingReturnExpressionPlainFallbackOuterCatch(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      try {
+        page.rows.push({ summary: true });
+        return recover();
+      } catch {}
+      return { hasNext: false };
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowPlainFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      page.rows.push({ summary: true });
+      throw new Error("preview");
+    } catch {}
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}

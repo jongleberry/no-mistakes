@@ -958,6 +958,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
+          "line": 307,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: customers[n] } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 313,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: customers[n] } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry-edges.ts",
           "line": 38,
           "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
           "rule": "dynamodb-access-safety",

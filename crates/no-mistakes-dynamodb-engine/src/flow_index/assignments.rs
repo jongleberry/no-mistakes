@@ -35,10 +35,10 @@ impl FlowIndex {
         self.record_copy_to(self.request(target), value);
     }
 
-    fn record_write(&mut self, request: Request, member: bool) {
-        // Editing a cursor key does not replace the continuation token.
+    fn record_write(&mut self, request: Request, cursor_copy: bool) {
+        // Only a proven copy of the same key preserves a continuation token.
         let preserves =
-            |value: Option<&Binding>| member && matches!(value, Some(Binding::Token(_)));
+            |value: Option<&Binding>| cursor_copy && matches!(value, Some(Binding::Token(_)));
         if let Some(key) = self.current {
             let scope = self.loops.entry(key).or_default();
             for (position, edge) in &mut scope.carried {
@@ -75,14 +75,14 @@ impl FlowIndex {
         }
     }
 
-    pub fn record_member_write(&mut self, target: &str) {
+    pub fn record_member_write(&mut self, target: &str, cursor_copy: bool) {
         let request = self.request(target);
         if let Some(paths) = self.batch_paths() {
             for path in &mut paths.live {
                 path.write_member(&request);
             }
         }
-        self.record_write(request, true);
+        self.record_write(request, cursor_copy);
     }
 
     pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize) {

@@ -88,11 +88,11 @@ impl FlowIndex {
                 AssignmentTarget::ComputedMemberExpression(member) => &member.object,
                 _ => return,
             };
-            if copies_same_table(expr) {
-                return;
-            }
             if let Some(id) = name(object) {
-                self.record_member_write(&id);
+                match member_copy(expr) {
+                    Some(Copy::Identity | Copy::Table) => {}
+                    copy => self.record_member_write(&id, matches!(copy, Some(Copy::Attribute))),
+                }
             }
             return;
         };
@@ -112,41 +112,50 @@ impl FlowIndex {
     }
 }
 
-// Only a plain copy from the same static entry preserves every request.
-fn copies_same_table(expr: &AssignmentExpression<'_>) -> bool {
+enum Copy {
+    Identity,
+    Table,
+    Attribute,
+}
+
+// A spread must be the only element, and read the exact same static key.
+fn member_copy(expr: &AssignmentExpression<'_>) -> Option<Copy> {
     use super::member_mut::computed_prop_name;
     use oxc_ast::ast::ArrayExpressionElement;
     if !expr.operator.is_assign() {
-        return false;
+        return None;
     }
     let (object, key) = match &expr.left {
-        AssignmentTarget::StaticMemberExpression(m) => {
-            (&m.object, Some(m.property.name.to_string()))
-        }
+        AssignmentTarget::StaticMemberExpression(m) => (&m.object, m.property.name.to_string()),
         AssignmentTarget::ComputedMemberExpression(m) => {
-            (&m.object, computed_prop_name(&m.expression))
+            (&m.object, computed_prop_name(&m.expression)?)
         }
-        _ => return false,
+        _ => return None,
     };
-    let (Some(id), Some(key)) = (name(object), key) else {
-        return false;
-    };
-    let value = match unwrap_ast(&expr.right) {
+    let id = name(object)?;
+    let (value, kind) = match unwrap_ast(&expr.right) {
         Expression::ArrayExpression(array) => {
             let [ArrayExpressionElement::SpreadElement(spread)] = array.elements.as_slice() else {
-                return false;
+                return None;
             };
-            unwrap_ast(&spread.argument)
+            (unwrap_ast(&spread.argument), Copy::Table)
         }
-        value => value,
+        Expression::ObjectExpression(object) => {
+            let [ObjectPropertyKind::SpreadProperty(spread)] = object.properties.as_slice() else {
+                return None;
+            };
+            (unwrap_ast(&spread.argument), Copy::Attribute)
+        }
+        value => (value, Copy::Identity),
     };
-    match value {
+    let same = match value {
         Expression::StaticMemberExpression(m) => {
-            name(&m.object).as_ref() == Some(&id) && m.property.name == key.as_str()
+            name(&m.object)? == id && m.property.name == key.as_str()
         }
         Expression::ComputedMemberExpression(m) => {
-            name(&m.object).as_ref() == Some(&id) && computed_prop_name(&m.expression) == Some(key)
+            name(&m.object)? == id && computed_prop_name(&m.expression)? == key
         }
         _ => false,
-    }
+    };
+    same.then_some(kind)
 }

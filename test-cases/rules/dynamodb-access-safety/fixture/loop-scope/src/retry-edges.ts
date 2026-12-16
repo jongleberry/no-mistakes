@@ -295,3 +295,24 @@ export async function pages(cursor, original) {
     cursor["sk"] = { ...cursor["sk"] };
   }
 }
+
+export async function partitions(cursor, customers) {
+  for (let n = 0; n < 3; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor.sk = { ...cursor.sk };
+  }
+  for (let n = 0; n < 3; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: customers[n] } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor.pk = { S: customers[n + 1] };
+  }
+  for (let n = 0; n < 3; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: customers[n] } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    try { continue; } finally { cursor.pk = { S: customers[n + 1] }; }
+  }
+}

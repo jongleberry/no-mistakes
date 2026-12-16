@@ -28,14 +28,9 @@ const workflow = YAML.parse(
 const jobs = (...on) =>
   Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
 const withNapi = (...selected) => jobs("rust-napi", ...selected);
-const topologyDependents = [
-  "rust-complexity",
-  "rust-testing-rules",
-  "rust-tsconfig-gate",
-  "rust-workflow-topology",
-];
-const topologyJobs = withNapi(...topologyDependents);
-const actionsJobs = withNapi("rust-actions-rules", ...topologyDependents);
+const actionDependents = ["rust-complexity", "rust-testing-rules", "rust-tsconfig-gate"];
+const actionsJobs = withNapi("rust-actions-rules", ...actionDependents);
+const topologyJobs = withNapi("rust-workflow-topology", "rust-actions-rules", ...actionDependents);
 const ALL = jobs(...CRATE_JOBS.map(({ output }) => output));
 const NONE = jobs();
 const select = (paths) =>
@@ -161,7 +156,13 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     ["crates/no-mistakes-postgres-rules/src/lib.rs", withNapi("rust-postgres")],
     [
       "crates/no-mistakes-ts-analysis/src/lib.rs",
-      withNapi("rust-playwright", "rust-postgres", "rust-queues-rules"),
+      withNapi(
+        "rust-complexity",
+        "rust-playwright",
+        "rust-postgres",
+        "rust-queues-rules",
+        "rust-testing-rules",
+      ),
     ],
     ["crates/no-mistakes/src/lib.rs", withNapi()],
     [
@@ -589,7 +590,6 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "rust-complexity",
           "rust-testing-rules",
           "rust-tsconfig-gate",
-          "rust-workflow-topology",
           "rust-napi",
         ],
         [
@@ -599,7 +599,6 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-rules-quality",
           "no-mistakes-rules-testing",
           "no-mistakes-rules-tsconfig-gate",
-          "no-mistakes-workflow-topology",
         ],
       ),
     ],
@@ -622,7 +621,6 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "rust-complexity",
           "rust-testing-rules",
           "rust-tsconfig-gate",
-          "rust-workflow-topology",
           "rust-napi",
         ],
         [
@@ -632,7 +630,6 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
           "no-mistakes-rules-quality",
           "no-mistakes-rules-testing",
           "no-mistakes-rules-tsconfig-gate",
-          "no-mistakes-workflow-topology",
         ],
       ),
     ],

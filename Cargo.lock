@@ -1975,7 +1975,6 @@ dependencies = [
  "tree-sitter-ruby",
  "tree-sitter-swift",
  "unicode-id-start",
- "url",
 ]
 
 [[package]]

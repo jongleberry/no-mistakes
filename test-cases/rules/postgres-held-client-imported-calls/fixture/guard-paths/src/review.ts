@@ -62,3 +62,16 @@ export async function afterStore(replacement, validate) {
     await pool.query("after store");
   }
 }
+
+export async function unrelatedThrow() {
+  const client = await pool.connect();
+  let alias = client;
+  const other = { release() { throw new Error("unrelated"); } };
+  const replacement = { release() {} };
+  try {
+    other.release(alias = replacement);
+  } catch {
+    alias.release();
+    await pool.query("unrelated throw");
+  }
+}

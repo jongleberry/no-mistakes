@@ -489,5 +489,5 @@ fn postgres_held_client_guard_paths_json_matches_snapshot() {
     let findings = reports["guard_paths"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(findings.len(), 11);
+    assert_eq!(findings.len(), 12);
 }

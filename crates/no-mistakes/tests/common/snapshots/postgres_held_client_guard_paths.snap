@@ -109,6 +109,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await pool.query(\"after store\");",
           "target": "held-pool-query"
+        },
+        {
+          "file": "src/review.ts",
+          "import": "pool.query",
+          "line": 75,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"unrelated throw\");",
+          "target": "held-pool-query"
         }
       ],
       "warnings": []

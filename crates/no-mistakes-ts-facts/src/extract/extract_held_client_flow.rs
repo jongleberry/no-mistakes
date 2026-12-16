@@ -75,6 +75,11 @@ impl Flow<'_> {
                 stmt.span().start
             };
             close_name(active, name, at, self.owner, self.out);
+            // The method runs after all stores. Only the receiver's checkout
+            // has been discharged if this invocation throws.
+            if self.track_throws && !active.is_empty() {
+                exits.add(Exit::Throw, active, call.span.end);
+            }
             return true;
         }
         let initialized_guard = matches!(stmt, Statement::IfStatement(branch) if initialized_guard_read(&branch.test, active));

@@ -4,6 +4,7 @@ mod builder_batch;
 mod builder_scalar;
 mod builder_setters;
 mod control_flow;
+mod flow;
 mod receivers;
 mod scope;
 mod scope_merge;
@@ -44,6 +45,7 @@ pub fn extract_rust_file_facts(
     };
     let client_ctx = RustClientContext::from_file(&file);
     let mut collector = RustCollector::new(rel_path, source, custom_wrappers, client_ctx);
+    collector.flow.visit_file(&file);
     collector.visit_file(&file);
     DynamoFileFacts {
         file: rel_path.to_owned(),
@@ -59,7 +61,8 @@ struct RustCollector<'a> {
     custom_wrappers: FxHashSet<String>,
     client_ctx: RustClientContext,
     loop_depth: usize,
-    loop_header: Option<(usize, usize)>,
+    loop_key: Option<usize>,
+    flow: crate::flow_index::FlowIndex,
     fn_bodies: Vec<(usize, usize)>,
     wrapper_ops: FxHashMap<String, DynamoOpKind>,
     current_fn: Option<String>,
@@ -88,7 +91,8 @@ impl<'a> RustCollector<'a> {
             custom_wrappers: custom_wrappers.iter().cloned().collect(),
             client_ctx,
             loop_depth: 0,
-            loop_header: None,
+            loop_key: None,
+            flow: Default::default(),
             fn_bodies: Vec::new(),
             wrapper_ops: FxHashMap::default(),
             current_fn: None,
@@ -131,24 +135,32 @@ impl<'a> RustCollector<'a> {
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
         saved_paginator: bool,
     ) {
-        let chain_names: Vec<String> = chain.iter().map(|(m, _, _)| m.to_string()).collect();
         let block = self
             .fn_bodies
             .last()
             .map_or_else(|| self.source.to_owned(), |(s, e)| self.slice_lines(*s, *e));
-        let hdr = self.loop_header.map(|(s, e)| self.slice_lines(s, e));
         let direct_return = self.direct_return_call_line == Some(fact.line)
             || chain
                 .iter()
                 .any(|(_, _, l)| self.direct_return_call_line == Some(*l));
-        control_flow::apply_rust_block_context(
+        if saved_paginator {
+            fact.operation = match fact.operation {
+                DynamoOpKind::Scan => DynamoOpKind::PaginateScan,
+                DynamoOpKind::Query => DynamoOpKind::PaginateQuery,
+                other => other,
+            };
+        }
+        let call = chain
+            .last()
+            .map_or(usize::MAX, |(id, _, _)| id.span().byte_range().start);
+        self.flow.classify(
             &mut fact,
-            &chain_names,
-            &block,
-            hdr.as_deref(),
-            saved_paginator,
+            call,
+            self.loop_key,
             direct_return,
+            chain.iter().any(|(m, _, _)| *m == "take"),
         );
+        fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(&block);
         if let Some(fn_name) = &self.current_fn {
             self.wrapper_ops
                 .entry(fn_name.clone())
@@ -159,15 +171,15 @@ impl<'a> RustCollector<'a> {
 
     fn with_loop(&mut self, span: proc_macro2::Span, walk_fn: impl FnOnce(&mut Self)) {
         self.loop_depth += 1;
-        let prev = self.loop_header;
+        let prev = self.loop_key;
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
-        self.loop_header = Some((span.start().line, span.start().line + 2));
+        self.loop_key = Some(span.byte_range().start);
         self.fn_bodies.push((span.start().line, span.end().line));
         walk_fn(self);
         self.fn_bodies.pop();
         self.loop_depth -= 1;
-        self.loop_header = prev;
+        self.loop_key = prev;
         self.in_return_position = prev_ret;
     }
 }

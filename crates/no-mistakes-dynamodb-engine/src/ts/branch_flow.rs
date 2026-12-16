@@ -49,7 +49,6 @@ impl<'a> TsCollector<'a> {
     pub(super) fn with_loop_scope(
         &mut self,
         span: Span,
-        header: Option<Span>,
         always_true: bool,
         mut walk_fn: impl FnMut(&mut Self),
     ) {
@@ -58,8 +57,6 @@ impl<'a> TsCollector<'a> {
         let before_reachable = self.reachable;
         self.push_break_exit_frame(label, true);
         self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = header;
         self.push_const_scope();
         self.push_command_scope();
         self.push_client_scope();
@@ -73,7 +70,6 @@ impl<'a> TsCollector<'a> {
         self.pop_const_scope();
         self.finish_loop_exits(before, before_reachable, always_true);
         self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
     }
 
     pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {

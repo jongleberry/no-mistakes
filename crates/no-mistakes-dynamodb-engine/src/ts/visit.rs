@@ -10,7 +10,7 @@ use oxc_ast::ast::{
     VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use rustc_hash::FxHashMap;
 
@@ -27,7 +27,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) client_var_scopes: Vec<FxHashMap<String, bool>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
-    pub(super) loop_header: Option<Span>,
+    pub(super) flow: crate::flow_index::FlowIndex,
     pub(super) for_await_paginator: bool,
     pub(super) direct_return_call_start: Option<u32>,
     pub(super) immediate_callee_start: Option<u32>,
@@ -162,13 +162,13 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
         let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
-        self.with_loop_scope(stmt.span, Some(stmt.test.span()), always_true, |this| {
+        self.with_loop_scope(stmt.span, always_true, |this| {
             walk::walk_while_statement(this, stmt)
         });
     }
     fn visit_do_while_statement(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {
         let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
-        self.with_loop_scope(stmt.span, Some(stmt.test.span()), always_true, |this| {
+        self.with_loop_scope(stmt.span, always_true, |this| {
             walk::walk_do_while_statement(this, stmt)
         });
     }

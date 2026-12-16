@@ -7,7 +7,7 @@ use oxc_ast::ast::{
     VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use rustc_hash::FxHashMap;
 
 pub(super) fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
@@ -158,7 +158,7 @@ impl<'a> TsCollector<'a> {
         right: &Expression<'a>,
         body: &Statement<'a>,
     ) {
-        self.with_loop_scope(span, Some(right.span()), false, |this| {
+        self.with_loop_scope(span, false, |this| {
             this.visit_expression(right);
             this.walk_for_left(left);
             this.visit_statement(body);

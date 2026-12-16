@@ -445,3 +445,37 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         .iter()
         .any(|f| f.message.contains("at least 3 items")));
 }
+
+#[test]
+fn loop_evidence_belongs_to_one_send_and_its_innermost_loop() {
+    use no_mistakes_dynamodb_engine::facts::{
+        DynamoBatchUnprocessedState as Batch, DynamoPaginationState as Page,
+        DynamoRetryState as Retry,
+    };
+
+    let files = load_facts_in(&fixture_dir("loop-scope"), &[]);
+    let operations = |path: &str| &files.iter().find(|f| f.file == path).unwrap().operations;
+    let keys = operations("src/keys.ts");
+    assert_eq!(
+        keys.iter().map(|f| f.in_loop).collect::<Vec<_>>(),
+        [true, true, false]
+    );
+    assert!(keys.iter().all(|f| f.retry == Retry::None));
+    let ts = operations("src/loops.ts");
+    assert_eq!(ts[1].pagination, Page::BoundedLoop);
+    assert_eq!(ts[6].unprocessed, Batch::Unknown);
+    let rust = operations("src/lib.rs");
+    assert_eq!(rust[5].retry, Retry::BoundedWithBackoff);
+    assert_eq!(rust[6].pagination, Page::BoundedLoop);
+    for ops in [ts, rust] {
+        assert_eq!(ops.last().unwrap().unprocessed, Batch::Discarded);
+    }
+    for (ops, offset) in [(ts, 2), (operations("src/lib.rs"), 1)] {
+        assert_eq!(ops[0].pagination, Page::UnboundedPaginator);
+        assert_eq!(ops[offset].pagination, Page::ContinuationTokenHandled);
+        assert_eq!(ops[offset + 1].pagination, Page::ContinuationTokenDropped);
+        assert_eq!(ops[offset + 2].unprocessed, Batch::HandledOnlyUnprocessed);
+        assert_eq!(ops[offset + 2].retry, Retry::UnboundedLoop);
+        assert_eq!(ops[offset + 3].retry, Retry::BoundedWithBackoff);
+    }
+}

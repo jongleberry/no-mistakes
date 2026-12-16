@@ -4,6 +4,7 @@ pub mod budgets;
 pub(crate) mod control_flow_shared;
 pub mod evaluate;
 pub mod facts;
+mod flow_index;
 pub mod key_condition;
 pub mod rust;
 pub mod schema;

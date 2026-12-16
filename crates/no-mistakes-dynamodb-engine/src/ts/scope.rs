@@ -164,13 +164,12 @@ impl<'a> TsCollector<'a> {
         &mut self,
         stmt: &oxc_ast::ast::ForOfStatement<'a>,
     ) -> bool {
-        use oxc_span::GetSpan;
         if let Expression::CallExpression(call) = &stmt.right {
             if let Some(op) = self.match_paginator_call(call) {
                 let span = call.span;
                 let arg = call.arguments.get(1).and_then(|a| a.as_expression());
                 self.for_await_paginator = true;
-                self.with_loop_scope(stmt.span, Some(stmt.right.span()), false, |this| {
+                self.with_loop_scope(stmt.span, false, |this| {
                     this.record_op(span, op, arg, None);
                     this.for_await_paginator = false;
                     this.walk_for_left(&stmt.left);
@@ -181,7 +180,7 @@ impl<'a> TsCollector<'a> {
         } else if let Expression::Identifier(id) = &stmt.right {
             if let Some((op, call_span, captured)) = self.take_local_paginator(id.name.as_str()) {
                 self.for_await_paginator = true;
-                self.with_loop_scope(stmt.span, Some(stmt.right.span()), false, |this| {
+                self.with_loop_scope(stmt.span, false, |this| {
                     this.record_captured_op(call_span, op, captured.clone(), None);
                     this.for_await_paginator = false;
                     this.walk_for_left(&stmt.left);

@@ -1,4 +1,5 @@
 mod batch_expr;
+mod bounds;
 mod branch_flow;
 mod client_scope;
 mod command_join;
@@ -6,6 +7,7 @@ mod const_scope;
 mod control_flow;
 mod exit_frames;
 mod expr;
+mod flow;
 mod imports;
 mod literals;
 mod loop_carry;
@@ -15,7 +17,6 @@ mod scope;
 mod try_flow;
 mod visit;
 mod visit_calls;
-
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 use imports::TsDynamoImports;
 use literals::{capture_static_expr, ConstBindings, StaticExpr};
@@ -94,7 +95,7 @@ fn analyze_program(
         client_var_scopes: vec![top_clients],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
-        loop_header: None,
+        flow: flow::index(program),
         for_await_paginator: false,
         direct_return_call_start: None,
         immediate_callee_start: None,

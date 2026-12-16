@@ -1,0 +1,42 @@
+async fn pages(client: &aws_sdk_dynamodb::Client, data: &[u8], n: usize) {
+    consume(&data[0..n]);
+    let _ = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().collect::<Vec<_>>().await;
+}
+
+async fn queries(client: &aws_sdk_dynamodb::Client) {
+    let first = client.query().table_name("orders").key_condition_expression("pk = :pk").send().await.unwrap();
+    consume(first.items(), first.last_evaluated_key());
+    let second = client.query().table_name("orders").key_condition_expression("pk = :pk").send().await.unwrap();
+    consume(second.items());
+}
+
+async fn batches(client: &aws_sdk_dynamodb::Client, mut queue: Queue) {
+    while queue.is_some() {
+        let reply = client.batch_write_item().set_request_items(queue).send().await.unwrap();
+        queue = reply.unprocessed_items().cloned();
+        for _ in 0..3 { consume(1); }
+    }
+    for _ in 0..3 {
+        let reply = client.batch_write_item().set_request_items(queue).send().await.unwrap();
+        queue = reply.unprocessed_items().cloned();
+        sleep(10).await;
+    }
+}
+
+async fn bounded(client: &aws_sdk_dynamodb::Client, mut queue: Queue) {
+    let mut attempts = 0;
+    while queue.is_some() && attempts < 5 {
+        let reply = client.batch_write_item().set_request_items(queue).send().await.unwrap();
+        queue = reply.unprocessed_items().cloned();
+        attempts += 1;
+        if attempts >= 3 { break; }
+        sleep(10).await;
+    }
+    let _ = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().take(3).collect::<Vec<_>>().await;
+}
+
+async fn separate_batches(client: &aws_sdk_dynamodb::Client, a: Queue, b: Queue) {
+    let first = client.batch_write_item().set_request_items(a).send().await.unwrap();
+    consume(first.unprocessed_items());
+    let _ = client.batch_write_item().set_request_items(b).send().await.unwrap();
+}

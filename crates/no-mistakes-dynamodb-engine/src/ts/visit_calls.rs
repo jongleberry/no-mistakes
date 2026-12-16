@@ -18,19 +18,23 @@ impl<'a> TsCollector<'a> {
 
     pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, span: Span) {
         fact.in_loop = self.loop_depth > 0;
-        let block = self
-            .scope_stack
-            .last()
-            .map_or(self.source, |s| self.span_str(*s));
-        let hdr = self.loop_header.map(|s| self.span_str(s));
-        let direct_return = self.direct_return_call_start == Some(span.start);
-        control_flow::apply_block_context(
-            &mut fact,
-            block,
-            hdr,
-            self.for_await_paginator,
-            direct_return,
-        );
+        let scope = self.scope_stack.last().copied();
+        let block = scope.map_or(self.source, |s| self.span_str(s));
+        if self.for_await_paginator
+            || !matches!(
+                fact.operation,
+                DynamoOpKind::PaginateQuery | DynamoOpKind::PaginateScan
+            )
+        {
+            self.flow.classify(
+                &mut fact,
+                span.start as usize,
+                scope.map(|s| s.start as usize),
+                self.direct_return_call_start == Some(span.start),
+                false,
+            );
+        }
+        fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(block);
         if let Some(fn_name) = &self.current_fn {
             self.wrapper_ops
                 .entry(fn_name.clone())

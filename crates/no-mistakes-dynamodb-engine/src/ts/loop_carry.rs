@@ -2,7 +2,6 @@ use super::client_scope::BranchSnapshot;
 use super::visit::TsCollector;
 use oxc_ast::ast::{Expression, ForStatement};
 use oxc_ast_visit::Visit;
-use oxc_span::GetSpan;
 
 impl<'a> TsCollector<'a> {
     pub(super) fn walk_c_style_for(&mut self, stmt: &ForStatement<'a>) {
@@ -18,8 +17,6 @@ impl<'a> TsCollector<'a> {
         let before_reachable = self.reachable;
         self.push_break_exit_frame(label, true);
         self.loop_depth += 1;
-        let prev_hdr = self.loop_header;
-        self.loop_header = stmt.test.as_ref().map(|test| test.span());
         self.scope_stack.push(stmt.span);
         self.walk_for_iteration(stmt);
         // The update runs after a finished iteration, not before a first-iteration break.
@@ -28,7 +25,6 @@ impl<'a> TsCollector<'a> {
         });
         self.scope_stack.pop();
         self.loop_depth -= 1;
-        self.loop_header = prev_hdr;
         self.finish_loop_exits(after_init, before_reachable, always_true);
         self.pop_client_scope();
         self.pop_command_scope();

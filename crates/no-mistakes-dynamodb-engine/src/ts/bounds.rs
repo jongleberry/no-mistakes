@@ -163,11 +163,10 @@ fn can_replay_update(expr: &Expression<'_>) -> bool {
         Expression::AssignmentExpression(a) if a.operator.is_assign() => {
             a.left.get_identifier_name().is_some()
                 && match unwrap_ast(&a.right) {
-                    Expression::Identifier(_) => true,
                     Expression::StaticMemberExpression(m) => {
                         unwrap_ast(&m.object).is_identifier_reference()
                     }
-                    _ => false,
+                    source => source.is_literal() || source.is_identifier_reference(),
                 }
         }
         _ => increment(expr).is_some(),

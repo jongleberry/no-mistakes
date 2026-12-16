@@ -94,3 +94,12 @@ export async function resetsRequestInForUpdate(queue, original, skip) {
     break;
   }
 }
+
+export async function clearsLocalFlag(queue, reportFirst) {
+  for (let attempt = 0, first = true; attempt++ < 3; first = false) {
+    if (first) reportFirst();
+    await delay(10);
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = result.UnprocessedItems;
+  }
+}

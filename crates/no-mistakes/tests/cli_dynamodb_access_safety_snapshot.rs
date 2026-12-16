@@ -75,7 +75,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
             .as_array()
             .unwrap()
             .len(),
-        4
+        6
     );
     assert_eq!(reports["ts-fail"]["exitCode"], 1);
     assert_eq!(reports["rust-fail"]["exitCode"], 1);

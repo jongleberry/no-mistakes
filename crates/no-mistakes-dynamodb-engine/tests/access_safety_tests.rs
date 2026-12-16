@@ -456,7 +456,8 @@ fn dynamodb_unresolved_sends_are_not_operations() {
     for (name, unresolved, scans) in [
         ("barrel.ts", vec![4, 5, 7], vec![]),
         ("factory.rs", vec![4, 9], vec![]),
-        ("sends.rs", vec![4], vec![5]),
+        ("sends.rs", vec![4], vec![5, 12]),
+        ("namespace.ts", vec![8, 9], vec![11]),
         ("sends.ts", vec![11, 12, 16, 17, 20], vec![13, 14, 15]),
     ] {
         let path = root.join(name);

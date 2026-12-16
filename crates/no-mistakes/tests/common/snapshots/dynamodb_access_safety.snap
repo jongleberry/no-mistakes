@@ -1420,6 +1420,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "namespace.ts",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "real.send(stored);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "namespace.ts",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "logger.send(new local.ScanCommand({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut put = client.put_item();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut query = client.query();",
+          "target": "unanalyzable"
+        },
+        {
           "file": "sends.rs",
           "line": 4,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
@@ -1537,6 +1569,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "namespace.ts",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "real.send(new sdk.ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "sends.rs",
+          "line": 12,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "gateway.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        },
         {
           "file": "sends.rs",
           "line": 5,

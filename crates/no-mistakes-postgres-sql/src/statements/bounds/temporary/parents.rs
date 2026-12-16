@@ -47,13 +47,14 @@ impl TemporaryRelations {
     pub(super) fn track_parents(&mut self, statement: &Statement) {
         if let Statement::Drop {
             names,
-            object_type: kind @ (ObjectType::Table | ObjectType::View),
+            object_type:
+                kind @ (ObjectType::Table | ObjectType::View | ObjectType::MaterializedView),
             ..
         } = statement
         {
             for name in names {
                 let name = object_name_identity(name);
-                if *kind == ObjectType::View && relation_suffix_key(&name) == name {
+                if *kind != ObjectType::Table && relation_suffix_key(&name) == name {
                     continue;
                 }
                 if !self.temp_can_bind(&name) {

@@ -91,7 +91,14 @@ pub(super) fn create<'a>(
     }
     let creation_uncertain = !matches!(plan.guard, replay::Guard::Apply)
         || (if_not_exists && !temporary && tables.view_has_ambiguous_match(&target, bare));
-    if !if_not_exists && !temporary {
+    if !temporary
+        && (!if_not_exists
+            || (target == bare
+                && matches!(
+                    creation.namespace,
+                    SqlCreationNamespace::Ordered(_) | SqlCreationNamespace::Unresolved
+                )))
+    {
         tables.retire_creation(&target, creation.namespace);
     }
     tables.insert(

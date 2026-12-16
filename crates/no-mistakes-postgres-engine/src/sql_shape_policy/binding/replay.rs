@@ -60,6 +60,16 @@ fn record(
         .rename
         .as_ref()
         .map_or(dest.as_str(), |r| relation_suffix_key(&r.source));
+    if let ColumnAction::PossibleDrop(path) = &item.action {
+        let path = if path.is_empty() { defaults } else { path };
+        for schema in path {
+            let candidate = key(schema, source);
+            if local.get(&candidate) != Some(&Presence::Absent) {
+                local.insert(candidate, Possible);
+            }
+        }
+        return;
+    }
     let path = match (&item.schema, item.path.as_deref()) {
         (Some(owner), _) => std::slice::from_ref(owner),
         (_, Some([])) => defaults,

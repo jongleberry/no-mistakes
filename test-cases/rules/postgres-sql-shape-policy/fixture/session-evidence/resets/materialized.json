@@ -1,0 +1,41 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "searchPathEvidence": {
+    "pg_catalog": [],
+    "pg_temp": [],
+    "public": [
+      "items"
+    ],
+    "middle": [
+      "items"
+    ],
+    "last_schema": [
+      "items"
+    ]
+  },
+  "tables": {
+    "middle.items": {
+      "columns": {
+        "active": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "last_schema.items": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "views": {
+    "public.items": {
+      "materialized": true,
+      "definition": "SELECT 1 AS active"
+    }
+  }
+}

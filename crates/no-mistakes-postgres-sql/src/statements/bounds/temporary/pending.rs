@@ -57,6 +57,7 @@ impl TemporaryRelations {
                 _ => inherited,
             };
             if let Some(table) = parts.last() {
+                let action = types::drop_action(statement, action, temp.as_ref(), &self.state);
                 let copy = types::bare_copy(&action);
                 let copy_temporary = copy.and_then(|n| self.possible_temporary(n)).map(Box::new);
                 let target = (creates_table && schema.is_none() && self.state.unknown_path)

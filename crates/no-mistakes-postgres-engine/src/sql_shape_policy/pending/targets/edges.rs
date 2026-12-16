@@ -25,14 +25,13 @@ fn endpoint(
         path => path,
     };
     // A later DROP or recreation cannot change an existing inheritance edge.
-    let owner = binding::candidate_owner(
-        catalog,
-        &edge.presence,
-        path,
-        name,
-        history.get(..edge.history_len)?,
-        defaults,
-    )?;
+    let history = history.get(..edge.history_len)?;
+    let owner = if edge.presence.contains_key(name) {
+        let local = binding::replay(catalog, history, defaults);
+        binding::lookup(catalog, &edge.presence, path, name, &local).ok()??
+    } else {
+        binding::candidate_owner(catalog, &edge.presence, path, name, history, defaults)?
+    };
     Some(format!("{}.{name}", relation_part_key(owner)))
 }
 

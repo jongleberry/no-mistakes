@@ -486,3 +486,6 @@ fn postgres_sql_shape_policy_tuple_facts_keep_legacy_assignments() {
     assert_eq!(conflict.assignments[0].form, SqlValueForm::Other);
     assert_eq!(tuple.overwritten_columns, ["user_id", "item_id"]);
 }
+
+#[path = "cli_postgres_snapshot_sql_shape_policy/relation_replay.rs"]
+mod relation_replay;

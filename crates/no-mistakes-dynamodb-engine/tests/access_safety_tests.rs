@@ -491,4 +491,10 @@ fn followup_call_sites_and_response_provenance() {
     assert!(overwrites[2..]
         .iter()
         .all(|op| op.pagination == UnboundedPaginator));
+    let scopes = ops("scopes.ts");
+    assert_eq!(scopes[0].pagination, ContinuationTokenDropped);
+    assert_eq!(scopes[1].unprocessed, HandledOnlyUnprocessed);
+    assert_eq!(scopes[2].pagination, BoundedLoop);
+    assert_eq!(scopes[3].pagination, BoundedLoop);
+    assert_eq!(scopes[4].pagination, UnboundedPaginator);
 }

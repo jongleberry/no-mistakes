@@ -64,6 +64,22 @@ fn writes(body: &Statement<'_>, name: &str) -> usize {
         count: usize,
     }
     impl<'a> Visit<'a> for Writes<'_> {
+        fn visit_statement(&mut self, stmt: &Statement<'a>) {
+            use oxc_ast::ast::{ForStatementInit, ForStatementLeft};
+            let shadow = match stmt {
+                Statement::ForStatement(s) => match &s.init {
+                    Some(ForStatementInit::VariableDeclaration(d)) => shadows(d, self.name),
+                    _ => false,
+                },
+                Statement::ForInStatement(s) => matches!(&s.left, ForStatementLeft::VariableDeclaration(d) if shadows(d,self.name)),
+                Statement::ForOfStatement(s) => matches!(&s.left, ForStatementLeft::VariableDeclaration(d) if shadows(d,self.name)),
+                Statement::BlockStatement(s) => s.body.iter().any(|child| matches!(child,Statement::VariableDeclaration(d) if shadows(d,self.name))),
+                _ => false,
+            };
+            if !shadow {
+                walk::walk_statement(self, stmt);
+            }
+        }
         fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
             self.count += usize::from(id.name == self.name);
         }
@@ -76,7 +92,9 @@ fn writes(body: &Statement<'_>, name: &str) -> usize {
         }
     }
     let mut writes = Writes { name, count: 0 };
-    writes.visit_statement(body);
+    // Visit the body itself even if it declares the counter. Only nested
+    // lexical scopes may shadow it without resetting it on every iteration.
+    walk::walk_statement(&mut writes, body);
     writes.count
 }
 
@@ -102,4 +120,12 @@ pub(super) fn counted_for(s: &oxc_ast::ast::ForStatement<'_>) -> bool {
             Expression::NumericLiteral(_) | Expression::Identifier(_)
         )
         && writes(&s.body, id.name.as_str()) == 0
+}
+
+fn shadows(decl: &oxc_ast::ast::VariableDeclaration<'_>, name: &str) -> bool {
+    decl.kind.is_lexical()
+        && decl.declarations.iter().any(|d| {
+            d.id.get_binding_identifier()
+                .is_some_and(|id| id.name == name)
+        })
 }

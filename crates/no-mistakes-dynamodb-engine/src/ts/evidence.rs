@@ -6,6 +6,7 @@ use oxc_ast::ast::{
     StaticMemberExpression, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
 
 #[derive(Default)]
@@ -87,6 +88,15 @@ fn request_items(expr: &Expression<'_>) -> Option<String> {
 }
 
 impl<'a> Visit<'a> for Evidence {
+    fn visit_statement(&mut self, stmt: &oxc_ast::ast::Statement<'a>) {
+        walk::walk_statement(self, stmt);
+        // A later write can only affect retries of operations still in a loop.
+        if stmt.is_iteration_statement() {
+            let span = stmt.span();
+            self.subsets
+                .retain(|_, call| *call < span.start || *call >= span.end);
+        }
+    }
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         let subsets = std::mem::take(&mut self.subsets);
         let outer = std::mem::take(&mut self.bindings);
@@ -129,6 +139,8 @@ impl<'a> Visit<'a> for Evidence {
         walk::walk_static_member_expression(self, m);
     }
     fn visit_assignment_expression(&mut self, a: &AssignmentExpression<'a>) {
+        // Reads on the right still refer to the previous response.
+        walk::walk_assignment_expression(self, a);
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &a.left {
             let name = id.name.as_str();
             // An overwrite before the next iteration invalidates the retry subset.
@@ -141,7 +153,6 @@ impl<'a> Visit<'a> for Evidence {
             }
             self.bindings.remove(name);
         }
-        walk::walk_assignment_expression(self, a);
     }
     fn visit_return_statement(&mut self, s: &ReturnStatement<'a>) {
         if let Some(r) = s.argument.as_ref().and_then(|e| self.response(e)) {

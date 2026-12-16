@@ -5,6 +5,7 @@ use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rules_quality::finite_set_consistency::SetSpec;
 use std::path::{Path, PathBuf};
 
 fn saved_fixture(name: &str) -> PathBuf {

@@ -6,7 +6,7 @@ const RULE: &str = "markdown-mermaid-validation";
 fn fixture_root() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/rules/markdown-mermaid-validation"),
+            .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-mermaid-validation"),
     )
 }
 

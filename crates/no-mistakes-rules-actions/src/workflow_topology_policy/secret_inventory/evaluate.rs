@@ -1,0 +1,185 @@
+use super::findings::{finding, incomplete, unused};
+use super::resolve::Resolver;
+use super::{CompiledInventory, InventoryFacts};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_workflow_topology::ci_workflows::secret_facts::Environment;
+use no_mistakes_workflow_topology::workflow_topology::model::{
+    WorkflowCallSecretsBinding, WorkflowTopologyEdge,
+};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+pub fn lint(
+    root: &Path,
+    inputs: &impl InventoryFacts,
+    inventory: &CompiledInventory,
+    config_path: Option<&Path>,
+) -> Vec<RuleFinding> {
+    let documents = inputs.secret_documents();
+    let topology = inputs.topology();
+    let workflows: BTreeMap<_, _> = topology
+        .workflows
+        .iter()
+        .map(|node| (node.path.as_str(), node))
+        .collect();
+    let mut findings = Vec::new();
+    let mut used = BTreeSet::new();
+    let mut complete = true;
+    let report_unused = inventory.report_unused;
+    for (path, document) in &documents.workflows {
+        for (line, reason) in &document.incomplete {
+            block_unused(
+                &mut findings,
+                report_unused,
+                &mut complete,
+                path,
+                *line,
+                reason,
+            );
+        }
+        let workflow = workflows.get(path.as_str());
+        let aliases: BTreeSet<_> = workflow
+            .and_then(|node| node.workflow_call.as_ref())
+            .map(|contract| {
+                contract
+                    .secrets
+                    .keys()
+                    .map(|name| name.to_ascii_lowercase())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let reusable = workflow.is_some_and(|node| node.callable);
+        if reusable
+            && !aliases.is_empty()
+            && workflow.is_some_and(|node| {
+                node.triggers
+                    .iter()
+                    .any(|trigger| trigger.event != "workflow_call")
+            })
+        {
+            block_unused(
+                &mut findings,
+                report_unused,
+                &mut complete,
+                path,
+                1,
+                "reusable contract also has direct triggers; secret sources depend on the trigger",
+            );
+        }
+        let mut resolver = Resolver {
+            inventory,
+            used: &mut used,
+            findings: &mut findings,
+        };
+        // Checked against repository names. Whether workflow-level `env` also
+        // sees job `environment` secrets is not verified, so those environment
+        // declarations are not reported unused.
+        for reference in &document.references {
+            complete &= resolver.reference(
+                path,
+                reference,
+                &Environment::Repository,
+                &aliases,
+                reusable,
+            );
+            resolver.withhold_workflow_level_environment_unused(reference);
+        }
+        for scope in document.jobs.values() {
+            for reference in &scope.references {
+                complete &=
+                    resolver.reference(path, reference, &scope.environment, &aliases, reusable);
+            }
+        }
+    }
+    for edge in &topology.edges {
+        let WorkflowTopologyEdge::Calls(call) = edge else {
+            continue;
+        };
+        let (path, key) = call
+            .from
+            .rsplit_once('#')
+            .expect("canonical job IDs contain a separator");
+        let line = documents
+            .workflows
+            .get(path)
+            .and_then(|document| document.jobs.get(key))
+            .map_or(1, |scope| scope.line);
+        let unresolved = !call.local
+            || call
+                .to
+                .as_deref()
+                .is_none_or(|target| workflows.get(target).is_none_or(|node| !node.callable));
+        let inherited = matches!(call.bindings.secrets, WorkflowCallSecretsBinding::Inherit);
+        // Cross-repo `owner/repo/...@ref` with an explicit `secrets:` map passes
+        // only those values. The mapping expressions are checked above, so the
+        // call is fully known for undeclared names and does not block unused
+        // proof. `secrets: inherit` can still read any caller secret.
+        if !call.local && !inherited {
+            continue;
+        }
+        if unresolved || inherited {
+            block_unused(
+                &mut findings,
+                report_unused,
+                &mut complete,
+                path,
+                line,
+                if inherited {
+                    "reusable call inherits secrets"
+                } else {
+                    "reusable call cannot be resolved locally"
+                },
+            );
+        }
+    }
+    for diagnostic in &topology.diagnostics {
+        if diagnostic.code
+            == no_mistakes_workflow_topology::workflow_topology::model::DiagnosticCode::WorkflowCallCycle
+        {
+            block_unused(
+                &mut findings,
+                report_unused,
+                &mut complete,
+                &diagnostic.workflow_path,
+                1,
+                "reusable call cycle",
+            );
+        }
+    }
+    for (path, document) in &documents.actions {
+        for (line, reason) in &document.incomplete {
+            block_unused(
+                &mut findings,
+                report_unused,
+                &mut complete,
+                path,
+                *line,
+                reason,
+            );
+        }
+        if document.composite {
+            for reference in &document.references {
+                findings.push(finding(path, reference.line, "composite actions cannot access the secrets context directly; pass the value explicitly through inputs or env".into()));
+                complete = false;
+            }
+        }
+    }
+    if complete && inventory.report_unused {
+        unused(root, inputs, config_path, inventory, &used, &mut findings);
+    }
+    findings
+}
+
+fn block_unused(
+    findings: &mut Vec<RuleFinding>,
+    report_unused: bool,
+    complete: &mut bool,
+    path: &str,
+    line: usize,
+    reason: &str,
+) {
+    *complete = false;
+    if report_unused {
+        incomplete(findings, path, line, reason);
+    }
+}

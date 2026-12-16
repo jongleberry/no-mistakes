@@ -18,16 +18,30 @@ exclude = [
     "**/integration_tests/**",
 ]
 
+[features]
+mermaid-validation = ["dep:merman-analysis", "serde_json/preserve_order"]
+
 [dependencies]
 anyhow = "1"
 globset = "0.4"
+merman-analysis = { version = "=0.12.2", optional = true, features = ["all-diagrams"] }
 no-mistakes-coverage.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-rules-actions.workspace = true
+no-mistakes-ts-analysis.workspace = true
+no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
+oxc_allocator = "0.162.0"
+oxc_ast = "0.162.0"
+oxc_ast_visit = "0.162.0"
+oxc_diagnostics = "0.162.0"
+oxc_span = "0.162.0"
+oxc_syntax = { version = "0.162.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+rayon = "1.10"
 regex = "1"
 ruff_python_ast = "0.0.23"
 ruff_python_parser = "0.0.23"
@@ -45,6 +59,8 @@ tree-sitter-kotlin-ng = "=1.1.0"
 tree-sitter-php = "=0.25.2"
 tree-sitter-ruby = "=0.23.1"
 tree-sitter-swift = "=0.7.4"
+unicode-id-start = "1.4.0"
+url = "2.5"
 
 [dev-dependencies]
 insta = "1.49.0"

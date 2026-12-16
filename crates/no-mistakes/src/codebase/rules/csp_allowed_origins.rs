@@ -1,32 +1,50 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-mod extract;
-mod findings;
-mod load;
 mod options;
-mod policy;
 
-pub(crate) use extract::collect_for_plan_opaque;
-use findings::{
-    append_origin_diagnostics, csp_unanalyzable_finding, origins_from_payload, parse_error_finding,
+pub use no_mistakes_rules_quality::csp_allowed_origins::RULE_ID;
+use no_mistakes_rules_quality::csp_allowed_origins::{
+    check_application, collect, origins_from_payload, CspFacts, FileFacts, ParsedOrigin,
 };
-pub(crate) use findings::{CollectedOrigins, OriginRef, UnanalyzableReason, UnanalyzableRef};
-use load::load_policy;
+use options::applications;
 pub(super) use options::validate_options;
-use options::{applications, Application};
-pub(crate) use policy::{CspDirective, CspPolicySet, ParsedOrigin};
 
-pub const RULE_ID: &str = "csp-allowed-origins";
+pub(crate) fn collect_for_plan_opaque(
+    path: &Path,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+    plan: &CheckFactPlan,
+) -> Option<Box<dyn std::any::Any + Send + Sync>> {
+    plan.csp_allowed_origins_paths
+        .contains(path)
+        .then(|| Box::new(collect(program, source, path)) as Box<dyn std::any::Any + Send + Sync>)
+}
+
+struct PreparedFacts<'a>(Option<&'a CheckFactMap>);
+
+impl CspFacts for PreparedFacts<'_> {
+    fn get(&self, path: &Path) -> Option<FileFacts<'_>> {
+        let facts = self.0?.ts.get(path)?;
+        Some(FileFacts {
+            parse_error: facts.parse_error.as_deref(),
+            origins: origins_from_payload(facts.csp_allowed_origins.as_deref()),
+        })
+    }
+
+    fn is_indexable(&self, path: &Path) -> bool {
+        crate::codebase::dependencies::extract::is_indexable(path)
+    }
+}
 
 #[doc(hidden)]
 pub fn required_files(
@@ -111,47 +129,9 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |app| check_application(&normalized_root, app, facts, sources),
+        |app| check_application(&normalized_root, app, &PreparedFacts(facts), sources),
     )
 }
 
-fn check_application(
-    root: &Path,
-    app: Application<'_>,
-    facts: Option<&CheckFactMap>,
-    sources: &SourceStore,
-) -> Result<AnalysisDiagnostics> {
-    let loaded = load_policy(root, &app.csp_files, facts, sources)?;
-    let csp_label = app
-        .csp_files
-        .iter()
-        .map(|path| relative_slash_path(root, path))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for (csp_file, line) in &loaded.unanalyzable {
-        diagnostics.unanalyzable(
-            app.unanalyzable,
-            csp_unanalyzable_finding(csp_file, *line, app.message),
-        );
-    }
-    for path in &app.target_files {
-        let file = relative_slash_path(root, path);
-        let Some(file_facts) = facts.and_then(|facts| facts.ts.get(path)) else {
-            anyhow::bail!("{RULE_ID}: missing prepared facts for {file}");
-        };
-        if file_facts.parse_error.is_some() {
-            let finding = parse_error_finding(&file, &csp_label, app.message);
-            diagnostics.unanalyzable(app.unanalyzable, finding);
-            continue;
-        }
-        let origins = origins_from_payload(file_facts.csp_allowed_origins.as_deref());
-        append_origin_diagnostics(&mut diagnostics, &file, origins, &loaded, &app, &csp_label);
-    }
-    Ok(diagnostics)
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod payload_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

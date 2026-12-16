@@ -34,7 +34,6 @@ granit-parser = "=3.0.1"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
-no-mistakes-rules-actions.workspace = true
 rayon = "1.10"
 regex = "1"
 rustc-hash = "2.1.3"

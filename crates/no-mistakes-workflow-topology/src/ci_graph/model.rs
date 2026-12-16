@@ -68,9 +68,7 @@ pub struct Job {
     pub uses: Option<String>,
 }
 
-pub use no_mistakes_rules_actions::workflow_permissions::{
-    PermissionLevel, PermissionSpec, PERMISSION_SCOPES,
-};
+pub use crate::workflow_permissions::{PermissionLevel, PermissionSpec, PERMISSION_SCOPES};
 
 /// A non-fatal problem encountered while loading workflows.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

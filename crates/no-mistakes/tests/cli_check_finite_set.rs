@@ -98,7 +98,9 @@ fn finite_set_yaml_string_selector_passes_and_reports_missing_values() {
 
 #[test]
 fn finite_set_prefix_transform_filters_a_pnpm_workspace_yaml_and_a_json_package_json() {
-    let pass_root = finite_set_fixture("prefix-transform/pass");
+    let pass_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../no-mistakes-rules-quality/fixtures/rules/finite-set-consistency/prefix-transform/pass",
+    );
     let pass = Command::new(bin())
         .args(["check", "--root"])
         .arg(&pass_root)
@@ -109,7 +111,9 @@ fn finite_set_prefix_transform_filters_a_pnpm_workspace_yaml_and_a_json_package_
         .unwrap();
     assert!(pass.status.success(), "{}", stdout(&pass));
 
-    let fail_root = finite_set_fixture("prefix-transform/fail");
+    let fail_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../no-mistakes-rules-quality/fixtures/rules/finite-set-consistency/prefix-transform/fail",
+    );
     let fail = Command::new(bin())
         .args(["check", "--root"])
         .arg(&fail_root)
@@ -137,4 +141,46 @@ fn finite_set_prefix_transform_filters_a_pnpm_workspace_yaml_and_a_json_package_
                 .as_str()
                 .is_some_and(|message| message.contains("packageJsonWorkspaces contains"))
     }));
+}
+
+#[test]
+fn finite_set_reads_prepared_literal_declarations() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/finite-set-consistency/registry");
+    for (config, expected) in [
+        ("pass.yml", None),
+        (
+            "unsupported.yml",
+            Some("unsupported computed or non-literal member"),
+        ),
+        ("missing.yml", Some("declaration not found")),
+    ] {
+        let out = Command::new(bin())
+            .args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join(config))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let body = stdout(&out);
+        let json: serde_json::Value =
+            serde_json::from_str(&body).unwrap_or_else(|error| panic!("{config}: {error}: {body}"));
+        let findings = json["rules"].as_array().expect("rule findings");
+        match expected {
+            Some(message) => {
+                assert!(!out.status.success(), "{config}: {body}");
+                assert!(
+                    findings.iter().any(|finding| finding["message"]
+                        .as_str()
+                        .is_some_and(|text| text.contains(message))),
+                    "{config}: {body}",
+                );
+            }
+            None => assert!(
+                out.status.success() && findings.is_empty(),
+                "{config}: {body}"
+            ),
+        }
+    }
 }

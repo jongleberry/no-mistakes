@@ -368,12 +368,23 @@ jobs:
     );
 
     let mut locations = super::super::locations::Locations::default();
-    let fallback_finding = super::super::call_bindings_map::job_field_finding(
-        ".github/workflows/caller-violations.yml#missing_all",
-        "missing_all",
-        "secrets",
-        "missing secrets".to_owned(),
-    );
+    let job = no_mistakes_rule_kernel::validate_options::ConfigPath::default()
+        .key("jobs")
+        .key("missing_all");
+    let fallback_finding = no_mistakes_rules_actions::workflow_topology_policy::LocatedFinding {
+        finding: no_mistakes_rule_kernel::finding::RuleFinding {
+            file: ".github/workflows/caller-violations.yml".to_owned(),
+            message: "missing secrets".to_owned(),
+            rule: super::RULE_ID.to_owned(),
+            line: 1,
+            import: None,
+            target: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        },
+        path: job.clone().key("secrets"),
+        fallback_path: Some(job),
+    };
     let violation_file = root.join(".github/workflows/caller-violations.yml");
     let violation_sources = crate::codebase::rules::source_store_for_files(&[violation_file]);
     let located = locations.locate(&root, &violation_sources, vec![fallback_finding]);

@@ -7,13 +7,10 @@ use std::path::PathBuf;
 
 mod activity_types;
 mod call_bindings;
-mod concurrency_behavior;
 mod concurrency_collisions;
-mod concurrency_config;
 mod forbidden_events;
 mod merge_uncertainty;
 mod secrets_inherit;
-mod support;
 
 fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(

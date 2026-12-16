@@ -13,7 +13,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const RULE_ID: &str = "required-companion-imports";
+pub use no_mistakes_rules_quality::required_companion_imports::RULE_ID;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

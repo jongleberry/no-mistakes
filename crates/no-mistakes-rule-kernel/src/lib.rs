@@ -16,5 +16,6 @@ pub mod suppression;
 pub mod validate_options;
 
 pub mod allow_usage;
+pub mod input_failure;
 #[doc(hidden)]
 pub mod paths;

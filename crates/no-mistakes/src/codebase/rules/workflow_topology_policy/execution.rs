@@ -1,13 +1,14 @@
-use super::{
-    concurrency_compile, evaluate, evaluate_call_bindings, locations, malformed, secret_inventory,
-    Options, RULE_ID,
-};
+use super::inventory::PreparedInventory;
+use super::{locations, malformed, Options, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::rules::{file_diagnostics};
+use crate::codebase::rules::file_diagnostics;
 use crate::codebase::workflow_topology::model::DiagnosticCode;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_actions::workflow_topology_policy::{
+    evaluate, evaluate_call_bindings, secret_inventory, MergeAvailability,
+};
 use std::path::Path;
 
 fn resolve_unanalyzable(
@@ -34,7 +35,7 @@ pub fn diagnostics_prepared(
 ) -> Result<AnalysisDiagnostics> {
     let mut output = AnalysisDiagnostics::default();
     let unlocated = malformed::unlocated_merge_findings(inputs.topology());
-    let availability = super::merge_availability::MergeAvailability::new(inputs.topology());
+    let availability = MergeAvailability::new(inputs.topology());
     let mut check_reusable = false;
     let mut locations = locations::Locations::default();
     for rule in config.rule_applications(RULE_ID) {
@@ -42,18 +43,17 @@ pub fn diagnostics_prepared(
         let unanalyzable = resolve_unanalyzable(config, rule)?;
         check_reusable |= opts.forbid_reusable_workflow_concurrency;
         let first_finding = output.findings.len();
-        let concurrency = concurrency_compile::compile(&opts.concurrency_policy)?;
+        let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
         let inventory = opts
             .secret_inventory
             .as_ref()
             .map(|options| options.compile())
             .transpose()?;
-        let topology_findings =
-            evaluate::lint(inputs.topology(), &opts, &concurrency, &availability);
         output
             .findings
             .extend(locations.locate(root, sources, topology_findings));
-        let call_bindings = evaluate_call_bindings::lint(inputs, &opts);
+        let call_bindings =
+            evaluate_call_bindings(inputs.topology(), &inputs.workflow_documents, &opts);
         output
             .findings
             .extend(locations.locate(root, sources, call_bindings.findings));
@@ -74,8 +74,7 @@ pub fn diagnostics_prepared(
                 });
             output.findings.extend(secret_inventory::lint(
                 root,
-                inputs,
-                sources,
+                &PreparedInventory { inputs, sources },
                 &inventory,
                 authored.map(|(path, _)| path).or(config_path),
             ));

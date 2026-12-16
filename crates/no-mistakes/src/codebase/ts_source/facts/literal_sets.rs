@@ -6,18 +6,7 @@ use oxc_ast::ast::{
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, Default, Clone)]
-pub(crate) struct LiteralSet {
-    pub line: usize,
-    pub values: BTreeSet<String>,
-    pub unsupported: BTreeSet<usize>,
-}
-
-#[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
-pub(crate) enum Target {
-    Alias(String),
-    Object(String),
-}
+pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
 
 pub(crate) type Targets = BTreeSet<Target>;
 pub(crate) type Sets = BTreeMap<Target, LiteralSet>;

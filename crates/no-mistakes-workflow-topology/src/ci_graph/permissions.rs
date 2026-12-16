@@ -6,7 +6,7 @@
 //! documented restricted default and flag it as assumed.
 
 use super::model::{Job, Workflow};
-pub use no_mistakes_rules_actions::workflow_permissions::{
+pub use crate::workflow_permissions::{
     effective_permissions_from_specs, PermissionSource, ResolvedPermissions,
 };
 

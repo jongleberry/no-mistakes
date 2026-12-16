@@ -1,24 +1,12 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{byte_offset_to_line, relative_slash_path};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use rayon::prelude::*;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::markdown_link_display_text::{
+    effective_extensions, scan_with_facts,
+};
+pub use no_mistakes_rules_quality::markdown_link_display_text::{Options, RULE_ID};
 use std::path::{Path, PathBuf};
-
-mod link_target;
-pub(crate) mod parser;
-use parser::InlineLink;
-
-pub const RULE_ID: &str = "markdown-link-display-text";
-
-const DEFAULT_EXTENSIONS: &[&str] = &[".md"];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) extensions: Vec<String>,
-}
 
 pub(crate) fn fact_candidate_files(
     root: &Path,
@@ -30,14 +18,10 @@ pub(crate) fn fact_candidate_files(
         .into_iter()
         .map(|rule| {
             let opts: Options = rule.try_rule_options()?;
-            if opts.extensions.is_empty() {
-                Ok(DEFAULT_EXTENSIONS
-                    .iter()
-                    .map(|extension| (*extension).to_string())
-                    .collect())
-            } else {
-                Ok(opts.extensions)
-            }
+            Ok(effective_extensions(&opts)
+                .into_iter()
+                .map(str::to_owned)
+                .collect())
         })
         .collect();
     let mut extensions = extensions?.into_iter().flatten().collect::<Vec<_>>();
@@ -84,49 +68,3 @@ pub(crate) fn check_with_files_sources_and_facts(
         scan_with_facts(root, &opts, &files, facts)
     })
 }
-
-fn scan_with_facts(
-    root: &Path,
-    opts: &Options,
-    files: &[PathBuf],
-    facts: &super::markdown_facts::MarkdownFactMap,
-) -> Result<Vec<RuleFinding>> {
-    let extensions = effective_extensions(opts);
-    let findings: Result<Vec<Vec<RuleFinding>>> = files
-        .par_iter()
-        .map(|path| check_file_with_facts(root, path, &extensions, facts))
-        .collect();
-    let mut findings = findings?.into_iter().flatten().collect();
-    super::sort_findings(&mut findings);
-    Ok(findings)
-}
-
-pub(crate) fn effective_extensions(opts: &Options) -> Vec<&str> {
-    if opts.extensions.is_empty() {
-        DEFAULT_EXTENSIONS.to_vec()
-    } else {
-        opts.extensions.iter().map(String::as_str).collect()
-    }
-}
-
-fn check_file_with_facts(
-    root: &Path,
-    path: &Path,
-    extensions: &[&str],
-    facts: &super::markdown_facts::MarkdownFactMap,
-) -> Result<Vec<RuleFinding>> {
-    let rel = relative_slash_path(root, path);
-    if !extensions.iter().any(|ext| rel.ends_with(ext)) {
-        return Ok(Vec::new());
-    }
-    let markdown = facts.get_for_rule(path, RULE_ID)?;
-    Ok(markdown
-        .display_links
-        .iter()
-        .cloned()
-        .filter_map(|link| link_target::finding_for_link(&rel, &markdown.source, link, extensions))
-        .collect())
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

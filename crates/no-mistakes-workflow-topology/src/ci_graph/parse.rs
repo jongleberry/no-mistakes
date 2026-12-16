@@ -140,7 +140,7 @@ fn string_list(value: Option<&Value>) -> Vec<String> {
     }
 }
 
-pub(crate) use no_mistakes_rules_actions::workflow_permissions::parse_permission_spec;
+pub(crate) use crate::workflow_permissions::parse_permission_spec;
 
 fn parse_jobs(jobs: Option<&Value>) -> Vec<Job> {
     let Some(map) = jobs.and_then(Value::as_mapping) else {

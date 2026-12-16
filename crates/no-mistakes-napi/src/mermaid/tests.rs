@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 fn fixture(name: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/rules/markdown-mermaid-validation")
+        .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-mermaid-validation")
         .join(name);
     std::fs::read_to_string(path).expect("Mermaid Markdown fixture should be readable")
 }

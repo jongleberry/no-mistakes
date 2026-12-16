@@ -1,5 +1,4 @@
 use super::{extract, Options, RULE_ID, TS_CALL_FIRST_STRING_ARGUMENT};
-use crate::codebase::ts_source::facts::literal_sets::Target;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -94,16 +93,6 @@ fn collect(
     paths.sort();
     paths.dedup();
     Ok(paths)
-}
-
-impl super::SetSpec {
-    pub(super) fn literal_key(&self) -> Option<Target> {
-        match self.kind.as_str() {
-            "ts-literal-union" => Some(Target::Alias(self.target.clone())),
-            "ts-const-object-values" => Some(Target::Object(self.target.clone())),
-            _ => None,
-        }
-    }
 }
 
 pub fn configure_sources(

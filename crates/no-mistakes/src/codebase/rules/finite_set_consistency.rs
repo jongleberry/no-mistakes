@@ -1,61 +1,17 @@
-mod comments;
-mod comparison;
 mod effort;
-mod extract;
-mod extraction_completeness;
+mod prepared;
+mod path_entries;
 use effort::diagnostics_with_lookup;
-mod literals;
-mod locate;
-mod low;
-mod markdown;
-mod object;
-mod options;
-mod scan;
-mod ts_array;
-mod ts_union;
-mod yaml;
-
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub const RULE_ID: &str = "finite-set-consistency";
-pub(crate) const TS_CALL_FIRST_STRING_ARGUMENT: &str = "ts-call-first-string-argument";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) sets: Vec<SetSpec>,
-    pub(crate) comparisons: Vec<Comparison>,
-}
-
-#[derive(Clone, Deserialize, Default)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct SetSpec {
-    pub(crate) name: String,
-    pub(crate) file: String,
-    pub(crate) kind: String,
-    pub(crate) target: String,
-    pub(crate) property: String,
-    pub(crate) pattern: String,
-    pub(crate) key: String,
-    pub(crate) min_size: usize,
-    pub(crate) strip_prefix: String,
-    pub(crate) exclude_values: std::collections::BTreeSet<String>,
-    pub(crate) exclude_prefix: String,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct Comparison {
-    pub(crate) left: String,
-    pub(crate) right: String,
-    pub(crate) mode: String,
-    pub(crate) message: Option<String>,
-}
+pub use no_mistakes_rules_quality::finite_set_consistency::{
+    Options, RULE_ID, TS_CALL_FIRST_STRING_ARGUMENT,
+};
+use no_mistakes_rules_quality::finite_set_consistency::extract;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -115,50 +71,17 @@ pub(crate) use demand::call_site_fact_files_from_inventory;
 pub use demand::configure_sources;
 pub use demand::{required_call_site_fact_files, try_required_call_site_fact_files};
 
-fn finding(
-    set: &extract::ExtractedSet,
-    comparison: &Comparison,
-    fallback: String,
-    value: &str,
-) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: set.file.clone(),
-        line: set.line,
-        message: comparison.message.clone().unwrap_or(fallback),
-        import: None,
-        target: Some(value.to_string()),
-    }
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "finite_set_consistency/tests/config_sets.rs"]
 mod config_set_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "finite_set_consistency/tests/locate.rs"]
-mod locate_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "finite_set_consistency/tests/min_size.rs"]
 mod min_size_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "finite_set_consistency/tests/object_comment.rs"]
-mod object_comment_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "finite_set_consistency/tests/object_property.rs"]
-mod object_property_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "finite_set_consistency/tests/object.rs"]
-mod object_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "finite_set_consistency/tests/path_regex.rs"]
 mod path_regex_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "finite_set_consistency/tests/ts_array.rs"]
-mod ts_array_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "finite_set_consistency/low/tests.rs"]
@@ -166,3 +89,5 @@ mod low_tests;
 
 #[cfg(test)]
 mod test_support;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod prepared_tests;

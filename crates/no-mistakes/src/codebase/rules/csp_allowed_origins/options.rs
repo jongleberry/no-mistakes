@@ -1,8 +1,9 @@
 use super::{ParsedOrigin, RULE_ID};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rules_quality::csp_allowed_origins::Application;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -40,14 +41,6 @@ pub(in crate::codebase::rules) fn validate_options(options: &Options) -> Result<
         self_origins.push(origin);
     }
     Ok(self_origins)
-}
-
-pub(super) struct Application<'a> {
-    pub(super) csp_files: Vec<PathBuf>,
-    pub(super) self_origins: Vec<ParsedOrigin>,
-    pub(super) target_files: Vec<PathBuf>,
-    pub(super) message: Option<&'a str>,
-    pub(super) unanalyzable: Unanalyzable,
 }
 
 pub(super) fn applications<'a>(

@@ -1,4 +1,4 @@
-use super::yaml::{extract_yaml_sequence_value, extract_yaml_string_selector_value};
+use no_mistakes_rules_quality::finite_set_consistency::extract::{extract_yaml_sequence_value, extract_yaml_string_selector_value};
 use std::collections::BTreeSet;
 
 pub(super) fn extract_yaml_sequence(source: &str, key: &str) -> BTreeSet<String> {

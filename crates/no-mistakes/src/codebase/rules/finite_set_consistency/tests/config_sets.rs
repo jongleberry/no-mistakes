@@ -1,14 +1,13 @@
 use super::extract::{
-    extract_markdown_table_code_cells, extract_sql_enum, extract_ts_array_literal,
-    extract_ts_const_array_property, ExtractedSet,
+    extract_markdown_table_code_cells, extract_ts_array_literal, extract_ts_const_array_property,
 };
 use super::test_support::extract_yaml_sequence;
 use super::*;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::{
     schema::{Project, RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -435,6 +434,3 @@ comparisons:
         "unexpected findings: {findings:?}"
     );
 }
-
-#[path = "config_sets/extractors.rs"]
-mod extractors;

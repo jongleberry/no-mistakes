@@ -11,11 +11,7 @@ pub struct PreparedCompanionImportPlan {
     pub(crate) import_paths: Vec<PathBuf>,
 }
 
-pub(crate) struct CompanionImportSourceCheck {
-    pub(crate) rel: String,
-    pub(crate) expected: String,
-    pub(crate) companions: Arc<Vec<PathBuf>>,
-}
+pub(crate) use no_mistakes_rules_quality::required_companion_imports::CompanionImportSourceCheck;
 
 impl PreparedCompanionImportPlan {
     pub(crate) fn new(

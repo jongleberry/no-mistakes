@@ -1,14 +1,17 @@
-use super::scan::{scan, ScanInput};
+use super::path_entries::path_regex_capture_files;
+use super::prepared::PreparedInputs;
 use super::{NoMistakesConfig, Options, RULE_ID};
 use crate::codebase::dependencies::graph::TsFactLookup;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{
-    file_allowed_by_roots_and_skip, path_filter,
-    skip_dir_set, target_roots,
+    file_allowed_by_roots_and_skip, path_filter, skip_dir_set, target_roots,
 };
+use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources;
-use anyhow::Result;
+use no_mistakes_rules_quality::finite_set_consistency::{
+    extract::PATH_REGEX_CAPTURE, scan, ScanInput,
+};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -36,15 +39,27 @@ pub(super) fn diagnostics_with_lookup(
                     .cloned()
                     .collect();
                 let files = path_filter::filter_rule_files(root, config, rule, &files)?;
+                let path_files = if opts.sets.iter().any(|spec| spec.kind == PATH_REGEX_CAPTURE) {
+                    path_regex_capture_files(
+                        root,
+                        config,
+                        rule,
+                        sources,
+                        &skip,
+                        &target_roots,
+                        &files,
+                    )?
+                } else {
+                    Vec::new()
+                };
                 scan(ScanInput {
                     root,
-                    config,
-                    rule,
+                    policy: config.effective_rule_analysis(rule)?,
                     opts: &opts,
                     files: &files,
                     target_roots: &target_roots,
-                    sources,
-                    facts,
+                    inputs: &PreparedInputs { sources, facts },
+                    path_files: &path_files,
                 })
             })
         })

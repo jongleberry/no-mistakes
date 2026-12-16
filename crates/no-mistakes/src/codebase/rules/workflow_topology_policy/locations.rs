@@ -1,6 +1,6 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::ConfigLocations;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -14,7 +14,7 @@ impl Locations {
         &mut self,
         root: &Path,
         sources: &SourceStore,
-        findings: Vec<super::LocatedFinding>,
+        findings: Vec<no_mistakes_rules_actions::workflow_topology_policy::LocatedFinding>,
     ) -> Vec<RuleFinding> {
         findings
             .into_iter()

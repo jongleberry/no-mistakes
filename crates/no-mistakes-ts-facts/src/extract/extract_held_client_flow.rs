@@ -3,8 +3,7 @@ use super::extract_held_client_binding::invalidate_expression_writes;
 use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
-use super::extract_held_client_release::release_point;
-use super::extract_held_client_release::ReleaseHelpers;
+use super::extract_held_client_release::{release_point, ReleaseHelpers};
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Statement, VariableDeclaration, VariableDeclarationKind};
@@ -67,6 +66,9 @@ impl Flow<'_> {
         exits: &mut Exits,
     ) -> bool {
         if let Some((name, arguments_may_throw, point)) = release_point(stmt) {
+            if let Statement::ExpressionStatement(expr) = stmt {
+                invalidate_expression_writes(&mut self.write_counts, active, &expr.expression);
+            }
             // Argument evaluation precedes release and can throw with the checkout held.
             let at = if arguments_may_throw {
                 if self.track_throws {

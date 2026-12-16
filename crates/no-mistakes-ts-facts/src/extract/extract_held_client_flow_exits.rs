@@ -105,13 +105,29 @@ impl Flow<'_> {
         // Conditional aliases and their predicates are bound to the same
         // lexical names: a shadowed entry key or name cannot resolve inside
         // this scope, and one created inside dies with its binding.
+        // A hidden alias still depends on the other, visible binding. A write
+        // to either outer binding invalidates the proof on every exit.
+        let versions =
+            |flow: &Self, entry: &super::extract_held_client_branch::ConditionalAlias| {
+                [&entry.name, &entry.key].map(|name| {
+                    if locals.contains(&name.as_str()) {
+                        0
+                    } else {
+                        flow.write_counts.get(name).copied().unwrap_or(0)
+                    }
+                })
+            };
         let mut hidden_entries = Vec::new();
         for hold in active.iter_mut() {
             hold.conditional.retain(|entry| {
                 let visible =
                     !locals.contains(&entry.name.as_str()) && !locals.contains(&entry.key.as_str());
                 if !visible {
-                    hidden_entries.push((hold.connect_call_start, entry.clone()));
+                    hidden_entries.push((
+                        hold.connect_call_start,
+                        entry.clone(),
+                        versions(self, entry),
+                    ));
                 }
                 visible
             });
@@ -122,6 +138,7 @@ impl Flow<'_> {
         let normal = walk(self, active, &mut paths);
         self.bindings
             .record(key, &locals, before, &self.out[before..], &inherited);
+        hidden_entries.retain(|(_, entry, before)| versions(self, entry) == *before);
         for hold in active
             .iter_mut()
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))
@@ -136,7 +153,7 @@ impl Flow<'_> {
                     hold.hidden.retain(|hidden| hidden != name);
                 }
             }
-            for (start, entry) in &hidden_entries {
+            for (start, entry, _) in &hidden_entries {
                 if *start == hold.connect_call_start {
                     hold.conditional.push(entry.clone());
                 }

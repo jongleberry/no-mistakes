@@ -53,6 +53,9 @@ impl Flow<'_> {
         if let Statement::ForOfStatement(iter) = stmt {
             self.loop_expression(&iter.right, active, exits);
         }
+        if let Statement::WhileStatement(stmt) = stmt {
+            invalidate_expression_writes(&mut self.write_counts, active, &stmt.test);
+        }
         let mut end = body_start;
         if let Statement::ForStatement(stmt) = stmt {
             if let Some(init) = stmt.init.as_ref().and_then(ForStatementInit::as_expression) {
@@ -78,6 +81,9 @@ impl Flow<'_> {
         exits: &mut Exits,
     ) {
         let end = stmt.span().end;
+        if let Statement::WhileStatement(stmt) = stmt {
+            invalidate_expression_writes(&mut self.write_counts, active, &stmt.test);
+        }
         let mut carried = active.len();
         let mut start = stmt.span().start;
         if let Statement::ForStatement(loop_stmt) = stmt {

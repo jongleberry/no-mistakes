@@ -45,6 +45,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let shadowed = rules_path(RULE, "fixture", "shadowed-fresh-release");
     let iterations = rules_path(RULE, "fixture", "later-iterations");
     let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
+    let hidden = rules_path(RULE, "fixture", "hidden-conditions");
     let correlated = rules_path(RULE, "fixture", "correlated-branch-aliases");
 
     let reports = assert_saved_fixture_report(
@@ -257,6 +258,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 flow_shapes.join(".no-mistakes.yml"),
             ),
             (
+                "hidden_conditions",
+                hidden.clone(),
+                hidden.join(".no-mistakes.yml"),
+            ),
+            (
                 "correlated_branch_aliases",
                 correlated.clone(),
                 correlated.join(".no-mistakes.yml"),
@@ -302,6 +308,15 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let flow_shapes = &reports["flow_shapes"];
     assert_eq!(flow_shapes["exitCode"], 1);
     assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 78);
+
+    let hidden = reports["hidden_conditions"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let lines: Vec<_> = hidden
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [12, 24, 36, 48, 60, 72]);
 
     let correlated = &reports["correlated_branch_aliases"];
     assert_eq!(correlated["exitCode"], 1);

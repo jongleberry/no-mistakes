@@ -1,6 +1,10 @@
 use super::{PathOrigin, Projector};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::{Expression, ObjectPropertyKind};
+use oxc_ast::{
+    ast::{Expression, IdentifierReference, ObjectPropertyKind, PropertyKey},
+    AstKind,
+};
+use oxc_syntax::symbol::SymbolId;
 
 impl<'a> Projector<'a, '_> {
     pub(in super::super) fn object_shape(
@@ -19,28 +23,32 @@ impl<'a> Projector<'a, '_> {
         depth: usize,
         project: fn(PathOrigin, &'b Expression<'a>) -> T,
     ) -> (FxHashMap<String, T>, bool) {
+        self.project_keys(expression, depth, None, project)
+    }
+
+    // With a requested key, unknown means that key can be supplied.
+    // A rest object can still have unknown properties unrelated to it.
+    pub(super) fn project_keys<'b, T>(
+        &mut self,
+        expression: &'b Expression<'a>,
+        depth: usize,
+        requested: Option<&str>,
+        project: fn(PathOrigin, &'b Expression<'a>) -> T,
+    ) -> (FxHashMap<String, T>, bool) {
         let mut paths = FxHashMap::default();
         let mut unknown = false;
         if depth >= 16 || !self.take() {
             return (paths, true);
         }
-        let expression = match expression.get_inner_expression() {
+        let object = match expression.get_inner_expression() {
             Expression::Identifier(id) => {
-                let Some(symbol) = self.binding_symbol(id) else {
+                let Some(init) = self.object_initializer(id, depth, requested) else {
                     return (paths, true);
                 };
-                if !self.safe_uses(symbol, depth + 1) {
-                    return (paths, true);
-                }
-                let Some(init) = self.const_init(id) else {
-                    return (paths, true);
-                };
-                return self.project_object(init, depth + 1, project);
+                return self.project_keys(init, depth + 1, requested, project);
             }
-            other => other,
-        };
-        let Expression::ObjectExpression(object) = expression else {
-            return (paths, true);
+            Expression::ObjectExpression(object) => object,
+            _ => return (paths, true),
         };
         if object.properties.len() > 32 {
             return (paths, true);
@@ -49,9 +57,11 @@ impl<'a> Projector<'a, '_> {
             match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
                     let (spread_paths, opaque) =
-                        self.project_object(&spread.argument, depth + 1, project);
+                        self.project_keys(&spread.argument, depth + 1, requested, project);
                     // An unknown spread may replace any earlier property.
-                    if opaque {
+                    if opaque
+                        && !requested.is_some_and(|key| self.spread_excludes(&spread.argument, key))
+                    {
                         paths.retain(|key, _| self.spread_excludes(&spread.argument, key));
                         unknown = true;
                     }
@@ -61,9 +71,11 @@ impl<'a> Projector<'a, '_> {
                     return (FxHashMap::default(), true);
                 }
                 ObjectPropertyKind::ObjectProperty(property) => {
-                    let key = (!property.key.is_computed())
-                        .then(|| crate::ast::property_key_name(&property.key))
-                        .flatten();
+                    let key = (!property.key.is_computed()
+                        || (requested.is_some()
+                            && matches!(property.key, PropertyKey::StringLiteral(_))))
+                    .then(|| crate::ast::property_key_name(&property.key))
+                    .flatten();
                     let Some(key) = key else {
                         paths.clear();
                         unknown = true;
@@ -71,6 +83,9 @@ impl<'a> Projector<'a, '_> {
                     };
                     if key == "__proto__" || key.contains('.') {
                         return (FxHashMap::default(), true);
+                    }
+                    if requested.is_some_and(|name| name != key) {
+                        continue;
                     }
                     let mut origin = self.origin(&property.value, depth + 1);
                     if object.span.start < self.call_offset
@@ -83,5 +98,48 @@ impl<'a> Projector<'a, '_> {
             }
         }
         (paths, unknown)
+    }
+
+    fn object_initializer(
+        &mut self,
+        id: &IdentifierReference<'a>,
+        depth: usize,
+        requested: Option<&str>,
+    ) -> Option<&'a Expression<'a>> {
+        let symbol = self.binding_symbol(id)?;
+        if self.safe_uses(symbol, depth + 1) {
+            return self.const_init(id);
+        }
+        requested?;
+        let init = self.const_init(id)?;
+        self.copied_defaults(symbol, init).then_some(init)
+    }
+
+    // Object spread copies own data properties without passing the original
+    // reference. Restrict this exception to direct copies of closed literals.
+    fn copied_defaults(&mut self, symbol: SymbolId, init: &Expression<'a>) -> bool {
+        let Expression::ObjectExpression(object) = init.get_inner_expression() else {
+            return false;
+        };
+        if self.exported.contains(&symbol.index())
+            || object.properties.len() > 32
+            || !object
+                .properties
+                .iter()
+                .all(|p| matches!(p, ObjectPropertyKind::ObjectProperty(_)))
+        {
+            return false;
+        }
+        let semantic = self.semantic;
+        let nodes = semantic.nodes();
+        semantic
+            .scoping()
+            .get_resolved_references(symbol)
+            .all(|reference| {
+                let parent = nodes.parent_id(reference.node_id());
+                self.take()
+                    && matches!(nodes.kind(parent), AstKind::SpreadElement(_))
+                    && matches!(nodes.parent_kind(parent), AstKind::ObjectExpression(_))
+            })
     }
 }

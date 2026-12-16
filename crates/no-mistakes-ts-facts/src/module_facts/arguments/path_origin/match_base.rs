@@ -24,7 +24,8 @@ impl<'a> Projector<'a, '_> {
         if self.statically_undefined(options, 0) {
             return MatchBase::Disabled;
         }
-        let (mut properties, unknown) = self.project_object(options, 0, |_, value| value);
+        let (mut properties, unknown) =
+            self.project_keys(options, 0, Some("matchBase"), |_, value| value);
         let Some(value) = properties.remove("matchBase") else {
             return if unknown {
                 MatchBase::Unknown

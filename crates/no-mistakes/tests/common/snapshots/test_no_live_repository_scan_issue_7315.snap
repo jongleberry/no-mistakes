@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "computed.test.ts",
+          "import": "globSync",
+          "line": 6,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { [\"matchBase\"]: false, [key]: true, cwd: process.cwd() });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "computed.test.ts",
+          "import": "globSync",
+          "line": 7,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { [\"matchBase\"]: true, cwd: process.cwd() });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "defaults.test.ts",
+          "import": "globSync",
+          "line": 14,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { ...escaped, cwd: process.cwd() });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "defaults.test.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { ...mutable, cwd: process.cwd() });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "rest.test.ts",
+          "import": "globSync",
+          "line": 8,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { ...other, cwd: process.cwd() });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "rest.test.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures\", { ...options, cwd: process.cwd() });",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

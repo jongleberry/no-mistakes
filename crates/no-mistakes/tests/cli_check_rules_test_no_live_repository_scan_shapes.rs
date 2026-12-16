@@ -178,6 +178,18 @@ fn issue_6420_check_json_snapshot() {
 }
 
 #[test]
+fn issue_7315_match_base_option_shapes_check_json_snapshot() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-7315", "");
+    crate::check_json_snapshot::assert_saved_fixture_report(
+        "test_no_live_repository_scan_issue_7315",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}
+
+#[test]
 fn issue_7228_match_base_and_inexact_prefixes_check_json_snapshot() {
     let root =
         crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-7228", "");

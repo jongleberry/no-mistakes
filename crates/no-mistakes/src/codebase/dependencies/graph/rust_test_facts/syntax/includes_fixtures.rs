@@ -69,10 +69,12 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     let last = standard_name(mac).map(ToString::to_string);
-    if matches!(
-        last.as_deref(),
-        Some("include" | "include_str" | "include_bytes")
-    ) && could_shadow_include(parsed, mac)
+    let shadowed = could_shadow_include(parsed, mac);
+    if shadowed
+        && matches!(
+            last.as_deref(),
+            Some("include" | "include_str" | "include_bytes")
+        )
     {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
@@ -86,7 +88,10 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                 } else {
                     "file:"
                 };
-                parsed.fixture_refs.push(format!("{prefix}{path}"));
+                let certainty = if shadowed { "computed:" } else { "" };
+                parsed
+                    .fixture_refs
+                    .push(format!("{certainty}{prefix}{path}"));
             } else {
                 parsed.unresolved_fixture_read = true;
             }

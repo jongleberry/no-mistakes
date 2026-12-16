@@ -98,12 +98,12 @@ impl<'a> Returns<'a> {
                 }
             }
             Expression::ArrayExpression(array) if elements => {
-                for item in array
-                    .elements
-                    .iter()
-                    .filter_map(|item| item.as_expression())
-                {
-                    self.adopt(item, global, false, out);
+                for item in &array.elements {
+                    if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = item {
+                        self.adopt(&spread.argument, global, true, out);
+                    } else if let Some(expr) = item.as_expression() {
+                        self.adopt(expr, global, false, out);
+                    }
                 }
             }
             Expression::CallExpression(call) if !elements => self.call(call, global, out),

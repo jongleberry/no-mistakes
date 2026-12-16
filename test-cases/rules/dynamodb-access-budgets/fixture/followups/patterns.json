@@ -1,0 +1,9 @@
+{
+  "scenarios": [
+    { "scenario": "history", "source": "simulated", "events": [
+      { "operation": "query", "table": "orders", "index": "byDate", "requests": 2, "evaluatedItems": 5, "visibleRows": 3 },
+      { "operation": "getItem", "table": "users", "requests": 1, "scannedCount": 0, "visibleRows": 1 },
+      { "operation": "query", "table": "orders", "index": "byDate", "requests": 1, "scannedCount": 2, "visibleRows": 1 }
+    ] }
+  ]
+}

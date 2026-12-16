@@ -1298,6 +1298,8 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
   const budgetsTypes = readFileSync(join(packageRoot, "dynamodb-budgets-types.d.ts"), "utf8");
   for (const name of [
     "DynamoMetricEvent",
+    "DynamoUsageTotals",
+    "DynamoAccessPattern",
     "DynamoMetricsInput",
     "DynamoScenarioBudget",
     "DynamodbAccessBudgetsOptions",
@@ -1307,5 +1309,24 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
     "DynamodbBudgetsReport",
   ]) {
     assert.match(budgetsTypes, new RegExp(`export interface ${name}\\b`));
+  }
+  assert.match(budgetsTypes, /DynamoScenarioSummary extends DynamoUsageTotals/);
+  assert.match(budgetsTypes, /accessPatterns: DynamoAccessPattern\[\];/);
+  for (const field of [
+    "requests",
+    "pages",
+    "retries",
+    "evaluatedItems",
+    "returnedItems",
+    "visibleRows",
+    "unboundedRetryFaults",
+    "lostUpdates",
+    "duplicateEffects",
+  ]) {
+    assert.ok(budgetsTypes.includes(`${field}: number | null;`));
+  }
+  for (const field of ["table", "index"]) {
+    assert.ok(budgetsTypes.includes(`${field}?: string;`));
+    assert.ok(budgetsTypes.includes(`${field}: string | null;`));
   }
 });

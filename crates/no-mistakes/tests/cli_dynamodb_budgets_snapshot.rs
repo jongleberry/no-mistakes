@@ -4,6 +4,8 @@ use std::path::PathBuf;
 fn dynamodb_access_budgets_check_json_snapshot() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-budgets/fixture");
+    let followups = base.join("followups");
+    let scope = base.join("project-scope");
     let cost = base.join("cost-amplification");
     let capacity = base.join("capacity-and-source");
     let sanitize = base.join("sanitization-reject");
@@ -49,6 +51,19 @@ fn dynamodb_access_budgets_check_json_snapshot() {
                 base.join("missing-source/.no-mistakes.yml"),
             ),
             (
+                "incomplete",
+                followups.clone(),
+                followups.join("incomplete.yml"),
+            ),
+            (
+                "advisory",
+                followups.clone(),
+                followups.join("advisory.yml"),
+            ),
+            ("empty", followups.clone(), followups.join("empty.yml")),
+            ("included", scope.clone(), scope.join("project-include.yml")),
+            ("excluded", scope.clone(), scope.join("project-exclude.yml")),
+            (
                 "cost-amplification",
                 cost.clone(),
                 cost.join(".no-mistakes.yml"),
@@ -80,6 +95,7 @@ fn dynamodb_access_budgets_check_json_snapshot() {
 
     assert_eq!(reports["duplicate"]["exitCode"], 2);
     assert_eq!(reports["empty-report"]["exitCode"], 1);
+    assert_eq!(reports["advisory"]["exitCode"], 0);
     assert_eq!(reports["cost-amplification"]["exitCode"], 1);
     assert_eq!(reports["capacity-and-source"]["exitCode"], 1);
     assert_eq!(reports["sanitization-reject"]["exitCode"], 1);

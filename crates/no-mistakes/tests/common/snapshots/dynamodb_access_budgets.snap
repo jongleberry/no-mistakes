@@ -22,6 +22,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "advisory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `pages` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-pages"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `requests` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-requests"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `retries` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-retries"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `scannedCount` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-evaluated-items"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `duplicateEffects` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-duplicate-effects"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `lostUpdates` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-lost-updates"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `retryBounded` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-retry-bound"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "capacity-and-source": {
     "exitCode": 1,
     "report": {
@@ -188,6 +257,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: .no-mistakes.yml:4: invalid options for rule `dynamodb-access-budgets`: Duplicate DynamoDB budget for scenario `retry`. Combine its limits and requiredFaults in one budget.\n"
   },
+  "empty": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<inline-options>",
+          "line": 1,
+          "message": "No DynamoDB scenarios were recorded for the `<default>` cost budget. Supply metrics with at least one scenario.",
+          "rule": "dynamodb-access-budgets",
+          "target": "missing-cost-scenario"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "empty-report": {
     "exitCode": 1,
     "report": {
@@ -205,6 +294,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing-fault-scenario"
         }
       ],
+      "warnings": []
+    }
+  },
+  "excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -270,6 +371,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "included": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/orders/metrics/faults.json",
+          "line": 1,
+          "message": "Scenario `orders-throttling` recorded 1 fault event(s) with unbounded retries.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unbounded-fault-retry"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `pages` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-pages"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `requests` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-requests"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `retries` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-retries"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `lookup` omitted `scannedCount` on one or more events. Record it to verify the budget.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-evaluated-items"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `duplicateEffects` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-duplicate-effects"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `lostUpdates` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-lost-updates"
+        },
+        {
+          "file": "incomplete.json",
+          "line": 1,
+          "message": "Scenario `recover` omitted `retryBounded` on a fault event. Record it to verify fault recovery.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "{",
+          "target": "unknown-retry-bound"
+        }
+      ],
       "warnings": []
     }
   },

@@ -1,3 +1,4 @@
+pub use super::counts::{Count, DynamoAccessPattern, Totals};
 use serde::{Deserialize, Serialize};
 
 /// Provenance of metrics fed to DynamoDB budget analysis.
@@ -34,16 +35,20 @@ pub enum DynamoFaultKind {
 pub struct DynamoMetricEvent {
     #[serde(default = "default_unknown_op")]
     pub operation: String,
-    #[serde(default = "default_one")]
-    pub requests: u64,
-    #[serde(default = "default_one")]
-    pub pages: u64,
+    #[serde(default, alias = "tableName")]
+    pub table: Option<String>,
+    #[serde(default, alias = "indexName")]
+    pub index: Option<String>,
     #[serde(default)]
-    pub retries: u64,
+    pub requests: Option<u64>,
+    #[serde(default)]
+    pub pages: Option<u64>,
+    #[serde(default)]
+    pub retries: Option<u64>,
     #[serde(default, alias = "evaluatedItems")]
-    pub scanned_count: u64,
+    pub scanned_count: Option<u64>,
     #[serde(default, alias = "returnedItems")]
-    pub count: u64,
+    pub count: Option<u64>,
     #[serde(default)]
     pub visible_rows: Option<u64>,
     #[serde(default)]
@@ -55,17 +60,13 @@ pub struct DynamoMetricEvent {
     #[serde(default)]
     pub retry_bounded: Option<bool>,
     #[serde(default)]
-    pub lost_updates: u64,
+    pub lost_updates: Option<u64>,
     #[serde(default)]
-    pub duplicate_effects: u64,
+    pub duplicate_effects: Option<u64>,
 }
 
 fn default_unknown_op() -> String {
     "unknown".to_owned()
-}
-
-fn default_one() -> u64 {
-    1
 }
 
 /// One scenario record inside a sanitized DynamoDB metrics file.
@@ -146,19 +147,16 @@ pub struct DynamoScenarioSummary {
     pub scenario: String,
     pub source: DynamoMetricSource,
     pub cardinality: Option<u64>,
-    pub requests: u64,
-    pub pages: u64,
-    pub retries: u64,
-    pub evaluated_items: u64,
-    pub returned_items: u64,
-    pub visible_rows: u64,
+    #[serde(flatten)]
+    pub totals: Totals,
+    pub access_patterns: Vec<DynamoAccessPattern>,
     pub scan_to_visible_ratio: Option<f64>,
     pub read_capacity_units: DynamoCapacityTotal,
     pub write_capacity_units: DynamoCapacityTotal,
     pub observed_faults: Vec<DynamoFaultKind>,
-    pub unbounded_retry_faults: u64,
-    pub lost_updates: u64,
-    pub duplicate_effects: u64,
+    pub unbounded_retry_faults: Count,
+    pub lost_updates: Count,
+    pub duplicate_effects: Count,
     #[serde(skip)]
     pub(super) partial: super::DynamoPartialTelemetry,
 }

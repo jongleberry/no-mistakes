@@ -56,8 +56,14 @@ fn history_scan_amplification_and_sort_key_range_behave_as_expected() {
         .iter()
         .find(|s| s.scenario == "app-level-filter-same-count")
         .unwrap();
-    assert_eq!(app_filter.returned_items, app_filter.evaluated_items);
-    assert_eq!(app_filter.visible_rows, 12);
+    assert_eq!(
+        app_filter.totals.returned_items,
+        app_filter.totals.evaluated_items
+    );
+    assert_eq!(
+        Option::<u64>::from(app_filter.totals.visible_rows),
+        Some(12)
+    );
 }
 
 #[test]
@@ -235,8 +241,8 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
 
     let noop_opts: DynamodbAccessBudgetsOptions =
         serde_yaml::from_str("defaultBudget:\n  maxRequests: 5\n").unwrap();
-    let empty_ok = evaluate_metrics_report(&[("empty.json".into(), empty)], &noop_opts).unwrap();
-    assert!(empty_ok.violations.is_empty());
+    let empty_cost = evaluate_metrics_report(&[("empty.json".into(), empty)], &noop_opts).unwrap();
+    assert_eq!(empty_cost.violations[0].target, "missing-cost-scenario");
 
     let no_inputs = evaluate_metrics_report(&[], &fault_opts);
     assert!(no_inputs.is_err());
@@ -296,4 +302,121 @@ fn empty_rule_inputs_keep_aggregate_provenance_only_when_complete() {
     assert_eq!(complete.violations[0].file, "<discovery>");
     let partial = evaluate_loaded_metrics(&inputs, &options, 2).unwrap();
     assert!(partial.violations.is_empty());
+}
+
+fn saved_metrics(name: &str) -> no_mistakes_dynamodb_engine::budgets::model::DynamoMetricsInput {
+    let path = fixture_file("followups", name);
+    parse_sanitized_metrics(&path, &std::fs::read_to_string(&path).unwrap()).unwrap()
+}
+
+#[test]
+fn missing_measurements_are_not_evidence_of_safe_cost_or_recovery() {
+    let options: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        &std::fs::read_to_string(fixture_file("followups", "limits.yml")).unwrap(),
+    )
+    .unwrap();
+    let report = evaluate_metrics_report(
+        &[("incomplete.json".into(), saved_metrics("incomplete.json"))],
+        &options,
+    )
+    .unwrap();
+    let summary = serde_json::to_value(&report.scenarios).unwrap();
+    for key in [
+        "evaluatedItems",
+        "scanToVisibleRatio",
+        "returnedItems",
+        "requests",
+        "pages",
+        "retries",
+    ] {
+        assert_eq!(summary[0].get(key), Some(&serde_json::Value::Null), "{key}");
+    }
+    for key in ["unboundedRetryFaults", "lostUpdates", "duplicateEffects"] {
+        assert_eq!(summary[1].get(key), Some(&serde_json::Value::Null), "{key}");
+    }
+    for target in [
+        "unknown-evaluated-items",
+        "unknown-requests",
+        "unknown-pages",
+        "unknown-retries",
+        "unknown-retry-bound",
+        "unknown-lost-updates",
+        "unknown-duplicate-effects",
+    ] {
+        assert!(
+            report.violations.iter().any(|v| v.target == target),
+            "{target}"
+        );
+    }
+    assert_eq!(report.violations.len(), 7);
+}
+
+#[test]
+fn partial_counts_preserve_proven_breaches_and_allow_explicit_fault_exceptions() {
+    let metrics = [("partial.json".into(), saved_metrics("partial.json"))];
+    let mut options: DynamodbAccessBudgetsOptions = serde_yaml::from_str(
+        &std::fs::read_to_string(fixture_file("followups", "partial.yml")).unwrap(),
+    )
+    .unwrap();
+    let report = evaluate_metrics_report(&metrics, &options).unwrap();
+    for target in [
+        "budget-requests",
+        "budget-evaluated-items",
+        "budget-amplification",
+        "lost-updates",
+        "duplicate-effects",
+        "unbounded-fault-retry",
+        "unknown-retry-bound",
+    ] {
+        assert!(
+            report.violations.iter().any(|v| v.target == target),
+            "{target}"
+        );
+    }
+    let budget = options.default_budget.as_mut().unwrap();
+    budget.allow_duplicate_effects = true;
+    budget.allow_unbounded_fault_retries = true;
+    budget.allow_lost_updates = true;
+    let report = evaluate_metrics_report(&metrics, &options).unwrap();
+    assert!(!report.violations.iter().any(|v| v.target.contains("fault")
+        || v.target.contains("lost")
+        || v.target.contains("duplicate")
+        || v.target == "unknown-retry-bound"));
+}
+
+#[test]
+fn access_patterns_are_sorted_and_counted_separately() {
+    let report = evaluate_metrics_report(
+        &[("patterns.json".into(), saved_metrics("patterns.json"))],
+        &Default::default(),
+    )
+    .unwrap();
+    let summary = serde_json::to_value(&report.scenarios[0]).unwrap();
+    assert_eq!(summary["requests"], 4);
+    let groups = summary["accessPatterns"].as_array().unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0]["operation"], "getItem");
+    assert_eq!(groups[0]["table"], "users");
+    assert_eq!(groups[0]["evaluatedItems"], 0);
+    assert_eq!(groups[1]["index"], "byDate");
+    assert_eq!(groups[1]["requests"], 3);
+    assert_eq!(groups[1]["evaluatedItems"], 7);
+}
+
+#[test]
+fn a_nonempty_file_cannot_hide_an_empty_inline_cost_payload() {
+    let config: serde_yaml::Value = serde_yaml::from_str(
+        &std::fs::read_to_string(fixture_file("followups", "empty.yml")).unwrap(),
+    )
+    .unwrap();
+    let options: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_value(config["rules"][0]["options"].clone()).unwrap();
+    let report = evaluate_metrics_report(
+        &[("patterns.json".into(), saved_metrics("patterns.json"))],
+        &options,
+    )
+    .unwrap();
+    assert_eq!(report.violations.len(), 1);
+    assert_eq!(report.violations[0].file, "<inline-options>");
+    assert_eq!(report.violations[0].target, "missing-cost-scenario");
 }

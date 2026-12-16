@@ -1,4 +1,6 @@
 mod aggregate;
+mod counts;
+mod empty;
 mod evaluate;
 mod faults;
 pub mod model;
@@ -18,7 +20,6 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(super) struct DynamoPartialTelemetry {
     pub read_capacity_min: Option<f64>,
     pub write_capacity_min: Option<f64>,
-    pub missing_visible_rows: bool,
 }
 
 /// Aggregate sanitized DynamoDB runtime/synthetic metrics and check budgets.
@@ -52,14 +53,18 @@ fn evaluate(
 ) -> Result<DynamodbBudgetsReport> {
     options.validate()?;
     let mut scenarios: Vec<DynamoScenarioSummary> = Vec::new();
-    for (file, input) in inputs {
+    let mut violations = Vec::new();
+    let files = inputs.iter().map(|(file, input)| (file.as_str(), input));
+    let inline = options
+        .metrics
+        .iter()
+        .map(|input| ("<inline-options>", input));
+    for (file, input) in files.chain(inline) {
+        if input.scenarios.is_empty() {
+            empty::check_empty_costs(file, options, &mut violations);
+        }
         for scenario in &input.scenarios {
             scenarios.push(aggregate_scenario(file, scenario));
-        }
-    }
-    if let Some(inline) = &options.metrics {
-        for scenario in &inline.scenarios {
-            scenarios.push(aggregate_scenario("<inline-options>", scenario));
         }
     }
     scenarios.sort_by(|a, b| {
@@ -68,7 +73,6 @@ fn evaluate(
             .then_with(|| a.scenario.cmp(&b.scenario))
     });
 
-    let mut violations = Vec::new();
     for summary in &scenarios {
         evaluate_scenario(summary, options, &mut violations);
     }

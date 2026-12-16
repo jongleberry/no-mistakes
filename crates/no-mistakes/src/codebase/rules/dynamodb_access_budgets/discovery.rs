@@ -33,6 +33,17 @@ pub(super) fn is_metrics_file(path: &std::path::Path) -> bool {
 pub(super) fn is_unanalyzable(target: Option<&str>) -> bool {
     matches!(
         target,
-        Some("unknown-visible-rows" | "missing-metrics-source" | "unmatched-metrics")
+        Some(
+            "unknown-visible-rows"
+                | "missing-metrics-source"
+                | "unmatched-metrics"
+                | "unknown-requests"
+                | "unknown-pages"
+                | "unknown-retries"
+                | "unknown-evaluated-items"
+                | "unknown-retry-bound"
+                | "unknown-duplicate-effects"
+                | "unknown-lost-updates"
+        )
     )
 }

@@ -23,11 +23,17 @@ A named cost limit alone applies only when its scenario is recorded.
 Each scenario name must have a single budget. Splitting its cost and fault
 requirements across entries could hide one requirement when metrics arrive.
 
+Missing measurements follow the analysis policy. Confirmed overruns remain violations.
+
 - Evaluations exceeding `maxRequests`, `maxPages`, `maxRetries`, `maxEvaluatedItems`, `maxReadCapacityUnits`, or `maxWriteCapacityUnits`.
 - Excessive scan amplification (`scannedCount / visibleRows > maxScanToVisibleRatio`), including application-level filters where `count == scannedCount` but `visibleRows` is small.
 - Missing consumed capacity when `requireCapacityKnown: true` (keeping omitted capacity as `unknown` and distinguishing `simulated` from `measured` sources).
 - Unbounded retries under fault injection, lost updates (`lostUpdates > 0`), duplicate side effects (`duplicateEffects > 0`), or missing `requiredFaults`.
 - Raw metrics payloads containing DynamoDB `item` / `items` / `attributes` or tenant key values (`tenantId`, `tenantKey`, `pkValue`, `skValue`).
+
+A query returning 12 visible rows could have evaluated thousands of items. Without a measured evaluated count, neither the item limit nor the amplification ratio can be verified. Missing request, page and retry measurements likewise leave their respective caps unverified. A partial total can still prove that a limit was exceeded.
+
+A recorded fault establishes that a scenario ran. Recovery also needs evidence that retries were bounded and that no updates were lost or effects duplicated. Each missing measurement produces its own finding unless that invariant was explicitly waived. An empty metrics payload cannot establish compliance with a cost or capacity limit.
 
 ## Valid example
 

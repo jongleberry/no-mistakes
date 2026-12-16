@@ -9,7 +9,9 @@
           "requests": 1,
           "retries": 1,
           "fault": "throttling",
-          "retryBounded": true,
+          "retryBounded": false,
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
           "writeCapacityUnits": 2.0
         }
       ]

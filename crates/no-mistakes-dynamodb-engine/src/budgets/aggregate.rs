@@ -1,62 +1,51 @@
+use super::counts::{usage, Count};
 use super::model::{
-    DynamoCapacityTotal, DynamoFaultKind, DynamoMetricEvent, DynamoMetricsScenarioInput,
-    DynamoScenarioSummary,
+    DynamoCapacityTotal, DynamoMetricEvent, DynamoMetricsScenarioInput, DynamoScenarioSummary,
 };
 use std::collections::BTreeSet;
 
-/// Aggregate one scenario's events without synthesizing unknown capacities as zero.
+/// An omission in one event must not erase a failure observed in another.
 pub(super) fn aggregate_scenario(
     file: &str,
     input: &DynamoMetricsScenarioInput,
 ) -> DynamoScenarioSummary {
-    let mut requests = 0u64;
-    let mut pages = 0u64;
-    let mut retries = 0u64;
-    let mut evaluated_items = 0u64;
-    let mut returned_items = 0u64;
-    let mut visible_rows = 0u64;
-    let mut unbounded_retry_faults = 0u64;
-    let mut lost_updates = 0u64;
-    let mut duplicate_effects = 0u64;
-    let mut missing_visible_rows = false;
+    let (totals, access_patterns) = usage(&input.events);
+    let mut unbounded_retry_faults = Count::default();
+    let mut lost_updates = Count::default();
+    let mut duplicate_effects = Count::default();
     let mut faults = BTreeSet::new();
-
-    for ev in &input.events {
-        requests = requests.saturating_add(ev.requests);
-        pages = pages.saturating_add(ev.pages);
-        retries = retries.saturating_add(ev.retries);
-        evaluated_items = evaluated_items.saturating_add(ev.scanned_count);
-        returned_items = returned_items.saturating_add(ev.count);
-        match ev.visible_rows {
-            Some(rows) => visible_rows = visible_rows.saturating_add(rows),
-            None => missing_visible_rows = true,
+    for event in &input.events {
+        if let Some(kind) = event.fault {
+            faults.insert(kind);
         }
-        lost_updates = lost_updates.saturating_add(ev.lost_updates);
-        duplicate_effects = duplicate_effects.saturating_add(ev.duplicate_effects);
-        record_fault(ev, &mut faults, &mut unbounded_retry_faults);
+        // Fault invariants require evidence for every injected fault. Explicit
+        // failures on ordinary events must also remain visible.
+        if event.fault.is_some() || event.retry_bounded.is_some() {
+            unbounded_retry_faults.add(event.retry_bounded.map(|bounded| u64::from(!bounded)));
+        }
+        if event.fault.is_some() || event.lost_updates.is_some() {
+            lost_updates.add(event.lost_updates);
+        }
+        if event.fault.is_some() || event.duplicate_effects.is_some() {
+            duplicate_effects.add(event.duplicate_effects);
+        }
     }
 
-    let scan_to_visible_ratio = if !missing_visible_rows && visible_rows > 0 {
-        Some(evaluated_items as f64 / visible_rows as f64)
-    } else {
-        None
-    };
+    let rows = totals.visible_rows;
+    let evaluated = totals.evaluated_items;
+    let scan_to_visible_ratio = (!rows.missing && rows.minimum > 0 && !evaluated.missing)
+        .then(|| evaluated.minimum as f64 / rows.minimum as f64);
     let (read_capacity_units, read_capacity_min) =
         sum_capacity(&input.events, |e| e.read_capacity_units);
     let (write_capacity_units, write_capacity_min) =
         sum_capacity(&input.events, |e| e.write_capacity_units);
-
     DynamoScenarioSummary {
         file: file.to_owned(),
         scenario: input.scenario.clone(),
         source: input.source,
         cardinality: input.cardinality,
-        requests,
-        pages,
-        retries,
-        evaluated_items,
-        returned_items,
-        visible_rows,
+        totals,
+        access_patterns,
         scan_to_visible_ratio,
         read_capacity_units,
         write_capacity_units,
@@ -67,21 +56,7 @@ pub(super) fn aggregate_scenario(
         partial: super::DynamoPartialTelemetry {
             read_capacity_min,
             write_capacity_min,
-            missing_visible_rows,
         },
-    }
-}
-
-fn record_fault(
-    ev: &DynamoMetricEvent,
-    faults: &mut BTreeSet<DynamoFaultKind>,
-    unbounded: &mut u64,
-) {
-    if let Some(kind) = ev.fault {
-        faults.insert(kind);
-    }
-    if ev.retry_bounded == Some(false) {
-        *unbounded = unbounded.saturating_add(1);
     }
 }
 

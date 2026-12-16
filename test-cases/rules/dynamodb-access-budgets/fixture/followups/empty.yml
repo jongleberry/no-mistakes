@@ -1,0 +1,6 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metrics: { scenarios: [] }
+      defaultBudget: { maxReadCapacityUnits: 2 }

@@ -13,38 +13,7 @@ pub(super) fn evaluate_scenario(
     let Some(budget) = budget else {
         return;
     };
-    check_u64_cap(
-        summary,
-        "budget-requests",
-        "requests",
-        summary.requests,
-        budget.max_requests,
-        violations,
-    );
-    check_u64_cap(
-        summary,
-        "budget-pages",
-        "pages",
-        summary.pages,
-        budget.max_pages,
-        violations,
-    );
-    check_u64_cap(
-        summary,
-        "budget-retries",
-        "retries",
-        summary.retries,
-        budget.max_retries,
-        violations,
-    );
-    check_u64_cap(
-        summary,
-        "budget-evaluated-items",
-        "evaluated items",
-        summary.evaluated_items,
-        budget.max_evaluated_items,
-        violations,
-    );
+    super::counts::check_counts(summary, budget, violations);
     check_amplification(summary, budget, violations);
     check_capacity(summary, budget, true, violations);
     check_capacity(summary, budget, false, violations);
@@ -76,28 +45,6 @@ pub(super) fn push_violation(
     });
 }
 
-fn check_u64_cap(
-    s: &DynamoScenarioSummary,
-    target: &str,
-    label: &str,
-    actual: u64,
-    max: Option<u64>,
-    violations: &mut Vec<DynamoBudgetViolation>,
-) {
-    if let Some(limit) = max.filter(|&l| actual > l) {
-        push_violation(
-            s,
-            target,
-            format!(
-                "Scenario `{}` ({}) recorded {actual} {label}, exceeding budget {limit}.",
-                s.scenario,
-                source_name(s)
-            ),
-            violations,
-        );
-    }
-}
-
 fn check_amplification(
     s: &DynamoScenarioSummary,
     b: &DynamoScenarioBudget,
@@ -106,25 +53,36 @@ fn check_amplification(
     let Some(limit) = b.max_scan_to_visible_ratio else {
         return;
     };
-    if s.partial.missing_visible_rows && s.evaluated_items > 0 {
-        if s.visible_rows > 0 && s.evaluated_items as f64 / s.visible_rows as f64 <= limit {
+    let qualifier = if s.totals.evaluated_items.missing {
+        "at least "
+    } else {
+        ""
+    };
+    let evaluated = s.totals.evaluated_items.minimum;
+    let visible = s.totals.visible_rows.minimum;
+    if s.totals.visible_rows.missing && evaluated > 0 {
+        if !s.totals.evaluated_items.missing
+            && visible > 0
+            && evaluated as f64 / visible as f64 <= limit
+        {
             return;
         }
         let msg = format!(
-            "Scenario `{}` omitted `visibleRows` while evaluating {} items under `maxScanToVisibleRatio` ({limit:.2}).",
-            s.scenario, s.evaluated_items
+            "Scenario `{}` omitted `visibleRows` while evaluating {qualifier}{} items under `maxScanToVisibleRatio` ({limit:.2}).",
+            s.scenario, evaluated
         );
         push_violation(s, "unknown-visible-rows", msg, violations);
-    } else if s.visible_rows == 0 && s.evaluated_items > 0 {
+    } else if visible == 0 && evaluated > 0 {
         let msg = format!(
-            "Scenario `{}` evaluated {} items with 0 visible rows (budget maxScanToVisibleRatio={limit:.2}).",
-            s.scenario, s.evaluated_items
+            "Scenario `{}` evaluated {qualifier}{} items with 0 visible rows (budget maxScanToVisibleRatio={limit:.2}).",
+            s.scenario, evaluated
         );
         push_violation(s, "budget-amplification", msg, violations);
-    } else if let Some(ratio) = s.scan_to_visible_ratio.filter(|&r| r > limit) {
+    } else if visible > 0 && evaluated as f64 / visible as f64 > limit {
+        let ratio = evaluated as f64 / visible as f64;
         let msg = format!(
-            "Scenario `{}` scan-to-visible ratio {ratio:.2} ({}/{} rows) exceeds budget {limit:.2}.",
-            s.scenario, s.evaluated_items, s.visible_rows
+            "Scenario `{}` scan-to-visible ratio {qualifier}{ratio:.2} ({qualifier}{}/{} rows) exceeds budget {limit:.2}.",
+            s.scenario, evaluated, visible
         );
         push_violation(s, "budget-amplification", msg, violations);
     }
@@ -190,7 +148,7 @@ fn check_capacity(
     }
 }
 
-fn source_name(summary: &DynamoScenarioSummary) -> &'static str {
+pub(super) fn source_name(summary: &DynamoScenarioSummary) -> &'static str {
     match summary.source {
         super::model::DynamoMetricSource::Simulated => "simulated",
         super::model::DynamoMetricSource::Measured => "measured",

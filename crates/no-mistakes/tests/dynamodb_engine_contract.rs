@@ -197,6 +197,13 @@ fn dynamodb_budgets_project_scope_exclusions_and_discovery_contracts() {
     };
 
     let scope_root = base.join("fixture/project-scope");
+    let (included, report) = run_check(&scope_root, &scope_root.join("project-include.yml"));
+    assert_eq!(included, 1, "{report}");
+    assert_eq!(report["rules"][0]["target"], "unbounded-fault-retry");
+    assert_eq!(
+        report["rules"][0]["file"],
+        "apps/orders/metrics/faults.json"
+    );
     let (excl_code, excl_json) = run_check(&scope_root, &scope_root.join("project-exclude.yml"));
     assert_eq!(excl_code, 0, "{excl_json}");
     assert_eq!(excl_json["rules"], serde_json::json!([]));

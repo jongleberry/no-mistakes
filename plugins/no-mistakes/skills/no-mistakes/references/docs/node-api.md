@@ -833,7 +833,7 @@ TypeScript `@deprecated` annotation.
 | `dataPw` | `dataPw(options)` |
 | `deadExports` | `deadExports(options)` |
 | `analyzeDynamodb` | `analyzeDynamodb(options)` returns `DynamodbAnalyzeReport` with static DynamoDB operation facts. |
-| `dynamodbBudgets` | `dynamodbBudgets(options)` returns `DynamodbBudgetsReport` with aggregated scenario metrics and budget/fault violations. |
+| `dynamodbBudgets` | `dynamodbBudgets(options)` returns `DynamodbBudgetsReport` with scenario metrics, grouped `DynamoAccessPattern[]`, nullable counts and budget/fault violations. |
 | `dependencies` | `dependencies(options)` |
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |

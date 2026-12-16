@@ -1,0 +1,4 @@
+{"scenarios":[{"scenario":"partial","source":"measured","events":[
+  {"operation":"query","requests":10,"scannedCount":45,"count":4,"visibleRows":4,"fault":"throttling","retryBounded":false,"lostUpdates":1,"duplicateEffects":2},
+  {"operation":"query","visibleRows":2,"fault":"throttling"}
+]}]}

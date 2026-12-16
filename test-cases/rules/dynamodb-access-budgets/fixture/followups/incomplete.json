@@ -1,0 +1,10 @@
+{
+  "scenarios": [
+    { "scenario": "lookup", "source": "measured", "events": [
+      { "operation": "query", "visibleRows": 12 }
+    ] },
+    { "scenario": "recover", "source": "simulated", "events": [
+      { "operation": "putItem", "fault": "throttling" }
+    ] }
+  ]
+}

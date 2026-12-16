@@ -11,6 +11,12 @@ export type DynamoFaultKind =
 
 export interface DynamoMetricEvent {
   operation?: string;
+  table?: string;
+  index?: string;
+  tableName?: string;
+  indexName?: string;
+  evaluatedItems?: number;
+  returnedItems?: number;
   requests?: number;
   pages?: number;
   retries?: number;
@@ -61,24 +67,35 @@ export interface DynamodbAccessBudgetsOptions {
   exclude?: string[];
 }
 
-export interface DynamoScenarioSummary {
+/** Incomplete measurements serialize as null, including partial totals. */
+export interface DynamoUsageTotals {
+  requests: number | null;
+  pages: number | null;
+  retries: number | null;
+  evaluatedItems: number | null;
+  returnedItems: number | null;
+  visibleRows: number | null;
+}
+
+export interface DynamoAccessPattern extends DynamoUsageTotals {
+  operation: string;
+  table: string | null;
+  index: string | null;
+}
+
+export interface DynamoScenarioSummary extends DynamoUsageTotals {
   file: string;
   scenario: string;
   source: DynamoMetricSource;
   cardinality: number | null;
-  requests: number;
-  pages: number;
-  retries: number;
-  evaluatedItems: number;
-  returnedItems: number;
-  visibleRows: number;
+  accessPatterns: DynamoAccessPattern[];
   scanToVisibleRatio: number | null;
   readCapacityUnits: DynamoCapacityTotal;
   writeCapacityUnits: DynamoCapacityTotal;
   observedFaults: DynamoFaultKind[];
-  unboundedRetryFaults: number;
-  lostUpdates: number;
-  duplicateEffects: number;
+  unboundedRetryFaults: number | null;
+  lostUpdates: number | null;
+  duplicateEffects: number | null;
 }
 
 export interface DynamoBudgetViolation {

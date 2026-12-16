@@ -47,6 +47,10 @@ Inputs containing raw item payloads or raw tenant keys (`item`, `items`,
 Missing capacity totals remain `unknown` rather than being coerced to `0`, and
 `source` (`simulated` vs `measured`) is preserved in every summary.
 
+Record `requests`, `pages`, `retries` and `scannedCount` on each event when their budgets apply. For amplification include both `scannedCount` and `visibleRows`. The input aliases `evaluatedItems` and `returnedItems` map to `scannedCount` and `count`. Use explicit zeroes for measured zeroes. Missing measurements make totals `null`. A supplied payload with no scenarios triggers `missing-cost-scenario` for cost or capacity limits.
+
+Record `retryBounded`, `lostUpdates` and `duplicateEffects` on every fault event. Missing values trigger `unknown-retry-bound`, `unknown-lost-updates` and `unknown-duplicate-effects` respectively. The corresponding `allow*` options waive those invariants. A recorded unbounded retry still fails when another event omits its retry bound.
+
 ## Fix
 
 - Narrow table/index reads using partition and sort-key ranges so `evaluatedItems` matches `visibleRows`.
@@ -125,3 +129,7 @@ scoped scenario budgets.
 
 Use each scenario name once in `budgets`. Combine its cost limits and
 `requiredFaults` in the same entry. Repeated names are configuration errors.
+
+## Missing evidence
+
+Missing counts and fault-recovery evidence use `unanalyzable` (default `report`). Choose `advise` for a warning or `ignore` to suppress uncertainty. Confirmed overruns and explicit `requireCapacityKnown` failures still block.

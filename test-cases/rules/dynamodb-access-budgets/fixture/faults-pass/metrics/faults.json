@@ -43,6 +43,8 @@
           "count": 5,
           "visibleRows": 5,
           "fault": "stale_index_read",
+          "lostUpdates": 0,
+          "duplicateEffects": 0,
           "retryBounded": true,
           "readCapacityUnits": 1.0
         },

@@ -1,0 +1,15 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      unanalyzable: advise
+      metricsPaths: [incomplete.json]
+      budgets:
+        - scenario: lookup
+          maxRequests: 2
+          maxPages: 2
+          maxRetries: 2
+          maxEvaluatedItems: 20
+          maxScanToVisibleRatio: 2
+        - scenario: recover
+          requiredFaults: [throttling]

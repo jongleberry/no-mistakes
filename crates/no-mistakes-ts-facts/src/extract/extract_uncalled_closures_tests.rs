@@ -194,11 +194,11 @@ fn many_closure_bindings_preserve_independent_uses() {
 }
 
 #[test]
-fn only_direct_array_length_reads_keep_closures_uncalled() {
-    let source = include_str!("../../../../test-cases/uncalled-closures/fixture/length.ts");
-    let facts = extract_facts(source);
-    assert_eq!(
-        facts.uncalled_closures,
-        [source.find("() => 1").unwrap() as u32]
-    );
+fn harmless_reads_exempt_only_the_underlying_array() {
+    let length = include_str!("../../../../test-cases/uncalled-closures/fixture/length.ts");
+    let assertions = include_str!("../../../../test-cases/uncalled-closures/fixture/assertions.ts");
+    for (source, closure) in [(length, "() => 1"), (assertions, "() => \"\"")] {
+        let offset = source.find(closure).unwrap() as u32;
+        assert_eq!(extract_facts(source).uncalled_closures, [offset]);
+    }
 }

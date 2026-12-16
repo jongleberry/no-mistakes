@@ -12,6 +12,7 @@ use crate::fx::FxHashSet;
 pub(super) struct BindingUses<'a> {
     observed: FxHashSet<&'a str>,
     length_reads: FxHashSet<&'a str>,
+    ignored: Option<&'a str>,
     nested_callable: bool,
     disallowed_member_pos: bool,
 }
@@ -19,6 +20,22 @@ pub(super) struct BindingUses<'a> {
 impl<'a> BindingUses<'a> {
     pub(super) fn is_safe(&self, name: &str, array: bool) -> bool {
         !self.observed.contains(name) && (array || !self.length_reads.contains(name))
+    }
+
+    // Only the underlying binding gets the exception. Type assertions can
+    // reference other bindings, as in (other as typeof loaders).length.
+    fn visit_harmless_read(&mut self, expr: &Expression<'a>, length: bool) -> bool {
+        let Expression::Identifier(id) = expr.get_inner_expression() else {
+            return false;
+        };
+        let name = id.name.as_str();
+        if length {
+            self.length_reads.insert(name);
+        }
+        let previous = self.ignored.replace(name);
+        self.visit_expression(expr);
+        self.ignored = previous;
+        true
     }
 
     fn visit_callee_expr(&mut self, expr: &Expression<'a>) {
@@ -31,30 +48,27 @@ impl<'a> BindingUses<'a> {
 
 impl<'a> Visit<'a> for BindingUses<'a> {
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
-        self.observed.insert(id.name.as_str());
+        if self.ignored != Some(id.name.as_str()) {
+            self.observed.insert(id.name.as_str());
+        }
     }
 
     fn visit_static_member_expression(
         &mut self,
         member: &oxc_ast::ast::StaticMemberExpression<'a>,
     ) {
-        if !self.nested_callable && !self.disallowed_member_pos && member.property.name == "length"
+        if !self.nested_callable
+            && !self.disallowed_member_pos
+            && member.property.name == "length"
+            && self.visit_harmless_read(&member.object, true)
         {
-            if let Expression::Identifier(id) = member.object.get_inner_expression() {
-                self.length_reads.insert(id.name.as_str());
-                return;
-            }
+            return;
         }
         walk::walk_static_member_expression(self, member);
     }
 
     fn visit_expression_statement(&mut self, stmt: &oxc_ast::ast::ExpressionStatement<'a>) {
-        if !self.nested_callable
-            && matches!(
-                crate::syntax_helpers::unwrap_ts_wrappers(&stmt.expression),
-                Expression::Identifier(_)
-            )
-        {
+        if !self.nested_callable && self.visit_harmless_read(&stmt.expression, false) {
             return;
         }
         walk::walk_expression_statement(self, stmt);
@@ -63,10 +77,7 @@ impl<'a> Visit<'a> for BindingUses<'a> {
     fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
         if !self.nested_callable
             && matches!(unary.operator, UnaryOperator::Void | UnaryOperator::Typeof)
-            && matches!(
-                crate::syntax_helpers::unwrap_ts_wrappers(&unary.argument),
-                Expression::Identifier(_)
-            )
+            && self.visit_harmless_read(&unary.argument, false)
         {
             return;
         }

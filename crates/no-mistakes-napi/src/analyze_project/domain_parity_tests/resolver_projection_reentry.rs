@@ -15,15 +15,23 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
             .spawn()
             .unwrap();
         eprintln!("controlled reentry child pid: {}", child.id());
-        let outcome = child.wait_timeout(std::time::Duration::from_secs(5));
+        // 100 instrumented child runs at nice 19 sharing a CPU with three busy
+        // processes had a 15.76 s p99. Allow twice that for scheduling jitter.
+        let deadline = std::time::Duration::from_secs(32);
+        let outcome = child.wait_timeout(deadline);
         // Always reap before asserting, including timeout/errors; exited children are harmless.
         let _ = child.kill();
         let output = child.wait_with_output().unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stage = stderr
+            .lines()
+            .rev()
+            .find_map(|line| line.strip_prefix("reentry stage: "))
+            .unwrap_or("child startup");
         assert!(
             matches!(outcome, Ok(Some(status)) if status.success()),
-            "controlled reentry child did not complete successfully: {outcome:?}\n{stdout}{}",
-            String::from_utf8_lossy(&output.stderr)
+            "controlled reentry child failed during {stage} (deadline {deadline:?}): {outcome:?}\n{stdout}{stderr}"
         );
         assert!(
             stdout.contains("1 passed"),
@@ -34,6 +42,7 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
 
     // Scheduling control only: reuse the real saved fixture and actual reports.
     // This does not claim to reproduce the historical unmodified CI schedule.
+    eprintln!("reentry stage: fixture and pool setup");
     let root = repo_fixture(&["fixtures", "performance", "core-analysis"]);
     let options = json!({
         "root": root,
@@ -44,6 +53,7 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
         ]
     });
     let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+    eprintln!("reentry stage: analyze_project with shared symbol index reentry");
     let (output, yields) = pool.install(|| {
         no_mistakes::codebase::dependencies::shared_symbol_index_reentry_tests::with_one_yield(|| {
             no_mistakes::ast::with_request_parse_cache(|| {
@@ -52,6 +62,7 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
             .unwrap()
         })
     });
+    eprintln!("reentry stage: dependency assertions");
     assert_eq!(yields, 1, "the real shared index initializer must consume the hook");
     let reports = report_results(&output);
     assert_eq!(reports.len(), 2);
@@ -62,4 +73,5 @@ fn controlled_symbol_index_reentry_completes_with_known_dependencies() {
             {"path": "src/button.tsx", "depth": 1, "via": ["import", "react-render"]}
         ])
     );
+    eprintln!("reentry stage: child shutdown");
 }

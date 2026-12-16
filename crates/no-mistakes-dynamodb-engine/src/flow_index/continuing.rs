@@ -76,11 +76,9 @@ impl FlowIndex {
             .map(|id| {
                 (
                     id.0.clone(),
-                    child
-                        .copies
-                        .get(id)
-                        .copied()
-                        .filter(|_| !child.break_writes.contains(id)),
+                    child.copies.get(id).copied().filter(|value| {
+                        matches!(value, Binding::Token(_)) || !child.break_writes.contains(id)
+                    }),
                 )
             })
             .collect();

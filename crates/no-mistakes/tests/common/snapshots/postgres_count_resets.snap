@@ -50,6 +50,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "discard.sql",
+          "line": 14,
+          "message": "discard.sql:14: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.orders;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "discard.sql",
           "line": 4,
           "message": "discard.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
@@ -294,6 +302,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "view.sql",
+          "line": 17,
+          "message": "view.sql:17: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
         {
           "file": "view.sql",
           "line": 2,

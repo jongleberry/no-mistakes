@@ -10,7 +10,9 @@ pub(in super::super) fn replay(
     let mut local = BTreeMap::new();
     // Resolve both sides of each move before changing either name.
     for item in earlier.iter().filter(|item| {
-        (item.creates_table || item.column.is_none()) && item.action != ColumnAction::RenameSource
+        (item.creates_table || item.column.is_none())
+            && item.action != ColumnAction::RenameSource
+            && item.schema.as_deref() != Some("pg_temp")
     }) {
         record(catalog, item, defaults, &mut local);
     }

@@ -2,7 +2,7 @@ mod types;
 use super::TemporaryRelations;
 use crate::idents::ident_key;
 use crate::statement_facts::{ColumnAction, PendingChange};
-use sqlparser::ast::Statement;
+use sqlparser::ast::{ObjectType, Statement};
 use types::{boolean_type, copied_columns};
 use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
 impl TemporaryRelations {
@@ -17,21 +17,13 @@ impl TemporaryRelations {
             return;
         }
         let start = self.state.pending_ddl.changes.len();
-        let mut guarded_create = false;
-        let creates_table = matches!(statement, Statement::CreateTable(_));
-        if let Statement::CreateTable(table) = statement {
-            if table.temporary || super::temporary_name(&table.name) {
-                return;
-            }
-            if table.if_not_exists {
-                let name = types::create_name(&table.name, self.state.search_path.as_deref());
-                use crate::statement_facts::SqlRelationPresence as Presence;
-                match self.state.pending_ddl.presence.get(&name) {
-                    Some(Presence::Absent | Presence::RenameCandidate) => guarded_create = true,
-                    _ => return self.track_parents(statement),
-                }
-            }
-        }
+        let creates_table = matches!(
+            statement,
+            Statement::CreateTable(_) | Statement::CreateView(_)
+        );
+        let Some(guarded_create) = self.create_guard(statement) else {
+            return;
+        };
         let recursive = matches!(statement, Statement::AlterTable(table) if !table.only);
         let mut record = |name,
                           inherited: Option<String>,
@@ -178,19 +170,27 @@ impl TemporaryRelations {
                     );
                 }
             }
+            Statement::CreateView(view)
+                if !view.temporary && !super::temporary_name(&view.name) =>
+            {
+                record(&view.name, None, None, None, None, ColumnAction::View);
+            }
             Statement::Drop {
                 names,
-                object_type: sqlparser::ast::ObjectType::Table,
+                object_type: kind @ (ObjectType::Table | ObjectType::View),
                 ..
             } => {
+                let action = match kind {
+                    ObjectType::View => ColumnAction::View,
+                    _ => Other,
+                };
                 for name in names {
-                    record(name, None, None, None, None, Other);
+                    record(name, None, None, None, None, action.clone());
                 }
             }
             _ => {}
         }
-        // Outside BEGIN a statement commits immediately. Keep its evidence for
-        // checked-only files and let migration reads use the replayed catalog.
+        // Keep autocommit evidence for checked-only files.
         if self.transaction.is_none() {
             let pending = &mut self.state.pending_ddl;
             pending.committed_len = pending.changes.len();

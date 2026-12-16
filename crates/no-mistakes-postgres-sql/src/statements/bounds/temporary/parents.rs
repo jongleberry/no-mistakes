@@ -82,7 +82,11 @@ impl TemporaryRelations {
         };
         let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
-            Statement::CreateTable(table) if !table.temporary => {
+            // A qualified pg_temp declaration can supply a LIKE copy, but it never
+            // creates permanent presence or ancestry.
+            Statement::CreateTable(table)
+                if !table.temporary && !super::temporary_name(&table.name) =>
+            {
                 let edges = table
                     .inherits
                     .iter()

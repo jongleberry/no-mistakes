@@ -97,3 +97,26 @@ pub(super) fn inventory(
     }
     snapshot.into()
 }
+
+impl super::TemporaryRelations {
+    pub(super) fn create_guard(&mut self, statement: &sqlparser::ast::Statement) -> Option<bool> {
+        use crate::statement_facts::SqlRelationPresence as Presence;
+        let sqlparser::ast::Statement::CreateTable(table) = statement else {
+            return Some(false);
+        };
+        if table.temporary {
+            return None;
+        }
+        if !table.if_not_exists {
+            return Some(false);
+        }
+        let name = create_name(&table.name, self.state.search_path.as_deref());
+        match self.state.pending_ddl.presence.get(&name) {
+            Some(Presence::Absent | Presence::RenameCandidate) => Some(true),
+            _ => {
+                self.track_parents(statement);
+                None
+            }
+        }
+    }
+}

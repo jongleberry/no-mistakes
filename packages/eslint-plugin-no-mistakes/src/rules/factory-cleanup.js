@@ -1,0 +1,158 @@
+"use strict";
+
+const { binding, imported } = require("./local-policy");
+
+// Only a single synchronous call in the same statement list fixes the
+// position of a deferred read. Escapes and conditional calls give no order.
+function directCall(context, id, block) {
+  const variable = binding(context, id);
+  const reads = variable?.references.filter((ref) => !ref.init);
+  if (reads?.length !== 1 || reads[0].isWrite()) return;
+  const name = reads[0].identifier;
+  const call = name.parent;
+  if (
+    call.type === "CallExpression" &&
+    call.callee === name &&
+    !call.optional &&
+    call.parent.type === "ExpressionStatement" &&
+    call.parent.parent === block
+  )
+    return call;
+}
+
+function simpleWrites(variable, count) {
+  const writes = variable.references.filter((ref) => ref.isWrite());
+  return (
+    writes.length === count &&
+    writes[0].init &&
+    writes[0].identifier.parent.id === writes[0].identifier &&
+    writes[0].identifier.parent.parent.kind === "let"
+  );
+}
+
+// Only project a direct read across a single reset and its fallback.
+function deferredValue(context, variable, read, entries, index, cleanup) {
+  const fn = read.scope.block;
+  if (
+    fn.type !== "FunctionDeclaration" ||
+    !fn.id ||
+    fn.async ||
+    fn.generator ||
+    !simpleWrites(variable, 3) ||
+    entries.length !== 3 ||
+    index !== 0
+  )
+    return;
+  const [fallback, reset, initial] = entries;
+  const call = directCall(context, fn.id, fn.parent);
+  if (
+    !call ||
+    !initial.ref.init ||
+    initial.ref.writeExpr.parent.parent.parent !== fn.parent ||
+    initial.order[0] >= call.range[0]
+  )
+    return;
+  if (call.range[1] < reset.order[0]) return initial.ref;
+  if (call.range[0] <= fallback.order[0]) return;
+  if (cleanup === "active") return fallback.ref;
+  if (cleanup === "preserved") return reset.ref;
+}
+
+function importedValue(context, value) {
+  if (value.type !== "Identifier") return;
+  const variable = binding(context, value);
+  if (variable?.defs.length === 1 && imported(variable.defs[0])) return variable;
+}
+
+// With just the initializer and a guarded copy of the same import, taking
+// or skipping the copy cannot change the origin.
+function sameImport(context, variable, ref, prior) {
+  const write = ref.writeExpr.parent;
+  const origin = importedValue(context, ref.writeExpr);
+  return (
+    origin &&
+    write.operator === "=" &&
+    write.left === ref.identifier &&
+    prior?.ref.init &&
+    prior.ref.identifier.parent.id === prior.ref.identifier &&
+    simpleWrites(variable, 2) &&
+    importedValue(context, prior.ref.writeExpr) === origin
+  );
+}
+
+// A closure returned from try is constructed before cleanup. Its write
+// matters only when the caller invokes it before reading the binding.
+function deferredReset(context, variable, id, fallback) {
+  const block = fallback.parent.parent;
+  const owner = block.parent;
+  if (owner?.finalizer !== block) return false;
+  const fn = owner.parent.parent;
+  const declaration = fn.parent?.parent;
+  if (
+    declaration?.type !== "VariableDeclarator" ||
+    declaration.id.type !== "Identifier" ||
+    declaration.init !== fn.parent ||
+    fn.parent.callee !== fn
+  )
+    return false;
+  const closure = owner.block.body[0]?.argument;
+  if (closure?.type !== "ArrowFunctionExpression" && closure?.type !== "FunctionExpression")
+    return false;
+  if (!variable.references.some((ref) => ref.isWrite() && ref.from.variableScope.block === closure))
+    return false;
+  if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
+  const call = directCall(context, declaration.id, declaration.parent.parent);
+  return !call || call.range[0] < id.range[1];
+}
+
+// A conditional IIFE or a return before the try can bypass both writes.
+function straightLine(owner, variable) {
+  const block = variable.identifiers[0]?.parent.parent.parent;
+  if (owner.parent === block) return true;
+  const fn = owner.parent.parent;
+  const call = fn?.parent;
+  return (
+    owner.parent.body?.[0] === owner &&
+    call?.type === "CallExpression" &&
+    call.callee === fn &&
+    !fn.async &&
+    !fn.generator &&
+    call.parent.type === "ExpressionStatement" &&
+    call.parent.parent === block
+  );
+}
+
+// A protected write can be bypassed by a throw. Only trust a first,
+// simple reset or import when deciding that a cleanup fallback runs.
+function protectedFallback(context, assignment, previous, variable, deferred) {
+  if (!["??=", "||="].includes(assignment.operator) || !previous) return;
+  for (const block of context.sourceCode.getAncestors(assignment)) {
+    const owner = block.parent;
+    if (owner?.finalizer !== block) continue;
+    const prior = previous.ref.writeExpr;
+    if (prior.range[0] < owner.range[0] || prior.range[0] >= block.range[0]) continue;
+    const write = prior.parent;
+    if (
+      owner.handler ||
+      (deferred && !straightLine(owner, variable)) ||
+      block.body[0]?.expression !== assignment ||
+      write.operator !== "=" ||
+      write.left.type !== "Identifier" ||
+      owner.block.body[0]?.expression !== write
+    )
+      return "uncertain";
+    if (
+      importedValue(context, prior) &&
+      previous.status === "reached" &&
+      simpleWrites(variable, 3) &&
+      straightLine(owner, variable)
+    )
+      return "preserved";
+    if (prior.type !== "Literal") return "uncertain";
+    return (assignment.operator === "??=" ? prior.value == null : !prior.value)
+      ? "active"
+      : "inactive";
+  }
+}
+
+module.exports = { deferredValue, protectedFallback, sameImport, deferredReset };

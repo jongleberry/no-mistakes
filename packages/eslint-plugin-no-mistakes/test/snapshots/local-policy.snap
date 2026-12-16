@@ -1,4 +1,46 @@
 {
+  "cleanup.ts": [
+    [
+      5,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      12,
+      23,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      28,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      38,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      46,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      49,
+      26,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      60,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      63,
+      22,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "loop-exits.ts": [
     [
       20,

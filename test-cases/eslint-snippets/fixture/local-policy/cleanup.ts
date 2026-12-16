@@ -1,0 +1,88 @@
+import { loom as spin } from "weaving";
+
+let assigned = local;
+(() => { try { assigned = spin; return; } finally { assigned ??= local; } })();
+assigned();
+
+let unresolved = local;
+(() => { try { unresolved = unknown; } finally { unresolved ??= spin; } })();
+unresolved();
+
+let early = spin;
+function runEarly() { early(); }
+runEarly();
+(() => { try { early = null; } finally { early ??= local; } })();
+
+let late = spin;
+function runLate() { late(); }
+(() => { try { late = null; } finally { late ??= local; } })();
+runLate();
+
+let escaped = spin;
+function runLater() { escaped(); }
+schedule(runLater);
+(() => { try { escaped = null; } finally { escaped ??= local; } })();
+
+let retained = spin;
+const clear = (() => { try { return () => { retained = null; }; } finally { retained ??= local; } })();
+retained();
+clear();
+
+let replaced = spin;
+const replace = (() => { try { return () => { replaced = local; }; } finally { replaced ??= local; } })();
+replace();
+replaced();
+
+let same = spin;
+((flag) => { try { return; } finally { if (flag) same = spin; } })(unknown);
+same();
+
+let mixed = spin;
+((flag) => { try { return; } finally { if (flag) mixed = local; } })(unknown);
+mixed();
+
+let reset = local;
+(() => { try { reset = null; } finally { reset ??= spin; } })();
+reset();
+
+let restored = local;
+function runRestored() { restored(); }
+(() => { try { restored = null; } finally { restored ??= spin; } })();
+runRestored();
+
+let delayed = local;
+function delayedRun() { delayed(); }
+schedule(delayedRun);
+(() => { try { delayed = null; } finally { delayed ??= spin; } })();
+
+let neverCleared = spin;
+const unused = (() => { try { return () => { neverCleared = null; }; } finally { neverCleared ??= local; } })();
+neverCleared();
+
+let kept = local;
+function runKept() { kept(); }
+(() => { try { kept = spin; } finally { kept ||= local; } })();
+runKept();
+
+let conditional = local;
+if (unknown) (() => { try { conditional = spin; } finally { conditional ??= local; } })();
+conditional();
+
+let uncertain = spin;
+const maybeClear = (() => { try { return () => { uncertain = null; }; } finally { uncertain ??= local; } })();
+schedule(maybeClear);
+uncertain();
+
+let restoredEarly = local;
+function beforeRestore() { restoredEarly(); }
+beforeRestore();
+(() => { try { restoredEarly = null; } finally { restoredEarly ??= spin; } })();
+
+let mixedReverse = local;
+((flag) => { try { return; } finally { if (flag) mixedReverse = spin; } })(unknown);
+mixedReverse();
+
+let optionalReset = local;
+function runOptional() { optionalReset(); }
+if (unknown) (() => { try { optionalReset = null; } finally { optionalReset ??= spin; } })();
+runOptional();

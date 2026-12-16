@@ -1,5 +1,11 @@
 "use strict";
 
+const {
+  deferredValue,
+  protectedFallback,
+  sameImport,
+  deferredReset,
+} = require("./factory-cleanup");
 const { binding } = require("./local-policy");
 const { reachesExit, resetBefore } = require("./factory-paths");
 
@@ -47,31 +53,6 @@ function definite(ref, ancestors) {
     } else return false;
   }
   return false;
-}
-
-// A protected write can be bypassed by a throw. Only trust a first,
-// simple literal reset when deciding that a cleanup fallback runs.
-function protectedFallback(context, assignment, previous) {
-  if (!["??=", "||="].includes(assignment.operator) || !previous) return;
-  for (const block of context.sourceCode.getAncestors(assignment)) {
-    const owner = block.parent;
-    if (owner?.finalizer !== block) continue;
-    const prior = previous.ref.writeExpr;
-    if (prior.range[0] < owner.range[0] || prior.range[0] >= block.range[0]) continue;
-    const write = prior.parent;
-    if (
-      owner.handler ||
-      block.body[0]?.expression !== assignment ||
-      write.operator !== "=" ||
-      write.left.type !== "Identifier" ||
-      owner.block.body[0]?.expression !== write ||
-      prior.type !== "Literal"
-    )
-      return "uncertain";
-    return (assignment.operator === "??=" ? prior.value == null : !prior.value)
-      ? "active"
-      : "inactive";
-  }
 }
 
 // Resolve the incoming value where it was copied, before projecting the
@@ -160,6 +141,7 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
         .map((entry) => atInvocation(context, entry, invocations, variable.scope.block))
         .sort((a, b) => compare(b.order, a.order))
     : original.filter((entry) => visible(use.scope, entry.scope));
+  read.id = id;
   const ancestors = [...context.sourceCode.getAncestors(id), ...read.callerBlocks];
   yield* candidates(entries, read, live, context, ancestors, variable, iterations);
   const site = read.site ?? id;
@@ -183,9 +165,25 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
     // enclosing binding initialized after the function was defined.
     const future = compare(order, read.order) > 0;
     if (future && !live && scope === read.scope) continue;
-    if (entries[index].status === "uncertain") return;
-    const cleanup = protectedFallback(context, ref.writeExpr.parent, entries[index + 1]);
+    const prior = entries[index + 1];
+    if (entries[index].status === "uncertain") {
+      if (sameImport(context, variable, ref, prior)) yield ref;
+      return;
+    }
+    const deferred = !live && scope !== read.scope;
+    const cleanup = protectedFallback(context, ref.writeExpr.parent, prior, variable, deferred);
+    if (cleanup && deferred) {
+      const value = deferredValue(context, variable, read, entries, index, cleanup);
+      if (value) yield value;
+      return;
+    }
+    if (cleanup === "preserved") yield prior.ref;
     if (cleanup && cleanup !== "active") return;
+    if (
+      ["??=", "||="].includes(ref.writeExpr.parent.operator) &&
+      deferredReset(context, variable, read.id, ref.writeExpr.parent)
+    )
+      return;
     if (!cleanup && skippedFallback(entries, index, context, variable)) continue;
     if (previous) iterations.push(previous);
     try {

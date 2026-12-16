@@ -111,17 +111,19 @@ fn record(
         Ok(None) => {}
         Err(()) => {
             for owner in path {
-                // An unknown later schema cannot make a vacant earlier
-                // schema the owner of either side of a rename.
-                if !item.creates_table
-                    && lookup(
-                        catalog,
-                        &item.presence,
-                        std::slice::from_ref(owner),
-                        source,
-                        local,
-                    ) == Ok(None)
-                {
+                let candidate = lookup(
+                    catalog,
+                    &item.presence,
+                    std::slice::from_ref(owner),
+                    source,
+                    local,
+                );
+                // An ambiguous CREATE cannot evict a live namesake. Conversely,
+                // a DROP or RENAME cannot select a known vacancy.
+                if matches!(
+                    (item.creates_table, candidate),
+                    (true, Ok(Some(_))) | (false, Ok(None))
+                ) {
                     continue;
                 }
                 local.insert(key(owner, source), Possible);

@@ -79,7 +79,7 @@ The current validation graph is organized as follows:
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
   The library archive feeds three weighted shards. In
-  [run 49736666941](https://github.com/jongleberry/no-mistakes/actions/runs/49736666941)
+  run 49736666941 ([#7561](https://github.com/jongleberry/no-mistakes/pull/7561))
   the two library shards took 239 and 242 seconds and finished last because
   their build finished later. A third shard divides that work further.
   Combined archives keep two shards (`rust-coverage-shards`), and

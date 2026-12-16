@@ -78,7 +78,7 @@ pub(super) fn judge_site(
 ) -> SiteJudgment {
     let unresolved = site.binding.is_some() && site.queue_name.is_none();
     if unresolved && !defaults.has_unresolved_queue(path, site) {
-        // The extractor also records non-queue calls such as Set.add().
+        allow.abstains();
         return SiteJudgment::default();
     }
     let mut explicit_unbounded = Vec::new();

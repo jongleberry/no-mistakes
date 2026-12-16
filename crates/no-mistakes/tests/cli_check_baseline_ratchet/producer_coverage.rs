@@ -277,6 +277,12 @@ fn queue_allow_paths_baseline_requires_complete_audit_after_removal() {
     let (status, initial) = check(root, &["--write-baseline"]);
     assert_eq!(status, 0, "{initial}");
     assert_eq!(initial["baselineRatchet"]["counts"][kind]["baselined"], 2);
+    // A second config shares the baseline but cannot retire the first config's entries.
+    let (status, other) = check(root, &["--config", "resolved.yml", "--write-baseline"]);
+    assert_eq!(status, 0, "{other}");
+    let (status, preserved) = check(root, &[]);
+    assert_eq!(status, 0, "{preserved}");
+    assert_eq!(preserved["baselineRatchet"]["counts"][kind]["baselined"], 2);
     let config = root.join(".no-mistakes.yml");
     fs::copy(root.join("resolved.yml"), &config).unwrap();
     let (status, skipped) = check(root, &["--skip", "test-no-retries"]);

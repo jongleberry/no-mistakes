@@ -77,7 +77,14 @@ pub(crate) fn finish(
     let mut out = QueueAuditResult::default();
     let mut emit = |rule: &str, key: &str, selectors: &[String], usage: &AllowUsage| {
         // Keep the profile stable when the last selector disappears.
-        let profile = format!("allow-audit:queues:{key}");
+        let file = config
+            .loaded_config_path
+            .relative_to(root)
+            .unwrap_or_default();
+        let profile = format!(
+            "allow-audit:queues:{}",
+            crate::check_ratchet::fingerprint([file.as_str(), key])
+        );
         if config.baseline_ratchet.is_some()
             && config.report_unused_allow_entries == DisableDirectivePolicy::Advise
         {

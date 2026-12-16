@@ -320,3 +320,13 @@ fn queue_allow_paths_unknown_defaults_check_json_snapshot() {
         &[("unknown", root.clone(), root.join("unknown.yml"))],
     );
 }
+
+#[test]
+fn queue_allow_paths_imported_runtime_name_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-import");
+    assert_saved_fixture(
+        "queue_allow_paths_imported_runtime_name",
+        &[("runtime", root.clone(), root.join("import.yml"))],
+    );
+}

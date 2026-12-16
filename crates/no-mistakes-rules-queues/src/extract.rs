@@ -135,6 +135,14 @@ fn extract_queue_facts<'a>(
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
     if !visitor.non_queue_declarations.is_empty() {
+        // Job options and producer edges must agree on proven non-queue receivers.
+        visitor.facts.job_option_sites.retain(|site| {
+            !matches!(
+                site.binding,
+                Some(crate::extract_model::ProducerBinding::Local(at))
+                    if visitor.non_queue_declarations.contains(&at)
+            )
+        });
         visitor.facts.producers.retain(|producer| {
             !matches!(
                 producer.binding,

@@ -209,3 +209,60 @@ export async function cleanupAfterRethrowDoesNotAffectSuccessfulReturn(mode, can
       return null;
   }
 }
+
+export async function finalizerBreakCanReturnPageFromRethrow(mode, cancel, allowPartial) {
+  const page = await client.send(query);
+  switch (mode) {
+    default:
+      try {
+        if (cancel) throw new Error("cancel");
+      } catch (error) {
+        delete page.LastEvaluatedKey;
+        throw error;
+      } finally {
+        if (allowPartial) break;
+      }
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function nestedSwitchExitsBeforeCatchGuard(mode, inner) {
+  const page = await client.send(query);
+  try {
+    switch (mode) {
+      case "fallback":
+        throw new Error("fallback");
+      default:
+        switch (inner) {
+          case "first":
+            return { items: page.Items, next: page.LastEvaluatedKey };
+          default:
+            return { items: page.Items, next: page.LastEvaluatedKey };
+        }
+    }
+  } catch {
+    if (page.LastEvaluatedKey) {
+      return { items: page.Items, next: page.LastEvaluatedKey };
+    }
+  }
+  return page.Items;
+}
+
+export async function finalizerBreakTargetsItsOwnSwitch(mode, cancel) {
+  const page = await client.send(query);
+  switch (mode) {
+    default:
+      try {
+        if (cancel) throw new Error("cancel");
+      } catch (error) {
+        delete page.LastEvaluatedKey;
+        throw error;
+      } finally {
+        switch (mode) {
+          default:
+            break;
+        }
+      }
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}

@@ -56,8 +56,7 @@ impl FlowIndex {
         let mut alternate = self.expression_arm(on_false, stmt, &guard, false);
         self.join_loop_arms(stmt, first);
         let leaves_branch = |branch: &Statement<'_>| {
-            returns(branch)
-                || (self.in_cursor_switch() && super::switch_responses::leaves_case(branch))
+            returns(branch) || (self.in_cursor_switch() && self.leaves_cursor_case(branch))
         };
         let then_returns = leaves_branch(&stmt.consequent);
         let else_returns = stmt.alternate.as_ref().is_some_and(leaves_branch);

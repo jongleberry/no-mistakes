@@ -1,9 +1,7 @@
-use super::{expressions::State, switch_responses::leaves_case};
+use super::expressions::State;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{
-    ArrowFunctionExpression, CatchClause, Function, ReturnStatement, Statement, TryStatement,
-};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{ArrowFunctionExpression, CatchClause, Function, Statement, TryStatement};
+use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 pub(crate) struct CursorCatch {
@@ -59,16 +57,24 @@ impl FlowIndex {
         }
         self.install_expression_state(entry.expect("cursor catch entry"));
         self.visit_catch_clause(handler);
-        // A return from finally can override an abrupt catch exit.
+        // A return or break from finally can override an abrupt catch exit.
         // Cleanup alone does not make that exit reach the next statement.
-        let finalizer_returns = stmt.finalizer.as_ref().is_some_and(|block| {
-            let mut finder = ReturnFinder::default();
+        let finalizer_overrides = stmt.finalizer.as_ref().is_some_and(|block| {
+            let mut finder = FinalizerExit {
+                found: false,
+                can_break: self.in_cursor_switch(),
+            };
             finder.visit_block_statement(block);
-            finder.0
+            finder.found
         });
-        let caught = (finalizer_returns || !handler.body.body.last().is_some_and(leaves_case))
-            .then(|| self.expression_state());
-        let protected_completes = finalizer_returns
+        let caught = (finalizer_overrides
+            || !handler
+                .body
+                .body
+                .last()
+                .is_some_and(|statement| self.leaves_cursor_case(statement)))
+        .then(|| self.expression_state());
+        let protected_completes = finalizer_overrides
             || !stmt
                 .block
                 .body
@@ -100,12 +106,30 @@ impl FlowIndex {
     }
 }
 
-#[derive(Default)]
-struct ReturnFinder(bool);
+struct FinalizerExit {
+    found: bool,
+    can_break: bool,
+}
 
-impl<'a> Visit<'a> for ReturnFinder {
-    fn visit_return_statement(&mut self, _stmt: &ReturnStatement<'a>) {
-        self.0 = true;
+impl<'a> Visit<'a> for FinalizerExit {
+    fn visit_statement(&mut self, stmt: &Statement<'a>) {
+        match stmt {
+            Statement::ReturnStatement(_) => self.found = true,
+            Statement::BreakStatement(stmt) => {
+                self.found |= self.can_break && stmt.label.is_none();
+            }
+            Statement::SwitchStatement(_)
+            | Statement::ForStatement(_)
+            | Statement::ForInStatement(_)
+            | Statement::ForOfStatement(_)
+            | Statement::WhileStatement(_)
+            | Statement::DoWhileStatement(_) => {
+                let outer = std::mem::replace(&mut self.can_break, false);
+                walk::walk_statement(self, stmt);
+                self.can_break = outer;
+            }
+            _ => walk::walk_statement(self, stmt),
+        }
     }
 
     fn visit_function(&mut self, _function: &Function<'a>, _flags: ScopeFlags) {}

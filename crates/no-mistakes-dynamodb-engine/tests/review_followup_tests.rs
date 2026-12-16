@@ -138,4 +138,7 @@ fn a_switch_break_preserves_both_possible_try_and_catch_origins() {
     assert!(operations[12].ambiguous_pagination_response);
     assert_eq!(operations[13].pagination, Page::ContinuationTokenDropped);
     assert_eq!(operations[14].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(operations[15].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(operations[16].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(operations[17].pagination, Page::ContinuationTokenHandled);
 }

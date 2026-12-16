@@ -123,22 +123,32 @@ impl FlowIndex {
     fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
         for statement in statements {
             self.visit_statement(statement);
-            if leaves_case(statement) {
+            if self.leaves_cursor_case(statement) {
                 return None;
             }
         }
         Some(self.expression_state())
     }
-}
 
-pub(super) fn leaves_case(statement: &Statement<'_>) -> bool {
-    match statement {
-        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
-        Statement::BreakStatement(statement) => statement.label.is_none(),
-        Statement::BlockStatement(block) => block.body.last().is_some_and(leaves_case),
-        Statement::IfStatement(branch) => {
-            leaves_case(&branch.consequent) && branch.alternate.as_ref().is_some_and(leaves_case)
+    pub(super) fn leaves_cursor_case(&self, statement: &Statement<'_>) -> bool {
+        match statement {
+            Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+            Statement::BreakStatement(statement) => statement.label.is_none(),
+            Statement::BlockStatement(block) => block
+                .body
+                .last()
+                .is_some_and(|stmt| self.leaves_cursor_case(stmt)),
+            Statement::IfStatement(branch) => {
+                self.leaves_cursor_case(&branch.consequent)
+                    && branch
+                        .alternate
+                        .as_ref()
+                        .is_some_and(|stmt| self.leaves_cursor_case(stmt))
+            }
+            Statement::SwitchStatement(switch) => {
+                self.terminal_cursor_switches.contains(&switch.span.start)
+            }
+            _ => false,
         }
-        _ => false,
     }
 }

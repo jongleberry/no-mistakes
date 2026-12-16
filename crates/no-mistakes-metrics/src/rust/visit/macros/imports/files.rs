@@ -18,27 +18,35 @@ pub(super) fn no_reader(_: &Path) -> Option<String> {
     None
 }
 
+/// A bare `#[macro_use]`, or a `#[cfg_attr(..., macro_use)]` that may add one.
 pub(super) fn has_macro_use(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| attr.path().is_ident("macro_use"))
+    attrs
+        .iter()
+        .any(|attr| attr.path().is_ident("macro_use") || conditional(attr, "macro_use"))
 }
 
 /// A `#[path]`, or a `#[cfg_attr(..., path = ...)]` that may set one, makes the
-/// module's location unknown.
-fn has_path_attr(item: &ItemMod) -> bool {
+/// module's location unknown. A `#[cfg_attr(..., macro_use)]` makes its macros
+/// unknown: whether they leak depends on a configuration this file cannot see.
+fn is_unknown(item: &ItemMod) -> bool {
     item.attrs.iter().any(|attr| {
-        attr.path().is_ident("path")
-            || (attr.path().is_ident("cfg_attr")
-                && attr
-                    .meta
-                    .require_list()
-                    .map_or(true, |list| mentions_path(list.tokens.clone())))
+        attr.path().is_ident("path") || conditional(attr, "path") || conditional(attr, "macro_use")
     })
 }
 
-fn mentions_path(tokens: TokenStream) -> bool {
+/// A `cfg_attr` that mentions `name` anywhere, or whose list cannot be read.
+fn conditional(attr: &Attribute, name: &str) -> bool {
+    attr.path().is_ident("cfg_attr")
+        && attr
+            .meta
+            .require_list()
+            .map_or(true, |list| mentions(list.tokens.clone(), name))
+}
+
+fn mentions(tokens: TokenStream, name: &str) -> bool {
     tokens.into_iter().any(|token| match token {
-        TokenTree::Ident(ident) => ident == "path",
-        TokenTree::Group(group) => mentions_path(group.stream()),
+        TokenTree::Ident(ident) => ident == name,
+        TokenTree::Group(group) => mentions(group.stream(), name),
         _ => false,
     })
 }
@@ -74,7 +82,7 @@ pub(super) fn leaked_from_mod(
 ) -> Vec<Option<String>> {
     let name = item.ident.to_string();
     // A relocated module is not read, inline or not: its directory is unknown.
-    if has_path_attr(item) {
+    if is_unknown(item) {
         return vec![None];
     }
     if let Some((_, items)) = &item.content {

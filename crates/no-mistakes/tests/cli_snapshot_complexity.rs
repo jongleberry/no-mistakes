@@ -326,6 +326,23 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
         1,
         "{rules:#?}"
     );
+    // A bare `#[macro_use]` module leaks only the macros its file defines; a
+    // `cfg_attr` that does not mention `macro_use` leaks nothing.
+    assert_eq!(
+        by_file("src/file_modules_cfg_attr_macro_use.rs", false),
+        1,
+        "{rules:#?}"
+    );
+    // A `cfg_attr(..., macro_use)` module may leak any macro: unknown.
+    assert_eq!(
+        by_file("src/file_modules_cfg_attr_macro_use.rs", true),
+        1,
+        "{rules:#?}"
+    );
+    // A private `use` is invisible to the parent; `pub(super)` and ancestor
+    // private `use` stay opaque.
+    assert_eq!(by_file("src/private_use.rs", false), 1, "{rules:#?}");
+    assert_eq!(by_file("src/private_use.rs", true), 2, "{rules:#?}");
     // A function import never shadows the macro; unseen or macro-named targets stay opaque.
     assert_eq!(by_file("src/namespaces.rs", false), 3, "{rules:#?}");
     assert_eq!(by_file("src/namespaces.rs", true), 7, "{rules:#?}");

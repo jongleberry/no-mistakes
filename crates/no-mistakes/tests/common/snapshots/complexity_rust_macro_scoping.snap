@@ -52,6 +52,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/file_modules_cfg_attr_macro_use.rs",
+          "line": 11,
+          "message": "function `json_after_bare_and_plain` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn json_after_bare_and_plain(ok: bool) -> serde_json::Value {",
+          "target": "json_after_bare_and_plain"
+        },
+        {
+          "file": "src/file_modules_cfg_attr_macro_use.rs",
+          "line": 19,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 19, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/file_modules_generated.rs",
           "line": 7,
           "message": "cannot verify complexity: could not analyze Rust macro arguments on line 7, column 5; repair source syntax so this check can verify the file",
@@ -290,6 +306,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "fn block_call_before_local_macro(ok: bool) -> serde_json::Value {",
           "target": "block_call_before_local_macro"
+        },
+        {
+          "file": "src/private_use.rs",
+          "line": 12,
+          "message": "function `private_use_ignored::private_use_of_macro_name` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn private_use_of_macro_name(ok: bool) -> serde_json::Value {",
+          "target": "private_use_ignored::private_use_of_macro_name"
+        },
+        {
+          "file": "src/private_use.rs",
+          "line": 28,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 28, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/private_use.rs",
+          "line": 43,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 43, column 13; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
         },
         {
           "file": "src/select.rs",

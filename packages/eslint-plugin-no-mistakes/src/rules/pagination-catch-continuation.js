@@ -192,4 +192,4 @@ function catchMayRepeatLoop(exit, target) {
   );
 }
 
-module.exports = { catchMayRepeatLoop };
+module.exports = { catchMayRepeatLoop, completionMayThrow };

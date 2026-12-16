@@ -40,9 +40,11 @@ Page bounds beyond `limit` are opt-in:
   `rowProperties` list reassigned to a slice after the fetch (`page.rows =
   page.rows.slice(0, 25)`) is also reported when the fetch asked for 26 rows,
   since the trimmed length is 25 with or without an extra row. A slice cap larger
-  than the compared literal (`slice(0, 30)` after fetching 25) is still reported; a
-  smaller cap is not. Only a slice of the same row property is understood, so
-  `page.rows = other.slice(0)` is silent. A list sliced
+  than the compared literal (`slice(0, 30)` after fetching 25) is still reported. A
+  smaller cap is not by itself, but rows appended or inserted after it can bring the
+  list back to the comparison size; bounded growth is counted, and unknown or repeated
+  growth means the cap no longer rules the check out. Only a slice of the same row
+  property is understood, so `page.rows = other.slice(0)` is silent. A list sliced
   directly at its declaration is not judged.
 
 Example: `["error", { "bounds": ["pageSize"], "rowProperties": ["rows"] }]`.

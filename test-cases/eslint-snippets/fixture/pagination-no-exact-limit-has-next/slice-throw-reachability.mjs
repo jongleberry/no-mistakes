@@ -630,3 +630,32 @@ async function appendThrowFinallyCleanupMaskedLoop(groups) {
       }
     } catch {}
 }
+async function appendThrowingReturnExpressionCatch() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return recover();
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendPlainReturnCatch() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowingReturnExpressionCatchReturns() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return recover();
+  } catch {
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}

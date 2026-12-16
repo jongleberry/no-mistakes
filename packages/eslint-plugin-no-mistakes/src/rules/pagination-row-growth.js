@@ -1,6 +1,7 @@
 "use strict";
 
 const { memberPropertyName } = require("./async-target-bindings");
+const { completionMayThrow } = require("./pagination-catch-continuation");
 const { staticPath } = require("./pagination-bounds");
 const {
   containingStatement,
@@ -86,10 +87,13 @@ function exitsBeforeTarget(call, target) {
   ) {
     return false;
   }
+  const abruptExit =
+    next.type === "ThrowStatement" ||
+    (next.type === "ReturnStatement" && completionMayThrow(next.argument));
   const reachesTarget =
     finallyReachesTarget(next, target) ||
     finalizerMayOverrideExit(next) ||
-    (next.type === "ThrowStatement" && throwCanReachTarget(next, target));
+    (abruptExit && throwCanReachTarget(next, target));
   return !reachesTarget;
 }
 

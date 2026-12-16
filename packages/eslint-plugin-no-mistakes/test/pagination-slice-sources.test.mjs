@@ -29,16 +29,16 @@ it("snapshots slice caps around caught throws", async () => {
   // loop re-entry, a break to the check, a finalizer break overriding a return, nested recovery,
   // nested-loop recovery, inner-loop repetition, middle-loop recovery, initial or intermediate
   // finalizer cleanup recovery, cleanup that survives a partial finalizer mask, cleanup rethrown by a local catch, a recoverable
-  // awaited fallback, and locally caught awaited fallbacks that can still repeat report;
+  // awaited fallback, locally caught awaited fallbacks that can still repeat, and a caught throwing return expression report;
   // returning catches, checks left inside the skipped try, outer-function finalizers, fallback
   // returns after a catch, fallback returns after an outer catch or nested outer catch, awaited
   // fallback returns without recovery, unrecovered rethrows, unbraced nested outer loops,
   // middle-loop fallback returns, initial or intermediate finalizer cleanup without recovery,
   // with a local catch, masked by an unconditional finalizer return or looped return, or hidden in an unreachable
-  // local catch, locally recovered awaited fallbacks that still return, and jumps earlier in the throw's own finalizer stay
-  // silent.
+  // local catch, locally recovered awaited fallbacks that still return, a plain return, and jumps earlier in the throw's
+  // own finalizer stay silent.
   expect(findings.map(({ line }) => line)).toEqual([
-    8, 17, 53, 65, 85, 99, 157, 195, 241, 282, 317, 364, 444, 461, 481, 546, 572,
+    8, 17, 53, 65, 85, 99, 157, 195, 241, 282, 317, 364, 444, 461, 481, 546, 572, 640,
   ]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-throws.snap`,

@@ -176,3 +176,42 @@ export async function mutatesCapturedResponse() {
   const page = await client.send(primary);
   return { items: page.Items, primary: page, removed: delete page.LastEvaluatedKey };
 }
+
+export async function spreadsItemsAfterFullResponse() {
+  const page = await client.send(primary);
+  return { page, ...{ items: page.Items } };
+}
+
+export async function spreadOverwritesFullResponse() {
+  const page = await client.send(primary);
+  return { page, ...{ page: null, items: page.Items } };
+}
+
+export async function spreadsMetadataAfterSavedItems(strip) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items, ...{ source: "orders" } };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}
+
+export async function methodOverwritesFullResponse() {
+  const page = await client.send(primary);
+  return { page, ...{ ...{ page() {}, items: page.Items } } };
+}
+
+export async function spreadsUnknownMetadataAfterSavedItems(strip, metadata) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items, ...metadata };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}

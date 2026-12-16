@@ -42,3 +42,16 @@ export async function computedArrayMaySupplyCursor(label) {
   const page = await client.send(primary);
   return { [label]: [page], items: page.Items };
 }
+
+export async function returnsPossiblyStrippedPageWithItems() {
+  const original = await client.send(primary);
+  let selected = original;
+  !original.Count && (selected = await client.send(fallback));
+  delete selected.LastEvaluatedKey;
+  return { page: original, items: original.Items };
+}
+
+export async function returnsIntactPageWithItems() {
+  const original = await client.send(primary);
+  return { page: original, items: original.Items };
+}

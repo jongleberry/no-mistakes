@@ -1,6 +1,7 @@
-use super::{name, unwrap_ast, ReturnProperty};
+use super::{name, unwrap_ast, Outcomes, ReturnProperty};
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use oxc_ast::ast::Expression;
+use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
 pub(super) struct ComputedCursor {
@@ -10,6 +11,37 @@ pub(super) struct ComputedCursor {
 }
 
 impl FlowIndex {
+    pub(in crate::ts::flow) fn finish_expression(&mut self, mut outcome: Outcomes) -> Vec<Binding> {
+        let falsy = self.false_outcome(&mut outcome);
+        let Some(mut state) = self.join_expression_states(outcome.truthy, falsy) else {
+            return Vec::new();
+        };
+        let items = std::mem::take(&mut state.items);
+        self.install_expression_state(state);
+        items
+    }
+
+    pub(super) fn intact_returned_responses<'a>(
+        &self,
+        properties: impl Iterator<Item = &'a ReturnProperty>,
+    ) -> FxHashSet<usize> {
+        properties
+            .filter(|property| !property.uncertain)
+            .flat_map(|property| &property.bindings)
+            .filter_map(|binding| {
+                let Binding::Call(call) = *binding else {
+                    return None;
+                };
+                self.mutations
+                    .get(&call)
+                    .is_none_or(|state| {
+                        !state.possible_cursor_strip && state.stripped & CURSOR == 0
+                    })
+                    .then_some(call)
+            })
+            .collect()
+    }
+
     pub(super) fn computed_return_cursor(&self, value: &Expression<'_>) -> Option<ComputedCursor> {
         let Expression::ComputedMemberExpression(member) = unwrap_ast(value) else {
             return None;

@@ -4,6 +4,7 @@ use super::super::{
     control_flow::name,
     literals::{prop_key_name, unwrap_ast},
 };
+use super::expressions::Outcomes;
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use computed_cursor::ComputedCursor;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
@@ -41,15 +42,7 @@ impl FlowIndex {
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         self.reconcile_computed_cursors(properties.values());
-        let forwarded_responses = properties
-            .values()
-            .filter(|property| !property.uncertain)
-            .flat_map(|property| &property.bindings)
-            .filter_map(|binding| match binding {
-                Binding::Call(call) => Some(*call),
-                _ => None,
-            })
-            .collect();
+        let forwarded_responses = self.intact_returned_responses(properties.values());
         for property in properties.into_values() {
             self.record_returned_property(property, may_supply_cursor, &forwarded_responses);
         }

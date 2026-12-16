@@ -11,7 +11,7 @@ pub(super) struct State {
     mutations: FxHashMap<usize, crate::flow_index::Fields>,
     bindings: Vec<FxHashMap<String, Option<Binding>>>,
     paths: Vec<Path>,
-    items: Vec<Binding>,
+    pub(super) items: Vec<Binding>,
 }
 
 #[derive(Default)]
@@ -83,16 +83,6 @@ impl FlowIndex {
         self.join_expression_states(outcomes.falsy.take(), outcomes.nullish.take())
     }
 
-    pub(super) fn finish_expression(&mut self, mut outcome: Outcomes) -> Vec<Binding> {
-        let falsy = self.false_outcome(&mut outcome);
-        let Some(mut state) = self.join_expression_states(outcome.truthy, falsy) else {
-            return Vec::new();
-        };
-        let items = std::mem::take(&mut state.items);
-        self.install_expression_state(state);
-        items
-    }
-
     pub(super) fn expression_value<'a>(
         &mut self,
         expr: &Expression<'a>,
@@ -106,7 +96,12 @@ impl FlowIndex {
             Expression::ConditionalExpression(expr) => {
                 return self.conditional_outcomes(expr, capture_items)
             }
-            _ => self.visit_expression(expr),
+            _ => {
+                if self.branch_test {
+                    self.inspect_computed_cursor_test(expr);
+                }
+                self.visit_expression(expr);
+            }
         }
         let items = capture_items
             .then(|| self.return_binding(expr))

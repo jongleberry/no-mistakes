@@ -27,8 +27,35 @@ impl FlowIndex {
         {
             self.conditional(|flow| flow.visit_expression_branches(stmt));
         } else {
+            self.inspect_computed_cursor_test(&stmt.test);
             self.visit_expression(&stmt.test);
             self.conditional(|flow| flow.visit_branches(stmt));
+        }
+    }
+
+    pub(super) fn inspect_computed_cursor_test(&mut self, test: &Expression<'_>) {
+        use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
+        match unwrap_ast(test) {
+            Expression::UnaryExpression(expr) if expr.operator.is_not() => {
+                self.inspect_computed_cursor_test(&expr.argument);
+            }
+            Expression::BinaryExpression(expr)
+                if matches!(expr.operator, StrictEquality | StrictInequality) =>
+            {
+                if self.absence_literal(&expr.right) {
+                    self.inspect_computed_cursor_test(&expr.left);
+                } else if self.absence_literal(&expr.left) {
+                    self.inspect_computed_cursor_test(&expr.right);
+                }
+            }
+            Expression::ComputedMemberExpression(member)
+                if member
+                    .static_property_name()
+                    .is_some_and(|key| key == "LastEvaluatedKey") =>
+            {
+                self.read_field(&member.object, "LastEvaluatedKey");
+            }
+            _ => {}
         }
     }
 
@@ -42,7 +69,9 @@ impl FlowIndex {
     }
 
     fn visit_expression_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
+        let previous = std::mem::replace(&mut self.branch_test, true);
         let mut test = self.expression_value(&stmt.test, false);
+        self.branch_test = previous;
         let on_false = self.false_outcome(&mut test);
         let guard = self.leftovers_guard(&stmt.test);
         let incoming = if test.truthy.is_some() && on_false.is_some() {

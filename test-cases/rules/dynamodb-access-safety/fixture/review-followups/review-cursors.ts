@@ -340,3 +340,27 @@ export async function returnsOnlyOneItemByContract(early) {
   if (early) return page.Items;
   return { next: page["LastEvaluatedKey"], items: page.Items, removed: delete page.LastEvaluatedKey };
 }
+
+export async function onlyReturnsItemsWhenComputedCursorIsAbsent() {
+  const page = await client.send(primary);
+  if (!page["LastEvaluatedKey"]) return page.Items;
+  return page;
+}
+
+export async function checksComputedCursorWithinComposedGuard(force) {
+  const page = await client.send(primary);
+  if (!page["LastEvaluatedKey"] && force) return page.Items;
+  return page;
+}
+
+export async function returnsItemsWithoutInspectingDynamicProperty(key) {
+  const page = await client.send(primary);
+  if (!page[key]) return page.Items;
+  return page;
+}
+
+export async function maySkipComputedCursorInspection(force) {
+  const page = await client.send(primary);
+  if (force || !page["LastEvaluatedKey"]) return page.Items;
+  return page;
+}

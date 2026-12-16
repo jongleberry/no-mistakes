@@ -1,0 +1,32 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "label": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    },
+    "envelopes": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "payload": { "dataType": "widgets", "ordinalPosition": 2 }
+      }
+    },
+    "partial_envelopes": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "payload": { "dataType": "widgets" }
+      }
+    }
+  },
+  "views": {
+    "envelope_view": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "payload": { "dataType": "widgets", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

@@ -1,12 +1,21 @@
 use super::{BaseRel, StarScope};
 use crate::idents::{ident_key, relation_part_key, relation_suffix_key};
-use crate::statements::SqlStarScopeLevel;
+use crate::statements::{SqlStarColumnAliasedRelation, SqlStarScopeLevel};
 use sqlparser::ast::Ident;
 
 impl StarScope {
     pub(in crate::statements::select::stars) fn to_level(&self) -> SqlStarScopeLevel {
         SqlStarScopeLevel {
             relations: self.relation_names(),
+            column_aliased_relations: self
+                .rels
+                .iter()
+                .filter(|rel| !rel.column_aliases.is_empty())
+                .map(|rel| SqlStarColumnAliasedRelation {
+                    relation: rel.table.clone(),
+                    column_aliases: rel.column_aliases.clone(),
+                })
+                .collect(),
             explicit_columns: self.explicit_columns.clone(),
             has_opaque: self.has_opaque_relation,
         }

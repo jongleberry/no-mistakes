@@ -111,7 +111,7 @@ pub(super) fn push_factor(
                 explicit_columns,
                 has_column_aliases,
                 is_local_derived: is_cte,
-                is_opaque: is_cte || has_column_aliases,
+                is_opaque: is_cte,
                 physical_target: false,
                 hidden_by_join_alias: false,
                 depth: 0,

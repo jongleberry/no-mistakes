@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "label": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    },
+    "pub_holder": {
+      "columns": {
+        "p": { "dataType": "public.widgets", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

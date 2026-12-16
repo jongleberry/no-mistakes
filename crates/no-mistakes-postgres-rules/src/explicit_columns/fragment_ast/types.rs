@@ -1,13 +1,19 @@
+use no_mistakes_postgres_sql::statements::SqlStarColumnAliasedRelation;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(in crate::explicit_columns) struct FragmentScopeLevel {
     pub(in crate::explicit_columns) relations: Vec<String>,
+    pub(in crate::explicit_columns) column_aliased_relations: Vec<SqlStarColumnAliasedRelation>,
     pub(in crate::explicit_columns) explicit_columns: Vec<String>,
     pub(in crate::explicit_columns) has_opaque: bool,
 }
 
 impl FragmentScopeLevel {
     pub(in crate::explicit_columns) fn is_empty(&self) -> bool {
-        self.relations.is_empty() && self.explicit_columns.is_empty() && !self.has_opaque
+        self.relations.is_empty()
+            && self.column_aliased_relations.is_empty()
+            && self.explicit_columns.is_empty()
+            && !self.has_opaque
     }
 
     pub(in crate::explicit_columns) fn into_levels(self) -> Vec<Self> {

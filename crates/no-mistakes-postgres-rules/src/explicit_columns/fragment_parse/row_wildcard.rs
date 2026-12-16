@@ -6,6 +6,7 @@ use super::token_scopes::{
     enclosing_function, is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,
 };
 use super::FragmentContext;
+pub(in crate::explicit_columns) use levels::context_level;
 use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity, relation_part_key};
 use no_mistakes_postgres_sql::star_projection::{
     classify_qualified_wildcard, QualifiedWildcardTarget,

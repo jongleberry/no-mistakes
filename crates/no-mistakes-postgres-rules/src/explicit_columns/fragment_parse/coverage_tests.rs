@@ -119,3 +119,71 @@ fn parenthesized_row_wildcard_token_fallback_edges() {
         vec![None]
     );
 }
+
+#[test]
+fn column_alias_scope_levels_cover_ctes_outer_scopes_and_join_hiding() {
+    use super::super::fragment_ast::types::FragmentStarKind;
+
+    let cte_sql = "WITH c AS (SELECT 1) SELECT (x).* FROM c AS x(a), widgets AS w WHERE id =";
+    let stars = extract_fragment_stars(cte_sql, None);
+    let cte_level = stars
+        .iter()
+        .find_map(|star| match &star.kind {
+            FragmentStarKind::ParenthesizedIdent {
+                ident,
+                scope_levels,
+                ..
+            } if ident == "x" => scope_levels.first(),
+            _ => None,
+        })
+        .expect("CTE alias wildcard scope");
+    assert!(cte_level.has_opaque);
+    assert!(cte_level.column_aliased_relations.is_empty());
+    assert!(cte_level
+        .explicit_columns
+        .iter()
+        .any(|column| column == "a"));
+
+    let outer_sql = "SELECT l.* FROM contacts AS address(id, renamed_addr) CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS l WHERE ";
+    let stars = extract_fragment_stars(outer_sql, None);
+    let outer_levels = stars
+        .iter()
+        .find_map(|star| match &star.kind {
+            FragmentStarKind::ParenthesizedIdent {
+                ident,
+                scope_levels,
+                ..
+            } if ident == "payload" => Some(scope_levels),
+            _ => None,
+        })
+        .expect("outer column-alias wildcard scopes");
+    assert!(outer_levels.iter().any(|level| {
+        level.column_aliased_relations.iter().any(|aliased| {
+            aliased.relation == "contacts" && aliased.column_aliases == ["id", "renamed_addr"]
+        })
+    }));
+
+    let inner = super::tokenize("contacts AS c(id, renamed_addr) JOIN widgets AS w ON true");
+    let mut joined = super::FragmentContext::default();
+    super::parenthesized_join::extract(&inner, Some("j"), &mut joined);
+    assert!(joined.column_aliased_relations.iter().any(|aliased| {
+        aliased.relation.0 == "contacts" && aliased.relation.1.as_deref() == Some("j")
+    }));
+
+    let scope = super::OuterScope {
+        column_aliased_relations: vec![
+            super::FragmentColumnAliasedRelation {
+                relation: ("contacts".to_string(), Some("c".to_string())),
+                column_aliases: vec!["id".to_string()],
+            },
+            super::FragmentColumnAliasedRelation {
+                relation: ("widgets".to_string(), Some("x".to_string())),
+                column_aliases: vec!["id".to_string()],
+            },
+        ],
+        ..Default::default()
+    };
+    let visible = super::token_scopes::join_output::visible(scope, &["c".to_string()]);
+    assert_eq!(visible.column_aliased_relations.len(), 1);
+    assert_eq!(visible.column_aliased_relations[0].relation.0, "widgets");
+}

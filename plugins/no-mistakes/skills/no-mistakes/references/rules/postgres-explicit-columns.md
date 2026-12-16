@@ -86,6 +86,12 @@ such as `(w).*` resolves column names across visible inner and outer
 lateral/correlated scopes before falling back to table aliases (reporting
 table-typed columns against their table, keeping non-table composite columns
 clean, and preserving uncertainty when catalog coverage is incomplete).
+Positional column aliases on a catalog table overlay the catalog's ordered
+column names: `payload` in `envelopes AS e(envelope_id)` still has the type of
+the second catalog column. A uniform-width `VALUES` subquery with aliases
+covering that width supplies those aliases as fixed output names, and a bare
+literal supplies PostgreSQL's `?column?` output name; unknown widths or
+incomplete catalogs still preserve uncertainty.
 Even when one column matches, another relation in the same scope could
 expose that name. If its columns are unknown, the rule reports the statement
 as unanalyzable. A static cast such as `(w::widgets).*` resolves against the cast

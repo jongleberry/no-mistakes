@@ -1,7 +1,7 @@
 use super::super::super::{
-    fragment_ast::types::{FragmentScopeLevel, FragmentStarKind},
+    fragment_ast::types::FragmentStarKind,
     fragment_ast::FragmentStar,
-    fragment_parse::FragmentContext,
+    fragment_parse::{context_level, FragmentContext},
     resolve::{
         resolve_known_relation, resolve_parenthesized_ident, ParenthesizedIdentQuery,
         ResolvedStarTarget, ScopeLevelRef,
@@ -64,7 +64,7 @@ impl FileScanner<'_> {
             .collect();
         let mut levels = scope_levels.clone();
         if *needs_ctx_fallback {
-            let fallback = ctx_scope_level(star.returning, ctx);
+            let fallback = context_level(ctx, star.returning);
             if !fallback.is_empty() {
                 levels.push(fallback);
             }
@@ -91,6 +91,7 @@ impl FileScanner<'_> {
             .iter()
             .map(|level| ScopeLevelRef {
                 relations: &level.relations,
+                column_aliased_relations: &level.column_aliased_relations,
                 explicit_columns: &level.explicit_columns,
                 has_opaque: level.has_opaque,
             })
@@ -120,33 +121,5 @@ impl FileScanner<'_> {
                 );
             }
         }
-    }
-}
-
-fn ctx_scope_level(returning: bool, ctx: &FragmentContext) -> FragmentScopeLevel {
-    let mut relations = Vec::new();
-    if returning {
-        if let Some((target, _)) = &ctx.mutation_target {
-            relations.push(target.clone());
-        }
-    }
-    for pair @ (rel, _) in &ctx.from_relations {
-        if !ctx.ctes.iter().any(|c| c == rel)
-            && !ctx.column_aliased_relations.iter().any(|c| c == pair)
-            && !relations.iter().any(|r| r == rel)
-        {
-            relations.push(rel.clone());
-        }
-    }
-    let has_opaque = !ctx.derived_aliases.is_empty()
-        || ctx.has_derived_from
-        || ctx
-            .from_relations
-            .iter()
-            .any(|(r, _)| ctx.ctes.iter().any(|c| c == r));
-    FragmentScopeLevel {
-        relations,
-        explicit_columns: ctx.explicit_columns.clone(),
-        has_opaque,
     }
 }

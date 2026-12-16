@@ -5,6 +5,7 @@ use no_mistakes_postgres_sql::idents::ident_key;
 use no_mistakes_postgres_sql::star_projection::{
     classify_qualified_wildcard, QualifiedWildcardTarget,
 };
+use no_mistakes_postgres_sql::statements::SqlStarColumnAliasedRelation;
 use sqlparser::ast::{Expr, Ident, ObjectName};
 
 pub(super) fn collect_qualified(
@@ -153,12 +154,22 @@ fn build_scope_level(rels: &[Rel]) -> FragmentScopeLevel {
         if rel.table == SYNTHETIC_TARGET {
             continue;
         }
-        level
-            .explicit_columns
-            .extend(rel.explicit_columns.iter().cloned());
-        if rel.is_opaque || rel.has_column_aliases {
+        if rel.has_column_aliases && !rel.is_local_derived && !rel.table.is_empty() {
+            level
+                .column_aliased_relations
+                .push(SqlStarColumnAliasedRelation {
+                    relation: rel.table.clone(),
+                    column_aliases: rel.explicit_columns.clone(),
+                });
+        } else {
+            level
+                .explicit_columns
+                .extend(rel.explicit_columns.iter().cloned());
+        }
+        if rel.is_opaque {
             level.has_opaque = true;
         } else if !rel.is_local_derived
+            && !rel.has_column_aliases
             && !rel.table.is_empty()
             && !level
                 .relations

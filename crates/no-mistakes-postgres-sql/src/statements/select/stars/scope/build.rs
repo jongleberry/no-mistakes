@@ -32,6 +32,7 @@ impl StarScope {
             table,
             alias,
             has_column_aliases: false,
+            column_aliases: Vec::new(),
             hidden_by_join_alias: false,
         });
     }

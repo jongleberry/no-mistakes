@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/queries.sql",
+          "line": 3,
+          "message": "sql/queries.sql:3: unknown-row-wildcard: SELECT * on `(u).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (u).* FROM (SELECT 1::text) AS u;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 4,
+          "message": "sql/queries.sql:4: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (p).* FROM (SELECT 1) AS x, pub_holder;",
+          "target": "widgets"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 5,
+          "message": "sql/queries.sql:5: unknown-row-wildcard: SELECT * on `(p).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (p).* FROM (SELECT 1) AS x, pub_holder, uncatalogued AS uc;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/queries.sql",
+          "line": 4,
+          "message": "sql/queries.sql:4: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (p).* FROM (SELECT 1) AS x, pub_holder;",
+          "target": "widgets"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -165,19 +165,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
-          "line": 52,
-          "message": "src/queries.ts:52: unknown-row-wildcard: SELECT * on `(w).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "query(`SELECT (w).* FROM widgets AS w(w, label)`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/queries.ts",
           "line": 54,
-          "message": "src/queries.ts:54: unknown-row-wildcard: SELECT * on `(address).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "message": "src/queries.ts:54: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
           "sourceLine": "query(`SELECT (address).* FROM contacts AS address(id, renamed_addr)`);",
-          "target": "unanalyzable"
+          "target": "contacts"
         },
         {
           "file": "src/queries.ts",
@@ -373,22 +365,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/fragments.ts",
-          "line": 65,
-          "message": "src/fragments.ts:65: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * on `(w).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "const q = sql`SELECT (w).* FROM widgets AS w(w, label) WHERE 1 = 1`;",
-          "target": "select-star"
-        },
-        {
-          "file": "src/fragments.ts",
-          "line": 77,
-          "message": "src/fragments.ts:77: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * on `(address).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "const q = sql`SELECT (address).* FROM contacts AS address(id, renamed_addr) WHERE 1 = 1`;",
-          "target": "select-star"
-        },
-        {
-          "file": "src/fragments.ts",
           "line": 89,
           "message": "src/fragments.ts:89: postgres-explicit-columns has unresolved SQL for select-star: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
           "rule": "postgres-explicit-columns",
@@ -464,6 +440,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT (payload).* FROM envelopes, (SELECT 1 AS a) AS payload WHERE 1 = 1`;",
           "target": "widgets"
+        },
+        {
+          "file": "src/fragments.ts",
+          "line": 77,
+          "message": "src/fragments.ts:77: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (address).* FROM contacts AS address(id, renamed_addr) WHERE 1 = 1`;",
+          "target": "contacts"
         },
         {
           "file": "src/fragments.ts",

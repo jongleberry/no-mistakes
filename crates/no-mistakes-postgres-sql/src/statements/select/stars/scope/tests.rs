@@ -38,11 +38,13 @@ fn lateral_and_nested_scopes_preserve_inner_to_outer_levels() {
         &[
             SqlStarScopeLevel {
                 relations: vec!["contacts".to_string()],
+                column_aliased_relations: Vec::new(),
                 explicit_columns: Vec::new(),
                 has_opaque: false,
             },
             SqlStarScopeLevel {
                 relations: vec!["envelopes".to_string()],
+                column_aliased_relations: Vec::new(),
                 explicit_columns: Vec::new(),
                 has_opaque: false,
             },

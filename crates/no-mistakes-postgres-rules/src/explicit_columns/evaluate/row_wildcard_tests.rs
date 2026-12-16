@@ -121,6 +121,10 @@ export function extraBranches(extra?: SQLStatement) {
             pattern: "^rt$".to_string(),
             template: "contacts".to_string(),
         },
+        no_mistakes_postgres_engine::catalog::RuntimeTableDeclaration {
+            pattern: "^rt_envelope$".to_string(),
+            template: "envelopes".to_string(),
+        },
     ])
     .unwrap();
     rt_cat.bind_runtime_tables(&rt_patterns);
@@ -131,6 +135,38 @@ export function extraBranches(extra?: SQLStatement) {
             .findings
             .is_empty()
     );
+
+    let mut rt_alias_stmt =
+        extract_sql_statement_facts("SELECT (payload).* FROM rt_envelope AS e(id);");
+    rt_alias_stmt.path = root.join("sql/rt-alias.sql");
+    let rt_alias_eval =
+        evaluate_statement_file(&root, &rt_alias_stmt, true, &opts, &rt_cat, &FsSources);
+    assert_eq!(rt_alias_eval.findings.len(), 1);
+    assert_eq!(
+        rt_alias_eval.findings[0].finding.target.as_deref(),
+        Some("widgets")
+    );
+
+    let empty_cat = no_mistakes_postgres_engine::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"empty":{"columns":{}}}}"#,
+    )
+    .unwrap();
+    for (sql, cat) in [
+        (
+            "SELECT (id).* FROM widgets AS w(id, label, extra);",
+            &catalog,
+        ),
+        ("SELECT (x).* FROM empty AS e(x);", &empty_cat),
+    ] {
+        let mut stmt = extract_sql_statement_facts(sql);
+        stmt.path = root.join("sql/invalid-alias-overlay.sql");
+        let eval = evaluate_statement_file(&root, &stmt, true, &opts, cat, &FsSources);
+        assert_eq!(
+            eval.findings[0].finding.target.as_deref(),
+            Some("unanalyzable"),
+            "{sql}"
+        );
+    }
 
     let mut cte_unknown = extract_sql_statement_facts(
         "WITH c AS (SELECT 1) SELECT (c).* FROM uncataloged CROSS JOIN c;",
@@ -192,4 +228,40 @@ export function extraBranches(extra?: SQLStatement) {
             Some("unanalyzable")
         );
     }
+
+    let mut view_alias_stmt = extract_sql_statement_facts(
+        "SELECT (payload).* FROM contact_envelopes AS e(renamed_address);",
+    );
+    view_alias_stmt.path = root.join("sql/view-alias.sql");
+    assert_eq!(
+        evaluate_statement_file(&root, &view_alias_stmt, true, &opts, &catalog, &FsSources)
+            .findings[0]
+            .finding
+            .target
+            .as_deref(),
+        Some("widgets")
+    );
+
+    let no_inventory_cat = no_mistakes_postgres_engine::SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"opaque_inventory":{"columns":null}}}"#,
+    )
+    .unwrap();
+    let mut no_inventory_stmt =
+        extract_sql_statement_facts("SELECT (payload).* FROM opaque_inventory AS e(id);");
+    no_inventory_stmt.path = root.join("sql/no-inventory.sql");
+    assert_eq!(
+        evaluate_statement_file(
+            &root,
+            &no_inventory_stmt,
+            true,
+            &opts,
+            &no_inventory_cat,
+            &FsSources,
+        )
+        .findings[0]
+            .finding
+            .target
+            .as_deref(),
+        Some("unanalyzable")
+    );
 }

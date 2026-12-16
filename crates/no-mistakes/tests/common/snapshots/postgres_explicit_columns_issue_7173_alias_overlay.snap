@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "alias_overlay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/queries.sql",
+          "line": 1,
+          "message": "sql/queries.sql:1: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (payload).* FROM envelopes AS e(envelope_id);",
+          "target": "widgets"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 2,
+          "message": "sql/queries.sql:2: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (renamed_payload).* FROM envelopes AS e(envelope_id, renamed_payload);",
+          "target": "widgets"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 3,
+          "message": "sql/queries.sql:3: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (payload).* FROM envelopes AS e(envelope_id), uncatalogued AS u(x);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 4,
+          "message": "sql/queries.sql:4: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (payload).* FROM partial_envelopes AS e(envelope_id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/queries.sql",
+          "line": 5,
+          "message": "sql/queries.sql:5: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT (payload).* FROM envelope_view AS e(envelope_id);",
+          "target": "widgets"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

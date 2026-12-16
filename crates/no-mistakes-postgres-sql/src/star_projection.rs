@@ -1,6 +1,6 @@
 use sqlparser::ast::{
     Distinct, Expr, OrderByExpr, OrderByKind, Query, Select, SelectItem, SetExpr, SetOperator,
-    SetQuantifier,
+    SetQuantifier, Values,
 };
 
 mod ctes;
@@ -20,6 +20,9 @@ pub fn overlay_derived_columns(query: &Query, alias_cols: &[String]) -> Option<V
     let mut body = query.body.as_ref();
     while let SetExpr::Query(inner) = body {
         body = &inner.body;
+    }
+    if let SetExpr::Values(values) = body {
+        return aliased_values_columns(values, alias_cols);
     }
     let SetExpr::Select(select) = body else {
         return None;
@@ -45,11 +48,25 @@ pub fn overlay_derived_columns(query: &Query, alias_cols: &[String]) -> Option<V
                 SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) => {
                     cols.push(crate::idents::ident_key(parts.last()?));
                 }
+                SelectItem::UnnamedExpr(Expr::Value(_)) => {
+                    cols.push("?column?".to_string());
+                }
                 _ => return None,
             }
         }
     }
     Some(cols)
+}
+
+fn aliased_values_columns(values: &Values, alias_cols: &[String]) -> Option<Vec<String>> {
+    let width = values.rows.first()?.content.len();
+    if width == 0
+        || values.rows.iter().any(|row| row.content.len() != width)
+        || alias_cols.len() < width
+    {
+        return None;
+    }
+    Some(alias_cols[..width].to_vec())
 }
 
 pub fn query_order(query: &Query) -> &[OrderByExpr] {

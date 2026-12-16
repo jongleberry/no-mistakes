@@ -30,6 +30,7 @@ fn collect(
                         .as_ref()
                         .map(|alias| relation_part_key(&ident_key(&alias.alias))),
                     has_column_aliases: false,
+                    column_aliases: Vec::new(),
                     hidden_by_join_alias: false,
                 };
                 emit(
@@ -164,6 +165,7 @@ fn target_factor(factor: &TableFactor) -> Option<BaseRel> {
                 .as_ref()
                 .map(|alias| relation_part_key(&ident_key(&alias.name))),
             has_column_aliases: false,
+            column_aliases: Vec::new(),
             hidden_by_join_alias: false,
         }),
         _ => None,

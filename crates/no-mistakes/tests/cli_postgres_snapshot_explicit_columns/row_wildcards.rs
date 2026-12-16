@@ -21,6 +21,29 @@ fn postgres_explicit_columns_parenthesized_row_wildcards_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_explicit_columns_issue_7173_alias_overlay_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    let root = rules_path(rule, "fixture", "issue-7173-alias-overlay");
+    assert_saved_fixture(
+        "postgres_explicit_columns_issue_7173_alias_overlay",
+        &[("alias_overlay", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn postgres_explicit_columns_issue_7184_derived_columns_check_json_snapshot() {
+    let rule = "postgres-explicit-columns";
+    let root = rules_path(rule, "fixture", "issue-7184-derived-columns");
+    assert_saved_fixture(
+        "postgres_explicit_columns_issue_7184_derived_columns",
+        &[
+            ("fail", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
+        ],
+    );
+}
+
+#[test]
 fn postgres_explicit_columns_row_wildcard_siblings_check_json_snapshot() {
     let rule = "postgres-explicit-columns";
     assert_saved_fixture(

@@ -50,7 +50,7 @@ fn step_top_level(
     consume_clause_relation(tokens, i, token, index, state, ctx)
 }
 
-fn consume_from_factor(
+pub(super) fn consume_from_factor(
     tokens: &[TokenWithSpan],
     mut index: usize,
     is_into: bool,
@@ -67,12 +67,11 @@ fn consume_from_factor(
             if matches!(tok.token, Token::LParen) {
                 let after = skip_paren_group(tokens, paren_i);
                 let (end, alias) = read_optional_alias(tokens, after);
-                let (end, has_col_aliases) = super::readers::consume_column_alias_list(
-                    tokens,
-                    end,
-                    &mut ctx.explicit_columns,
-                );
-                ctx.has_derived_from |= has_col_aliases;
+                let (end, alias_columns) = super::readers::consume_column_alias_list(tokens, end);
+                if let Some(columns) = alias_columns {
+                    ctx.has_derived_from = true;
+                    ctx.explicit_columns.extend(columns);
+                }
                 let inner_end = if after > paren_i + 1
                     && matches!(tokens.get(after - 1).map(|t| &t.token), Some(Token::RParen))
                 {
@@ -88,7 +87,7 @@ fn consume_from_factor(
                         ctx.derived_aliases.push(name);
                     }
                 } else {
-                    extract_parenthesized_join(inner, alias.as_deref(), ctx);
+                    super::parenthesized_join::extract(inner, alias.as_deref(), ctx);
                 }
                 return Some(end);
             }
@@ -98,12 +97,17 @@ fn consume_from_factor(
         }
     }
     let (next_i, rel) = read_table_and_alias(tokens, index)?;
-    let (next_i, has_col_aliases) =
-        super::readers::consume_column_alias_list(tokens, next_i, &mut ctx.explicit_columns);
-    if has_col_aliases {
-        ctx.has_derived_from = true;
-        if !is_into {
-            ctx.column_aliased_relations.push(rel.clone());
+    let (next_i, alias_columns) = super::readers::consume_column_alias_list(tokens, next_i);
+    if let Some(columns) = alias_columns {
+        if is_into {
+            ctx.has_derived_from = true;
+            ctx.explicit_columns.extend(columns);
+        } else {
+            ctx.column_aliased_relations
+                .push(super::FragmentColumnAliasedRelation {
+                    relation: rel.clone(),
+                    column_aliases: columns,
+                });
         }
     }
     if is_into {
@@ -115,40 +119,6 @@ fn consume_from_factor(
         ctx.from_relations.push(rel);
     }
     Some(next_i)
-}
-
-fn extract_parenthesized_join(
-    inner: &[TokenWithSpan],
-    outer_alias: Option<&str>,
-    ctx: &mut FragmentContext,
-) {
-    let mut sub = parse_parenthesized_join(inner);
-    if let Some(alias) = outer_alias {
-        sub.join_aliases.clear();
-        let derived_alias = sub.from_relations.is_empty().then(|| alias.to_owned());
-        sub.derived_aliases = derived_alias.into_iter().collect();
-        for (table, binding) in &mut sub.from_relations {
-            ctx.join_aliases.push((alias.to_string(), table.clone()));
-            *binding = Some(alias.to_string());
-        }
-    }
-    ctx.from_relations.extend(sub.from_relations);
-    ctx.join_aliases.extend(sub.join_aliases);
-    ctx.derived_aliases.extend(sub.derived_aliases);
-    ctx.column_aliased_relations
-        .extend(sub.column_aliased_relations);
-    ctx.explicit_columns.extend(sub.explicit_columns);
-    ctx.has_derived_from |= sub.has_derived_from;
-    ctx.derived_queries.extend(sub.derived_queries);
-    ctx.function_arguments.extend(sub.function_arguments);
-}
-
-pub(super) fn parse_parenthesized_join(inner: &[TokenWithSpan]) -> FragmentContext {
-    let mut sub = FragmentContext::default();
-    if let Some(next_i) = consume_from_factor(inner, 0, false, false, &mut sub) {
-        extract_context_from_tokens(&inner[next_i..], &mut sub);
-    }
-    sub
 }
 
 fn consume_clause_relation(

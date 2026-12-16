@@ -63,18 +63,30 @@ pub struct SqlColumnUseFact {
     pub position_column: usize,
 }
 
+/// A base relation whose table alias carries positional column aliases.
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SqlStarColumnAliasedRelation {
+    pub relation: String,
+    pub column_aliases: Vec<String>,
+}
+
 /// One lexical scope level visible when resolving a parenthesized row wildcard.
 #[doc(hidden)]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlStarScopeLevel {
     pub relations: Vec<String>,
+    pub column_aliased_relations: Vec<SqlStarColumnAliasedRelation>,
     pub explicit_columns: Vec<String>,
     pub has_opaque: bool,
 }
 
 impl SqlStarScopeLevel {
     pub fn is_empty(&self) -> bool {
-        self.relations.is_empty() && self.explicit_columns.is_empty() && !self.has_opaque
+        self.relations.is_empty()
+            && self.column_aliased_relations.is_empty()
+            && self.explicit_columns.is_empty()
+            && !self.has_opaque
     }
 }
 

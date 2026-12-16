@@ -167,23 +167,23 @@ pub(super) fn is_bare_star_prev(tokens: &[TokenWithSpan], pi: usize, t: &TokenWi
 pub(super) fn consume_column_alias_list(
     tokens: &[TokenWithSpan],
     index: usize,
-    explicit_columns: &mut Vec<String>,
-) -> (usize, bool) {
+) -> (usize, Option<Vec<String>>) {
     let Some((lp_i, _)) =
         next_code(tokens, index).filter(|(_, t)| matches!(t.token, Token::LParen))
     else {
-        return (index, false);
+        return (index, None);
     };
     let end = skip_paren_group(tokens, lp_i);
+    let mut columns = Vec::new();
     for t in &tokens[lp_i + 1..end] {
         if let Token::Word(w) = &t.token {
             let ident = w
                 .quote_style
                 .map_or_else(|| Ident::new(&w.value), |q| Ident::with_quote(q, &w.value));
-            explicit_columns.push(ident_key(&ident));
+            columns.push(ident_key(&ident));
         }
     }
-    (end, true)
+    (end, Some(columns))
 }
 
 pub(in super::super) fn is_select_star_prev(

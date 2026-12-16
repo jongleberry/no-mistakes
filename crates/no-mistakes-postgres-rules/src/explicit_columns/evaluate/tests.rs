@@ -364,11 +364,7 @@ fn parenthesized_row_wildcard_resolution_covers_static_cast_shadowing_and_uncert
         &catalog,
         &FsSources,
     );
-    assert_eq!(explicit_eval.findings.len(), 1);
-    assert_eq!(
-        explicit_eval.findings[0].finding.target.as_deref(),
-        Some("unanalyzable")
-    );
+    assert!(explicit_eval.findings.is_empty());
 
     let mut missing = extract_sql_statement_facts("SELECT (missing).* FROM widgets;");
     missing.path = root.join("sql/missing-ident.sql");
@@ -489,7 +485,8 @@ fn qualified_relations_config_and_multiline_wildcard_locations() {
         &sj_opts.policy,
         &catalog,
     );
-    // The aliased sibling is opaque, so the fragment cannot prove a table target.
-    assert!(sj_eval.findings.is_empty());
-    assert_eq!(sj_eval.advisories.len(), 1);
+    // The sibling overlay hides payload there, so the fragment can prove the table target.
+    assert_eq!(sj_eval.findings.len(), 1);
+    assert_eq!(sj_eval.findings[0].target.as_deref(), Some("widgets"));
+    assert!(sj_eval.advisories.is_empty());
 }

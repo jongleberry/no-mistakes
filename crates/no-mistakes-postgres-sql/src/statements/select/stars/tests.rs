@@ -237,7 +237,7 @@ fn quoted_dotted_relation_names_preserve_quotes_in_star_projections() {
 
 #[test]
 fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
-    use crate::statements::{SqlStarScopeLevel, SqlStarTargetKind};
+    use crate::statements::{SqlStarColumnAliasedRelation, SqlStarScopeLevel, SqlStarTargetKind};
 
     let all_stars = |sql: &str| {
         extract_sql_statement_facts(sql)
@@ -256,8 +256,12 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             ident: "w".to_string(),
             scope_levels: vec![SqlStarScopeLevel {
                 relations: Vec::new(),
-                explicit_columns: vec!["w".to_string(), "label".to_string()],
-                has_opaque: true,
+                column_aliased_relations: vec![SqlStarColumnAliasedRelation {
+                    relation: "widgets".to_string(),
+                    column_aliases: vec!["w".to_string(), "label".to_string()],
+                }],
+                explicit_columns: Vec::new(),
+                has_opaque: false,
             }],
             matched_local_non_base: false,
         }
@@ -284,6 +288,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             ident: "a".to_string(),
             scope_levels: vec![SqlStarScopeLevel {
                 relations: Vec::new(),
+                column_aliased_relations: Vec::new(),
                 explicit_columns: vec!["a".to_string(), "b".to_string()],
                 has_opaque: false,
             }],
@@ -298,6 +303,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             ident: "x".to_string(),
             scope_levels: vec![SqlStarScopeLevel {
                 relations: Vec::new(),
+                column_aliased_relations: Vec::new(),
                 explicit_columns: vec!["x".to_string()],
                 has_opaque: true,
             }],
@@ -325,6 +331,7 @@ fn parenthesized_row_wildcard_records_scope_aliases_and_casts() {
             ident: "payload".to_string(),
             scope_levels: vec![SqlStarScopeLevel {
                 relations: vec!["envelopes".to_string()],
+                column_aliased_relations: Vec::new(),
                 explicit_columns: vec!["a".to_string()],
                 has_opaque: false,
             }],
@@ -426,6 +433,31 @@ fn derived_output_columns_covers_nested_compound_and_values() {
     assert_eq!(
         crate::star_projection::derived_output_columns(&values),
         None
+    );
+    assert_eq!(
+        crate::star_projection::overlay_derived_columns(
+            &parse_query("VALUES (1, 2)"),
+            &["left".to_string(), "right".to_string()]
+        ),
+        Some(vec!["left".to_string(), "right".to_string()])
+    );
+    assert_eq!(
+        crate::star_projection::overlay_derived_columns(
+            &parse_query("VALUES (1, 2)"),
+            &["left".to_string()]
+        ),
+        None
+    );
+    assert_eq!(
+        crate::star_projection::overlay_derived_columns(
+            &parse_query("VALUES (1), (2, 3)"),
+            &["left".to_string(), "right".to_string()]
+        ),
+        None
+    );
+    assert_eq!(
+        crate::star_projection::derived_output_columns(&parse_query("SELECT 1")),
+        Some(vec!["?column?".to_string()])
     );
 }
 

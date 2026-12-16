@@ -10,10 +10,17 @@ pub(super) fn alias_after(tokens: &[TokenWithSpan], close: usize) -> Option<Stri
         .flatten()
 }
 
-pub(super) fn visible(mut scope: OuterScope, hidden: &[String]) -> OuterScope {
+pub(in crate::explicit_columns) fn visible(mut scope: OuterScope, hidden: &[String]) -> OuterScope {
     scope
         .relations
         .retain(|(_, binding)| binding.as_ref().is_none_or(|alias| !hidden.contains(alias)));
+    scope.column_aliased_relations.retain(|aliased| {
+        aliased
+            .relation
+            .1
+            .as_ref()
+            .is_none_or(|alias| !hidden.contains(alias))
+    });
     scope
         .join_aliases
         .retain(|(alias, _)| !hidden.contains(alias));
@@ -69,10 +76,10 @@ impl From<FragmentContext> for OuterScope {
         Self {
             ctes: context.ctes,
             relations: context.from_relations,
+            column_aliased_relations: context.column_aliased_relations,
             join_aliases: context.join_aliases,
             mutation_target: context.mutation_target,
-            opaque_columns: context.has_derived_from
-                || !context.column_aliased_relations.is_empty(),
+            opaque_columns: context.has_derived_from,
             derived_aliases: context.derived_aliases,
         }
     }

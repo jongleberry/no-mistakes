@@ -78,8 +78,12 @@ column. Self-referential `IN` lists do not constrain a column. `OR` counts only 
 determinable derived-table projections and declared positional aliases can
 prove that a bare column in a top-level WHERE predicate belongs to a peer FROM
 item. A predicate with that ownership is not unknown-owner uncertainty; bare
-JOIN ... ON columns remain conservative. A comparison whose other side may be
-row-dependent, such as a lateral output, also remains uncertain. Otherwise an
+JOIN ... ON columns remain conservative. An `UNNEST` output built only from
+constant or parameter array expressions is independent, so a qualified
+equality against it can constrain the required column. Row references and
+opaque expressions in the array inputs keep the output row-dependent, and a
+comparison whose other side may be row-dependent, such as a lateral output,
+remains uncertain. Otherwise an
 unqualified name in a join counts only when the schema catalog shows no other
 FROM relation has that column.
 `requireColumns` matches identifiers case-sensitively: write lowercase names

@@ -1,5 +1,5 @@
-use super::context::{extract_context_from_tokens, parse_parenthesized_join};
 use super::readers::{prev_code_index, read_qualified_name_backwards};
+use super::{context::extract_context_from_tokens, parenthesized_join};
 use super::{is_kw, FragmentContext, OuterScope};
 pub(super) mod join_output;
 mod resolution;
@@ -72,9 +72,10 @@ fn collect_ancestors(
         None => OuterScope {
             ctes: Vec::new(),
             relations: outer.from_relations.clone(),
+            column_aliased_relations: outer.column_aliased_relations.clone(),
             join_aliases: outer.join_aliases.clone(),
             mutation_target: outer.mutation_target.clone(),
-            opaque_columns: outer.has_derived_from || !outer.column_aliased_relations.is_empty(),
+            opaque_columns: outer.has_derived_from,
             derived_aliases: outer.derived_aliases.clone(),
         },
     };
@@ -86,7 +87,7 @@ fn collect_ancestors(
 
 fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
     if join {
-        return parse_parenthesized_join(tokens);
+        return parenthesized_join::parse(tokens);
     }
     let mut context = FragmentContext::default();
     extract_context_from_tokens(tokens, &mut context);

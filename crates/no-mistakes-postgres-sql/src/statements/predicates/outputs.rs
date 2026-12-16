@@ -1,6 +1,8 @@
 use super::output_labels::strict_derived_columns;
+use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use sqlparser::ast::TableFactor;
+use sqlparser::ast::{Expr, InTarget, TableFactor, Visitor};
+use std::ops::ControlFlow;
 
 #[derive(Default)]
 pub(in crate::statements::predicates) struct FromOutputs {
@@ -129,12 +131,45 @@ fn factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
 fn row_dependent(factor: &TableFactor) -> bool {
     match factor {
         TableFactor::Derived { lateral, .. } => *lateral,
+        TableFactor::UNNEST { array_exprs, .. } => array_exprs.iter().any(has_row_reference),
         TableFactor::Table { args: Some(_), .. }
         | TableFactor::Function { .. }
         | TableFactor::TableFunction { .. }
-        | TableFactor::UNNEST { .. }
         | TableFactor::XmlTable { .. }
         | TableFactor::JsonTable { .. } => true,
         _ => false,
     }
+}
+
+fn has_row_reference(expr: &Expr) -> bool {
+    struct Scan {
+        row_dependent: bool,
+    }
+    impl Visitor for Scan {
+        type Break = ();
+        fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+            match expr {
+                Expr::Identifier(_)
+                | Expr::CompoundIdentifier(_)
+                | Expr::QualifiedWildcard(..)
+                | Expr::Function(_)
+                | Expr::Subquery(_)
+                | Expr::Exists { .. }
+                | Expr::In {
+                    target: InTarget::Subquery(_),
+                    ..
+                } => {
+                    self.row_dependent = true;
+                    return ControlFlow::Break(());
+                }
+                _ => {}
+            }
+            ControlFlow::Continue(())
+        }
+    }
+    let mut scan = Scan {
+        row_dependent: false,
+    };
+    let _ = expr.visit_erased(&mut scan);
+    scan.row_dependent
 }

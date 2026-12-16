@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "delete_using": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/queries.sql",
+          "import": "r.tenant_id",
+          "line": 10,
+          "message": "sql/queries.sql:10: DELETE on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM records AS r USING unnest($1::integer[]) AS u(id)",
+          "target": "records"
+        },
+        {
+          "file": "sql/queries.sql",
+          "import": "r.tenant_id",
+          "line": 13,
+          "message": "sql/queries.sql:13: could not prove which relation the predicate constrains for relation:records:column:tenant_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM records AS r",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/queries.sql",
+          "import": "r.tenant_id",
+          "line": 7,
+          "message": "sql/queries.sql:7: could not prove which relation the predicate constrains for relation:records:column:tenant_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM records AS r USING unnest($1::text[]) AS u(tenant_id)",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

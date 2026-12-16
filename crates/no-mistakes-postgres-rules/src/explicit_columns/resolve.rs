@@ -4,7 +4,9 @@ use super::StarPolicy;
 pub(super) use catalog::resolve_known_relation;
 use catalog::{column_matches, scan_relation_columns};
 use no_mistakes_postgres_engine::SchemaCatalog;
-use no_mistakes_postgres_sql::statements::{SqlStarProjectionFact, SqlStarTargetKind};
+use no_mistakes_postgres_sql::statements::{
+    SqlStarColumnAliasedRelation, SqlStarProjectionFact, SqlStarTargetKind,
+};
 
 #[derive(PartialEq, Eq)]
 pub(super) enum ResolvedStarTarget {
@@ -55,6 +57,7 @@ pub(super) fn resolve_star_target(
                 .iter()
                 .map(|level| ScopeLevelRef {
                     relations: &level.relations,
+                    column_aliased_relations: &level.column_aliased_relations,
                     explicit_columns: &level.explicit_columns,
                     has_opaque: level.has_opaque,
                 })
@@ -76,6 +79,7 @@ pub(super) fn resolve_star_target(
 
 pub(super) struct ScopeLevelRef<'a> {
     pub(super) relations: &'a [String],
+    pub(super) column_aliased_relations: &'a [SqlStarColumnAliasedRelation],
     pub(super) explicit_columns: &'a [String],
     pub(super) has_opaque: bool,
 }
@@ -98,6 +102,15 @@ pub(super) fn resolve_parenthesized_ident(
         let mut any_unknown_relation = false;
         for rel in level.relations {
             any_unknown_relation |= collect_relation_column_matches(
+                rel,
+                query.ident,
+                opts,
+                catalog,
+                &mut matched_targets,
+            );
+        }
+        for rel in level.column_aliased_relations {
+            any_unknown_relation |= catalog::scan_column_aliased_relation(
                 rel,
                 query.ident,
                 opts,

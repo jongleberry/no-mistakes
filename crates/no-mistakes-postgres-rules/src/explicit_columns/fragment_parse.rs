@@ -2,10 +2,11 @@ use super::fragment_ast::{self, FragmentStar, SYNTHETIC_TARGET};
 use no_mistakes_postgres_sql::parse::parse_postgres_sql;
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan, Tokenizer};
+use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
 
 mod clauses;
 mod context;
+mod context_types;
 #[cfg(test)]
 mod coverage_tests;
 mod cte_scope;
@@ -14,6 +15,7 @@ mod cte_scope_tests;
 #[cfg(test)]
 mod edge_tests;
 mod joined;
+mod parenthesized_join;
 mod readers;
 #[cfg(test)]
 mod review_tests;
@@ -23,36 +25,13 @@ mod tests;
 mod token_scopes;
 mod tokens;
 use context::extract_context_from_tokens;
+pub(super) use context_types::{FragmentColumnAliasedRelation, FragmentContext, OuterScope};
 pub(super) use cte_scope::visible_ctes_for_stars;
 pub(super) use joined::{has_raw_hole, narrowed_stars, star_key, StarKey};
 pub(super) use readers::is_select_star_prev;
 use readers::{read_cte_name, read_optional_alias, read_table_and_alias, skip_paren_group};
+pub(super) use row_wildcard::context_level;
 pub(super) use token_scopes::in_closed_query;
-
-#[derive(Debug, Default)]
-pub(super) struct OuterScope {
-    pub(super) opaque_columns: bool,
-    pub(super) ctes: Vec<String>,
-    pub(super) mutation_target: Option<(String, Option<String>)>,
-    pub(super) relations: Vec<(String, Option<String>)>,
-    pub(super) join_aliases: Vec<(String, String)>,
-    pub(super) derived_aliases: Vec<String>,
-}
-
-#[derive(Debug, Default)]
-pub(super) struct FragmentContext {
-    pub(super) ctes: Vec<String>,
-    pub(super) derived_aliases: Vec<String>,
-    pub(super) column_aliased_relations: Vec<(String, Option<String>)>,
-    pub(super) explicit_columns: Vec<String>,
-    pub(super) has_derived_from: bool,
-    pub(super) join_aliases: Vec<(String, String)>,
-    pub(super) mutation_target: Option<(String, Option<String>)>,
-    pub(super) from_relations: Vec<(String, Option<String>)>,
-    pub(super) outer_scopes: Vec<OuterScope>,
-    pub(super) derived_queries: Vec<Location>,
-    pub(super) function_arguments: Vec<(Location, Span)>,
-}
 
 pub(super) fn parse_context(prefix: &str) -> FragmentContext {
     let mut ctx = FragmentContext::default();

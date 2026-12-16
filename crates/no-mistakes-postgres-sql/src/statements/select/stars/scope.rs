@@ -11,6 +11,7 @@ pub(super) struct BaseRel {
     pub(super) table: String,
     pub(super) alias: Option<String>,
     pub(super) has_column_aliases: bool,
+    pub(super) column_aliases: Vec<String>,
     pub(super) hidden_by_join_alias: bool,
 }
 
@@ -76,17 +77,18 @@ impl StarScope {
                     if table.is_empty() {
                         return;
                     }
-                    let has_column_aliases = alias.as_ref().is_some_and(|a| !a.columns.is_empty());
-                    if has_column_aliases {
-                        self.has_opaque_relation = true;
-                        record_alias_columns(alias.as_ref(), &mut self.explicit_columns);
-                    }
+                    let column_aliases: Vec<_> = alias
+                        .iter()
+                        .flat_map(|alias| alias.columns.iter().map(|col| ident_key(&col.name)))
+                        .collect();
+                    let has_column_aliases = !column_aliases.is_empty();
                     self.rels.push(BaseRel {
                         table,
                         alias: alias
                             .as_ref()
                             .map(|alias| relation_part_key(&ident_key(&alias.name))),
                         has_column_aliases,
+                        column_aliases,
                         hidden_by_join_alias: false,
                     });
                 } else {

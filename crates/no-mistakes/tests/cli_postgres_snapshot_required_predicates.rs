@@ -1,5 +1,7 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
+#[path = "cli_postgres_snapshot_required_predicates/issue_7432.rs"]
+mod issue_7432;
 #[path = "cli_postgres_snapshot_required_predicates/runtime_tables.rs"]
 mod runtime_tables;
 

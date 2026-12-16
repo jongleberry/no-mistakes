@@ -428,10 +428,10 @@ jobs:
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
         run: node .github/scripts/node-test-lcov.mts run rust-coverage-sharding --suite rust-coverage -- '.github/scripts/**/*.test.mts'
-      - name: Test bounded native runtime download
+      - name: Test bounded artifact downloads
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
-        run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
+        run: python3 -m unittest discover -s .github/scripts -p 'test_download_*.py'
       - name: Merge GitHub scripts LCOV
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 1

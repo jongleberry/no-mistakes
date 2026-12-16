@@ -1580,8 +1580,12 @@ both groups sequentially (`--no-run`), trims test executables, and saves
 `merge-queue-workspace-v2` without uploading an archive. The shard runners
 (`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
 `rust-tests-merge-group-integration`) download their group's archive by the
-producer's artifact ID and verify its upload digest. The bounded curl transfer
-logs bytes received and elapsed time on success and failure. Each runner lists
+producer's artifact ID and verify its upload digest. Curl aborts a transfer
+that stays below 512 KiB/s for 15 seconds. One retry starts from byte zero
+after a transient network or service failure, within the shared 285-second
+deadline for transfer, verification, and extraction. Each attempt logs its
+bytes and elapsed time. An exhausted transfer or a digest mismatch fails the
+shard. Each runner lists
 the archived test inventory, applies any `CARGO_TEST_PLAN_FILTER` emitted by
 `rust-test-plan`, and runs a weighted `cargo nextest` partition (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)

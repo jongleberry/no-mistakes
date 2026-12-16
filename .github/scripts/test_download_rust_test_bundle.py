@@ -1,0 +1,100 @@
+"""Exercise Rust bundle retries with real curl transfers over loopback."""
+
+from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
+from io import StringIO
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+import time
+import unittest
+from unittest.mock import patch
+
+
+SPEC = importlib.util.spec_from_file_location(
+    "rust_test_bundle", Path(__file__).with_name("download-rust-test-bundle.py"))
+bundle = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(bundle)
+
+ARCHIVE = b"complete artifact response"
+
+
+class RustTestBundleDownloadTests(unittest.TestCase):
+    def setUp(self):
+        self.archive = Path(self.enterContext(TemporaryDirectory())) / "bundle.zip"
+        self.output = self.enterContext(redirect_stdout(StringIO()))
+        self.enterContext(patch.object(bundle, "STALL_SECONDS", 1))
+        # A missing stall option should fail this test without waiting 285 seconds.
+        self.enterContext(patch.object(bundle, "OVERALL_SECONDS", 8))
+        self.enterContext(patch.dict("os.environ", {"NO_PROXY": "127.0.0.1"}))
+        self.attempts = []
+        self.release = Event()
+
+    def url(self, respond):
+        attempts = self.attempts
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                attempts.append(self.path)
+                respond(self, len(attempts))
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(self.release.set)
+        return f"http://127.0.0.1:{server.server_port}/artifact"
+
+    def respond(self, handler, stall):
+        handler.send_response(200)
+        handler.send_header("Content-Length", str(len(ARCHIVE)))
+        handler.end_headers()
+        handler.wfile.write(ARCHIVE[:7] if stall else ARCHIVE)
+        handler.wfile.flush()
+        if stall:
+            self.release.wait(9)
+
+    def fetch(self, respond):
+        bundle.download_archive(self.url(respond), "", self.archive,
+                                bundle.Deadline(time.monotonic()))
+
+    def test_partial_stall_restarts_and_completes(self):
+        self.fetch(lambda handler, attempt: self.respond(handler, stall=(attempt == 1)))
+
+        self.assertEqual(self.archive.read_bytes(), ARCHIVE)
+        self.assertEqual(len(self.attempts), 2)
+        log = self.output.getvalue()
+        self.assertRegex(log, r"attempt 1/2: 7 bytes in [0-9.]+s")
+        self.assertIn("Retrying Rust test artifact transfer after curl exit 28", log)
+        self.assertRegex(log, rf"attempt 2/2: {len(ARCHIVE)} bytes in [0-9.]+s")
+
+    def test_persistent_stall_fails_after_one_retry(self):
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.fetch(lambda handler, _attempt: self.respond(handler, stall=True))
+
+        self.assertEqual(failure.exception.returncode, 28)
+        self.assertEqual(len(self.attempts), 2)
+        self.assertRegex(self.output.getvalue(), r"attempt 2/2: 7 bytes in [0-9.]+s")
+
+    def test_overall_deadline_is_fatal(self):
+        with patch.object(bundle, "OVERALL_SECONDS", 2), patch.object(bundle, "STALL_SECONDS", 10):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.fetch(lambda handler, _attempt: self.respond(handler, stall=True))
+
+        self.assertEqual(len(self.attempts), 1)
+        self.assertNotIn("Retrying", self.output.getvalue())
+
+    def test_missing_artifact_is_not_retried(self):
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.fetch(lambda handler, _attempt: handler.send_error(404))
+
+        self.assertEqual(failure.exception.stdout, "404")
+        self.assertEqual(len(self.attempts), 1)
+        self.assertNotIn("Retrying", self.output.getvalue())

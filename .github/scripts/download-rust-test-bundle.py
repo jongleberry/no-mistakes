@@ -10,17 +10,62 @@ import time
 
 from native_runtime_archive import DownloadError, extract, partial_bytes, verify
 
+# Leave time for verification and failure diagnostics within the five-minute step.
+OVERALL_SECONDS = 285
+ATTEMPTS = 2
+STALL_SECONDS = 15
+MIN_BYTES_PER_SECOND = 512 * 1024
+TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 52, 55, 56}
+HTTP_ERROR = 22
+
 
 class Deadline:
     def __init__(self, started):
-        # Leave time for failure diagnostics before the five-minute step limit.
-        self.end = started + 285
+        self.end = started + OVERALL_SECONDS
 
     def remaining(self):
         seconds = self.end - time.monotonic()
         if seconds <= 0:
-            raise TimeoutError("Rust test bundle download exceeded 285 seconds")
+            raise TimeoutError(f"Rust test bundle download exceeded {OVERALL_SECONDS} seconds")
         return seconds
+
+
+def transfer_attempt(url, config, archive, deadline, attempt):
+    archive.unlink(missing_ok=True)
+    timeout = deadline.remaining()
+    started = time.monotonic()
+    try:
+        subprocess.run(
+            ["curl", "--disable", "--config", "-", "--fail", "--location",
+             "--silent", "--show-error", "--connect-timeout", "10", "--no-buffer",
+             "--speed-limit", str(MIN_BYTES_PER_SECOND), "--speed-time", str(STALL_SECONDS),
+             "--write-out", "%{http_code}", "--output", str(archive), url],
+            input=config, stdout=subprocess.PIPE, text=True, check=True, timeout=timeout,
+        )
+    finally:
+        print(f"Rust test artifact transfer attempt {attempt}/{ATTEMPTS}: "
+              f"{partial_bytes(archive)} bytes in {time.monotonic() - started:.3f}s", flush=True)
+
+
+def is_transient(error):
+    status = error.stdout or ""
+    return error.returncode in TRANSIENT_CURL_EXITS or (
+        error.returncode == HTTP_ERROR
+        and (status in {"408", "429"} or re.fullmatch(r"5[0-9]{2}", status) is not None)
+    )
+
+
+def download_archive(url, config, archive, deadline):
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            transfer_attempt(url, config, archive, deadline, attempt)
+            return
+        except subprocess.CalledProcessError as error:
+            if attempt == ATTEMPTS or not is_transient(error):
+                raise
+            print(f"Retrying Rust test artifact transfer after curl exit {error.returncode} "
+                  f"(HTTP {error.stdout or 'unknown'})", flush=True)
+            time.sleep(min(1, deadline.remaining()))
 
 
 def download():
@@ -39,17 +84,8 @@ def download():
     with tempfile.TemporaryDirectory(prefix="rust-test-bundle-") as temporary:
         archive = Path(temporary) / "bundle.zip"
         print(f"Downloading Rust test artifact {artifact_id}", flush=True)
-        try:
-            subprocess.run(
-                ["curl", "--disable", "--config", "-", "--fail", "--location",
-                 "--silent", "--show-error", "--connect-timeout", "10",
-                 "--output", str(archive), url],
-                input=f"header = {json.dumps('Authorization: Bearer ' + token)}\n",
-                text=True, check=True, timeout=deadline.remaining(),
-            )
-        finally:
-            print(f"Rust test artifact {artifact_id}: {partial_bytes(archive)} bytes "
-                  f"in {time.monotonic() - started:.3f}s (transfer)", flush=True)
+        config = f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
+        download_archive(url, config, archive, deadline)
         downloaded = time.monotonic()
         verify(archive, f"sha256:{digest}", deadline)
         verified = time.monotonic()

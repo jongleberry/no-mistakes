@@ -110,3 +110,48 @@ fn check_selection(dir: &str, name: &str, expected: &[u64], unresolved: &[u64]) 
         .collect();
     assert_eq!(lines, unresolved);
 }
+
+#[test]
+fn query_reached_per_item_projection_check_json_snapshot() {
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_projection",
+        &[
+            rule(
+                "captures",
+                "query-reached-per-item/forward-captures",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "members",
+                "query-reached-per-item/spread-members",
+                ".no-mistakes.yml",
+            ),
+            rule(
+                "defaults",
+                "query-reached-per-item/projected-defaults",
+                ".no-mistakes.yml",
+            ),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    for (case, expected) in [
+        ("captures", [13, 24].as_slice()),
+        ("members", &[16, 18]),
+        ("defaults", &[7]),
+    ] {
+        let findings = result[case]["report"]["rules"].as_array().unwrap();
+        let lines: Vec<_> = findings
+            .iter()
+            .map(|item| item["line"].as_u64().unwrap())
+            .collect();
+        assert_eq!(lines, expected, "{case}");
+    }
+    let members = &result["members"]["report"];
+    assert!(members["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| { item["line"] == 26 && item["causes"][0]["kind"] == "unresolved-dispatch" }));
+    assert_eq!(members["suppressed"].as_array().unwrap().len(), 2);
+}

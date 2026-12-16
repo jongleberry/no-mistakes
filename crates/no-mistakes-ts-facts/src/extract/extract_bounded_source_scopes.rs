@@ -1,4 +1,38 @@
+#[derive(Clone, Copy)]
+enum ChunkSourceBinding {
+    Pending { written: bool },
+    Source,
+    Other,
+}
+
 impl CursorGuards<'_> {
+    fn declare_chunk_bindings(&mut self, statements: &[Statement<'_>]) {
+        let Some(scope) = self.source_alias_scopes.last_mut() else { return };
+        for statement in statements {
+            let Statement::VariableDeclaration(decl) = statement else { continue };
+            if decl.kind != VariableDeclarationKind::Var {
+                for item in &decl.declarations {
+                    for id in item.id.get_binding_identifiers() {
+                        scope.insert(id.name.to_string(), ChunkSourceBinding::Pending { written: false });
+                    }
+                }
+            }
+        }
+    }
+
+    fn visit_chunk_switch(&mut self, switch: &oxc_ast::ast::SwitchStatement<'_>) {
+        if self.chunk_source.is_some() {
+            self.visit_expression(&switch.discriminant);
+            self.with_source_scope(|guards| {
+                for case in &switch.cases {
+                    guards.visit_switch_case(case);
+                }
+            });
+        } else {
+            walk::walk_switch_statement(self, switch);
+        }
+    }
+
     fn visit_mapper(
         &mut self,
         callee: &Expression<'_>,
@@ -59,7 +93,7 @@ impl CursorGuards<'_> {
             .rev()
             .find_map(|scope| scope.get(name))
         {
-            return alias;
+            return matches!(alias, ChunkSourceBinding::Source);
         }
         self.chunk_source
             .is_some_and(|(collector, source)| collector.same_chunk_source(source, name))
@@ -78,7 +112,7 @@ impl CursorGuards<'_> {
                     .flat_map(|rest| rest.rest.argument.get_binding_identifiers()),
             )
         {
-            scope.insert(binding.name.to_string(), false);
+            scope.insert(binding.name.to_string(), ChunkSourceBinding::Other);
         }
         self.source_alias_scopes.push(scope);
     }
@@ -88,7 +122,7 @@ impl CursorGuards<'_> {
             .iter()
             .rev()
             .find_map(|scope| scope.get(name))
-            == Some(&false)
+            .is_some_and(|binding| !matches!(binding, ChunkSourceBinding::Source))
     }
 
     fn note_source_write(&mut self, target: &str) {
@@ -98,7 +132,12 @@ impl CursorGuards<'_> {
         if property.is_some_and(array_index_property) {
             return;
         }
-        if self.is_source(root) {
+        // A mapper can resume after a later declaration initializes its capture.
+        if let Some(ChunkSourceBinding::Pending { written }) = self.source_alias_scopes
+            .iter_mut().rev().find_map(|scope| scope.get_mut(root))
+        {
+            *written = true;
+        } else if self.is_source(root) {
             self.source_written = true;
         } else if !self.is_lexically_shadowed(root) {
             self.unshadowed_uses.insert(root.to_string());
@@ -108,12 +147,13 @@ impl CursorGuards<'_> {
     fn bind_source_alias(&mut self, name: String, is_source: bool) {
         if self.lexical_declaration {
             if let Some(scope) = self.source_alias_scopes.last_mut() {
-                scope.insert(name, is_source);
+                let previous = scope.insert(name, ChunkSourceBinding::Source);
+                self.source_written |= matches!(previous, Some(ChunkSourceBinding::Pending { written: true }));
             }
         } else if is_source {
             self.hoisted_var_sources.insert(name.clone());
             if let Some(scope) = self.source_alias_scopes.first_mut() {
-                scope.insert(name, true);
+                scope.insert(name, ChunkSourceBinding::Source);
             }
         }
     }
@@ -124,7 +164,7 @@ impl CursorGuards<'_> {
         }
         if let Some(scope) = self.source_alias_scopes.last_mut() {
             for binding in pattern.get_binding_identifiers() {
-                scope.insert(binding.name.to_string(), false);
+                scope.insert(binding.name.to_string(), ChunkSourceBinding::Other);
             }
         }
     }

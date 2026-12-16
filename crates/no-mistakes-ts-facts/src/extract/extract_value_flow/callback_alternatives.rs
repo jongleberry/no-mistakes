@@ -108,6 +108,15 @@ impl ImportCollector {
         projection: Projection,
     ) -> Option<ValueExpression> {
         let value = match expressions::unwrap_value_wrappers(expression) {
+            Expression::ArrayExpression(array) if matches!(projection, Projection::Invocation) => {
+                let ordinary = self.value_expression(expression);
+                if let ValueExpression::Array(fields) = &ordinary {
+                    return self
+                        .callback_array_alternative(array, fields, projection)
+                        .or(Some(ordinary));
+                }
+                return Some(ordinary);
+            }
             Expression::NumericLiteral(value) if preserve_nullishness => {
                 ValueExpression::Scalar(value.value != 0.0)
             }

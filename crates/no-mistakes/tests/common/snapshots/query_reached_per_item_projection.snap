@@ -1,0 +1,160 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "captures": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "readRows",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via captured → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: captured → readRows"
+        },
+        {
+          "file": "entry.mts",
+          "import": "readRows",
+          "line": 24,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via mutable → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + CAP));",
+          "target": "postgres: mutable → readRows"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "load",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `storage` via missing → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function missing(page = load(write)) { return page; }",
+          "target": "storage: missing → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 6,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `storage` via fallback → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "function fallback(page = load(write)) { return page; }"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "a possible callback target could not be resolved",
+              "file": "entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 26,
+              "sourceLine": "await run(...callbacks);"
+            }
+          ],
+          "file": "entry.mts",
+          "import": "run",
+          "line": 26,
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await run(...callbacks);"
+        },
+        {
+          "file": "entry.mts",
+          "line": 19,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line query-reached-per-item: reviewed opaque dispatch",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "second",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `second` reaches `postgres` via dispatch → second → cb (entry.mts:8) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await second(...[write[key], write]);",
+          "target": "postgres: dispatch → second → cb (entry.mts:8) → write"
+        },
+        {
+          "file": "entry.mts",
+          "import": "second",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `second` reaches `postgres` via dispatch → second → cb (entry.mts:8) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await second(...pair);",
+          "target": "postgres: dispatch → second → cb (entry.mts:8) → write"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 21
+          },
+          "domain": "rules",
+          "file": "entry.mts",
+          "line": 22,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `second` reaches `postgres` via dispatch → second → cb (entry.mts:8) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "await second(...[write[key], write]);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 27
+          },
+          "domain": "advisories",
+          "file": "entry.mts",
+          "line": 28,
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceFile": "entry.mts",
+          "sourceLine": "await run(...callbacks);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

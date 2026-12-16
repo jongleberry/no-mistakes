@@ -7,7 +7,7 @@ struct CursorGuards<'c> {
     opaque: bool,
     chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
-    source_alias_scopes: Vec<FxHashMap<String, bool>>,
+    source_alias_scopes: Vec<FxHashMap<String, ChunkSourceBinding>>,
     hoisted_var_sources: FxHashSet<String>,
     unshadowed_uses: FxHashSet<String>,
     lexical_declaration: bool,
@@ -21,34 +21,25 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
     fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
         self.with_source_scope(|guards| walk::walk_block_statement(guards, block));
     }
-
     fn visit_switch_statement(&mut self, switch: &oxc_ast::ast::SwitchStatement<'a>) {
-        if self.chunk_source.is_some() {
-            self.visit_expression(&switch.discriminant);
-            self.with_source_scope(|guards| {
-                for case in &switch.cases {
-                    guards.visit_switch_case(case);
-                }
-            });
-        } else {
-            walk::walk_switch_statement(self, switch);
-        }
+        self.visit_chunk_switch(switch);
     }
-
+    fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        self.declare_chunk_bindings(statements);
+        walk::walk_statements(self, statements);
+    }
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
         let previous = self.lexical_declaration;
         self.lexical_declaration = declaration.kind != VariableDeclarationKind::Var;
         walk::walk_variable_declaration(self, declaration);
         self.lexical_declaration = previous;
     }
-
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
         if self.chunk_source.is_some() {
             self.record_chunk_declaration(declaration);
         }
         walk::walk_variable_declarator(self, declaration);
     }
-
     fn visit_binding_identifier(&mut self, identifier: &oxc_ast::ast::BindingIdentifier<'a>) {
         if self.chunk_mapper {
             return;
@@ -57,7 +48,6 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
             self.shadowed_bindings.insert(identifier.name.to_string());
         }
     }
-
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         // Only defer writes the ordered visitor will actually see. Destructuring
         // targets and writes inside mapper bodies keep the loop-wide guard.
@@ -78,7 +68,6 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         self.record_escape(&assignment.right);
         walk::walk_assignment_expression(self, assignment);
     }
-
     fn visit_update_expression(&mut self, update: &oxc_ast::ast::UpdateExpression<'a>) {
         if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
             &update.argument
@@ -95,7 +84,6 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         }
         walk::walk_update_expression(self, update);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
         let inline_callback = match (self.chunk_source, call.callee.as_member_expression()) {
@@ -152,7 +140,6 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
         }
         walk::walk_throw_statement(self, statement);
     }
-
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.opaque = true;
     }

@@ -76,11 +76,11 @@ impl ValueFlowResolution<'_, '_> {
             }
             ValueExpression::Default(value, fallback) => {
                 let value = self.value(path, value);
-                if value.is_undefined() {
-                    self.value(path, fallback)
-                } else {
-                    value
-                }
+                // Several missing arms share one authored initializer.
+                let mut replacement = None;
+                apply_binding_default(value, &mut || {
+                    replacement.get_or_insert_with(|| self.value(path, fallback)).clone()
+                })
             }
             ValueExpression::Awaited(value) => self.value(path, value).awaited(),
             ValueExpression::Call(offset, end) => self.returned(path, *offset, *end),
@@ -112,3 +112,15 @@ impl ValueFlowResolution<'_, '_> {
 
 #[path = "value_members.rs"]
 mod members;
+
+fn apply_binding_default(value: FlowValue, fallback: &mut impl FnMut() -> FlowValue) -> FlowValue {
+    if value.is_undefined() {
+        return fallback();
+    }
+    value.map_executor(|value| match value {
+        FlowValue::Choice(arms) => FlowValue::Choice(
+            arms.into_iter().map(|arm| apply_binding_default(arm, fallback)).collect(),
+        ),
+        supplied => supplied,
+    })
+}

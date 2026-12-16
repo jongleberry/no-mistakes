@@ -76,7 +76,7 @@ impl ImportCollector {
             }
             Expression::ArrayExpression(array) => {
                 if let ValueExpression::Array(fields) = ordinary {
-                    self.callback_array_alternative(array, fields)
+                    self.callback_array_alternative(array, fields, super::Projection::Escape)
                 } else {
                     self.callback_spread_array(array)
                 }
@@ -88,10 +88,11 @@ impl ImportCollector {
         }
     }
 
-    fn callback_array_alternative(
+    pub(super) fn callback_array_alternative(
         &self,
         array: &oxc_ast::ast::ArrayExpression<'_>,
         fields: &FxHashMap<String, ValueExpression>,
+        projection: super::Projection,
     ) -> Option<ValueExpression> {
         let mut alternatives = fx_map();
         for (index, element) in array.elements.iter().enumerate() {
@@ -103,7 +104,7 @@ impl ImportCollector {
                 continue;
             };
             let value = self
-                .callback_alternative(expr)
+                .callback_alternative_inner(expr, false, projection)
                 .or_else(|| self.callback_aggregate_alternative(expr, ordinary_elem));
             if let Some(value) = value {
                 alternatives.insert(key, value);

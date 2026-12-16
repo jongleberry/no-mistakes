@@ -107,6 +107,11 @@ fn static_member_parts<'a>(expr: &'a Expression<'a>) -> Option<(&'a Expression<'
 pub(super) fn has_dynamic_member(expression: &Expression<'_>, projection: Projection) -> bool {
     let contains = |child| has_dynamic_member(child, projection);
     match expressions::unwrap_value_wrappers(expression) {
+        Expression::ArrayExpression(array) if matches!(projection, Projection::Invocation) => array
+            .elements
+            .iter()
+            .filter_map(|item| item.as_expression())
+            .any(contains),
         Expression::ChainExpression(chain) => match &chain.expression {
             ChainElement::ComputedMemberExpression(member) => {
                 write_targets::static_key(&member.expression).is_none() || contains(&member.object)

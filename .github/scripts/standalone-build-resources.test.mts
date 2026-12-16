@@ -53,7 +53,9 @@ test("unit-test modules are split across three compile shards", () => {
     }
   }
   const total = counts[0] + counts[1] + counts[2];
-  assert.ok(total > 1200, String(total));
+  // The engine compiles its moved annotation tests once with nm_shard_all.
+  // The three standalone builds retain 1,171 sharded modules after #4715.
+  assert.ok(total >= 1171, String(total));
   for (const id of ["0", "1", "2"]) assert.ok(counts[id] >= total * 0.2, `${id}=${counts[id]}`);
   assert.ok(helpers > 0);
   assert.ok(helpers < 300, String(helpers));

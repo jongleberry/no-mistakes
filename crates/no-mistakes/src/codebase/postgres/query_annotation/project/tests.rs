@@ -115,7 +115,7 @@ struct LegacyVisit {
     demanded: bool,
 }
 
-include!("legacy_demand.inc.rs");
+include!("legacy_demand_test_helpers.rs");
 
 #[test]
 fn profile_batch_merges_in_the_same_order_with_one_or_four_workers() {

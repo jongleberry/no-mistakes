@@ -6,28 +6,11 @@ use crate::{query_annotation, EmbeddedSqlOptions};
 use no_mistakes_ts_facts::extract::ImportFacts as TsFileFacts;
 use std::path::PathBuf;
 
-#[test]
-fn sequential_alternatives_discard_noncallback_frames() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-alternative-callback/src/frame-count.mts",
-    );
-    let source = std::fs::read_to_string(&path).unwrap();
-    let options = EmbeddedSqlOptions::configured("@app/db", &[]);
-    let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
-        query_annotation::collect(program, &source, &options)
-    })
-    .unwrap();
-    let ts = TsFileFacts::default();
-    let files = FxHashMap::from_iter([(
-        path.clone(),
-        File {
-            facts: &facts,
-            module: std::sync::Arc::new(Module::new(ts.clone().into())),
-            executors: Default::default(),
-        },
-    )]);
-    let mut evaluator = Evaluator {
-        files: &files,
+fn test_evaluator<'a>(
+    files: &'a FxHashMap<PathBuf, File<'a>>,
+) -> Evaluator<'a, fn(&str, &std::path::Path) -> Option<PathBuf>> {
+    Evaluator {
+        files,
         resolve: |_: &str, _: &std::path::Path| -> Option<PathBuf> { None },
         events: Default::default(),
         event_log: Default::default(),
@@ -56,7 +39,30 @@ fn sequential_alternatives_discard_noncallback_frames() {
         definite_deleted_argument_slots: Default::default(),
         recreated_argument_slots: Default::default(),
         disconnected_argument_slots: Default::default(),
-    };
+    }
+}
+
+#[test]
+fn sequential_alternatives_discard_noncallback_frames() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-alternative-callback/src/frame-count.mts",
+    );
+    let source = std::fs::read_to_string(&path).unwrap();
+    let options = EmbeddedSqlOptions::configured("@app/db", &[]);
+    let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+        query_annotation::collect(program, &source, &options)
+    })
+    .unwrap();
+    let ts = TsFileFacts::default();
+    let files = FxHashMap::from_iter([(
+        path.clone(),
+        File {
+            facts: &facts,
+            module: std::sync::Arc::new(Module::new(ts.clone().into())),
+            executors: Default::default(),
+        },
+    )]);
+    let mut evaluator = test_evaluator(&files);
     let root = evaluator.module_environment(&path);
     assert_eq!(root, 0);
     assert!(
@@ -89,37 +95,7 @@ fn sloppy_named_arguments_function_uses_implicit_invocation_object() {
             executors: Default::default(),
         },
     )]);
-    let mut evaluator = Evaluator {
-        files: &files,
-        resolve: |_: &str, _: &std::path::Path| -> Option<PathBuf> { None },
-        events: Default::default(),
-        event_log: Default::default(),
-        scopes: Vec::new(),
-        modules: Default::default(),
-        active_module_initials: Default::default(),
-        transient_roots: Default::default(),
-        active_callback_functions: Default::default(),
-        active_callback_executions: Default::default(),
-        untrusted_array_intrinsics: false,
-        next_builder: 0,
-        builder_tags: Default::default(),
-        invalidated_builders: Default::default(),
-        exposed_record_identities: Default::default(),
-        builder_updates: Default::default(),
-        captured_bindings: Default::default(),
-        captured_binding_readers: Default::default(),
-        mapped_argument_owners: Default::default(),
-        mapped_parameter_indices: Default::default(),
-        deleted_argument_slots: Default::default(),
-        mapped_arguments: Default::default(),
-        fresh_mapped_parameters: Default::default(),
-        fresh_mapped_argument_bindings: Default::default(),
-        argument_objects: Default::default(),
-        argument_extra_slots: Default::default(),
-        definite_deleted_argument_slots: Default::default(),
-        recreated_argument_slots: Default::default(),
-        disconnected_argument_slots: Default::default(),
-    };
+    let mut evaluator = test_evaluator(&files);
     let root = evaluator.module_environment(&path);
     assert!(matches!(
         evaluator.scopes[root].get("result"),
@@ -147,37 +123,7 @@ fn callback_frame_compaction_remaps_retained_parameter_metadata() {
             executors: Default::default(),
         },
     )]);
-    let mut evaluator = Evaluator {
-        files: &files,
-        resolve: |_: &str, _: &std::path::Path| -> Option<PathBuf> { None },
-        events: Default::default(),
-        event_log: Default::default(),
-        scopes: Vec::new(),
-        modules: Default::default(),
-        active_module_initials: Default::default(),
-        transient_roots: Default::default(),
-        active_callback_functions: Default::default(),
-        active_callback_executions: Default::default(),
-        untrusted_array_intrinsics: false,
-        next_builder: 0,
-        builder_tags: Default::default(),
-        invalidated_builders: Default::default(),
-        exposed_record_identities: Default::default(),
-        builder_updates: Default::default(),
-        captured_bindings: Default::default(),
-        captured_binding_readers: Default::default(),
-        mapped_argument_owners: Default::default(),
-        mapped_parameter_indices: Default::default(),
-        deleted_argument_slots: Default::default(),
-        mapped_arguments: Default::default(),
-        fresh_mapped_parameters: Default::default(),
-        fresh_mapped_argument_bindings: Default::default(),
-        argument_objects: Default::default(),
-        argument_extra_slots: Default::default(),
-        definite_deleted_argument_slots: Default::default(),
-        recreated_argument_slots: Default::default(),
-        disconnected_argument_slots: Default::default(),
-    };
+    let mut evaluator = test_evaluator(&files);
     let root = evaluator.module_environment(&path);
     let Some(super::super::Value::Aggregate(arms)) = evaluator.scopes[root].get("callback") else {
         panic!("expected alternative callback values");

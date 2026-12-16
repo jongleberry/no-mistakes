@@ -1,6 +1,7 @@
 {
   "sourceRun": 49032447624,
   "lib": {
+    "no-mistakes benchmark_support::annotation_diagnostics_tests::readonly_alternatives_fixture_preserves_the_complete_public_report": 5220,
     "no-mistakes benchmark_support::language_frontends::tests::language_frontend_adapters_drive_production_collectors": 2635,
     "no-mistakes benchmark_support::native_frontends::tests::native_frontend_fixture_exercises_production_collectors": 14339,
     "no-mistakes check_runner::run_all::entry::annotation_excluded_roots_tests::saved_multi_root_walks_preserve_named_queries_and_prune_unrelated_roots": 5775,
@@ -24,7 +25,6 @@
     "no-mistakes codebase::lang_frontends::tests_extra::rails_require_relative_and_python_init_module_keys": 3996,
     "no-mistakes codebase::lang_frontends::tests_p2::ruby_tracks_lexical_module_namespaces": 2854,
     "no-mistakes codebase::postgres::executed_source::output::tests::import_projection_preserves_every_retained_variant_and_its_incompleteness": 21128,
-    "no-mistakes codebase::postgres::query_annotation::evaluate::alternatives::readonly::tests::readonly_alternatives_fixture_preserves_the_complete_public_report": 5220,
     "no-mistakes codebase::queries::lang_refs::symbols::coverage_tests::writers_emit_imports_and_surface_io_errors": 6362,
     "no-mistakes codebase::queries::lang_refs::tests::language_symbols_call_sites_and_dead_exports_match_cli": 5934,
     "no-mistakes codebase::queries::lang_refs::unread_tests::unreadable_swift_and_dotnet_callers_make_queries_partial": 3612,

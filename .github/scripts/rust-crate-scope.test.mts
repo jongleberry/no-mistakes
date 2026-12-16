@@ -1550,6 +1550,7 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   const sqlLocationPath = "fixtures/postgres-facts/source/unicode-locations.sql";
   assert.deepEqual(ownersForPath(sqlLocationPath, graph), [
     "no-mistakes",
+    "no-mistakes-postgres-engine",
     "no-mistakes-postgres-sql",
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);

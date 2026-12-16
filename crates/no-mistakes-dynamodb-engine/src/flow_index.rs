@@ -1,5 +1,5 @@
-mod fields;
 mod continuing;
+mod fields;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 

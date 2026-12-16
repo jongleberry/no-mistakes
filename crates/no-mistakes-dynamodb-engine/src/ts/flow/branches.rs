@@ -1,4 +1,3 @@
-use super::super::bounds::exits;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{IfStatement, Statement};
 use oxc_ast_visit::Visit;
@@ -15,10 +14,10 @@ impl FlowIndex {
         let before = self.mutations.clone();
         self.arm(&stmt.consequent);
         let mut then_state = std::mem::replace(&mut self.mutations, before);
-        let then_returns = exits(&stmt.consequent, false);
+        let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
-            if exits(other, false) {
+            if returns(other) {
                 self.mutations = then_state;
                 return;
             }
@@ -33,5 +32,14 @@ impl FlowIndex {
         for (key, state) in then_state {
             self.mutations.entry(key).or_default().join(state);
         }
+    }
+}
+
+// A loop break still reaches the code after that loop.
+fn returns(stmt: &Statement<'_>) -> bool {
+    match stmt {
+        Statement::ReturnStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.last().is_some_and(returns),
+        _ => false,
     }
 }

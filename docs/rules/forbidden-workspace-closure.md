@@ -141,9 +141,10 @@ A lockfile distinguishes otherwise identical package names across versions
 and sources. A stale entry for the right version from a different registry
 can otherwise hide a forbidden transitive dependency. The rule also keeps
 explicit Git branches distinct from default branches when the lock records both.
-When the evidence needed to resolve a path is missing or ambiguous, the
-rule reports incomplete resolution so that a broken check cannot look like
-a clean build.
+Cargo patch evidence comes from manifests, repository configuration, and the
+lockfile's unused-patch records. When the evidence needed to resolve a path is
+missing or ambiguous, the rule reports incomplete resolution so that a broken
+check cannot look like a clean build.
 
 A misspelled feature can leave the very dependency under review disabled.
 The rule validates feature requests before traversal so a configuration

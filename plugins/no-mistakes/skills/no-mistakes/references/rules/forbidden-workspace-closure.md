@@ -231,12 +231,22 @@ the selector is missing.
 
 A registry dependency must match the declared registry even when its lockfile
 has only one candidate. Declare the index of a named registry in
-`[registries.<name>]` directly in a repository Cargo config discoverable from the workspace.
+`[registries.<name>]` in a repository Cargo config discoverable from the workspace.
 The rule reports incomplete resolution when the repository config cannot prove
-the named index. A Cargo config include may override ancestor settings, so
-the check only uses indexes declared at or below the including config. Refresh the
-lockfile after changing registries and keep Git patches under the corresponding
-upstream source.
+the named index. Config discovery merges ancestor files with deeper files and
+follows Cargo config includes; an including file's inline values outrank the
+values it includes.
+
+Cargo patch evidence comes from `[patch]` tables in workspace manifests and in
+discoverable repository Cargo configuration. Config patches outrank manifest
+patches for the same upstream and package. A Git patch must match both the
+patched upstream and the locked replacement repository. A patch that names a
+registry must match that registry's declared index, including a sparse index.
+When a versioned lockfile marks a replacement in `[[patch.unused]]`, that record
+does not prove the patch was applied; an independently locked direct Git
+dependency can still use the same source. If the remaining evidence is missing
+or ambiguous, the rule reports incomplete resolution rather than treating the
+closure as clean. Refresh the lockfile after changing registries or patches.
 
 The lockfile records possible external
 dependencies across targets and features, so an external chain can be

@@ -157,6 +157,7 @@ pub struct FileProjection {
     pub local_aliases: Vec<LocalAlias>,
     pub reassigned: FxHashSet<u32>,
     pub generator_callables: FxHashSet<u32>,
+    pub detached_results: FxHashSet<u32>,
     pub call_sites: Vec<CallSite>,
     /// (direct await, earliest guaranteed await including branching operands).
     pub first_suspension: FxHashMap<u32, (u32, u32)>,

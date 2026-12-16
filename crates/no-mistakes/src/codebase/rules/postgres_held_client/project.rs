@@ -178,6 +178,7 @@ fn project_file(
         local_aliases,
         reassigned: flow.held_client.reassigned.iter().map(|id| id.0).collect(),
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
+        detached_results: flow.held_client.detached_results.clone(),
         first_suspension: flow
             .held_client
             .first_suspension

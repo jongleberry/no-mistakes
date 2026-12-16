@@ -1,5 +1,5 @@
 use super::JoinScan;
-use crate::extract::extract_held_client_release::{call_before_release, release_statement};
+use crate::extract::extract_held_client_release::release_statement;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AwaitExpression, BindingIdentifier, ForOfStatement, FunctionBody,
@@ -10,18 +10,43 @@ use oxc_span::GetSpan;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 
+// A simple literal binding cannot suspend, throw or change the client.
+fn inert(stmt: &Statement<'_>) -> bool {
+    let Statement::VariableDeclaration(decl) = stmt else {
+        return false;
+    };
+    decl.kind.is_const()
+        && decl.declarations.iter().all(|item| {
+            item.id.get_binding_identifier().is_some()
+                && item.init.as_ref().is_some_and(|init| init.is_literal())
+        })
+}
+
+fn saved_call(stmt: &Statement<'_>) -> Option<u32> {
+    let Statement::VariableDeclaration(decl) = stmt else {
+        return None;
+    };
+    let [item] = decl.declarations.as_slice() else {
+        return None;
+    };
+    item.id.get_binding_identifier()?;
+    let oxc_ast::ast::Expression::CallExpression(call) =
+        crate::syntax_helpers::unwrap_ts_wrappers(item.init.as_ref()?)
+    else {
+        return None;
+    };
+    Some(call.span.start)
+}
+
 // A different arm can reach the next poll with the same checkout. Only
-// exclude an adjacent release when flow closed this checkout at that site.
+// exclude a release when flow closed this checkout at that site.
 fn note_releases(statements: &[Statement<'_>], releases: &mut FxHashSet<(u32, u32)>) {
-    for pair in statements.windows(2) {
-        let [Statement::VariableDeclaration(_), next] = pair else {
-            continue;
-        };
-        if let Some((name, false)) = release_statement(next) {
-            if let Some(at) = call_before_release(pair, name) {
-                releases.insert((at, next.span().start));
-            }
+    let mut previous = None;
+    for stmt in statements.iter().filter(|stmt| !inert(stmt)) {
+        if let (Some(at), Some((_, false))) = (previous, release_statement(stmt)) {
+            releases.insert((at, stmt.span().start));
         }
+        previous = saved_call(stmt);
     }
 }
 
@@ -84,6 +109,7 @@ impl<'a> Visit<'a> for JoinScan<'a> {
         walk::walk_variable_declaration(self, decl);
         if decl.kind.is_const() {
             for item in &decl.declarations {
+                self.uses.candidate(item);
                 self.returns
                     .save(item, self.promise_is_global, &mut self.produced);
             }

@@ -64,6 +64,9 @@ pub struct HeldClientFacts {
     pub closure_guards: Vec<HeldClosureGuard>,
     /// Saved calls that may resume during a whole-callback transaction hold.
     pub callback_joins: FxHashSet<(u32, u32)>,
+    /// Offsets of immutable call results with no possible consumer.
+    pub detached_results: FxHashSet<u32>,
+    /// Direct awaits, combinator joins and saved calls that can resume during a local checkout.
     pub awaited_calls: FxHashSet<(u32, u32)>,
 }
 

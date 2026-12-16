@@ -439,3 +439,12 @@ fn postgres_held_client_release_matching_json_matches_snapshot() {
         ["finish", "finishAudit", "finishShadow", "queryOnly"]
     );
 }
+
+#[test]
+fn postgres_held_client_promise_paths_json_matches_snapshot() {
+    let cases = ["promise-paths", "branch-small", "branch-cost"].map(|case| {
+        let root = rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture_report("postgres_held_client_promise_paths", &cases, &[], &[]);
+}

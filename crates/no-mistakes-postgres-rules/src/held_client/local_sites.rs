@@ -62,7 +62,7 @@ fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a
 }
 
 pub(super) fn joins_result(file: &FileProjection, site: &CallSite) -> bool {
-    site.awaited || site.caller_id
+    site.awaited || site.callback_join || site.caller_id
         .and_then(|id| file.callable_returns.get(&id))
         .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)))
 }

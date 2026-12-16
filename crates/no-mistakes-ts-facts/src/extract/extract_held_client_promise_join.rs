@@ -1,3 +1,5 @@
+#[path = "extract_held_client_detached.rs"]
+mod detached;
 #[path = "extract_held_client_returns.rs"]
 mod returns;
 #[path = "extract_held_client_suspension.rs"]
@@ -28,6 +30,7 @@ impl ImportCollector {
             return;
         }
         let mut scan = JoinScan {
+            uses: Default::default(),
             finalizers: Vec::new(),
             returns: Default::default(),
             releases: Default::default(),
@@ -40,6 +43,10 @@ impl ImportCollector {
         for statement in statements {
             scan.visit_statement(statement);
         }
+        scan.uses.collect(
+            statements,
+            &mut self.value_flow.held_client.detached_results,
+        );
         let owner = self.current_function_id();
         let checkouts = &self.value_flow.held_client.checkouts;
         let awaited = &mut self.value_flow.held_client.awaited_calls;
@@ -48,6 +55,14 @@ impl ImportCollector {
             // are in opposite arms. A join on even one possible path counts.
             // Returning a value adopts only its producers. A real suspension
             // can resume every saved promise that reached it.
+            // Only enclosing branches can exclude a suspension. Select them
+            // once per producer instead of rescanning every branch per pair.
+            let excluded: Vec<_> = scan
+                .branches
+                .iter()
+                .filter(|(yes, _)| (yes.start..yes.end).contains(&call.0))
+                .map(|(_, no)| no.start..no.end)
+                .collect();
             let possible = scan
                 .suspensions
                 .iter()
@@ -59,10 +74,7 @@ impl ImportCollector {
                             .loops
                             .iter()
                             .any(|span| span.start <= at && call.0 < span.end))
-                        && !scan.branches.iter().any(|(yes, no)| {
-                            (yes.start..yes.end).contains(&call.0)
-                                && (no.start..no.end).contains(&at)
-                        })
+                        && !excluded.iter().any(|range| range.contains(&at))
                 });
             // The transaction helper is resolved later. Its hold spans the
             // callback even if an unrelated local checkout ends earlier.
@@ -90,6 +102,7 @@ impl ImportCollector {
 }
 
 struct JoinScan<'a> {
+    uses: detached::Uses<'a>,
     finalizers: Vec<Span>,
     returns: returns::Returns<'a>,
     releases: crate::fx::FxHashSet<(u32, u32)>,

@@ -44,7 +44,12 @@ pub(super) fn collect_findings(
                 continue;
             }
             let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
-            let joined = site.awaited || (callback_pools.is_some() && site.callback_join);
+            // Overlap can deadlock a deferred pool query even when the
+            // callback never consumes the result of a network request.
+            let joined = site.awaited
+                || (callback_pools.is_some()
+                    && site.callback_join
+                    && !file.detached_results.contains(&site.offset));
             if let Some((target, body)) =
                 direct_hit(project, options, pools, file_id, site, &held_pools, joined)
             {

@@ -34,3 +34,8 @@ require("#fragment/foo%20bar");
 import "#/utils";
 require("#/utils");
 import "#";
+require("#buffer/index.js");
+require.resolve("#buffer/index.js");
+require("#fs/promises");
+require.resolve("#fs/promises");
+import "#fs/promises";

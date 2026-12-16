@@ -141,11 +141,31 @@ impl IndexedWorkspaceMap {
                 })
                 // CommonJS converts imports redirects to file paths. A builtin
                 // produces a node: URL, which only the ESM loader accepts here.
-                .filter(|target| {
-                    load != WorkspaceLoadKind::Require
-                        || !crate::ts_resolver::is_bare_node_builtin(target)
-                })
+                .filter(|target| load != WorkspaceLoadKind::Require || !is_builtin_redirect(target))
                 .and_then(|target| external_package_name(&target))
                 .is_some_and(|name| self.package_by_name(&name).is_none())
     }
+}
+
+// The general dependency check recognizes an entire package by its root.
+// The loader matches the complete request against Node's builtinModules.
+fn is_builtin_redirect(target: &str) -> bool {
+    if !target.contains('/') {
+        return crate::ts_resolver::is_bare_node_builtin(target);
+    }
+    matches!(
+        target,
+        "assert/strict"
+            | "dns/promises"
+            | "fs/promises"
+            | "inspector/promises"
+            | "path/posix"
+            | "path/win32"
+            | "readline/promises"
+            | "stream/consumers"
+            | "stream/promises"
+            | "stream/web"
+            | "timers/promises"
+            | "util/types"
+    )
 }

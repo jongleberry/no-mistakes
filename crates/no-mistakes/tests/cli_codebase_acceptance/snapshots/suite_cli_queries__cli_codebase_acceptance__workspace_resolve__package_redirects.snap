@@ -226,6 +226,36 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "unresolved",
       "computed": false
+    },
+    {
+      "specifier": "#buffer/index.js",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#buffer/index.js",
+      "kind": "require-resolve",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#fs/promises",
+      "kind": "require",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#fs/promises",
+      "kind": "require-resolve",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#fs/promises",
+      "kind": "static",
+      "status": "external",
+      "computed": false
     }
   ],
   "unresolved": [
@@ -250,6 +280,8 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "#ext/foo bar",
     "#fixed/item/",
     "#/utils",
-    "#"
+    "#",
+    "#fs/promises",
+    "#fs/promises"
   ]
 }

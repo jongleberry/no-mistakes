@@ -3,6 +3,8 @@
   "exports": {"./*": ["./src/*.js"]},
   "imports": {
     "#dep": ["lodash"],
+    "#buffer/*": "buffer/*",
+    "#fs/*": "fs/*",
     "#plain": "lodash",
     "#/utils": "path",
     "#": "path",

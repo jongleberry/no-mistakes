@@ -231,9 +231,10 @@ the selector is missing.
 
 A registry dependency must match the declared registry even when its lockfile
 has only one candidate. Declare the index of a named registry in
-`[registries.<name>]` in a repository Cargo config discoverable from the workspace.
+`[registries.<name>]` directly in a repository Cargo config discoverable from the workspace.
 The rule reports incomplete resolution when the repository config cannot prove
-the named index. It uses repository inputs for this comparison. Refresh the
+the named index. A Cargo config include may override ancestor settings, so
+the check only uses indexes declared at or below the including config. Refresh the
 lockfile after changing registries and keep Git patches under the corresponding
 upstream source.
 

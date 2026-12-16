@@ -1,0 +1,4 @@
+include = ["registry-overrides.toml"]
+
+[registries.inline]
+index = "https://inline.example.invalid/index"

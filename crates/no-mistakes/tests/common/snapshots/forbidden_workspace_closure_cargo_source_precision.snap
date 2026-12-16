@@ -147,5 +147,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "registry-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "workspace/Cargo.lock",
+          "import": "worker -> correct@1.0.0 (registry+https://inline.example.invalid/index) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'forbidden' through Cargo dependency chain: worker -> correct@1.0.0 (registry+https://inline.example.invalid/index) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "workspace/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: cannot prove Cargo registry 'internal' for worker -> stale; declare its index in repository Cargo configuration",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

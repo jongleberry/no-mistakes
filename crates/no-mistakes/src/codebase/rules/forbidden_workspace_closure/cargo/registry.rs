@@ -11,6 +11,8 @@ const CRATES_IO_SPARSE: &str = "sparse+https://index.crates.io/";
 struct Config {
     #[serde(default)]
     registries: BTreeMap<String, RegistryConfig>,
+    #[serde(default)]
+    include: Vec<toml::Value>,
 }
 
 #[derive(Deserialize)]
@@ -46,6 +48,11 @@ fn load(root: &Path, workspace: &Path, sources: &SourceStore) -> Option<Registri
             if let Some(index) = definition.index {
                 registries.entry(name).or_insert(index);
             }
+        }
+        // Included values outrank ancestors but are below this file's inline
+        // values. Stop inheriting when an include could supply the index.
+        if !config.include.is_empty() {
+            break;
         }
     }
     Some(registries)

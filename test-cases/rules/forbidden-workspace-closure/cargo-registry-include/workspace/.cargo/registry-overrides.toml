@@ -1,0 +1,5 @@
+[registries.internal]
+index = "https://updated.example.invalid/index"
+
+[registries.inline]
+index = "https://updated.example.invalid/index"

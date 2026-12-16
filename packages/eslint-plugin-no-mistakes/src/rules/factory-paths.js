@@ -178,7 +178,7 @@ function cleanupMember(context, variable, block, read, fallback, installed) {
         ? { memberWrite: true, identifier, writeExpr: write.right }
         : "unknown";
     // A definite overwrite before this call supersedes the previous pass.
-    if (timing.before && result.memberWrite) current = result;
+    if (timing.before) current = result;
   }
   return read.previous ? (current ?? result) : result;
 }

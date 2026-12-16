@@ -28,3 +28,12 @@ let reached = { run: local };
 for (const item of [1, 2]) {
   const reset = ((skip) => { try { return () => { reached = {}; }; } finally { reached.run(); reached ??= {}; if (skip) return; reached.run = spin; } })(false);
 }
+let removed = { run: local };
+for (const item of [1, 2]) {
+  const reset = (() => { try { return () => { removed = {}; }; } finally { removed.run = spin; delete removed.run; removed.run?.(); removed ??= {}; } })();
+}
+let retained = { run: local };
+for (const item of [1, 2]) {
+  const reset = (() => { try { return () => { retained ??= { run: local }; }; } finally { retained.run(); retained ??= {}; retained.run = spin; } })();
+  reset();
+}

@@ -134,14 +134,17 @@ function returnedCleanup(context, variable, read, fallback, live, prior, definit
       (fallback.operator === "??=" ? incoming.value == null : !incoming.value));
   const result = cleanupMember(context, variable, block, read, fallback, installed);
   const origin = installed ? importedValue(context, fallback.right) : source;
-  if (origin && simpleWrites(variable, 3)) {
+  const keptObject = result.memberWrite && alwaysTruthy(installed ? fallback.right : incoming);
+  if ((origin || keptObject) && simpleWrites(variable, 3)) {
     const body = closure.body;
     const only =
       body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
     if (
       only?.left === writes[0].identifier &&
-      (only.operator === fallback.operator ||
-        (only.operator === "=" && importedValue(context, only.right) === origin))
+      ((keptObject && ["??=", "||="].includes(only.operator)) ||
+        (origin &&
+          (only.operator === fallback.operator ||
+            (only.operator === "=" && importedValue(context, only.right) === origin))))
     )
       return result;
   }

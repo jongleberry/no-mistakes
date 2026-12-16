@@ -68,11 +68,36 @@ function simpleObjectLiteral(object) {
   );
 }
 
+function enclosingFunction(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (/Function/.test(current.type)) return current;
+    if (current.type === "Program") return null;
+  }
+  return null;
+}
+
+function directFunctionCreation(functionNode, list) {
+  let current = functionNode;
+  while (current.parent && current.parent !== list) {
+    if (/Function/.test(current.parent.type)) return null;
+    current = current.parent;
+  }
+  return current.parent === list ? current : null;
+}
+
+// A function expression cannot run before it is created. When the object initializer and
+// that creation are in the same list, an earlier initializer has therefore run before any
+// read inside the function. Hoisted declarations do not have that ordering guarantee.
 function initializationRunsBeforeRead(declaration, read) {
   const list = statementList(declaration.parent);
   if (list === null) return false;
   const statements = listStatements(list);
-  return statements.includes(declaration) && runsBeforeInList(declaration, read, list);
+  if (!statements.includes(declaration)) return false;
+  if (runsBeforeInList(declaration, read, list)) return true;
+  const boundary = enclosingFunction(read);
+  if (boundary === null || boundary.type === "FunctionDeclaration") return false;
+  const creation = directFunctionCreation(boundary, list);
+  return creation !== null && statements.indexOf(declaration) < statements.indexOf(creation);
 }
 
 // Reading an own data property from a non-null object literal cannot throw. For a local

@@ -1262,3 +1262,25 @@ async function appendParameterAssignmentDoesNotWriteObject(count, extra) {
   consume(count);
   return { hasNext: page.rows.length === 25 };
 }
+const sharedFallback = { rows: [] };
+const appendSharedArrowFallback = async () => {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: sharedFallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+};
+consume(appendSharedArrowFallback);
+const hoistedSharedFallback = { rows: [] };
+function appendSharedHoistedFallback() {
+  const page = read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: hoistedSharedFallback.rows, hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+consume(appendSharedHoistedFallback);

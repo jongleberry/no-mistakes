@@ -622,6 +622,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-retry-loop"
         },
         {
+          "file": "src/exits.rs",
+          "line": 15,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/exits.ts",
+          "line": 19,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
           "file": "src/lib.rs",
           "line": 11,
           "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",

@@ -170,17 +170,14 @@ impl FlowIndex {
                     }
                 }
             }
-            // A replaced subset differs from a request transformed by an unknown helper.
-            for copies in self
-                .pending
-                .iter_mut()
-                .filter(|f| f.destination == key)
-                .map(|frame| &mut frame.copies)
-                .chain(std::iter::once(&mut scope.copies))
-            {
-                if let Some(Binding::Subset(call)) = copies.remove(&request) {
-                    scope.overwritten.insert((call, request.clone()));
-                }
+            // An early continue sees this write, but fallthrough past the
+            // exiting branch still carries the incoming subset.
+            if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
+                frame.copies.insert(request, Binding::Written);
+                return;
+            }
+            if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
+                scope.overwritten.insert((call, request.clone()));
             }
             *scope.writes.entry(request).or_default() += 1;
         }

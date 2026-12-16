@@ -83,10 +83,10 @@ function sameImport(context, variable, ref, prior) {
 
 // A closure returned from try is constructed before cleanup. Its write
 // matters only when the caller invokes it before reading the binding.
-function deferredReset(context, variable, read, fallback, live, prior, definite) {
+function returnedCleanup(context, variable, read, fallback, live, prior, definite) {
   const block = fallback.parent.parent;
   const owner = block.parent;
-  if (owner?.finalizer !== block) return false;
+  if (owner?.finalizer !== block) return;
   const fn = owner.parent.parent;
   const declaration = fn?.parent?.parent;
   if (
@@ -95,46 +95,48 @@ function deferredReset(context, variable, read, fallback, live, prior, definite)
     declaration.init !== fn.parent ||
     fn.parent.callee !== fn
   )
-    return false;
+    return;
   const exit = owner.block.body[0];
-  if (exit?.type !== "ReturnStatement") return false;
+  if (exit?.type !== "ReturnStatement") return;
   const closure = exit.argument;
-  if (closure?.type !== "ArrowFunctionExpression" && closure?.type !== "FunctionExpression")
-    return false;
+  if (closure?.type !== "ArrowFunctionExpression" && closure?.type !== "FunctionExpression") return;
   const writes = variable.references.filter(
     (ref) =>
       ref.isWrite() &&
       closure.range[0] <= ref.identifier.range[0] &&
       ref.identifier.range[1] <= closure.range[1],
   );
-  if (!writes.length) return false;
-  const origin = importedValue(context, fallback.right);
-  if (origin) {
-    // Use the value reaching cleanup, including resets after initialization.
-    const incoming = prior?.ref.writeExpr;
+  if (!writes.length) return;
+  // Pick the value *before* accounting for the returned callback. A
+  // skipped fallback keeps the incoming import even if the RHS differs.
+  const incoming = prior?.ref.writeExpr;
+  if (
+    !incoming ||
+    prior.status !== "reached" ||
+    !definite(prior.ref, context.sourceCode.getAncestors(fallback))
+  )
+    return "unknown";
+  const source = importedValue(context, incoming);
+  if (!source && incoming.type !== "Literal") return "unknown";
+  const installed =
+    !source && (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
+  const result = installed ? "fallback" : "prior";
+  const origin = source ?? importedValue(context, fallback.right);
+  if (origin && simpleWrites(variable, 3)) {
+    const body = closure.body;
+    const only =
+      body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
     if (
-      !incoming ||
-      prior.status !== "reached" ||
-      !definite(prior.ref, context.sourceCode.getAncestors(fallback))
+      only?.left === writes[0].identifier &&
+      (only.operator === fallback.operator ||
+        (only.operator === "=" && importedValue(context, only.right) === origin))
     )
-      return true;
-    const source = importedValue(context, incoming);
-    if (incoming.type !== "Literal" && source !== origin) return true;
-    const installed =
-      incoming.type === "Literal" &&
-      (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
-    if (simpleWrites(variable, 3) && (installed || source === origin)) {
-      const body = closure.body;
-      const only =
-        body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
-      if (
-        only?.left === writes[0].identifier &&
-        (only.operator === fallback.operator ||
-          (only.operator === "=" && importedValue(context, only.right) === origin))
-      )
-        return false;
-    }
+      return result;
   }
+  return resetBeforeRead(context, declaration, read, live) ? "unknown" : result;
+}
+
+function resetBeforeRead(context, declaration, read, live) {
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);
   if (live || !call) return true;
@@ -199,4 +201,4 @@ function protectedFallback(context, assignment, previous, variable, deferred) {
   }
 }
 
-module.exports = { deferredValue, protectedFallback, sameImport, deferredReset };
+module.exports = { deferredValue, protectedFallback, sameImport, returnedCleanup };

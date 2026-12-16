@@ -166,3 +166,15 @@ let maybeNamespace = safe;
 if (unknown) maybeNamespace = null;
 const unusedMaybe = (() => { try { return () => { maybeNamespace = local; }; } finally { maybeNamespace ??= spin; } })();
 export { maybeNamespace };
+
+let retainedImport = spin;
+const unusedImport = (() => { try { return () => { retainedImport = local; }; } finally { retainedImport ??= safe; } })();
+retainedImport();
+export { retainedImport };
+
+let resetImport = spin;
+const discardImport = (() => { try { return () => { resetImport = local; }; } finally { resetImport ||= safe; } })();
+resetImport();
+discardImport();
+resetImport();
+export { resetImport };

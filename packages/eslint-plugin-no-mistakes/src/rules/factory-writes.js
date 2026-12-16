@@ -4,7 +4,7 @@ const {
   deferredValue,
   protectedFallback,
   sameImport,
-  deferredReset,
+  returnedCleanup,
 } = require("./factory-cleanup");
 const { binding } = require("./local-policy");
 const { reachesExit, resetBefore } = require("./factory-paths");
@@ -178,11 +178,23 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
     }
     if (cleanup === "preserved") yield prior.ref;
     if (cleanup && cleanup !== "active") return;
-    if (
-      ["??=", "||="].includes(ref.writeExpr.parent.operator) &&
-      deferredReset(context, variable, read, ref.writeExpr.parent, live, prior, definite)
-    )
-      return;
+    if (["??=", "||="].includes(ref.writeExpr.parent.operator)) {
+      const result = returnedCleanup(
+        context,
+        variable,
+        read,
+        ref.writeExpr.parent,
+        live,
+        prior,
+        definite,
+      );
+      if (result === "unknown") return;
+      if (result === "prior") continue;
+      if (result === "fallback") {
+        yield ref;
+        return;
+      }
+    }
     if (!cleanup && skippedFallback(entries, index, context, variable)) continue;
     if (previous) iterations.push(previous);
     try {

@@ -142,10 +142,11 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
         .bindings
         .iter()
         .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
-    if bindings
-        .map(|b| &b.name)
-        .chain(&parsed.macro_defs)
-        .any(|name| parsed.macro_names.contains(name))
+    if (parsed.unknown_glob && !parsed.macro_names.is_empty())
+        || bindings
+            .map(|b| &b.name)
+            .chain(&parsed.macro_defs)
+            .any(|name| parsed.macro_names.contains(name))
     {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;

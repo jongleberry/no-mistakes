@@ -501,6 +501,10 @@ a named selector so Cargo evaluates the platform conditions.
 Use `--include-glob tests/explicit.rs` in `conditional-forward` to select
 only the unconditional sibling and keep `--test explicit`.
 
+With `unaccountedChangedFilesFallback` enabled, a proven disabled Cargo entry
+counts as accounted for and stays out of fallback selection. Its warning remains.
+Other unaccounted changes still select all eligible tests.
+
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally
 have empty `targets`. Package-wide fallback requires `tests.rust.packages`.

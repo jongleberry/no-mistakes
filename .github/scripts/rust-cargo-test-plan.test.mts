@@ -459,3 +459,42 @@ test("main writes GITHUB_OUTPUT keys and handles real git CLI invocation", () =>
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("planner failures report the cause and keep both suites unfiltered", () => {
+  for (const [result, cause] of [
+    [{ status: 1, stderr: "invalid\nmanifest" }, "invalid manifest"],
+    [{ status: null, error: new Error("spawn ENOENT") }, "spawn ENOENT"],
+  ]) {
+    const diagnostics = [];
+    const plan = runCargoTestPlan({
+      event: "merge_group",
+      baseSha: SHA_BASE,
+      headSha: SHA_HEAD,
+      resolveBase: () => SHA_BASE,
+      runGit: (args) =>
+        args[0] === "diff"
+          ? { status: 0, stdout: "crates/no-mistakes/src/lib.rs\0" }
+          : { status: 0 },
+      runPlanner: () => result,
+      reportFailure: (message) => diagnostics.push(message),
+    });
+    assert.deepEqual(diagnostics, [`Cargo planner failed, running the full suite: ${cause}`]);
+    assert.deepEqual(plan, {
+      active: false,
+      libFilter: "",
+      integrationFilter: "",
+      fallbackReason: "planner-error",
+    });
+  }
+});
+
+test("bundled Cargo runner documentation matches the public execution target", () => {
+  const types = readFileSync("packages/no-mistakes/test-types.d.ts", "utf8");
+  const docs = readFileSync(
+    "plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md",
+    "utf8",
+  );
+  assert.match(types, /interface TestExecutionTarget \{[^}]*runner: TestPlanFramework;/);
+  assert.match(types, /type TestPlanFramework =[^;]*"cargo"/);
+  assert.match(docs, /Each Cargo `TestExecutionTarget` has `runner: "cargo"`/);
+});

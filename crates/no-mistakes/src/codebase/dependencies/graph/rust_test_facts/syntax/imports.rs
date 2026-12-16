@@ -6,13 +6,14 @@ pub(in super::super) struct Binding {
     pub(in super::super) path: ScopedPath,
 }
 
-pub(super) fn collect_use(tree: &syn::UseTree) -> Vec<(Vec<String>, Option<String>)> {
+fn collect_use(unknown_glob: &mut bool, tree: &syn::UseTree) -> Vec<(Vec<String>, Option<String>)> {
     let mut paths = Vec::new();
-    collect(tree, &mut Vec::new(), &mut paths);
+    collect(unknown_glob, tree, &mut Vec::new(), &mut paths);
     paths
 }
 
 fn collect(
+    unknown_glob: &mut bool,
     tree: &syn::UseTree,
     prefix: &mut Vec<String>,
     paths: &mut Vec<(Vec<String>, Option<String>)>,
@@ -20,12 +21,12 @@ fn collect(
     match tree {
         syn::UseTree::Path(path) => {
             prefix.push(path.ident.unraw().to_string());
-            collect(&path.tree, prefix, paths);
+            collect(unknown_glob, &path.tree, prefix, paths);
             prefix.pop();
         }
         syn::UseTree::Group(group) => {
             for member in &group.items {
-                collect(member, prefix, paths);
+                collect(unknown_glob, member, prefix, paths);
             }
         }
         syn::UseTree::Name(name) => {
@@ -37,7 +38,13 @@ fn collect(
             let alias = (rename.rename != "_").then(|| rename.rename.unraw().to_string());
             paths.push((record(prefix, &rename.ident), alias));
         }
-        syn::UseTree::Glob(_) => paths.push((prefix.clone(), None)),
+        syn::UseTree::Glob(_) => {
+            *unknown_glob |= !matches!(
+                prefix.first().map(String::as_str),
+                Some("std" | "core" | "alloc")
+            );
+            paths.push((prefix.clone(), None));
+        }
     }
 }
 
@@ -71,7 +78,7 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
 }
 
 pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
-    for (segments, alias) in collect_use(&usage.tree) {
+    for (segments, alias) in collect_use(&mut parsed.unknown_glob, &usage.tree) {
         let path = ScopedPath {
             block: parsed.block,
             scope: parsed.scope.clone(),

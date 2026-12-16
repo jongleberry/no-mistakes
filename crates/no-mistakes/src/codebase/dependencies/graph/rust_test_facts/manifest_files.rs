@@ -185,15 +185,8 @@ pub(super) fn prepare(
 impl PreparedManifests {
     pub(super) fn dependencies(&self, root: &Path, sources: &SourceStore) -> WorkspaceDepGraph {
         let mut graph = WorkspaceDepGraph::collect(&self.raw, &self.crates, &self.rust_inventory);
-        // A root Cargo patch can redirect a registry dependency without a manifest edge.
-        graph.dependency_overrides |= [".cargo/config", ".cargo/config.toml"].iter().any(|file| {
-            let path = no_mistakes_invocation::RepoPath::parse(file).expect("static Cargo config");
-            sources
-                .read_path(&path.to_os_path(root))
-                .ok()
-                .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
-                .is_some_and(|config| config.get("patch").is_some())
-        });
+        graph.dependency_overrides |=
+            super::cargo_config::overrides(root, self.raw.keys(), sources);
         graph
     }
 }

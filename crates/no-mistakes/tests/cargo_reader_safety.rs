@@ -312,6 +312,7 @@ fn cargo_selection_recall() {
     for (fixture, changed) in [
         ("production-include", "src/shared.rs"),
         ("unresolved-include", "src/shared.inc"),
+        ("glob-standard", "src/hidden.rs"),
         ("shadowed-standard", "src/hidden.rs"),
         ("legacy-bench", "src/bench.rs"),
         ("legacy-main-bench", "src/main.rs"),
@@ -384,6 +385,8 @@ fn reader_scope_and_manifest_ownership() {
             "combined",
         ),
         ("virtual-member", "nested/Cargo.toml", &[], "virtual-member"),
+        ("member-config-patch", "input.txt", &[], "member-config-patch"),
+        ("legacy-patch", "input.txt", &[], "legacy-patch"),
         ("patched-reader", "input.txt", &[], "patched-reader"),
         ("feature", "tests/a.rs", &[], "feature"),
         ("shadow", "tests/a.rs", &[], "shadow"),
@@ -446,4 +449,41 @@ fn unchanged_cargo_readers_preserve_indirect_tests_and_selective_controls() {
         assert_eq!(plan["fallback_triggered"], fallback, "{fixture}: {plan:#}");
         insta::assert_snapshot!(fixture, serde_json::to_string_pretty(&plan).unwrap());
     }
+}
+
+#[test]
+fn disabled_external_fallback() {
+    let root = cargo_workspace_fixture().with_file_name("cargo-external-targets");
+    for mixed in [false, true] {
+        let mut args = vec!["--environment", "ci", "--changed-file", "shared/tests/disabled.rs", "--changed-file", "shared/tests/smoke.rs"];
+        if mixed {
+            args.extend(["--changed-file", "shared/tests/unrelated.rs"]);
+        }
+        let plan = plan_cargo_in(&root, &args);
+        assert_eq!(plan["fallback_triggered"], mixed);
+        let summary = serde_json::json!({
+            "files": selected_files(&plan),
+            "unaccounted": plan["unaccounted_changed_files"],
+            "warnings": plan["warnings"],
+        });
+        insta::assert_snapshot!(format!("disabled-{mixed}"), serde_json::to_string_pretty(&summary).unwrap());
+    }
+}
+
+#[test]
+fn unaccounted_cargo_fallback_keeps_requested_scope() {
+    let root = cargo_workspace_fixture().with_file_name("cargo-external-targets");
+    let plan = plan_cargo_in(
+        &root,
+        &[
+            "--environment",
+            "ci",
+            "--include-glob",
+            "shared/tests/**",
+            "--changed-file",
+            "shared/tests/unrelated.rs",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["shared/tests/smoke.rs"]);
 }

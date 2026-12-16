@@ -1,0 +1,21 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&summary).unwrap()"
+---
+{
+  "files": [
+    "b/tests/physical.rs",
+    "shared/entry.rs",
+    "shared/tests/smoke.rs"
+  ],
+  "unaccounted": [
+    "shared/tests/unrelated.rs"
+  ],
+  "warnings": [
+    {
+      "type": "cargo-target-unresolved",
+      "message": "No unambiguous enabled Cargo test target could be established from visible manifests for `shared/tests/disabled.rs`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.",
+      "file": "shared/tests/disabled.rs"
+    }
+  ]
+}

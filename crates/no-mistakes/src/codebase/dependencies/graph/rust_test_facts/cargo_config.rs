@@ -1,0 +1,31 @@
+use super::{Path, PathBuf, SourceStore};
+use crate::fx::FxHashSet;
+
+// Cargo walks upward from its invocation directory. Include member invocations
+// and both filenames, even when hidden files are outside source discovery.
+pub(super) fn overrides<'a>(
+    root: &'a Path,
+    packages: impl Iterator<Item = &'a PathBuf>,
+    sources: &SourceStore,
+) -> bool {
+    let mut seen = FxHashSet::default();
+    std::iter::once(root)
+        .chain(packages.map(PathBuf::as_path))
+        .flat_map(Path::ancestors)
+        .filter(|dir| seen.insert(*dir))
+        .any(|dir| {
+            [".cargo/config.toml", ".cargo/config"].iter().any(|name| {
+                let path = dir.join(name);
+                if matches!(path.try_exists(), Ok(false)) {
+                    return false;
+                }
+                sources
+                    .read_path(&path)
+                    .ok()
+                    .and_then(|text| toml::from_str::<toml::Value>(&text).ok())
+                    .is_none_or(|config| {
+                        config.get("patch").is_some() || config.get("replace").is_some()
+                    })
+            })
+        })
+}

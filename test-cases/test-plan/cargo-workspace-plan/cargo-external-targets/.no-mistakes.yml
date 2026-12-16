@@ -1,0 +1,10 @@
+tests:
+  rust:
+    packages: [a]
+testPlan:
+  cargo:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: direct

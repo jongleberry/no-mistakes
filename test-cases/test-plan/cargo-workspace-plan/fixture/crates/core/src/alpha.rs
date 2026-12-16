@@ -8,6 +8,6 @@ mod tests {
 
     #[test]
     fn alpha_works() {
-        assert_eq!(alpha_val(), 1);
+        std::assert_eq!(alpha_val(), 1);
     }
 }

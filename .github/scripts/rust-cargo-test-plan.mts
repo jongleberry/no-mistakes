@@ -67,6 +67,7 @@ function runCargoTestPlan({
   root = process.cwd(),
   runGit,
   resolveBase,
+  reportFailure = console.error,
   runPlanner = (cmd, args, opts) => spawnSync(cmd, args, opts),
   maxFilterLength,
 }) {
@@ -96,7 +97,11 @@ function runCargoTestPlan({
       ],
       { env: process.env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
-    if (result.error || result.status !== 0) return failClosed("planner-error");
+    if (result.error || result.status !== 0) {
+      const detail = result.error?.message || result.stderr || `exit status ${result.status}`;
+      reportFailure(`Cargo planner failed, running the full suite: ${sanitizeLine(detail)}`);
+      return failClosed("planner-error");
+    }
     try {
       return buildCargoFilterPlan(JSON.parse(String(result.stdout || "")), { maxFilterLength });
     } catch {

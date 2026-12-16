@@ -3,6 +3,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+mod cargo_config;
 pub(crate) mod default_features;
 mod manifest_files;
 mod manifests;
@@ -49,19 +50,15 @@ impl RustTestFacts {
     pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
         owners::find_owner(path, &self.target_owners, &self.crates)
     }
-
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)
     }
-
     pub(crate) fn test_only_module(&self, path: &Path) -> bool {
         self.test_only_modules.contains(path)
     }
-
     pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
         self.test_helpers.contains(path)
     }
-
     pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
         self.inline.get(path).map(Vec::as_slice).unwrap_or_default()
     }

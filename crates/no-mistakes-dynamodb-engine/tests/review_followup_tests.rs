@@ -125,4 +125,9 @@ fn a_switch_break_preserves_both_possible_try_and_catch_origins() {
     let operations = operations("devin-switch-catch", "returns.ts");
     assert!(operations[0].ambiguous_pagination_response);
     assert_eq!(operations[1].pagination, Page::SinglePageExplicit);
+    assert!(operations[3].ambiguous_pagination_response);
+    assert_eq!(operations[4].pagination, Page::ContinuationTokenHandled);
+    assert!(operations[5..]
+        .iter()
+        .all(|op| op.ambiguous_pagination_response));
 }

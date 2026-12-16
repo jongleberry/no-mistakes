@@ -23,3 +23,59 @@ export async function catchFallbackCanDropOriginalCursorAfterBreak(mode) {
   }
   return page.Items;
 }
+
+export async function caughtThrowCanDropTheReplacementCursor(mode, refresh) {
+  const singlePageQuery = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :pk",
+    Limit: 1,
+  });
+  let page = await client.send(singlePageQuery);
+  switch (mode) {
+    case "list":
+      try {
+        if (refresh) {
+          page = await client.send(query);
+          throw new Error("fallback");
+        }
+      } catch {
+        return page.Items;
+      }
+      break;
+    default:
+      return null;
+  }
+  return null;
+}
+
+export async function forwardsCursorAfterFinally(mode) {
+  let page;
+  switch (mode) {
+    case "list":
+      try {
+        audit();
+      } finally {
+        page = await client.send(query);
+      }
+      break;
+    default:
+      return null;
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function conditionalFinallyCanSkipReplacement(mode, refresh) {
+  let page = await client.send(query);
+  switch (mode) {
+    case "list":
+      try {
+        audit();
+      } finally {
+        if (refresh) page = await client.send(query);
+      }
+      break;
+    default:
+      return null;
+  }
+  return page.Items;
+}

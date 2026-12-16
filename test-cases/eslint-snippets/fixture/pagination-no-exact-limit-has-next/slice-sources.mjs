@@ -63,3 +63,61 @@ async function smallerCapThenAppend() {
   page.rows.push({ summary: true });
   return { hasNext: page.rows.length === 25 };
 }
+async function largerCapThenAppend() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  page.rows.push({ summary: true });
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenSplice() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  page.rows.splice(page.rows.length, 0, { summary: true });
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenRemovingSplice() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  page.rows.splice(0, 1);
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenSpreadAppend(extra) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  page.rows.push(...extra);
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendBranchReturns(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    page.rows.push({ summary: true });
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendBranchFallsThrough(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    page.rows.push({ summary: true });
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenLoopAppend(items) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  for (const item of items) {
+    page.rows.push(item);
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenClosureAppend() {
+  const page = await read({ limit: 25 });
+  const append = () => {
+    page.rows.push({ summary: true });
+  };
+  page.rows = page.rows.slice(0, 10);
+  append();
+  return { hasNext: page.rows.length === 25 };
+}

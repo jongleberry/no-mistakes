@@ -1,0 +1,110 @@
+"use strict";
+
+const { memberPropertyName } = require("./async-target-bindings");
+const { staticPath } = require("./pagination-bounds");
+const {
+  containingStatement,
+  listStatements,
+  statementList,
+} = require("./pagination-statement-lists");
+
+const ARRAY_GROWTH_METHODS = new Set(["push", "splice", "unshift"]);
+
+// Direct method calls on a static member path, through every reference to its root binding.
+function memberMethodCalls(variable, path) {
+  const calls = [];
+  for (const { identifier } of variable?.references ?? []) {
+    let object = identifier;
+    while (object.parent?.type === "MemberExpression" && object.parent.object === object) {
+      const member = object.parent;
+      const call = member.parent;
+      if (
+        staticPath(object) === path &&
+        call?.type === "CallExpression" &&
+        call.callee === member
+      ) {
+        calls.push({ call, method: memberPropertyName(member) });
+      }
+      object = member;
+    }
+  }
+  return calls;
+}
+
+function rowGrowthCalls(variable, path) {
+  return memberMethodCalls(variable, path).filter(({ method }) => ARRAY_GROWTH_METHODS.has(method));
+}
+
+// The most rows a direct push, unshift or splice can insert. A spread makes the count
+// unknown, so the cap is dropped instead of adjusted.
+function insertedRows({ call, method }) {
+  if (call.arguments.some((argument) => argument.type === "SpreadElement")) return null;
+  return method === "splice" ? Math.max(0, call.arguments.length - 2) : call.arguments.length;
+}
+
+// A mutation cannot reach a later comparison when the statement immediately after it exits
+// the function. Only an adjacent exit is used: an exception in an intervening statement could
+// otherwise be caught and still reach the comparison.
+function exitsBeforeTarget(call, target) {
+  let list = null;
+  for (let node = call.parent; node; node = node.parent) {
+    if (statementList(node) !== null) {
+      list = node;
+      break;
+    }
+  }
+  if (list === null) return false;
+  const containing = containingStatement(call, list);
+  if (containing === null) return false;
+  const statements = listStatements(list);
+  const next = statements[statements.indexOf(containing) + 1];
+  return (
+    (next?.type === "ReturnStatement" || next?.type === "ThrowStatement") &&
+    next.range[1] <= target.range[0]
+  );
+}
+
+function scopeOwner(node) {
+  let current = node;
+  while (current && current.type !== "Program" && !/Function/.test(current.type)) {
+    current = current.parent;
+  }
+  return current;
+}
+
+// A mutation inside an iteration statement may run more than once, so its literal argument
+// count is not an upper bound. Nested functions are already treated as unknown growth.
+function repeatsInLoop(call) {
+  for (
+    let node = call.parent;
+    node && node.type !== "Program" && !/Function/.test(node.type);
+    node = node.parent
+  ) {
+    if (/^(For|ForIn|ForOf|While|DoWhile)Statement$/.test(node.type)) return true;
+  }
+  return false;
+}
+
+// Total rows that direct mutations can add between the cap and comparison, or null when
+// one mutation inserts an unknown number or may repeat. Calls behind an unconditional exit
+// do not count; calls in nested functions are unknown however they are ordered in source.
+function growthBetween(calls, start, end) {
+  let rows = 0;
+  for (const growth of calls) {
+    if (scopeOwner(growth.call) !== scopeOwner(end)) return null;
+    if (
+      growth.call.range[0] <= start.range[1] ||
+      growth.call.range[0] >= end.range[0] ||
+      exitsBeforeTarget(growth.call, end)
+    ) {
+      continue;
+    }
+    if (repeatsInLoop(growth.call)) return null;
+    const inserted = insertedRows(growth);
+    if (inserted === null) return null;
+    rows += inserted;
+  }
+  return rows;
+}
+
+module.exports = { growthBetween, rowGrowthCalls };

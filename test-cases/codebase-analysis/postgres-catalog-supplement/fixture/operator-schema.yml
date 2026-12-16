@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [01-schema.sql, 02-exact.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: operator-mixed.json

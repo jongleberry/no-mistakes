@@ -20,6 +20,9 @@ pub(in crate::catalog::supplement) fn matches(
     if !relation.coverage.columns.is_proven()
         || table.varchar_operators.get(&binding.symbol) != Some(&binding.owner)
         || !table.visible_varchar_comparison
+        // Only the left operand is typed. The bare literal can take the
+        // other operand's type, so require proof about varchar coercion.
+        || (binding.requires_integer_cast_check && table.implicit_varchar_to_integer_cast != Some(false))
     {
         return false;
     }

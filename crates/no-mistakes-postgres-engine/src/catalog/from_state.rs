@@ -170,8 +170,6 @@ fn convert_table(
         .map(|index| (pg_quote_ident(&index.name), convert_index(index)))
         .collect();
     SnapshotTable {
-        varchar_operators: Default::default(),
-        visible_varchar_comparison: false,
         row_security: auxiliary::row_security(rel),
         relation_kind,
         partition_of: rel
@@ -196,5 +194,6 @@ fn convert_table(
         indexes,
         triggers: auxiliary::triggers(rel),
         physical_partition: partitions.physical_partition(rel),
+        ..Default::default()
     }
 }

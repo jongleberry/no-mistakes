@@ -31,4 +31,5 @@ pub struct VarcharBinding {
     pub owner: String,
     pub symbol: String,
     pub before_create: bool,
+    pub requires_integer_cast_check: bool,
 }

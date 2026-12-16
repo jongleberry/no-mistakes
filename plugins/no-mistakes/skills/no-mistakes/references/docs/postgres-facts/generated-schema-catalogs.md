@@ -98,7 +98,10 @@ catalogs record `visibleVarcharComparison` on tables and views when comparing
 the selected schema with `pg_catalog` first on the search path. A visible
 comparison operator with two `varchar` arguments can change which rows match.
 Table catalogs also record the visible owner of each exact comparison in
-`varcharOperators`. The snapshot alone cannot date the operator. When a
+`varcharOperators`. Empty schema creation preserves that history. An earlier
+integer equality operator cannot compete for a varchar column when
+`implicitVarcharToIntegerCast` is false. A custom implicit cast or a missing
+cast fact keeps the conflict. The snapshot alone cannot date the operator. When a
 migration creates `public.=(varchar, varchar)`, an earlier CHECK on
 `pg_catalog, public` can reprint with text casts. A later CHECK or partial
 index can reprint with a varchar literal even if the path appends another

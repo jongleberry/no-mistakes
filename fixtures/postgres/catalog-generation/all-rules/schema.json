@@ -117,6 +117,7 @@
       "comment": "People and organizations that own orders.",
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "accounts_email_key": {
           "accessMethod": "btree",
@@ -277,6 +278,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "alias_tags_pkey": {
           "accessMethod": "btree",
@@ -349,6 +351,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "archived_posts_pkey": {
           "accessMethod": "btree",
@@ -433,6 +436,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "blocked_posts_pkey": {
           "accessMethod": "btree",
@@ -495,6 +499,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "current_posts_pkey": {
           "accessMethod": "btree",
@@ -568,6 +573,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "direct_tags_pkey": {
           "accessMethod": "btree",
@@ -662,6 +668,7 @@
       "comment": "Append-only event log.",
       "foreignKeys": {},
       "hasDescendants": true,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "events_pkey": {
           "accessMethod": "btree",
@@ -739,6 +746,7 @@
       "comment": "A domain over an external enum is not an enum key.",
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "external_enum_domain_keys_pkey": {
           "accessMethod": "btree",
@@ -801,6 +809,7 @@
       "comment": "A key using a shared schema enum.",
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "external_enum_keys_pkey": {
           "accessMethod": "btree",
@@ -863,6 +872,7 @@
       "comment": "An external enum should not receive a local naming finding.",
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "external_enum_name_keys_pkey": {
           "accessMethod": "btree",
@@ -1002,6 +1012,7 @@
         }
       },
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "invoices_id_sent_idx": {
           "accessMethod": "btree",
@@ -1099,6 +1110,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "live_topics_topic_id_live_key": {
           "accessMethod": "btree",
@@ -1171,6 +1183,7 @@
         }
       },
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "local_key_leaf_pkey": {
           "accessMethod": "btree",
@@ -1241,6 +1254,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": true,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "nested_events_pkey": {
           "accessMethod": "btree",
@@ -1329,6 +1343,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": true,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "nested_events_2026_pkey": {
           "accessMethod": "btree",
@@ -1408,6 +1423,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "nullable_slugs_slug_key": {
           "accessMethod": "btree",
@@ -1471,6 +1487,7 @@
       "comment": "Prior order states.",
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "order_history_pkey": {
           "accessMethod": "btree",
@@ -1559,6 +1576,7 @@
         }
       },
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "order_lines_order_idx": {
           "accessMethod": "btree",
@@ -1758,6 +1776,7 @@
         }
       },
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "orders_account_id_idx": {
           "accessMethod": "btree",
@@ -1929,6 +1948,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "post_reads_pkey": {
           "accessMethod": "btree",
@@ -2024,6 +2044,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "post_tags_pkey": {
           "accessMethod": "btree",
@@ -2130,6 +2151,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "posts_pkey": {
           "accessMethod": "btree",
@@ -2233,6 +2255,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {},
       "physicalPartition": null,
       "primaryKey": null,
@@ -2276,6 +2299,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "request_items_pkey": {
           "accessMethod": "btree",
@@ -2349,6 +2373,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "topic_memberships_pkey": {
           "accessMethod": "btree",

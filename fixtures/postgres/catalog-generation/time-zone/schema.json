@@ -30,6 +30,7 @@
       "comment": null,
       "foreignKeys": {},
       "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
       "indexes": {
         "events_occurred_at_idx": {
           "accessMethod": "btree",

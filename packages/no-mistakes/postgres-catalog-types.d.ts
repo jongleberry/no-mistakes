@@ -94,6 +94,8 @@ export interface PostgresCatalogIndex {
   includedColumns?: string[];
 }
 export interface PostgresCatalogTable {
+  /** Whether pg_cast permits implicit varchar to integer conversion. Absent means unknown. */
+  implicitVarcharToIntegerCast?: boolean;
   /** Visible exact varchar comparisons, keyed by operator symbol with the owning schema as value. */
   varcharOperators?: Record<string, string>;
   visibleVarcharComparison?: boolean;

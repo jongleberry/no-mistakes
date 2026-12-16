@@ -140,6 +140,12 @@ WITH RECURSIVE selected AS (
 ), tables AS (
   SELECT pg_catalog.quote_ident(r.relname) AS name, pg_catalog.jsonb_build_object(
     'relationKind', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN 'partitioned table' ELSE 'table' END,
+    'implicitVarcharToIntegerCast', EXISTS (
+      SELECT 1 FROM pg_catalog.pg_cast
+      WHERE castsource OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
+        AND casttarget OPERATOR(pg_catalog.=) 'pg_catalog.int4'::pg_catalog.regtype
+        AND castcontext OPERATOR(pg_catalog.=) 'i'
+    ),
     'varcharOperators', (SELECT operators FROM varchar_comparison),
     'visibleVarcharComparison', (SELECT present FROM varchar_comparison),
     'columns', COALESCE((SELECT pg_catalog.jsonb_object_agg(a.attname, pg_catalog.jsonb_build_object(

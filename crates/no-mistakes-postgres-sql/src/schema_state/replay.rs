@@ -28,7 +28,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     let mut state = steps::init_state(&ordered);
     state.search_path_explicit = false;
     state.rebuild_namespace_index();
-    let mut ctx = columns::ReplayContext::default();
+    let mut ctx = operators::replay_context(&ordered);
     let mut next_step = 0;
     for (file, facts) in ordered {
         state.search_path = steps::default_search_path();

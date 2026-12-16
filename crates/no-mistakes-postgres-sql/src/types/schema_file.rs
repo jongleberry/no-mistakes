@@ -90,6 +90,8 @@ pub struct SqlSchemaFileFacts {
     #[doc(hidden)]
     pub varchar_operators: Vec<(Vec<usize>, String, String)>,
     #[doc(hidden)]
+    pub integer_operators: Vec<(Vec<usize>, String, String)>,
+    #[doc(hidden)]
     pub mixed_operators: Vec<(Vec<usize>, String, String)>,
     #[doc(hidden)]
     pub operator_history_unknown: bool,

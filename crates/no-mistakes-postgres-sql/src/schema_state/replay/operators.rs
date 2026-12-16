@@ -1,8 +1,9 @@
 use super::{SchemaProvenance, SchemaState, SqlSchemaFileFacts};
 use crate::idents::ident_key;
-use sqlparser::ast::{DataType, Statement};
+use sqlparser::ast::{DataType, SchemaName, Statement};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+use std::collections::{BTreeMap, BTreeSet};
 
 // sqlparser formats operator name parts as SQL, which can collapse adjacent
 // quotes. Use the decoded owner from the same statement before formatting.
@@ -36,6 +37,15 @@ impl SqlSchemaFileFacts {
             | Statement::AlterTable(_)
             | Statement::CreateIndex(_)
             | Statement::Set(_) => (),
+            Statement::CreateSchema {
+                schema_name: SchemaName::Simple(_),
+                or_replace: false,
+                if_not_exists: false,
+                with: None,
+                options: None,
+                default_collate_spec: None,
+                clone: None,
+            } if !procedural => (),
             Statement::CreateOperator(op) if !procedural => {
                 let [_, symbol] = op.name.0.as_slice() else {
                     self.operator_history_unknown = true;
@@ -51,8 +61,15 @@ impl SqlSchemaFileFacts {
                     self.operator_history_unknown = true;
                     return;
                 };
+                // INTEGER and INT are SQL type keywords. An unqualified
+                // int4 name, in contrast, can resolve outside pg_catalog.
+                let integer = |ty: &Option<DataType>| {
+                    matches!(ty, Some(DataType::Integer(None) | DataType::Int(None)))
+                };
                 let declarations = if varchar(&op.left_arg) && varchar(&op.right_arg) {
                     &mut self.varchar_operators
+                } else if integer(&op.left_arg) && integer(&op.right_arg) {
+                    &mut self.integer_operators
                 } else {
                     &mut self.mixed_operators
                 };
@@ -68,12 +85,33 @@ impl SqlSchemaFileFacts {
 #[derive(Clone, Default)]
 pub(super) struct History {
     unknown: bool,
-    symbols: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    stable_casts: bool,
+    symbols: BTreeMap<String, BTreeSet<String>>,
+    integer_pairs: BTreeMap<String, BTreeSet<String>>,
+}
+
+// A later DROP CAST can make the final catalog look stock even when
+// the comparison had an implicit cast available at creation time.
+pub(super) fn replay_context(
+    files: &[(&str, &SqlSchemaFileFacts)],
+) -> super::columns::ReplayContext {
+    let mut ctx = super::columns::ReplayContext::default();
+    ctx.operators.stable_casts = files.iter().all(|(_, file)| {
+        let facts = file.ddl_facts();
+        !facts.operator_history_unknown && facts.unanalyzable_statements.is_empty()
+    });
+    ctx
 }
 
 impl History {
     pub(super) fn record(&mut self, facts: &SqlSchemaFileFacts) {
         self.unknown |= facts.operator_history_unknown || !facts.unanalyzable_statements.is_empty();
+        for (_, owner, symbol) in &facts.integer_operators {
+            self.integer_pairs
+                .entry(symbol.clone())
+                .or_default()
+                .insert(owner.clone());
+        }
         for (_, owner, symbol) in facts.mixed_operators.iter().chain(&facts.varchar_operators) {
             self.symbols
                 .entry(symbol.clone())
@@ -108,23 +146,30 @@ impl History {
         let before = order < created.as_slice();
         // Once the exact varchar pair exists it wins before mixed candidates
         // are considered. Earlier expressions only see preceding declarations.
-        if before
-            && (self.unknown
-                || path.len() != 2
-                || self
-                    .symbols
-                    .get(symbol)
-                    .is_some_and(|owners| path.iter().any(|schema| owners.contains(schema)))
-                || facts.mixed_operators.iter().any(|(at, schema, op)| {
+        let visible = |history: &BTreeMap<String, BTreeSet<String>>,
+                       local: &[(Vec<usize>, String, String)]| {
+            history
+                .get(symbol)
+                .is_some_and(|owners| path.iter().any(|schema| owners.contains(schema)))
+                || local.iter().any(|(at, schema, op)| {
                     at.as_slice() < order && op == symbol && path.contains(schema)
-                }))
+                })
+        };
+        if before
+            && (self.unknown || path.len() != 2 || visible(&self.symbols, &facts.mixed_operators))
         {
+            return;
+        }
+        let requires_integer_cast_check =
+            before && visible(&self.integer_pairs, &facts.integer_operators);
+        if requires_integer_cast_check && !self.stable_casts {
             return;
         }
         origin.varchar_binding = Some(Box::new(crate::schema_state::model::VarcharBinding {
             owner: owner.clone(),
             symbol: symbol.clone(),
             before_create: before,
+            requires_integer_cast_check,
         }));
     }
 }

@@ -55,3 +55,20 @@ fn continuing_edges_capture_the_last_reaching_write() {
         assert_eq!(pages.pagination, Page::UnboundedPaginator, "{file}");
     }
 }
+
+#[test]
+fn subset_must_reach_every_retry_and_cleanup_precedes_the_next_send() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src");
+    for file in ["paths.ts", "paths.rs"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let ops = &facts.operations;
+        assert_eq!(ops[0].unprocessed, Batch::RetriedFullBatch, "{file}");
+        assert_eq!(ops[1].retry, Retry::BoundedWithBackoff, "{file}");
+        if file == "paths.ts" {
+            assert_eq!(ops[2].pagination, Page::SinglePageExplicit);
+        }
+    }
+}

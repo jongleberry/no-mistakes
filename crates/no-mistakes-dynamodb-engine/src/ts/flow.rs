@@ -150,7 +150,13 @@ impl<'a> Visit<'a> for FlowIndex {
         if let Some(scope) = self.active() {
             scope.retry |= stmt.handler.is_some();
         }
-        walk::walk_try_statement(self, stmt);
+        self.visit_block_statement(&stmt.block);
+        if let Some(handler) = &stmt.handler {
+            self.visit_catch_clause(handler);
+        }
+        if let Some(block) = &stmt.finalizer {
+            self.with_cleanup(stmt.span, |flow| flow.visit_block_statement(block));
+        }
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {

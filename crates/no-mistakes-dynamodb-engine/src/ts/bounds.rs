@@ -105,7 +105,7 @@ impl FlowIndex {
         }
         self.visit_statement(&stmt.body);
         if let Some(update) = &stmt.update {
-            self.visit_expression(update);
+            self.with_cleanup(stmt.span, |flow| flow.visit_expression(update));
         }
         self.finish_loop(&stmt.body, stmt.test.as_ref(), stmt.update.as_ref());
         self.current = outer;
@@ -143,12 +143,16 @@ impl FlowIndex {
         };
         let bounded = test.is_some_and(|test| {
             cap(test, false, &advances) || update.is_some_and(|step| counted(test, step, scope))
-        }) || prefix.clone().any(|stmt| {
+        }) || statements.iter().any(|stmt| {
             matches!(stmt, Statement::IfStatement(branch)
-                if self.exits(&branch.consequent) && cap(&branch.test,true,&advances))
+                if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent) && cap(&branch.test,true,&advances))
         });
         let backoff = prefix.clone().any(|stmt| matches!(stmt, Statement::ExpressionStatement(e) if self.timers.delayed(&e.expression)));
+        let terminal = statements.last().is_some_and(|last| {
+            self.exits(last) || matches!(last, Statement::ContinueStatement(_))
+        });
         if let Some(scope) = self.active() {
+            scope.terminal = terminal;
             scope.bounded = bounded;
             scope.backoff = backoff;
             scope.retry |= matches!(test.map(unwrap_ast), Some(Expression::BinaryExpression(b)) if counter(&b.left) == Some("retry"));

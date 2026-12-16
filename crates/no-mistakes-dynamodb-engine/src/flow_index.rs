@@ -30,7 +30,8 @@ pub(crate) struct Response {
 #[derive(Default)]
 pub(crate) struct Loop {
     parent: Option<usize>,
-    carried: FxHashMap<Request, Binding>,
+    carried: Vec<(usize, FxHashMap<Request, Binding>)>,
+    pub terminal: bool,
     pub copies: FxHashMap<Request, Binding>,
     pub overwritten: FxHashSet<(usize, Request)>,
     pub first_continue: Option<usize>,
@@ -58,6 +59,7 @@ pub(crate) struct FlowIndex {
     pub current: Option<usize>,
     pub labels: Vec<(String, usize)>,
     pending: Vec<ExitFrame>,
+    cleanup: Vec<std::ops::Range<usize>>,
     pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
@@ -158,6 +160,13 @@ impl FlowIndex {
         let request = self.request(name);
         if let Some(key) = self.current {
             let scope = self.loops.entry(key).or_default();
+            for (position, edge) in &mut scope.carried {
+                if self.cleanup.iter().any(|span| span.contains(position)) {
+                    if let Some(Binding::Subset(call)) = edge.remove(&request) {
+                        scope.overwritten.insert((call, request.clone()));
+                    }
+                }
+            }
             // A replaced subset differs from a request transformed by an unknown helper.
             for copies in self
                 .pending

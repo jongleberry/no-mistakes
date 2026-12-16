@@ -3,11 +3,28 @@ use rustc_hash::FxHashMap;
 
 impl Loop {
     pub fn reaches(&self, id: &Request, expected: Binding) -> bool {
-        self.copies.get(id) == Some(&expected) || self.carried.get(id) == Some(&expected)
+        let mut edges = self
+            .carried
+            .iter()
+            .map(|(_, edge)| edge)
+            .chain((!self.terminal).then_some(&self.copies))
+            .peekable();
+        // Any advancing edge can paginate. Every retry must use the subset.
+        if matches!(expected, Binding::Subset(_)) {
+            edges.peek().is_some() && edges.all(|edge| edge.get(id) == Some(&expected))
+        } else {
+            edges.any(|edge| edge.get(id) == Some(&expected))
+        }
     }
 }
 
 impl FlowIndex {
+    pub fn with_cleanup(&mut self, span: oxc_span::Span, walk: impl FnOnce(&mut Self)) {
+        self.cleanup.push(span.start as usize..span.end as usize);
+        walk(self);
+        self.cleanup.pop();
+    }
+
     pub fn enter_loop(&mut self, key: usize) -> Option<usize> {
         self.loops.entry(key).or_default().parent = self.current;
         self.current.replace(key)
@@ -50,6 +67,6 @@ impl FlowIndex {
         // Later statements on the fallthrough path cannot change this edge.
         let scope = self.loops.entry(key).or_default();
         scope.first_continue.get_or_insert(position);
-        scope.carried.extend(reaching);
+        scope.carried.push((position, reaching));
     }
 }

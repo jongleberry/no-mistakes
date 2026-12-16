@@ -56,11 +56,18 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
                 .any(|s| matches!(s, Stmt::Expr(e, _) if increment(e,id)))
     };
     scope.bounded |= test.is_some_and(|e| cap(e, false, &advances))
-        || prefix.clone().any(|s| {
+        || body.stmts.iter().any(|s| {
             matches!(s, Stmt::Expr(Expr::If(i), _)
-            if cap(&i.cond,true,&advances) && matches!(i.then_branch.stmts.last(),
+            if i.then_branch.span().byte_range().end <= end && cap(&i.cond,true,&advances) && matches!(i.then_branch.stmts.last(),
                 Some(Stmt::Expr(Expr::Break(_) | Expr::Return(_), _))))
         });
+    scope.terminal = matches!(
+        body.stmts.last(),
+        Some(Stmt::Expr(
+            Expr::Return(_) | Expr::Break(_) | Expr::Continue(_),
+            _
+        ))
+    );
     scope.backoff = prefix
         .clone()
         .any(|s| matches!(s, Stmt::Expr(e, _) if delay(e)));

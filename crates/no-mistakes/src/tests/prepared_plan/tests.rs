@@ -480,3 +480,21 @@ fn prepared_vitest_request(root: &Path, changed: PathBuf) -> PreparedTestPlanReq
     args.global_config_fallback = Some(true);
     PreparedTestPlanRequest::prepare(&args).unwrap()
 }
+
+#[test]
+fn cargo_unaccounted_fallback_builds_one_view() {
+    use std::sync::atomic::Ordering;
+
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/view-reuse");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Cargo);
+    args.environment = "ci".into();
+    args.changed_file = vec![root.join("a/input.txt")];
+    let prepared = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let plan = crate::tests::plan::generate_plan_with_prepared(&args, &prepared, None).unwrap();
+    assert!(plan.fallback_triggered);
+    assert_eq!(plan.unaccounted_changed_files, ["a/input.txt"]);
+    assert_eq!(prepared.cargo_view_builds.load(Ordering::Relaxed), 1);
+}

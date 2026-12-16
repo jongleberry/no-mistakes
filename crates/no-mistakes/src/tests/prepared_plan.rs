@@ -144,6 +144,8 @@ pub(crate) struct PreparedTestPlanRequest {
     config_invalidation: OnceLock<
         std::result::Result<Option<super::config_invalidation::ConfigInvalidation>, String>,
     >,
+    #[cfg(test)]
+    pub(super) cargo_view_builds: AtomicUsize,
     graph_builds: AtomicUsize,
     framework_discoveries: AtomicUsize,
 }

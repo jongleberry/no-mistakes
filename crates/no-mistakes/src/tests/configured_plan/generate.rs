@@ -35,7 +35,7 @@ pub(super) fn generate_configured_plan_with_prepared(
     } = inputs;
     *cargo_view = (framework == TestFramework::Cargo).then(|| {
         let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
-        cargo_plan_targets::build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files)
+        cargo_plan_targets::build_cargo_plan_view(args, prepared, graph, discovered_tests, changed_files)
     }).transpose()?;
     let early_outcome = crate::perf_trace::trace("tests_plan.fallback", || -> Result<_> {
         let env = configured_environment(args, framework, config)?;

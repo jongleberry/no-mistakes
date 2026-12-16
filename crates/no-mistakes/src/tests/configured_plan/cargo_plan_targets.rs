@@ -25,12 +25,17 @@ pub(in crate::tests) struct CargoPlanView {
 
 pub(in crate::tests) fn build_cargo_plan_view(
     args: &PlanArgs,
-    root: &Path,
-    config: &NoMistakesConfig,
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     base: &DiscoveredTests,
     changed_files: &[PathBuf],
 ) -> Result<CargoPlanView> {
+    #[cfg(test)]
+    prepared
+        .cargo_view_builds
+        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let root = prepared.root.as_path();
+    let config = &prepared.config;
     let facts = graph.rust_test_facts();
     let configured_packages = configured_package_dirs(root, config, graph);
     let env = configured_environment(args, TestFramework::Cargo, config)?;

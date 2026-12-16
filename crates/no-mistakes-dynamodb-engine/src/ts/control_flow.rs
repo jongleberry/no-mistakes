@@ -67,7 +67,7 @@ impl FlowIndex {
             (BindingPattern::ObjectPattern(pattern), Some(Binding::Call(key))) => {
                 for property in &pattern.properties {
                     if let Some(field) = prop_key_name(&property.key) {
-                        self.calls.entry(key).or_default().observe(&field);
+                        self.observe_response_field(key, &field);
                         if let BindingPattern::BindingIdentifier(id) = &property.value {
                             self.bind_value(id.name.to_string(), Binding::field(key, &field));
                         }

@@ -23,7 +23,7 @@ impl FlowIndex {
         let scope = loop_key
             .and_then(|key| self.loops.get(&key))
             .unwrap_or(&empty_loop);
-        let lost = response.lost_field(fact.operation);
+        let (lost, stripped) = response.field_loss(fact.operation);
         let returned = direct_return || (response.returned && !lost);
         let token = response.token && !lost;
         match fact.operation {
@@ -56,7 +56,7 @@ impl FlowIndex {
                 };
             }
             DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem => {
-                fact.unprocessed = if returned {
+                fact.unprocessed = if returned && !(fact.in_loop && stripped) {
                     Batch::ReturnedToCaller
                 } else if lost || !response.unprocessed {
                     Batch::Discarded

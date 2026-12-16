@@ -17,7 +17,7 @@ pub(crate) struct Response {
     pub items: bool,
     pub token: bool,
     pub returned: bool,
-    pub missing: u8,
+    pub loss: fields::Loss,
     pub unprocessed: bool,
     pub subset: FxHashSet<Request>,
     pub requests: Vec<Option<Request>>,

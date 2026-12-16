@@ -24,13 +24,16 @@ fn mask(field: &str) -> u8 {
 }
 
 impl Response {
-    pub(crate) fn lost_field(&self, op: DynamoOpKind) -> bool {
+    pub(crate) fn field_loss(&self, op: DynamoOpKind) -> (bool, bool) {
         let relevant = match op {
             DynamoOpKind::BatchGetItem => KEYS,
             DynamoOpKind::BatchWriteItem => ITEMS,
             _ => CURSOR,
         };
-        self.missing & relevant != 0
+        (
+            self.loss.unread & relevant != 0,
+            self.loss.stripped & relevant != 0,
+        )
     }
 }
 
@@ -71,8 +74,9 @@ impl FlowIndex {
         if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
             let state = self.mutations.entry(key).or_default();
             state.removed |= fields & !state.read;
-            if state.consumed_items {
-                self.calls.entry(key).or_default().missing |= state.removed & CURSOR;
+            state.stripped |= fields;
+            if state.pending_items {
+                self.calls.entry(key).or_default().loss.unread |= state.removed & CURSOR;
             }
         }
     }
@@ -118,17 +122,24 @@ impl FlowIndex {
 
     pub(super) fn read_field(&mut self, member: &StaticMemberExpression<'_>) {
         if let Some(Binding::Call(key)) = name(&member.object).and_then(|id| self.binding(&id)) {
-            let field = member.property.name.as_str();
-            let state = self.mutations.entry(key).or_default();
-            let response = self.calls.entry(key).or_default();
-            if field == "Items" {
-                state.consumed_items = true;
-                response.missing |= state.removed & CURSOR;
+            self.observe_response_field(key, member.property.name.as_str());
+        }
+    }
+
+    pub(in crate::ts) fn observe_response_field(&mut self, key: usize, field: &str) {
+        let state = self.mutations.entry(key).or_default();
+        let response = self.calls.entry(key).or_default();
+        if field == "Items" {
+            state.pending_items |= state.read & CURSOR == 0;
+            response.loss.unread |= state.removed & CURSOR;
+        }
+        let bit = mask(field);
+        if state.stripped & bit == 0 {
+            state.read |= bit;
+            if bit == CURSOR {
+                state.pending_items = false;
             }
-            if state.removed & mask(field) == 0 {
-                state.read |= mask(field);
-                response.observe(field);
-            }
+            response.observe(field);
         }
     }
 
@@ -136,7 +147,10 @@ impl FlowIndex {
         if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
             let response = self.calls.entry(key).or_default();
             response.returned = true;
-            response.missing |= self.mutations.get(&key).map_or(0, |s| s.removed);
+            if let Some(state) = self.mutations.get(&key) {
+                response.loss.unread |= state.removed;
+                response.loss.stripped |= state.stripped;
+            }
         }
     }
 

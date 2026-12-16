@@ -127,3 +127,26 @@ export async function partialRead(flag) {
   delete page.LastEvaluatedKey;
   return page.Items;
 }
+
+export async function retryAll(orders) {
+  while (true) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    if (Object.keys(result.UnprocessedItems ?? {}).length) continue;
+    delete result.UnprocessedItems;
+    return result;
+  }
+}
+
+export async function detached() {
+  const page = await client.send(query);
+  const { LastEvaluatedKey: cursor } = page;
+  delete page.LastEvaluatedKey;
+  return { page, cursor };
+}
+
+export async function publishPage(publish) {
+  const page = await client.send(query);
+  if (publish) emit(page.Items, page.LastEvaluatedKey);
+  delete page.LastEvaluatedKey;
+  return page.Count;
+}

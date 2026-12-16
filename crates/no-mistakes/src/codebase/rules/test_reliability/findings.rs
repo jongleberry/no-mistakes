@@ -11,7 +11,19 @@ pub(super) struct RuleContext<'a> {
     pub(super) id: &'a str,
     pub(super) max_retries: u64,
     pub(super) allowlist: &'a Allowlist,
+    pub(super) audit: &'a super::super::allow_audit::ExceptionAudit,
     pub(super) fixtures: &'a FxHashSet<(String, String)>,
+}
+
+impl RuleContext<'_> {
+    pub(super) fn suppress(&self, relative: &str, project: Option<&str>) -> bool {
+        self.audit.audit.usage.suppress(
+            self.allowlist
+                .selectors
+                .iter()
+                .map(|entry| entry.matches(relative, project)),
+        )
+    }
 }
 
 pub(super) fn source_findings(
@@ -28,6 +40,7 @@ pub(super) fn source_findings(
     if let Some(message) = &facts.parse_error {
         return unreadable(inputs, path, relative, id, message.clone());
     }
+    let mut complete = true;
     let mut findings = Vec::new();
     let mut first_unresolved = None;
     let mut suppressions = None;
@@ -36,13 +49,6 @@ pub(super) fn source_findings(
         .iter()
         .filter(|location| demand.includes(location.origin))
     {
-        if location
-            .project
-            .as_ref()
-            .is_some_and(|project| ctx.allowlist.projects.contains(project))
-        {
-            continue;
-        }
         let detail = finding_details(location, id, ctx.max_retries);
         let malformed = location.malformed_playwright_fixture.is_some();
         let uncertain_retry = (malformed || location.unresolved_reason.is_some())
@@ -68,6 +74,9 @@ pub(super) fn source_findings(
                 || (configured && location.playwright_import.is_some()))
         {
             if let Some((target, message)) = detail {
+                if ctx.suppress(relative, location.project.as_deref()) {
+                    continue;
+                }
                 findings.push(RuleFinding {
                     rule: id.into(),
                     file: relative.into(),
@@ -79,6 +88,15 @@ pub(super) fn source_findings(
                     uncovered_lines: Vec::new(),
                 });
             }
+            continue;
+        }
+        complete = false;
+        if ctx.allowlist.paths.is_match(relative)
+            || location
+                .project
+                .as_ref()
+                .is_some_and(|name| ctx.allowlist.projects.contains(name))
+        {
             continue;
         }
         let unresolved = unresolved_binding_message(relative, id, location);
@@ -116,6 +134,9 @@ pub(super) fn source_findings(
     }
     if let Some(message) = first_unresolved {
         return Err(CheckInputFailure::source(relative, message).into());
+    }
+    if complete {
+        ctx.audit.checked(path);
     }
     Ok(findings)
 }

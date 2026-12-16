@@ -215,6 +215,98 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit.yml",
+          "import": "playwright-no-serial",
+          "line": 21,
+          "message": "stale playwright-no-serial allowlist entry `path: fixed.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: fixed.spec.ts",
+          "target": "path: fixed.spec.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit.yml",
+          "import": "playwright-no-serial",
+          "line": 25,
+          "message": "stale playwright-no-serial allowlist entry `project: fixed` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- project: fixed",
+          "target": "project: fixed"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit.yml",
+          "import": "test-no-retries",
+          "line": 13,
+          "message": "stale test-no-retries allowlist entry `project: fixed` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- project: fixed",
+          "target": "project: fixed"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit.yml",
+          "import": "test-no-retries",
+          "line": 9,
+          "message": "stale test-no-retries allowlist entry `path: fixed.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: fixed.spec.ts",
+          "target": "path: fixed.spec.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "audit-malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-retries",
+          "file": ".github/workflows/broken.yml",
+          "message": "did not find expected node content at line 3 column 1, while parsing a flow node. Repair this file so test-no-retries can verify its test settings."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "audit-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "audit-workflow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "blank-reason": {
     "exitCode": 2,
     "stderr": "error: ../../configs/blank-reason.yml:4: test-no-retries: allowlist[0]: reason must not be blank\n"

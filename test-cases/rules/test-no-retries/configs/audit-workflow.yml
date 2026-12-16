@@ -1,0 +1,10 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      testCommands:
+        - [pnpm, test:unit]
+      allowlist:
+        - path: .github/workflows/test.yml
+          reason: External service

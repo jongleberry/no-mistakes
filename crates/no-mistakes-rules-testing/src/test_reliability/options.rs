@@ -70,13 +70,36 @@ pub struct AllowEntry {
     reason: String,
 }
 
+pub enum Selector {
+    Path(globset::GlobMatcher),
+    Project(String),
+}
+
+impl Selector {
+    pub fn matches(&self, path: &str, project: Option<&str>) -> bool {
+        match self {
+            Self::Path(pattern) => pattern.is_match(path),
+            Self::Project(name) => Some(name.as_str()) == project,
+        }
+    }
+
+    pub fn label(&self) -> String {
+        match self {
+            Self::Path(pattern) => format!("path: {}", pattern.glob().glob()),
+            Self::Project(name) => format!("project: {name}"),
+        }
+    }
+}
+
 pub struct Allowlist {
+    pub selectors: Vec<Selector>,
     pub paths: GlobSet,
     pub projects: BTreeSet<String>,
 }
 
 impl Allowlist {
     pub fn compile(id: &str, entries: Vec<AllowEntry>) -> Result<Self> {
+        let mut selectors = Vec::new();
         let mut paths = GlobSetBuilder::new();
         let mut projects = BTreeSet::new();
         for (index, entry) in entries.into_iter().enumerate() {
@@ -96,16 +119,20 @@ impl Allowlist {
                             && !path.split('/').any(|component| component == ".."),
                         "{field}: path must be a non-empty repository-relative glob"
                     );
-                    paths
-                        .add(Glob::new(path).map_err(|error| anyhow::anyhow!("{field}: {error}"))?);
+                    let glob =
+                        Glob::new(path).map_err(|error| anyhow::anyhow!("{field}: {error}"))?;
+                    selectors.push(Selector::Path(glob.compile_matcher()));
+                    paths.add(glob);
                 }
                 (None, Some(project)) if !project.trim().is_empty() => {
+                    selectors.push(Selector::Project(project.trim().to_string()));
                     projects.insert(project.trim().to_string());
                 }
                 _ => anyhow::bail!("{field}: provide exactly one non-empty path or project"),
             }
         }
         Ok(Self {
+            selectors,
             paths: paths.build()?,
             projects,
         })

@@ -1,0 +1,22 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      allowlist:
+        - path: broken.spec.ts
+          reason: Pending repair
+        - project: fixed
+          reason: Former shared database
+        - path: valid.spec.ts
+          reason: Ordered migration
+  - rule: playwright-no-serial
+    scope: repository
+    options:
+      allowlist:
+        - path: broken.spec.ts
+          reason: Pending repair
+        - project: fixed
+          reason: Former shared database
+        - path: valid.spec.ts
+          reason: Ordered migration

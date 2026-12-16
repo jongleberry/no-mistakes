@@ -74,3 +74,8 @@ appears in the JSON `incomplete` list.
 [Test retries](test-no-retries.md) caps reruns after an initial failure.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-no-serial.md).
+
+An `allowlist` entry can outlive the problem it excused. With
+`reportUnusedAllowEntries: report`, a path or project that suppresses no
+finding produces `unused-allow-entry` once its scope has been fully checked.
+A matching file or project name alone does not justify keeping the exception.

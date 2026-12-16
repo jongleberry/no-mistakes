@@ -108,3 +108,12 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 ## Related rules
 
 [Test retries](test-no-retries.md) caps reruns after an initial failure.
+
+## Stale exceptions
+
+Set `reportUnusedAllowEntries: report` to fail on an `allowlist` entry
+that suppresses no finding. Remove the reported entry. Each matching
+exception gets credit, including overlapping paths and projects. A path
+glob needs at least one eligible file and complete checks of all matches.
+Project entries need complete coverage of the rule’s inputs. Partial
+coverage or a parse failure in that scope leaves the entry unreported.

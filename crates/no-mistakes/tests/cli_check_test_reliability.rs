@@ -5,6 +5,10 @@ use std::process::Command;
 fn test_reliability_check_json_snapshot() {
     let root = rules_path("test-no-retries", "fixture", "report");
     let cases = [
+        "audit",
+        "audit-partial",
+        "audit-malformed",
+        "audit-workflow",
         "default",
         "allowlist",
         "workflow-action",
@@ -21,6 +25,9 @@ fn test_reliability_check_json_snapshot() {
     ]
     .map(|name| {
         let root = match name {
+            "audit-malformed" => rules_path("test-no-retries", "fixture", "malformed"),
+            "audit-workflow" => rules_path("test-no-retries", "fixture", "workflow-action"),
+            "audit" | "audit-partial" => rules_path("test-no-retries", "fixture", "audit"),
             "workflow-action" | "blank-reason" => {
                 rules_path("test-no-retries", "fixture", "workflow-action")
             }

@@ -8,10 +8,10 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) use no_mistakes_rules_testing::test_reliability::{
     ast, options, Location, Shape, SourceDemand,
 };
-pub use no_mistakes_rules_testing::test_reliability::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use no_mistakes_rules_testing::test_reliability::{
     findings_for, workflow, Allowlist, RetryOptions, SerialOptions,
 };
+pub use no_mistakes_rules_testing::test_reliability::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -67,7 +67,20 @@ pub(crate) fn check_prepared(
             };
         let allowlist = Allowlist::compile(rule_id, allowlist)?;
         let fixtures = options::compile_fixtures(rule_id, fixtures)?;
+        let audit = super::allow_audit::ExceptionAudit::new(
+            inputs.root,
+            config,
+            rule,
+            inputs.sources,
+            "allowlist",
+            &allowlist
+                .selectors
+                .iter()
+                .map(options::Selector::label)
+                .collect::<Vec<_>>(),
+        );
         let ctx = RuleContext {
+            audit: &audit,
             id: rule_id,
             max_retries,
             allowlist: &allowlist,
@@ -89,7 +102,14 @@ pub(crate) fn check_prepared(
                     return Ok(None);
                 }
                 let relative = relative_slash_path(inputs.root, path);
-                if allowlist.paths.is_match(&relative) {
+                let exempt = allowlist.paths.is_match(&relative);
+                if exempt
+                    && source.is_some()
+                    && inputs
+                        .facts
+                        .and_then(|map| map.ts.get(path))
+                        .is_none_or(|facts| facts.parse_error.is_some())
+                {
                     return Ok(None);
                 }
                 let result = if let Some(source) = source {
@@ -97,15 +117,23 @@ pub(crate) fn check_prepared(
                 } else {
                     collect_workflow(path, inputs.sources, &test_commands)
                         .map(|locations| {
-                            findings_for(
+                            audit.checked(path);
+                            let findings = findings_for(
                                 &relative,
                                 rule_id,
                                 max_retries,
                                 &allowlist,
                                 locations.iter(),
-                            )
+                            );
+                            if !findings.is_empty() && ctx.suppress(&relative, None) {
+                                return Vec::new();
+                            }
+                            findings
                         })
                         .or_else(|error| {
+                            if exempt {
+                                return Ok(Vec::new());
+                            }
                             unreadable(&inputs, path, &relative, rule_id, error.to_string())
                         })
                 };
@@ -122,6 +150,20 @@ pub(crate) fn check_prepared(
                 finding.message.clone_from(message);
             }
         }
+        findings.extend(audit.finish_scoped(
+            |path| {
+                paths
+                    .source(inputs.root, path, rule, &factory_files)
+                    .is_some()
+                    || (rule_id == TEST_NO_RETRIES && paths.workflow(path))
+            },
+            |index, path| match &allowlist.selectors[index] {
+                options::Selector::Path(pattern) => {
+                    pattern.is_match(relative_slash_path(inputs.root, path))
+                }
+                options::Selector::Project(_) => true,
+            },
+        ));
         Ok(findings)
     })
 }

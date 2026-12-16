@@ -61,3 +61,8 @@ Reruns inside external scripts can escape detection.
 
 [Playwright serial execution](playwright-no-serial.md) checks settings that
 hide failures caused by concurrent test execution.
+
+An `allowlist` entry can outlive the problem it excused. With
+`reportUnusedAllowEntries: report`, a path or project that suppresses no
+finding produces `unused-allow-entry` once its scope has been fully checked.
+A matching file or project name alone does not justify keeping the exception.

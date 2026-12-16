@@ -63,8 +63,7 @@ impl<'a> TemporaryCursor<'a> {
     ) -> Self {
         // Rolling back scratch work alone does not start permanent history.
         let history = super::permanent::has_moves(file)
-            || (super::permanent::has_transient(file)
-                && (!tables.is_empty() || transient::creates_permanent(file)));
+            || (super::permanent::has_transient(file) && !tables.is_empty());
         let live_permanent = tables.keys().cloned().collect();
         Self {
             file,

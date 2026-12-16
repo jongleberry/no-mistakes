@@ -51,7 +51,12 @@ impl LiveTables<'_> {
     ) {
         let bare = relation_suffix_key(key);
         let destination = move_destination(key, schema);
-        if self.relations.contains_key(&destination) {
+        if key == destination || self.relations.contains_key(&destination) {
+            return;
+        }
+        // A qualified source can be proven absent. Preserve ambiguous CREATEs
+        // whose placement is still represented by a bare identity.
+        if key != bare && !self.relations.contains_key(bare) && self.excludes_baseline(key) {
             return;
         }
         // The source can predate the selected files even without a prior ADD.
@@ -61,6 +66,9 @@ impl LiveTables<'_> {
         }
         if key != bare {
             self.transfer_adds(key, &destination, None);
+            // The move either succeeded or skipped an already vacant source.
+            // A bare search path cannot identify a single vacated relation.
+            self.absent.insert(key.to_owned());
         } else if let Some(SqlCreationNamespace::Single(source)) = scope {
             self.transfer_adds(&format!("{source}.{bare}"), &destination, None);
         } else {

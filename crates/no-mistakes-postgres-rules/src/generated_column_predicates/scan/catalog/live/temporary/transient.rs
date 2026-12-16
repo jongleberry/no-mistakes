@@ -2,13 +2,6 @@ use super::{
     apply_event, Arc, ColumnIndex, ReplayEvent, ReplayEventKind, TemporaryCursor, Tracked,
 };
 
-pub(super) fn creates_permanent(file: &super::SqlSchemaFileFacts) -> bool {
-    file.rolled_back_table_events.iter().any(|(event, _)| {
-        matches!(event, super::super::SqlTableSchemaEvent::Create { .. })
-            && !super::generated_replay::creates_temporary(event)
-    })
-}
-
 pub(in super::super) fn active_events(
     file: &super::SqlSchemaFileFacts,
     pos: (usize, usize),
@@ -82,7 +75,11 @@ impl TemporaryCursor<'_> {
     pub(in super::super::super::super) fn permanent_catalog(
         &mut self,
     ) -> Option<&Arc<(Vec<Tracked>, ColumnIndex)>> {
-        self.history.then(|| {
+        // An unguarded ADD can establish a partial permanent table without
+        // a CREATE. Use it only while its transaction overlay is live.
+        let overlay = !self.transient.is_empty()
+            && self.tables.keys().any(|key| !key.starts_with("pg_temp."));
+        (self.history || overlay).then(|| {
             &*self.permanent.get_or_insert_with(|| {
                 let live = super::super::permanent::permanent_columns(self.tables.clone());
                 let tracked = super::super::super::tracked_columns(&live, self.opts);

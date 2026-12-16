@@ -1,0 +1,10 @@
+CREATE SCHEMA app;
+CREATE SCHEMA archive;
+CREATE TABLE public.items (id int, g int);
+ALTER TABLE IF EXISTS legacy.items SET SCHEMA app;
+ALTER TABLE IF EXISTS app.items SET SCHEMA archive;
+ALTER TABLE IF EXISTS app.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+SET search_path TO app, public;
+UPDATE items SET g = 1;
+ALTER TABLE IF EXISTS archive.items ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE archive.items SET g = 1;

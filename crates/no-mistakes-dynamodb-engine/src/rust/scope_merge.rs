@@ -120,6 +120,8 @@ pub(super) fn merge_local_builder(
     fact.unresolved_builder |= new_fact.unresolved_builder;
 
     let mut accum = ex_accum.clone();
+    // Keep alternatives only when every branch names a concrete index.
+    accum.indexes = super::builder::joined_indexes(ex_fact, ex_accum, new_fact, new_accum);
     accum.dynamic_request_items |= new_accum.dynamic_request_items;
     accum.dynamic_transact_items |= new_accum.dynamic_transact_items;
     for (table, count) in &mut accum.request_item_tables {

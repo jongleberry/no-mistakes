@@ -7,6 +7,7 @@ use syn::{Expr, FnArg, Pat, Signature};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderAccum {
+    pub(super) indexes: std::collections::BTreeSet<String>,
     pub(super) cursor: Option<crate::flow_index::Request>,
     pub(super) request_item_tables: BTreeMap<String, Option<usize>>,
     pub(super) dynamic_request_items: bool,

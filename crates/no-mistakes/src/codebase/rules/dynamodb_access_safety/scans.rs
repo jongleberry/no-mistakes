@@ -2,13 +2,13 @@ use super::{is_dynamodb_source, Options, RULE_ID};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::path_filter::retain_scoped;
 use crate::codebase::rules::selected_rule_files_matching_with_sources;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
 use no_mistakes_dynamodb_engine::schema::DynamoSchema;
 use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
+use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
@@ -32,6 +32,9 @@ pub fn required_scans(
     for rule in config.rule_applications(RULE_ID) {
         let options: Options = rule.try_rule_options()?;
         options.validate()?;
+        if !options.allows_language(DynamoLanguage::TypeScript) {
+            continue;
+        }
         let mut selected = selected_rule_files_matching_with_sources(
             root,
             config,
@@ -40,7 +43,13 @@ pub fn required_scans(
             sources,
             is_dynamodb_source,
         )?;
-        retain_scoped(root, RULE_ID, &options.include, &options.exclude, &mut selected)?;
+        retain_scoped(
+            root,
+            RULE_ID,
+            &options.include,
+            &options.exclude,
+            &mut selected,
+        )?;
         let wrappers = normalized_wrappers(&options.custom_wrappers);
         let mut has_sender = false;
         for file in selected {
@@ -94,19 +103,14 @@ pub(super) fn extract_ts_from_facts(
             parse_error: Some(parse_err.clone()),
         });
     }
-    facts.and_then(|map| super::factories::project(map, file, wrappers, resolver))
+    facts
+        .and_then(|map| super::factories::project(map, file, wrappers, resolver))
         .with_context(|| format!("{RULE_ID}: missing prepared DynamoDB scan for {rel}"))
 }
 
-pub(super) fn rust_facts_from_source(rel: &str, source: &str, wrappers: &[String]) -> DynamoFileFacts {
-    let _ = relative_slash_path;
-    no_mistakes_dynamodb_engine::rust::extract_rust_file_facts(rel, source, wrappers)
-}
-
-pub(super) fn push_facts(
+pub(super) fn report_parse_failure(
     facts: &DynamoFileFacts,
     unanalyzable: Unanalyzable,
-    extracted: &mut Vec<DynamoFileFacts>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     if let Some(parse_err) = &facts.parse_error {
@@ -124,7 +128,6 @@ pub(super) fn push_facts(
             },
         );
     }
-    extracted.push(facts.clone());
 }
 
 pub(super) fn load_schema(

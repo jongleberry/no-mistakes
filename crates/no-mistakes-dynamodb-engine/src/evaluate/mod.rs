@@ -31,6 +31,16 @@ pub fn evaluate_facts(
     schema: Option<&DynamoSchema>,
     options: &DynamodbAccessSafetyOptions,
 ) -> Result<DynamodbEvaluationOutput> {
+    evaluate_fact_refs(rule_id, files, schema, options)
+}
+
+/// Evaluate request-owned projections without cloning operations for each application.
+pub fn evaluate_fact_refs<'a>(
+    rule_id: &str,
+    files: impl IntoIterator<Item = &'a DynamoFileFacts>,
+    schema: Option<&DynamoSchema>,
+    options: &DynamodbAccessSafetyOptions,
+) -> Result<DynamodbEvaluationOutput> {
     options.validate()?;
     let allow_globs = options.compile_allow_globs()?;
     let mut output = DynamodbEvaluationOutput::default();

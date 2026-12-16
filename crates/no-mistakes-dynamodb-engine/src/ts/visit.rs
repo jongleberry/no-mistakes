@@ -169,10 +169,8 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         });
     }
     fn visit_do_while_statement(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {
-        let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
-        self.with_loop_scope(stmt.span, always_true, |this| {
-            walk::walk_do_while_statement(this, stmt)
-        });
+        // Only breaks and the post-body test can exit. There is no zero-trip path.
+        self.with_loop_scope(stmt.span, true, |this| this.walk_do_iteration(stmt));
     }
     fn visit_for_statement(&mut self, stmt: &oxc_ast::ast::ForStatement<'a>) {
         self.walk_c_style_for(stmt);

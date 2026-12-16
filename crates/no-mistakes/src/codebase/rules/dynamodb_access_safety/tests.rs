@@ -67,3 +67,24 @@ fn dynamodb_and_complexity_share_single_ts_parse_across_multiple_applications() 
         snapshot.parse_attempts
     );
 }
+
+#[test]
+fn rust_applications_share_one_parse_and_distinct_wrapper_projections() {
+    let root = normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/static-followups/shared"));
+    let observer = InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(Arc::clone(&observer)));
+    let visible = session.visible_paths(&root);
+    let sources = session.existing_sources_for(&root).unwrap();
+    let paths = visible.paths_for(&root);
+    let files = discover_files_from_visible(&root, &[], &paths);
+    let config = load_v2_config_from_source_store(&root, Some(&root.join(".no-mistakes.yml")), &paths, &sources).unwrap();
+    let apps = super::prepared::applications(&root, &config, &files, None, &sources, Some(&session)).unwrap();
+    assert_eq!(observer.snapshot().work["dynamodb.rust.parses"], 1);
+    assert_eq!(apps.len(), 18);
+    for (index, app) in apps.iter().enumerate() {
+        assert_eq!(app.facts[0].operations.len(), 64);
+        assert!(Arc::ptr_eq(&apps[index % 2].facts[0], &app.facts[0]));
+    }
+    assert!(!Arc::ptr_eq(&apps[0].facts[0], &apps[1].facts[0]));
+}

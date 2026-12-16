@@ -14,3 +14,5 @@ await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression
 export async function unknown(condition: string) {
   await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: condition }));
 }
+await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "(pk = :p) AND (sk >= :v)" }));
+await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: ":p = pk AND :limit > sk" }));

@@ -29,6 +29,12 @@ impl<'a> RustCollector<'a> {
         if built.operation == DynamoOpKind::Unknown {
             self.unresolved_send_lines
                 .push(mc.method.span().start().line);
+        } else if accum.indexes.len() > 1 && built.table.known().is_some() {
+            for name in accum.indexes {
+                let mut alternative = built.clone();
+                alternative.index_name = crate::facts::StaticValue::Known(name);
+                self.finish_fact(alternative, &chain, paginator, accum.cursor.clone());
+            }
         } else {
             self.finish_fact(built, &chain, paginator, accum.cursor);
         }

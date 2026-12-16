@@ -119,8 +119,12 @@ fn strip_outer_parens(s: &str) -> &str {
     let mut cur = s.trim();
     while cur.starts_with('(') && cur.ends_with(')') && cur.len() >= 2 {
         let inner = &cur[1..cur.len() - 1];
-        if inner.chars().filter(|&c| c == '(').count()
-            == inner.chars().filter(|&c| c == ')').count()
+        // Separate parenthesized clauses do not share an outer pair.
+        let mut depth = 0_i32;
+        if inner.bytes().all(|b| {
+            depth += i32::from(b == b'(') - i32::from(b == b')');
+            depth >= 0
+        }) && depth == 0
         {
             cur = inner.trim();
         } else {

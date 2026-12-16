@@ -160,6 +160,7 @@ impl<'a> TsCollector<'a> {
     ) -> bool {
         if let Expression::CallExpression(call) = &stmt.right {
             if let Some(op) = self.match_paginator_call(call) {
+                self.walk_nested_call_args(call);
                 let span = call.span;
                 let arg = call.arguments.get(1).and_then(|a| a.as_expression());
                 self.for_await_paginator = true;

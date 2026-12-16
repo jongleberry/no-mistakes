@@ -18,51 +18,10 @@ use builder::apply_chain_setters;
 use receivers::{ImportScope, RustClientContext};
 use rustc_hash::{FxHashMap, FxHashSet};
 use scope::{BuilderAccum, BuilderSlot};
-use syn::visit::Visit;
 use syn::Expr;
 
-/// Extract normalized DynamoDB operation facts from one Rust source file.
-pub fn extract_rust_file_facts(
-    rel_path: &str,
-    source: &str,
-    custom_wrappers: &[String],
-) -> DynamoFileFacts {
-    if !source.contains("aws_sdk_dynamodb")
-        && !(source.contains("send")
-            && ["table_name", "scan", "query", "_item"]
-                .iter()
-                .any(|hint| source.contains(hint)))
-        && !custom_wrappers.iter().any(|w| source.contains(w.as_str()))
-    {
-        return DynamoFileFacts {
-            file: rel_path.to_owned(),
-            language: DynamoLanguage::Rust,
-            operations: Vec::new(),
-            unresolved_send_lines: Vec::new(),
-            parse_error: None,
-        };
-    }
-    let Ok(file) = syn::parse_file(source) else {
-        return DynamoFileFacts {
-            file: rel_path.to_owned(),
-            language: DynamoLanguage::Rust,
-            operations: Vec::new(),
-            unresolved_send_lines: Vec::new(),
-            parse_error: Some(format!("failed to parse Rust source {rel_path}")),
-        };
-    };
-    let client_ctx = RustClientContext::from_file(&file);
-    let mut collector = RustCollector::new(rel_path, source, custom_wrappers, client_ctx);
-    collector.flow.visit_file(&file);
-    collector.visit_file(&file);
-    DynamoFileFacts {
-        file: rel_path.to_owned(),
-        language: DynamoLanguage::Rust,
-        operations: collector.operations,
-        unresolved_send_lines: collector.unresolved_send_lines,
-        parse_error: None,
-    }
-}
+mod prepared;
+pub use prepared::{extract_rust_file_facts, RustSource};
 
 struct RustCollector<'a> {
     rel_path: &'a str,

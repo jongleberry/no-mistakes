@@ -31,6 +31,29 @@ impl<'a> TsCollector<'a> {
         self.pop_const_scope();
     }
 
+    pub(super) fn walk_do_iteration(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {
+        self.visit_statement(&stmt.body);
+        // A continue reaches the condition, including assignments in the test.
+        let frame = self.break_exit_frames.last_mut().expect("do loop frame");
+        for exit in std::mem::take(&mut frame.continue_exits) {
+            if self.reachable {
+                self.join_snapshot(exit);
+            } else {
+                self.install_loop_head(exit);
+                self.reachable = true;
+            }
+        }
+        if !self.reachable {
+            return;
+        }
+        self.visit_expression(&stmt.test);
+        let test = super::literals::unwrap_ast(&stmt.test);
+        if !matches!(test, Expression::BooleanLiteral(b) if b.value) {
+            self.record_break_exit(None);
+        }
+        self.reachable = !matches!(test, Expression::BooleanLiteral(b) if !b.value);
+    }
+
     fn walk_for_iteration(&mut self, stmt: &ForStatement<'a>) {
         if let Some(test) = &stmt.test {
             self.visit_expression(test);

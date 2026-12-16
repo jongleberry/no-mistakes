@@ -74,6 +74,9 @@ pub(super) fn apply_chain_setters(
 
     for step in chain {
         let name = step.0.to_string();
+        if matches!(name.as_str(), "index_name" | "set_index_name") {
+            accum.indexes.clear();
+        }
         if !apply_scalar_setter(&name, &step.1, fact) {
             apply_structured_setter(
                 &name,
@@ -138,4 +141,23 @@ pub(super) fn map_method_op(method: &str) -> Option<DynamoOpKind> {
         "transact_get_items" => Some(DynamoOpKind::TransactGetItems),
         _ => None,
     }
+}
+
+pub(super) fn joined_indexes(
+    left: &DynamoOperationFact,
+    a: &BuilderAccum,
+    right: &DynamoOperationFact,
+    b: &BuilderAccum,
+) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for (fact, state) in [(left, a), (right, b)] {
+        if let Some(name) = fact.index_name.known() {
+            names.insert(name.clone());
+        } else if !state.indexes.is_empty() {
+            names.extend(state.indexes.iter().cloned());
+        } else {
+            return BTreeSet::new();
+        }
+    }
+    names
 }

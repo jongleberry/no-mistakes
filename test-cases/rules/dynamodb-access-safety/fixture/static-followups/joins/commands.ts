@@ -36,3 +36,12 @@ export async function exits(flag: boolean) {
   } while (false);
   await client.send(early);
 }
+
+export async function testExit(flag: boolean) {
+  let cmd = new ScanCommand({ TableName: "orders" });
+  do {
+    if (flag) continue;
+    cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+  } while ((cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" })), flag);
+  await client.send(cmd);
+}

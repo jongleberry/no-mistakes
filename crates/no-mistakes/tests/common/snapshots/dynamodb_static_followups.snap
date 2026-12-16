@@ -1,0 +1,378 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conditions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.rs",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(condition).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.rs",
+          "line": 2,
+          "message": "KeyConditionExpression clause `pk = :pk OR sk = :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk OR sk = :sk\").send().await;",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.rs",
+          "line": 3,
+          "message": "KeyConditionExpression clause `sk <> :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk AND sk <> :sk\").send().await;",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.rs",
+          "line": 4,
+          "message": "KeyConditionExpression clause `sk BETWEEN :a AND :b OR sk = :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk AND sk BETWEEN :a AND :b OR sk = :sk\").send().await;",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.rs",
+          "line": 5,
+          "message": "KeyConditionExpression clause `begins_with(sk, :s, :extra)` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk AND begins_with(sk, :s, :extra)\").send().await;",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.rs",
+          "line": 6,
+          "message": "KeyConditionExpression references `wrong`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(\"wrong = :pk\").send().await;",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.ts",
+          "line": 15,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: condition }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.ts",
+          "line": 5,
+          "message": "KeyConditionExpression clause `pk = :pk OR sk = :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk OR sk = :sk\" }));",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.ts",
+          "line": 6,
+          "message": "KeyConditionExpression clause `sk <> :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk AND sk <> :sk\" }));",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.ts",
+          "line": 7,
+          "message": "KeyConditionExpression clause `sk BETWEEN :a AND :b OR sk = :sk` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk AND sk BETWEEN :a AND :b OR sk = :sk\" }));",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.ts",
+          "line": 8,
+          "message": "KeyConditionExpression clause `begins_with(sk, :s, :extra)` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk AND begins_with(sk, :s, :extra)\" }));",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "queries.ts",
+          "line": 9,
+          "message": "KeyConditionExpression references `wrong`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"wrong = :pk\" }));",
+          "target": "invalid-key-condition"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "joins": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "builders.rs",
+          "line": 2,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut query = client.query().table_name(\"orders\").index_name(\"missingA\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "builders.rs",
+          "line": 2,
+          "message": "Index `missingA` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut query = client.query().table_name(\"orders\").index_name(\"missingA\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "builders.rs",
+          "line": 2,
+          "message": "Index `missingB` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut query = client.query().table_name(\"orders\").index_name(\"missingA\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "builders.rs",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").index_name(\"other\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "builders.rs",
+          "line": 7,
+          "message": "Index `other` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").index_name(\"other\").send().await;",
+          "target": "invalid-index"
+        },
+        {
+          "file": "commands.ts",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(retained);",
+          "target": "scan"
+        },
+        {
+          "file": "commands.ts",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(retained);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "commands.ts",
+          "line": 37,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(early);",
+          "target": "scan"
+        },
+        {
+          "file": "commands.ts",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "commands.ts",
+          "line": 8,
+          "message": "Index `missingA` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "invalid-index"
+        },
+        {
+          "file": "commands.ts",
+          "line": 8,
+          "message": "Index `missingB` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "invalid-index"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "paginators": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "calls.ts",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "calls.ts",
+          "line": 11,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "calls.ts",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{ TableName: \"orders\", Limit: (await client.send(new ScanCommand({ TableName: \"orders\" }))).Count },",
+          "target": "scan"
+        },
+        {
+          "file": "calls.ts",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "calls.ts",
+          "line": 6,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const pages = paginateQuery(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "calls.ts",
+          "line": 7,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{ client, pageSize: (await client.send(new ScanCommand({ TableName: \"orders\" }))).Count },",
+          "target": "scan"
+        },
+        {
+          "file": "nested.rs",
+          "line": 10,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        },
+        {
+          "file": "nested.rs",
+          "line": 3,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "nested.rs",
+          "line": 3,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "nested.rs",
+          "line": 5,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".limit(client.scan().table_name(\"orders\").send().await.unwrap().count())",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.rs",
+          "line": 1,
+          "message": "Cannot verify dynamodb-access-safety: failed to parse Rust source broken.rs",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pub async fn check(client: &aws_sdk_dynamodb::Client) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "report.rs",
+          "line": 2,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "typescript": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.ts",
+          "line": 1,
+          "message": "Cannot verify dynamodb-access-safety: parsing broken.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 156, end: 157 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "import { DynamoDBClient, QueryCommand, ScanCommand } from \"@aws-sdk/client-dynamodb\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "report.ts",
+          "line": 5,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

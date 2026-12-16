@@ -159,3 +159,7 @@ pub(super) fn on_path(change: &PendingChange, defaults: &[String], schema: &str)
     };
     path.is_empty() || path.iter().any(|entry| entry == schema)
 }
+
+pub(super) fn reset_source(pending: &super::PendingDdl, position: usize, name: &str) -> bool {
+    pending.temporary_resets.contains(&position) && name.starts_with("pg_temp.")
+}

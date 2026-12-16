@@ -35,7 +35,7 @@ pub(super) fn last_change<'a>(
     let mut changes = pending.changes.iter().rev().peekable();
     while changes.len() > start || guarded.active() {
         // A LIKE copy made before the reset can still see its old source.
-        if pending.temporary_resets.contains(&changes.len()) && name.starts_with("pg_temp.") {
+        if targets::reset_source(pending, changes.len(), &name) {
             return Some(ColumnType::PossibleBoolean);
         }
         let Some(change) = changes.next() else { break };

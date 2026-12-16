@@ -1,0 +1,49 @@
+use serde::Deserialize;
+use url::Url;
+
+#[derive(Clone, Default, Deserialize)]
+pub(super) struct Git {
+    pub git: Option<String>,
+    branch: Option<String>,
+    tag: Option<String>,
+    rev: Option<String>,
+}
+
+impl Git {
+    pub fn matches(&self, locked: &Url) -> bool {
+        let Some(url) = self.git.as_deref() else {
+            return false;
+        };
+        let mut pairs = locked.query_pairs();
+        let selector = pairs.next();
+        let expected = self
+            .branch
+            .as_deref()
+            .map(|v| ("branch", v))
+            .or_else(|| self.tag.as_deref().map(|v| ("tag", v)))
+            .or_else(|| self.rev.as_deref().map(|v| ("rev", v)));
+        selector.as_ref().map(|(k, v)| (k.as_ref(), v.as_ref())) == expected
+            && pairs.next().is_none()
+            && same_repository(url, locked.as_str())
+    }
+}
+
+pub(super) fn same_repository(a: &str, b: &str) -> bool {
+    let (Ok(a), Ok(b)) = (Url::parse(a), Url::parse(b)) else {
+        return false;
+    };
+    canonical(a) == canonical(b)
+}
+
+fn canonical(mut url: Url) -> Url {
+    url.set_query(None);
+    url.set_fragment(None);
+    let path = url.path().trim_end_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let mut path = path.to_owned();
+    if url.host_str() == Some("github.com") {
+        path.make_ascii_lowercase();
+    }
+    url.set_path(&path);
+    url
+}

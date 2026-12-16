@@ -187,6 +187,94 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "git-branch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?branch=release%2Fone#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?branch=release%2Fone#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "git-rev": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?rev=abc1234#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?rev=abc1234#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "git-tag": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?tag=v1.0#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork?tag=v1.0#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "git-url": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "incomplete": {
     "exitCode": 1,
     "report": {

@@ -6,9 +6,9 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 mod closure;
 mod edges;
+mod git;
 mod locked;
 mod manifest;
 

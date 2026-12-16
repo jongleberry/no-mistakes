@@ -84,18 +84,22 @@ impl Lock {
                 continue;
             }
             let record = self.resolve(reference)?;
-            if let Some(git) = &edge.git {
-                let url = record
+            if let Some(git) = &edge.source.git {
+                let Some(url) = record
                     .source
                     .as_deref()
                     .and_then(|s| s.strip_prefix("git+"))
-                    .and_then(|s| s.split(['?', '#']).next());
-                let patched = self.patches.get(git).is_some_and(|specs| {
-                    specs.iter().any(|(alias, spec)| {
-                        url.is_some_and(|u| spec.patches(alias, &edge.name, u))
-                    })
+                    .and_then(|s| url::Url::parse(s).ok())
+                else {
+                    continue;
+                };
+                let patched = self.patches.iter().any(|(upstream, specs)| {
+                    super::git::same_repository(upstream, git)
+                        && specs
+                            .iter()
+                            .any(|(alias, spec)| spec.patches(alias, &edge.name, &url))
                 });
-                if url != Some(git) && !patched {
+                if !edge.source.matches(&url) && !patched {
                     continue;
                 }
             }
@@ -108,7 +112,7 @@ impl Lock {
         }
         // A named alternative registry needs Cargo configuration to resolve
         // its URL. Only disambiguate the known crates.io identity.
-        if candidates.len() > 1 && edge.git.is_none() {
+        if candidates.len() > 1 && edge.source.git.is_none() {
             let public = edge.registry.as_deref().is_none_or(|r| r == "crates-io");
             candidates.retain(|p| {
                 p.source.as_deref().is_some_and(|s| {

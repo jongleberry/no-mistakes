@@ -27,7 +27,8 @@ pub(super) struct Detail {
     features: Names,
     optional: bool,
     registry: Option<String>,
-    git: Option<String>,
+    #[serde(flatten)]
+    source: super::git::Git,
     #[serde(alias = "default_features")]
     default_features: Option<bool>,
 }
@@ -48,7 +49,7 @@ pub(super) struct Edge {
     pub name: String,
     pub path: Option<PathBuf>,
     pub registry: Option<String>,
-    pub git: Option<String>,
+    pub source: super::git::Git,
     pub requirement: Option<String>,
     pub optional: bool,
     pub features: Names,
@@ -86,7 +87,7 @@ impl Tables {
                         )
                     };
                     detail.registry = parent.registry;
-                    detail.git = parent.git;
+                    detail.source = parent.source;
                     detail.path = parent.path;
                     detail.package = parent.package;
                     detail.version = parent.version;
@@ -109,7 +110,7 @@ impl Tables {
                     alias,
                     path,
                     registry: detail.registry,
-                    git: detail.git,
+                    source: detail.source,
                     requirement: detail.version,
                     optional: detail.optional,
                     features: detail.features,
@@ -121,8 +122,8 @@ impl Tables {
 }
 
 impl Spec {
-    pub fn patches(&self, alias: &str, name: &str, url: &str) -> bool {
-        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.git.as_deref()==Some(url))
+    pub fn patches(&self, alias: &str, name: &str, url: &url::Url) -> bool {
+        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.source.matches(url))
     }
 
     fn detail(&self) -> Detail {

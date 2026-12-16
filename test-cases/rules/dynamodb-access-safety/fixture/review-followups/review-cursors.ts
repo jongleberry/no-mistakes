@@ -155,3 +155,24 @@ export async function triesCursorBeforeItems() {
   delete page.LastEvaluatedKey;
   return { next: original.LastEvaluatedKey, items: original.Items };
 }
+
+export async function returnsDirectItemsOnStrippingPath(strip) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items: original.Items };
+  }
+  return { items: original.Items, next: original.LastEvaluatedKey };
+}
+
+export async function capturesResponseBeforeReassignment() {
+  let page = await client.send(primary);
+  return { items: page.Items, primary: page, fallback: (page = await client.send(fallback)) };
+}
+
+export async function mutatesCapturedResponse() {
+  const page = await client.send(primary);
+  return { items: page.Items, primary: page, removed: delete page.LastEvaluatedKey };
+}

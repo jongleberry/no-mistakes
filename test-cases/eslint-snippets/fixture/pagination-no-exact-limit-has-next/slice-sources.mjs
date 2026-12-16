@@ -48,3 +48,12 @@ async function conditionalSmallerCap(narrow) {
   page.rows = page.rows.slice(0, 30);
   return { hasNext: page.rows.length === 25 };
 }
+async function smallerCapBeforeHoistedHelper() {
+  const page = await read({ limit: 25 });
+  const early = check();
+  page.rows = page.rows.slice(0, 10);
+  function check() {
+    return { hasNext: page.rows.length === 25 };
+  }
+  return early;
+}

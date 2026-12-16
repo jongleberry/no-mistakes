@@ -57,21 +57,28 @@ function fetchedListCall(rows, context, bounds) {
   return {
     call,
     trimmed: Boolean(last),
-    size: caps.length > 0 ? Math.min(...caps) : (last?.size ?? null),
+    size: caps.length > 0 ? Math.min(...caps) : null,
   };
 }
 
 // True when the assignment is a statement of a block that also holds `later`, so it runs
-// whenever `later` does. A write inside an `if`, loop or other nested block may not.
+// whenever `later` does. A write inside an `if`, loop or other nested block may not, and
+// neither does one before a nested function that may be called before the write.
 function always(assignment, later) {
   const statement = assignment.parent;
   const block = statement?.parent;
-  return (
-    statement?.type === "ExpressionStatement" &&
-    (block?.type === "BlockStatement" || block?.type === "Program") &&
-    block.range[0] <= later.range[0] &&
-    later.range[1] <= block.range[1]
-  );
+  if (
+    statement?.type !== "ExpressionStatement" ||
+    (block?.type !== "BlockStatement" && block?.type !== "Program") ||
+    block.range[0] > later.range[0] ||
+    later.range[1] > block.range[1]
+  ) {
+    return false;
+  }
+  for (let node = later.parent; node && node !== block; node = node.parent) {
+    if (/Function/.test(node.type)) return false;
+  }
+  return true;
 }
 
 function numberValue(node) {

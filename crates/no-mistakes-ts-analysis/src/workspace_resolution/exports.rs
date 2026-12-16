@@ -6,7 +6,7 @@ pub fn exports_to_entry_path_for_load(
     exports: &serde_json::Value,
     load: WorkspaceLoadKind,
 ) -> Option<String> {
-    entry_for_load(exports.get(".").unwrap_or(exports), load, false)
+    entry_for_load(exports.get(".").unwrap_or(exports), load, false, None)
 }
 
 include!("target.rs");
@@ -17,7 +17,7 @@ pub fn has_pattern_target(key: &str, value: &serde_json::Value) -> bool {
     [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require]
         .into_iter()
         .any(|load| {
-            entry_for_load(value, load, key.starts_with('#'))
+            entry_for_load(value, load, key.starts_with('#'), None)
                 .is_some_and(|target| supported_pattern(&target))
         })
 }
@@ -26,11 +26,19 @@ fn entry_for_load(
     value: &serde_json::Value,
     load: WorkspaceLoadKind,
     internal: bool,
+    capture: Option<&str>,
 ) -> Option<String> {
     match package_target(value, load, internal) {
-        PackageTarget::Selected(path) => target_path(path),
+        PackageTarget::Selected(path) => mapped_path(path, capture),
         // Preserve the workspace compatibility fallback only after a miss.
-        PackageTarget::Unmatched => fallback_export_entry(value, load),
+        PackageTarget::Unmatched => {
+            let fallback = fallback_export_entry(value, load)?;
+            if capture.is_none() {
+                Some(fallback)
+            } else {
+                mapped_path(&fallback, capture)
+            }
+        }
         PackageTarget::Blocked | PackageTarget::Invalid => None,
     }
 }
@@ -71,12 +79,18 @@ pub fn resolve_export_subpath_for_load(
     load: WorkspaceLoadKind,
 ) -> Option<String> {
     let (value, capture) = matching_subpath(exports, subpath)?;
-    let target = entry_for_load(value, load, subpath.starts_with('#'))?;
-    match capture {
-        None => Some(target),
-        Some(segment) if supported_pattern(&target) => Some(target.replacen('*', segment, 1)),
-        Some(_) => None,
+    entry_for_load(value, load, subpath.starts_with('#'), capture)
+}
+
+fn mapped_path(target: &str, capture: Option<&str>) -> Option<String> {
+    let Some(segment) = capture else {
+        return target_path(target);
+    };
+    // Validate the capture independently, even when the target adds a prefix.
+    if !supported_pattern(target) || !valid_segments(segment) {
+        return None;
     }
+    target_path(&target.replacen('*', segment, 1))
 }
 
 fn supported_pattern(target: &str) -> bool {

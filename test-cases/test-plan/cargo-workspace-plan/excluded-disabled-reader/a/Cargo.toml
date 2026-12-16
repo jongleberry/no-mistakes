@@ -1,0 +1,22 @@
+[package]
+name = "reader"
+version = "0.1.0"
+edition = "2024"
+
+[[test]]
+name = "smoke"
+path = "../shared/tests/smoke.rs"
+
+[[test]]
+name = "health"
+path = "../shared/tests/health.rs"
+
+[[test]]
+name = "disabled"
+path = "../shared/tests/disabled.rs"
+test = false
+
+[[test]]
+name = "mixed"
+path = "../shared/tests/mixed.rs"
+test = false

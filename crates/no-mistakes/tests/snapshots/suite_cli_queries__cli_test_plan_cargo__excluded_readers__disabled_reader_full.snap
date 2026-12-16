@@ -1,0 +1,166 @@
+---
+source: crates/no-mistakes/tests/cargo_excluded_readers.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "shared/tests/disabled.rs"
+  ],
+  "unaccounted_changed_files": [
+    "shared/tests/disabled.rs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "shared/tests/health.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "*all*",
+          "path": [
+            "*all*",
+            "shared/tests/health.rs"
+          ],
+          "via": [
+            "unaccounted"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "a",
+          "project": "reader",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "a/Cargo.toml",
+            "-p",
+            "reader",
+            "--test",
+            "health"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "shared/tests/smoke.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "*all*",
+          "path": [
+            "*all*",
+            "shared/tests/smoke.rs"
+          ],
+          "via": [
+            "unaccounted"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "a",
+          "project": "reader",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "a/Cargo.toml",
+            "-p",
+            "reader",
+            "--test",
+            "smoke"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "unaccounted",
+      "selected": [
+        "shared/tests/health.rs",
+        "shared/tests/smoke.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "cargo-target-unresolved",
+      "message": "No unambiguous enabled Cargo test target could be established from visible manifests for `shared/tests/disabled.rs`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.",
+      "file": "shared/tests/disabled.rs"
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "Unaccounted changed files triggered selection of all eligible tests: shared/tests/disabled.rs",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": "a",
+      "project": "reader",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "a/Cargo.toml",
+        "-p",
+        "reader",
+        "--test",
+        "health"
+      ],
+      "test_files": [
+        "shared/tests/health.rs"
+      ]
+    },
+    {
+      "runner": "cargo",
+      "config": "a",
+      "project": "reader",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "a/Cargo.toml",
+        "-p",
+        "reader",
+        "--test",
+        "smoke"
+      ],
+      "test_files": [
+        "shared/tests/smoke.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 8,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 8,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

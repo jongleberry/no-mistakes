@@ -1,0 +1,110 @@
+---
+source: crates/no-mistakes/tests/cargo_excluded_readers.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "shared/tests/mixed.rs"
+  ],
+  "unaccounted_changed_files": [
+    "shared/tests/mixed.rs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "shared/tests/health.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "*all*",
+          "path": [
+            "*all*",
+            "shared/tests/health.rs"
+          ],
+          "via": [
+            "unaccounted"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "a",
+          "project": "reader",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "a/Cargo.toml",
+            "-p",
+            "reader",
+            "--test",
+            "health"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 1,
+      "limit": null
+    },
+    {
+      "type": "unaccounted",
+      "selected": [
+        "shared/tests/health.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "cargo-target-unresolved",
+      "message": "No unambiguous enabled Cargo test target could be established from visible manifests for `shared/tests/mixed.rs`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.",
+      "file": "shared/tests/mixed.rs"
+    }
+  ],
+  "fallback_triggered": true,
+  "fallback_reason": "Unaccounted changed files triggered selection of all eligible tests: shared/tests/mixed.rs",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": "a",
+      "project": "reader",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "a/Cargo.toml",
+        "-p",
+        "reader",
+        "--test",
+        "health"
+      ],
+      "test_files": [
+        "shared/tests/health.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 8,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 8,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

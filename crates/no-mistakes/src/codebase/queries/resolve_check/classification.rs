@@ -69,7 +69,8 @@ fn classify_for_importer(
         Status::Resolved
     } else if imp.specifier.starts_with('.')
         || resolver.matches_alias(&imp.specifier)
-        || workspace.recognizes_specifier_from(&imp.specifier, importing_file)
+        || (workspace.recognizes_specifier_from(&imp.specifier, importing_file)
+            && !workspace.imports_external_package(&imp.specifier, importing_file, imp.kind.into()))
     {
         Status::Unresolved
     } else {

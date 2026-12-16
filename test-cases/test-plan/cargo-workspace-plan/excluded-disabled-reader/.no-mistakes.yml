@@ -1,0 +1,15 @@
+tests:
+  rust:
+    packages: [a]
+testPlan:
+  cargo:
+    environments:
+      ci:
+        exclude: ["shared/tests/smoke.rs"]
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: direct
+      full:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: direct

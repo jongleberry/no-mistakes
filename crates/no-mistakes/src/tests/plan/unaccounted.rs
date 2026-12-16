@@ -3,7 +3,11 @@ use crate::tests::configured_plan_candidates::selected_from_paths;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
 use anyhow::Result;
+use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
 
 impl TestPlan {
     pub(crate) fn unaccounted_warning(&self) -> Option<String> {
@@ -21,7 +25,44 @@ pub(super) fn apply(
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) -> Result<()> {
+    let enabled = match args.framework {
+        Some(framework) if !args.direct_test_owner => {
+            environment::configured_environment(args, framework, &prepared.config)?
+                .unaccounted_changed_files_fallback
+        }
+        _ => false,
+    };
+    // Use the same manifest exclusions and runner targets as normal selection.
+    let cargo = if enabled && args.framework == Some(crate::tests::TestFramework::Cargo) {
+        Some(crate::tests::configured_plan::build_cargo_plan_view(
+            args,
+            &prepared.root,
+            &prepared.config,
+            prepared.graph()?,
+            &discover_framework_tests_from_prepared(
+                args,
+                crate::tests::TestFramework::Cargo,
+                prepared,
+            )?,
+            &prepared.planning_changed_files(args.framework),
+        )?)
+    } else {
+        None
+    };
     let mut accounted = HashSet::new();
+    if let Some(view) = &cargo {
+        let graph = prepared.graph()?;
+        let facts = graph.rust_test_facts();
+        if facts.unresolved_fixture_readers.is_empty()
+            && facts.failed.is_empty()
+            && facts.failed_manifests.is_empty()
+        {
+            accounted.extend(view.disabled_changes.iter().filter(|file| {
+                let path = crate::config::resolve(&prepared.root, Path::new(file));
+                only_excluded_readers(graph, &path, &view.unfiltered_discovered)
+            }));
+        }
+    }
     for test in &plan.selected_tests {
         accounted.insert(&test.test_file);
         accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
@@ -41,16 +82,15 @@ pub(super) fn apply(
     let Some(framework) = args.framework else {
         return Ok(());
     };
-    if args.direct_test_owner
-        || plan.unaccounted_changed_files.is_empty()
-        || !environment::configured_environment(args, framework, &prepared.config)?
-            .unaccounted_changed_files_fallback
-    {
+    if !enabled || plan.unaccounted_changed_files.is_empty() {
         return Ok(());
     }
 
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
-    let discovered = discover_framework_tests_from_prepared(args, framework, prepared)?;
+    let discovered = match cargo {
+        Some(view) => view.unfiltered_discovered,
+        None => discover_framework_tests_from_prepared(args, framework, prepared)?,
+    };
     let mut selected = std::mem::take(&mut plan.selected_tests)
         .into_iter()
         .map(|test| (test.test_file.clone(), test))
@@ -87,4 +127,41 @@ pub(super) fn apply(
         None => reason,
     });
     Ok(())
+}
+
+// An excluded integration-test entry is a terminal reader only when no other
+// file consumes it. A helper, library or ambiguous owner can feed a scoped test
+// even if the reader file itself falls outside the environment's globs.
+fn only_excluded_readers(graph: &DepGraph, path: &Path, scoped: &DiscoveredTests) -> bool {
+    let facts = graph.rust_test_facts();
+    graph
+        .dependents_of_node(&NodeId::file(path))
+        .into_iter()
+        .flatten()
+        .all(|(reader, _)| {
+            reader.as_file().is_some_and(|file| {
+                !scoped.targets_by_path.contains_key(file)
+                    && graph.dependents_of_node(reader).is_none_or(Vec::is_empty)
+                    && is_test_entry(facts, file)
+            })
+        })
+}
+
+fn is_test_entry(facts: &RustTestFacts, file: &Path) -> bool {
+    let Some(targets) = facts.test_module_targets.get(file) else {
+        return false;
+    };
+    !targets.is_empty()
+        && targets.iter().all(|target| {
+            let package = facts.workspace_deps.packages.get(&target.package_dir);
+            target.target_flag == "--test"
+                && package.is_some_and(|pkg| {
+                    pkg.targets.iter().any(|entry| {
+                        entry.enabled
+                            && entry.flag == "--test"
+                            && entry.name == target.target_name
+                            && entry.entry == file
+                    })
+                })
+        })
 }

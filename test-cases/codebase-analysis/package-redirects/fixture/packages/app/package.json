@@ -1,0 +1,22 @@
+{
+  "name": "app",
+  "exports": {"./*": ["./src/*.js"]},
+  "imports": {
+    "#dep": ["lodash"],
+    "#plain": "lodash",
+    "#ext/*": ["@vendor/lib/*"],
+    "#mode": {"import": "lodash", "require": "./missing.js"},
+    "#local/*": ["./src/*.js"],
+    "#blocked": null,
+    "#empty": [],
+    "#invalid": "../outside",
+    "#scope": "@vendor/",
+    "#url": "https://example.org",
+    "#nested": "#dep",
+    "#only": {"require": "lodash"},
+    "#bad": "not a package",
+    "#empty-name": "",
+    "#percent": "bad%20name",
+    "#missing": "app/missing"
+  }
+}

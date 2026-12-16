@@ -1,0 +1,208 @@
+---
+source: crates/no-mistakes/tests/cli_codebase_acceptance/workspace_resolve.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "file": "packages/app/entry.ts",
+  "allResolve": false,
+  "imports": [
+    {
+      "specifier": "#dep",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#dep",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#plain",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#ext/util",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#ext/util",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#mode",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#mode",
+      "kind": "require",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#local/foo%20bar",
+      "kind": "static",
+      "status": "resolved",
+      "resolved": "packages/app/src/foo bar.js",
+      "computed": false
+    },
+    {
+      "specifier": "app/foo%20bar",
+      "kind": "require",
+      "status": "resolved",
+      "resolved": "packages/app/src/foo bar.js",
+      "computed": false
+    },
+    {
+      "specifier": "app/foo%2520bar",
+      "kind": "static",
+      "status": "resolved",
+      "resolved": "packages/app/src/foo%20bar.js",
+      "computed": false
+    },
+    {
+      "specifier": "#local/foo%2fbar",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "app/foo%5cbar",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "app/%2e%2e/src/foo%20bar",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#local/../src/foo%20bar",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#ext/../bad",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#blocked",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#empty",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#invalid",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#scope",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#url",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#nested",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#missing",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#only",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#only",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#bad",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#empty-name",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#percent",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#ext/a%2fb",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#ext/foo bar",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    }
+  ],
+  "unresolved": [
+    "#mode",
+    "#local/foo%2fbar",
+    "app/foo%5cbar",
+    "app/%2e%2e/src/foo%20bar",
+    "#local/../src/foo%20bar",
+    "#ext/../bad",
+    "#blocked",
+    "#empty",
+    "#invalid",
+    "#scope",
+    "#url",
+    "#nested",
+    "#missing",
+    "#only",
+    "#bad",
+    "#empty-name",
+    "#percent",
+    "#ext/a%2fb",
+    "#ext/foo bar"
+  ]
+}

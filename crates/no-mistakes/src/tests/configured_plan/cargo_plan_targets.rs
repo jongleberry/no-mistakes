@@ -13,17 +13,17 @@ use no_mistakes::fx::PathSet;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(super) struct CargoPlanView {
+pub(in crate::tests) struct CargoPlanView {
     pub(super) workspace_config_fallback: bool,
     pub(super) filtered_discovered: DiscoveredTests,
-    pub(super) unfiltered_discovered: DiscoveredTests,
+    pub(in crate::tests) unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
-    pub(super) disabled_changes: BTreeSet<String>,
+    pub(in crate::tests) disabled_changes: BTreeSet<String>,
     pub(super) configured_packages: PathSet,
     pub(super) allowed_fallback_entries: PathSet,
 }
 
-pub(super) fn build_cargo_plan_view(
+pub(in crate::tests) fn build_cargo_plan_view(
     args: &PlanArgs,
     root: &Path,
     config: &NoMistakesConfig,

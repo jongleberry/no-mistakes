@@ -76,3 +76,25 @@ fn workspace_resolve_check_cli_fails_closed_and_matches_workspace_graph() {
         assert_eq!(actual, expected);
     }
 }
+
+#[test]
+fn package_redirects_follow_load_and_decode_captures_once() {
+    let root = fixture("package-redirects");
+    let output = run_in(
+        &root,
+        &[
+            "resolve-check",
+            "packages/app/entry.ts",
+            "--root",
+            ".",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    insta::assert_snapshot!(
+        "package_redirects",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}

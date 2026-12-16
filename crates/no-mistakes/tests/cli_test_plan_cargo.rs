@@ -485,3 +485,6 @@ fn disabled_external_entries_do_not_force_workspace_fallback() {
     assert_eq!(plan["execution_targets"].as_array().unwrap().len(), 2);
     assert_eq!(plan["warnings"][0]["file"], "shared/tests/disabled.rs");
 }
+
+#[path = "cargo_excluded_readers.rs"]
+mod excluded_readers;

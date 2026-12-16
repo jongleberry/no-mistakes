@@ -8,6 +8,41 @@ const {
 } = require("./async-target-bindings");
 const { coversPath, memberWrites, rootIdentifier, staticPath } = require("./pagination-bounds");
 
+const ARRAY_GROWTH_METHODS = new Set(["push", "splice", "unshift"]);
+
+// Direct method calls on a static member path, through every reference to its root binding.
+function memberMethodCalls(variable, path) {
+  const calls = [];
+  for (const { identifier } of variable?.references ?? []) {
+    let object = identifier;
+    while (object.parent?.type === "MemberExpression" && object.parent.object === object) {
+      const member = object.parent;
+      const call = member.parent;
+      if (
+        staticPath(object) === path &&
+        call?.type === "CallExpression" &&
+        call.callee === member
+      ) {
+        calls.push({ call, method: memberPropertyName(member) });
+      }
+      object = member;
+    }
+  }
+  return calls;
+}
+
+// True when a direct push, unshift or inserting splice on the same rows list sits between
+// the cap and the comparison. Such a call can restore rows the slice removed, so the cap is
+// not an upper bound at the comparison.
+function growthCallBetween(calls, start, end) {
+  return calls.some(
+    ({ call, method }) =>
+      call.range[0] > start.range[1] &&
+      call.range[0] < end.range[0] &&
+      (method === "splice" ? call.arguments.length > 2 : call.arguments.length > 0),
+  );
+}
+
 // Returns the fetch call behind `rows`. `trimmed` is set when a row property was reassigned
 // to a sliced list after the fetch, so the comparison reads the trimmed list, not the fetch.
 function fetchedListCall(rows, context, bounds) {
@@ -26,7 +61,8 @@ function fetchedListCall(rows, context, bounds) {
   const root = rootIdentifier(target);
   const path = staticPath(target);
   if (path === null) return null;
-  const writes = memberWrites(root ? resolveVariable(root, context) : null).filter(
+  const variable = root ? resolveVariable(root, context) : null;
+  const writes = memberWrites(variable).filter(
     (write) =>
       coversPath(staticPath(write.target), path) && write.target.range[0] < target.range[0],
   );
@@ -49,10 +85,17 @@ function fetchedListCall(rows, context, bounds) {
   // `slice(0)` copies the list, so it leaves the fetch untrimmed.
   const trims = writes.map(({ assignment }) => sliceTrim(unwrapExpression(assignment.right)));
   const last = trims.filter(Boolean).at(-1);
+  const growthCalls = memberMethodCalls(variable, path).filter(({ method }) =>
+    ARRAY_GROWTH_METHODS.has(method),
+  );
   // A later slice cannot restore rows an earlier one removed, so the page is at most the
   // tightest cap among the slices that always run before the comparison.
   const caps = writes
-    .map(({ assignment }, index) => (always(assignment, target) ? trims[index]?.size : null))
+    .map(({ assignment }, index) =>
+      always(assignment, target) && !growthCallBetween(growthCalls, assignment, target)
+        ? trims[index]?.size
+        : null,
+    )
     .filter((size) => typeof size === "number");
   return {
     call,

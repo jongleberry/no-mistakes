@@ -31,3 +31,14 @@ async function switchConditionalCap(kind, narrow) {
       return { hasNext: false };
   }
 }
+async function switchCapAppendSameCase(kind) {
+  const page = await read({ limit: 25 });
+  switch (kind) {
+    case "cap":
+      page.rows = page.rows.slice(0, 24);
+      page.rows.push({ summary: true });
+      return { hasNext: page.rows.length === 25 };
+    default:
+      return { hasNext: false };
+  }
+}

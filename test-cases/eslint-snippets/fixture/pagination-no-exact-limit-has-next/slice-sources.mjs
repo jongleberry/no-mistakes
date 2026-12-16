@@ -57,3 +57,9 @@ async function smallerCapBeforeHoistedHelper() {
   }
   return early;
 }
+async function smallerCapThenAppend() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  page.rows.push({ summary: true });
+  return { hasNext: page.rows.length === 25 };
+}

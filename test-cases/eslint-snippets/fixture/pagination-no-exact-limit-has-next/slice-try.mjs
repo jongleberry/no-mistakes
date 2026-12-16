@@ -23,3 +23,12 @@ async function tryConditionalCap(narrow) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function tryCapAppendFinally() {
+  const page = await read({ limit: 25 });
+  try {
+    page.rows = page.rows.slice(0, 24);
+  } finally {
+    page.rows.push({ summary: true });
+  }
+  return { hasNext: page.rows.length === 25 };
+}

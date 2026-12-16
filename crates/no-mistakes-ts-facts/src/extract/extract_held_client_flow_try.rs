@@ -86,6 +86,11 @@ impl Flow<'_> {
             }
             paths.0.retain_mut(|(_, holds)| finish(holds));
             self.replaying_finalizer = replay;
+            // An async return adopts its value only after synchronous cleanup.
+            // Keep the closing brace covered for surviving return paths alone.
+            for (_, holds) in paths.0.iter().filter(|(exit, _)| *exit == Exit::Return) {
+                self.cover_until(&mut clone_at(holds, at - 1), at);
+            }
         }
         exits.append(paths, at);
         *active = reset_at(std::mem::take(active), at);

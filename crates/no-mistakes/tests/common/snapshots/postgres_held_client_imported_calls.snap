@@ -1471,7 +1471,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/example.ts",
           "import": "schedule",
+          "line": 101,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 111,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
           "line": 12,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 125,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 141,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 150,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "const pending = schedule();",

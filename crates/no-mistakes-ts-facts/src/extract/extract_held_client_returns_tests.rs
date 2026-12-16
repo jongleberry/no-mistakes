@@ -33,5 +33,22 @@ fn returned_identifier_selects_its_own_producer_and_follows_aliases() {
 #[test]
 fn returned_combinators_consume_only_their_inputs() {
     let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/returned-combinators/src/example.ts");
-    assert_eq!(joined_lines(source), [12, 19, 26, 33, 54, 61, 68]);
+    assert_eq!(
+        joined_lines(source),
+        [12, 19, 26, 33, 54, 61, 68, 91, 101, 111, 125, 141, 150]
+    );
+}
+
+#[test]
+fn return_adoption_follows_cleanup_for_direct_checkouts() {
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/returned-combinators/src/example.ts");
+    let facts = extract_held_client(source);
+    let mut lines: Vec<_> = facts
+        .awaited_calls
+        .into_iter()
+        .filter(|&(start, end)| &source[start as usize..end as usize] == "schedule()")
+        .map(|(start, _)| source[..start as usize].lines().count())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [101, 141]);
 }

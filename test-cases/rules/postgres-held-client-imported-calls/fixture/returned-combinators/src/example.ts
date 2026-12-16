@@ -84,3 +84,72 @@ export async function rejected() {
     return Promise.reject(pending);
   });
 }
+
+export async function releasedInFinally() {
+  const client = await pool.connect();
+  try {
+    const pending = schedule();
+    return Promise.all([pending]);
+  } finally {
+    client.release();
+  }
+}
+
+export async function suspendedInFinally() {
+  const client = await pool.connect();
+  try {
+    const pending = schedule();
+    return Promise.all([pending]);
+  } finally {
+    await 0;
+    client.release();
+  }
+}
+
+export async function returnedByHandler() {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    return Promise.resolve().then(() => pending);
+  });
+}
+
+export async function handlerParameter() {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    return Promise.resolve(1).then(pending => pending);
+  });
+}
+
+export async function spreadBatch(format) {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    const batch = [pending];
+    return Promise.all([...batch]).then(format);
+  });
+}
+
+export async function unrelatedSpread(format, batch) {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    return Promise.all([...batch]).then(format);
+  });
+}
+
+export async function conditionalRelease(done) {
+  const client = await pool.connect();
+  try {
+    const pending = schedule();
+    return Promise.all([pending]);
+  } finally {
+    if (done) client.release();
+  }
+}
+
+export async function returnedByFunction() {
+  return withTransaction(pool, async () => {
+    const pending = schedule();
+    return Promise.resolve().then(function () {
+      return pending;
+    });
+  });
+}

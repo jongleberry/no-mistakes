@@ -28,6 +28,7 @@ impl ImportCollector {
             return;
         }
         let mut scan = JoinScan {
+            finalizers: Vec::new(),
             returns: Default::default(),
             releases: Default::default(),
             branches: Vec::new(),
@@ -89,6 +90,7 @@ impl ImportCollector {
 }
 
 struct JoinScan<'a> {
+    finalizers: Vec<Span>,
     returns: returns::Returns<'a>,
     releases: crate::fx::FxHashSet<(u32, u32)>,
     branches: Vec<(Span, Span)>,

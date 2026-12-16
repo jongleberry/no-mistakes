@@ -90,9 +90,26 @@ impl<'a> Visit<'a> for JoinScan<'a> {
         }
     }
 
+    fn visit_try_statement(&mut self, stmt: &oxc_ast::ast::TryStatement<'a>) {
+        if let Some(finalizer) = &stmt.finalizer {
+            self.finalizers.push(finalizer.span);
+            walk::walk_try_statement(self, stmt);
+            self.finalizers.pop();
+        } else {
+            walk::walk_try_statement(self, stmt);
+        }
+    }
+
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
         if let Some(value) = &stmt.argument {
-            self.returns.record(value, self.promise_is_global);
+            // The outermost pending finally runs last. A return inside a
+            // finalizer does not run that same finalizer again.
+            let end = self
+                .finalizers
+                .iter()
+                .find(|block| stmt.span.start < block.start)
+                .map_or(value.span().end, |block| block.end);
+            self.returns.record(value, self.promise_is_global, end - 1);
         }
         walk::walk_return_statement(self, stmt);
     }

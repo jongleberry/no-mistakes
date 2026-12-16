@@ -1,7 +1,6 @@
 use crate::extract::extract_held_client_helpers::{collect_awaited_calls, promise_combinator};
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{CallExpression, Expression, VariableDeclarator};
-use oxc_span::GetSpan;
 
 type Call = (u32, u32);
 
@@ -63,7 +62,7 @@ impl<'a> Returns<'a> {
         }
     }
 
-    pub(super) fn record(&mut self, value: &Expression<'_>, global: bool) {
+    pub(super) fn record(&mut self, value: &Expression<'a>, global: bool, at: u32) {
         let mut calls = FxHashSet::default();
         self.adopt(
             value,
@@ -72,17 +71,14 @@ impl<'a> Returns<'a> {
             &mut calls,
         );
         for call in calls {
-            self.sites
-                .entry(call)
-                .or_default()
-                .push(value.span().end - 1);
+            self.sites.entry(call).or_default().push(at);
         }
     }
 
     // An array is not itself a promise. Only a combinator consumes its elements.
     fn adopt(
-        &self,
-        expr: &Expression<'_>,
+        &mut self,
+        expr: &Expression<'a>,
         global: bool,
         elements: bool,
         out: &mut FxHashSet<Call>,
@@ -119,7 +115,48 @@ impl<'a> Returns<'a> {
         }
     }
 
-    fn call(&self, call: &CallExpression<'_>, global: bool, out: &mut FxHashSet<Call>) {
+    fn handler(&mut self, expr: &Expression<'a>, global: bool, out: &mut FxHashSet<Call>) {
+        let (params, body, result) = match expr.get_inner_expression() {
+            Expression::ArrowFunctionExpression(arrow) => (
+                &arrow.params,
+                arrow.get_function_body(),
+                arrow.get_expression(),
+            ),
+            Expression::FunctionExpression(function) if !function.generator => {
+                (&function.params, function.body.as_deref(), None)
+            }
+            _ => return,
+        };
+        let returned = result.or_else(|| match body?.statements.as_slice() {
+            [oxc_ast::ast::Statement::ReturnStatement(ret)] => ret.argument.as_ref(),
+            _ => None,
+        });
+        if let Some(value) = returned {
+            self.enter();
+            for id in params
+                .items
+                .iter()
+                .flat_map(|param| param.pattern.get_binding_identifiers())
+                .chain(
+                    params
+                        .rest
+                        .iter()
+                        .flat_map(|rest| rest.rest.argument.get_binding_identifiers()),
+                )
+            {
+                self.shadow(id.name.as_str());
+            }
+            self.adopt(
+                value,
+                global && self.lookup("Promise").is_none(),
+                false,
+                out,
+            );
+            self.leave();
+        }
+    }
+
+    fn call(&mut self, call: &CallExpression<'a>, global: bool, out: &mut FxHashSet<Call>) {
         let mut args = call.arguments.iter().filter_map(|arg| arg.as_expression());
         if promise_combinator(call) {
             if let Some(input) = args.next().filter(|_| global) {
@@ -131,6 +168,9 @@ impl<'a> Returns<'a> {
             let method = member.static_property_name().and_then(|name| name.as_str());
             if matches!(method, Some("then" | "catch" | "finally")) {
                 self.adopt(member.object(), global, false, out);
+                for handler in args.take(if method == Some("then") { 2 } else { 1 }) {
+                    self.handler(handler, global, out);
+                }
                 return;
             }
             if matches!(member.object().get_inner_expression(), Expression::Identifier(id) if id.name == "Promise")

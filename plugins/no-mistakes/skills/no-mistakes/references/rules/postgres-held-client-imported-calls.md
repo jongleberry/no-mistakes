@@ -115,7 +115,13 @@ revisit the branch. Loading the iterable runs only once.
 
 Returning `pending`, a `const` alias, or a chain such as
 `pending.finally(() => client.release())` can keep the client checked out.
-So can `return Promise.all([pending])`. The rule follows the inputs to
+The same applies when a handler returns the saved promise, as in
+`return Promise.resolve().then(() => pending)`. A synchronous release in
+`finally` runs before the function adopts its return value. An `await`
+before that release still lets the query run.
+
+For `return Promise.all([pending])`, the transaction can stay open while
+the query runs. The rule follows saved inputs, including array spreads, to
 `Promise.all`, `allSettled`, `race`, and `any` because the saved query can
 run before the returned promise settles. Returning an unrelated identifier
 or a plain array of promises does not join `pending`. For an unknown helper

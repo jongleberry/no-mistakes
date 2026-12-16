@@ -151,9 +151,9 @@ jobs:
       - name: Test Rust coverage sharding
         timeout-minutes: 2
         run: node .github/scripts/node-test-lcov.mts run rust-coverage-sharding --suite rust-coverage -- '.github/scripts/**/*.test.mts'
-      - name: Test bounded native runtime download
+      - name: Test bounded artifact downloads
         timeout-minutes: 2
-        run: python3 -m unittest discover -s .github/scripts -p test_download_native_runtime.py
+        run: python3 -m unittest discover -s .github/scripts -p 'test_download_*.py'
   javascript-quality:
     runs-on: ubuntu-latest
     timeout-minutes: 30

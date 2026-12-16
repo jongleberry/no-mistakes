@@ -113,15 +113,15 @@ function deferredReset(context, variable, read, fallback) {
     // and the closure does nothing else that could replace it.
     const initial = variable.defs[0]?.node.init;
     if (
-      !simpleWrites(variable, 3) ||
-      initial?.type !== "Literal" ||
-      (fallback.operator === "??=" ? initial.value != null : initial.value)
-    )
-      return true;
-    const body = closure.body;
-    const only =
-      body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
-    if (only?.operator === fallback.operator && only.left === writes[0].identifier) return false;
+      simpleWrites(variable, 3) &&
+      initial?.type === "Literal" &&
+      (fallback.operator === "??=" ? initial.value == null : !initial.value)
+    ) {
+      const body = closure.body;
+      const only =
+        body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
+      if (only?.operator === fallback.operator && only.left === writes[0].identifier) return false;
+    }
   }
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);

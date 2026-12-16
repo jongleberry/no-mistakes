@@ -1,5 +1,5 @@
 use no_mistakes_metrics::duplication::{
-    collect_rust_tokens, collect_tokens, detect, detect_selected, DuplicationSource, SourceToken,
+    collect_tokens, detect, detect_selected, DuplicationSource, SourceToken,
 };
 use oxc_allocator::Allocator;
 use oxc_parser::{config::TokensParserConfig, Parser};
@@ -308,68 +308,4 @@ fn actual_gap_matches_require_a_consistent_identifier_mapping() {
         });
         assert_eq!(joined, should_join, "{matches:#?}");
     }
-}
-
-fn rust_tokens(filename: &str) -> Vec<SourceToken> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/metrics/duplication")
-        .join(filename);
-    let source = std::fs::read_to_string(path).unwrap();
-    collect_rust_tokens(&source).unwrap()
-}
-
-#[test]
-fn rust_tokens_ignore_doc_comments_and_keep_path_segments_fixed() {
-    let left = rust_tokens("rust-path-a.rs");
-    let right = rust_tokens("rust-path-b.rs");
-    let diff = rust_tokens("rust-path-different.rs");
-    let same = detect(
-        &[
-            DuplicationSource {
-                file: "rust-path-a.rs",
-                tokens: &left,
-                suppressed: &[],
-            },
-            DuplicationSource {
-                file: "rust-path-b.rs",
-                tokens: &right,
-                suppressed: &[],
-            },
-        ],
-        35,
-        0,
-    );
-    assert!(
-        !same.is_empty(),
-        "renamed Rust clone with different doc comments should match"
-    );
-    let different = detect(
-        &[
-            DuplicationSource {
-                file: "rust-path-a.rs",
-                tokens: &left,
-                suppressed: &[],
-            },
-            DuplicationSource {
-                file: "rust-path-different.rs",
-                tokens: &diff,
-                suppressed: &[],
-            },
-        ],
-        35,
-        0,
-    );
-    assert!(
-        different.is_empty(),
-        "differing :: path segment (io vs fmt) should break full clone: {different:#?}"
-    );
-    let invalid = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/duplication/fixture/languages/rust/broken/invalid.rs");
-    let invalid_source = std::fs::read_to_string(invalid).unwrap();
-    assert!(collect_rust_tokens(&invalid_source).is_err());
-    assert!(!rust_tokens("rust-struct.rs").is_empty());
-
-    let spaced = collect_rust_tokens("fn a(x: &u32) -> &u32 { let v = &x; v }").unwrap();
-    let compact = collect_rust_tokens("fn a(x: &u32) -> &u32 { let v=&x; v }").unwrap();
-    assert_eq!(spaced.len(), compact.len());
 }

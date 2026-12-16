@@ -15,6 +15,9 @@ pub(super) fn classify(
         "primitive_type" | "self" | "crate" | "super" | "mutable_specifier" => {
             (Kind::Keyword, false)
         }
+        // The grammar parses `$crate` as a metavariable, but it names the
+        // defining crate, not a renamable macro binding.
+        "metavariable" if text == "$crate" => (Kind::Keyword, false),
         "identifier" | "type_identifier" if matches!(text, "Self" | "static") => {
             (Kind::Keyword, false)
         }

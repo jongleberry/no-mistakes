@@ -1,0 +1,191 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bash-heredoc": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bash-heredoc/a_heredoc.sh",
+          "line": 1,
+          "message": "duplicated code also appears at bash-heredoc/b_heredoc.sh:1–12 (46 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "send_order() {",
+          "target": "bash-heredoc/b_heredoc.sh#6b2cb1a8d105610c:980fba925cb0319d"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "crate-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "crate-root/a_crate.rs",
+          "line": 1,
+          "message": "duplicated code also appears at crate-root/b_renamed_metavariables.rs:1–10 (65 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "macro_rules! send_order {",
+          "target": "crate-root/b_renamed_metavariables.rs#57bebf1c4aff175b:e84b002c8d502a84"
+        },
+        {
+          "file": "crate-root/a_crate.rs",
+          "line": 1,
+          "message": "duplicated code also appears at crate-root/c_named_root.rs:1–6 (39 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "macro_rules! send_order {",
+          "target": "crate-root/c_named_root.rs#303c59fa193c1017:1e1db69578c1d25b"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "ruby-hash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ruby-hash/a_visible.rb",
+          "line": 1,
+          "message": "duplicated code also appears at ruby-hash/c_string_hash.rb:1–5 (27 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "ruby-hash/c_string_hash.rb#f58c97d1d980abb7:155b41d7ff5a7b2e"
+        },
+        {
+          "file": "ruby-hash/a_visible.rb",
+          "line": 1,
+          "message": "duplicated code also appears at ruby-hash/d_string_hash.rb:1–5 (27 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "def send_order(order)",
+          "target": "ruby-hash/d_string_hash.rb#f58c97d1d980abb7:903a71e4c6f58e2b"
+        },
+        {
+          "file": "ruby-hash/a_visible.rb",
+          "line": 2,
+          "message": "duplicated code also appears at ruby-hash/b_adjacent_comment.rb:2–8 (27 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "id = order.id",
+          "target": "ruby-hash/b_adjacent_comment.rb#3afc73f7ca040ef2:3afc73f7ca040ef2"
+        },
+        {
+          "file": "ruby-hash/c_string_hash.rb",
+          "line": 2,
+          "message": "duplicated code also appears at ruby-hash/d_string_hash.rb:2–8 (24 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "id = order.id",
+          "target": "ruby-hash/d_string_hash.rb#98da0b2a728a6eb0:98da0b2a728a6eb0"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "line",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "ruby-hash/a_visible.rb",
+          "line": 1,
+          "reason": "duplicated code also appears at ruby-hash/b_adjacent_comment.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "ruby-hash/b_adjacent_comment.rb",
+          "sourceLine": "def send_order(order)"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rust-block": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "rust-block/d_doc_block.rs",
+          "line": 1,
+          "message": "directive for `duplication` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/** no-mistakes-disable-file duplication: a doc comment is documentation, not a directive */",
+          "target": "duplication"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rust-block/a_visible.rs",
+          "line": 1,
+          "message": "duplicated code also appears at rust-block/d_doc_block.rs:2–9 (68 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {",
+          "target": "rust-block/d_doc_block.rs#f249e936a4709585:f249e936a4709585"
+        },
+        {
+          "file": "rust-block/a_visible.rs",
+          "line": 2,
+          "message": "duplicated code also appears at rust-block/e_string_literal.rs:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "let id = order.id;",
+          "target": "rust-block/e_string_literal.rs#2e8b69766b363a75:2e8b69766b363a75"
+        },
+        {
+          "file": "rust-block/e_string_literal.rs",
+          "line": 1,
+          "message": "duplicated code also appears at rust-block/f_string_literal.rs:1–9 (63 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "pub fn refund_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {",
+          "target": "rust-block/f_string_literal.rs#53a77258dbac86f9:53a77258dbac86f9"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "rust-block/a_visible.rs",
+          "line": 1,
+          "reason": "duplicated code also appears at rust-block/b_block_one_line.rs:2–9 (68 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "rust-block/b_block_one_line.rs",
+          "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 2
+          },
+          "domain": "filesystem",
+          "file": "rust-block/a_visible.rs",
+          "line": 1,
+          "reason": "duplicated code also appears at rust-block/c_block_multi_line.rs:4–11 (68 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceFile": "rust-block/c_block_multi_line.rs",
+          "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

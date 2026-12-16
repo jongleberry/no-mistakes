@@ -167,6 +167,57 @@ fn duplication_languages_suppression_json_matches_snapshot() {
 }
 
 #[test]
+fn duplication_followups_json_matches_snapshot() {
+    let root = rules_path("duplication", "fixture", "followups");
+    let case = |name: &str| {
+        (
+            name.to_owned(),
+            root.clone(),
+            root.join(format!("{name}.yml")),
+        )
+    };
+    let cases = ["crate-root", "rust-block", "ruby-hash", "bash-heredoc"].map(case);
+    let cases = cases
+        .iter()
+        .map(|(name, root, config)| (name.as_str(), root.clone(), config.clone()))
+        .collect::<Vec<_>>();
+    let result = assert_saved_fixture_report(
+        "duplication_followups",
+        &cases,
+        &[],
+        &["--include-suppressed"],
+    );
+    let messages = |key: &str| -> String {
+        result[key]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["message"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let suppressed = |key: &str| {
+        result[key]["report"]["suppressed"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+
+    // `$crate` is the defining crate, so it never matches a named module root.
+    assert!(messages("crate-root").contains("b_renamed_metavariables.rs:1–10 (65 "));
+    assert!(!messages("crate-root").contains("c_named_root.rs:1–10"));
+    // Ordinary block comments suppress; doc comments and strings do not.
+    assert_eq!(suppressed("rust-block"), 2);
+    assert!(messages("rust-block").contains("d_doc_block.rs"));
+    assert!(messages("rust-block").contains("f_string_literal.rs"));
+    // A hash inside a string or heredoc is not a comment.
+    assert_eq!(suppressed("ruby-hash"), 1);
+    assert!(messages("ruby-hash").contains("d_string_hash.rb"));
+    assert_eq!(suppressed("bash-heredoc"), 0);
+    assert!(messages("bash-heredoc").contains("b_heredoc.sh:1–12"));
+}
+
+#[test]
 fn rust_declarations_and_overlaps_leave_disjoint_logic_matches() {
     let root = rules_path("duplication", "fixture", "rust-items");
     let result = assert_saved_fixture_report(

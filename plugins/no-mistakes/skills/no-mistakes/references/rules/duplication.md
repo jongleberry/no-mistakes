@@ -115,6 +115,20 @@ lines split the token input before detection. With `check --include-suppressed`,
 the report identifies the directive on either fragment when it hides an
 otherwise reportable clone.
 
+Rust also honors a directive in an ordinary block comment
+(`/* no-mistakes-disable-file duplication */`, or a `*`-led multi-line block).
+A Rust doc comment (`///`, `//!`, `/** */`, `/*! */`) and a string literal never
+suppress; the doc form reports `invalid-disable-directive`. In a multi-line
+block comment, a line whose text starts in the first column right after a `*`
+leader with no space (`*no-mistakes-...`) is not read; put a space after `*`.
+Ruby and Bash comments come from the tree-sitter comment nodes, so a `#` inside
+a string or Bash heredoc is not a directive, and a Ruby `#` comment directly
+after code is. A file that does not parse falls back to the lexical scan.
+
+In Rust macros, `$crate` stays a fixed token: a body using `$crate::helper()` does
+not match an identical body using `named::helper()`, while consistent renames of
+ordinary metavariables (`$order` to `$ticket`) still match.
+
 ## Analysis
 
 ### Effort

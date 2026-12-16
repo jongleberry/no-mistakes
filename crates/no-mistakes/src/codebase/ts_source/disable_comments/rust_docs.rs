@@ -78,11 +78,9 @@ fn has_code(mut gap: &str) -> bool {
                 .expect("complete inter-doc block comment")
                 .1;
         } else if let Some(comment) = gap.strip_prefix("//") {
-            // A line comment cannot precede another doc span without a newline.
-            gap = comment
-                .split_once('\n')
-                .expect("complete inter-doc line comment")
-                .1;
+            // An exposed block comment can share its line with the next doc
+            // span, so a missing newline means the gap ends inside the comment.
+            gap = comment.split_once('\n').map_or("", |(_, rest)| rest);
         } else {
             return !gap.is_empty();
         }

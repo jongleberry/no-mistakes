@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: [crate-root/**]
+    options:
+      minTokens: 30
+      minLines: 4
+      minSimilarity: 1
+      maxGapLines: 0

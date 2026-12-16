@@ -357,3 +357,65 @@ fn rust_matches(left: &str, right: &str) -> bool {
     ];
     !no_mistakes_metrics::duplication::detect(&files, a.len().max(b.len()), 0).is_empty()
 }
+
+fn saved_rust_matches(left: &str, right: &str) -> bool {
+    let read = |name: &str| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/metrics/duplication")
+            .join(name);
+        std::fs::read_to_string(path).unwrap()
+    };
+    let (left, right) = (read(left), read(right));
+    let a = collect_tree_sitter_tokens(DuplicationLanguage::Rust, &left).unwrap();
+    let b = collect_tree_sitter_tokens(DuplicationLanguage::Rust, &right).unwrap();
+    let files = [
+        DuplicationSource {
+            file: "a.rs",
+            tokens: &a,
+            suppressed: &[],
+        },
+        DuplicationSource {
+            file: "b.rs",
+            tokens: &b,
+            suppressed: &[],
+        },
+    ];
+    !no_mistakes_metrics::duplication::detect(&files, 35, 0).is_empty()
+}
+
+#[test]
+fn saved_rust_fixtures_ignore_docs_and_keep_path_segments_fixed() {
+    assert!(saved_rust_matches("rust-path-a.rs", "rust-path-b.rs"));
+    assert!(!saved_rust_matches(
+        "rust-path-a.rs",
+        "rust-path-different.rs"
+    ));
+    let source = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/metrics/duplication/rust-struct.rs"),
+    )
+    .unwrap();
+    assert!(!collect_tree_sitter_tokens(DuplicationLanguage::Rust, &source)
+        .unwrap()
+        .is_empty());
+    let spaced = collect_tree_sitter_tokens(
+        DuplicationLanguage::Rust,
+        "fn a(x: &u32) -> &u32 { let v = &x; v }",
+    )
+    .unwrap();
+    let compact = collect_tree_sitter_tokens(
+        DuplicationLanguage::Rust,
+        "fn a(x: &u32) -> &u32 { let v=&x; v }",
+    )
+    .unwrap();
+    assert_eq!(spaced.len(), compact.len());
+}
+
+#[test]
+fn rust_tree_sitter_keeps_the_defining_crate_distinct_from_named_roots() {
+    let crate_root = "macro_rules! m { ($a:expr) => { $crate::helper($a) } }";
+    let named = "macro_rules! m { ($a:expr) => { named::helper($a) } }";
+    let renamed = "macro_rules! m { ($b:expr) => { $crate::helper($b) } }";
+    assert!(!rust_matches(crate_root, named));
+    assert!(rust_matches(crate_root, renamed));
+}

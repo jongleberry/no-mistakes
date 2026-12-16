@@ -16,6 +16,13 @@ fn computed_include_rustmod_owner_fixture() -> PathBuf {
     )
 }
 
+fn computed_include_targetless_reader_fixture() -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/test-plan/cargo-workspace-plan/computed-include-targetless-reader"),
+    )
+}
+
 #[test]
 fn directly_selected_readers_preserve_exact_fixture_evidence() {
     let plan = plan_cargo_in(
@@ -74,6 +81,31 @@ fn rustmod_only_exact_reader_does_not_suppress_owner_fallback() {
     assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
     assert!(
         reason.contains("fixture `fixtures/data.txt` matched no static Cargo test reference"),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn targetless_exact_reader_does_not_suppress_owner_fallback() {
+    let plan = plan_cargo_in(
+        &computed_include_targetless_reader_fixture(),
+        &["--changed-file", "fixtures/possible-only.txt"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        [
+            "caller/tests/possible.rs",
+            "caller/tests/support/reference.rs",
+            "tests/unrelated.rs",
+        ]
+    );
+    let reason = plan["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
+    assert!(
+        reason.contains(
+            "fixture `fixtures/possible-only.txt` matched no static Cargo test reference"
+        ),
         "{plan:#}"
     );
 }

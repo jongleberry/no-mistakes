@@ -18,6 +18,16 @@ pub(super) fn collect_traced_changed_files(
     let possible = &facts.computed_fixture_readers;
     let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
     let targets = &view.filtered_discovered.targets_by_path;
+    let runnable_candidates: HashSet<_> = view
+        .candidate_test_set
+        .iter()
+        .filter(|path| {
+            targets
+                .get(*path)
+                .is_some_and(|targets| !targets.is_empty())
+        })
+        .cloned()
+        .collect();
     let mut confirmed = crate::fx::FxHashMap::default();
     // The dependency pass precedes direct selection. Preserve its exact
     // runnable reasons on the selected test for both fallback and CI accounting.
@@ -39,7 +49,7 @@ pub(super) fn collect_traced_changed_files(
                         &resolve(&reason.changed_file),
                         computed,
                         graph,
-                        &view.candidate_test_set,
+                        &runnable_candidates,
                     )
                 {
                     continue;
@@ -69,7 +79,7 @@ pub(super) fn collect_traced_changed_files(
                             &resolve(&reason.changed_file),
                             readers,
                             graph,
-                            &view.candidate_test_set,
+                            &runnable_candidates,
                         ))
                 {
                     continue;

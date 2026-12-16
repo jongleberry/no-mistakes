@@ -89,9 +89,9 @@ impl<'a> Builder<'a> {
             } => {
                 let first = self.items.len();
                 self.tables(std::slice::from_ref(join.as_ref()));
-                if alias.is_some() {
+                if let Some(name) = alias_key(alias) {
                     self.conditions
-                        .push(Condition::Hide(first..self.items.len()));
+                        .push(Condition::Hide(first..self.items.len(), name));
                 }
             }
             // `unnest(…)` is its own table factor: sized by the arrays it is given.

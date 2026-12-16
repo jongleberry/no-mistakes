@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Maps column references to FROM items by alias, or by table name when unaliased.
 pub(in super::super) struct Resolver {
+    pub(in super::super) visible: std::ops::Range<usize>,
+    join_aliases: BTreeSet<String>,
     names: Vec<(Option<String>, Vec<String>)>,
     /// Only base relations take pins; a derived item is sized by its own query.
     tables: Vec<bool>,
@@ -68,6 +70,8 @@ impl Resolver {
             }
         }
         Self {
+            visible: 0..items.len(),
+            join_aliases: BTreeSet::new(),
             caller_outputs: items.iter().map(caller_outputs).collect(),
             array_outputs: items.iter().map(outputs::array_outputs).collect(),
             names,
@@ -138,19 +142,22 @@ impl Resolver {
     }
 
     /// A join alias hides its members after their own ON clauses have been bound.
-    pub(in super::super) fn hide(&mut self, members: std::ops::Range<usize>) {
+    pub(in super::super) fn hide(&mut self, members: std::ops::Range<usize>, alias: &str) {
+        self.join_aliases.insert(alias.to_owned());
+        self.outer.insert(vec![alias.to_owned()]);
         self.names[members].fill_with(Default::default);
     }
 
     fn item_named(&self, qualifier: &[String]) -> Option<usize> {
-        let mut matches =
-            self.names
-                .iter()
-                .enumerate()
-                .filter(|(_, (short, full))| match qualifier {
-                    [name] => short.as_ref() == Some(name),
-                    _ => !full.is_empty() && full == qualifier,
-                });
+        let mut matches = self
+            .names
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| self.visible.contains(i))
+            .filter(|(_, (short, full))| match qualifier {
+                [name] => !self.join_aliases.contains(name) && short.as_ref() == Some(name),
+                _ => !full.is_empty() && full == qualifier,
+            });
         let (item, _) = matches.next()?;
         matches.next().is_none().then_some(item)
     }

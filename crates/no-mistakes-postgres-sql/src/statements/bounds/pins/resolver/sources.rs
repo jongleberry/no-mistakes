@@ -73,7 +73,12 @@ impl Resolver {
         let Expr::CompoundIdentifier(parts) = unwrap_expr(value) else {
             return None;
         };
-        if parts.len() != 2 || self.column(value).is_some() {
+        if parts.len() != 2
+            || self.column(value).is_some()
+            || self
+                .join_aliases
+                .contains(&crate::idents::ident_key(&parts[0]))
+        {
             return None;
         }
         Some(Sourced {

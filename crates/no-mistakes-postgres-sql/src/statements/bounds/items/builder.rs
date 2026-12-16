@@ -3,10 +3,11 @@ use super::super::using::Using;
 use super::super::{pins, Scope};
 use crate::statements::{SqlBoundItem, SqlBoundItemKind};
 use sqlparser::ast::{Expr, JoinOperator, TableWithJoins};
+use std::ops::Range;
 
 enum Condition<'a> {
-    On(Vec<usize>, &'a Expr),
-    Hide(std::ops::Range<usize>),
+    On(Range<usize>, Vec<usize>, &'a Expr),
+    Hide(Range<usize>, String),
 }
 
 /// Gathers FROM items and the join conditions that restrict them, then resolves the pins.
@@ -14,7 +15,6 @@ pub(in crate::statements::bounds) struct Builder<'a> {
     scope: &'a Scope,
     positions: PlaceholderPositions<'a>,
     items: Vec<SqlBoundItem>,
-    /// Join conditions, with the items each one restricts.
     conditions: Vec<Condition<'a>>,
     usings: Vec<Using<'a>>,
     /// The next FROM item is the relation an `UPDATE` or `DELETE` changes.
@@ -79,7 +79,7 @@ impl<'a> Builder<'a> {
                 };
                 if let Some(on) = crate::statements::select::join_expr(&join.join_operator) {
                     self.conditions
-                        .push(Condition::On(restricted.collect(), on));
+                        .push(Condition::On(chain..end, restricted.collect(), on));
                 } else if chain + 1 == right && right + 1 == end {
                     self.usings.extend(Using::of(
                         &join.join_operator,
@@ -107,9 +107,12 @@ impl<'a> Builder<'a> {
         let mut strict_nonnull = Vec::new();
         for step in &self.conditions {
             let (restricted, condition) = match step {
-                Condition::On(items, expr) => (items, *expr),
-                Condition::Hide(items) => {
-                    resolver.hide(items.clone());
+                Condition::On(range, items, expr) => {
+                    resolver.visible = range.clone();
+                    (items, *expr)
+                }
+                Condition::Hide(items, alias) => {
+                    resolver.hide(items.clone(), alias);
                     continue;
                 }
             };
@@ -130,6 +133,7 @@ impl<'a> Builder<'a> {
                 &mut strict_nonnull,
             );
         }
+        resolver.visible = 0..self.items.len();
         for using in &self.usings {
             using.pins(&resolver, self.positions, &mut found);
         }

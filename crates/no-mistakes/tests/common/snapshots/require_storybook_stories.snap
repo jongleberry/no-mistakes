@@ -31,6 +31,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "advisory_complete": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Badge.tsx",
+          "line": 1,
+          "message": "React component `Badge` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Badge() { return <span />; }",
+          "target": "Badge.tsx#Badge"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "advisory_incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Badge.tsx",
+          "line": 1,
+          "message": "Selected React source could not be analyzed (parsing Badge.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 39, end: 40 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Badge() { return <span ; }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "require-storybook-stories",
+          "file": "Badge.tsx",
+          "message": "parsing Badge.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 39, end: 40 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "allow_opt_outs": {
     "exitCode": 1,
     "report": {

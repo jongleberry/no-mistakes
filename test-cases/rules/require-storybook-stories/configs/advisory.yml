@@ -1,0 +1,13 @@
+version: 2
+unanalyzable: advise
+projects:
+  web:
+    type: nextjs
+    root: "."
+rules:
+  - rule: require-storybook-stories
+    severity: advisory
+    projects: [web]
+    options:
+      include: ["Badge.tsx"]
+      includeAllReactNamedExports: true

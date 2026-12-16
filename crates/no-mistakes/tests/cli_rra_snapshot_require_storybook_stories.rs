@@ -20,6 +20,16 @@ fn require_storybook_stories_json_matches_snapshot() {
     assert_saved_fixture(
         "require_storybook_stories",
         &[
+            (
+                "advisory_complete",
+                fix("advisory-complete"),
+                cfg("advisory.yml"),
+            ),
+            (
+                "advisory_incomplete",
+                fix("advisory-incomplete"),
+                cfg("advisory.yml"),
+            ),
             ("covered", fix("covered"), cfg("named-exports.yml")),
             (
                 "covered_no_project_root",

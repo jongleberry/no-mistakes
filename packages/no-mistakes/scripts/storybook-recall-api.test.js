@@ -48,7 +48,15 @@ test(
         { encoding: "utf8" },
       );
       assert.equal(child.error, undefined);
-      assert.equal(child.status, unanalyzable === "report" ? 1 : 0, child.stderr);
+      // The policy routes diagnostics, but a failed prerequisite always fails check.
+      assert.ok(
+        report.incomplete.some(
+          ({ consumer, file }) =>
+            consumer === "require-storybook-stories" &&
+            file === join(root, "components/Broken.tsx"),
+        ),
+      );
+      assert.equal(child.status, 1, child.stderr);
       assert.deepEqual(JSON.parse(child.stdout), report);
     }
   },

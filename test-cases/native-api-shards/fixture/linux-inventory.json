@@ -246,5 +246,9 @@
   {
     "file": "packages/no-mistakes/scripts/graph-report-api.test.js",
     "name": "compiled synthetic reports case (1)"
+  },
+  {
+    "file": "packages/no-mistakes/scripts/storybook-recall-api.test.js",
+    "name": "compiled Storybook checks report selected malformed inputs across public APIs"
   }
 ]

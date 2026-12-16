@@ -40,7 +40,9 @@ pub(in crate::integration_tests::test_config) fn named_export_options<T>(
         if let Some(import) = ctx.imports.get(&local).cloned() {
             return Some((ops.imported_options)(&import, ctx));
         }
-        return None;
+        // A matching runtime export shadows export * even when its factory
+        // was filtered. Only an absent name may fall through to star lookup.
+        return Some(Ok(Vec::new()));
     }
     None
 }

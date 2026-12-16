@@ -136,15 +136,8 @@ pub(super) fn merge_property(
             options.directory_accessor = None;
             // Only imported modules are in the active import stack. A local
             // dynamic testDir must still give the caller its strict diagnostic.
-            if ctx.seen.contains(ctx.path)
-                && matches!(value, Expression::Identifier(id) if ctx.reassigned.contains(id.name.as_str()))
-            {
-                options.directory_unknown = true;
-                options.directory_error = None;
-                options.test_dir = None;
-                return Ok(());
-            }
-            options.directory_unknown = false;
+            options.directory_unknown = ctx.seen.contains(ctx.path)
+                && matches!(value, Expression::Identifier(id) if ctx.reassigned.contains(id.name.as_str()));
             let directory = shared::required_string(value, ctx.source, "testDir");
             options.directory_error = directory.as_ref().err().map(ToString::to_string);
             options.test_dir = directory.ok();

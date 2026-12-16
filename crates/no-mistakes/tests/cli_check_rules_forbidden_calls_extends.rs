@@ -234,3 +234,17 @@ fn forbidden_calls_call_built_js_bases_check_json_snapshot() {
         .iter()
         .all(|(file, _)| file == "src/js-sub.mjs"));
 }
+
+#[test]
+fn playwright_review_precision_check_json_snapshot() {
+    let fixture = no_mistakes::codebase::ts_resolver::normalize_path(
+        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-review-precision"),
+    );
+    let cases = ["strict", "strict-override"].map(|name| {
+        let root = fixture.join(name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    super::check_json_snapshot::assert_saved_fixture("playwright_review_precision", &cases);
+}

@@ -176,11 +176,11 @@ pub(super) fn effective_directory_known(
         *any_unknown |= flag;
         flag && known_only
     };
-    if !project.directory_known(policy)? || is_unknown(project.directory_unknown) {
+    if is_unknown(project.directory_unknown) || !project.directory_known(policy)? {
         return Ok(false);
     }
     if project.test_dir.is_none()
-        && (!root.directory_known(policy)? || is_unknown(root.directory_unknown))
+        && (is_unknown(root.directory_unknown) || !root.directory_known(policy)?)
     {
         return Ok(false);
     }

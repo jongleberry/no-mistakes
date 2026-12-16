@@ -63,3 +63,38 @@ fn playwright_helper_precision() {
     }
     insta::assert_snapshot!(results);
 }
+
+#[test]
+fn playwright_review_precision() {
+    let root = crate::common::fixture("playwright-review-precision");
+    let mut results = String::new();
+    for name in ["star", "for-in", "for-of"] {
+        let dir = root.parent().unwrap().join(name);
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            dir.to_str().unwrap(),
+            "--changed-file",
+            "browser/a.spec.ts",
+            "--format",
+            "json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["fallback_triggered"], true, "{name}: {report}");
+        use std::fmt::Write;
+        writeln!(
+            results,
+            "{name} targets={} warnings={}",
+            report["execution_targets"], report["warnings"]
+        )
+        .unwrap();
+    }
+    insta::assert_snapshot!(results);
+}

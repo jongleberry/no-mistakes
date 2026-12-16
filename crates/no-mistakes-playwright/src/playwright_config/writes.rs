@@ -115,7 +115,15 @@ pub(super) fn filter_bindings<'a>(
             }
             match semantic.nodes().kind(decl.declaration) {
                 oxc_ast::AstKind::VariableDeclarator(var) => {
-                    var.init.is_some() && std::mem::replace(&mut initialized, true)
+                    // Loop heads assign on each iteration without an initializer.
+                    use oxc_span::GetSpan;
+                    let head = match semantic.nodes().ancestor_kinds(decl.declaration).nth(1) {
+                        Some(oxc_ast::AstKind::ForOfStatement(stmt)) => Some(stmt.left.span()),
+                        Some(oxc_ast::AstKind::ForInStatement(stmt)) => Some(stmt.left.span()),
+                        _ => None,
+                    };
+                    head.is_some_and(|span| span.contains_inclusive(var.span))
+                        || (var.init.is_some() && std::mem::replace(&mut initialized, true))
                 }
                 _ => true,
             }

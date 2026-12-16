@@ -1,10 +1,13 @@
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test as nodeTest } from "node:test";
+const test = globalThis.test ?? nodeTest;
 import {
   archive,
+  listCargo,
   captureCargo,
   command,
   main,
@@ -72,7 +75,7 @@ test("resolveSelection narrows selected packages and integration targets cleanly
   );
 });
 
-test("archive writes verified bundle metadata and supports warm-only and empty selections", () => {
+test("archive writes verified bundle metadata and supports warm-only and empty selections", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "mq-shards-"));
   try {
     const warmDir = path.join(root, "warm");
@@ -112,13 +115,16 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
     );
     const verifiedEmpty = verify(emptyDir, baseEnv(root, { MERGE_QUEUE_GROUP: "integration" }));
     assert.equal(verifiedEmpty.empty, true);
-    assert.equal(shard(emptyDir, "1", "4", baseEnv(root, { MERGE_QUEUE_GROUP: "integration" })), 0);
+    assert.equal(
+      await shard(emptyDir, "1", "4", baseEnv(root, { MERGE_QUEUE_GROUP: "integration" })),
+      0,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("archive, verify, weightedPartition, and shard run weighted filtersets and guard mismatches", () => {
+test("archive, verify, weightedPartition, and shard run weighted filtersets and guard mismatches", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "mq-run-"));
   try {
     const bundle = path.join(root, "bundle");
@@ -135,6 +141,24 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
     const build = verify(bundle, env);
     assert.equal(build.empty, false);
     assert.ok(build.archiveSha256);
+    const cli = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "rust-merge-queue-shards.mts"), "shard", bundle, "1", "4"],
+      {
+        env: {
+          ...process.env,
+          ...env,
+          PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+        },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(cli.status, 0, cli.stderr);
+    assert.match(
+      cli.stderr,
+      /integration shard 1\/4: starting cargo nextest list.*\nextracting archive\n.*list finished/,
+    );
+    assert.doesNotMatch(cli.stdout, /rust-suites/);
 
     const inventory = {
       "rust-suites": {
@@ -156,6 +180,8 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
 
     rmSync(path.join(root, "target"), { recursive: true, force: true });
     const shardRuns = [];
+    const run = Promise.withResolvers();
+    const started = Promise.withResolvers();
     const status1 = shard(
       bundle,
       "1",
@@ -163,7 +189,8 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
       env,
       (args, runEnv) => {
         shardRuns.push({ args, runner: runEnv.CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER });
-        return 0;
+        started.resolve();
+        return run.promise;
       },
       (listArgs) => {
         assert.equal(existsSync(path.dirname(env.CARGO_TARGET_DIR)), true);
@@ -171,12 +198,16 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
         return JSON.stringify(inventory);
       },
     );
-    assert.equal(status1, 0);
+    await started.promise;
+    const args = shardRuns[0].args;
+    assert.equal(args[args.indexOf("--retries") + 1], "0");
+    run.resolve(5);
+    assert.equal(await status1, 5);
     assert.equal(shardRuns.length, 1);
     assert.ok(shardRuns[0].args.includes("--filterset"));
     assert.match(shardRuns[0].runner, /libtest-argv-runner\.sh$/);
 
-    const status3 = shard(
+    const status3 = await shard(
       bundle,
       "3",
       "4",
@@ -199,7 +230,7 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
   }
 });
 
-test("main, command helpers, and validation guards enforce explicit bounds and errors", () => {
+test("main, command helpers, and validation guards enforce explicit bounds and errors", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "mq-guards-"));
   try {
     assert.throws(
@@ -210,7 +241,7 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
       () => archive(path.join(root, "bogus"), baseEnv(root, { MERGE_QUEUE_GROUP: "bogus" })),
       /Unknown merge-queue group/,
     );
-    assert.throws(
+    await assert.rejects(
       () => shard(root, "0", "3", baseEnv(root)),
       /Expected a shard index and total with 1 <= index <= total/,
     );
@@ -233,15 +264,15 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
         return 3;
       },
     };
-    assert.equal(main(["archive", "b1"], handlers), 0);
-    assert.equal(main(["verify", "b1"], handlers), 0);
-    assert.equal(main(["shard", "b1", "2", "4"], handlers), 3);
-    assert.equal(main(["unknown"], handlers), 1);
-    assert.equal(main(["archive"], handlers), 1);
-    assert.equal(main(["verify", "b1", "extra"], handlers), 1);
-    assert.equal(main(["shard", "b1", "2"], handlers), 1);
+    assert.equal(await main(["archive", "b1"], handlers), 0);
+    assert.equal(await main(["verify", "b1"], handlers), 0);
+    assert.equal(await main(["shard", "b1", "2", "4"], handlers), 3);
+    assert.equal(await main(["unknown"], handlers), 1);
+    assert.equal(await main(["archive"], handlers), 1);
+    assert.equal(await main(["verify", "b1", "extra"], handlers), 1);
+    assert.equal(await main(["shard", "b1", "2"], handlers), 1);
     assert.equal(
-      main(["verify", "b1"], {
+      await main(["verify", "b1"], {
         ...handlers,
         verify: () => {
           throw new Error("boom");
@@ -275,7 +306,8 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     const filteredBundle = path.join(root, "filtered-bundle");
     const filteredEnv = baseEnv(root, {
       MERGE_QUEUE_GROUP: "lib",
-      CARGO_TEST_PLAN_FILTER: "!package(=no-mistakes) | (binary_id(=no-mistakes) & (test(/^only::/)))",
+      CARGO_TEST_PLAN_FILTER:
+        "!package(=no-mistakes) | (binary_id(=no-mistakes) & (test(/^only::/)))",
     });
     archive(filteredBundle, filteredEnv, (args) => {
       writeFileSync(args[args.indexOf("--archive-file") + 1], "fake-zst");
@@ -283,7 +315,7 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     });
     const listCalls = [];
     const filteredRunCalls = [];
-    const matchedStatus = shard(
+    const matchedStatus = await shard(
       filteredBundle,
       "1",
       "3",
@@ -304,7 +336,7 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
     assert.equal(filteredRunCalls.length, 1);
     assert.ok(filteredRunCalls[0].includes("binary_id(=no-mistakes) & test(/^(?:only::match)$/)"));
 
-    const excessFilteredStatus = shard(
+    const excessFilteredStatus = await shard(
       filteredBundle,
       "2",
       "3",
@@ -318,4 +350,25 @@ test("main, command helpers, and validation guards enforce explicit bounds and e
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("listing separates inventory and diagnostics and reports nonzero exit", async () => {
+  const env = { PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}` };
+  const args = ["nextest", "list"];
+  assert.deepEqual(JSON.parse(await listCargo(args, env)), { "rust-suites": {} });
+  await assert.rejects(listCargo(args, { ...env, STATUS: "7" }), /exited 7: extracting archive/);
+});
+
+test("stalled discovery streams stderr before timing out and identifies the binary", async () => {
+  const env = {
+    PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
+    STALL: "yes",
+  };
+  const diagnostics = [];
+  const log = { write: (chunk) => diagnostics.push(chunk) };
+  await assert.rejects(
+    listCargo(["nextest", "list"], env, 1000, log),
+    /timed out after \d+ ms \(.*no_mistakes.*\)\nstderr: extracting archive\ndiscovery stalled/,
+  );
+  assert.match(diagnostics.join(""), /extracting archive\ndiscovery stalled/);
 });

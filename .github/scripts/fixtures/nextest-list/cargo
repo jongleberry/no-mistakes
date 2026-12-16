@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+echo "extracting archive" >&2
+echo '{"rust-suites":{}}'
+if [[ ${STALL:-} == yes ]]; then
+  exec "$(dirname "$0")/no_mistakes" --list
+fi
+exit "${STATUS:-0}"

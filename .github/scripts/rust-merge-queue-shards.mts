@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -191,7 +192,9 @@ function weightedPartition(inventory, index, total, group, filtered = false) {
   partitionBounds(index, total);
   const activeCount = Object.values(inventory["rust-suites"] || {}).reduce(
     (sum, suite) =>
-      sum + Object.values(suite.testcases || {}).filter((test) => isActiveTestCase(test, filtered)).length,
+      sum +
+      Object.values(suite.testcases || {}).filter((test) => isActiveTestCase(test, filtered))
+        .length,
     0,
   );
   if (activeCount === 0 || +index > activeCount) {
@@ -203,13 +206,68 @@ function weightedPartition(inventory, index, total, group, filtered = false) {
   return shards(inventory, bucketCount, weights, fallback, filtered)[+index - 1];
 }
 
-function shard(
+// Linux queue runners extract the archive and launch libtest children under cargo.
+// Snapshot executable names before killing the whole group, even if nextest is silent.
+function listingProcesses(pid) {
+  const result = spawnSync("ps", ["-s", String(pid), "-o", "args="], {
+    encoding: "utf8",
+    timeout: 2000,
+  });
+  return (
+    result.stdout
+      ?.trim()
+      .split("\n")
+      .map((line) => {
+        const [executable, script] = line.trim().split(/\s+/);
+        return basename(executable === "bash" && script ? script : executable);
+      })
+      .join(", ") || "cargo nextest"
+  );
+}
+
+async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
+  const start = performance.now();
+  const child = spawn("cargo", args, { env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+  let stdout = "";
+  let stderr = "";
+  let stuck;
+  child.stdout.setEncoding("utf8").on("data", (chunk) => {
+    stdout += chunk;
+  });
+  child.stderr.setEncoding("utf8").on("data", (chunk) => {
+    log.write(chunk);
+    stderr += chunk;
+  });
+  const timer = setTimeout(() => {
+    stuck = listingProcesses(child.pid);
+    // A child outside the group must not keep the listing pipes open indefinitely.
+    child.stdout.destroy();
+    child.stderr.destroy();
+    spawnSync("kill", ["-KILL", "--", String(-child.pid)], { timeout: 2000 });
+    child.kill("SIGKILL");
+  }, timeoutMs);
+  try {
+    const [code, signal] = await once(child, "close");
+    const elapsed = Math.round(performance.now() - start);
+    if (stuck)
+      throw new Error(
+        `cargo nextest list timed out after ${elapsed} ms (${stuck})\nstderr: ${stderr.trim()}`,
+      );
+    if (code !== 0)
+      throw new Error(`cargo nextest list exited ${code ?? signal}: ${stderr.trim()}`);
+    return stdout;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function shard(
   directory,
   index,
   total,
   env = process.env,
   run = command,
-  runStdout = captureCargo,
+  runStdout = listCargo,
 ) {
   partitionBounds(index, total);
   const build = verify(directory, env);
@@ -238,7 +296,10 @@ function shard(
     "json",
   ];
   if (planFilter) listArgs.push("--filterset", planFilter);
-  const listed = runStdout(listArgs, env);
+  const label = `Merge-queue ${build.group} shard ${index}/${total}`;
+  console.error(`${label}: starting cargo nextest list (archive extraction and discovery)`);
+  const listed = await runStdout(listArgs, env);
+  console.error(`${label}: cargo nextest list finished, partitioning tests`);
   const inventory = JSON.parse(listed);
   const plan = weightedPartition(inventory, +index, +total, build.group, Boolean(planFilter));
   if (plan.cases.length === 0) {
@@ -246,6 +307,7 @@ function shard(
     return 0;
   }
   console.log(`Merge-queue shard estimated ${plan.cost} ms across ${plan.cases.length} tests`);
+  console.error(`${label}: starting cargo nextest run`);
   return run(
     [
       "nextest",
@@ -292,9 +354,9 @@ function dispatch([mode, ...args], handlers) {
   );
 }
 
-function main(argv = process.argv.slice(2), handlers = { archive, verify, shard }) {
+async function main(argv = process.argv.slice(2), handlers = { archive, verify, shard }) {
   try {
-    const result = dispatch(argv, handlers);
+    const result = await dispatch(argv, handlers);
     return typeof result === "number" ? result : 0;
   } catch (error) {
     console.error(error.message);
@@ -303,7 +365,17 @@ function main(argv = process.argv.slice(2), handlers = { archive, verify, shard 
 }
 
 if (import.meta.main) {
-  process.exitCode = main();
+  process.exitCode = await main();
 }
 
-export { archive, captureCargo, command, main, resolveSelection, shard, verify, weightedPartition };
+export {
+  listCargo,
+  archive,
+  captureCargo,
+  command,
+  main,
+  resolveSelection,
+  shard,
+  verify,
+  weightedPartition,
+};

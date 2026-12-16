@@ -454,6 +454,8 @@ fn dynamodb_unresolved_sends_are_not_operations() {
     let root = fixture_dir("unresolved");
     let wrappers = vec!["gateway".to_owned()];
     for (name, unresolved, scans) in [
+        ("combined.ts", vec![3], vec![]),
+        ("review.ts", vec![], vec![4]),
         ("barrel.ts", vec![4, 5, 7], vec![]),
         ("factory.rs", vec![4, 9], vec![]),
         ("sends.rs", vec![4], vec![5, 12]),

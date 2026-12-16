@@ -7,6 +7,14 @@ use oxc_ast::ast::{CallExpression, Expression, ImportDeclaration, ImportDeclarat
 impl TsDynamoImports {
     pub(super) fn collect_candidates(&mut self, decl: &ImportDeclaration<'_>) {
         for spec in decl.specifiers.iter().flatten() {
+            if decl.source.value.starts_with('.') {
+                let local = match spec {
+                    ImportDeclarationSpecifier::ImportSpecifier(s) => &s.local,
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => &s.local,
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => continue,
+                };
+                self.local_factories.insert(local.name.to_string());
+            }
             if let ImportDeclarationSpecifier::ImportSpecifier(named) = spec {
                 let name = named.imported.name();
                 if map_command_symbol(&name).is_some() {
@@ -16,6 +24,19 @@ impl TsDynamoImports {
         }
     }
 
+    fn metadata_command(&self, arg: &Expression<'_>) -> bool {
+        let Expression::NewExpression(new) = unwrap_ast(arg) else {
+            return false;
+        };
+        match &new.callee {
+            Expression::Identifier(id) => self.metadata_commands.contains(id.name.as_str()),
+            Expression::StaticMemberExpression(m) => {
+                m.property.name == "DescribeTableCommand"
+                    && matches!(&m.object,Expression::Identifier(ns) if self.namespaces.contains(ns.name.as_str()))
+            }
+            _ => false,
+        }
+    }
     fn client_class(&self, expr: &Expression<'_>) -> bool {
         match expr {
             Expression::Identifier(id) => self.client_classes.contains(id.name.as_str()),
@@ -38,6 +59,36 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
 }
 
 impl<'a> TsCollector<'a> {
+    pub(super) fn bind_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
+        use oxc_ast::ast::{BindingPattern, TSType, TSTypeName};
+        let patterns = params
+            .items
+            .iter()
+            .map(|param| &param.pattern)
+            .chain(params.rest.iter().map(|rest| &rest.rest.argument));
+        for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
+            let name = id.name.as_str().to_owned();
+            self.bind_local_const(name.clone(), super::literals::StaticExpr::Dynamic);
+            self.bind_command_var(name.clone(), Vec::new());
+            self.bind_client_var(name, false);
+        }
+        for param in &params.items {
+            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
+                continue;
+            };
+            let Some(TSType::TSTypeReference(reference)) =
+                param.type_annotation.as_ref().map(|a| &a.type_annotation)
+            else {
+                continue;
+            };
+            if matches!(&reference.type_name, TSTypeName::IdentifierReference(name)
+                if self.imports.client_classes.contains(name.name.as_str()))
+            {
+                self.bind_client_var(id.name.to_string(), true);
+            }
+        }
+    }
+
     pub(super) fn command_candidate(&self, arg: &Expression<'_>) -> bool {
         match unwrap_ast(arg) {
             Expression::Identifier(id) => !self.lookup_command_var(id.name.as_str()).is_empty(),
@@ -73,10 +124,18 @@ impl<'a> TsCollector<'a> {
             || is_client_init(receiver, &self.imports)
             || matches!(receiver, Expression::Identifier(id) if self.lookup_client_var(id.name.as_str()));
         let arg = call.arguments.first().and_then(|a| a.as_expression());
+        // A known metadata request has no item-access policy. Leave its
+        // nested arguments to the normal visitor.
+        if trusted && arg.is_some_and(|arg| self.imports.metadata_command(arg)) {
+            return false;
+        }
         if trusted && arg.is_some_and(|arg| self.record_command_arg(call, arg, wrapper)) {
             return true;
         }
-        if trusted || arg.is_some_and(|arg| self.command_candidate(arg)) {
+        let factory_pair = matches!(receiver, Expression::CallExpression(make)
+            if matches!(&make.callee, Expression::Identifier(id) if self.imports.local_factories.contains(id.name.as_str())))
+            && arg.is_some_and(|arg| matches!(unwrap_ast(arg), Expression::CallExpression(_)));
+        if trusted || factory_pair || arg.is_some_and(|arg| self.command_candidate(arg)) {
             self.unresolved_send_lines
                 .push(line_for_offset(self.source, call.span.start as usize));
         }

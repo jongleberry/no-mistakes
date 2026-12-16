@@ -137,6 +137,14 @@ fn invalid(reason: String) -> KeyConditionCheck {
     }
 }
 
+/// Only referenced aliases depend on a dynamic name map. A later literal
+/// entry can still prove an individual mapping after a spread.
+pub(crate) fn has_unresolved_alias(expression: &str, names: &BTreeMap<String, String>) -> bool {
+    split_top_level_and(expression).into_iter().any(|clause| {
+        parse_clause_attr_and_op(clause, names).is_some_and(|(_, _, unknown)| unknown)
+    })
+}
+
 /// Return the number of top-level `AND`-separated clauses in a `KeyConditionExpression`.
 pub(crate) fn top_level_clause_count(expression: &str) -> usize {
     split_top_level_and(expression).len()

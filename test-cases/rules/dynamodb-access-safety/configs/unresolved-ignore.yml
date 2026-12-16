@@ -3,5 +3,9 @@ rules:
   - rule: dynamodb-access-safety
     scope: repository
     options:
-      include: [barrel.ts, factory.rs]
+      include: [aliases.ts, barrel.ts, combined.ts, factory.rs, http.rs]
       warnings: ignore
+      schema:
+        tables:
+          orders:
+            partitionKey: pk

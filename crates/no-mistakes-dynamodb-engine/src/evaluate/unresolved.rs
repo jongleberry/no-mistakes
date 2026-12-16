@@ -34,7 +34,13 @@ pub(super) fn unresolved_input(
         fact.operation,
         DynamoOpKind::Query | DynamoOpKind::PaginateQuery
     );
-    let schema_check = (query || fact.index_name_specified || fact.index_name_uncertain)
+    let reads_index = query
+        || matches!(
+            fact.operation,
+            DynamoOpKind::Scan | DynamoOpKind::PaginateScan
+        );
+    let schema_check = reads_index
+        && (query || fact.index_name_specified || fact.index_name_uncertain)
         && schema.is_some_and(|s| {
             table.map_or_else(
                 || {
@@ -54,8 +60,18 @@ pub(super) fn unresolved_input(
     if item_policy && fact.written_attributes.known().is_none() {
         return Some("item or key attributes");
     }
-    if schema_check && query && fact.key_condition_expression.known().is_none() {
-        return Some("key condition expression");
+    if schema_check && query {
+        let Some(condition) = fact.key_condition_expression.known() else {
+            return Some("key condition expression");
+        };
+        if fact.expression_attribute_names_uncertain
+            && crate::key_condition::has_unresolved_alias(
+                condition,
+                &fact.expression_attribute_names,
+            )
+        {
+            return Some("key condition attribute alias");
+        }
     }
     if schema_check
         && (fact.index_name_uncertain

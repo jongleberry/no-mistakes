@@ -832,7 +832,7 @@ TypeScript `@deprecated` annotation.
 | `complexity` | `complexity(options)` returns a `ComplexityReport` with per-function TS/JS and Rust cyclomatic complexity (`FunctionComplexity[]`) and `unanalyzable` files. |
 | `dataPw` | `dataPw(options)` |
 | `deadExports` | `deadExports(options)` |
-| `analyzeDynamodb` | `analyzeDynamodb(options)` returns `DynamodbAnalyzeReport` with static DynamoDB operation facts. |
+| `analyzeDynamodb` | `analyzeDynamodb(options)` returns `DynamodbAnalyzeReport` with static DynamoDB operation facts. Each file’s optional `unresolvedSendLines` lists unverified sends excluded from `operationsCount`. |
 | `dynamodbBudgets` | `dynamodbBudgets(options)` returns `DynamodbBudgetsReport` with scenario metrics, grouped `DynamoAccessPattern[]`, nullable counts and budget/fault violations. |
 | `dependencies` | `dependencies(options)` |
 | `dependents` | `dependents(options)` |

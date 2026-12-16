@@ -147,6 +147,7 @@ impl<'a> RustCollector<'a> {
         let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
         if let Some((op, line)) = chain
             .iter()
+            .filter(|(_, args, _)| args.is_empty())
             .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
         {
             // Preserve an unverified builder across assignments until a terminal send.

@@ -106,17 +106,7 @@ impl<'a> TsCollector<'a> {
         walk_fn: impl FnOnce(&mut Self),
     ) {
         self.with_fn_scope_inner(propagate, |this| {
-            let patterns = params
-                .items
-                .iter()
-                .map(|param| &param.pattern)
-                .chain(params.rest.iter().map(|rest| &rest.rest.argument));
-            for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
-                let name = id.name.as_str().to_owned();
-                this.bind_local_const(name.clone(), StaticExpr::Dynamic);
-                this.bind_command_var(name.clone(), Vec::new());
-                this.bind_client_var(name, false);
-            }
+            this.bind_parameters(params);
             walk_fn(this);
         });
     }

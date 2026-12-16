@@ -1,3 +1,4 @@
-import { Queue } from "bullmq";
+import { Queue, Worker } from "bullmq";
 
-export const jobs = new Queue(process.env.QUEUE_NAME);
+export const jobs = new Queue("jobs");
+new Worker("jobs", async () => {});

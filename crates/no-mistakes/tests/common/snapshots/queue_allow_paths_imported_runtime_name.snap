@@ -33,6 +33,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": [
+        "queues-check: mutated.ts:5 unbounded-job-retention was not judged for call options because a required retention value is not statically known"
+      ]
+    }
+  },
+  "removed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

@@ -32,7 +32,7 @@ fn object_retention(
             let Some(value) = binding.value() else {
                 return RetentionEvidence::unknown_all();
             };
-            if !active.insert(binding.resolve_at) {
+            if bindings.is_mutated(binding.resolve_at) || !active.insert(binding.resolve_at) {
                 return RetentionEvidence::unknown_all();
             }
             let out = object_retention(value, bindings, active);
@@ -128,7 +128,7 @@ fn with_const_init<T>(
     let Some(value) = binding.init else {
         return unknown;
     };
-    if !active.insert(binding.resolve_at) {
+    if bindings.is_mutated(binding.resolve_at) || !active.insert(binding.resolve_at) {
         return unknown;
     }
     let result = classify(value, bindings, active);

@@ -329,6 +329,8 @@ fn queue_allow_paths_imported_runtime_name_check_json_snapshot() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-bounded");
     let overrides = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/queue-allow-overrides");
+    let removed =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-removed");
     assert_saved_fixture(
         "queue_allow_paths_imported_runtime_name",
         &[
@@ -339,6 +341,7 @@ fn queue_allow_paths_imported_runtime_name_check_json_snapshot() {
                 overrides.clone(),
                 overrides.join("overrides.yml"),
             ),
+            ("removed", removed.clone(), removed.join("removed.yml")),
         ],
     );
 }

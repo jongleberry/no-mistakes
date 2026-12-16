@@ -185,3 +185,28 @@ fn merge_returning_locations_cover_both_sides_of_a_bare_star() {
         .collect();
     assert_eq!(columns, [11, 11, 14, 20]);
 }
+
+#[test]
+fn returning_aliases_preserve_positions_and_bare_counts() {
+    use crate::statement_facts::{SqlFactSite, SqlLocationDemand};
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-explicit-columns/fixture/returning-aliases/locations.sql"
+    ));
+    let facts = crate::statements::extract_sql_statement_facts_with_location_demand(
+        sql,
+        false,
+        &[],
+        SqlLocationDemand::Full,
+    );
+    let locations = facts.variant_locations.unwrap();
+    let columns: Vec<_> = (0..facts.returning_stars.len())
+        .map(|i| {
+            locations
+                .position(SqlFactSite::ReturningStar(i))
+                .unwrap()
+                .sql_column
+        })
+        .collect();
+    assert_eq!(columns, [11, 11, 14, 21, 28, 42, 37, 51]);
+}

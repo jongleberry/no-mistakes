@@ -9,11 +9,11 @@ use std::ops::ControlFlow;
 
 impl RowWildcards {
     pub(crate) fn restore<T: VisitMut>(&self, tree: &mut T) -> bool {
-        if self.entries.is_empty() {
+        if !self.outputs.active && self.entries.is_empty() {
             return true;
         }
         let mut used = vec![false; self.entries.len()];
-        let mut restore = Restore::new(&self.entries, &mut used);
+        let mut restore = Restore::new(self, &mut used);
         let _ = tree.visit_mut_erased(&mut restore);
         used.into_iter().all(|seen| seen)
     }
@@ -22,11 +22,11 @@ impl RowWildcards {
         &self,
         statements: &mut [Statement],
     ) -> Result<(), PostgresParseError> {
-        if self.entries.is_empty() {
+        if !self.outputs.active && self.entries.is_empty() {
             return Ok(());
         }
         let mut used = vec![false; self.entries.len()];
-        let mut restore = Restore::new(&self.entries, &mut used);
+        let mut restore = Restore::new(self, &mut used);
         for statement in statements {
             let _ = statement.visit_mut_erased(&mut restore);
         }
@@ -41,19 +41,22 @@ impl RowWildcards {
 }
 
 struct Restore<'a> {
+    outputs: &'a super::returning::Outputs,
     entries: &'a [(String, Expr)],
     by_name: HashMap<&'a str, usize>,
     used: &'a mut [bool],
 }
 
 impl<'a> Restore<'a> {
-    fn new(entries: &'a [(String, Expr)], used: &'a mut [bool]) -> Self {
+    fn new(plan: &'a RowWildcards, used: &'a mut [bool]) -> Self {
+        let entries = &plan.entries;
         let by_name = entries
             .iter()
             .enumerate()
             .map(|(idx, (name, _))| (name.as_str(), idx))
             .collect();
         Self {
+            outputs: &plan.outputs,
             entries,
             by_name,
             used,
@@ -91,6 +94,7 @@ impl VisitorMut for Restore<'_> {
     }
 
     fn pre_visit_statement(&mut self, statement: &mut Statement) -> ControlFlow<()> {
+        self.outputs.bind(statement);
         let items = match statement {
             Statement::Insert(insert) => insert.returning.as_deref_mut(),
             Statement::Update(update) => update.returning.as_deref_mut(),

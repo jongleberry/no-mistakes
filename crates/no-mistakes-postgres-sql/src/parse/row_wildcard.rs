@@ -7,16 +7,15 @@ use sqlparser::{
     tokenizer::{Span, Token, TokenWithSpan, Word},
 };
 
+mod output_aliases;
 mod restore;
+mod returning;
+pub(crate) use returning::prepare;
 
 #[derive(Default)]
 pub(crate) struct RowWildcards {
     entries: Vec<(String, Expr)>,
-}
-
-pub(crate) fn prepare(tokens: &mut Vec<TokenWithSpan>) -> RowWildcards {
-    let mut inner_parses = 0usize;
-    prepare_counted(tokens, &mut inner_parses)
+    outputs: returning::Outputs,
 }
 
 pub(super) fn prepare_counted(
@@ -68,7 +67,10 @@ pub(super) fn prepare_counted(
     }
     let (out, entries) = substitute_tokens(tokens, 0..tokens.len(), &matches);
     *tokens = out;
-    RowWildcards { entries }
+    RowWildcards {
+        entries,
+        ..Default::default()
+    }
 }
 
 fn parse_inner_expr(
@@ -85,6 +87,7 @@ fn parse_inner_expr(
     let mut expr = parser.parse_expr().ok()?;
     let nested = RowWildcards {
         entries: nested_entries,
+        ..Default::default()
     };
     if parser.peek_token().token != Token::EOF || !nested.restore(&mut expr) {
         return None;

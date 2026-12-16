@@ -1,0 +1,31 @@
+import { query } from "@example/db";
+import sql, { SQLStatement } from "sql-template-strings";
+
+query(`MERGE INTO widgets w USING incoming i ON w.id = i.id WHEN MATCHED THEN DELETE RETURNING old.*,
+  new.*,
+  *`);
+query(`INSERT INTO widgets VALUES (1) RETURNING old.*,
+  new.*,
+  *`);
+query(`UPDATE widgets SET id = 1 FROM incoming AS old RETURNING old.*,
+  new.*,
+  *`);
+query(`DELETE FROM widgets USING incoming AS new RETURNING old.*,
+  new.*,
+  *`);
+query(`UPDATE widgets SET id = 1 RETURNING WITH (OLD AS before_row, NEW AS after_row) before_row.*,
+  after_row.*`);
+query(`DELETE FROM widgets RETURNING old.*`);
+query(`INSERT INTO widgets VALUES (1) RETURNING new.*`);
+query(`MERGE INTO widgets w USING incoming i ON w.id = i.id WHEN MATCHED THEN DELETE RETURNING old.*`);
+query(`SELECT old.*, new.* FROM widgets`);
+export function fragment(extra: SQLStatement) {
+  const q = sql`MERGE INTO widgets w USING incoming i ON w.id = i.id
+    WHEN MATCHED THEN DELETE RETURNING old.*,
+    new.*,
+    i.*,
+    *`;
+  q.append(sql`, `);
+  q.append(extra);
+  return query(q);
+}

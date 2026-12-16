@@ -63,6 +63,7 @@ fn postgres_column_resolution_check_json_snapshot() {
 fn postgres_precision_check_json_snapshot() {
     let cases = [
         ("postgres-explicit-columns", "merge-returning"),
+        ("postgres-explicit-columns", "returning-aliases"),
         ("postgres-bounded-statements", "aggregate-scalar"),
         ("postgres-bounded-statements", "standalone-index"),
     ]

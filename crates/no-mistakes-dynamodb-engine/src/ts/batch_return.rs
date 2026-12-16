@@ -4,17 +4,39 @@ use crate::flow_index::{Binding, FlowIndex, Request};
 use oxc_ast::ast::{Expression, ObjectPropertyKind, ReturnStatement};
 use rustc_hash::FxHashSet;
 
-pub(super) fn leftovers_guard(test: &Expression<'_>) -> Option<(String, bool)> {
-    match unwrap_ast(test) {
-        Expression::Identifier(id) => Some((id.name.to_string(), false)),
-        Expression::UnaryExpression(expr) if expr.operator.is_not() => {
-            name(&expr.argument).map(|id| (id, true))
-        }
-        _ => None,
-    }
-}
-
 impl FlowIndex {
+    pub(super) fn leftovers_guard(&self, test: &Expression<'_>) -> Option<(Request, bool)> {
+        use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
+        let (id, on_true) = match unwrap_ast(test) {
+            Expression::Identifier(id) => (id.name.to_string(), false),
+            Expression::UnaryExpression(expr) if expr.operator.is_not() => {
+                (name(&expr.argument)?, true)
+            }
+            Expression::BinaryExpression(expr)
+                if matches!(expr.operator, StrictEquality | StrictInequality) =>
+            {
+                let other = if self.absence_literal(&expr.right) {
+                    &expr.left
+                } else if self.absence_literal(&expr.left) {
+                    &expr.right
+                } else {
+                    return None;
+                };
+                (name(other)?, expr.operator == StrictEquality)
+            }
+            _ => return None,
+        };
+        Some((self.request(&id), on_true))
+    }
+
+    fn absence_literal(&self, expr: &Expression<'_>) -> bool {
+        match unwrap_ast(expr) {
+            Expression::NullLiteral(_) => true,
+            Expression::Identifier(id) => self.timers.global_undefined(id),
+            _ => false,
+        }
+    }
+
     pub(super) fn apply_leftovers_guard(&mut self, guard: Option<&(Request, bool)>, branch: bool) {
         if let Some((source, on_true)) = guard {
             if let Some(paths) = self.batch_paths().filter(|_| *on_true == branch) {

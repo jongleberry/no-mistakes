@@ -43,10 +43,14 @@ impl Timers {
             }
             timers.visit_statement(stmt);
         }
-        if !timers.imports.is_empty() {
+        if !timers.imports.is_empty() || program.source_text.contains("undefined") {
             timers.references = no_mistakes_ts_facts::ast::value_binding_spans(program);
         }
         timers
+    }
+
+    pub fn global_undefined(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
+        id.name == "undefined" && !self.references.contains_key(&id.span.start)
     }
 
     pub fn delayed(&self, expr: &Expression<'_>) -> bool {

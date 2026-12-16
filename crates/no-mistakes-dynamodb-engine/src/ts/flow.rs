@@ -55,6 +55,10 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_break_statement(&mut self, stmt: &oxc_ast::ast::BreakStatement<'a>) {
+        if stmt.label.is_none() && self.switch_loop == self.current {
+            self.record_switch_break();
+            return;
+        }
         self.record_discarded_leftovers();
         if let Some(paths) = self.batch_paths() {
             paths.unsupported |= stmt.label.is_some();
@@ -80,12 +84,9 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
-        if let Some(paths) = self.batch_paths() {
-            paths.unsupported = true;
-        }
         let outer = self.switch_loop;
         self.switch_loop = self.current;
-        walk::walk_switch_statement(self, stmt);
+        self.walk_batch_switch(stmt);
         self.switch_loop = outer;
     }
 

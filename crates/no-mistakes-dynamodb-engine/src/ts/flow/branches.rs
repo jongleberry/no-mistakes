@@ -13,8 +13,7 @@ impl FlowIndex {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
         let incoming = self.batch_entry();
-        let guard = super::super::batch_return::leftovers_guard(&stmt.test)
-            .map(|(id, on_true)| (self.request(&id), on_true));
+        let guard = self.leftovers_guard(&stmt.test);
         self.apply_leftovers_guard(guard.as_ref(), true);
         self.arm(&stmt.consequent);
         let consequent = self.batch_switch(incoming);

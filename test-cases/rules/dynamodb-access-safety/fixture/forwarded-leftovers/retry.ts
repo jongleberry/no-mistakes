@@ -122,3 +122,39 @@ export async function breaksAfterDiscard(chunks, compact) {
     break;
   }
 }
+
+export async function continuesWhenUndefined(chunks) {
+  for (const orders of chunks) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    const { UnprocessedItems: leftovers } = result;
+    delete result.UnprocessedItems;
+    if (leftovers === undefined) continue;
+    return { leftovers };
+  }
+}
+
+export async function continuesOnShadowedComparison(chunks, undefined) {
+  for (const orders of chunks) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    const { UnprocessedItems: leftovers } = result;
+    delete result.UnprocessedItems;
+    if (leftovers === undefined) continue;
+    return { leftovers };
+  }
+}
+
+export async function returnsAfterSwitch(chunks, mode, audit) {
+  for (const orders of chunks) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    const { UnprocessedItems: leftovers } = result;
+    delete result.UnprocessedItems;
+    switch (mode) {
+      case "audit":
+        audit();
+        break;
+      default:
+        break;
+    }
+    return { leftovers };
+  }
+}

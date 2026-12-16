@@ -1,3 +1,5 @@
+mod response;
+
 use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
@@ -5,7 +7,7 @@ use oxc_ast::ast::{
     AssignmentExpression, BlockStatement, CallExpression, DoWhileStatement, Expression,
     ForInStatement, ForOfStatement, ForStatement, FunctionBody, IfStatement, ObjectPropertyKind,
     Program, ReturnStatement, StaticMemberExpression, SwitchStatement, TryStatement,
-    VariableDeclarator, WhileStatement,
+    UnaryExpression, VariableDeclaration, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -19,9 +21,11 @@ pub(super) fn index(program: &Program<'_>) -> FlowIndex {
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         let outer = self.current.take();
+        let mutations = std::mem::take(&mut self.mutations);
         let bindings = std::mem::take(&mut self.scopes);
         self.push();
         walk::walk_function_body(self, body);
+        self.mutations = mutations;
         self.scopes = bindings;
         self.current = outer;
     }
@@ -60,36 +64,31 @@ impl<'a> Visit<'a> for FlowIndex {
         self.declare_response(decl);
     }
 
+    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        walk::walk_variable_declaration(self, decl);
+        self.remember_properties(decl);
+    }
+
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        walk::walk_assignment_expression(self, expr);
+        if !self.replace_field(expr) {
+            walk::walk_assignment_expression(self, expr);
+        }
         self.assign_response(expr);
     }
 
-    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-        if let Some(id) = name(&member.object) {
-            self.observe(&id, member.property.name.as_str());
+    fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
+        if !expr.operator.is_delete() || !self.delete_field(&expr.argument) {
+            walk::walk_unary_expression(self, expr);
         }
+    }
+
+    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+        self.read_field(member);
         walk::walk_static_member_expression(self, member);
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
-        if let Some(response) = stmt
-            .argument
-            .as_ref()
-            .and_then(name)
-            .and_then(|id| self.response(&id))
-        {
-            response.returned = true;
-        }
-        if let Some(Expression::ObjectExpression(obj)) = &stmt.argument {
-            for prop in &obj.properties {
-                if let ObjectPropertyKind::ObjectProperty(p) = prop {
-                    if let Some(response) = name(&p.value).and_then(|id| self.response(&id)) {
-                        response.returned = true;
-                    }
-                }
-            }
-        }
+        self.return_response(stmt);
         walk::walk_return_statement(self, stmt);
     }
 
@@ -156,11 +155,11 @@ impl<'a> Visit<'a> for FlowIndex {
         }
         self.visit_expression(&stmt.test);
         self.push();
-        self.visit_statement(&stmt.consequent);
+        self.visit_branch(&stmt.consequent);
         self.pop();
         if let Some(other) = &stmt.alternate {
             self.push();
-            self.visit_statement(other);
+            self.visit_branch(other);
             self.pop();
         }
     }

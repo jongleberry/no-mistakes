@@ -3,6 +3,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 #[derive(Clone, Copy)]
 pub(crate) enum Binding {
     Call(usize),
+    PropertyKey(u8),
     Token(usize),
     Subset(usize),
 }
@@ -15,6 +16,7 @@ pub(crate) struct Response {
     pub items: bool,
     pub token: bool,
     pub returned: bool,
+    pub missing: u8,
     pub unprocessed: bool,
     pub subset: FxHashSet<Request>,
     pub requests: Vec<Option<Request>>,
@@ -41,6 +43,7 @@ struct ExitFrame {
 /// Loop facts are keyed separately so a deferred paginator uses its consumer's bounds.
 #[derive(Default)]
 pub(crate) struct FlowIndex {
+    pub mutations: FxHashMap<usize, u8>,
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
@@ -159,7 +162,7 @@ impl FlowIndex {
             Binding::Subset(key) => {
                 calls.entry(key).or_default().subset.insert(request);
             }
-            Binding::Call(_) => {}
+            Binding::Call(_) | Binding::PropertyKey(_) => {}
         }
     }
 

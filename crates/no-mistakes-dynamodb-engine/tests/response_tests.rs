@@ -1,0 +1,24 @@
+use no_mistakes_dynamodb_engine::{
+    extract_file_facts,
+    facts::{DynamoBatchUnprocessedState as Batch, DynamoPaginationState as Page},
+};
+use std::path::Path;
+
+#[test]
+fn mutations_only_invalidate_unconsumed_response_fields() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/response-mutations/pages.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "pages.ts", &source, &[]).unwrap();
+    let ops = facts.operations;
+    assert_eq!(ops.len(), 9);
+    assert_eq!(ops[0].pagination, Page::SinglePageExplicit);
+    assert_eq!(ops[1].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(ops[2].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(ops[3].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(ops[4].unprocessed, Batch::ReturnedToCaller);
+    assert_eq!(ops[5].unprocessed, Batch::Discarded);
+    assert_eq!(ops[6].unprocessed, Batch::Discarded);
+    assert_eq!(ops[7].unprocessed, Batch::ReturnedToCaller);
+    assert_eq!(ops[8].pagination, Page::ContinuationTokenDropped);
+}

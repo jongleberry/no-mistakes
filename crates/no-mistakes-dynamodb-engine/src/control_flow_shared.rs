@@ -23,7 +23,7 @@ impl FlowIndex {
         let scope = loop_key
             .and_then(|key| self.loops.get(&key))
             .unwrap_or(&empty_loop);
-        let returned = direct_return || response.returned;
+        let returned = direct_return || (response.returned && !response.lost_field(fact.operation));
         match fact.operation {
             DynamoOpKind::PaginateQuery | DynamoOpKind::PaginateScan => {
                 fact.pagination = pagination(

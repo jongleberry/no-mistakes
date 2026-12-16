@@ -1,0 +1,66 @@
+import { DynamoDBClient, QueryCommand, BatchWriteItemCommand } from "@aws-sdk/client-dynamodb";
+const client = new DynamoDBClient({});
+const query = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+
+export async function summary(summaryOnly) {
+  const page = await client.send(query);
+  if (summaryOnly) {
+    delete page.LastEvaluatedKey;
+    return { count: page.Count };
+  }
+  consume(page.Items);
+  return page;
+}
+
+export async function normalized() {
+  const page = await client.send(query);
+  page.LastEvaluatedKey = normalizeKey(page.LastEvaluatedKey);
+  return page.Items;
+}
+
+export async function overwritten() {
+  const page = await client.send(query);
+  page.LastEvaluatedKey = undefined;
+  consume(page.Items);
+  return page;
+}
+
+export async function deleted(flag) {
+  const page = await client.send(query);
+  if (flag) delete page.LastEvaluatedKey;
+  consume(page.Items);
+  return page;
+}
+
+export async function metadata(input) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  const key = "ConsumedCapacity";
+  delete result[key];
+  return result;
+}
+
+export async function lost(input) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  delete result.UnprocessedItems;
+  return result;
+}
+
+export async function uncertain(input, key) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  delete result[key];
+  return result;
+}
+
+export async function unrelatedField(input) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  const key = "LastEvaluatedKey";
+  delete result[key];
+  return { result };
+}
+
+export async function removedBeforeRead() {
+  const page = await client.send(query);
+  page["LastEvaluatedKey"] = undefined;
+  consume(page.LastEvaluatedKey);
+  return page.Items;
+}

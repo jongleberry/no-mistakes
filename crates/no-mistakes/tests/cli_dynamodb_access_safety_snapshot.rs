@@ -9,11 +9,17 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let rust_fail = base.join("fixture/rust-fail");
     let rust_pass = base.join("fixture/rust-pass");
     let configs = base.join("configs");
+    let mutations = base.join("fixture/response-mutations");
     let loops = base.join("fixture/loop-scope");
 
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_access_safety",
         &[
+            (
+                "response-mutations",
+                mutations.clone(),
+                mutations.join(".no-mistakes.yml"),
+            ),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
             ("ts-fail", ts_fail.clone(), ts_fail.join(".no-mistakes.yml")),
             ("ts-pass", ts_pass.clone(), ts_pass.join(".no-mistakes.yml")),

@@ -164,7 +164,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
   assert.match(shards, /shard: .*rust-coverage-core == 'true' && '\[1, 2, 3\]' \|\| '\[1, 2\]'/);
-  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4\]/);
+  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);

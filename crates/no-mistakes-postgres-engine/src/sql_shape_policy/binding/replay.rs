@@ -128,22 +128,23 @@ fn record_resolved(
     source: String,
     destination: String,
 ) {
-    let view = item.action == ColumnAction::View;
-    if view && !item.creates_table {
-        match local.get(&source) {
-            Some(Presence::View) => {}
-            None if catalog.view_relation(&source).is_some() => {}
-            _ => return,
-        }
+    // A local DROP supersedes catalog evidence. Read the source before
+    // changing its presence so a rename carries its relation kind.
+    let is_view = |key: &str| match local.get(key) {
+        Some(status) => *status == Presence::View,
+        None => catalog.view_relation(key).is_some(),
+    };
+    let view = item.action == ColumnAction::View || (item.rename.is_some() && is_view(&source));
+    if view && !item.creates_table && item.rename.is_none() && !is_view(&source) {
+        return;
+    }
+    if item.guarded_create_start.is_some() && is_view(&destination) {
+        return;
     }
     if !item.creates_table {
         local.insert(source, Presence::Absent);
     }
     if item.creates_table || item.rename.is_some() {
-        // A guarded table creation cannot replace a surviving view.
-        if item.guarded_create_start.is_some() && local.get(&destination) == Some(&Presence::View) {
-            return;
-        }
         local.insert(
             destination,
             if view {

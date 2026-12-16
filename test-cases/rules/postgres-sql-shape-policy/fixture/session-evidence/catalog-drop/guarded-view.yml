@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      defaultSearchPath: [analyst, archive]
+      schemaCatalogPath: schema.json
+      sqlInclude: [guarded-view.sql]
+      bannedShapes: [count-boolean-expression]

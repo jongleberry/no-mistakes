@@ -32,6 +32,16 @@ fn postgres_session_evidence_check_json_snapshot() {
         "postgres_session_evidence",
         &[
             (
+                "guarded_view",
+                root.join("catalog-drop"),
+                root.join("catalog-drop/guarded-view.yml"),
+            ),
+            (
+                "renamed_view",
+                root.join("catalog-drop"),
+                root.join("catalog-drop/renamed-view.yml"),
+            ),
+            (
                 "catalog_drop",
                 root.join("catalog-drop"),
                 root.join("catalog-drop/drop.yml"),

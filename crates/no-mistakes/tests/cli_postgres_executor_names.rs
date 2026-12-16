@@ -154,8 +154,23 @@ fn excluded_executors_are_removed_after_selection_without_omission_warnings() {
 }
 
 #[test]
+fn same_named_calls_use_the_configured_module_for_the_warning_example() {
+    let (output, report) = report("both");
+    assert!(output.status.success(), "{report}");
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert!(
+        warnings[0]
+            .as_str()
+            .unwrap()
+            .contains("imported from `@example/db` and called at src/both.ts:4"),
+        "{report}"
+    );
+}
+
+#[test]
 fn unused_exclusions_warn_without_failing_checks() {
-    for config in ["exclude-unused", "exclude-unimported"] {
+    for config in ["exclude-unused", "exclude-unimported", "exclude-unrelated"] {
         let (output, report) = report(config);
         assert!(output.status.success(), "{config}: {report}");
         let warnings = report["warnings"].to_string();
@@ -190,6 +205,8 @@ fn postgres_executor_names_check_json_snapshot() {
         "shadowed",
         "type-only",
         "unrelated",
+        "exclude-unrelated",
+        "both",
         "unused",
         "excluded",
         "project-override",

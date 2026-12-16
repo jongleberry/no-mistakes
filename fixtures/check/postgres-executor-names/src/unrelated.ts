@@ -1,2 +1,3 @@
-import { read } from '@other/db';
-await read('SELECT 1');
+import { read as other } from '@other/db';
+import { read as configured } from '@example/db';
+await other('SELECT 1');

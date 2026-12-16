@@ -2,6 +2,20 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "both": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-require-query-annotation: executorNames replaces the defaults [query, read, write] and omits `read`, imported from `@example/db` and called at src/both.ts:4; this call is not selected by this executor list. Use extraExecutorNames instead to extend the defaults, add `read` to executorNames, or list `read` in excludeExecutorNames to acknowledge an intentional exclusion."
+      ]
+    }
+  },
   "exclude-all": {
     "exitCode": 0,
     "report": {
@@ -216,6 +230,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "exclude-unimported": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-require-query-annotation: excludeExecutorNames entry `read` is unused: it is not a default executor [query, read, write], or is never imported and called from the configured module in scoped files. Remove the entry or correct its spelling and scope. Unused exclusions can hide configuration mistakes."
+      ]
+    }
+  },
+  "exclude-unrelated": {
     "exitCode": 0,
     "report": {
       "advisories": [],

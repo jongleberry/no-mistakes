@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "text": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "text-proof.json",
+          "line": 9,
+          "message": "text-proof.json:9: column sales.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key one_digest; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 },",
+          "target": "column:sales.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "text-queries.sql",
+          "line": 1,
+          "message": "text-queries.sql:1: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 13,
+          "message": "text-queries.sql:13: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND (phase::text = 'paid'::text OR phase IS NULL);",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 15,
+          "message": "text-queries.sql:15: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 3,
+          "message": "text-queries.sql:3: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 4,
+          "message": "text-queries.sql:4: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 6,
+          "message": "text-queries.sql:6: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 7,
+          "message": "text-queries.sql:7: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'void'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 9,
+          "message": "text-queries.sql:9: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

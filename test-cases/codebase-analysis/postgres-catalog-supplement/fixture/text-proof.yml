@@ -1,0 +1,16 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [text-proof.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [text-queries.sql]
+      schemaCatalogPath: text-proof.json
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      schemaCatalogPath: text-proof.json
+      fingerprintNamePattern: '_sha256$'

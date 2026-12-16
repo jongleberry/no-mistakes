@@ -1,0 +1,15 @@
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+SET search_path = pg_catalog, public;
+DELETE FROM sales WHERE tenant_id = 7 AND phase = 'paid';
+DELETE FROM sales WHERE tenant_id = 7;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid';
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'void'::text;
+SET search_path = public, pg_catalog;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+BEGIN;
+SET LOCAL search_path = pg_catalog, public;
+DELETE FROM sales WHERE tenant_id = 7 AND CAST(phase AS text) = CAST('paid' AS text);
+DELETE FROM sales WHERE tenant_id = 7 AND (phase::text = 'paid'::text OR phase IS NULL);
+ROLLBACK;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;

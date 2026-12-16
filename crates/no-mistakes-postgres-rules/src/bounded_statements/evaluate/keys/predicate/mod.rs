@@ -17,15 +17,19 @@ use shape::{
 };
 
 pub(super) fn holds(
-    predicates: &[Expr],
+    index: &no_mistakes_postgres_engine::catalog::BoundedUniqueIndex,
     item: &SqlBoundItem,
     alternative: usize,
     extra: &[Atom],
     table: &CatalogTable,
     catalog: &SchemaCatalog,
 ) -> bool {
+    if index.requires_operator_identity {
+        return casts::exact_text_equality(&index.predicate, item, alternative);
+    }
     let evidence = Evidence::collect(item, alternative, extra, catalog);
-    predicates
+    index
+        .predicate
         .iter()
         .all(|predicate| evidence.implies(predicate, item, alternative, table, catalog))
 }

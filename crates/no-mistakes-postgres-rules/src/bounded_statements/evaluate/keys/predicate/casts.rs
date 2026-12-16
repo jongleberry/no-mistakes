@@ -1,8 +1,10 @@
 //! A cast matches a partial-index literal only when the value cannot change.
-use super::shape::Lit;
+use super::{shape::Lit, SqlBoundItem};
 use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::idents::catalog_object_name;
-use sqlparser::ast::{CharLengthUnits, CharacterLength, DataType, ObjectName};
+use sqlparser::ast::{
+    BinaryOperator, CastKind, CharLengthUnits, CharacterLength, DataType, Expr, ObjectName,
+};
 
 pub(super) fn preserves(data_type: &DataType, lit: &Lit, catalog: &SchemaCatalog) -> bool {
     match data_type {
@@ -51,6 +53,55 @@ fn enum_label(name: &ObjectName, lit: &Lit, catalog: &SchemaCatalog) -> bool {
         .as_deref()
         .and_then(|name| catalog.enum_type(name))
         .is_some_and(|enum_type| enum_type.values.iter().any(|label| label == text))
+}
+
+// The general atom matcher removes value-preserving casts. Here they
+// select the operator, so only an identical, explicitly typed equality
+// in this branch of the query can establish the index predicate.
+pub(super) fn exact_text_equality(
+    predicates: &[Expr],
+    item: &SqlBoundItem,
+    alternative: usize,
+) -> bool {
+    let [required] = predicates else { return false };
+    let Some(operands) = text_operands(required) else {
+        return false;
+    };
+    let branch = item
+        .alternative_predicates
+        .get(alternative)
+        .into_iter()
+        .flatten();
+    item.pg_catalog_first
+        && item
+            .predicate_conjuncts
+            .iter()
+            .chain(branch)
+            .any(|expr| text_operands(expr) == Some(operands))
+}
+
+fn text_operands(expr: &Expr) -> Option<(&Expr, &Expr)> {
+    let Expr::BinaryOp {
+        left,
+        op: BinaryOperator::Eq,
+        right,
+    } = expr
+    else {
+        return None;
+    };
+    Some((text_operand(left)?, text_operand(right)?))
+}
+
+fn text_operand(expr: &Expr) -> Option<&Expr> {
+    match expr {
+        Expr::Cast {
+            kind: CastKind::Cast | CastKind::DoubleColon,
+            expr,
+            data_type: DataType::Text,
+            format: None,
+        } => Some(expr),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

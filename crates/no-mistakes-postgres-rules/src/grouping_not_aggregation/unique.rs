@@ -137,6 +137,7 @@ pub(super) fn key_covers(
     catalog
         .bounded_unique_indexes_for_scan(&relation.name, relation.only)
         .iter()
+        .filter(|index| !index.requires_operator_identity)
         .any(|index| {
             !index.keys.is_empty()
                 && index.keys.iter().all(|key| {

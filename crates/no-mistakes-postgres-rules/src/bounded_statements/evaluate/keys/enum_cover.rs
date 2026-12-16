@@ -28,7 +28,7 @@ pub(super) fn keys(
             .iter()
             .filter_map(|index| {
                 predicate::holds(
-                    &index.predicate,
+                    index,
                     pins.item,
                     alternative,
                     &assignment.extra,

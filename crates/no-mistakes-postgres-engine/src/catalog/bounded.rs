@@ -11,14 +11,14 @@ pub struct BoundedUniqueIndex {
     pub name: String,
     pub keys: Vec<Expr>,
     pub predicate: Vec<Expr>,
+    /// Key expressions remain evidence for schema policies even when
+    /// predicate implication requires the original comparison operator.
+    pub requires_operator_identity: bool,
     pub nulls_not_distinct: bool,
 }
 
 pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<BoundedUniqueIndex> {
-    // The implication matcher erases casts and cannot prove that a query
-    // uses the comparison operator bound by this partial index.
     let supported = (index.unique || index.primary)
-        && !index.predicate_requires_operator_identity
         && (index.static_uniqueness || (index.valid && index.ready && index.live.unwrap_or(true)))
         && index.immediate.unwrap_or(true)
         && index.access_method.eq_ignore_ascii_case("btree")
@@ -66,6 +66,7 @@ pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<Bounded
         name: name.to_string(),
         keys,
         predicate: conjuncts,
+        requires_operator_identity: index.predicate_requires_operator_identity,
         nulls_not_distinct,
     })
 }

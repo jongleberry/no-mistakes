@@ -178,6 +178,10 @@ impl TemporaryRelations {
                 }
                 SqlBoundItemKind::Table(name) => {
                     item.possible_temporary = self.state.possible_temporary(name);
+                    item.pg_catalog_first = matches!(
+                        self.state.search_path.as_deref(),
+                        Some([first, ..]) if first == "pg_catalog"
+                    );
                 }
                 SqlBoundItemKind::Query(query) => self.query(query),
                 _ => {}

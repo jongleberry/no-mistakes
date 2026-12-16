@@ -77,6 +77,8 @@ pub struct SqlBoundItem {
     pub pins: Vec<SqlBoundPin>,
     /// Catalog-independent, table-local conjuncts from WHERE and restricting JOIN ON arms.
     pub predicate_conjuncts: Vec<Expr>,
+    /// Explicit session evidence for resolving built-in text equality.
+    pub pg_catalog_first: bool,
     /// Conjuncts that hold only inside one OR alternative, in alternative order.
     pub alternative_predicates: Vec<Vec<Expr>>,
     /// Columns made non-null by raw `=` equality. Sound for every catalog type.

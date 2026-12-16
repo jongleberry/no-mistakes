@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["*"]
+
+[workspace.package]
+version = "0.1.0"
+
+[package]
+name = "worker"
+version.workspace = true
+edition = "2021"
+
+[dependencies]
+helper = { path = "helper", optional = true }

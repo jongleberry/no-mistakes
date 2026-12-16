@@ -292,3 +292,32 @@ fn forbidden_workspace_closure_lockfile_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn forbidden_workspace_closure_cargo() {
+    let cases = [
+        "transitive",
+        "allowed",
+        "build",
+        "both",
+        "features",
+        "weak",
+        "external",
+        "versions",
+        "incomplete",
+        "missing",
+        "forward",
+        "ambiguous",
+        "stale",
+        "invalid",
+        "root",
+    ];
+    let fixtures: Vec<_> = cases
+        .iter()
+        .map(|name| {
+            let dir = root(&format!("cargo-{name}"));
+            (*name, dir.clone(), dir.join(".no-mistakes.yml"))
+        })
+        .collect();
+    assert_saved_fixture("forbidden_workspace_closure_cargo", &fixtures);
+}

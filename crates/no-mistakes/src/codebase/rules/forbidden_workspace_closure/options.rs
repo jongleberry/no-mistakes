@@ -9,6 +9,7 @@ pub(crate) struct Options {
     pub(crate) forbidden: Vec<String>,
     pub(crate) dependency_types: Vec<String>,
     pub(crate) lockfile: Option<PathBuf>,
+    pub(super) cargo: Option<super::cargo::Policy>,
 }
 
 pub(super) fn dependency_types(opts: &Options) -> std::result::Result<Vec<&str>, String> {

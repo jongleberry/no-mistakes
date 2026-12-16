@@ -1,3 +1,4 @@
+pub use toml_lock::{parse_cargo_dependencies, CargoRecord};
 mod composer;
 mod gemfile;
 mod gemfile_fields;

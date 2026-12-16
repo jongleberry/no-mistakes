@@ -1,9 +1,9 @@
 use super::{catalog, lockfile, options, selection, traversal, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::package_deps;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -31,6 +31,9 @@ pub(super) fn scan_with_sources(
         preparation,
         anchor,
     } = input;
+    if let Some(policy) = &opts.cargo {
+        return Ok(super::cargo::check(root, files, policy, &input));
+    }
     let (lockfile_importers, selections) = preparation;
     let selection = selections.get_or_compute(root, target_roots, files, sources)?;
     let workspace = &selection.workspace;
@@ -155,6 +158,6 @@ pub(super) fn build_globset(patterns: &[String]) -> std::result::Result<GlobSet,
     builder.build()
 }
 
-fn config_finding(anchor: &ConfigAnchor, line: usize, message: &str) -> RuleFinding {
+pub(super) fn config_finding(anchor: &ConfigAnchor, line: usize, message: &str) -> RuleFinding {
     anchor.emit(RULE_ID, line, format!("{RULE_ID}: {message}"), None, None)
 }

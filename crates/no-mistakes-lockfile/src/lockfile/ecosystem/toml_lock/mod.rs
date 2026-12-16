@@ -1,3 +1,4 @@
+pub use cargo::{parse_cargo_dependencies, CargoRecord};
 mod cargo;
 mod poetry;
 mod uv;

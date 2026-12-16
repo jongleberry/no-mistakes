@@ -1,7 +1,7 @@
 use super::{Dependency, PackageNode, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use globset::GlobSet;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
@@ -45,6 +45,11 @@ impl<'a> Traversal<'a> {
             return;
         }
         let mut sink = FindingSink {
+            ecosystem: if start_node.manifest.ends_with("Cargo.toml") {
+                "Cargo"
+            } else {
+                "package.json"
+            },
             root: self.root,
             start,
             findings,
@@ -59,13 +64,20 @@ impl<'a> Traversal<'a> {
             };
             for dep in &node.deps {
                 if let Some(target) = matched_forbidden_name(dep, self.forbidden) {
-                    if target != start {
+                    if target != start
+                        || (sink.ecosystem == "Cargo"
+                            && dep.workspace_name.as_deref() != Some(start))
+                    {
                         let mut chain = reconstruct_chain(start, package, &predecessors);
                         if let Some(observer) = self.observer {
                             observer
                                 .increment("forbidden_workspace_closure.path_reconstructions", 1);
                         }
-                        chain.push(target);
+                        chain.push(if dep.field == "Cargo.lock" {
+                            dep.resolved_name.as_deref().unwrap_or(target)
+                        } else {
+                            target
+                        });
                         sink.push(&chain, target, node);
                     }
                 }
@@ -114,6 +126,7 @@ fn matched_forbidden_name<'a>(dep: &'a Dependency, forbidden: &GlobSet) -> Optio
 }
 
 struct FindingSink<'a> {
+    ecosystem: &'static str,
     root: &'a Path,
     start: &'a str,
     findings: &'a mut Vec<RuleFinding>,
@@ -128,8 +141,8 @@ impl FindingSink<'_> {
             file,
             line: 1,
             message: format!(
-                "{} reaches forbidden package '{}' through package.json dependency chain: {chain_text}. Remove the dependency or move it outside this workspace closure.",
-                self.start, target
+                "{} reaches forbidden package '{}' through {} dependency chain: {chain_text}. Remove the dependency or move it outside this workspace closure.",
+                self.start, target, self.ecosystem
             ),
             import: Some(chain_text),
             target: Some(target.to_string()), uncovered_lines: Vec::new()

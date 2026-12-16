@@ -13,6 +13,7 @@ type Nodes = BTreeMap<String, PackageNode>;
 // Preserve target-root order because duplicate package names use that order.
 #[derive(Default)]
 pub(super) struct SelectionCache {
+    pub(super) cargo: super::cargo::Cache,
     entries: DashMap<Vec<PathBuf>, Arc<WorkspaceSelection>, FxBuildHasher>,
 }
 

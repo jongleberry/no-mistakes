@@ -1,0 +1,323 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "allowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ambiguous": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: ambiguous Cargo.lock record for http-client",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "build": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        },
+        {
+          "file": "helper/Cargo.toml",
+          "line": 1,
+          "message": "Remove stale normal permission for helper -> web-api.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "helper/Cargo.toml",
+          "line": 1,
+          "message": "helper has an unapproved direct build workspace dependency on web-api.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "web-api/Cargo.toml",
+          "line": 1,
+          "message": "Unclassified Cargo member 'web-api'. Add an allow entry.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "external": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (registry+https://example.invalid/index) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (registry+https://example.invalid/index) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "features": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forward": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "incomplete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: resolve helper -> http-client with an up-to-date Cargo.lock",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: incomplete Cargo closure: invalid Cargo.lock",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: unresolved path dependency worker -> helper",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: remove stale Cargo permissions for obsolete",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        },
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: expected one locked version of http-client from helper",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "transitive": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "versions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "weak": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

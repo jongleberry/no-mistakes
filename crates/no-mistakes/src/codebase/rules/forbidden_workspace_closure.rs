@@ -5,6 +5,7 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 mod alias;
+mod cargo;
 mod catalog;
 mod lockfile;
 mod manifest;

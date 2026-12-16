@@ -1,0 +1,14 @@
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages: [worker]
+      forbidden: [web-api]
+      cargo:
+        manifest: Cargo.toml
+        allow:
+          worker: { normal: [helper] }
+          helper: { normal: [web-api] }
+          web-api: {}
+        requireClassification: true
+        checkStale: true

@@ -109,13 +109,7 @@ impl Flow<'_> {
         // to either outer binding invalidates the proof on every exit.
         let versions =
             |flow: &Self, entry: &super::extract_held_client_branch::ConditionalAlias| {
-                [&entry.name, &entry.key].map(|name| {
-                    if locals.contains(&name.as_str()) {
-                        0
-                    } else {
-                        flow.write_counts.get(name).copied().unwrap_or(0)
-                    }
-                })
+                [&entry.name, &entry.key].map(|name| flow.write_counts.get(name).copied())
             };
         let mut hidden_entries = Vec::new();
         for hold in active.iter_mut() {
@@ -135,7 +129,17 @@ impl Flow<'_> {
         let mut paths = Exits::default();
         let before = self.out.len();
         let inherited = super::extract_held_client_block_scopes::inherited_hidden(active);
+        // Give each lexical local its own counter. Restore the outer counters
+        // before checking hidden aliases, including on abrupt exits.
+        let outer: Vec<_> = locals
+            .iter()
+            .filter_map(|name| self.write_counts.remove_entry(*name))
+            .collect();
         let normal = walk(self, active, &mut paths);
+        for name in &locals {
+            self.write_counts.remove(*name);
+        }
+        self.write_counts.extend(outer);
         self.bindings
             .record(key, &locals, before, &self.out[before..], &inherited);
         hidden_entries.retain(|(_, entry, before)| versions(self, entry) == *before);

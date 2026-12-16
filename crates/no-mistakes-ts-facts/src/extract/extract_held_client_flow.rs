@@ -195,7 +195,6 @@ pub(super) fn lexical_names<'a>(
         .flat_map(|item| item.id.get_binding_identifiers())
         .map(|id| id.name.as_str())
 }
-
 #[cfg(test)]
 #[path = "extract_held_client_flow_tests.rs"]
 mod flow_tests;

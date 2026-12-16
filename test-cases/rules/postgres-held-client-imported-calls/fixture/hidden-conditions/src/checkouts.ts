@@ -83,3 +83,15 @@ export async function control(x: boolean, other: any) {
   else a.release();
   await fetch("https://example.invalid/control");
 }
+
+export async function nestedControl(x: boolean, other: any) {
+  const client = await pool.connect();
+  let a = client;
+  let b = client;
+  if (x) a = null;
+  else b = null;
+  { let a, b; { let x = true; x = false; } }
+  if (x) b.release();
+  else a.release();
+  await fetch("https://example.invalid/nestedControl");
+}

@@ -34,6 +34,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         state.search_path = steps::default_search_path();
         state.search_path_explicit = false;
         next_step = replay_file(&mut state, &mut ctx, file, facts.ddl_facts(), next_step);
+        ctx.operators.record(facts.ddl_facts());
         steps::discard_temporary(&mut state);
         ctx.uncertain_temp_names.clear();
     }
@@ -45,7 +46,6 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     state.type_lookup_step = None;
     state
 }
-
 fn replay_file(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,
@@ -83,7 +83,8 @@ fn replay_file(
         let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
         let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
         provenance.replay_step = Some(first_step + ordinal);
-        operators::bind(&mut provenance, state, facts, order, tx.unknown_path);
+        ctx.operators
+            .bind(&mut provenance, state, facts, order, tx.unknown_path);
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {
@@ -99,7 +100,6 @@ fn replay_file(
     }
     next_step
 }
-
 fn apply_event<'a>(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,

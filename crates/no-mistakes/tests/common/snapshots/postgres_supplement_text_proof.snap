@@ -50,6 +50,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "join-path.sql",
+          "line": 16,
+          "message": "join-path.sql:16: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE $1::text IS NOT NULL AND j.id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
           "line": 3,
           "message": "join-path.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",

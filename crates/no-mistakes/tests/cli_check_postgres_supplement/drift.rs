@@ -297,6 +297,7 @@ fn postgres_supplement_operator_drift_check_json_snapshot() {
         &[
             ("indexes", root.clone(), root.join("operator-indexes.yml")),
             ("mixed", root.clone(), root.join("operator-mixed.yml")),
+            ("prior", root.clone(), root.join("operator-prior.yml")),
         ],
         &[],
         &["--catalog-conflicts", "error"],
@@ -313,6 +314,10 @@ fn postgres_supplement_operator_drift_check_json_snapshot() {
     assert!(!mixed.contains("public.sales.unrelated"));
     assert!(!mixed.contains("public.sales.late"));
     assert!(!mixed.contains("public.sales.narrow"));
+    let prior = reports["prior"]["report"]["incomplete"].to_string();
+    assert!(prior.contains("public.sales.unrelated"));
+    assert!(prior.contains("public.sales.wide"));
+    assert!(!prior.contains("public.sales.late"));
 }
 
 #[test]

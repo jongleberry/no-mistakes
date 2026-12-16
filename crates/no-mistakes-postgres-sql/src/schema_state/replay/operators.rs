@@ -63,42 +63,68 @@ impl SqlSchemaFileFacts {
     }
 }
 
-pub(super) fn bind(
-    origin: &mut SchemaProvenance,
-    state: &SchemaState,
-    facts: &SqlSchemaFileFacts,
-    order: &[usize],
+/// Earlier files have no comparable statement offsets. Retain their
+/// signatures by namespace and symbol until ordered replay finishes.
+#[derive(Clone, Default)]
+pub(super) struct History {
     unknown: bool,
-) {
-    let [(created, owner, symbol)] = facts.varchar_operators.as_slice() else {
-        return;
-    };
-    if unknown
-        || facts.operator_history_unknown
-        || !facts.unanalyzable_statements.is_empty()
-        || !state.search_path_explicit
-    {
-        return;
+    symbols: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+}
+
+impl History {
+    pub(super) fn record(&mut self, facts: &SqlSchemaFileFacts) {
+        self.unknown |= facts.operator_history_unknown || !facts.unanalyzable_statements.is_empty();
+        for (_, owner, symbol) in facts.mixed_operators.iter().chain(&facts.varchar_operators) {
+            self.symbols
+                .entry(symbol.clone())
+                .or_default()
+                .insert(owner.clone());
+        }
     }
-    let path = state.search_path.as_slice();
-    if !matches!(path, [catalog, first, ..] if catalog == "pg_catalog" && first == owner) {
-        return;
+
+    pub(super) fn bind(
+        &self,
+        origin: &mut SchemaProvenance,
+        state: &SchemaState,
+        facts: &SqlSchemaFileFacts,
+        order: &[usize],
+        unknown: bool,
+    ) {
+        let [(created, owner, symbol)] = facts.varchar_operators.as_slice() else {
+            return;
+        };
+        if unknown
+            || facts.operator_history_unknown
+            || !facts.unanalyzable_statements.is_empty()
+            || !state.search_path_explicit
+        {
+            return;
+        }
+        let path = state.search_path.as_slice();
+        if !matches!(path, [catalog, first, ..] if catalog == "pg_catalog" && first == owner) {
+            return;
+        }
+        // Before CREATE, an unchecked suffix could supply another exact match.
+        let before = order < created.as_slice();
+        // Once the exact varchar pair exists it wins before mixed candidates
+        // are considered. Earlier expressions only see preceding declarations.
+        if before
+            && (self.unknown
+                || path.len() != 2
+                || self
+                    .symbols
+                    .get(symbol)
+                    .is_some_and(|owners| path.iter().any(|schema| owners.contains(schema)))
+                || facts.mixed_operators.iter().any(|(at, schema, op)| {
+                    at.as_slice() < order && op == symbol && path.contains(schema)
+                }))
+        {
+            return;
+        }
+        origin.varchar_binding = Some(Box::new(crate::schema_state::model::VarcharBinding {
+            owner: owner.clone(),
+            symbol: symbol.clone(),
+            before_create: before,
+        }));
     }
-    // Before CREATE, an unchecked suffix could supply another exact match.
-    let before = order < created.as_slice();
-    // Once the exact varchar pair exists it wins before mixed candidates
-    // are considered. Earlier expressions only see preceding declarations.
-    if before
-        && (path.len() != 2
-            || facts.mixed_operators.iter().any(|(at, schema, op)| {
-                at.as_slice() < order && op == symbol && path.contains(schema)
-            }))
-    {
-        return;
-    }
-    origin.varchar_binding = Some(Box::new(crate::schema_state::model::VarcharBinding {
-        owner: owner.clone(),
-        symbol: symbol.clone(),
-        before_create: before,
-    }));
 }

@@ -11,3 +11,7 @@ SELECT 1 FROM (public.pg_namespace a CROSS JOIN (SELECT 1 AS marker) s) AS j WHE
 CREATE OPERATOR reporting.= (LEFTARG=integer, RIGHTARG=integer, FUNCTION=reporting.eq);
 SET search_path = reporting, pg_catalog;
 SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;
+CREATE OPERATOR reporting.= (LEFTARG=integer, RIGHTARG=text, FUNCTION=reporting.eq_text);
+SET search_path = pg_catalog, reporting;
+SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE $1::text IS NOT NULL AND j.id = $1;
+SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;

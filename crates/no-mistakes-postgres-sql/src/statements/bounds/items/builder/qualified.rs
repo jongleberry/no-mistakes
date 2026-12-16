@@ -2,14 +2,14 @@ use super::{Condition, SqlBoundItem, SqlBoundItemKind};
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{BinaryOperator, Expr, Ident, Value};
 
-/// Retain only untyped binds and integer literals with an exact int4 signature.
+/// A joined output requires a literal. A shared bind may already be typed by another expression.
 /// A string or wider numeric operand could select a user-defined overload.
-fn integer_operand(expr: &Expr) -> bool {
+fn integer_operand(expr: &Expr, standalone: bool) -> bool {
     let Expr::Value(value) = unwrap_expr(expr) else {
         return false;
     };
     match &value.value {
-        Value::Placeholder(_) => true,
+        Value::Placeholder(_) => standalone,
         Value::Number(raw, _) => raw.parse::<i32>().is_ok(),
         _ => false,
     }
@@ -25,7 +25,7 @@ pub(super) fn collect(expr: &Expr, items: &mut [SqlBoundItem], conditions: &[Con
     } else if *op == BinaryOperator::Eq {
         for (target, value) in [(left, right), (right, left)] {
             if let Expr::CompoundIdentifier(ids) = unwrap_expr(target) {
-                if integer_operand(value) {
+                if integer_operand(value, conditions.is_empty()) {
                     record(ids, items, conditions);
                 }
             }

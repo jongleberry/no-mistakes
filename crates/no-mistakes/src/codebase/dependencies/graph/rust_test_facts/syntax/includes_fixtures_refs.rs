@@ -72,7 +72,10 @@ pub(in super::super) fn record_method_chain(
             .collect::<Vec<_>>();
         let path = super::portable_fixture_path(&prefix.join("/"));
         let name = path.trim_start_matches("../");
-        if matches!(name, "fixtures" | "test-cases") || strip_dotdot_fixture(name).is_some() {
+        if manifest
+            || matches!(name, "fixtures" | "test-cases")
+            || strip_dotdot_fixture(name).is_some()
+        {
             parsed
                 .fixture_refs
                 .push(format!("computed:manifest:{path}"));

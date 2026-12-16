@@ -9,9 +9,16 @@ use Switch::*;
 #[test]
 fn possible() {
     let _ = On;
-    let _ = include_str!("../../owner/fixtures/data.txt");
-    let _ = include_bytes!("../../owner/fixtures/data.txt");
-    let _ = include_str!("../../owner/fixtures/possible-only.txt");
+    let name = if std::env::var("POSSIBLE_FIXTURE").is_ok() {
+        "data.txt"
+    } else {
+        "possible-only.txt"
+    };
+    let _ = std::fs::read_to_string(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../owner/fixtures")
+            .join(name),
+    );
 }
 
 #[test]

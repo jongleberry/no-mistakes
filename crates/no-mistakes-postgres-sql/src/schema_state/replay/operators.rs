@@ -47,17 +47,16 @@ impl SqlSchemaFileFacts {
                         Some(DataType::Varchar(None) | DataType::CharacterVarying(None))
                     )
                 };
-                if let (Some(owner), true, true) = (
-                    operator_owner(tokens),
-                    varchar(&op.left_arg),
-                    varchar(&op.right_arg),
-                ) {
-                    self.varchar_operators
-                        .push((order.to_vec(), owner, symbol.to_string()));
-                } else {
-                    // An unknown owner or mixed signature can change overload selection.
+                let Some(owner) = operator_owner(tokens) else {
                     self.operator_history_unknown = true;
-                }
+                    return;
+                };
+                let declarations = if varchar(&op.left_arg) && varchar(&op.right_arg) {
+                    &mut self.varchar_operators
+                } else {
+                    &mut self.mixed_operators
+                };
+                declarations.push((order.to_vec(), owner, symbol.to_string()));
             }
             _ => self.operator_history_unknown = true,
         }
@@ -87,7 +86,14 @@ pub(super) fn bind(
     }
     // Before CREATE, an unchecked suffix could supply another exact match.
     let before = order < created.as_slice();
-    if before && path.len() != 2 {
+    // Once the exact varchar pair exists it wins before mixed candidates
+    // are considered. Earlier expressions only see preceding declarations.
+    if before
+        && (path.len() != 2
+            || facts.mixed_operators.iter().any(|(at, schema, op)| {
+                at.as_slice() < order && op == symbol && path.contains(schema)
+            }))
+    {
         return;
     }
     origin.varchar_binding = Some(Box::new(crate::schema_state::model::VarcharBinding {

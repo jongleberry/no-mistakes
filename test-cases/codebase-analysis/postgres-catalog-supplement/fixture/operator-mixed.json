@@ -47,6 +47,21 @@
           "valid": true,
           "ready": true,
           "live": true
+        },
+        "narrow": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX narrow ON public.sales USING btree (tenant_id) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
         }
       },
       "varcharOperators": {
@@ -55,6 +70,12 @@
       "checkConstraints": {
         "early": {
           "definition": "CHECK (((phase)::text = 'paid'::text))"
+        },
+        "unrelated": {
+          "definition": "CHECK (((phase)::text = 'paid'::text))"
+        },
+        "late": {
+          "definition": "CHECK (phase = 'paid'::character varying)"
         }
       }
     }

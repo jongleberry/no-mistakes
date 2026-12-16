@@ -118,7 +118,7 @@ impl FlowIndex {
     fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
         for statement in statements {
             self.visit_statement(statement);
-            if leaves_case(statement, true) {
+            if leaves_case(statement, self.cursor_handler_depth == 0) {
                 return None;
             }
         }

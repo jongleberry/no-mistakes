@@ -177,7 +177,7 @@ impl FlowIndex {
     ) {
         let mutations = std::mem::take(&mut self.mutations);
         let conditional_depth = std::mem::take(&mut self.conditional_depth);
-        // Only computed property keys may refer to constants outside this function.
+        let handler_depth = std::mem::take(&mut self.cursor_handler_depth);
         let base = std::mem::replace(&mut self.function_base, self.scopes.len());
         self.push();
         let patterns = params
@@ -195,5 +195,6 @@ impl FlowIndex {
         self.function_base = base;
         self.mutations = mutations;
         self.conditional_depth = conditional_depth;
+        self.cursor_handler_depth = handler_depth;
     }
 }

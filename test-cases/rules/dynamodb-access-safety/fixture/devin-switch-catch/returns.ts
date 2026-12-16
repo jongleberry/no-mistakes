@@ -79,3 +79,17 @@ export async function conditionalFinallyCanSkipReplacement(mode, refresh) {
   }
   return page.Items;
 }
+
+export async function uncaughtCancellationDoesNotReturnItems(mode, cancel) {
+  const page = await client.send(query);
+  switch (mode) {
+    case "list":
+      if (cancel) {
+        delete page.LastEvaluatedKey;
+        throw new Error("canceled");
+      }
+      return { items: page.Items, next: page.LastEvaluatedKey };
+    default:
+      return null;
+  }
+}

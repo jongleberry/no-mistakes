@@ -240,3 +240,24 @@ test(
     }
   },
 );
+
+test("empty DynamoDB reports identify the first metrics source", { skip: !compiled }, async () => {
+  const { dynamodbBudgets } = require("../index.js");
+  const root = join(
+    __dirname,
+    "../../../test-cases/rules/dynamodb-access-budgets/fixture/empty-report",
+  );
+  for (const [metricsPaths, budgetConfig, file] of [
+    [["first.json"], "budget.yml", "first.json"],
+    [["second.yml", "first.json"], "budget.yml", "second.yml"],
+    [[], "inline.yml", "<inline-options>"],
+  ]) {
+    const report = await dynamodbBudgets({ root, metricsPaths, budgetConfig });
+    assert.deepEqual(report.scenarios, []);
+    assert.deepEqual(
+      report.violations.map((v) => [v.file, v.target]),
+      [[file, "missing-fault-scenario"]],
+    );
+  }
+  await assert.rejects(dynamodbBudgets({ root, budgetConfig: "budget.yml" }), /requires --metrics/);
+});

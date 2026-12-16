@@ -184,6 +184,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "duplicate": {
+    "exitCode": 2,
+    "stderr": "error: .no-mistakes.yml:4: invalid options for rule `dynamodb-access-budgets`: Duplicate DynamoDB budget for scenario `retry`. Combine its limits and requiredFaults in one budget.\n"
+  },
+  "empty-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<discovery>",
+          "line": 1,
+          "message": "No DynamoDB metrics scenarios were recorded; required contention fault `throttling` did not run.",
+          "rule": "dynamodb-access-budgets",
+          "target": "missing-fault-scenario"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "faults-fail": {
     "exitCode": 1,
     "report": {

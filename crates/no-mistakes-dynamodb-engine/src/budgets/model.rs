@@ -1,4 +1,3 @@
-use anyhow::{ensure, Result};
 use serde::{Deserialize, Serialize};
 
 /// Provenance of metrics fed to DynamoDB budget analysis.
@@ -137,23 +136,6 @@ pub struct DynamodbAccessBudgetsOptions {
     pub include: Vec<String>,
     #[serde(default)]
     pub exclude: Vec<String>,
-}
-
-impl DynamodbAccessBudgetsOptions {
-    pub fn validate(&self) -> Result<()> {
-        for b in self.budgets.iter().chain(self.default_budget.iter()) {
-            if let Some(ratio) = b.max_scan_to_visible_ratio {
-                ensure!(ratio > 0.0, "maxScanToVisibleRatio must be positive");
-            }
-            if let Some(rcu) = b.max_read_capacity_units {
-                ensure!(rcu >= 0.0, "maxReadCapacityUnits must be non-negative");
-            }
-            if let Some(wcu) = b.max_write_capacity_units {
-                ensure!(wcu >= 0.0, "maxWriteCapacityUnits must be non-negative");
-            }
-        }
-        Ok(())
-    }
 }
 
 /// Aggregated metrics summary for one scenario.

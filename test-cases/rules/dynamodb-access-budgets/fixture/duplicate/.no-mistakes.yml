@@ -1,0 +1,10 @@
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      metricsPaths: [read.json]
+      budgets:
+        - scenario: retry
+          maxRequests: 2
+        - scenario: retry
+          requiredFaults: [throttling]

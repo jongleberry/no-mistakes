@@ -3,6 +3,7 @@ mod evaluate;
 mod faults;
 pub mod model;
 pub mod sanitize;
+mod validate;
 
 use aggregate::aggregate_scenario;
 use anyhow::Result;
@@ -25,7 +26,11 @@ pub fn evaluate_metrics_report(
     inputs: &[(String, DynamoMetricsInput)],
     options: &DynamodbAccessBudgetsOptions,
 ) -> Result<DynamodbBudgetsReport> {
-    evaluate_loaded_metrics(inputs, options, inputs.len())
+    anyhow::ensure!(
+        !inputs.is_empty() || options.metrics.is_some(),
+        "DynamoDB budgets require a metrics source"
+    );
+    evaluate(inputs, options, None)
 }
 
 /// A rejected file may contain an otherwise absent scenario. Only infer absence
@@ -34,6 +39,16 @@ pub fn evaluate_loaded_metrics(
     inputs: &[(String, DynamoMetricsInput)],
     options: &DynamodbAccessBudgetsOptions,
     selected_files: usize,
+) -> Result<DynamodbBudgetsReport> {
+    evaluate(inputs, options, Some(selected_files))
+}
+
+// Standalone inputs are complete. Rule discovery can reject files and its
+// aggregate findings must stay independent of individual file suppressions.
+fn evaluate(
+    inputs: &[(String, DynamoMetricsInput)],
+    options: &DynamodbAccessBudgetsOptions,
+    selected_files: Option<usize>,
 ) -> Result<DynamodbBudgetsReport> {
     options.validate()?;
     let mut scenarios: Vec<DynamoScenarioSummary> = Vec::new();
@@ -57,11 +72,13 @@ pub fn evaluate_loaded_metrics(
     for summary in &scenarios {
         evaluate_scenario(summary, options, &mut violations);
     }
-    if inputs.len() == selected_files && (!inputs.is_empty() || options.metrics.is_some()) {
-        let origin = if inputs.is_empty() {
-            "<inline-options>"
-        } else {
-            "<discovery>"
+    if selected_files.is_none_or(|count| count == inputs.len())
+        && (!inputs.is_empty() || options.metrics.is_some())
+    {
+        let origin = match inputs.first() {
+            None => "<inline-options>",
+            Some((path, _)) if selected_files.is_none() && scenarios.is_empty() => path,
+            Some(_) => "<discovery>",
         };
         check_required_scenarios(origin, &scenarios, options, &mut violations);
     }

@@ -122,3 +122,6 @@ scoped scenario budgets.
 
 - [`dynamodb budgets`](../docs/cli/dynamodb-budgets.md) runs metrics and budget checks directly from the CLI.
 - [`dynamodb-access-safety`](dynamodb-access-safety.md) checks static SDK AST usage across Rust and TypeScript.
+
+Use each scenario name once in `budgets`. Combine its cost limits and
+`requiredFaults` in the same entry. Repeated names are configuration errors.

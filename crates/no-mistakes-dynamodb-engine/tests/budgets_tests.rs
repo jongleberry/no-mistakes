@@ -238,8 +238,8 @@ fn partial_capacity_empty_faults_and_omitted_visible_rows_are_handled() {
     let empty_ok = evaluate_metrics_report(&[("empty.json".into(), empty)], &noop_opts).unwrap();
     assert!(empty_ok.violations.is_empty());
 
-    let no_inputs = evaluate_metrics_report(&[], &fault_opts).unwrap();
-    assert!(no_inputs.violations.is_empty());
+    let no_inputs = evaluate_metrics_report(&[], &fault_opts);
+    assert!(no_inputs.is_err());
 }
 
 #[test]
@@ -252,4 +252,48 @@ fn unrelated_metrics_do_not_satisfy_named_fault_requirements() {
     assert_eq!(report.violations.len(), 1);
     assert_eq!(report.violations[0].scenario, "retry");
     assert_eq!(report.violations[0].target, "missing-fault-scenario");
+}
+
+#[test]
+fn duplicate_named_budgets_are_rejected_for_present_absent_and_empty_metrics() {
+    let config: serde_yaml::Value = serde_yaml::from_str(
+        &std::fs::read_to_string(fixture_file("duplicate", ".no-mistakes.yml")).unwrap(),
+    )
+    .unwrap();
+    let mut options: DynamodbAccessBudgetsOptions =
+        serde_yaml::from_value(config["rules"][0]["options"].clone()).unwrap();
+    for (dir, file) in [
+        ("duplicate", "read.json"),
+        ("duplicate", "retry.json"),
+        ("empty-report", "first.json"),
+    ] {
+        let path = fixture_file(dir, file);
+        let metrics =
+            parse_sanitized_metrics(&path, &std::fs::read_to_string(&path).unwrap()).unwrap();
+        let inputs = [(file.to_owned(), metrics)];
+        for _ in 0..2 {
+            let error = evaluate_metrics_report(&inputs, &options).unwrap_err();
+            assert!(error
+                .to_string()
+                .contains("Duplicate DynamoDB budget for scenario `retry`"));
+            options.budgets.reverse();
+        }
+    }
+}
+
+#[test]
+fn empty_rule_inputs_keep_aggregate_provenance_only_when_complete() {
+    use no_mistakes_dynamodb_engine::budgets::evaluate_loaded_metrics;
+
+    let path = fixture_file("empty-report", "first.json");
+    let input = parse_sanitized_metrics(&path, &std::fs::read_to_string(&path).unwrap()).unwrap();
+    let inputs = [("first.json".to_owned(), input)];
+    let options = serde_yaml::from_str(
+        &std::fs::read_to_string(fixture_file("empty-report", "budget.yml")).unwrap(),
+    )
+    .unwrap();
+    let complete = evaluate_loaded_metrics(&inputs, &options, 1).unwrap();
+    assert_eq!(complete.violations[0].file, "<discovery>");
+    let partial = evaluate_loaded_metrics(&inputs, &options, 2).unwrap();
+    assert!(partial.violations.is_empty());
 }

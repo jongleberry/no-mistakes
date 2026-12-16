@@ -1,4 +1,5 @@
 use super::{rust_sources, BTreeSet, Path, PathBuf};
+use no_mistakes_rules_quality as quality_rules;
 
 const MARKDOWN_INPUTS: &str = include_str!("../../../../.github/scripts/rust-markdown-inputs.txt");
 
@@ -48,9 +49,19 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                 })
                 .collect::<Vec<_>>()
         })
-        // Include queue rule IDs without walking another source tree.
+        // Preserve the documented-rule inventory as evaluators move out of core.
         .chain(
             [
+                quality_rules::csp_allowed_origins::RULE_ID,
+                quality_rules::finite_set_consistency::RULE_ID,
+                quality_rules::markdown_child_links::RULE_ID,
+                quality_rules::markdown_eval_tests::RULE_ID,
+                quality_rules::markdown_link_display_text::RULE_ID,
+                quality_rules::markdown_mermaid_validation::RULE_ID,
+                quality_rules::markdown_reachability::RULE_ID,
+                quality_rules::markdown_structure_budget::RULE_ID,
+                quality_rules::query_reached_per_item::RULE_ID,
+                quality_rules::required_companion_imports::RULE_ID,
                 no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID,
                 no_mistakes_rules_queues::queue_rate_limit_error_delay::RULE_ID,
             ]

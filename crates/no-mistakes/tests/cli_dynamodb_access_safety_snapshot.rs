@@ -170,11 +170,17 @@ fn dynamodb_access_safety_followups_check_json_snapshot() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture");
     let cursor = fixtures.join("conditional-cursor");
+    let guarded = fixtures.join("guarded-cursor");
     let consistency = fixtures.join("gsi-consistency");
     let retry = fixtures.join("retry-loop-exit");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_access_safety_followups",
         &[
+            (
+                "guarded-cursor",
+                guarded.clone(),
+                guarded.join(".no-mistakes.yml"),
+            ),
             (
                 "conditional-cursor",
                 cursor.clone(),
@@ -207,6 +213,7 @@ fn dynamodb_access_safety_followups_check_json_snapshot() {
 
     for label in [
         "conditional-cursor",
+        "guarded-cursor",
         "gsi-report",
         "gsi-advise",
         "gsi-ignore",

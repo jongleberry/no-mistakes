@@ -1,4 +1,5 @@
 mod branches;
+mod guarded_cursor;
 mod join;
 mod response;
 

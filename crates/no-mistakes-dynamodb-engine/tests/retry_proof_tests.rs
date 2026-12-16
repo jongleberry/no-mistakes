@@ -184,3 +184,22 @@ fn retry_effects_follow_executed_edges_and_captured_declarations() {
         .iter()
         .any(|op| op.index_name.known().map(String::as_str) == Some("legacy")));
 }
+
+#[test]
+fn only_proven_skipped_defaults_drop_pagination_evidence() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/guarded-cursor/guard.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "guard.ts", &source, &[]).unwrap();
+    let pages: Vec<_> = facts.operations.iter().map(|op| op.pagination).collect();
+    assert_eq!(
+        pages,
+        [
+            Page::Unknown,
+            Page::Unknown,
+            Page::UnboundedPaginator,
+            Page::UnboundedPaginator,
+            Page::UnboundedPaginator,
+        ]
+    );
+}

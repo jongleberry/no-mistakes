@@ -48,7 +48,7 @@ impl FlowIndex {
     pub(super) fn visit_exit_block(&mut self, block: &oxc_ast::ast::BlockStatement<'_>) {
         let exits = block.body.last().is_some_and(|last| self.exits(last, true));
         self.with_exit(exits, |flow| {
-            oxc_ast_visit::walk::walk_block_statement(flow, block);
+            flow.visit_guarded_statements(&block.body);
             if let Some(Statement::BreakStatement(stmt)) = block.body.last().filter(|_| exits) {
                 let target = match &stmt.label {
                     Some(label) => flow

@@ -1,0 +1,50 @@
+version = 4
+
+[[package]]
+name = "public-patch"
+version = "0.1.0"
+dependencies = ["patched-public"]
+
+[[package]]
+name = "patched-public"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "public-stale"
+version = "0.1.0"
+dependencies = ["stale-patch"]
+
+[[package]]
+name = "stale-patch"
+version = "1.0.0"
+source = "sparse+https://different.example.invalid/index/"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "public-version"
+version = "0.1.0"
+dependencies = ["versioned-patch"]
+
+[[package]]
+name = "versioned-patch"
+version = "1.1.0"
+source = "sparse+https://packages.example.invalid/index/"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "public-unknown"
+version = "0.1.0"
+dependencies = ["unknown-patch"]
+
+[[package]]
+name = "unknown-patch"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "forbidden"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"

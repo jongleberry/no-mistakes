@@ -1,7 +1,7 @@
 use super::{edges::Edge, git, manifest::Member, registry::{Registries, Registry}, Dependency, Nodes, PackageNode, SourceStore};
 mod sources;
 use anyhow::{anyhow, ensure, Result};
-use no_mistakes_lockfile::lockfile::{parse_cargo_dependencies, CargoRecord};
+use no_mistakes_lockfile::lockfile::{parse_cargo_dependencies, CargoRecord, CargoUnusedPatch};
 use semver::{Version, VersionReq};
 use std::path::{Path, PathBuf};
 
@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct Lock {
     path: PathBuf,
     packages: Vec<CargoRecord>,
+    unused_patches: Vec<CargoUnusedPatch>,
     unversioned: bool,
     explicit_master: crate::fx::FxHashSet<url::Url>,
     registries: Registries,
@@ -45,6 +46,7 @@ impl Lock {
             explicit_master,
             registries,
             packages: parsed.records,
+            unused_patches: parsed.unused_patches,
             unversioned,
             patches,
         })
@@ -110,9 +112,13 @@ impl Lock {
                 continue;
             }
             let record = self.resolve(reference)?;
-            if !self.matches_source(edge, record, registry) {
+            let source_match = self.source_match(edge, record, registry);
+            if source_match == sources::SourceMatch::None
+                || (source_match == sources::SourceMatch::Patch && self.unused_patch(record))
+            {
                 continue;
             }
+
             if requirement
                 .as_ref()
                 .is_none_or(|req| Version::parse(&record.version).is_ok_and(|v| req.matches(&v)))
@@ -129,6 +135,14 @@ impl Lock {
         let dep = dependency(record);
         self.expand(record, nodes)?;
         Ok(dep)
+    }
+
+    fn unused_patch(&self, record: &CargoRecord) -> bool {
+        self.unused_patches.iter().any(|patch| {
+            patch.name == record.name
+                && patch.version == record.version
+                && patch.source == record.source
+        })
     }
 
     fn expand(&self, start: &CargoRecord, nodes: &mut Nodes) -> Result<()> {

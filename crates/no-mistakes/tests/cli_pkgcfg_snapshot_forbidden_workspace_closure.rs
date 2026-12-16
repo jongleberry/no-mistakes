@@ -363,6 +363,9 @@ fn forbidden_workspace_closure_cargo_source_precision() {
     let fixtures: Vec<_> = [
         "registry-identity",
         "registry-include",
+        "config-patch",
+        "registry-patch",
+        "unused-patch",
         "master-mixed-direct",
         "master-mixed-patched",
         "invalid-audit",

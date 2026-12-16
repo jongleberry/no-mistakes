@@ -1,0 +1,10 @@
+[package]
+name = "ambiguous-patch"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ambiguous-public = { version = "1" }
+
+[dev-dependencies]
+forked-ambiguous = { package = "ambiguous-public", git = "https://example.invalid/ambiguous-fork" }

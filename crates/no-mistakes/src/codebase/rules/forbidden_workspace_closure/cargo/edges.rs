@@ -1,5 +1,7 @@
+use super::registry::{Registries, Registry};
 use super::Names;
 use anyhow::{anyhow, Result};
+use semver::{Version, VersionReq};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,7 +13,7 @@ pub(super) struct Library {
 }
 
 pub(super) type Specs = BTreeMap<String, Spec>;
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(untagged)]
 pub(super) enum Spec {
     Version(String),
@@ -122,8 +124,42 @@ impl Tables {
 }
 
 impl Spec {
-    pub fn patches(&self, alias: &str, name: &str, url: &url::Url, unversioned: bool) -> bool {
-        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.source.matches(url, unversioned))
+    pub fn patches(
+        &self,
+        alias: &str,
+        name: &str,
+        version: &str,
+        source: &str,
+        unversioned: bool,
+        registries: &Registries,
+    ) -> bool {
+        let Self::Detail(detail) = self else {
+            return false;
+        };
+        if detail.package.as_deref().unwrap_or(alias) != name {
+            return false;
+        }
+        if let Some(requirement) = &detail.version {
+            let matches = VersionReq::parse(requirement)
+                .ok()
+                .zip(Version::parse(version).ok())
+                .is_some_and(|(requirement, version)| requirement.matches(&version));
+            if !matches {
+                return false;
+            }
+        }
+        if detail.source.git.is_some() {
+            let Some(url) = source
+                .strip_prefix("git+")
+                .and_then(|source| url::Url::parse(source).ok())
+            else {
+                return false;
+            };
+            return detail.source.matches(&url, unversioned);
+        }
+        detail.registry.as_deref().is_some_and(|name| {
+            Registry::resolve(Some(name), registries).is_some_and(|registry| registry.matches_lock(source))
+        })
     }
 
     fn detail(&self) -> Detail {

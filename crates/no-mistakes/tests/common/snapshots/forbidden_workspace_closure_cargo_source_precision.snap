@@ -2,6 +2,28 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "config-patch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "public-patch -> patched-public@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "public-patch reaches forbidden package 'forbidden' through Cargo dependency chain: public-patch -> patched-public@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "invalid-audit": {
     "exitCode": 1,
     "report": {
@@ -169,7 +191,79 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "workspace/Cargo.toml",
           "line": 1,
-          "message": "incomplete Cargo closure for worker: cannot prove Cargo registry 'internal' for worker -> stale; declare its index in repository Cargo configuration",
+          "message": "incomplete Cargo closure for worker: expected one locked version of stale from worker",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "registry-patch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "public-patch -> patched-public@1.0.0 (sparse+https://packages.example.invalid/index/) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "public-patch reaches forbidden package 'forbidden' through Cargo dependency chain: public-patch -> patched-public@1.0.0 (sparse+https://packages.example.invalid/index/) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "public-stale/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for public-stale: expected one locked version of stale-patch from public-stale",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "public-unknown/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for public-unknown: expected one locked version of unknown-patch from public-unknown",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "public-version/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for public-version: expected one locked version of versioned-patch from public-version",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused-patch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "public-patch -> patched-public@1.2.0 (registry+https://github.com/rust-lang/crates.io-index) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "public-patch reaches forbidden package 'forbidden' through Cargo dependency chain: public-patch -> patched-public@1.2.0 (registry+https://github.com/rust-lang/crates.io-index) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "ambiguous-patch/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for ambiguous-patch: expected one locked version of ambiguous-public from ambiguous-patch",
           "rule": "forbidden-workspace-closure",
           "sourceLine": "[package]"
         }

@@ -14,6 +14,26 @@ fn cargo_unused_patch_metadata_is_exposed() {
         .is_some_and(|source| source.starts_with("git+https://example.invalid/unicode-segmentation?rev=")));
     assert_eq!(dependencies.unused_patches[1].name, "z-last");
     assert_eq!(dependencies.unused_patches[1].version, "0.5.0");
+    assert_eq!(
+        dependencies
+            .records
+            .iter()
+            .filter(|record| record.name == "unicode-segmentation")
+            .count(),
+        2
+    );
+    let root = dependencies
+        .records
+        .iter()
+        .find(|record| record.name == "app")
+        .unwrap();
+    assert_eq!(
+        root.dependencies,
+        vec![
+            "unicode-segmentation 1.0.0".to_string(),
+            "unicode-segmentation 1.2.0".to_string()
+        ]
+    );
 }
 
 #[test]

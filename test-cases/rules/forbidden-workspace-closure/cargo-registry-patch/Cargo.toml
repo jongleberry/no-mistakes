@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["*"]
+
+[patch.crates-io]
+patched-public = { version = "=1.0.0", registry = "internal" }
+stale-patch = { version = "=1.0.0", registry = "internal" }
+versioned-patch = { version = "=1.0.0", registry = "internal" }
+unknown-patch = { version = "=1.0.0", registry = "undeclared" }

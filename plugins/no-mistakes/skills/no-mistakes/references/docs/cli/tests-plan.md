@@ -366,9 +366,11 @@ limits unresolved setup diagnostics to fallbacks that contribute a matching test
 
 A named project factory can be recovered through one unambiguous `export *`.
 A value-looking re-export of a name declared only by an erased TypeScript type
-or interface does not shadow that star export. A runtime, merged, or unresolved
-local name still shadows it; when that runtime factory cannot be read
-statically, the plan remains incomplete instead of using the star candidate.
+or interface does not shadow that star export. An ambient `declare global`
+variable does not create a module-local runtime binding, so it does not shadow
+the star export either. A runtime, merged, or unresolved local name still
+shadows it; when that runtime factory cannot be read statically, the plan
+remains incomplete instead of using the star candidate.
 
 Vitest project and workspace factories follow the same completeness rule as
 Playwright factories. When a factory returning `test.projects`, a config or

@@ -34,6 +34,8 @@ type StaticNestedOnly = string;
 class StaticBoundary { static { var StaticNestedOnly = 1; } }
 type NamespaceNestedOnly = string;
 namespace NamespaceBoundary { var NamespaceNestedOnly = 1; }
+interface AmbientGlobalInterface {}
+declare global { var AmbientGlobalInterface: string }
 declare module "ambient" {}
 declare global {}
 "#;
@@ -45,6 +47,7 @@ declare global {}
         names.into_iter().collect::<Vec<_>>(),
         [
             "AliasOnly",
+            "AmbientGlobalInterface",
             "ArrowNestedOnly",
             "ImportedType",
             "InlineType",

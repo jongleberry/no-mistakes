@@ -71,8 +71,10 @@ fn playwright_review_precision() {
     for (name, expect_fallback) in [
         ("star", true),
         ("star-erased", false),
+        ("star-erased-ambient-global", false),
         ("star-default-function", true),
         ("star-hoisted-var", true),
+        ("star-ambient-global-hoisted-var", true),
         ("for-in", true),
         ("for-of", true),
     ] {

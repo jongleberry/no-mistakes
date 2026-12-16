@@ -17,9 +17,11 @@ list is unresolved and fall back to a broader selection.
 
 A named project factory can be recovered through one unambiguous `export *`.
 A value-looking re-export of a name declared only by an erased TypeScript type
-or interface does not shadow that star export. A runtime, merged, or unresolved
-local name still shadows it; when that runtime factory cannot be read
-statically, the plan remains incomplete instead of using the star candidate.
+or interface does not shadow that star export. An ambient `declare global`
+variable does not create a module-local runtime binding, so it does not shadow
+the star export either. A runtime, merged, or unresolved local name still
+shadows it; when that runtime factory cannot be read statically, the plan
+remains incomplete instead of using the star candidate.
 
 A .NET test file can belong to several projects. Editing the file runs every
 owner. When only a referenced library changes, the plan runs the owners that

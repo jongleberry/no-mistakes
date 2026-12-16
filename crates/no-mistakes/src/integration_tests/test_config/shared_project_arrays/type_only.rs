@@ -2,7 +2,7 @@ use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{
     ArrowFunctionExpression, Class, Declaration, ExportDefaultDeclarationKind, Function,
     ImportDeclarationSpecifier, Program, Statement, StaticBlock, TSExternalModuleDeclaration,
-    TSNamespaceDeclaration, VariableDeclaration, VariableDeclarationKind,
+    TSGlobalDeclaration, TSNamespaceDeclaration, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -83,6 +83,8 @@ impl<'a> Visit<'a> for HoistedVarNames<'_> {
     fn visit_ts_namespace_declaration(&mut self, _: &TSNamespaceDeclaration<'a>) {}
 
     fn visit_ts_external_module_declaration(&mut self, _: &TSExternalModuleDeclaration<'a>) {}
+
+    fn visit_ts_global_declaration(&mut self, _: &TSGlobalDeclaration<'a>) {}
 }
 
 fn declaration_names(

@@ -78,7 +78,13 @@ pub(super) fn judge_site(
 ) -> SiteJudgment {
     let unresolved = site.binding.is_some() && site.queue_name.is_none();
     if unresolved && !defaults.has_unresolved_queue(path, site) {
-        allow.abstains();
+        if policy
+            .require
+            .iter()
+            .any(|&key| site.evidence.retention.get(key) != Some(RetentionValue::Bounded))
+        {
+            allow.abstains();
+        }
         return SiteJudgment::default();
     }
     let mut explicit_unbounded = Vec::new();

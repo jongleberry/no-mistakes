@@ -2162,6 +2162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
+          "line": 49,
+          "message": "schema.sql:49: write to `public.unknown_peer` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.unknown_peer SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
           "line": 8,
           "message": "schema.sql:8: write to `later.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
           "rule": "postgres-no-generated-column-writes",

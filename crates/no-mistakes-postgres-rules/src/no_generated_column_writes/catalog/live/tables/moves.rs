@@ -72,6 +72,29 @@ impl LiveTables<'_> {
         }
     }
 
+    fn can_refill(
+        &self,
+        key: &str,
+        destination: &str,
+        scope: Option<&SqlCreationNamespace>,
+    ) -> bool {
+        let candidates = match scope {
+            Some(SqlCreationNamespace::Ordered(path)) => path.as_slice(),
+            Some(SqlCreationNamespace::Single(schema)) => std::slice::from_ref(schema),
+            _ => return true,
+        };
+        // A temporary source cannot move into a permanent schema. Include
+        // pg_catalog even when PostgreSQL searches it implicitly.
+        candidates
+            .iter()
+            .map(String::as_str)
+            .chain(["pg_catalog"])
+            .any(|schema| {
+                let source = format!("{schema}.{key}");
+                schema != "pg_temp" && source != destination && !self.absent.contains(&source)
+            })
+    }
+
     pub(in super::super) fn unresolved_move(
         &mut self,
         key: &str,
@@ -80,13 +103,10 @@ impl LiveTables<'_> {
     ) {
         let bare = relation_suffix_key(key);
         let destination = move_destination(key, schema);
-        if !self.record_incoming(key, schema, bare, &destination) {
+        if (key == bare && !self.can_refill(key, &destination, scope))
+            || !self.record_incoming(key, schema, bare, &destination)
+        {
             return;
-        }
-        // A returning table can refill a former source even without an
-        // earlier ADD to transfer. A proven absent source cannot do so.
-        if !self.absent.contains(key) {
-            self.absent.remove(&destination);
         }
         if key != bare {
             self.transfer_adds(key, &destination, None);

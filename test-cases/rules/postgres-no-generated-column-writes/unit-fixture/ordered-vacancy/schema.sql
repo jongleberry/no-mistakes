@@ -30,3 +30,20 @@ ALTER TABLE IF EXISTS returning_table SET SCHEMA archive;
 ALTER TABLE IF EXISTS archive.returning_table SET SCHEMA public;
 ALTER TABLE IF EXISTS public.returning_table ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE public.returning_table SET g = 1;
+
+DROP TABLE IF EXISTS work.skipped;
+DROP TABLE IF EXISTS pg_catalog.skipped;
+DROP TABLE IF EXISTS pg_temp.skipped;
+DROP TABLE IF EXISTS public.skipped;
+SET search_path TO work, pg_catalog, pg_temp;
+ALTER TABLE IF EXISTS skipped SET SCHEMA public;
+ALTER TABLE IF EXISTS public.skipped ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+CREATE TABLE IF NOT EXISTS public.skipped (id int, g int);
+UPDATE public.skipped SET g = 1;
+
+DROP TABLE IF EXISTS public.unknown_peer;
+SET search_path TO work, pg_catalog, pg_temp;
+ALTER TABLE IF EXISTS unknown_peer SET SCHEMA public;
+ALTER TABLE IF EXISTS public.unknown_peer ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+CREATE TABLE IF NOT EXISTS public.unknown_peer (id int, g int);
+UPDATE public.unknown_peer SET g = 1;

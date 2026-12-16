@@ -1,4 +1,5 @@
 use super::{span, unwrap_ts_wrappers, walk, FxHashSet, Runtime, Span, Visit};
+use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use oxc_ast::ast::{
     BindingPattern, Expression, ObjectExpression, ObjectPropertyKind, VariableDeclarator,
 };
@@ -96,7 +97,7 @@ fn field_names(object: &ObjectExpression<'_>, possible: &FxHashSet<Span>) -> FxH
                 return None;
             };
             (possible_value(&property.value, possible))
-                .then(|| crate::ast::property_key_name(&property.key).map(|name| name.to_string()))
+                .then(|| property_key_name(&property.key).map(|name| name.to_string()))
                 .flatten()
         })
         .collect()
@@ -128,7 +129,7 @@ fn executor_callee(callee: &Expression<'_>, read: Span) -> bool {
         {
             contains(span(member.object.span()), read)
         }
-        Expression::ComputedMemberExpression(member) if matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(key) if executor_member(crate::ast::js_literal(key).as_ref())) => {
+        Expression::ComputedMemberExpression(member) if matches!(unwrap_ts_wrappers(&member.expression), Expression::StringLiteral(key) if executor_member(js_literal(key).as_ref())) => {
             contains(span(member.object.span()), read)
         }
         _ => span(callee.span()) == read,

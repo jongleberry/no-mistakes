@@ -7,4 +7,5 @@ use oxc_ast::ast::{BindingPattern, Expression, Program, TSType, TSTypeName, Vari
 use oxc_ast_visit::{walk, Visit};
 
 pub mod possible;
+pub mod runtime;
 pub mod strict;

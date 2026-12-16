@@ -5,13 +5,12 @@ use super::{
 };
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::EffectTargetConfig;
-use no_mistakes_postgres_engine::executor_types::{possible, strict};
+use no_mistakes_postgres_engine::executor_types::{possible, runtime, strict};
 use no_mistakes_postgres_engine::sql_identifier_syntax::freeze;
 use oxc_ast::ast::TSType;
 
 mod parameters;
 mod patterns;
-mod runtime;
 mod transports;
 mod visit;
 

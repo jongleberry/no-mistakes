@@ -1,7 +1,9 @@
 use super::{
-    chain, possible, span, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap,
-    FxHashSet, Program, Span, TSType, Visit,
+    possible, span, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap, FxHashSet,
+    Program, Span, TSType, Visit,
 };
+use crate::sql_identifier_syntax::chain;
+use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use oxc_ast::ast::{
     CallExpression, Class, Function, ObjectExpression, StaticMemberExpression, VariableDeclarator,
 };
@@ -12,7 +14,7 @@ mod parameters;
 mod producers;
 
 #[derive(Default)]
-pub(super) struct Facts {
+pub struct Facts {
     pub uses: FxHashSet<Span>,
     pub data: FxHashSet<Span>,
     pub values: FxHashSet<usize>,
@@ -21,7 +23,7 @@ pub(super) struct Facts {
 }
 // A field annotation is only a possible executor. Keep runtime receiver reads,
 // scoped to its owning class, without promoting any SQL argument to a literal.
-pub(super) fn collect(
+pub fn collect(
     program: &Program<'_>,
     possible: &FxHashSet<Span>,
     bindings: &FxHashMap<Span, usize>,
@@ -107,12 +109,7 @@ impl<'a> Visit<'a> for Runtime<'_> {
         member: &oxc_ast::ast::ComputedMemberExpression<'a>,
     ) {
         if let Expression::StringLiteral(key) = unwrap_ts_wrappers(&member.expression) {
-            self.record(
-                &member.object,
-                false,
-                crate::ast::js_literal(key).as_ref(),
-                member.span,
-            );
+            self.record(&member.object, false, js_literal(key).as_ref(), member.span);
         }
         walk::walk_computed_member_expression(self, member);
     }
@@ -133,7 +130,7 @@ impl<'a> Visit<'a> for Runtime<'_> {
 fn field_name(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<(bool, String)> {
     match key {
         oxc_ast::ast::PropertyKey::PrivateIdentifier(name) => Some((true, name.name.to_string())),
-        _ => crate::ast::property_key_name(key).map(|name| (false, name.to_string())),
+        _ => property_key_name(key).map(|name| (false, name.to_string())),
     }
 }
 impl Runtime<'_> {

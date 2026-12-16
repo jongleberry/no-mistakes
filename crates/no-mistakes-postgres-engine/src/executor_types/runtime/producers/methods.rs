@@ -2,6 +2,7 @@ use super::{
     chain, possible, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression,
     FxHashMap, FxHashSet, GetSpan, Span, TSType,
 };
+use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::TSSignature;
 use std::collections::VecDeque;
 
@@ -43,7 +44,7 @@ impl Methods {
                             .as_ref()
                             .is_some_and(|ty| possible::contains(possible, &ty.type_annotation))
                         {
-                            if let Some(name) = crate::ast::property_key_name(&method.key) {
+                            if let Some(name) = property_key_name(&method.key) {
                                 self.known.insert((id, vec![name.to_string()]));
                             }
                         }

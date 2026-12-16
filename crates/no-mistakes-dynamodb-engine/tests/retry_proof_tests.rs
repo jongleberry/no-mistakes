@@ -67,6 +67,10 @@ fn subset_must_reach_every_retry_and_cleanup_precedes_the_next_send() {
         let ops = &facts.operations;
         assert_eq!(ops[0].unprocessed, Batch::RetriedFullBatch, "{file}");
         assert_eq!(ops[1].retry, Retry::BoundedWithBackoff, "{file}");
+        let guards = &ops[ops.len() - 3..];
+        assert_eq!(guards[0].retry, Retry::UnboundedLoop, "{file}");
+        assert_eq!(guards[1].retry, Retry::BoundedWithBackoff, "{file}");
+        assert_eq!(guards[2].unprocessed, Batch::RetriedFullBatch, "{file}");
         if file == "paths.ts" {
             assert_eq!(ops[2].pagination, Page::SinglePageExplicit);
         }

@@ -29,3 +29,27 @@ export async function send(queue, original, cursor, start) {
     break;
   }
 }
+
+export async function guards(queue, original) {
+  while (queue) {
+    if (paused()) continue;
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    await pause(10);
+    if (needsRetry()) {
+      queue = reply.UnprocessedItems;
+      continue;
+    } else {
+      queue = original;
+      break;
+    }
+  }
+  while (queue) {
+    if (paused()) { queue = original; continue; }
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+  }
+}

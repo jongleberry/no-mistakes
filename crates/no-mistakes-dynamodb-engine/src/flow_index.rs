@@ -5,6 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Binding {
+    Written,
     Call(usize),
     PropertyKey(u8),
     Token(usize),
@@ -162,7 +163,9 @@ impl FlowIndex {
             let scope = self.loops.entry(key).or_default();
             for (position, edge) in &mut scope.carried {
                 if self.cleanup.iter().any(|span| span.contains(position)) {
-                    if let Some(Binding::Subset(call)) = edge.remove(&request) {
+                    if let Some(Binding::Subset(call)) =
+                        edge.insert(request.clone(), Binding::Written)
+                    {
                         scope.overwritten.insert((call, request.clone()));
                     }
                 }

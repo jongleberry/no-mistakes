@@ -2,10 +2,21 @@ use super::{Binding, FlowIndex, Loop, Request};
 use rustc_hash::FxHashMap;
 
 impl Loop {
+    // A skipped send that rewrites the request cannot preserve a subset from
+    // a previous iteration. Check for a subset on a different continuing edge.
+    pub fn mixed_subset(&self, id: &Request, call: usize) -> bool {
+        let subset = Some(&Binding::Subset(call));
+        (!self.terminal && self.copies.get(id) == subset)
+            || self.carried.iter().any(|(_, edge)| edge.get(id) == subset)
+    }
+
     pub fn reaches(&self, id: &Request, expected: Binding) -> bool {
         let mut edges = self
             .carried
             .iter()
+            .filter(|(at, edge)| {
+                !matches!(expected, Binding::Subset(call) if *at < call && !edge.contains_key(id))
+            })
             .map(|(_, edge)| edge)
             .chain((!self.terminal).then_some(&self.copies))
             .peekable();
@@ -57,7 +68,7 @@ impl FlowIndex {
         for at in path.into_iter().rev() {
             let scope = &self.loops[&at];
             for request in scope.writes.keys() {
-                reaching.remove(request);
+                reaching.insert(request.clone(), Binding::Written);
             }
             reaching.extend(scope.copies.clone());
             for frame in self.pending.iter().filter(|f| f.destination == at) {

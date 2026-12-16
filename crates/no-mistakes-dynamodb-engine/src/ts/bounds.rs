@@ -7,6 +7,18 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UpdateOperator};
 
 impl FlowIndex {
+    fn terminal(&self, stmt: &Statement<'_>) -> bool {
+        match stmt {
+            Statement::IfStatement(i) => {
+                self.terminal(&i.consequent)
+                    && i.alternate.as_ref().is_some_and(|stmt| self.terminal(stmt))
+            }
+            Statement::BlockStatement(b) => b.body.last().is_some_and(|stmt| self.terminal(stmt)),
+            Statement::ContinueStatement(_) | Statement::ThrowStatement(_) => true,
+            _ => self.exits(stmt),
+        }
+    }
+
     pub(super) fn exits(&self, stmt: &Statement<'_>) -> bool {
         match stmt {
             Statement::BreakStatement(b) => match &b.label {
@@ -148,9 +160,7 @@ impl FlowIndex {
                 if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent) && cap(&branch.test,true,&advances))
         });
         let backoff = prefix.clone().any(|stmt| matches!(stmt, Statement::ExpressionStatement(e) if self.timers.delayed(&e.expression)));
-        let terminal = statements.last().is_some_and(|last| {
-            self.exits(last) || matches!(last, Statement::ContinueStatement(_))
-        });
+        let terminal = statements.last().is_some_and(|last| self.terminal(last));
         if let Some(scope) = self.active() {
             scope.terminal = terminal;
             scope.bounded = bounded;

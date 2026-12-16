@@ -124,6 +124,7 @@ impl Response {
                     item.as_ref().is_some_and(|id| {
                         !scope.writes.contains_key(id)
                             || scope.overwritten.contains(&(call, id.clone()))
+                            || scope.mixed_subset(id, call)
                     })
                 }))
     }

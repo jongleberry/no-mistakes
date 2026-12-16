@@ -61,14 +61,26 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
             if i.then_branch.span().byte_range().end <= end && cap(&i.cond,true,&advances) && matches!(i.then_branch.stmts.last(),
                 Some(Stmt::Expr(Expr::Break(_) | Expr::Return(_), _))))
         });
-    scope.terminal = matches!(
-        body.stmts.last(),
-        Some(Stmt::Expr(
-            Expr::Return(_) | Expr::Break(_) | Expr::Continue(_),
-            _
-        ))
-    );
+    scope.terminal = terminal_block(body);
     scope.backoff = prefix
         .clone()
         .any(|s| matches!(s, Stmt::Expr(e, _) if delay(e)));
+}
+
+fn terminal_block(block: &Block) -> bool {
+    matches!(block.stmts.last(), Some(Stmt::Expr(expr, _)) if terminal(expr))
+}
+
+fn terminal(expr: &Expr) -> bool {
+    match expr {
+        Expr::Break(_) | Expr::Continue(_) | Expr::Return(_) => true,
+        Expr::Block(b) => terminal_block(&b.block),
+        Expr::If(i) => {
+            terminal_block(&i.then_branch)
+                && i.else_branch
+                    .as_ref()
+                    .is_some_and(|(_, other)| terminal(other))
+        }
+        _ => false,
+    }
 }

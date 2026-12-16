@@ -1,0 +1,5 @@
+{
+  "name": "@demo/legacy",
+  "module": "./module.mts",
+  "main": "./main.cts"
+}

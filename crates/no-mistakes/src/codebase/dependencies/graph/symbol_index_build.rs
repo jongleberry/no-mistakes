@@ -35,13 +35,11 @@ impl SymbolIndex {
                     let resolve = |key: &str, kind, from: &Path| {
                         redirected_file_import(key, kind, from, workspace, resolver, graph_files)
                     };
-                    let resolve_created = |key: &str, kind, from: &Path| {
-                        redirected_file_import(
+                    let resolve_created = |key: &str, _kind, from: &Path| {
+                        created_require_file_import(
                             key,
-                            kind,
                             from,
                             created_require_workspace,
-                            resolver,
                             graph_files,
                         )
                     };
@@ -161,6 +159,17 @@ fn redirected_file_import<'a>(
     }
     let resolved = resolver.classify_import(key, path, workspace, graph_files, kind);
     graph_files.visible_path(resolved.preferred_path()?)
+}
+
+fn created_require_file_import<'a>(
+    key: &str,
+    path: &Path,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    graph_files: &'a GraphFiles,
+) -> Option<&'a Path> {
+    let resolved =
+        workspace.resolve_created_require_redirect_from_file_visible(key, path, graph_files)?;
+    graph_files.visible_path(&resolved)
 }
 
 fn loader_path(

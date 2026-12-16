@@ -20,7 +20,10 @@ preserves `directImporters` and `dependentsCount`.
 
 Literal `#...` loads through a recognized `createRequire` use the loader's
 package scope and Node's runtime `require` conditions, including ordered array
-alternatives. `createRequire(import.meta.url)`,
+alternatives. This loader projection does not use TypeScript `paths` aliases.
+An `import`-only export is not a `require` match, and a package without
+`exports` resolves through its CommonJS `main` or legacy `index.js` entry rather
+than a bundler-oriented `module` entry. `createRequire(import.meta.url)`,
 `createRequire(import.meta.filename)`, and `createRequire(__filename)` use the
 declaring module as their base; a static `new URL(..., import.meta.url)` uses
 that URL. When the base cannot be proven, the reverse scan conservatively
@@ -33,10 +36,10 @@ Importers are derived from static ES named/namespace/default import edges.
 Dynamic imports (`await import('./util')`), side-effect-only imports
 (`import './setup'`) and CommonJS `require('./util')` consumers are not counted.
 Recognized workspace package imports are resolved through visible package entry
-points. A configured tsconfig `paths` alias or `baseUrl` resolution takes
-precedence and can resolve a subpath even when the package's `exports` blocks
-it. For transitive or symbol-level impact, CommonJS consumers, or to follow
-non-import edges, use [`dependents`](dependents.md) instead. (Relative, alias,
+points. For ordinary imports, a configured tsconfig `paths` alias or `baseUrl`
+resolution takes precedence and can resolve a subpath even when the package's
+`exports` blocks it. For transitive or symbol-level impact, CommonJS consumers,
+or to follow non-import edges, use [`dependents`](dependents.md) instead. (Relative, alias,
 NodeNext `.js`, and declaration-only `.d.ts` import targets are resolved.)
 
 Key options: `--root`, `--tsconfig`, `--tests`, `--format`, and `--json`.

@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "#ts-alias": ["./app/ts-stub.mts"]
+    }
+  }
+}

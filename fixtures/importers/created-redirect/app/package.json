@@ -15,6 +15,18 @@
     },
     "#export-array": "@demo/core/conditional",
     "#tools/*": "@demo/core/*",
-    "#local": "./local.cts"
+    "#local": "./local.cts",
+    "#legacy-root": {
+      "require": "@demo/legacy",
+      "default": "@demo/core/common"
+    },
+    "#ts-alias": {
+      "require": "@demo/core/ts-target",
+      "default": "@demo/core/common"
+    },
+    "#import-only": {
+      "require": "@demo/core/import-only",
+      "default": "@demo/core/common"
+    }
   }
 }

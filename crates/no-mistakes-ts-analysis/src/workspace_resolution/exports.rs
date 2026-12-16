@@ -185,3 +185,5 @@ pub fn package_name_and_subpath(specifier: &str) -> Option<(String, Option<Strin
 }
 
 include!("load_kind.rs");
+
+include!("exports_strict.rs");

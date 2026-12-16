@@ -71,6 +71,7 @@ fn load_from_files_with_sources(
 
     let mut packages = Vec::new();
     let mut reverse_packages = Vec::new();
+    let mut require_entries = std::collections::BTreeMap::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
     if visible.contains(&root_manifest) {
         manifest_dependency_names.insert(
@@ -99,6 +100,11 @@ fn load_from_files_with_sources(
             sorted_dependency_names(&package.dependency_names()),
         );
         if is_workspace {
+            let require_entry = package
+                .exports
+                .is_none()
+                .then(|| resolve_require_entry_with_visibility(&dir, &package, Some(&visible)))
+                .flatten();
             let reverse_exports = package.exports.as_ref().map(reverse_target);
             let reverse_imports = package.imports.as_ref().map(reverse_target);
             if reverse_exports != package.exports || reverse_imports != package.imports {
@@ -117,6 +123,9 @@ fn load_from_files_with_sources(
                 }
             }
             if let Some(runtime) = workspace_package_from_json(&dir, package, Some(&visible)) {
+                if let Some(entry) = require_entry {
+                    require_entries.insert(dir, entry);
+                }
                 packages.push(runtime);
             }
         }
@@ -127,7 +136,8 @@ fn load_from_files_with_sources(
         metadata.root_dependency_names,
         manifest_dependency_names,
     )
-    .with_reverse_packages(reverse_packages))
+    .with_reverse_packages(reverse_packages)
+    .with_require_entries(require_entries))
 }
 
 fn sorted_dependency_names(names: &std::collections::HashSet<String>) -> Vec<String> {

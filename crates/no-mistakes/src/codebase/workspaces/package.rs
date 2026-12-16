@@ -135,3 +135,19 @@ fn resolve_entry_with_visibility(
 
     None
 }
+
+fn resolve_require_entry_with_visibility(
+    dir: &Path,
+    pkg: &PackageJson,
+    visible_files: Option<&dyn VisiblePathLookup>,
+) -> Option<PathBuf> {
+    if let Some(main) = &pkg.main {
+        let candidate = normalize_path(&dir.join(main));
+        if let Some(resolved) = resolve_workspace_path(&candidate, visible_files) {
+            return Some(resolved);
+        }
+    }
+
+    let legacy = normalize_path(&dir.join("index.js"));
+    resolve_workspace_path(&legacy, visible_files)
+}

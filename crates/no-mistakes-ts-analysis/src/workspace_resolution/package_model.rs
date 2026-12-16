@@ -57,6 +57,37 @@ impl WorkspacePackage {
         resolve_export_subpath_for_load(self.imports.as_ref()?, specifier, load)
     }
 
+    fn strict_require_import_target(&self, specifier: &str) -> Option<String> {
+        resolve_export_subpath_strict_for_load(
+            self.imports.as_ref()?,
+            specifier,
+            WorkspaceLoadKind::Require,
+        )
+    }
+
+    fn strict_require_subpath_base(&self, subpath: &str) -> Option<PathBuf> {
+        if let Some(exports) = &self.exports {
+            let target = resolve_export_subpath_strict_for_load(
+                exports,
+                subpath,
+                WorkspaceLoadKind::Require,
+            )?;
+            return Some(normalize_path(&self.dir.join(target)));
+        }
+
+        let relative = subpath.strip_prefix("./")?;
+        Some(normalize_path(&self.dir.join(relative)))
+    }
+
+    fn strict_require_root_base(&self, require_entry: Option<&Path>) -> Option<PathBuf> {
+        if let Some(exports) = &self.exports {
+            let target =
+                exports_to_entry_path_strict_for_load(exports, WorkspaceLoadKind::Require)?;
+            return Some(normalize_path(&self.dir.join(target)));
+        }
+        require_entry.map(normalize_path)
+    }
+
     pub fn redirects_to_package(&self, specifier: &str, load: WorkspaceLoadKind) -> bool {
         self.import_target(specifier, load)
             .is_some_and(|target| !target.starts_with("./"))

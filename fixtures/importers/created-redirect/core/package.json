@@ -1,6 +1,9 @@
 {
   "name": "@demo/core",
   "exports": {
+    "./import-only": {
+      "import": "./import-only.mts"
+    },
     "./conditional": {
       "node": [
         { "import": "./conditional-esm.cts" },

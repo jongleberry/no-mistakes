@@ -31,9 +31,12 @@ import may attach to the `.js` rather than the `.d.ts`.
 
 Literal `#...` loads through a recognized `createRequire` use Node's runtime
 `require` conditions and ordered array alternatives in the loader's package
-scope. `import.meta.url`, `import.meta.filename`, and `__filename` narrow that
-base to the declaring module; an unproven base conservatively considers every
-workspace package scope rather than dropping the load.
+scope. This projection bypasses TypeScript `paths` aliases, rejects an
+`import`-only export for `require`, and uses the CommonJS `main` or legacy
+`index.js` entry for a package without `exports` rather than its bundler-oriented
+`module` entry. `import.meta.url`, `import.meta.filename`, and `__filename`
+narrow that base to the declaring module; an unproven base conservatively
+considers every workspace package scope rather than dropping the load.
 
 ## Collection gaps
 

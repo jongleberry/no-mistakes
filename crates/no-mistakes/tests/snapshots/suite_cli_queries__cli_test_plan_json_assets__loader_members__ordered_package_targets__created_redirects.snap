@@ -1,6 +1,6 @@
 ---
 source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
-assertion_line: 241
+assertion_line: 246
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
@@ -101,6 +101,47 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
   },
   "core/esm.cts": {
     "file": "core/esm.cts",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/ts-target.cts": {
+    "file": "core/ts-target.cts",
+    "directImporters": [
+      "app/node-ts-alias.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "app/ts-stub.mts": {
+    "file": "app/ts-stub.mts",
+    "directImporters": [
+      "app/static-ts-alias.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "legacy/main.cts": {
+    "file": "legacy/main.cts",
+    "directImporters": [
+      "app/node-legacy.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "legacy/module.mts": {
+    "file": "legacy/module.mts",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/import-only.mts": {
+    "file": "core/import-only.mts",
     "directImporters": [],
     "dependentsCount": 0,
     "partial": false,

@@ -219,6 +219,11 @@ fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
         ("core/conditional-esm.cts", json!([])),
         ("core/format.cts", json!(["app/wild.mts"])),
         ("core/esm.cts", json!([])),
+        ("core/ts-target.cts", json!(["app/node-ts-alias.mts"])),
+        ("app/ts-stub.mts", json!(["app/static-ts-alias.mts"])),
+        ("legacy/main.cts", json!(["app/node-legacy.mts"])),
+        ("legacy/module.mts", json!([])),
+        ("core/import-only.mts", json!([])),
         ("app/local.cts", json!(["app/plain.ts"])),
     ] {
         let plain = query(file, false);

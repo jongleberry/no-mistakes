@@ -42,6 +42,37 @@ function insertedRows({ call, method }) {
   return method === "splice" ? Math.max(0, call.arguments.length - 2) : call.arguments.length;
 }
 
+function containsNode(outer, node) {
+  return outer !== null && outer.range[0] <= node.range[0] && node.range[1] <= outer.range[1];
+}
+
+// A throw inside a try block can be resumed by its handler, so it does not prove that the
+// comparison after the try is unreachable.
+function catchHandlesExit(exit) {
+  if (exit.type !== "ThrowStatement") return false;
+  for (let node = exit.parent; node; node = node.parent) {
+    if (node.type === "TryStatement" && node.handler !== null && containsNode(node.block, exit)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// A finally block runs even when the try or handler returns or throws, so a comparison in
+// that finalizer can still read rows mutated before the exit.
+function finallyReachesTarget(exit, target) {
+  for (let node = exit.parent; node; node = node.parent) {
+    if (
+      node.type === "TryStatement" &&
+      containsNode(node.finalizer, target) &&
+      (containsNode(node.block, exit) || containsNode(node.handler, exit))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // A mutation cannot reach a later comparison when the statement immediately after it exits
 // the function. Only an adjacent exit is used: an exception in an intervening statement could
 // otherwise be caught and still reach the comparison.
@@ -60,7 +91,9 @@ function exitsBeforeTarget(call, target) {
   const next = statements[statements.indexOf(containing) + 1];
   return (
     (next?.type === "ReturnStatement" || next?.type === "ThrowStatement") &&
-    next.range[1] <= target.range[0]
+    next.range[1] <= target.range[0] &&
+    !catchHandlesExit(next) &&
+    !finallyReachesTarget(next, target)
   );
 }
 
@@ -91,6 +124,8 @@ function repeatsInLoop(call) {
 function growthBetween(calls, start, end) {
   let rows = 0;
   for (const growth of calls) {
+    const inserted = insertedRows(growth);
+    if (inserted === 0) continue;
     if (scopeOwner(growth.call) !== scopeOwner(end)) return null;
     if (
       growth.call.range[0] <= start.range[1] ||
@@ -99,9 +134,7 @@ function growthBetween(calls, start, end) {
     ) {
       continue;
     }
-    if (repeatsInLoop(growth.call)) return null;
-    const inserted = insertedRows(growth);
-    if (inserted === null) return null;
+    if (inserted === null || repeatsInLoop(growth.call)) return null;
     rows += inserted;
   }
   return rows;

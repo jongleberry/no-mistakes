@@ -12,10 +12,12 @@ it("snapshots slice caps and slice sources after an exact fetch", async () => {
   const findings = pluginFindings(fixture(`${rule}/${name}`), rule, options, file);
   // Larger caps, successive larger caps, a conditional smaller cap, a cap written before a
   // hoisted helper, caps grown back to the compared size, unknown growth, a fall-through
-  // append, and repeated or indirect growth report; smaller caps even after a known append,
-  // the tightest of successive caps, a removing splice, a branch that appends and returns,
-  // and foreign lists stay silent.
-  expect(findings.map(({ line }) => line)).toEqual([4, 29, 41, 49, 56, 70, 76, 88, 105, 113, 122]);
+  // append, repeated or indirect growth, a caught throw, and a finally comparison report;
+  // smaller caps even after a known append, the tightest of successive caps, removing splices,
+  // a branch that appends and returns, and foreign lists stay silent.
+  expect(findings.map(({ line }) => line)).toEqual([
+    4, 29, 41, 49, 56, 70, 76, 88, 105, 113, 122, 131, 140,
+  ]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-slices.snap`,
   );

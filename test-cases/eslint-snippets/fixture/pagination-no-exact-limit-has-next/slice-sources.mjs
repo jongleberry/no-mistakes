@@ -121,3 +121,39 @@ async function capThenClosureAppend() {
   append();
   return { hasNext: page.rows.length === 25 };
 }
+async function appendThrowCaught() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    throw new Error("preview");
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendReturnFinally() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { hasNext: false };
+  } finally {
+    page.hasNext = page.rows.length === 25;
+  }
+}
+async function removingSpliceLoop(items) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  for (const item of items) {
+    page.rows.splice(0, 1);
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function removingSpliceClosure() {
+  const page = await read({ limit: 25 });
+  const remove = () => {
+    page.rows.splice(0, 1);
+  };
+  page.rows = page.rows.slice(0, 10);
+  remove();
+  return { hasNext: page.rows.length === 25 };
+}

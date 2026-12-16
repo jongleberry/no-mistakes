@@ -76,3 +76,17 @@ async fn independent(client: &aws_sdk_dynamodb::Client, table: &str, mut pending
         consume(page.items(), page.last_evaluated_key());
     }
 }
+
+async fn copies(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, mut pending: Writes) {
+    while cursor.is_some() {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        checkpoint = page.last_evaluated_key().cloned();
+    }
+    for _ in 0..3 {
+        let reply = client.batch_write_item().request_items("orders", pending.clone()).send().await.unwrap();
+        let Some(remaining) = reply.unprocessed_items().and_then(|map| map.get("orders")) else { break };
+        pending.clone_from(remaining);
+        sleep(10).await;
+    }
+}

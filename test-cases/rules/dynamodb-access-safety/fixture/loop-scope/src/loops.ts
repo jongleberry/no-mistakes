@@ -79,3 +79,15 @@ export async function independent(queue, keys) {
     consume(page.Items, page.LastEvaluatedKey);
   }
 }
+
+export async function copiedTokens(cursor, checkpoint) {
+  do {
+    const { LastEvaluatedKey: next } = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = next;
+  } while (cursor);
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    checkpoint = page.LastEvaluatedKey;
+  } while (cursor);
+}

@@ -20,6 +20,20 @@ use syn::Expr;
 pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall) {
     if let Some(id) = name(&m.receiver) {
         flow.observe(&id, &m.method.to_string());
+        if matches!(
+            m.method.to_string().as_str(),
+            "clone_from"
+                | "clear"
+                | "extend"
+                | "retain"
+                | "insert"
+                | "remove"
+                | "push"
+                | "drain"
+                | "append"
+        ) {
+            flow.write(&id);
+        }
     }
     if m.method == "take" {
         if let Expr::MethodCall(send) = &*m.receiver {
@@ -46,5 +60,22 @@ pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall)
                     .push(args.get(1).and_then(|arg| name(arg)));
             }
         }
+    }
+}
+
+pub(super) fn field(flow: &FlowIndex, expr: &Expr) -> Option<crate::flow_index::Binding> {
+    match expr {
+        Expr::MethodCall(m) if m.method == "cloned" || m.method == "clone" => {
+            field(flow, &m.receiver)
+        }
+        Expr::MethodCall(m) => flow.field(&name(&m.receiver)?, &m.method.to_string()),
+        Expr::Field(f) => {
+            let syn::Member::Named(id) = &f.member else {
+                return None;
+            };
+            flow.field(&name(&f.base)?, &id.to_string())
+        }
+        Expr::Path(_) => flow.binding(&name(expr)?),
+        _ => None,
     }
 }

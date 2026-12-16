@@ -63,10 +63,12 @@ impl<'a> Visit<'a> for FlowIndex {
         visit::visit_local(self, local);
         if let Pat::Ident(id) = &local.pat {
             self.write(&id.ident.to_string());
-            self.bind(
-                id.ident.to_string(),
-                local.init.as_ref().and_then(|i| send(&i.expr)),
-            );
+            let value = local.init.as_ref().and_then(|i| {
+                send(&i.expr)
+                    .map(crate::flow_index::Binding::Call)
+                    .or_else(|| super::control_flow::field(self, &i.expr))
+            });
+            self.bind_value(id.ident.to_string(), value);
         }
     }
 
@@ -112,20 +114,10 @@ impl<'a> Visit<'a> for FlowIndex {
                 if let Some(id) = name(&a.left) {
                     self.write(&id);
                 }
-                let mut rhs = &*a.right;
-                if let Expr::MethodCall(m) = rhs {
-                    if m.method == "cloned" || m.method == "clone" {
-                        rhs = &m.receiver;
-                    }
-                }
-                if let Expr::MethodCall(m) = rhs {
-                    if let Some(response) = name(&m.receiver).and_then(|id| self.response(&id)) {
-                        if m.method == "unprocessed_items" || m.method == "unprocessed_keys" {
-                            response.subset = name(&a.left);
-                        } else if m.method == "last_evaluated_key" {
-                            response.next = name(&a.left);
-                        }
-                    }
+                if let (Some(target), Some(value)) =
+                    (name(&a.left), super::control_flow::field(self, &a.right))
+                {
+                    self.copy_field(&target, value);
                 }
             }
             Expr::Call(c) => {

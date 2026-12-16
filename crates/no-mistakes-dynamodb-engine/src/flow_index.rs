@@ -1,4 +1,11 @@
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+#[derive(Clone, Copy)]
+pub(crate) enum Binding {
+    Call(usize),
+    Token(usize),
+    Subset(usize),
+}
 
 #[derive(Default)]
 pub(crate) struct Response {
@@ -6,18 +13,18 @@ pub(crate) struct Response {
     pub token: bool,
     pub returned: bool,
     pub unprocessed: bool,
-    pub subset: Option<String>,
+    pub subset: FxHashSet<String>,
     pub requests: Vec<Option<String>>,
     pub take: bool,
     pub fixed_request: bool,
     pub cursor: Option<String>,
-    pub next: Option<String>,
+    pub next: FxHashSet<String>,
 }
 
 #[derive(Default)]
 pub(crate) struct Loop {
     pub bounded: bool,
-    pub writes: rustc_hash::FxHashSet<String>,
+    pub writes: FxHashSet<String>,
     pub retry: bool,
     pub backoff: bool,
 }
@@ -29,7 +36,7 @@ pub(crate) struct FlowIndex {
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
-    pub scopes: Vec<FxHashMap<String, Option<usize>>>,
+    pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
 }
 
 impl FlowIndex {
@@ -41,15 +48,48 @@ impl FlowIndex {
         self.scopes.pop();
     }
 
-    pub fn bind(&mut self, name: String, call: Option<usize>) {
+    pub fn bind_value(&mut self, name: String, binding: Option<Binding>) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name, call);
+            scope.insert(name, binding);
         }
     }
 
     pub fn response(&mut self, name: &str) -> Option<&mut Response> {
-        let key = self.scopes.iter().rev().find_map(|scope| scope.get(name))?;
-        Some(self.calls.entry((*key)?).or_default())
+        let Binding::Call(key) = self.binding(name)? else {
+            return None;
+        };
+        Some(self.calls.entry(key).or_default())
+    }
+
+    pub fn binding(&self, name: &str) -> Option<Binding> {
+        *self.scopes.iter().rev().find_map(|scope| scope.get(name))?
+    }
+
+    pub fn field(&self, name: &str, field: &str) -> Option<Binding> {
+        let Binding::Call(key) = self.binding(name)? else {
+            return None;
+        };
+        Binding::field(key, field)
+    }
+
+    pub fn copy_field(&mut self, target: &str, value: Binding) {
+        match value {
+            Binding::Token(key) => {
+                self.calls
+                    .entry(key)
+                    .or_default()
+                    .next
+                    .insert(target.to_string());
+            }
+            Binding::Subset(key) => {
+                self.calls
+                    .entry(key)
+                    .or_default()
+                    .subset
+                    .insert(target.to_string());
+            }
+            Binding::Call(_) => {}
+        }
     }
 
     pub fn active(&mut self) -> Option<&mut Loop> {
@@ -71,7 +111,7 @@ impl FlowIndex {
 
 impl Response {
     pub fn subset_retry(&self) -> bool {
-        self.subset.is_some() && self.requests.as_slice() == [self.subset.clone()]
+        matches!(self.requests.as_slice(), [Some(id)] if self.subset.contains(id))
     }
 
     pub fn unchanged(&self, scope: &Loop) -> bool {
@@ -91,6 +131,18 @@ impl Response {
                 self.unprocessed = true
             }
             _ => {}
+        }
+    }
+}
+
+impl Binding {
+    pub fn field(key: usize, field: &str) -> Option<Self> {
+        match field {
+            "last_evaluated_key" | "LastEvaluatedKey" => Some(Self::Token(key)),
+            "unprocessed_items" | "unprocessed_keys" | "UnprocessedItems" | "UnprocessedKeys" => {
+                Some(Self::Subset(key))
+            }
+            _ => None,
         }
     }
 }

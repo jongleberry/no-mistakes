@@ -14,7 +14,7 @@ pub(super) fn post_filter(text: &str) -> bool {
 
 use super::const_scope::unwrap_call_start;
 use super::literals::{prop_key_name, unwrap_ast};
-use crate::flow_index::FlowIndex;
+use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, ObjectPropertyKind,
     VariableDeclarator,
@@ -44,26 +44,40 @@ impl FlowIndex {
         None
     }
 
-    pub(super) fn declare_response(&mut self, decl: &VariableDeclarator<'_>) {
-        let call = decl
-            .init
-            .as_ref()
-            .and_then(|expr| self.binding_source(expr));
-        if let (BindingPattern::ObjectPattern(pattern), Some(key)) = (&decl.id, call) {
-            for property in &pattern.properties {
-                if let Some(field) = prop_key_name(&property.key) {
-                    self.calls.entry(key).or_default().observe(&field);
-                }
+    fn value(&mut self, expr: &Expression<'_>) -> Option<Binding> {
+        match unwrap_ast(expr) {
+            Expression::Identifier(id) => self.binding(id.name.as_str()),
+            Expression::StaticMemberExpression(m) => {
+                let Expression::Identifier(id) = unwrap_ast(&m.object) else {
+                    return None;
+                };
+                self.field(id.name.as_str(), m.property.name.as_str())
             }
+            _ => self.binding_source(expr).map(Binding::Call),
         }
-        let binding = if matches!(decl.id, BindingPattern::BindingIdentifier(_)) {
-            call
-        } else {
-            None
-        };
+    }
+
+    pub(super) fn declare_response(&mut self, decl: &VariableDeclarator<'_>) {
+        let value = decl.init.as_ref().and_then(|expr| self.value(expr));
         for id in decl.id.get_binding_identifiers() {
             self.write(id.name.as_str());
-            self.bind(id.name.to_string(), binding);
+            self.bind_value(id.name.to_string(), None);
+        }
+        match (&decl.id, value) {
+            (BindingPattern::ObjectPattern(pattern), Some(Binding::Call(key))) => {
+                for property in &pattern.properties {
+                    if let Some(field) = prop_key_name(&property.key) {
+                        self.calls.entry(key).or_default().observe(&field);
+                        if let BindingPattern::BindingIdentifier(id) = &property.value {
+                            self.bind_value(id.name.to_string(), Binding::field(key, &field));
+                        }
+                    }
+                }
+            }
+            (BindingPattern::BindingIdentifier(id), _) => {
+                self.bind_value(id.name.to_string(), value)
+            }
+            _ => {}
         }
     }
 
@@ -77,22 +91,11 @@ impl FlowIndex {
             return;
         };
         self.write(target.name.as_str());
-        let value = unwrap_ast(&expr.right);
-        if let Expression::StaticMemberExpression(member) = value {
-            if let Expression::Identifier(id) = unwrap_ast(&member.object) {
-                if let Some(response) = self.response(id.name.as_str()) {
-                    match member.property.name.as_str() {
-                        "UnprocessedItems" | "UnprocessedKeys" => {
-                            response.subset = Some(target.name.to_string())
-                        }
-                        "LastEvaluatedKey" => response.next = Some(target.name.to_string()),
-                        _ => {}
-                    }
-                }
-            }
+        let value = self.value(&expr.right);
+        if let Some(source) = value {
+            self.copy_field(target.name.as_str(), source);
         }
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
-        let binding = self.binding_source(value);
-        self.bind(target.name.to_string(), binding);
+        self.bind_value(target.name.to_string(), value);
     }
 }

@@ -34,8 +34,10 @@ impl FlowIndex {
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
                 fact.pagination = if fact.in_loop
-                    && response.cursor.is_some()
-                    && response.next == response.cursor
+                    && response
+                        .cursor
+                        .as_ref()
+                        .is_some_and(|key| response.next.contains(key))
                 {
                     pagination(scope.bounded)
                 } else if returned

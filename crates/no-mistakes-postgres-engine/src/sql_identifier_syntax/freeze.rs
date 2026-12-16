@@ -1,13 +1,12 @@
-use super::{
-    chain, span, unwrap_ts_wrappers, BindingPattern, CallExpression, Expression, FxHashMap,
-    FxHashSet, Span,
-};
+use super::{chain, span, unwrap_ts_wrappers, Span};
+use crate::fx::{FxHashMap, FxHashSet};
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
 use oxc_span::GetSpan;
 mod collect;
 mod solve;
 mod value;
 use value::{Field, Node, Taint};
-pub(super) struct Sources<'a> {
+pub struct Sources<'a> {
     pub initial: &'a FxHashSet<usize>,
     pub proven: &'a FxHashSet<usize>,
     pub factories: &'a FxHashSet<usize>,
@@ -18,19 +17,19 @@ pub(super) struct Sources<'a> {
     pub handled: &'a FxHashSet<Span>,
 }
 #[derive(Clone, Copy, Default)]
-pub(super) struct Frame {
+pub struct Frame {
     owner: Option<usize>,
     scope: Option<Span>,
     this_scope: Option<Span>,
 }
 #[derive(Default)]
-pub(super) struct Proof {
+pub struct Proof {
     pub bindings: FxHashSet<usize>,
     pub runtime: FxHashSet<Span>,
     pub transports: FxHashSet<Span>,
 }
 #[derive(Default)]
-pub(super) struct Tracker {
+pub struct Tracker {
     clean: bool,
     enabled: bool,
     global_escape: bool,

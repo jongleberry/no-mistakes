@@ -112,7 +112,7 @@ impl Tracker {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.global_write(id.name.as_str(), span(id.span), ids);
         }
-        if let Some(root) = super::super::template_binds::assignment_root(target) {
+        if let Some(root) = super::super::assignment_root(target) {
             self.write_roots.insert(root);
         }
     }
@@ -126,7 +126,9 @@ fn freeze_object(call: &CallExpression<'_>, ids: &FxHashMap<Span, usize>) -> Opt
 }
 fn static_key(expression: &Expression<'_>) -> Option<String> {
     match unwrap_ts_wrappers(expression) {
-        Expression::StringLiteral(key) => Some(crate::ast::js_literal(key).into_owned()),
+        Expression::StringLiteral(key) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(key).into_owned())
+        }
         Expression::NumericLiteral(key) => numeric_key(key.value),
         _ => None,
     }
@@ -141,7 +143,7 @@ fn property_key(key: &oxc_ast::ast::PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(value) => Some(value.name.to_string()),
         PropertyKey::StaticStringLiteral(value) | PropertyKey::StringLiteral(value) => {
-            Some(crate::ast::js_literal(value).into_owned())
+            Some(no_mistakes_ts_facts::ast::js_literal(value).into_owned())
         }
         PropertyKey::StaticNumericLiteral(value) | PropertyKey::NumericLiteral(value) => {
             numeric_key(value.value)

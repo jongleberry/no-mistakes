@@ -7,10 +7,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, Program, VariableDeclaration};
 use oxc_ast_visit::{walk, Visit};
 
-type Span = (u32, u32);
-fn span(value: oxc_span::Span) -> Span {
-    (value.start, value.end)
-}
+use no_mistakes_postgres_engine::sql_identifier_syntax::{chain, span, Span};
 
 #[derive(Clone, Debug)]
 pub(crate) enum Input {
@@ -98,25 +95,6 @@ struct Syntax<'source> {
     alias_initializers: FxHashMap<Span, usize>,
     choice_calls: FxHashSet<Span>,
     choice_uses: FxHashSet<Span>,
-}
-fn chain(expression: &Expression<'_>) -> Option<(Span, Vec<String>)> {
-    match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(id) => Some((span(id.span), vec![id.name.to_string()])),
-        Expression::StaticMemberExpression(value) => {
-            let (root, mut parts) = chain(&value.object)?;
-            parts.push(value.property.name.to_string());
-            Some((root, parts))
-        }
-        Expression::ComputedMemberExpression(value) => {
-            let Expression::StringLiteral(key) = unwrap_ts_wrappers(&value.expression) else {
-                return None;
-            };
-            let (root, mut parts) = chain(&value.object)?;
-            parts.push(crate::ast::js_literal(key).into_owned());
-            Some((root, parts))
-        }
-        _ => None,
-    }
 }
 mod choice;
 mod constants;

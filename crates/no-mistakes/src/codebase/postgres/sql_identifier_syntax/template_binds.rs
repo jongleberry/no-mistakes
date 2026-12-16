@@ -1,6 +1,7 @@
 //! Binding-only SQL tags; sql-template-strings never splices interpolation text.
 use super::{chain, span, Call, Expression, FxHashMap, FxHashSet, Input, Span};
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
+pub(super) use no_mistakes_postgres_engine::sql_identifier_syntax::assignment_root;
 use oxc_ast::ast::{SimpleAssignmentTarget, TaggedTemplateExpression};
 
 #[derive(Default)]
@@ -145,22 +146,4 @@ pub(super) fn safe_constants(module: &TypeScriptModuleFacts, calls: &[Call]) -> 
         })
         .map(|binding| (binding.span.start, binding.span.end))
         .collect()
-}
-
-// A computed key is read, not written: seen[executor] mutates only seen.
-pub(super) fn assignment_root(target: &SimpleAssignmentTarget<'_>) -> Option<Span> {
-    match target {
-        SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => Some(span(id.span)),
-        SimpleAssignmentTarget::StaticMemberExpression(value) => chain(&value.object).map(|v| v.0),
-        SimpleAssignmentTarget::ComputedMemberExpression(value) => {
-            chain(&value.object).map(|v| v.0)
-        }
-        SimpleAssignmentTarget::TSAsExpression(value) => chain(&value.expression).map(|v| v.0),
-        SimpleAssignmentTarget::TSSatisfiesExpression(value) => {
-            chain(&value.expression).map(|v| v.0)
-        }
-        SimpleAssignmentTarget::TSNonNullExpression(value) => chain(&value.expression).map(|v| v.0),
-        SimpleAssignmentTarget::TSTypeAssertion(value) => chain(&value.expression).map(|v| v.0),
-        _ => None,
-    }
 }

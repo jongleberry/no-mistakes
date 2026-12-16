@@ -31,6 +31,7 @@ pub mod prepared;
 pub mod profiles;
 pub mod query_annotation;
 pub mod rule_options;
+pub mod sql_identifier_syntax;
 pub mod sql_shape_policy;
 pub mod statements;
 #[cfg(test)]

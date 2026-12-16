@@ -7,7 +7,7 @@ use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::EffectTargetConfig;
 use oxc_ast::ast::{TSType, TSTypeName};
 
-mod freeze;
+use no_mistakes_postgres_engine::sql_identifier_syntax::freeze;
 mod parameters;
 mod patterns;
 mod possible;

@@ -1,4 +1,4 @@
-use super::*;
+use super::{methods, unwrap_ts_wrappers, Expression, Field, Node, ObjectExpression, Tracker};
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Statement;
 use oxc_parser::Parser;

@@ -1,0 +1,1 @@
+{"formatVersion": 2, "coverage": "complete", "tables": {"public.items": {"relationKind": "table", "columns": {"deleted_at": {"dataType": "timestamp", "ordinalPosition": 1}}}}}

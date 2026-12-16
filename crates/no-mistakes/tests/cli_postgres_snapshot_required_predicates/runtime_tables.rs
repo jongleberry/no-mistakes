@@ -77,3 +77,24 @@ fn appended_fragments_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn join_ownership_check_json_snapshot() {
+    let cases = [
+        "row-join",
+        "nested-on",
+        "schema-peer",
+        "schema-exact",
+        "schema-declared",
+    ]
+    .map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture_report(
+        "postgres_required_predicates_join_ownership",
+        &cases,
+        &[],
+        &[],
+    );
+}

@@ -3,6 +3,7 @@ use super::{
     Instance, Projection, Spanned, TableFactor,
 };
 mod nested;
+pub(super) mod rows;
 pub(super) use nested::{join_changes_layout, record_using_peers};
 
 pub(super) struct Gather<'a> {
@@ -31,7 +32,6 @@ impl Default for Gather<'_> {
 pub(super) struct WalkScope<'a> {
     pub(super) joined: bool,
     pub(super) on: Option<&'a Expr>,
-    pub(super) hidden_alias: bool,
     pub(super) join_alias: Option<&'a sqlparser::ast::Ident>,
     pub(super) join_has_column_aliases: bool,
 }
@@ -41,7 +41,6 @@ impl<'a> WalkScope<'a> {
         Self {
             joined,
             on,
-            hidden_alias: false,
             join_alias: None,
             join_has_column_aliases: false,
         }
@@ -58,7 +57,6 @@ pub(super) fn walk_relation<'a>(
     let WalkScope {
         joined,
         on,
-        hidden_alias,
         join_alias,
         join_has_column_aliases,
     } = scope;
@@ -88,10 +86,10 @@ pub(super) fn walk_relation<'a>(
                 alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
                 column_aliases: column_aliases.clone(),
                 line: name.span().start.line as usize,
+                local_on: on.filter(|_| joined).into_iter().collect(),
+                row_pairs: Vec::new(),
                 extra_on: Vec::new(),
-                joined,
-                on,
-                outer_alias_hidden: hidden_alias,
+                outer_alias_hidden: false,
                 outer_join_alias: join_alias.map(ident_key),
                 outer_join_members: Vec::new(),
                 outer_join_all_base: false,
@@ -117,6 +115,25 @@ pub(super) fn walk_relation<'a>(
             gathered.from_items += 1;
             gathered.all_base = false;
             gathered.outputs.factor(factor);
+        }
+    }
+}
+
+fn record_nested_on<'a>(
+    instances: &mut [Instance<'a>],
+    start: usize,
+    right: usize,
+    op: &'a sqlparser::ast::JoinOperator,
+) {
+    rows::record(instances, start, right, op);
+    if super::join_filters_left(op) {
+        if let Some(on) = super::super::select::join_expr(op) {
+            // The enclosing alias takes effect only after its ON clauses.
+            for instance in &mut instances[start..right] {
+                if !instance.outer_alias_hidden {
+                    instance.local_on.push(on);
+                }
+            }
         }
     }
 }

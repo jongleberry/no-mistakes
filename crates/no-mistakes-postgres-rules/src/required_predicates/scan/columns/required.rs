@@ -52,6 +52,10 @@ fn owns_column(
     catalog: &SchemaCatalog,
 ) -> bool {
     if let Some(qualified) = &test.qualified_relation {
+        // A schemaless bare key is a lookup fallback, not evidence of identity.
+        if catalog.table(qualified).is_none() && catalog.declared_schema().is_none() {
+            return false;
+        }
         return catalog
             .relation(&select.relations[index].table)
             .zip(catalog.relation(qualified))

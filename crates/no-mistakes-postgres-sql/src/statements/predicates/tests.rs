@@ -334,10 +334,8 @@ fn aliased_nested_join_hides_child_aliases_and_column_aliases_from_outer_where()
         .iter()
         .find(|rel| rel.table == "events")
         .unwrap();
-    assert!(
-        events_shadowed.constrained_columns.is_empty(),
-        "{events_shadowed:?}"
-    );
+    // The local ON binds e.a. The outer e.b belongs only to other.
+    assert_eq!(events_shadowed.constrained_columns, ["a"]);
     let other = shadowed.selects[0]
         .relations
         .iter()

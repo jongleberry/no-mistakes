@@ -1,0 +1,11 @@
+SELECT * FROM (items i JOIN logs l ON i.deleted_at IS NULL) AS j;
+SELECT * FROM (items i LEFT JOIN logs l ON i.deleted_at IS NULL) AS j;
+SELECT * FROM (items i RIGHT JOIN logs l ON i.deleted_at IS NULL) AS j;
+SELECT * FROM (items i FULL JOIN logs l ON i.deleted_at IS NULL) AS j;
+SELECT * FROM items i JOIN logs l ON i.deleted_at IS NULL;
+SELECT * FROM items i LEFT JOIN logs l ON i.deleted_at IS NULL;
+SELECT * FROM items i RIGHT JOIN logs l ON i.deleted_at IS NULL;
+SELECT * FROM items i FULL JOIN logs l ON i.deleted_at IS NULL;
+SELECT * FROM (logs l RIGHT JOIN items i ON i.deleted_at IS NULL) AS j;
+SELECT * FROM items WHERE NOT (deleted_at IS NULL);
+SELECT * FROM items WHERE note = 'deleted_at IS NULL';

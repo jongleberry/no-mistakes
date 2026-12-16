@@ -2,11 +2,9 @@ mod hits;
 mod nulls;
 mod refs;
 mod sets;
-mod types;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
+mod types;
 use crate::idents::unwrap_expr;
 use hits::{absorb, column_hit, from_hit};
 use sqlparser::ast::{BinaryOperator, Expr, InTarget};
@@ -54,14 +52,16 @@ pub(super) fn constrain_projected(
             };
             let mut cols = Cols::default();
             let mut inner_scope = None;
-            if let Some(on) = instance.on.filter(|_| instance.joined) {
-                let mut on_cols = columns_from_expr(on, &inner_ctx);
-                if instance.outer_join_column_aliases.is_some() {
-                    cols.null_columns = std::mem::take(&mut on_cols.null_columns);
-                    inner_scope = build_inner_scope(on_cols);
-                } else {
-                    cols = on_cols;
-                }
+            for on in &instance.local_on {
+                cols = sets::union(cols, columns_from_expr(on, &inner_ctx));
+            }
+            for &(predicate, column, peer) in &instance.row_pairs {
+                absorb(&mut cols, predicate, column, peer, &inner_ctx);
+            }
+            if instance.outer_join_column_aliases.is_some() {
+                let mut local = std::mem::take(&mut cols);
+                cols.null_columns = std::mem::take(&mut local.null_columns);
+                inner_scope = build_inner_scope(local);
             }
             for extra in &instance.extra_on {
                 let extra_ctx = Ctx {

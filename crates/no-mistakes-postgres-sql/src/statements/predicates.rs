@@ -112,6 +112,7 @@ fn relations_for(
                 &mut gathered,
                 projection,
             );
+            gather::rows::record(&mut gathered.instances, start, right, &join.join_operator);
             let after_right = gathered.instances.len();
             gather::record_using_peers(
                 &mut gathered.instances,

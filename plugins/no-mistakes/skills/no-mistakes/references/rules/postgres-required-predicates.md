@@ -116,6 +116,13 @@ on an outer query does not exempt an unbounded inner read.
 A standalone `TABLE topics` reads `topics` without a predicate and is checked
 like `SELECT * FROM topics`. Each statement reports its own source line.
 
+Existing configurations can report additional missing filters. For example,
+`WHERE NOT (deleted_at IS NULL)` selects rows with a deletion timestamp, and
+`WHERE note = 'deleted_at IS NULL'` compares text. Neither guarantees that
+`deleted_at` is null. A filter on `archive.items.deleted_at` can satisfy a
+requirement on bare `items` only when the catalog resolves both names to the
+same table through an exact qualified key or a matching declared schema.
+
 For a simple unqualified `column IS NULL` requirement, each occurrence of
 the configured table must have that filter. In a join, qualify the column
 with its table alias so ownership is clear. For example, `r.deleted_at IS NULL`
@@ -339,6 +346,18 @@ SELECT id FROM events WHERE account_id = $1;
 SELECT id FROM events WHERE account_id = ANY($1::uuid[]) AND kind = 'login';
 UPDATE orders SET status = 'paid' WHERE account_id = $1 AND id = $2;
 ```
+
+Parenthesized joins follow the same rules as top-level joins. An alias on
+the result takes effect after the join's own `ON` condition.
+
+For `requireColumns`, an inner join on
+`(r.tenant_id, r.id) = (o.tenant_id, o.id)` constrains `r.tenant_id` just
+as the two scalar equalities joined by `AND` do. Either operand can come
+first. The rule pairs equal-length tuples by position and credits only
+same-named columns qualified by distinct, identifiable sources on opposite
+sides. Swapping just the right columns loses that proof. This applies to
+direct equality and `AND` conjuncts, excluding outer joins, disjunctions
+and other comparison operators.
 
 `INNER JOIN` `ON` predicates constrain both sides. Outer-join `ON` predicates count only for the non-preserved side; `FULL JOIN` does not constrain either side.
 A schema-qualified `public.events` matches `events`. A CTE named `events` is

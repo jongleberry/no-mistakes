@@ -64,7 +64,7 @@ pub(super) fn walk_nested<'a>(
         .flat_map(|a| a.columns.iter().map(|c| ident_key(&c.name)))
         .collect();
     let own_has_col_aliases = !alias_cols.is_empty();
-    let alias_hidden = scope.hidden_alias || alias.is_some();
+
     let next_join_alias = scope.join_alias.or_else(|| alias.as_ref().map(|a| &a.name));
     let next_has_col_aliases = scope.join_has_column_aliases || own_has_col_aliases;
     walk_relation(
@@ -72,7 +72,6 @@ pub(super) fn walk_nested<'a>(
         WalkScope {
             joined: if alias.is_some() { false } else { scope.joined },
             on: if alias.is_some() { None } else { scope.on },
-            hidden_alias: alias_hidden,
             join_alias: next_join_alias,
             join_has_column_aliases: next_has_col_aliases,
         },
@@ -87,12 +86,12 @@ pub(super) fn walk_nested<'a>(
             inner_using_layout = true;
             gathered.outputs.opaque();
         }
+        let right = gathered.instances.len();
         walk_relation(
             &join.relation,
             WalkScope {
                 joined: join_filters_right(&join.join_operator),
                 on: select::join_expr(&join.join_operator),
-                hidden_alias: alias_hidden,
                 join_alias: next_join_alias,
                 join_has_column_aliases: next_has_col_aliases,
             },
@@ -100,6 +99,7 @@ pub(super) fn walk_nested<'a>(
             gathered,
             projection,
         );
+        super::record_nested_on(&mut gathered.instances, start, right, &join.join_operator);
         inner_col_aliases.extend(std::mem::take(&mut gathered.nested_col_aliases));
         inner_using_layout |= std::mem::replace(&mut gathered.nested_using_layout, false);
         let after_right = gathered.instances.len();
@@ -123,6 +123,9 @@ pub(super) fn walk_nested<'a>(
     gathered.nested_using_layout = saved_nested_using || inner_using_layout;
     if let Some(own_alias) = alias {
         let end = gathered.instances.len();
+        for instance in &mut gathered.instances[start..end] {
+            instance.outer_alias_hidden = true;
+        }
         gathered.outputs.truncate(output_start);
         gathered.outputs.opaque();
         let group_all_base = gathered.all_base;

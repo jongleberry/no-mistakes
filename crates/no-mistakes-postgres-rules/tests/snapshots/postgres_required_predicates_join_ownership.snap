@@ -1,0 +1,263 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "nested-on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 10,
+          "message": "queries.sql:10: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items WHERE NOT (deleted_at IS NULL);",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 11,
+          "message": "queries.sql:11: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items WHERE note = 'deleted_at IS NULL';",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM (items i LEFT JOIN logs l ON i.deleted_at IS NULL) AS j;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM (items i FULL JOIN logs l ON i.deleted_at IS NULL) AS j;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items i LEFT JOIN logs l ON i.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 8,
+          "message": "queries.sql:8: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items i FULL JOIN logs l ON i.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 9,
+          "message": "queries.sql:9: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM (logs l RIGHT JOIN items i ON i.deleted_at IS NULL) AS j;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "row-join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 10,
+          "message": "queries.sql:10: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r LEFT JOIN owners o ON (r.tenant_id, r.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 12,
+          "message": "queries.sql:12: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (tenant_id, o.id);",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 13,
+          "message": "queries.sql:13: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN public.owners ON (r.tenant_id, r.id) = (public.owners.tenant_id, owners.id);",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 4,
+          "message": "queries.sql:4: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (o.id, o.tenant_id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 5,
+          "message": "queries.sql:5: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.owner_id, r.id) = (o.tenant_id, o.id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 6,
+          "message": "queries.sql:6: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (o.tenant_id, o.id) OR r.id = o.id WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 7,
+          "message": "queries.sql:7: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) <> (o.tenant_id, o.id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 8,
+          "message": "queries.sql:8: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (x.tenant_id, x.id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        },
+        {
+          "file": "queries.sql",
+          "import": "r.tenant_id",
+          "line": 9,
+          "message": "queries.sql:9: SELECT on records does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM records r JOIN owners o ON (r.tenant_id, r.id) = (r.tenant_id, r.id) WHERE o.tenant_id = $1;",
+          "target": "records"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema-declared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items CROSS JOIN archive.items WHERE archive.items.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items i JOIN items j ON i.id = j.id WHERE j.deleted_at IS NULL;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema-exact": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items CROSS JOIN archive.items WHERE archive.items.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items i JOIN items j ON i.id = j.id WHERE j.deleted_at IS NULL;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema-peer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items CROSS JOIN archive.items WHERE archive.items.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items WHERE public.items.deleted_at IS NULL;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM items i JOIN items j ON i.id = j.id WHERE j.deleted_at IS NULL;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

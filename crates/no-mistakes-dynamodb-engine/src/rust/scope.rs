@@ -4,7 +4,6 @@ mod branches;
 mod futures;
 use crate::facts::DynamoOperationFact;
 pub(super) use branches::BuilderScope;
-pub(super) use futures::is_residual;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use syn::{Expr, FnArg, Pat, Signature};

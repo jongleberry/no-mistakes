@@ -424,6 +424,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\");",
           "target": "invalid-index"
+        },
+        {
+          "file": "tail.rs",
+          "line": 2,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byStatus\").key_condition_expression(\"pk = :p\").consistent_read(true);",
+          "target": "gsi-strong-read"
         }
       ],
       "warnings": []

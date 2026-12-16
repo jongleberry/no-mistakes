@@ -1,3 +1,4 @@
+p# no-mistakes-disable-file duplication
 def send_order(order)
   id = order.id
   amount = order.amount

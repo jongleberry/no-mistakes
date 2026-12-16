@@ -93,3 +93,41 @@ fn rust_block_doc_fences_span_ordinary_multiline_comment_gaps() {
     assert_eq!(docs[0].0.directive, DisableDirective::Line { line: 8 });
     assert!(docs[0].1);
 }
+
+#[test]
+fn rust_ordinary_comments_preserve_adjacent_directives_and_code_boundaries() {
+    let source = include_str!(
+        "../../../../../../fixtures/rules/disable-directive-audit/comment-boundaries.rs"
+    );
+    let items = audit_directives_for_path(source, Path::new("example.rs"), None);
+    let records: Vec<_> = items
+        .iter()
+        .map(|(item, doc)| (item.rule.as_str(), item.directive, *doc))
+        .collect();
+    assert_eq!(
+        records,
+        [
+            ("duplication", DisableDirective::File { line: 4 }, false),
+            ("duplication", DisableDirective::Line { line: 7 }, false),
+            ("duplication", DisableDirective::Line { line: 10 }, false),
+            ("another", DisableDirective::Line { line: 10 }, false),
+            ("duplication", DisableDirective::Line { line: 5 }, true),
+        ]
+    );
+}
+
+#[test]
+fn ruby_adjacent_hash_keeps_leading_only_directives_out_of_code() {
+    let source = include_str!("../../../../../../fixtures/rules/disable-directive-audit/inline.rb");
+    let items = audit_directives_for_path(source, Path::new("example.rb"), None);
+    assert_eq!(
+        items
+            .into_iter()
+            .map(|(item, _)| item.directive)
+            .collect::<Vec<_>>(),
+        [
+            DisableDirective::Line { line: 3 },
+            DisableDirective::NextLine { line: 4 },
+        ]
+    );
+}

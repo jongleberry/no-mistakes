@@ -2,14 +2,13 @@ use super::{disable_directives, NamedDisableDirective};
 use crate::codebase::rules::test_no_duplicate_bodies;
 use std::path::Path;
 
+#[path = "host_tree_comments.rs"]
+mod host_tree_comments;
 #[path = "rust_docs.rs"]
 mod rust_docs;
 #[path = "rust_scan.rs"]
 mod rust_scan;
-#[path = "host_tree_comments.rs"]
-mod host_tree_comments;
 use host_tree_comments::host_comments;
-use rust_scan::{expose_block_comment, rust_literal_end};
 
 /// Audit only comments in the host language, never documentation examples or literals.
 pub(crate) fn audit_directives_for_path(
@@ -28,14 +27,7 @@ pub(crate) fn audit_directives_for_path(
         return ordinary(disable_directives(&markdown_comments(source), false));
     }
     if extension.eq_ignore_ascii_case("rs") {
-        let (comments, blocks) = rust_comments(source);
-        let mut found = ordinary(disable_directives(&comments, false));
-        found.extend(
-            rust_docs::directives(&comments, source, &blocks)
-                .into_iter()
-                .map(|item| (item, true)),
-        );
-        return found;
+        return rust_scan::directives(source);
     }
     let host = if extension.eq_ignore_ascii_case("rb") {
         Some(tree_sitter_ruby::LANGUAGE.into())
@@ -98,66 +90,4 @@ fn markdown_comments(source: &str) -> String {
         }
     }
     String::from_utf8(output).expect("mask preserves UTF-8")
-}
-
-pub(super) fn rust_comments(source: &str) -> (String, Vec<std::ops::Range<usize>>) {
-    let mut docs = Vec::new();
-    let bytes = source.as_bytes();
-    let mut output = bytes.to_vec();
-    mask(&mut output);
-    let mut index = 0;
-    let preamble = source.trim_start_matches('\u{FEFF}');
-    if preamble.starts_with("#!") && !preamble.starts_with("#![") {
-        let start = source.len() - preamble.len();
-        output[start..start + 2].copy_from_slice(b"#!");
-        index = start + preamble.find('\n').unwrap_or(preamble.len());
-    }
-    while index < bytes.len() {
-        if bytes[index..].starts_with(b"//") {
-            let start = index;
-            index += bytes[index..]
-                .iter()
-                .position(|byte| *byte == b'\n')
-                .unwrap_or(bytes.len() - index);
-            output[start..index].copy_from_slice(&bytes[start..index]);
-        } else if bytes[index..].starts_with(b"/*") {
-            let start = index;
-            let doc = bytes[index..].starts_with(b"/*!")
-                || (bytes[index..].starts_with(b"/**")
-                    && !bytes[index..].starts_with(b"/***")
-                    && !bytes[index..].starts_with(b"/**/"));
-            // Keep the outer framing so a license header is still a comment
-            // before a file directive; nested framing stays masked.
-            output[index..index + 2].copy_from_slice(b"/*");
-            index += 2;
-            let mut depth = 1;
-            while index < bytes.len() && depth > 0 {
-                if bytes[index..].starts_with(b"/*") {
-                    depth += 1;
-                    index += 2;
-                } else if bytes[index..].starts_with(b"*/") {
-                    depth -= 1;
-                    if depth == 0 {
-                        output[index..index + 2].copy_from_slice(b"*/");
-                    }
-                    index += 2;
-                } else {
-                    index += 1;
-                }
-            }
-            if doc {
-                docs.push(start..index);
-            } else {
-                expose_block_comment(bytes, &mut output, start, index);
-            }
-        } else if let Some(end) = rust_literal_end(bytes, index) {
-            index = end;
-        } else {
-            index += 1;
-        }
-    }
-    (
-        String::from_utf8(output).expect("mask preserves UTF-8"),
-        docs,
-    )
 }

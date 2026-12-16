@@ -207,7 +207,7 @@ fn duplication_followups_json_matches_snapshot() {
     assert!(messages("crate-root").contains("b_renamed_metavariables.rs:1–10 (65 "));
     assert!(!messages("crate-root").contains("c_named_root.rs:1–10"));
     // Ordinary block comments suppress; doc comments and strings do not.
-    assert_eq!(suppressed("rust-block"), 2);
+    assert_eq!(suppressed("rust-block"), 3);
     assert!(messages("rust-block").contains("d_doc_block.rs"));
     assert!(messages("rust-block").contains("f_string_literal.rs"));
     // A hash inside a string or heredoc is not a comment.

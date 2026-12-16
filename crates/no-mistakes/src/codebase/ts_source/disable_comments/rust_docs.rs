@@ -4,43 +4,21 @@ use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
 use std::ops::Range;
 
 pub(super) fn directives(
-    comments: &str,
     source: &str,
-    blocks: &[Range<usize>],
+    docs: Vec<(Range<usize>, bool)>,
 ) -> Vec<NamedDisableDirective> {
-    let mut docs = Vec::new();
-    let mut offset = 0;
-    for line in comments.split_inclusive('\n') {
-        if let Some(start) = line.find("//") {
-            let comment = &line[start..];
-            if (comment.starts_with("///") && !comment.starts_with("////"))
-                || comment.starts_with("//!")
-            {
-                docs.push((offset + start..offset + line.len(), comment.as_bytes()[2]));
-            }
-        }
-        offset += line.len();
-    }
-    docs.extend(blocks.iter().map(|range| {
-        let kind = if source.as_bytes()[range.start + 2] == b'!' {
-            b'!'
-        } else {
-            b'/'
-        };
-        (range.clone(), kind)
-    }));
-    docs.sort_by_key(|(range, _)| range.start);
     let mut found = Vec::new();
     let mut group = Vec::new();
     let mut kind = None;
     let mut previous = 0;
     let mut line = 1;
-    for (range, next) in docs {
-        if kind != Some(next) || has_code(&comments[previous..range.start]) {
+    for (range, code_before) in docs {
+        let inner = source.as_bytes()[range.start + 2] == b'!';
+        if kind != Some(inner) || code_before {
             collect(&group, &mut found);
             group.clear();
         }
-        kind = Some(next);
+        kind = Some(inner);
         let text = &source[range.clone()];
         let block = text.starts_with("/*");
         let body = if block {
@@ -65,26 +43,6 @@ pub(super) fn directives(
     }
     collect(&group, &mut found);
     found
-}
-
-fn has_code(mut gap: &str) -> bool {
-    loop {
-        gap = gap.trim_start_matches(['\u{FEFF}', ' ', '\t', '\r', '\n']);
-        if let Some(comment) = gap.strip_prefix("/*") {
-            // A later lexer-proven doc span implies this ordinary comment
-            // closed; an unterminated comment would consume that span.
-            gap = comment
-                .split_once("*/")
-                .expect("complete inter-doc block comment")
-                .1;
-        } else if let Some(comment) = gap.strip_prefix("//") {
-            // An exposed block comment can share its line with the next doc
-            // span, so a missing newline means the gap ends inside the comment.
-            gap = comment.split_once('\n').map_or("", |(_, rest)| rest);
-        } else {
-            return !gap.is_empty();
-        }
-    }
 }
 
 fn collect(lines: &[(u32, &str)], found: &mut Vec<NamedDisableDirective>) {

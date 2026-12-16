@@ -107,6 +107,8 @@ without selectors. Remove each reported `queues.jobStateAsRecord.allowPaths`
 entry. Use `advise` for non-failing reports or `ignore` to turn them off.
 Only a suppressed finding counts, including for overlapping globs.
 Partial checks cannot prove staleness. Invalid globs fail config loading.
+After removing a baselined exception, run a complete check with
+`--write-baseline` to retire its advisory. Restoring it then counts as new.
 
 ## Related rules
 

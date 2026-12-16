@@ -310,3 +310,13 @@ fn queue_allow_paths_failed_check_json_snapshot() {
         &[("parse", root.clone(), root.join("failed.yml"))],
     );
 }
+
+#[test]
+fn queue_allow_paths_unknown_defaults_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-unknown");
+    assert_saved_fixture(
+        "queue_allow_paths_unknown_defaults",
+        &[("unknown", root.clone(), root.join("unknown.yml"))],
+    );
+}

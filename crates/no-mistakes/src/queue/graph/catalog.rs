@@ -12,7 +12,10 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> anyhow::Result<(ProjectReport, Vec<crate::codebase::rules::RuleFinding>)> {
+) -> anyhow::Result<(
+    ProjectReport,
+    crate::codebase::rules::allow_audit::QueueAuditResult,
+)> {
     let (mut report, mut findings) = analyze_with(
         root,
         tsconfig_catalog,
@@ -26,7 +29,7 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
                 .audit
                 .as_ref()
                 .filter(|_| shared.queue_paths.is_some())
-                .map_or_else(Vec::new, |audit| {
+                .map_or_else(Default::default, |audit| {
                     crate::codebase::rules::allow_audit::queues::finish(
                         root,
                         config,
@@ -45,7 +48,7 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
         .any(|failure| failure.consumer == "queues")
     {
         report.check.clear();
-        findings.clear();
+        findings = Default::default();
     }
     Ok((report, findings))
 }

@@ -30,6 +30,17 @@ pub(super) fn judge_file_defaults(
 ) -> Vec<RetentionNote> {
     let mut out = Vec::new();
     for defaults in &file.queue_defaults {
+        if policy
+            .require
+            .iter()
+            .any(|&key| match defaults.evidence.retention.get(key) {
+                Some(RetentionValue::Unknown) => true,
+                None => defaults.evidence.open,
+                _ => false,
+            })
+        {
+            allow.abstains();
+        }
         let queue_name = resolved_default_queue_name(file, defaults);
         let false_keys = policy
             .require
@@ -67,7 +78,7 @@ pub(super) fn judge_site(
 ) -> SiteJudgment {
     let unresolved = site.binding.is_some() && site.queue_name.is_none();
     if unresolved && !defaults.has_unresolved_queue(path, site) {
-        allow.abstains();
+        // The extractor also records non-queue calls such as Set.add().
         return SiteJudgment::default();
     }
     let mut explicit_unbounded = Vec::new();

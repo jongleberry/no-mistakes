@@ -1,0 +1,11 @@
+version: 2
+reportUnusedAllowEntries: report
+projects:
+  dispatch:
+    root: .
+    queues:
+      enqueues: ["*.ts"]
+      workers: ["*.ts"]
+queues:
+  unboundedJobRetention:
+    allowPaths: [defaults.ts]

@@ -7,6 +7,23 @@ use crate::queue::boundary::QueueAudit;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
+#[derive(Default)]
+pub struct QueueAuditResult {
+    pub findings: Vec<RuleFinding>,
+    profiles: std::collections::BTreeSet<String>,
+}
+
+impl QueueAuditResult {
+    pub fn complete(self, config: &NoMistakesConfig) -> Vec<RuleFinding> {
+        if !self.profiles.is_empty() {
+            config
+                .unused_allow_policies
+                .complete_queue_audits(self.profiles);
+        }
+        self.findings
+    }
+}
+
 pub(crate) fn prepare(config: &NoMistakesConfig) -> Option<QueueAudit> {
     let queues = &config.queues;
     let state = queues
@@ -18,12 +35,13 @@ pub(crate) fn prepare(config: &NoMistakesConfig) -> Option<QueueAudit> {
         .as_ref()
         .filter(|p| p.is_enabled())
         .map_or(0, |p| p.allow_paths.len());
-    (config.report_unused_allow_entries != DisableDirectivePolicy::Ignore && state + retention > 0)
-        .then(|| QueueAudit {
-            state: AllowUsage::new(state),
-            retention: AllowUsage::new(retention),
-            incomplete: false.into(),
-        })
+    (config.report_unused_allow_entries != DisableDirectivePolicy::Ignore
+        && (state + retention > 0 || config.baseline_ratchet.is_some()))
+    .then(|| QueueAudit {
+        state: AllowUsage::new(state),
+        retention: AllowUsage::new(retention),
+        incomplete: false.into(),
+    })
 }
 
 pub(crate) fn finish(
@@ -33,9 +51,9 @@ pub(crate) fn finish(
     audit: &QueueAudit,
     files: &[std::path::PathBuf],
     test_scope: &dyn crate::queue::TestScopeMatcher,
-) -> Vec<RuleFinding> {
+) -> QueueAuditResult {
     if audit.incomplete.load(Ordering::Relaxed) {
-        return Vec::new();
+        return QueueAuditResult::default();
     }
     // Queue seed filtering has already examined every discovered source. An
     // inventory file outside discovery has no such proof, even for a clean seed.
@@ -47,20 +65,27 @@ pub(crate) fn finish(
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
     {
         if !checked.contains(path) {
-            return Vec::new();
+            return QueueAuditResult::default();
         }
         if !test_scope.is_match(root, path) {
             any = true;
         }
     }
     if !any {
-        return Vec::new();
+        return QueueAuditResult::default();
     }
-    let mut out = Vec::new();
+    let mut out = QueueAuditResult::default();
     let mut emit = |rule: &str, key: &str, selectors: &[String], usage: &AllowUsage| {
+        // Keep the profile stable when the last selector disappears.
+        let profile = format!("allow-audit:queues:{key}");
+        if config.baseline_ratchet.is_some()
+            && config.report_unused_allow_entries == DisableDirectivePolicy::Advise
+        {
+            out.profiles.insert(profile.clone());
+        }
         for index in usage.unused() {
             let (anchor, line) = queue_entry(root, config, sources, key, index);
-            out.push(stale_finding(
+            let finding = stale_finding(
                 &anchor,
                 (
                     &config.unused_allow_policies,
@@ -70,7 +95,13 @@ pub(crate) fn finish(
                 "allowPaths",
                 selectors[index].clone(),
                 line,
-            ));
+            );
+            if out.profiles.contains(&profile) {
+                config
+                    .unused_allow_policies
+                    .record_profile(&finding, &profile);
+            }
+            out.findings.push(finding);
         }
     };
     if let Some(policy) = &config.queues.job_state_as_record {
@@ -81,7 +112,12 @@ pub(crate) fn finish(
             &audit.state,
         );
     }
-    if let Some(policy) = &config.queues.unbounded_job_retention {
+    if let Some(policy) = config
+        .queues
+        .unbounded_job_retention
+        .as_ref()
+        .filter(|p| p.is_enabled())
+    {
         emit(
             "unbounded-job-retention",
             "unboundedJobRetention",

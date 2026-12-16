@@ -1,6 +1,7 @@
-use super::{CheckTask, RuleFinding};
+use super::CheckTask;
 use anyhow::Result;
 use no_mistakes::codebase::check_facts::CheckFactMap;
+use no_mistakes::codebase::rules::allow_audit::QueueAuditResult;
 use no_mistakes::codebase::rules::{suppress_domain_findings_with_sources, SuppressionTarget};
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::NoMistakesConfig;
@@ -14,7 +15,7 @@ pub fn run_queue_check(
     facts: &CheckFactMap,
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     sources: &SourceStore,
-) -> Result<(CheckTask<Vec<CheckFinding>>, Vec<RuleFinding>)> {
+) -> Result<(CheckTask<Vec<CheckFinding>>, QueueAuditResult)> {
     let (result, duration) = no_mistakes::diagnostics::measure_if_enabled(
         "analysis.queues",
         no_mistakes::diagnostics::TimingKind::Parallel,
@@ -50,7 +51,12 @@ pub fn run_queue_check(
                 let analysis_warnings = warnings.iter().map(format_aggregate_warning).collect();
                 (report.check, analysis_warnings, suppressed, audit)
             } else {
-                (Vec::new(), Vec::new(), Vec::new(), Vec::new())
+                (
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    QueueAuditResult::default(),
+                )
             })
         },
     );

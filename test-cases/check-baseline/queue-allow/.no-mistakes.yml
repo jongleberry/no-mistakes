@@ -1,0 +1,14 @@
+version: 2
+baselineRatchet: baseline.json
+reportUnusedAllowEntries: advise
+projects:
+  dispatch:
+    root: .
+    queues:
+      enqueues: [clean.ts]
+      workers: [clean.ts]
+queues:
+  jobStateAsRecord:
+    allowPaths: [clean.ts]
+  unboundedJobRetention:
+    allowPaths: [clean.ts]

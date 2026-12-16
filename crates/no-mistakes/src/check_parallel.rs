@@ -176,6 +176,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
     let queues = queues.map(|(task, audit)| {
         if audit_queues && session.check_failures().is_empty() {
             if let Ok(output) = &mut rules {
+                let audit = audit.complete(config);
                 output
                     .suppression_sources
                     .extend(std::iter::repeat_n(None, audit.len()));

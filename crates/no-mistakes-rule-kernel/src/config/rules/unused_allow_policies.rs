@@ -29,7 +29,10 @@ impl UnusedAllowKey {
 ///
 /// Equality ignores recorded findings so two configs compare by declared settings.
 #[derive(Clone, Debug, Default)]
-pub struct UnusedAllowPolicies(Arc<OnceLock<DashMap<UnusedAllowKey, UnusedAllowEvidence>>>);
+pub struct UnusedAllowPolicies(
+    Arc<OnceLock<DashMap<UnusedAllowKey, UnusedAllowEvidence>>>,
+    Arc<OnceLock<BTreeSet<String>>>,
+);
 
 #[derive(Debug)]
 struct UnusedAllowEvidence {
@@ -62,6 +65,14 @@ impl DisableDirectivePolicy {
 }
 
 impl UnusedAllowPolicies {
+    pub fn complete_queue_audits(&self, profiles: BTreeSet<String>) {
+        self.1.get_or_init(|| profiles);
+    }
+
+    pub fn completed_queue_audits(&self) -> impl Iterator<Item = &String> {
+        self.1.get().into_iter().flatten()
+    }
+
     pub fn record(&self, finding: &RuleFinding, policy: DisableDirectivePolicy) {
         let map = self.0.get_or_init(DashMap::new);
         let key = UnusedAllowKey::from_finding(finding);

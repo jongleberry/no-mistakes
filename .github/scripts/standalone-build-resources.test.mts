@@ -16,8 +16,7 @@ function rustFiles(dir, out = []) {
   return out;
 }
 
-test("unit-test modules are split across three compile shards", () => {
-  const counts = { 0: 0, 1: 0, 2: 0 };
+function countModules(files, counts) {
   const shardLine =
     /^(\s*)#\[cfg\(all\(test, any\(nm_shard_all, nm_shard_(\d)(?:, nm_shard_postgres_source)?\)\)\)\]\s*$/;
   const exact = /^(\s*)#\[cfg\(test\)\]\s*$/;
@@ -25,11 +24,6 @@ test("unit-test modules are split across three compile shards", () => {
   const modRe = /^(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z0-9_]+)\b/;
   const includeRe = /^include!\("([^"]+)"\)\s*;\s*$/;
   let helpers = 0;
-  const files = [
-    ...rustFiles(join(root, "crates/no-mistakes/src")),
-    ...rustFiles(join(root, "crates/no-mistakes-invocation/src")),
-    ...rustFiles(join(root, "crates/no-mistakes-postgres-sql/src")),
-  ];
   for (const file of files) {
     const lines = readFileSync(file, "utf8").split("\n");
     for (let index = 0; index < lines.length; index += 1) {
@@ -52,13 +46,34 @@ test("unit-test modules are split across three compile shards", () => {
       if (governs) helpers += 1;
     }
   }
-  const total = counts[0] + counts[1] + counts[2];
-  // The engine compiles its moved annotation tests once with nm_shard_all.
-  // The three standalone builds retain 1,171 sharded modules after #4715.
-  assert.ok(total >= 1171, String(total));
-  for (const id of ["0", "1", "2"]) assert.ok(counts[id] >= total * 0.2, `${id}=${counts[id]}`);
   assert.ok(helpers > 0);
   assert.ok(helpers < 300, String(helpers));
+}
+
+test("unit-test modules are split across three compile shards", () => {
+  const counts = { 0: 0, 1: 0, 2: 0 };
+  const splitCrates = [
+    "no-mistakes-postgres-engine",
+    "no-mistakes-ts-analysis",
+    "no-mistakes-ts-facts",
+  ];
+  // Count shard attributes across crate moves, including crates built with nm_shard_all.
+  // Check plain #[cfg(test)] helpers separately to preserve the original helper limit.
+  countModules(
+    [
+      ...rustFiles(join(root, "crates/no-mistakes/src")),
+      ...rustFiles(join(root, "crates/no-mistakes-invocation/src")),
+      ...rustFiles(join(root, "crates/no-mistakes-postgres-sql/src")),
+    ],
+    counts,
+  );
+  countModules(
+    splitCrates.flatMap((name) => rustFiles(join(root, "crates", name, "src"))),
+    counts,
+  );
+  const total = counts[0] + counts[1] + counts[2];
+  assert.ok(total > 1200, String(total));
+  for (const id of ["0", "1", "2"]) assert.ok(counts[id] >= total * 0.2, `${id}=${counts[id]}`);
   const mainBuildRs = readFileSync(join(root, "crates/no-mistakes/build.rs"), "utf8");
   assert.match(mainBuildRs, /nm_shard_all/);
   assert.match(mainBuildRs, /NM_TEST_SHARD must be 0, 1, 2, or postgres-source/);
@@ -66,12 +81,7 @@ test("unit-test modules are split across three compile shards", () => {
   assert.match(sqlBuildRs, /nm_shard_all/);
   assert.match(sqlBuildRs, /NM_POSTGRES_SQL_TEST_SHARD must be postgres-source/);
   assert.doesNotMatch(sqlBuildRs, /rerun-if-env-changed=NM_TEST_SHARD/);
-  for (const crateName of [
-    "no-mistakes-invocation",
-    "no-mistakes-postgres-engine",
-    "no-mistakes-ts-analysis",
-    "no-mistakes-ts-facts",
-  ]) {
+  for (const crateName of ["no-mistakes-invocation", ...splitCrates]) {
     const crateBuildRs = readFileSync(join(root, "crates", crateName, "build.rs"), "utf8");
     assert.match(crateBuildRs, /nm_shard_all/, crateName);
     assert.match(crateBuildRs, /rerun-if-changed=build\.rs/, crateName);

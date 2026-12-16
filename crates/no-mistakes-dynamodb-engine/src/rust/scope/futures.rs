@@ -30,6 +30,21 @@ fn is_box_pin(func: &Expr) -> bool {
         }
 }
 
+#[derive(Clone)]
+pub(in crate::rust) struct Effects {
+    pub(in crate::rust) success: Bindings,
+    pub(in crate::rust) errors: Vec<Bindings>,
+}
+
+pub(in crate::rust) fn is_residual(expr: Option<&Expr>) -> bool {
+    let Some(expr) = expr else { return false };
+    let (path, kind) = match operand(expr) {
+        Expr::Call(c) => (&*c.func, "Err"),
+        path => (path, "None"),
+    };
+    matches!(path, Expr::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == kind))
+}
+
 impl RustCollector<'_> {
     pub(in crate::rust) fn start_return_scope(&mut self) {
         self.push_block_scopes();
@@ -41,7 +56,7 @@ impl RustCollector<'_> {
 
     // Visit the body once for findings. Captured assignments take effect
     // at the await site, inside whichever branch actually polls the future.
-    pub(in crate::rust) fn future_writes(&mut self, init: &Expr) -> Option<Bindings> {
+    pub(in crate::rust) fn future_writes(&mut self, init: &Expr) -> Option<Effects> {
         match operand(init) {
             Expr::Async(body) => {
                 self.start_return_scope();
@@ -49,12 +64,20 @@ impl RustCollector<'_> {
                 let scope = self.local_builder_scopes.last_mut().expect("async scope");
                 let returns = scope.returns.take().expect("async returns");
                 let mut joined = self.take_branch();
-                for path in returns {
+                let mut errors = Vec::new();
+                for (residual, path) in returns {
+                    if residual {
+                        errors.push(path);
+                        continue;
+                    }
                     self.push_block_scopes();
                     self.join_builder_branches(joined, path);
                     joined = self.take_branch();
                 }
-                Some(joined)
+                Some(Effects {
+                    success: joined,
+                    errors,
+                })
             }
             Expr::Path(path) => {
                 let name = path.path.get_ident()?.to_string();
@@ -69,7 +92,37 @@ impl RustCollector<'_> {
         }
     }
 
-    pub(in crate::rust) fn bind_future(&mut self, name: String, writes: Bindings) {
+    pub(in crate::rust) fn apply_await(&mut self, expr: &Expr, propagate: bool) -> bool {
+        let Expr::Await(node) = operand(expr) else {
+            return false;
+        };
+        let Some(Effects {
+            mut success,
+            errors,
+        }) = self.future_writes(&node.base)
+        else {
+            return false;
+        };
+        for path in errors {
+            self.push_block_scopes();
+            if propagate {
+                for (name, entry) in path {
+                    self.assign_local_builder(&name, entry);
+                }
+                self.record_exit(None, true);
+                self.take_branch();
+            } else {
+                self.join_builder_branches(success, path);
+                success = self.take_branch();
+            }
+        }
+        for (name, entry) in success {
+            self.assign_local_builder(&name, entry);
+        }
+        true
+    }
+
+    pub(in crate::rust) fn bind_future(&mut self, name: String, writes: Effects) {
         self.local_builder_scopes
             .last_mut()
             .expect("binding scope")

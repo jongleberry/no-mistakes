@@ -30,10 +30,13 @@ impl<'a> RustCollector<'a> {
             self.unresolved_send_lines
                 .push(mc.method.span().start().line);
         } else if accum.indexes.len() > 1 && built.table.known().is_some() {
-            for (name, mode) in accum.indexes {
+            for target in accum.indexes {
                 let mut alternative = built.clone();
-                alternative.consistent_read = mode;
-                alternative.index_name = crate::facts::StaticValue::Known(name);
+                alternative.consistent_read = target.mode;
+                alternative.consistent_read_uncertain = target.mode_uncertain;
+                alternative.index_name = target.index;
+                alternative.index_name_specified = target.specified;
+                alternative.index_name_uncertain = target.uncertain;
                 self.finish_fact(alternative, &chain, paginator, accum.cursor.clone());
             }
         } else {

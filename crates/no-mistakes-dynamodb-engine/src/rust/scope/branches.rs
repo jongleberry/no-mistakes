@@ -7,8 +7,8 @@ pub(in crate::rust) type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>
 #[derive(Default)]
 pub(in crate::rust) struct BuilderScope {
     exits: Option<LoopExits>,
-    pub(super) returns: Option<Vec<Bindings>>,
-    pub(super) futures: FxHashMap<String, Bindings>,
+    pub(super) returns: Option<Vec<(bool, Bindings)>>,
+    pub(super) futures: FxHashMap<String, super::futures::Effects>,
     pub(super) locals: Bindings,
     // Keep writes to outer bindings even if a later let shadows the name.
     writes: Bindings,
@@ -134,10 +134,10 @@ impl RustCollector<'_> {
     }
 
     pub(in crate::rust) fn record_break(&mut self, node: &syn::ExprBreak) {
-        self.record_exit(Some(node));
+        self.record_exit(Some(node), false);
     }
 
-    pub(in crate::rust) fn record_exit(&mut self, node: Option<&syn::ExprBreak>) {
+    pub(in crate::rust) fn record_exit(&mut self, node: Option<&syn::ExprBreak>, residual: bool) {
         let mut writes = Bindings::default();
         // Walk outwards: a nearer write wins, and a declaration hides only
         // writes made inside its lifetime, not earlier writes to the parent.
@@ -148,7 +148,7 @@ impl RustCollector<'_> {
             }
             let Some(node) = node else {
                 if let Some(paths) = &mut scope.returns {
-                    paths.push(writes);
+                    paths.push((residual, writes));
                     return;
                 }
                 continue;

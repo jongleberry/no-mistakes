@@ -1,6 +1,6 @@
 use super::builder_scalar::apply_scalar_setter;
 use super::builder_setters::{apply_structured_setter, finalize_batch_size};
-use super::scope::BuilderAccum;
+use super::scope::{BuilderAccum, ReadTarget};
 use crate::facts::{DynamoOpKind, DynamoOperationFact, StaticValue};
 use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
@@ -85,30 +85,26 @@ pub(super) fn apply_chain_setters(
                 local_vecs,
             );
         }
-        if !accum.indexes.is_empty() {
-            match name.as_str() {
-                "index_name" | "set_index_name" => {
-                    accum.indexes = fact
-                        .index_name
-                        .known()
-                        .into_iter()
-                        .flat_map(|index| {
-                            accum
-                                .indexes
-                                .iter()
-                                .map(move |(_, mode)| (index.clone(), mode.clone()))
-                        })
-                        .collect();
-                }
-                "consistent_read" | "set_consistent_read" => {
-                    accum.indexes = accum
-                        .indexes
-                        .iter()
-                        .map(|(index, _)| (index.clone(), fact.consistent_read.clone()))
-                        .collect();
-                }
-                _ => {}
-            }
+        if !accum.indexes.is_empty()
+            && matches!(
+                name.as_str(),
+                "index_name" | "set_index_name" | "consistent_read" | "set_consistent_read"
+            )
+        {
+            accum.indexes = std::mem::take(&mut accum.indexes)
+                .into_iter()
+                .map(|mut target| {
+                    if matches!(name.as_str(), "index_name" | "set_index_name") {
+                        target.index = fact.index_name.clone();
+                        target.specified = fact.index_name_specified;
+                        target.uncertain = fact.index_name_uncertain;
+                    } else {
+                        target.mode = fact.consistent_read.clone();
+                        target.mode_uncertain = fact.consistent_read_uncertain;
+                    }
+                    target
+                })
+                .collect();
         }
     }
 
@@ -170,15 +166,13 @@ pub(super) fn joined_indexes(
     a: &BuilderAccum,
     right: &DynamoOperationFact,
     b: &BuilderAccum,
-) -> BTreeSet<(String, StaticValue<bool>)> {
+) -> BTreeSet<ReadTarget> {
     let mut names = BTreeSet::new();
     for (fact, state) in [(left, a), (right, b)] {
         if !state.indexes.is_empty() {
             names.extend(state.indexes.iter().cloned());
-        } else if let Some(name) = fact.index_name.known() {
-            names.insert((name.clone(), fact.consistent_read.clone()));
         } else {
-            return BTreeSet::new();
+            names.insert(ReadTarget::from_fact(fact));
         }
     }
     names

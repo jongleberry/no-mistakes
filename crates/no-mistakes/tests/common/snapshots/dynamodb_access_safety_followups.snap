@@ -60,14 +60,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "query.rs",
-          "line": 62,
-          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": ".query()",
-          "target": "unanalyzable"
-        },
-        {
           "file": "query.ts",
           "line": 12,
           "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
@@ -81,14 +73,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "await client.send(new QueryCommand({ ...options, ...indexed }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "query.ts",
-          "line": 44,
-          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "await client.send(uncertain);",
           "target": "unanalyzable"
         }
       ],
@@ -106,11 +90,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "gsi-strong-read"
         },
         {
+          "file": "query.rs",
+          "line": 62,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
           "file": "query.ts",
           "line": 13,
           "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: true }));",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.ts",
+          "line": 44,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(uncertain);",
           "target": "gsi-strong-read"
         }
       ],
@@ -135,11 +135,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "gsi-strong-read"
         },
         {
+          "file": "query.rs",
+          "line": 62,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
           "file": "query.ts",
           "line": 13,
           "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: true }));",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.ts",
+          "line": 44,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(uncertain);",
           "target": "gsi-strong-read"
         }
       ],
@@ -182,10 +198,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.rs",
           "line": 62,
-          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": ".query()",
-          "target": "unanalyzable"
+          "target": "gsi-strong-read"
         },
         {
           "file": "query.ts",
@@ -214,10 +230,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "query.ts",
           "line": 44,
-          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "await client.send(uncertain);",
-          "target": "unanalyzable"
+          "target": "gsi-strong-read"
         }
       ],
       "warnings": []

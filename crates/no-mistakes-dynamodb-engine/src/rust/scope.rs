@@ -4,13 +4,35 @@ mod branches;
 mod futures;
 use crate::facts::DynamoOperationFact;
 pub(super) use branches::BuilderScope;
+pub(super) use futures::is_residual;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use syn::{Expr, FnArg, Pat, Signature};
 
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct ReadTarget {
+    pub(super) index: crate::facts::StaticValue<String>,
+    pub(super) specified: bool,
+    pub(super) uncertain: bool,
+    pub(super) mode: crate::facts::StaticValue<bool>,
+    pub(super) mode_uncertain: bool,
+}
+
+impl ReadTarget {
+    pub(super) fn from_fact(fact: &DynamoOperationFact) -> Self {
+        Self {
+            index: fact.index_name.clone(),
+            specified: fact.index_name_specified,
+            uncertain: fact.index_name_uncertain,
+            mode: fact.consistent_read.clone(),
+            mode_uncertain: fact.consistent_read_uncertain,
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 pub(super) struct BuilderAccum {
-    pub(super) indexes: std::collections::BTreeSet<(String, crate::facts::StaticValue<bool>)>,
+    pub(super) indexes: std::collections::BTreeSet<ReadTarget>,
     pub(super) cursor: Option<crate::flow_index::Request>,
     pub(super) request_item_tables: BTreeMap<String, Option<usize>>,
     pub(super) dynamic_request_items: bool,

@@ -5,8 +5,10 @@ impl RustCollector<'_> {
     pub(super) fn visit_control_boundary(&mut self, expr: &Expr) -> bool {
         match expr {
             Expr::Try(node) => {
-                syn::visit::visit_expr_try(self, node);
-                self.record_exit(None);
+                if !self.apply_await(&node.expr, true) {
+                    syn::visit::visit_expr_try(self, node);
+                    self.record_exit(None, true);
+                }
             }
             Expr::Break(node) => {
                 syn::visit::visit_expr_break(self, node);
@@ -18,14 +20,7 @@ impl RustCollector<'_> {
                 self.visit_block(&node.block);
                 self.pop_block_scopes();
             }
-            Expr::Await(node) => {
-                let Some(writes) = self.future_writes(&node.base) else {
-                    return false;
-                };
-                for (name, entry) in writes {
-                    self.assign_local_builder(&name, entry);
-                }
-            }
+            Expr::Await(_) => return self.apply_await(expr, false),
             _ => return false,
         }
         true

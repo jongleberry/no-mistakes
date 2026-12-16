@@ -93,7 +93,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         self.in_return_position = true;
         self.direct_return_call_line = node.expr.as_deref().and_then(unwrap_return_call_line);
         visit::visit_expr_return(self, node);
-        self.record_exit(None);
+        self.record_exit(None, super::scope::is_residual(node.expr.as_deref()));
         self.direct_return_call_line = prev;
         self.in_return_position = prev_ret;
     }

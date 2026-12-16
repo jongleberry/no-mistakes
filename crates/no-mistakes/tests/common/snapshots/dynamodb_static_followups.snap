@@ -408,6 +408,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "results": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "results.rs",
+          "line": 11,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\");",
+          "target": "invalid-index"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "review": {
     "exitCode": 1,
     "report": {

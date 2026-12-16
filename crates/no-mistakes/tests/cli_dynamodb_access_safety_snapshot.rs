@@ -31,6 +31,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 shadow.clone(),
                 shadow.join(".no-mistakes.yml"),
             ),
+            ("alias-ignore", shadow.clone(), shadow.join("ignore.yml")),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
             (
                 "factory-scope",
@@ -102,6 +103,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
             .len(),
         7
     );
+    assert_eq!(reports["alias-ignore"]["exitCode"], 1);
     assert_eq!(reports["ts-fail"]["exitCode"], 1);
     assert_eq!(reports["rust-fail"]["exitCode"], 1);
     assert_eq!(reports["warnings-report"]["exitCode"], 1);

@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin.ts",
+          "line": 16,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(request);",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "factory-scope": {
     "exitCode": 1,
     "report": {
@@ -473,10 +494,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "admin.ts",
           "line": 16,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "client.send(request);",
-          "target": "unanalyzable"
+          "target": "scan"
         },
         {
           "file": "admin.ts",

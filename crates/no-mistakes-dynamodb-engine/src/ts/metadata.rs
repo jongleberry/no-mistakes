@@ -20,11 +20,12 @@ impl TsCollector<'_> {
         if let Expression::Identifier(id) = unwrap_ast(init) {
             // Only command identity survives aliasing. A mutable item input
             // cannot justify a table-specific exception through another name.
-            if matches!(
-                self.lookup_command_var(id.name.as_str()).as_slice(),
-                [(CommandKind::NonItem, _)]
-            ) {
-                return vec![(CommandKind::NonItem, None)];
+            let mut entries = self.lookup_command_var(id.name.as_str());
+            if !entries.is_empty() {
+                for (_, input) in &mut entries {
+                    *input = None;
+                }
+                return entries;
             }
         }
         if let Some((op, input)) = self.match_command_new(init) {

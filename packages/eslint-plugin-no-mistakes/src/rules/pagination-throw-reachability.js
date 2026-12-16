@@ -1,6 +1,7 @@
 "use strict";
 
-const { alwaysExits } = require("./test-no-delayed-rejects-abrupt");
+const { listStatements, statementList } = require("./pagination-statement-lists");
+const { alwaysExits, alwaysReturns } = require("./test-no-delayed-rejects-abrupt");
 const { thrownCompletionCanReachMatcher } = require("./test-no-delayed-rejects-transfers");
 
 function containsNode(outer, node) {
@@ -32,7 +33,8 @@ function hasStatement(node, type) {
 }
 
 function catchingTry(exit) {
-  for (let node = exit.parent; node; node = node.parent) {
+  const owner = scopeOwner(exit);
+  for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (node.type === "TryStatement" && node.handler !== null && containsNode(node.block, exit)) {
       return node;
     }
@@ -63,7 +65,8 @@ function jumpMayReachTarget(clause) {
 // that completion lands is control-flow dependent, so keep the growth unless no finalizer can
 // interrupt the exit.
 function finalizerMayOverrideExit(exit) {
-  for (let node = exit.parent; node; node = node.parent) {
+  const owner = scopeOwner(exit);
+  for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (
       node.type === "TryStatement" &&
       node.finalizer !== null &&
@@ -76,16 +79,67 @@ function finalizerMayOverrideExit(exit) {
   return false;
 }
 
+// A catch that merely falls through repeats the loop only when the continuation after its
+// try can reach the loop back edge. Only an unconditional return without intervening jumps or
+// nested throws proves that it cannot; unclear control flow keeps the growth rather than
+// risking a missed comparison.
+function continuationScan(statements, index) {
+  for (const statement of statements.slice(index + 1)) {
+    if (statement.type === "ReturnStatement") return "exit";
+    if (
+      hasStatement(statement, "BreakStatement") ||
+      hasStatement(statement, "ContinueStatement") ||
+      hasStatement(statement, "ThrowStatement")
+    ) {
+      return "unclear";
+    }
+    if (alwaysReturns(statement)) return "exit";
+  }
+  return "none";
+}
+
+function continuationExitPreventsRepeat(caught, loop) {
+  if (loop.body?.type !== "BlockStatement") return false;
+  let current = caught;
+  let scanContinuation = true;
+  let exitProven = false;
+  while (current !== loop.body) {
+    const parent = current.parent;
+    if (!parent) return false;
+    if (scanContinuation && statementList(parent) !== null) {
+      const statements = listStatements(parent);
+      const scan = continuationScan(statements, statements.indexOf(current));
+      if (scan === "unclear") return false;
+      if (scan === "exit") {
+        exitProven = true;
+        scanContinuation = false;
+      }
+    }
+    if (
+      parent.type === "TryStatement" &&
+      parent.finalizer !== null &&
+      current !== parent.finalizer &&
+      (jumpMayReachTarget(parent.finalizer) || hasStatement(parent.finalizer, "ThrowStatement"))
+    ) {
+      return false;
+    }
+    current = parent;
+  }
+  return exitProven;
+}
+
 function catchMayRepeatLoop(exit, target) {
   const caught = catchingTry(exit);
   if (caught === null) return false;
   const loop = innermostSharedLoop(exit, target);
   if (loop === null || !containsNode(loop, caught.handler)) return false;
-  return !alwaysExits(caught.handler.body) || jumpMayReachTarget(caught.handler.body);
+  if (jumpMayReachTarget(caught.handler.body)) return true;
+  return !alwaysExits(caught.handler.body) && !continuationExitPreventsRepeat(caught, loop);
 }
 
 function controlJumpMayReachTarget(exit) {
-  for (let node = exit.parent; node; node = node.parent) {
+  const owner = scopeOwner(exit);
+  for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (node.type !== "TryStatement") continue;
     if (
       node.handler !== null &&
@@ -94,7 +148,13 @@ function controlJumpMayReachTarget(exit) {
     ) {
       return true;
     }
-    if (node.finalizer !== null && jumpMayReachTarget(node.finalizer)) return true;
+    if (
+      node.finalizer !== null &&
+      !containsNode(node.finalizer, exit) &&
+      jumpMayReachTarget(node.finalizer)
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -104,7 +164,7 @@ function controlJumpMayReachTarget(exit) {
 // can be treated as proof that the comparison is unreachable.
 function throwCanReachTarget(exit, target) {
   return (
-    thrownCompletionCanReachMatcher(exit, target) ||
+    thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit)) ||
     catchMayRepeatLoop(exit, target) ||
     controlJumpMayReachTarget(exit)
   );

@@ -98,3 +98,49 @@ async function appendReturnFinallyBreaksSwitch(preview, recover) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendNestedReturnOuterFinally(preview) {
+  const page = await read({ limit: 25 });
+  try {
+    async function openPage() {
+      page.rows = page.rows.slice(0, 24);
+      if (preview) {
+        page.rows.push({ summary: true });
+        return { hasNext: false };
+      }
+      return { hasNext: page.rows.length === 25 };
+    }
+    return await openPage();
+  } finally {
+    if (preview) throw new Error("cleanup");
+  }
+}
+async function appendThrowCatchFallbackReturn(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      if (mode === "preview") {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      }
+      return { hasNext: page.rows.length === 25 };
+    } catch {}
+    const fallback = { hasNext: false };
+    return fallback;
+  }
+}
+async function appendThrowInOwnFinalizer(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  switch (preview) {
+    case true:
+      try {
+        await read({ limit: 1 });
+      } finally {
+        if (page.rows.length === 0) break;
+        page.rows.push({ summary: true });
+        throw new Error("cleanup");
+      }
+  }
+  return { hasNext: page.rows.length === 25 };
+}

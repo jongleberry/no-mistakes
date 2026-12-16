@@ -57,9 +57,10 @@ function possibleCaughtThrowCanContinue(node, matcher) {
   );
 }
 
-function thrownCompletionCanReachMatcher(origin, matcher) {
+function thrownCompletionCanReachMatcher(origin, matcher, boundary = null) {
   let current = origin;
   while (current.parent) {
+    if (boundary !== null && current === boundary) return false;
     const parent = current.parent;
     if (parent.type === "TryStatement") {
       if (current === parent.block && parent.handler && contains(parent.handler, matcher)) {

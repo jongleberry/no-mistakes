@@ -27,7 +27,8 @@ it("snapshots slice caps around caught throws", async () => {
   const findings = pluginFindings(fixture(`${rule}/${name}`), rule, options, file);
   // A caught throw that falls through, a finally comparison, a comparison inside the catch,
   // loop re-entry, a break to the check, and a finalizer break overriding a return report;
-  // returning catches and checks left inside the skipped try stay silent.
+  // returning catches, checks left inside the skipped try, outer-function finalizers, fallback
+  // returns after a catch, and jumps earlier in the throw's own finalizer stay silent.
   expect(findings.map(({ line }) => line)).toEqual([8, 17, 53, 65, 85, 99]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-throws.snap`,

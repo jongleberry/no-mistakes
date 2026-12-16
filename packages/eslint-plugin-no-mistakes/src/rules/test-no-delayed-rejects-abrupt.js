@@ -172,6 +172,7 @@ function continueSkipsMatcher(node, matcher) {
 module.exports = {
   abruptCompletionReachesMatcher,
   alwaysExits,
+  alwaysReturns,
   alwaysThrows,
   breakSkipsMatcher,
   continueSkipsMatcher,

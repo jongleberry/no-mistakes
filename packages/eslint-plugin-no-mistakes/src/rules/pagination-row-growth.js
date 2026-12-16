@@ -51,7 +51,8 @@ function insertedRows({ call, method }) {
 // A finally block runs even when the try or handler returns or throws, so a comparison in
 // that finalizer can still read rows mutated before the exit.
 function finallyReachesTarget(exit, target) {
-  for (let node = exit.parent; node; node = node.parent) {
+  const owner = scopeOwner(exit);
+  for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (
       node.type === "TryStatement" &&
       containsNode(node.finalizer, target) &&

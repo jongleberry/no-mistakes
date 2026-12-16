@@ -86,3 +86,23 @@ fn a_rust_block_break_can_fall_through_to_the_next_query() {
     assert_eq!(facts.operations[0].pagination, Page::UnboundedPaginator);
     assert_eq!(facts.operations[1].pagination, Page::SinglePageExplicit);
 }
+
+#[test]
+fn only_nonempty_children_with_a_live_cursor_advance_the_parent() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src");
+    for file in ["children.ts", "children.rs"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let ops = &facts.operations;
+        assert_eq!(ops.len(), 4);
+        assert_eq!(ops[0].pagination, Page::UnboundedPaginator, "{file}");
+        assert!(
+            ops[1..]
+                .iter()
+                .all(|op| op.pagination == Page::SinglePageExplicit),
+            "{file}"
+        );
+    }
+}

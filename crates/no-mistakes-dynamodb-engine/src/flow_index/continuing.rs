@@ -30,6 +30,31 @@ impl Loop {
 }
 
 impl FlowIndex {
+    // A nonempty finite child can update a request used by its parent.
+    // Preserve declaration identity after the child scope has been popped.
+    pub fn complete_child(&mut self) {
+        let Some(key) = self.current else { return };
+        let child = &self.loops[&key];
+        let Some(parent) = child.parent else { return };
+        if child.terminal || child.first_continue.is_some() {
+            return;
+        }
+        let effects: Vec<_> = child
+            .writes
+            .keys()
+            .filter(|id| self.request(&id.0) == **id)
+            .map(|id| (id.0.clone(), child.copies.get(id).copied()))
+            .collect();
+        self.current = Some(parent);
+        for (name, value) in effects {
+            self.write(&name);
+            if let Some(binding) = value {
+                self.copy_field(&name, binding);
+            }
+        }
+        self.current = Some(key);
+    }
+
     pub fn with_cleanup(&mut self, span: oxc_span::Span, walk: impl FnOnce(&mut Self)) {
         self.cleanup.push(span.start as usize..span.end as usize);
         walk(self);

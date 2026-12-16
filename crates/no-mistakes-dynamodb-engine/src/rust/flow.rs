@@ -148,7 +148,12 @@ impl<'a> Visit<'a> for FlowIndex {
         match expr {
             Expr::Loop(l) => super::bounds::finish(self, &l.body, None),
             Expr::While(w) => super::bounds::finish(self, &w.body, Some(&w.cond)),
-            Expr::ForLoop(f) => super::bounds::finish(self, &f.body, None),
+            Expr::ForLoop(f) => {
+                super::bounds::finish(self, &f.body, None);
+                if super::bounds::nonempty(&f.expr) {
+                    self.complete_child();
+                }
+            }
             _ => {}
         }
         self.labels.truncate(depth);

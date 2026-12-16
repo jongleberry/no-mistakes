@@ -176,10 +176,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        let outer = self.enter_loop(stmt.span.start as usize);
-        walk::walk_for_of_statement(self, stmt);
-        self.finish_loop(&stmt.body, None, None);
-        self.current = outer;
+        self.for_of_loop(stmt);
     }
 
     fn visit_while_statement(&mut self, stmt: &WhileStatement<'a>) {

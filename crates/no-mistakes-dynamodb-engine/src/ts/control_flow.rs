@@ -21,6 +21,21 @@ use oxc_ast::ast::{
 };
 
 impl FlowIndex {
+    pub(super) fn for_of_loop(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'_>) {
+        use oxc_ast::ast::ArrayExpressionElement;
+        self.push();
+        let outer = self.enter_loop(stmt.span.start as usize);
+        oxc_ast_visit::walk::walk_for_of_statement(self, stmt);
+        self.finish_loop(&stmt.body, None, None);
+        self.pop();
+        if matches!(unwrap_ast(&stmt.right), Expression::ArrayExpression(a)
+            if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))))
+        {
+            self.complete_child();
+        }
+        self.current = outer;
+    }
+
     fn binding_source(&mut self, expr: &Expression<'_>) -> Option<usize> {
         let Expression::NewExpression(command) = unwrap_ast(expr) else {
             return unwrap_call_start(expr).map(|start| start as usize);

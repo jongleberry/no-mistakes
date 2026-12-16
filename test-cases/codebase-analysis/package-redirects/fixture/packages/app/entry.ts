@@ -27,3 +27,7 @@ import "#empty-name";
 import "#percent";
 import "#ext/a%2fb";
 import "#ext/foo bar";
+import "#fixed/item/";
+require("#fixed/item");
+import "#query/foo%20bar";
+require("#fragment/foo%20bar");

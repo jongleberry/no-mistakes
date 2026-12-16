@@ -4,7 +4,12 @@ use super::{cargo_workspace_fixture, plan_cargo_in};
 #[test]
 fn disabled_reader_scope() {
     let root = cargo_workspace_fixture().with_file_name("excluded-disabled-reader");
-    for (environment, file) in [("ci", "disabled"), ("full", "disabled"), ("ci", "mixed")] {
+    for (environment, file) in [
+        ("ci", "disabled"),
+        ("full", "disabled"),
+        ("ci", "mixed"),
+        ("child", "disabled"),
+    ] {
         let plan = plan_cargo_in(
             &root,
             &[

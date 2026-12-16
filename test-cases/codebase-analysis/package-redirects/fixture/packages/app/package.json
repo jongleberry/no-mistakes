@@ -4,6 +4,9 @@
   "imports": {
     "#dep": ["lodash"],
     "#plain": "lodash",
+    "#fixed/*": "lodash",
+    "#query/*": "./src/*.js?source=*",
+    "#fragment/*": "./src/*.js#*",
     "#ext/*": ["@vendor/lib/*"],
     "#mode": {"import": "lodash", "require": "./missing.js"},
     "#local/*": ["./src/*.js"],

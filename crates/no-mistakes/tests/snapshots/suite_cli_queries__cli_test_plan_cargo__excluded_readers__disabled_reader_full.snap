@@ -79,20 +79,56 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
           ]
         }
       ]
+    },
+    {
+      "test_file": "shared/tests/smoke/child.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "*all*",
+          "path": [
+            "*all*",
+            "shared/tests/smoke/child.rs"
+          ],
+          "via": [
+            "unaccounted"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "a",
+          "project": "reader",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "a/Cargo.toml",
+            "-p",
+            "reader",
+            "--test",
+            "smoke"
+          ]
+        }
+      ]
     }
   ],
   "groups": [
     {
       "type": "direct",
       "selected": [],
-      "remaining": 2,
+      "remaining": 3,
       "limit": null
     },
     {
       "type": "unaccounted",
       "selected": [
         "shared/tests/health.rs",
-        "shared/tests/smoke.rs"
+        "shared/tests/smoke.rs",
+        "shared/tests/smoke/child.rs"
       ],
       "remaining": 0,
       "limit": null
@@ -145,16 +181,17 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
         "smoke"
       ],
       "test_files": [
-        "shared/tests/smoke.rs"
+        "shared/tests/smoke.rs",
+        "shared/tests/smoke/child.rs"
       ]
     }
   ],
   "inventory": {
     "scope": "repository",
-    "total_files": 8,
+    "total_files": 9,
     "skipped_files": 0,
     "sources": {
-      "repository": 8,
+      "repository": 9,
       "projects": 0,
       "runner_tests": 0,
       "runner_setups": 0,

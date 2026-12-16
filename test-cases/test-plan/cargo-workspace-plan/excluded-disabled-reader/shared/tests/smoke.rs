@@ -1,3 +1,6 @@
+#[path = "smoke/child.rs"]
+mod child;
+
 #[test]
 fn smoke() {
     assert!(!include_str!("mixed.rs").is_empty());

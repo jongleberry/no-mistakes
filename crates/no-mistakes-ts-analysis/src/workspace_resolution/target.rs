@@ -130,6 +130,9 @@ impl IndexedWorkspaceMap {
         load: WorkspaceLoadKind,
     ) -> bool {
         specifier.starts_with('#')
+            && specifier != "#"
+            && !specifier.starts_with("#/")
+            && !specifier.ends_with('/')
             && self
                 .nearest_package(importer)
                 .and_then(|package| matching_subpath(package.imports.as_ref()?, specifier))

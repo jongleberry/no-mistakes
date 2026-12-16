@@ -182,6 +182,32 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "kind": "static",
       "status": "unresolved",
       "computed": false
+    },
+    {
+      "specifier": "#fixed/item/",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#fixed/item",
+      "kind": "require",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#query/foo%20bar",
+      "kind": "static",
+      "status": "resolved",
+      "resolved": "packages/app/src/foo bar.js",
+      "computed": false
+    },
+    {
+      "specifier": "#fragment/foo%20bar",
+      "kind": "require",
+      "status": "resolved",
+      "resolved": "packages/app/src/foo bar.js",
+      "computed": false
     }
   ],
   "unresolved": [
@@ -203,6 +229,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "#empty-name",
     "#percent",
     "#ext/a%2fb",
-    "#ext/foo bar"
+    "#ext/foo bar",
+    "#fixed/item/"
   ]
 }

@@ -87,7 +87,13 @@ fn mapped_path(target: &str, capture: Option<&str>) -> Option<String> {
         return target_path(target);
     };
     // Validate the capture independently, even when the target adds a prefix.
-    if !supported_pattern(target) || !valid_segments(segment) {
+    // Query and fragment wildcards never contribute to the local filename.
+    let path = if target.starts_with("./") {
+        target.split(['?', '#']).next()?
+    } else {
+        target
+    };
+    if !supported_pattern(path) || !valid_segments(segment) {
         return None;
     }
     target_path(&target.replacen('*', segment, 1))

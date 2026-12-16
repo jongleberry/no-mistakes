@@ -26,10 +26,10 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   "fallback_reason": null,
   "inventory": {
     "scope": "repository",
-    "total_files": 8,
+    "total_files": 9,
     "skipped_files": 0,
     "sources": {
-      "repository": 8,
+      "repository": 9,
       "projects": 0,
       "runner_tests": 0,
       "runner_setups": 0,

@@ -53,13 +53,23 @@ pub(super) fn apply(
     if let Some(view) = &cargo {
         let graph = prepared.graph()?;
         let facts = graph.rust_test_facts();
-        if facts.unresolved_fixture_readers.is_empty()
+        if !view.disabled_changes.is_empty()
+            && facts.unresolved_fixture_readers.is_empty()
             && facts.failed.is_empty()
             && facts.failed_manifests.is_empty()
         {
+            // An included child can run a harness whose entry path is excluded.
+            let runnable = view
+                .unfiltered_discovered
+                .targets_by_path
+                .keys()
+                .filter_map(|path| facts.test_module_targets.get(path))
+                .flatten()
+                .map(|target| (&target.package_dir, target.target_flag, &target.target_name))
+                .collect::<HashSet<_>>();
             accounted.extend(view.disabled_changes.iter().filter(|file| {
                 let path = crate::config::resolve(&prepared.root, Path::new(file));
-                only_excluded_readers(graph, &path, &view.unfiltered_discovered)
+                only_excluded_readers(graph, &path, &view.unfiltered_discovered, &runnable)
             }));
         }
     }
@@ -132,7 +142,14 @@ pub(super) fn apply(
 // An excluded integration-test entry is a terminal reader only when no other
 // file consumes it. A helper, library or ambiguous owner can feed a scoped test
 // even if the reader file itself falls outside the environment's globs.
-fn only_excluded_readers(graph: &DepGraph, path: &Path, scoped: &DiscoveredTests) -> bool {
+type RunnableTargets<'a> = HashSet<(&'a std::path::PathBuf, &'static str, &'a String)>;
+
+fn only_excluded_readers(
+    graph: &DepGraph,
+    path: &Path,
+    scoped: &DiscoveredTests,
+    runnable: &RunnableTargets<'_>,
+) -> bool {
     let facts = graph.rust_test_facts();
     graph
         .dependents_of_node(&NodeId::file(path))
@@ -142,19 +159,20 @@ fn only_excluded_readers(graph: &DepGraph, path: &Path, scoped: &DiscoveredTests
             reader.as_file().is_some_and(|file| {
                 !scoped.targets_by_path.contains_key(file)
                     && graph.dependents_of_node(reader).is_none_or(Vec::is_empty)
-                    && is_test_entry(facts, file)
+                    && is_excluded_entry(facts, file, runnable)
             })
         })
 }
 
-fn is_test_entry(facts: &RustTestFacts, file: &Path) -> bool {
+fn is_excluded_entry(facts: &RustTestFacts, file: &Path, runnable: &RunnableTargets<'_>) -> bool {
     let Some(targets) = facts.test_module_targets.get(file) else {
         return false;
     };
     !targets.is_empty()
         && targets.iter().all(|target| {
             let package = facts.workspace_deps.packages.get(&target.package_dir);
-            target.target_flag == "--test"
+            !runnable.contains(&(&target.package_dir, target.target_flag, &target.target_name))
+                && target.target_flag == "--test"
                 && package.is_some_and(|pkg| {
                     pkg.targets.iter().any(|entry| {
                         entry.enabled

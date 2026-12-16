@@ -18,6 +18,10 @@ impl FlowIndex {
             return;
         };
 
+        if !scope.may_repeat() {
+            return;
+        }
+
         // Only descend through the left side of &&. An earlier test could
         // assign the request again before the guard reads it.
         let exits = update.operator == AssignmentOperator::Assign

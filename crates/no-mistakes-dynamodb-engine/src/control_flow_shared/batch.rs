@@ -73,8 +73,7 @@ impl FlowIndex {
                 Batch::HandledOnlyUnprocessed
             }
             None | Some(BatchProof::FullBatch)
-                if update.is_some_and(|update| update.restores_original)
-                    && (!scope.terminal || scope.first_continue.is_some()) =>
+                if update.is_some_and(|update| update.restores_original) =>
             {
                 fact.retry = Retry::RetryingFullBatch;
                 Batch::RetriedFullBatch

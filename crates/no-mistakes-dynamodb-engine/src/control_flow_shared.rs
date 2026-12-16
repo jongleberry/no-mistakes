@@ -71,6 +71,10 @@ impl FlowIndex {
 }
 
 impl Loop {
+    pub(crate) fn may_repeat(&self) -> bool {
+        !self.terminal || self.first_continue.is_some()
+    }
+
     // Reject resets and same-named loop locals, even when one write advances.
     pub fn single_write(&self, counter: &str) -> bool {
         self.writes
@@ -110,7 +114,7 @@ impl Response {
     }
 
     pub fn full_batch(&self, scope: &Loop, call: usize) -> bool {
-        if scope.terminal && scope.first_continue.is_none() {
+        if !scope.may_repeat() {
             return false;
         }
         self.fixed_request

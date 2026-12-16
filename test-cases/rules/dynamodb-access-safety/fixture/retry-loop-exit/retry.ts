@@ -43,3 +43,10 @@ export async function clearsOnContinue(queue) {
     continue;
   }
 }
+
+export async function returnsLeftovers(queue) {
+  for (let active = true; active; active = false) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    return result.UnprocessedItems;
+  }
+}

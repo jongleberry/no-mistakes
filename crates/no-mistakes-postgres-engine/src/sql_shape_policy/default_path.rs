@@ -154,7 +154,7 @@ fn rename_at(
     None
 }
 
-fn replacement_view(
+pub(super) fn replacement_view(
     catalog: &SchemaCatalog,
     pending: &PendingDdl,
     path: &[String],

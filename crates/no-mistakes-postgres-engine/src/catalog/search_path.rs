@@ -19,6 +19,14 @@ impl no_mistakes_postgres_sql::CatalogLifecycleLookup for SchemaCatalog {
 }
 
 impl SchemaCatalog {
+    /// Only explicit null evidence proves a schema can be skipped.
+    pub(crate) fn creation_schema<'a>(&self, path: &'a [String]) -> Option<&'a str> {
+        let schema = path
+            .iter()
+            .find(|schema| !matches!(self.search_path_evidence.get(*schema), Some(None)))?;
+        self.has_schema_inventory(schema).then_some(schema.as_str())
+    }
+
     pub(crate) fn has_schema_inventory(&self, schema: &str) -> bool {
         self.search_path_evidence
             .get(schema)

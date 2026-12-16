@@ -1,12 +1,11 @@
 //! A later INHERIT or ATTACH cannot make earlier DDL recursive retroactively.
 use super::TemporaryRelations;
 use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
-use crate::statement_facts::{SqlParentLinks, SqlRelationPresence as Presence};
+use crate::statement_facts::{SqlParentEdge, SqlParentLinks, SqlRelationPresence as Presence};
 use sqlparser::ast::{AlterTableOperation as Op, ObjectType, Statement};
 use std::{collections::BTreeMap, sync::Arc};
 
 mod rename;
-use crate::statement_facts::SqlParentEdge;
 use rename::{destination, rename};
 
 impl TemporaryRelations {
@@ -40,11 +39,8 @@ impl TemporaryRelations {
         // the temporary namesake's lifetime is uncertain.
         !temp.earlier_schemas.iter().any(|schema| {
             let key = format!("{}.{name}", relation_part_key(schema));
-            self.state
-                .pending_ddl
-                .presence
-                .get(&key)
-                .is_some_and(Presence::occupied)
+            let presence = &self.state.pending_ddl.presence;
+            presence.get(&key).is_some_and(Presence::occupied)
         })
     }
 
@@ -57,7 +53,6 @@ impl TemporaryRelations {
         {
             for name in names {
                 let name = object_name_identity(name);
-                // A bare view drop may resolve to a temporary or catalog-only view.
                 if *kind == ObjectType::View && relation_suffix_key(&name) == name {
                     continue;
                 }

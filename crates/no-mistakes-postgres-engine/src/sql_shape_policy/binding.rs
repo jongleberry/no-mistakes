@@ -21,10 +21,7 @@ pub(super) fn binding<'a>(
     // CREATE targets the first existing schema, even when it has no such table.
     // An inventory for a later namesake cannot establish that destination.
     if change.creates_table {
-        let first = path.first()?;
-        return catalog
-            .has_schema_inventory(first)
-            .then_some(first.as_str());
+        return catalog.creation_schema(path);
     }
     // RENAME TO never performs a second lookup for its destination.
     let name = match (&change.rename, &change.column) {

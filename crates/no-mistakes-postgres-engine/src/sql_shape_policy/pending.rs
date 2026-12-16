@@ -35,9 +35,6 @@ pub(super) fn last_change<'a>(
     let mut changes = pending.changes.iter().rev().peekable();
     while changes.len() > start || guarded.active() {
         let Some(change) = changes.next() else { break };
-        if change.action == ColumnAction::DropView {
-            continue;
-        }
         let wanted = source.unwrap_or(column);
         if !guarded.relevant(change, wanted) {
             continue;

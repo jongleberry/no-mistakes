@@ -21,7 +21,7 @@ pub(in super::super) fn resolve(
     for item in earlier.iter().filter(|item| {
         (item.creates_table || item.column.is_none())
             && item.action != ColumnAction::RenameSource
-            && (include_views || item.action != ColumnAction::View)
+            && (include_views || item.action != ColumnAction::View || !item.creates_table)
             && item.schema.as_deref() != Some("pg_temp")
     }) {
         record(catalog, item, defaults, &mut local);
@@ -96,11 +96,9 @@ fn record(
     };
     match resolution {
         Ok(Some(owner)) => {
-            // A DROP VIEW can retire a catalog view, never a replacement
-            // table or a possible owner with unknown relation kind.
-            if item.action == ColumnAction::DropView {
+            if item.action == ColumnAction::View && !item.creates_table {
                 let name = key(owner, source);
-                if catalog.view_relation(&name).is_none() || local.contains_key(&name) {
+                if catalog.view_relation(&name).is_none() && !local.contains_key(&name) {
                     return;
                 }
             }

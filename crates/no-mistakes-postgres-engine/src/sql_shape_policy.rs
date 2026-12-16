@@ -39,6 +39,13 @@ pub fn count_message(
         return matches!(shape, SqlQueryShape::CountBooleanExpression).then_some(BOOLEAN);
     };
     let catalog = catalog?;
+    if relation_suffix_key(table) != table
+        && pending_ddl.presence.get(table)
+            == Some(&no_mistakes_postgres_sql::statement_facts::SqlRelationPresence::Absent)
+        && default_path::replacement_view(catalog, pending_ddl, default_path, table) == Some(true)
+    {
+        return None;
+    }
     let read_name = table;
     let (table, message) = if possible_temporary.is_none()
         && relation_suffix_key(table) == table

@@ -93,6 +93,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-cursors.ts",
+          "line": 132,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const original = await client.send(primary);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "review-cursors.ts",
+          "line": 144,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const original = await client.send(primary);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "review-cursors.ts",
+          "line": 152,
+          "message": "Cannot verify dynamodb-access-safety: unresolved response supplying DynamoDB Items and LastEvaluatedKey. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const original = await client.send(primary);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "review-cursors.ts",
           "line": 25,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
           "rule": "dynamodb-access-safety",

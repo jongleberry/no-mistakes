@@ -16,6 +16,7 @@ pub(crate) enum Binding {
     PropertyKey(u8),
     NumericConstant,
     Token(usize),
+    SavedItems(usize),
     Subset(usize),
 }
 
@@ -183,6 +184,7 @@ impl Binding {
     pub fn field(key: usize, field: &str) -> Option<Self> {
         match field {
             "last_evaluated_key" | "LastEvaluatedKey" => Some(Self::Token(key)),
+            "Items" => Some(Self::SavedItems(key)),
             "unprocessed_items" | "unprocessed_keys" | "UnprocessedItems" | "UnprocessedKeys" => {
                 Some(Self::Subset(key))
             }

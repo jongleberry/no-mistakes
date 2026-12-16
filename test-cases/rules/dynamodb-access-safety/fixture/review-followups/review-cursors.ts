@@ -127,3 +127,31 @@ export async function forwardsOriginalAfterPossibleDelete() {
   delete page.LastEvaluatedKey;
   return original;
 }
+
+export async function returnsSavedItemsOnStrippingPath(strip) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}
+
+export async function returnsItemsWithoutReadingCursor() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return original.Items;
+}
+
+export async function triesCursorBeforeItems() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return { next: original.LastEvaluatedKey, items: original.Items };
+}

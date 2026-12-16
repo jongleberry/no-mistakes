@@ -132,10 +132,13 @@ impl FlowIndex {
         let response = self.calls.entry(key).or_default();
         if field == "Items" {
             state.pending_items |= state.read & CURSOR == 0;
-            response.ambiguous_items |= state.read & CURSOR == 0 && state.possible_cursor_strip;
+            response.ambiguous_items |= state.read & CURSOR == 0
+                && state.possible_cursor_strip
+                && state.attempted_cursor_read;
             response.loss.unread |= state.removed & CURSOR;
         }
         if bit == CURSOR && state.possible_cursor_strip {
+            state.attempted_cursor_read = true;
             response.ambiguous_items |= state.pending_items;
             return;
         }

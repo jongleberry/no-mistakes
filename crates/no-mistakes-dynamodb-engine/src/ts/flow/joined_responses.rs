@@ -3,8 +3,7 @@ use super::super::{
     literals::{prop_key_name, unwrap_ast},
 };
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
-use oxc_ast::ast::{Expression, ObjectPropertyKind, ReturnStatement};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use rustc_hash::FxHashSet;
 
 impl Binding {
@@ -33,19 +32,6 @@ impl FlowIndex {
 }
 
 impl FlowIndex {
-    pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
-        self.return_response(stmt);
-        self.record_batch_return(stmt);
-        if let Some(value) = &stmt.argument {
-            if !self.forwards_selected_cursor(value) {
-                self.visit_expression(value);
-            }
-        }
-        if let Some(paths) = self.batch_paths() {
-            paths.break_to(None);
-        }
-    }
-
     pub(in crate::ts) fn join_response_bindings(
         &mut self,
         left: Option<Binding>,
@@ -91,32 +77,7 @@ impl FlowIndex {
         }
     }
 
-    fn returned_value(&mut self, value: &Expression<'_>) {
-        if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
-            let response = self.calls.entry(key).or_default();
-            response.returned = true;
-            if let Some(state) = self.mutations.get(&key) {
-                response.loss.unread |= state.removed;
-                response.loss.stripped |= state.stripped;
-                response.ambiguous_items |= state.possible_cursor_strip && state.read & CURSOR == 0;
-            }
-        }
-    }
-
-    pub(super) fn return_response(&mut self, stmt: &ReturnStatement<'_>) {
-        if let Some(value) = &stmt.argument {
-            self.returned_value(value);
-            if let Expression::ObjectExpression(obj) = value {
-                for prop in &obj.properties {
-                    if let ObjectPropertyKind::ObjectProperty(p) = prop {
-                        self.returned_value(&p.value);
-                    }
-                }
-            }
-        }
-    }
-
-    fn forwards_selected_cursor(&self, value: &Expression<'_>) -> bool {
+    pub(super) fn forwards_selected_cursor(&self, value: &Expression<'_>) -> bool {
         if self.response_alternatives.is_empty() {
             return false;
         }

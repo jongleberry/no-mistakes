@@ -5,6 +5,7 @@
     "#local": "./local.cts",
     "#feature/*": "@demo/core/*",
     "#feature/private/*": null,
+    "#feature/wide/*": "@demo/core/*/*",
     "#outside/*": "@external/core/*"
   }
 }

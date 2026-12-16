@@ -145,9 +145,17 @@ impl SymbolIndex {
         self.sources.get(source)?.by_symbol.get(symbol)
     }
 
-    /// Files that import any exported symbol from `source`, regardless of which
-    /// symbol. Deduplicated and sorted. Powers file-level reverse queries
-    /// (`importers`, `exports-of`) without building the full dependency graph.
+    /// A file-only load does not demonstrate use of a barrel's exports.
+    pub(crate) fn symbol_importing_files(&self, source: &Path) -> impl Iterator<Item = &Path> {
+        self.sources
+            .get(source)
+            .into_iter()
+            .flat_map(|index| index.by_symbol.values())
+            .flatten()
+            .map(|(path, _, _)| path.as_ref())
+    }
+
+    /// Direct file consumers, including loads without a named binding.
     pub fn file_importers(&self, source: &Path) -> Vec<PathBuf> {
         self.sources
             .get(source)

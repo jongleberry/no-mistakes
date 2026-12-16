@@ -113,6 +113,9 @@ fn workspace_redirect_importers_preserve_load_kind_with_and_without_tests() {
         ("core/common.cts", json!(["app/exact.cts"])),
         ("core/private/format.ts", json!(["app/fallback.ts"])),
         ("core/private/format.cts", json!(["app/fallback.cts"])),
+        ("core/wide/format.ts", json!(["app/wide.ts"])),
+        ("core/wide/format.cts", json!(["app/wide.cts"])),
+        ("core/barrel.ts", json!(["app/init.ts"])),
         ("core/external.ts", json!([])),
         ("core/external.cts", json!([])),
         ("app/local.cts", json!([])),
@@ -139,4 +142,22 @@ fn workspace_redirect_importers_preserve_load_kind_with_and_without_tests() {
             );
         }
     }
+}
+
+#[test]
+fn redirected_side_effect_load_does_not_consume_star_exports() {
+    let fixture = gitignore_fixture::materialize_saved("../importers/reverse-redirect");
+    let output = super::super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(fixture.path())
+        .args(["exports-of", "core/barrel.ts", "--root", ".", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["exports"][0]["name"], "*");
+    assert_eq!(report["exports"][0]["importers"], json!([]));
 }

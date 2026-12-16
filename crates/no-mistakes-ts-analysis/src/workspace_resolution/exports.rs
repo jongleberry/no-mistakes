@@ -16,7 +16,10 @@ include!("target.rs");
 pub fn has_pattern_target(key: &str, value: &serde_json::Value) -> bool {
     [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require]
         .into_iter()
-        .any(|load| entry_for_load(value, load, key.starts_with('#')).is_some())
+        .any(|load| {
+            entry_for_load(value, load, key.starts_with('#'))
+                .is_some_and(|target| supported_pattern(&target))
+        })
 }
 
 fn entry_for_load(
@@ -71,12 +74,13 @@ pub fn resolve_export_subpath_for_load(
     let target = entry_for_load(value, load, subpath.starts_with('#'))?;
     match capture {
         None => Some(target),
-        Some(segment) => match target.matches('*').count() {
-            0 => Some(target),
-            1 => Some(target.replacen('*', segment, 1)),
-            _ => None,
-        },
+        Some(segment) if supported_pattern(&target) => Some(target.replacen('*', segment, 1)),
+        Some(_) => None,
     }
+}
+
+fn supported_pattern(target: &str) -> bool {
+    target.matches('*').nth(1).is_none()
 }
 
 // Recognition is independent of whether the matched key resolves. A blocked

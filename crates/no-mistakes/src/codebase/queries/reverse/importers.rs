@@ -93,8 +93,7 @@ pub(crate) fn direct_importer_paths(
 pub(super) fn file_importer_paths(index: &SymbolIndex, file: &Path, root: &Path) -> Vec<String> {
     dedup_sorted(
         index
-            .file_importers(file)
-            .iter()
+            .symbol_importing_files(file)
             .map(|path| rel_str(path, root))
             .collect(),
     )

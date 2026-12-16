@@ -68,6 +68,9 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         let block_in_return = self.in_return_position;
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {
+            if self.stopped() {
+                break;
+            }
             let returns = block_in_return && idx + 1 == len && matches!(stmt, Stmt::Expr(_, None));
             self.in_return_position = returns;
             let tail_line = if returns {
@@ -94,6 +97,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         self.direct_return_call_line = node.expr.as_deref().and_then(unwrap_return_call_line);
         visit::visit_expr_return(self, node);
         self.record_return(node.expr.as_deref());
+        self.stop_path();
         self.direct_return_call_line = prev;
         self.in_return_position = prev_ret;
     }
@@ -120,24 +124,17 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     fn visit_expr_if(&mut self, node: &'ast ExprIf) {
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
-        if let Expr::Let(expr_let) = &*node.cond {
-            self.visit_expr(&expr_let.expr);
-            self.push_block_scopes();
-            self.shadow_pat(&expr_let.pat);
-        } else {
-            self.visit_expr(&node.cond);
-            self.push_block_scopes();
-        }
+        self.visit_condition(node);
         self.in_return_position = prev_ret;
         self.visit_block(&node.then_branch);
-        let then_writes = self.take_branch();
+        let then_writes = self.take_arm();
         self.push_block_scopes();
         if let Some((_, else_branch)) = &node.else_branch {
             self.in_return_position = prev_ret;
             self.visit_expr(else_branch);
         }
-        let else_writes = self.take_branch();
-        self.finish_if(node, then_writes, else_writes);
+        let else_writes = self.take_arm();
+        self.finish_if(then_writes, else_writes);
         self.in_return_position = prev_ret;
     }
 

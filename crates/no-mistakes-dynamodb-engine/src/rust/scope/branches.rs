@@ -7,6 +7,7 @@ pub(in crate::rust) type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>
 #[derive(Default)]
 pub(in crate::rust) struct BuilderScope {
     exits: Option<LoopExits>,
+    pub(super) stopped: bool,
     pub(super) returns: Option<Vec<(bool, Bindings)>>,
     pub(super) futures: FxHashMap<String, super::futures::Effects>,
     pub(super) locals: Bindings,
@@ -56,8 +57,13 @@ impl RustCollector<'_> {
     }
 
     pub(in crate::rust) fn finish_block(&mut self) {
+        let stopped = self.stopped();
         let writes = self.take_branch();
-        self.apply_writes(writes);
+        if stopped {
+            self.stop_path();
+        } else {
+            self.apply_writes(writes);
+        }
     }
 
     fn apply_writes(&mut self, writes: Bindings) {
@@ -88,31 +94,18 @@ impl RustCollector<'_> {
     }
 }
 
-fn terminates(block: &syn::Block) -> bool {
-    matches!(
-        block.stmts.last(),
-        Some(syn::Stmt::Expr(
-            syn::Expr::Return(_) | syn::Expr::Break(_) | syn::Expr::Continue(_),
-            _
-        ))
-    )
-}
-
 impl RustCollector<'_> {
-    pub(in crate::rust) fn finish_if(
-        &mut self,
-        node: &syn::ExprIf,
-        left: Bindings,
-        right: Bindings,
-    ) {
-        if terminates(&node.then_branch) {
-            self.apply_writes(right);
-        } else if node.else_branch.as_ref().is_some_and(
-            |(_, other)| matches!(other.as_ref(), syn::Expr::Block(b) if terminates(&b.block)),
-        ) {
-            self.apply_writes(left);
-        } else {
-            self.join_builder_branches(left, right);
+    pub(in crate::rust) fn take_arm(&mut self) -> Option<Bindings> {
+        let stopped = self.stopped();
+        let writes = self.take_branch();
+        (!stopped).then_some(writes)
+    }
+
+    pub(in crate::rust) fn finish_if(&mut self, left: Option<Bindings>, right: Option<Bindings>) {
+        match (left, right) {
+            (Some(a), Some(b)) => self.join_builder_branches(a, b),
+            (Some(a), None) | (None, Some(a)) => self.apply_writes(a),
+            (None, None) => self.stop_path(),
         }
     }
 }

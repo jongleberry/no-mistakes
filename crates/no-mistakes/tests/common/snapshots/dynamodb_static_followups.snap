@@ -418,6 +418,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "nested.rs",
+          "line": 29,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byStatus\").key_condition_expression(\"pk = :p\").consistent_read(true);",
+          "target": "gsi-strong-read"
+        },
+        {
           "file": "results.rs",
           "line": 11,
           "message": "Index `legacy` is not declared on DynamoDB table `orders`.",

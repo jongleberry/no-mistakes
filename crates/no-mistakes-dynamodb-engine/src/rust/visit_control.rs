@@ -13,6 +13,7 @@ impl RustCollector<'_> {
             Expr::Break(node) => {
                 syn::visit::visit_expr_break(self, node);
                 self.record_break(node);
+                self.stop_path();
             }
             Expr::Async(node) => {
                 // Creating a future does not guarantee it will be polled.

@@ -1,8 +1,8 @@
 use super::branches::Bindings;
 use super::RustCollector;
-use syn::{visit::Visit, Expr};
+use syn::Expr;
 
-fn operand(mut expr: &Expr) -> &Expr {
+pub(super) fn operand(mut expr: &Expr) -> &Expr {
     loop {
         expr = match expr {
             Expr::Call(call) if call.args.len() == 1 && is_box_pin(&call.func) => &call.args[0],
@@ -68,6 +68,9 @@ fn completion(expr: Option<&Expr>) -> Completion {
 
 impl RustCollector<'_> {
     pub(in crate::rust) fn record_return(&mut self, expr: Option<&Expr>) {
+        if self.stopped() {
+            return;
+        }
         let kind = completion(expr);
         if kind != Completion::Success {
             self.record_exit(None, true);
@@ -98,25 +101,12 @@ impl RustCollector<'_> {
         match operand(init) {
             Expr::Async(body) => {
                 self.start_return_scope();
-                self.visit_block(&body.block);
+                self.visit_completion_block(&body.block);
                 let scope = self.local_builder_scopes.last_mut().expect("async scope");
                 let returns = scope.returns.take().expect("async returns");
-                let writes = self.take_branch();
+                self.take_branch();
                 let mut success = None;
                 let mut errors = Vec::new();
-                let tail = match body.block.stmts.last() {
-                    Some(syn::Stmt::Expr(Expr::Return(_), _)) => None,
-                    Some(syn::Stmt::Expr(expr, None)) => Some(completion(Some(expr))),
-                    _ => Some(Completion::Success),
-                };
-                if let Some(kind) = tail {
-                    if kind != Completion::Success {
-                        errors.push(writes.clone());
-                    }
-                    if kind != Completion::Error {
-                        success = Some(writes);
-                    }
-                }
                 for (residual, path) in returns {
                     if residual {
                         errors.push(path);
@@ -161,6 +151,9 @@ impl RustCollector<'_> {
             } else {
                 success = Some(self.join_writes(success, path));
             }
+        }
+        if success.is_none() {
+            self.stop_path();
         }
         for (name, entry) in success.into_iter().flatten() {
             self.assign_local_builder(&name, entry);

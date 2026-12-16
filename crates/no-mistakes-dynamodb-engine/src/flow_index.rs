@@ -158,23 +158,6 @@ impl FlowIndex {
         Some(value)
     }
 
-    pub(super) fn record_copy_to(&mut self, request: Request, value: Binding) {
-        if let Some(frame) = self
-            .pending
-            .last_mut()
-            .filter(|f| Some(f.destination) == self.current)
-        {
-            frame.copies.insert(request, value);
-        } else if let Some(scope) = self.active() {
-            if scope.conditional == 0
-                && matches!(value, Binding::Subset(call) if scope.child_writes.get(&request).is_some_and(|at| *at > call))
-            {
-                scope.child_writes.remove(&request);
-            }
-            scope.copies.insert(request, value);
-        }
-    }
-
     pub fn active(&mut self) -> Option<&mut Loop> {
         Some(self.loops.entry(self.current?).or_default())
     }

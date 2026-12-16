@@ -1,67 +1,9 @@
-use crate::flow_index::{Binding, FlowIndex, Loop, Request};
-use oxc_ast::ast::{IfStatement, Statement};
+use super::super::{control_flow::name, literals::unwrap_ast};
+use crate::flow_index::Binding;
+use crate::flow_index::FlowIndex;
+use oxc_ast::ast::{ConditionalExpression, Expression, IfStatement, LogicalExpression, Statement};
 use oxc_ast_visit::Visit;
-use oxc_span::GetSpan;
-use rustc_hash::FxHashMap;
-
-type Copies = FxHashMap<Request, Binding>;
-type Writes = FxHashMap<Request, usize>;
-
-impl Loop {
-    fn join_branches(
-        &mut self,
-        stmt: &IfStatement<'_>,
-        left: Copies,
-        before: Writes,
-        middle: Writes,
-    ) {
-        let protected = self.protected_depth > 0;
-        if let Some(other) = &stmt.alternate {
-            self.alternatives
-                .push((stmt.consequent.span(), other.span()));
-        }
-        if stmt
-            .alternate
-            .as_ref()
-            .is_some_and(|arm| exits(arm, protected))
-        {
-            self.copies = left;
-        } else if !exits(&stmt.consequent, protected) {
-            let right = std::mem::take(&mut self.copies);
-            let after = self.writes.clone();
-            let start = stmt.consequent.span().start as usize;
-            self.join_arm(&left, &right, start, &before, &after);
-            self.join_arm(&right, &left, start, &before, &middle);
-        }
-        // Only aggregate writes after each arm has saved its own continue edges.
-        for (id, count) in middle {
-            let added = count - before.get(&id).copied().unwrap_or_default();
-            *self.writes.entry(id).or_default() += added;
-        }
-    }
-
-    fn join_arm(
-        &mut self,
-        arm: &Copies,
-        sibling: &Copies,
-        start: usize,
-        before: &Writes,
-        after: &Writes,
-    ) {
-        for (id, &value) in arm {
-            if let Binding::Subset(call) = value {
-                // An arm that skipped this send can preserve its subset only
-                // when it also left the request untouched.
-                let skipped = call >= start && before.get(id) == after.get(id);
-                if !skipped && sibling.get(id) != Some(&value) {
-                    self.overwritten.insert((call, id.clone()));
-                    continue;
-                }
-            }
-            self.copies.insert(id.clone(), value);
-        }
-    }
-}
+use oxc_syntax::operator::LogicalOperator;
 
 impl FlowIndex {
     fn arm<'a>(&mut self, stmt: &Statement<'a>) {
@@ -88,7 +30,7 @@ impl FlowIndex {
             let first_writes = std::mem::replace(&mut scope.writes, writes.clone());
             Some((arm, writes, first_writes))
         });
-        let mut then_state = std::mem::replace(&mut self.mutations, before);
+        let then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
@@ -104,6 +46,74 @@ impl FlowIndex {
         if then_returns {
             return;
         }
+        self.join_mutations(then_state);
+    }
+
+    pub(super) fn visit_replacement_value<'a>(
+        &mut self,
+        object: &Expression<'a>,
+        fields: u8,
+        value: &Expression<'a>,
+    ) {
+        // Only a tracked response-field replacement needs this path split.
+        let previous = self.track_response_rhs;
+        self.track_response_rhs |= fields != 0
+            && matches!(
+                name(object).and_then(|id| self.binding(&id)),
+                Some(Binding::Call(_))
+            );
+        self.visit_expression(value);
+        self.track_response_rhs = previous;
+    }
+
+    pub(super) fn visit_logical_arms<'a>(&mut self, expr: &LogicalExpression<'a>) {
+        self.visit_expression(&expr.left);
+        let runs_right = match unwrap_ast(&expr.left) {
+            Expression::BooleanLiteral(value) => Some(match expr.operator {
+                LogicalOperator::And => value.value,
+                LogicalOperator::Or => !value.value,
+                LogicalOperator::Coalesce => false,
+            }),
+            Expression::NullLiteral(_) => Some(expr.operator != LogicalOperator::And),
+            _ => None,
+        };
+        match runs_right {
+            Some(true) => self.visit_expression(&expr.right),
+            Some(false) => {}
+            None => {
+                let skipped = self.mutations.clone();
+                let skipped_batch = self.batch_entry();
+                self.visit_expression(&expr.right);
+                self.batch_join(skipped_batch);
+                self.join_mutations(skipped);
+            }
+        }
+    }
+
+    pub(super) fn visit_conditional_arms<'a>(&mut self, expr: &ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+        if let Expression::BooleanLiteral(test) = unwrap_ast(&expr.test) {
+            self.visit_expression(if test.value {
+                &expr.consequent
+            } else {
+                &expr.alternate
+            });
+            return;
+        }
+        let before = self.mutations.clone();
+        let incoming = self.batch_entry();
+        self.visit_expression(&expr.consequent);
+        let consequent = self.batch_switch(incoming);
+        let then_state = std::mem::replace(&mut self.mutations, before);
+        self.visit_expression(&expr.alternate);
+        self.batch_join(consequent);
+        self.join_mutations(then_state);
+    }
+
+    fn join_mutations(
+        &mut self,
+        mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
+    ) {
         // Absent entries represent paths with no reads or writes.
         for (key, state) in &mut self.mutations {
             state.join(then_state.remove(key).unwrap_or_default());
@@ -119,19 +129,6 @@ fn returns(stmt: &Statement<'_>) -> bool {
     match stmt {
         Statement::ReturnStatement(_) => true,
         Statement::BlockStatement(block) => block.body.last().is_some_and(returns),
-        _ => false,
-    }
-}
-
-fn exits(stmt: &Statement<'_>, protected: bool) -> bool {
-    match stmt {
-        Statement::ThrowStatement(_) => !protected,
-        Statement::BreakStatement(_)
-        | Statement::ContinueStatement(_)
-        | Statement::ReturnStatement(_) => true,
-        Statement::BlockStatement(block) => {
-            block.body.last().is_some_and(|last| exits(last, protected))
-        }
         _ => false,
     }
 }

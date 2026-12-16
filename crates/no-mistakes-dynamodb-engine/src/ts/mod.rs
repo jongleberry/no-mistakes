@@ -65,7 +65,7 @@ pub fn extract_ts_program_facts_with_bindings(
         client_var_scopes: vec![top_clients],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
-        flow: flow::index(program, delay::Timers::collect(program, bindings)),
+        flow: index(program, delay::Timers::collect(program, bindings)),
         for_await_paginator: false,
         direct_return_call_start: None,
         immediate_callee_start: None,
@@ -157,3 +157,11 @@ fn record_var_decl(
 }
 
 pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);
+
+fn index(program: &Program<'_>, timers: delay::Timers) -> crate::flow_index::FlowIndex {
+    let mut flow = crate::flow_index::FlowIndex::default();
+    flow.timers = timers;
+    flow.push();
+    flow.visit_program(program);
+    flow
+}

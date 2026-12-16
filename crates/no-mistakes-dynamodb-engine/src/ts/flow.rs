@@ -1,24 +1,16 @@
 mod branches;
+mod join;
 mod response;
 
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression,
     ConditionalExpression, DoWhileStatement, ForInStatement, ForOfStatement, ForStatement,
-    Function, IfStatement, LogicalExpression, Program, ReturnStatement, StaticMemberExpression,
-    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration,
-    WhileStatement,
+    Function, IfStatement, LogicalExpression, ReturnStatement, StaticMemberExpression,
+    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
-
-pub(super) fn index(program: &Program<'_>, timers: super::delay::Timers) -> FlowIndex {
-    let mut flow = FlowIndex::default();
-    flow.timers = timers;
-    flow.push();
-    flow.visit_program(program);
-    flow
-}
 
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {

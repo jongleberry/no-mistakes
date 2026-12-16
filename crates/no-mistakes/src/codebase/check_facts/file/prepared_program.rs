@@ -53,7 +53,9 @@ pub(super) fn collect<'a>(
     let collect_vitest = selected_vitest
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
+    let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
     let semantic = (collect_vitest
+        || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
         || (plan.ts.component_spreads && program.source_type.is_jsx())
@@ -123,19 +125,24 @@ pub(super) fn collect<'a>(
     } else {
         CollectedExcludes::default()
     };
-    let dynamodb_access_safety = plan
-        .request
-        .dynamodb_access_safety_scans
-        .get(path)
-        .map(|wrapper_sets| {
+    let dynamodb_access_safety = dynamodb
+        .zip(semantic.as_ref())
+        .map(|(wrapper_sets, built)| {
+            let bindings = Arc::new(
+                no_mistakes_ts_facts::ast::value_binding_spans_from_semantic(&built.semantic),
+            );
             let rel = crate::codebase::ts_source::relative_slash_path(root, path);
             wrapper_sets
                 .iter()
                 .map(|w| {
                     (
                         w.clone(),
-                        no_mistakes_dynamodb_engine::ts::extract_ts_program_facts(
-                            &rel, program, source, w,
+                        no_mistakes_dynamodb_engine::ts::extract_ts_program_facts_with_bindings(
+                            &rel,
+                            program,
+                            source,
+                            w,
+                            Arc::clone(&bindings),
                         ),
                     )
                 })

@@ -122,6 +122,9 @@ impl<'a> Visit<'a> for FlowIndex {
             }
             Expr::Break(b) => return self.visit_batch_break(b),
             Expr::Block(block) if block.label.is_some() => {
+                if let Some(label) = &block.label {
+                    self.block_labels.push((label.name.ident.to_string(), expr.span().byte_range()));
+                }
                 self.visit_batch_block(block);
                 return;
             }

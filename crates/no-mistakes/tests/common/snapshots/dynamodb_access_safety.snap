@@ -771,6 +771,254 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
           "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 117,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 126,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 131,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 14,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 143,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 143,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 147,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 20,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 26,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 38,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 49,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 54,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 59,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 69,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 79,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 8,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 85,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 99,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 21,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 3,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 32,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 37,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 42,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 50,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor.clone()).limit(1).send().await.unwrap();",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 50,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor.clone()).limit(1).send().await.unwrap();",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 55,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor.clone()).limit(1).send().await.unwrap();",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/retry_edges.rs",
+          "line": 9,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 18,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 29,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 37,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 42,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
         }
       ],
       "warnings": []
@@ -1257,14 +1505,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
           "target": "unbounded-retry-loop"
-        },
-        {
-          "file": "src/exit-paths.ts",
-          "line": 21,
-          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
-          "target": "immediate-retry"
         },
         {
           "file": "src/exit-paths.ts",

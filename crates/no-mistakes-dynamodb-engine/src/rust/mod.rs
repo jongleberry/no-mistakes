@@ -8,6 +8,7 @@ mod builder_setters;
 mod control_flow;
 mod flow;
 mod receivers;
+mod retry_paths;
 mod scope;
 mod scope_merge;
 mod visit;

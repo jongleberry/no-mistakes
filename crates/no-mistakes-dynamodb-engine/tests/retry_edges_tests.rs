@@ -1,0 +1,69 @@
+use no_mistakes_dynamodb_engine::{
+    extract_file_facts,
+    facts::{
+        DynamoBatchUnprocessedState as Batch, DynamoPaginationState as Page,
+        DynamoRetryState as Retry,
+    },
+};
+use std::path::Path;
+
+#[test]
+fn retry_edges_preserve_only_proven_subsets_and_delays() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/loop-scope/src");
+    for (file, safe) in [
+        ("retry-edges.ts", &[32, 44, 64, 74, 91, 105, 111][..]),
+        ("retry_edges.rs", &[15, 27][..]),
+    ] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let ops = &facts.operations;
+        assert_eq!(ops.len(), if file.ends_with(".ts") { 24 } else { 10 });
+        let (batches, pages) = ops.split_at(ops.len() - 2);
+        for op in batches {
+            if safe.contains(&op.line) {
+                assert_eq!(op.retry, Retry::BoundedWithBackoff, "{file}:{}", op.line);
+                assert_eq!(
+                    op.unprocessed,
+                    Batch::HandledOnlyUnprocessed,
+                    "{file}:{}",
+                    op.line
+                );
+            } else if file.ends_with(".ts") && op.line == 85 {
+                assert_eq!(op.retry, Retry::BoundedImmediate);
+            } else {
+                assert_eq!(
+                    op.unprocessed,
+                    Batch::RetriedFullBatch,
+                    "{file}:{}",
+                    op.line
+                );
+            }
+        }
+        assert_eq!(pages[0].pagination, Page::UnboundedPaginator, "{file}");
+        assert_eq!(pages[1].pagination, Page::SinglePageExplicit, "{file}");
+    }
+}
+
+#[test]
+fn timer_backoff_uses_the_binding_visible_at_each_call() {
+    let file = "timer-scope.ts";
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/loop-scope/src")
+        .join(file);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+    let retries: Vec<_> = facts.operations.iter().map(|op| &op.retry).collect();
+    assert_eq!(
+        retries,
+        [
+            &Retry::BoundedWithBackoff,
+            &Retry::BoundedImmediate,
+            &Retry::BoundedWithBackoff,
+            &Retry::BoundedImmediate,
+            &Retry::BoundedImmediate,
+            &Retry::BoundedImmediate,
+        ]
+    );
+}

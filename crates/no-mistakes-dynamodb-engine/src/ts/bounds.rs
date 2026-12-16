@@ -111,8 +111,9 @@ impl FlowIndex {
         }
         self.finish_loop(&stmt.body, stmt.test.as_ref(), stmt.update.as_ref());
         self.record_counted_update(stmt);
-        self.current = outer;
         self.pop();
+        self.complete_child(false, None);
+        self.current = outer;
     }
 
     // Only direct statements before the first continue must run on every retry.
@@ -150,8 +151,11 @@ impl FlowIndex {
             matches!(stmt, Statement::IfStatement(branch)
                 if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent, false) && cap(&branch.test,true,&advances))
         });
-        let backoff = prefix.clone().any(|stmt| matches!(stmt, Statement::ExpressionStatement(e) if self.timers.delayed(&e.expression)));
         let terminal = statements.last().is_some_and(|last| self.terminal(last));
+        let delayed = |edge| super::retry_paths::delayed(body, edge, &|e| self.timers.awaited(e));
+        let backoff = (!terminal || !scope.carried.is_empty())
+            && (terminal || delayed(usize::MAX))
+            && scope.carried.iter().all(|(edge, _)| delayed(*edge));
         if let Some(scope) = self.active() {
             scope.terminal = terminal;
             scope.bounded = bounded;

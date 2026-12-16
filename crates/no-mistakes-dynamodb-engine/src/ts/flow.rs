@@ -12,9 +12,9 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
-pub(super) fn index(program: &Program<'_>) -> FlowIndex {
+pub(super) fn index(program: &Program<'_>, timers: super::delay::Timers) -> FlowIndex {
     let mut flow = FlowIndex::default();
-    flow.timers = super::delay::Timers::collect(program);
+    flow.timers = timers;
     flow.push();
     flow.visit_program(program);
     flow
@@ -71,7 +71,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_expression_statement(&mut self, stmt: &oxc_ast::ast::ExpressionStatement<'a>) {
-        if self.timers.delayed(&stmt.expression) {
+        if self.timers.awaited(&stmt.expression) {
             if let Some(paths) = self.batch_paths() {
                 paths.delay();
             }
@@ -89,17 +89,15 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
         let outer = self.switch_loop;
         self.switch_loop = self.current;
-        self.walk_batch_switch(stmt);
+        self.conditional(|flow| flow.walk_batch_switch(stmt));
         self.switch_loop = outer;
     }
 
-    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        walk::walk_variable_declarator(self, decl);
-        self.declare_response(decl);
-    }
-
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        walk::walk_variable_declaration(self, decl);
+        for item in &decl.declarations {
+            self.visit_variable_declarator(item);
+            self.declare_response(item, decl.kind.is_var());
+        }
         self.remember_properties(decl);
     }
 
@@ -164,7 +162,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
         self.visit_expression(&stmt.test);
-        self.visit_branches(stmt);
+        self.conditional(|flow| flow.visit_branches(stmt));
     }
 
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {
@@ -172,9 +170,12 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        self.push();
         let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_for_in_statement(self, stmt);
         self.finish_loop(&stmt.body, None, None);
+        self.pop();
+        self.complete_child(false, None);
         self.current = outer;
     }
 
@@ -186,6 +187,7 @@ impl<'a> Visit<'a> for FlowIndex {
         let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_while_statement(self, stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
+        self.complete_child(false, None);
         self.current = outer;
     }
 
@@ -193,6 +195,7 @@ impl<'a> Visit<'a> for FlowIndex {
         let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_do_while_statement(self, stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
+        self.complete_child(false, None);
         self.current = outer;
     }
 }

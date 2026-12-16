@@ -3,29 +3,6 @@ use crate::flow_index::FlowIndex;
 use syn::spanned::Spanned;
 use syn::{BinOp, Block, Expr, Stmt};
 
-pub(super) fn nonempty(expr: &Expr) -> bool {
-    fn integer(expr: &Expr) -> Option<u64> {
-        let Expr::Lit(lit) = expr else { return None };
-        let syn::Lit::Int(value) = &lit.lit else {
-            return None;
-        };
-        value.base10_parse().ok()
-    }
-    match expr {
-        Expr::Array(array) => !array.elems.is_empty(),
-        Expr::Range(range) => {
-            let (Some(start), Some(end)) = (
-                range.start.as_deref().and_then(integer),
-                range.end.as_deref().and_then(integer),
-            ) else {
-                return false;
-            };
-            start < end || start == end && matches!(range.limits, syn::RangeLimits::Closed(_))
-        }
-        _ => false,
-    }
-}
-
 fn cap(expr: &Expr, exit: bool, advances: &impl Fn(&str) -> bool) -> bool {
     let Expr::Binary(b) = expr else { return false };
     if matches!(b.op, BinOp::And(_)) && !exit || matches!(b.op, BinOp::Or(_)) && exit {
@@ -102,7 +79,15 @@ fn exits_loop(flow: &FlowIndex, expr: &Expr) -> bool {
         Expr::Break(b) => b.label.as_ref().is_none_or(|label| {
             flow.labels
                 .iter()
-                .any(|(name, _)| label.ident == name.as_str())
+                .rev()
+                .find(|(name, _)| label.ident == name.as_str())
+                .is_some_and(|(name, key)| {
+                    !flow.block_labels.iter().any(|(id, span)| {
+                        id == name
+                            && span.start > *key
+                            && span.contains(&b.span().byte_range().start)
+                    })
+                })
         }),
         Expr::Return(_) => true,
         _ => false,

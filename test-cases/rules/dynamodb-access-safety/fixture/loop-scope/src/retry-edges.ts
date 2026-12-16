@@ -1,0 +1,150 @@
+import { DynamoDBClient, BatchWriteItemCommand, QueryCommand } from "@aws-sdk/client-dynamodb";
+import { setTimeout as pause } from "node:timers/promises";
+const client = new DynamoDBClient({});
+
+export async function retry(original, items) {
+  var queue = original;
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (const item of items) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (const key in items) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (let i = 0; i < items.length; i++) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    while (more()) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (const item of []) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (const item of [1]) queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of [1]) { const pending = reply.UnprocessedItems; queue = pending; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of [1]) { const pending = reply.UnprocessedItems; if (skip()) break; queue = pending; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of [1]) { let pending = reply.UnprocessedItems; pending = original; queue = pending; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of items) { const pending = reply.UnprocessedItems; queue = pending; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    var queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    { let queue = reply.UnprocessedItems; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    await pause(10);
+    try { continue; } finally { queue = reply.UnprocessedItems; }
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    await pause(10);
+    try { queue = reply.UnprocessedItems; continue; } finally { queue = original; }
+  }
+  for (let n = 0; n < 3; n++) {
+    if (paused()) { continue; }
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    if (paused()) { await pause(10); continue; }
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+}
+
+export async function paths(queue, original, items) {
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    if (skip()) continue;
+    queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of items) queue = original;
+    queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    if (stop()) { queue = original; break; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (const item of [1]) {
+      queue = reply.UnprocessedItems;
+      if (stop()) { queue = original; break; }
+    }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    for (const item of items) queue = original;
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = reply.UnprocessedItems;
+    for (const item of items) queue = original;
+    switch (state()) {
+      case "retry": queue = reply.UnprocessedItems;
+    }
+    await pause(10);
+  }
+}
+
+export async function pages(cursor, original) {
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    try { continue; } finally { cursor = page.LastEvaluatedKey; }
+  }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    try { cursor = page.LastEvaluatedKey; continue; } finally { cursor = original; }
+  }
+}

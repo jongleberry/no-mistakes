@@ -5,6 +5,7 @@ mod batch_switch;
 mod batch_try;
 mod bounds;
 mod branch_flow;
+mod cleanup;
 mod client_scope;
 mod command_join;
 mod const_scope;
@@ -13,6 +14,7 @@ pub(crate) mod delay;
 mod exit_frames;
 mod expr;
 mod factories;
+mod file;
 mod flow;
 pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile};
 mod imports;
@@ -21,67 +23,30 @@ mod loop_carry;
 mod member_mut;
 mod metadata;
 mod operations;
+mod retry_paths;
 mod scope;
 mod send;
 mod try_flow;
 mod visit;
 mod visit_calls;
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
+pub use file::{extract_ts_file_facts, extract_ts_program_facts};
 use imports::TsDynamoImports;
-use literals::{capture_static_expr, ConstBindings, StaticExpr};
+use literals::{ConstBindings, StaticExpr, capture_static_expr};
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use rustc_hash::FxHashMap;
 use send::is_client_init;
-use std::path::Path;
 use visit::TsCollector;
 
-/// Extract normalized DynamoDB operation facts from a pre-parsed TS/JS AST.
-pub fn extract_ts_program_facts(
+/// Reuse the request's value binding offsets across wrapper configurations.
+pub fn extract_ts_program_facts_with_bindings(
     rel_path: &str,
     program: &Program<'_>,
     source: &str,
     custom_wrappers: &[String],
-) -> PreparedDynamoFile {
-    analyze_program(rel_path, program, source, custom_wrappers)
-}
-
-/// Extract normalized DynamoDB operation facts from one TypeScript/JavaScript file.
-pub fn extract_ts_file_facts(
-    path: &Path,
-    rel_path: &str,
-    source: &str,
-    custom_wrappers: &[String],
-) -> DynamoFileFacts {
-    if !has_ts_dynamodb_hint(source, custom_wrappers) {
-        return DynamoFileFacts {
-            file: rel_path.to_owned(),
-            language: DynamoLanguage::TypeScript,
-            operations: Vec::new(),
-            unresolved_send_lines: Vec::new(),
-            parse_error: None,
-        };
-    }
-    match no_mistakes_ts_facts::ast::with_program(path, source, |program, src| {
-        analyze_program(rel_path, program, src, custom_wrappers).facts
-    }) {
-        Ok(facts) => facts,
-        Err(error) => DynamoFileFacts {
-            file: rel_path.to_owned(),
-            language: DynamoLanguage::TypeScript,
-            operations: Vec::new(),
-            unresolved_send_lines: Vec::new(),
-            parse_error: Some(format!("{error:#}")),
-        },
-    }
-}
-
-fn analyze_program(
-    rel_path: &str,
-    program: &Program<'_>,
-    source: &str,
-    custom_wrappers: &[String],
+    bindings: std::sync::Arc<FxHashMap<u32, u32>>,
 ) -> PreparedDynamoFile {
     let imports = TsDynamoImports::collect(program, custom_wrappers);
     let mut consts = ConstBindings::default();
@@ -100,7 +65,7 @@ fn analyze_program(
         client_var_scopes: vec![top_clients],
         local_paginator_scopes: vec![FxHashMap::default()],
         loop_depth: 0,
-        flow: flow::index(program),
+        flow: flow::index(program, delay::Timers::collect(program, bindings)),
         for_await_paginator: false,
         direct_return_call_start: None,
         immediate_callee_start: None,

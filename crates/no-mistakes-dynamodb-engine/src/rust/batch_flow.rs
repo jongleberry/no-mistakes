@@ -1,7 +1,7 @@
 use super::flow::name;
 use crate::flow_index::FlowIndex;
 use syn::visit::Visit;
-use syn::{Expr, ExprBlock, Stmt};
+use syn::{Expr, ExprBlock};
 
 impl FlowIndex {
     pub(super) fn visit_batch_break(&mut self, node: &syn::ExprBreak) {
@@ -49,15 +49,18 @@ impl FlowIndex {
     pub(super) fn finish_rust_loop(&mut self, expr: &Expr) {
         match expr {
             Expr::Loop(l) => super::bounds::finish(self, &l.body, None),
-            Expr::While(w) => super::bounds::finish(self, &w.body, Some(&w.cond)),
+            Expr::While(w) => {
+                super::bounds::finish(self, &w.body, Some(&w.cond));
+                self.complete_child(false, None);
+            }
             Expr::ForLoop(f) => {
                 super::bounds::finish(self, &f.body, None);
-                if super::bounds::nonempty(&f.expr) {
-                    let guaranteed = match f.body.stmts.first() {
-                        Some(Stmt::Expr(Expr::Assign(a), _)) => name(&a.left),
-                        _ => None,
-                    };
-                    self.complete_child(guaranteed.as_deref());
+                let nonempty = super::retry_paths::nonempty(&f.expr);
+                if nonempty != Some(false) {
+                    self.complete_child(
+                        nonempty == Some(true),
+                        super::retry_paths::direct_target(&f.body).as_deref(),
+                    );
                 }
             }
             _ => {}

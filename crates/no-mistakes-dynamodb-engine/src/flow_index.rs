@@ -1,5 +1,6 @@
 mod assignments;
 pub(crate) mod batch_paths;
+mod children;
 mod continuing;
 mod fields;
 
@@ -47,7 +48,9 @@ pub(crate) struct Loop {
     pub exits_after_update: bool,
     pub counted_update: Option<CountedUpdate>,
     parent: Option<usize>,
-    carried: Vec<(usize, FxHashMap<Request, Binding>)>,
+    pub child_writes: FxHashMap<Request, usize>,
+    conditional: usize,
+    pub carried: Vec<(usize, FxHashMap<Request, Binding>)>,
     break_writes: FxHashMap<Request, Binding>,
     pub terminal: bool,
     pub copies: FxHashMap<Request, Binding>,
@@ -81,6 +84,7 @@ pub(crate) struct FlowIndex {
     pub labels: Vec<(String, usize)>,
     pending: Vec<ExitFrame>,
     cleanup: Vec<std::ops::Range<usize>>,
+    pub block_labels: Vec<(String, std::ops::Range<usize>)>,
     pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
@@ -160,6 +164,11 @@ impl FlowIndex {
         {
             frame.copies.insert(request, value);
         } else if let Some(scope) = self.active() {
+            if scope.conditional == 0
+                && matches!(value, Binding::Subset(call) if scope.child_writes.get(&request).is_some_and(|at| *at > call))
+            {
+                scope.child_writes.remove(&request);
+            }
             scope.copies.insert(request, value);
         }
     }

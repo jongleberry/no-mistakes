@@ -110,7 +110,7 @@ fn retry_with_backoff(scope: &Loop, backoff: bool) -> Retry {
 
 impl Response {
     pub fn subset_retry(&self, scope: &Loop, call: usize) -> bool {
-        matches!(self.requests.as_slice(), [Some(id)] if scope.reaches(id, Binding::Subset(call)))
+        matches!(self.requests.as_slice(), [Some(id)] if !scope.child_writes.contains_key(id) && scope.reaches(id, Binding::Subset(call)))
     }
 
     pub fn full_batch(&self, scope: &Loop, call: usize) -> bool {
@@ -123,6 +123,7 @@ impl Response {
                     item.as_ref().is_some_and(|id| {
                         !scope.writes.contains_key(id)
                             || scope.overwritten.contains(&(call, id.clone()))
+                            || scope.child_writes.contains_key(id)
                             || scope.mixed_subset(id, call)
                     })
                 }))

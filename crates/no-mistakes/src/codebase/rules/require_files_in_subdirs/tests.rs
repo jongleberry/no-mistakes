@@ -67,42 +67,6 @@ fn absolute_package_root_is_used_directly() {
 }
 
 #[test]
-fn files_outside_root_are_skipped_in_first_level_subdirs() {
-    // Exercises the strip_prefix error branch (line 145): files not under root are
-    // skipped by first_level_subdirs.
-    let bundle = fixture("outside-and-in");
-    let root = bundle.join("root");
-    let outside_file = bundle.join("outside/unrelated/something.ts");
-    let pkg = root.join("queues/email/package.json");
-    let yaml = "packages:\n  - root: queues\n    requiredFiles: [package.json]";
-    let config = config_with_rule(yaml);
-    // Include both the in-root file and an out-of-root file
-    let files = vec![pkg, outside_file];
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert!(
-        findings.is_empty(),
-        "email subdir has package.json, should pass; outside file is skipped"
-    );
-}
-
-#[test]
-fn spec_root_itself_in_file_list_is_skipped_by_first_level_subdirs() {
-    // Exercises line 149: when rel is empty (file == spec_root), components.next()
-    // returns None and the iteration skips without recording a subdir.
-    let root = fixture("spec-root-itself");
-    let queues = root.join("queues");
-    let yaml = "packages:\n  - root: queues\n    requiredFiles: [package.json]";
-    let config = config_with_rule(yaml);
-    // Pass the spec root directory itself in the file list — strip_prefix returns ""
-    let files = vec![queues];
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert!(
-        findings.is_empty(),
-        "spec root dir in file list should produce no subdirs and no findings"
-    );
-}
-
-#[test]
 fn escaping_root_is_one_finding_and_skips_outside_files() {
     let root = fixture("escape");
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();

@@ -1,21 +1,8 @@
-use super::agents_md_max_size_budget::{check_content_with_deferred_suppression, count_lines};
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
-
-fn check_file(
-    path: &std::path::Path,
-    root: &std::path::Path,
-    max_lines: usize,
-    max_chars: usize,
-) -> Vec<RuleFinding> {
-    let Ok(content) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    check_content_with_deferred_suppression(path, root, max_lines, max_chars, &content, false)
-}
 
 fn config_with_rule(yaml: &str) -> NoMistakesConfig {
     let mut config = NoMistakesConfig::default();
@@ -34,84 +21,6 @@ fn case_root(name: &str) -> std::path::PathBuf {
             .join("cases")
             .join(name),
     )
-}
-
-#[test]
-fn count_lines_empty() {
-    assert_eq!(count_lines(""), 0);
-}
-
-#[test]
-fn count_lines_single_no_newline() {
-    assert_eq!(count_lines("hello"), 1);
-}
-
-#[test]
-fn count_lines_with_trailing_newline() {
-    assert_eq!(count_lines("a\nb\n"), 2);
-}
-
-#[test]
-fn count_lines_no_trailing_newline() {
-    assert_eq!(count_lines("a\nb"), 2);
-}
-
-#[test]
-fn count_lines_multibyte() {
-    assert_eq!(count_lines("héllo\nwörld\n"), 2);
-}
-
-#[test]
-fn check_file_passes_within_limits() {
-    let root = case_root("check-file-passes-within-limits");
-    let path = root.join("AGENTS.md");
-    let findings = check_file(&path, &root, 10, 1000);
-    assert!(findings.is_empty());
-}
-
-#[test]
-fn check_file_fails_line_count() {
-    let root = case_root("check-file-fails-line-count");
-    let path = root.join("AGENTS.md");
-    let findings = check_file(&path, &root, 2, 10000);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("3 lines"));
-}
-
-#[test]
-fn check_file_fails_char_count() {
-    let root = case_root("check-file-fails-char-count");
-    let path = root.join("CLAUDE.md");
-    let findings = check_file(&path, &root, 100, 5);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("characters"));
-    assert!(findings[0].message.contains("bytes"));
-    assert!(findings[0].message.contains("over"));
-}
-
-#[test]
-fn check_file_fails_both() {
-    let root = case_root("check-file-fails-both");
-    let path = root.join("AGENTS.md");
-    let findings = check_file(&path, &root, 1, 1);
-    assert_eq!(findings.len(), 2);
-}
-
-#[test]
-fn check_file_respects_disable_file_comment() {
-    let root = case_root("check-file-respects-disable-file-comment");
-    let path = root.join("AGENTS.md");
-    let findings = check_file(&path, &root, 2, 10000);
-    assert!(findings.is_empty());
-}
-
-#[test]
-fn check_file_multibyte_chars() {
-    let root = case_root("check-file-multibyte-chars");
-    let path = root.join("AGENTS.md");
-    let findings = check_file(&path, &root, 100, 3);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("5 characters"));
 }
 
 #[test]
@@ -254,15 +163,6 @@ fn check_returns_empty_when_no_files() {
     let tmp = tempfile::tempdir().unwrap();
     let config = config_with_rule("{}");
     let findings = check(tmp.path(), &config).unwrap();
-    assert!(findings.is_empty());
-}
-
-#[test]
-fn check_file_skips_unreadable_file() {
-    let tmp = tempfile::tempdir().unwrap();
-    let path = tmp.path().join("AGENTS.md");
-    // Path does not exist → read_to_string fails → returns empty
-    let findings = check_file(&path, tmp.path(), 2, 100);
     assert!(findings.is_empty());
 }
 

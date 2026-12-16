@@ -5,7 +5,7 @@ use anyhow::Result;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub const RULE_ID: &str = "agents-md-max-size";
+pub use no_mistakes_rules_quality::agents_md_max_size::RULE_ID;
 
 mod agents_md_max_size_budget;
 use agents_md_max_size_budget::{

@@ -1,31 +1,17 @@
-use no_mistakes_invocation::RepoPath;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::discover_files;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
-use serde::Deserialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-mod allow;
-use allow::{audited, file_extension};
-
-pub const RULE_ID: &str = "file-extension-policy";
-
-#[derive(Deserialize, Default)]
-#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct ScopeSpec {
-    pub(crate) path: String,
-    pub(crate) banned_extensions: Vec<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) allowlist: Vec<String>,
-    pub(crate) scopes: Vec<ScopeSpec>,
-}
+pub(crate) use no_mistakes_rules_quality::file_extension_policy::Options;
+pub use no_mistakes_rules_quality::file_extension_policy::RULE_ID;
+use no_mistakes_rules_quality::file_extension_policy::{
+    audited, check_file, escaping_scope_findings,
+};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     let files = discover_files(root, &config.filesystem.skip_directories);
@@ -107,85 +93,6 @@ fn scan(
     findings.extend(file_findings);
     super::sort_findings::sort_by_file(&mut findings);
     findings
-}
-
-fn escaping_scope_findings(opts: &Options, config_file: &str) -> Vec<RuleFinding> {
-    opts.scopes
-        .iter()
-        .filter(|scope| parsed_scope_path(&scope.path).is_none())
-        .map(|scope| {
-            let display = RepoPath::slash_os_display(Path::new(&scope.path));
-            RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: config_file.to_string(),
-                line: 1,
-                message: format!("{display}: configured root escapes the repository"),
-                import: None,
-                target: None,
-            }
-        })
-        .collect()
-}
-
-pub(crate) fn check_file(
-    path: &Path,
-    root: &Path,
-    allowlist: &HashSet<&str>,
-    scopes: &[ScopeSpec],
-) -> Vec<RuleFinding> {
-    let Ok(rel) = RepoPath::from_os_path(root, path) else {
-        return Vec::new();
-    };
-    let rel_str = rel.as_str();
-
-    if allowlist.contains(rel_str) {
-        return Vec::new();
-    }
-
-    // Skip TypeScript declaration files
-    if is_typescript_declaration_file(rel_str) {
-        return Vec::new();
-    }
-
-    let ext = file_extension(rel_str);
-
-    for scope in scopes {
-        // `./src` and `src/../src` are the same prefix as `src`. An escaping
-        // scope is one config finding from `scan`, not a hit on each file.
-        let Some(scope_path) = parsed_scope_path(&scope.path) else {
-            continue;
-        };
-        if !scope_path.contains(&rel) {
-            continue;
-        }
-        if scope
-            .banned_extensions
-            .iter()
-            .any(|banned| banned.as_str() == ext)
-        {
-            return vec![RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: rel_str.to_string(),
-                line: 1,
-                message: format!("{rel_str}: file uses {ext} extension — align with scope policy"),
-                import: None,
-                target: None,
-            }];
-        }
-    }
-    Vec::new()
-}
-
-fn parsed_scope_path(path: &str) -> Option<RepoPath> {
-    RepoPath::parse(path.trim_start_matches('/')).ok()
-}
-
-fn is_typescript_declaration_file(rel: &str) -> bool {
-    rel.ends_with(".d.ts") || rel.ends_with(".d.mts") || rel.ends_with(".d.cts")
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -1,8 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{discover_files, relative_slash_path};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use globset::Glob;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::subdirectories::{first_level_subdirs, has_matching_test};
 use serde::Deserialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -98,57 +99,6 @@ fn scan(
         }
     }
     Ok(findings)
-}
-
-fn has_matching_test(
-    subdir: &Path,
-    files: &[PathBuf],
-    glob: &globset::GlobMatcher,
-    direct_child: bool,
-) -> bool {
-    files.iter().any(|f| {
-        let in_scope = if direct_child {
-            f.parent() == Some(subdir)
-        } else {
-            f.starts_with(subdir)
-        };
-        in_scope
-            && f.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| glob.is_match(n))
-    })
-}
-
-fn first_level_subdirs(
-    root: &Path,
-    files: &[PathBuf],
-    exclude_set: &HashSet<&str>,
-) -> Vec<PathBuf> {
-    let mut seen = HashSet::new();
-    let mut subdirs = Vec::new();
-    for file in files {
-        let Ok(rel) = file.strip_prefix(root) else {
-            continue;
-        };
-        let mut components = rel.components();
-        let Some(first) = components.next() else {
-            continue;
-        };
-        // must have at least one more component (i.e. this is not a root-level file)
-        if components.next().is_none() {
-            continue;
-        }
-        let name = first.as_os_str().to_str().unwrap_or("");
-        if exclude_set.contains(name) {
-            continue;
-        }
-        let subdir = crate::config::resolve(root, Path::new(name));
-        if seen.insert(subdir.clone()) {
-            subdirs.push(subdir);
-        }
-    }
-    subdirs.sort();
-    subdirs
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

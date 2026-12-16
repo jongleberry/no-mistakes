@@ -69,19 +69,6 @@ fn check_standalone_with_non_empty_roots_discovers_files() {
 }
 
 #[test]
-fn files_outside_root_are_skipped_in_first_level_subdirs() {
-    // Exercises strip_prefix error branch (line 101): file outside root is skipped.
-    let bundle = fixture("outside-file");
-    let root = bundle.join("root");
-    let outside = bundle.join("outside/unrelated/file.ts");
-    // No in-scope files → no subdirs → no findings
-    let config = config_with_rule("roots: [agents]\ntestGlob: \"*.test.mts\"");
-    let files = vec![outside];
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert!(findings.is_empty(), "outside files don't generate subdirs");
-}
-
-#[test]
 fn absolute_root_path_is_used_directly() {
     // Exercises rule_root.is_absolute() branch (line 62) in scan().
     let root = fixture("email-with-test");
@@ -98,22 +85,6 @@ fn absolute_root_path_is_used_directly() {
     assert!(
         findings.is_empty(),
         "absolute root with test file should produce no findings: {findings:?}"
-    );
-}
-
-#[test]
-fn root_dir_itself_in_file_list_is_skipped_by_first_level_subdirs() {
-    // Exercises line 105: when rel is empty (file == abs_root), components.next()
-    // returns None and the file is skipped.
-    let root = fixture("root-dir-itself");
-    let agents = root.join("agents");
-    // Pass the root dir itself in the file list — strip_prefix returns "" (empty path)
-    let config = config_with_rule("roots: [agents]\ntestGlob: \"*.test.mts\"");
-    let files = vec![agents.clone()];
-    let findings = check_with_files(&root, &config, &files).unwrap();
-    assert!(
-        findings.is_empty(),
-        "root dir itself should be skipped, no subdirs found"
     );
 }
 

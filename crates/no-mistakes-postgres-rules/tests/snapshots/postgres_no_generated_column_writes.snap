@@ -327,6 +327,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "conditional_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql:5: write to `items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "configured_identities": {
     "exitCode": 1,
     "report": {
@@ -1153,6 +1174,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "UPDATE plain_format SET generated = 1;",
           "target": "generated"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fresh_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "app.items.g",
+          "line": 11,
+          "message": "schema.sql:11: do not write generated column `app.items.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 3;",
+          "target": "g"
         }
       ],
       "warnings": []
@@ -2042,6 +2085,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "return write(`UPDATE items SET created_at = now()`)",
           "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "path_move": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql:6: write to `archive.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.items SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "path_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql:5: write to `app.items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.items SET h = 1;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []

@@ -92,3 +92,42 @@ impl LiveTables<'_> {
         self.unresolved_drop(key, scope);
     }
 }
+
+impl LiveTables<'_> {
+    pub(in super::super) fn move_relation(
+        &mut self,
+        event: &SqlTableSchemaEvent,
+        scope: Option<&SqlCreationNamespace>,
+        relation_key: &str,
+        schema: &str,
+        if_exists: bool,
+    ) {
+        use super::super::replay;
+        self.advance_moves(super::Boundary::Move(event));
+        let source = replay::mutation_key(
+            &self.relations,
+            scope,
+            self.namespace.as_deref(),
+            relation_key,
+        );
+        if let Some((destination, moved)) = replay::move_table(
+            &mut self.relations,
+            scope,
+            self.namespace.as_deref(),
+            relation_key,
+            schema,
+            if_exists,
+        ) {
+            if let Some(source) = source {
+                self.copy_earlier(scope, relation_key, &source, Some(&destination), None);
+            }
+            if moved {
+                self.get_mut(&destination)
+                    .expect("moved relation")
+                    .moved_from(relation_key);
+            }
+        } else {
+            self.unresolved_move(relation_key, schema, scope);
+        }
+    }
+}

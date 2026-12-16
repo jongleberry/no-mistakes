@@ -28,6 +28,27 @@ pub(super) enum ReplayEventKind<'a> {
     },
 }
 
+pub(super) fn rename_event(
+    event: &no_mistakes_postgres_sql::schema_state::SqlSchemaEvent,
+) -> Option<ReplayEvent<'_>> {
+    let SqlSchemaEventKind::AlterTable {
+        table,
+        mutation: SqlSchemaTableMutation::RenameTable { new },
+        ..
+    } = &event.kind
+    else {
+        return None;
+    };
+    Some(ReplayEvent {
+        source_order: &event.source_order,
+        pos: event.execution_position(),
+        kind: ReplayEventKind::Rename {
+            table,
+            new,
+            search_path: event.search_path.as_ref(),
+        },
+    })
+}
 fn collect_file_events(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'_>> {
     file.table_events
         .iter()
@@ -36,25 +57,7 @@ fn collect_file_events(file: &SqlSchemaFileFacts) -> Vec<ReplayEvent<'_>> {
             pos: event.execution_position(),
             kind: ReplayEventKind::Table(event),
         })
-        .chain(file.schema_events.iter().filter_map(|event| {
-            let SqlSchemaEventKind::AlterTable {
-                table,
-                mutation: SqlSchemaTableMutation::RenameTable { new },
-                ..
-            } = &event.kind
-            else {
-                return None;
-            };
-            Some(ReplayEvent {
-                source_order: &event.source_order,
-                pos: event.execution_position(),
-                kind: ReplayEventKind::Rename {
-                    table,
-                    new,
-                    search_path: event.search_path.as_ref(),
-                },
-            })
-        }))
+        .chain(file.schema_events.iter().filter_map(rename_event))
         .collect()
 }
 
@@ -96,21 +99,17 @@ fn live_columns_internal<'a>(
                     | SqlTableSchemaEvent::Drop { .. }
                     | SqlTableSchemaEvent::DropColumn { .. }
             )
-        }) || file.schema_events.iter().any(|event| {
-            matches!(
-                event.kind,
-                SqlSchemaEventKind::AlterTable {
-                    mutation: SqlSchemaTableMutation::RenameTable { .. },
-                    ..
-                }
-            )
-        })
+        }) || file
+            .schema_events
+            .iter()
+            .any(|event| rename_event(event).is_some())
     });
     for (index, file) in schema.iter().enumerate() {
         tables.retain(|key, _| !key.starts_with("pg_temp."));
-        let earlier = last_change.is_some_and(|last| index < last)
+        let through_change = last_change.is_some_and(|last| index <= last)
             && (!tables.is_empty() || !file.table_events.is_empty());
-        if collect_prefixes && (earlier || has_moves(file) || has_temporary_tables(file)) {
+        if collect_prefixes && (through_change || has_transient(file) || has_temporary_tables(file))
+        {
             prefixes
                 .entry(file.path.as_path())
                 .or_insert_with(|| tables.clone());
@@ -194,4 +193,8 @@ pub(super) fn starts_history(file: &SqlSchemaFileFacts) -> bool {
         matches!(event, SqlTableSchemaEvent::Create { .. })
             && !no_mistakes_postgres_engine::generated_replay::creates_temporary(event)
     })
+}
+
+pub(super) fn has_transient(file: &SqlSchemaFileFacts) -> bool {
+    !file.rolled_back_table_events.is_empty() || !file.rolled_back_renames.is_empty()
 }

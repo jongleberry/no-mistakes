@@ -7,6 +7,7 @@ use crate::generated_column_predicates::CompiledOptions;
 use no_mistakes_postgres_engine::{generated_replay, SqlSchemaFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+pub(super) use transient::active_events;
 
 pub(in super::super::super) fn has_temporary_tables(file: &SqlSchemaFileFacts) -> bool {
     file.table_events
@@ -48,8 +49,9 @@ pub(in super::super::super) struct TemporaryCursor<'a> {
     tracked_by_table: BTreeMap<String, Vec<Tracked>>,
     tracked: Vec<Tracked>,
     tracked_dirty: bool,
-    moves: bool,
-    transient: Vec<&'a super::SqlTableSchemaEvent>,
+    history: bool,
+    transient: Vec<ReplayEvent<'a>>,
+    committed: Option<BTreeMap<String, LiveEntry>>,
     permanent: Option<Arc<(Vec<Tracked>, ColumnIndex)>>,
 }
 
@@ -59,19 +61,21 @@ impl<'a> TemporaryCursor<'a> {
         file: &'a SqlSchemaFileFacts,
         opts: &'a CompiledOptions,
     ) -> Self {
+        let history = super::permanent::has_transient(file) || super::permanent::has_moves(file);
         let live_permanent = tables.keys().cloned().collect();
         Self {
             file,
             opts,
             events: replay_file_events(file),
-            moves: super::permanent::has_moves(file),
+            history,
             permanent: None,
             transient: Vec::new(),
+            committed: None,
             next_event: 0,
             tables,
             temp_keys: BTreeSet::new(),
             columns: ColumnIndex {
-                live_permanent: (!super::permanent::has_moves(file)).then_some(live_permanent),
+                live_permanent: (!history).then_some(live_permanent),
                 ..ColumnIndex::default()
             },
             tracked_by_table: BTreeMap::new(),
@@ -80,18 +84,8 @@ impl<'a> TemporaryCursor<'a> {
         }
     }
 
-    pub(in super::super::super) fn at_position(mut self) -> Self {
-        // An early report may create scratch tables before the deployed
-        // schema appears in path order. Keep its completed permanent index.
-        if !self.tables.is_empty() || super::permanent::starts_history(self.file) {
-            self.moves = true;
-            self.columns.live_permanent = None;
-        }
-        self
-    }
-
     pub(in super::super::super) fn advance_before(&mut self, pos: (usize, usize)) {
-        if self.moves && !self.file.rolled_back_table_events.is_empty() {
+        if super::permanent::has_transient(self.file) {
             self.advance_transient(pos);
         }
         while let Some(event) = self.events.get(self.next_event).copied() {
@@ -102,6 +96,7 @@ impl<'a> TemporaryCursor<'a> {
             self.step(event);
             self.permanent = None;
         }
+        self.apply_transient();
     }
 
     pub(in super::super::super) fn active_catalog(&mut self) -> Option<(&[Tracked], &ColumnIndex)> {

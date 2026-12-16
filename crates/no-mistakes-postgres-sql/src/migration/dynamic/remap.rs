@@ -51,7 +51,11 @@ pub(in super::super) fn remap_search_path_positions(
             *event.position_column_mut() = column;
         }
     }
-    for event in &mut facts.schema_events {
+    for event in facts
+        .schema_events
+        .iter_mut()
+        .chain(facts.rolled_back_renames.iter_mut().map(|(e, _)| e))
+    {
         if dynamic.execution_origin.is_some() {
             event.execution_position = Some(exec_pos);
         } else if event.line == outer_pos.0 {
@@ -102,7 +106,11 @@ pub(in super::super) fn remap_fact_lines(
         *event.source_order_mut() = order;
         *event.line_mut() = dynamic.source_line(event.line());
     }
-    for event in &mut facts.schema_events {
+    for event in facts
+        .schema_events
+        .iter_mut()
+        .chain(facts.rolled_back_renames.iter_mut().map(|(e, _)| e))
+    {
         let mut order = dynamic.source_order.clone();
         order.extend(&event.source_order);
         event.source_order = order;

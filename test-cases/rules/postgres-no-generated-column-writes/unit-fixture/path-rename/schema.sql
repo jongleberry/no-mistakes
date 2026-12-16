@@ -1,0 +1,10 @@
+CREATE TABLE public.items (id int, g int);
+SET search_path TO app, public;
+ALTER TABLE IF EXISTS items ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE items RENAME COLUMN g TO h;
+UPDATE app.items SET h = 1;
+UPDATE public.items SET h = 1;
+CREATE TABLE public.other (id int, g int);
+ALTER TABLE IF EXISTS other ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
+ALTER TABLE public.other RENAME COLUMN g TO h;
+UPDATE app.other SET h = 1;

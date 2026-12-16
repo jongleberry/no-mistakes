@@ -1,4 +1,5 @@
 mod absence;
+mod candidates;
 mod moves;
 use super::LiveTable;
 pub(crate) use moves::{Boundary, PendingMove};
@@ -37,6 +38,7 @@ pub(crate) struct LiveTables<'a> {
     pub(in super::super) ordered_view_schemas: BTreeMap<String, Vec<String>>,
     pub(in super::super) temp_renames: BTreeMap<(&'a std::path::Path, &'a [usize]), bool>,
     pub(crate) complete_baseline: bool,
+    pub(crate) fresh_schemas: BTreeSet<String>,
     pub(crate) absent: BTreeSet<String>,
     pub(crate) pending_sources: Vec<PendingMove<'a>>,
     pub(crate) unresolved_adds: Vec<UnresolvedAdd>,

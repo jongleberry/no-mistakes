@@ -3,7 +3,7 @@ use super::Command;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum EventRetention {
     Keep,
-    Drop,
+    Drop(usize),
     PossibleRollback,
 }
 
@@ -42,17 +42,17 @@ impl DoPending {
 
     pub(super) fn apply_marker(
         &mut self,
-        do_ord: usize,
-        command: &Command,
+        at: usize,
+        marker: &super::Marker,
         retention: &mut [EventRetention],
     ) {
         let Some(state) = &mut self.active else {
             return;
         };
-        if state.do_ord != do_ord {
+        if state.do_ord != marker.order[0] {
             return;
         }
-        match command {
+        match &marker.command {
             Command::Commit | Command::CommitAndChain => {
                 state.pending.clear();
                 state.maybe_committed.clear();
@@ -64,7 +64,7 @@ impl DoPending {
             }
             Command::Rollback | Command::RollbackAndChain => {
                 for index in state.pending.drain(..) {
-                    retention[index] = EventRetention::Drop;
+                    retention[index] = EventRetention::Drop(at);
                 }
                 for index in state.maybe_committed.drain(..) {
                     retention[index] = EventRetention::PossibleRollback;

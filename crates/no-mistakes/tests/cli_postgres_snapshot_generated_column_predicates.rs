@@ -40,6 +40,10 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
     // check_with_files outputs from tests.rs, followup_tests.rs, and
     // history_tests.rs. Directive fixtures are the suppressed CLI outcome.
     let cases = [
+        ("final_drop", "final-drop", "sql.yml"),
+        ("final_rename", "final-rename", "sql.yml"),
+        ("rollback_temp", "rollback-temp", "sql.yml"),
+        ("rollback_move_rename", "rollback-move-rename", "sql.yml"),
         ("invalid_examples", "reported", "sql.yml"),
         ("standalone_table", "standalone", "sql.yml"),
         ("valid_examples", "pass", "sql.yml"),

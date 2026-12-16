@@ -119,6 +119,9 @@ impl LiveTables<'_> {
     pub(in super::super) fn missing_add(&mut self, key: &str, column: &str, generated: bool) {
         let target = self.baseline_key(key);
         if self.complete_baseline
+            || self
+                .fresh_schemas
+                .contains(&target[..target.len() - relation_suffix_key(&target).len() - 1])
             || self.absent.contains(&target)
             || self.occupied_views.contains(&target)
         {

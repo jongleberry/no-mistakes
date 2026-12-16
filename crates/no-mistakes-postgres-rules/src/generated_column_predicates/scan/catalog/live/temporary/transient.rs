@@ -1,33 +1,83 @@
-use super::{apply_event, Arc, ColumnIndex, TemporaryCursor, Tracked};
+use super::{
+    apply_event, Arc, ColumnIndex, ReplayEvent, ReplayEventKind, TemporaryCursor, Tracked,
+};
 
+pub(in super::super) fn active_events(
+    file: &super::SqlSchemaFileFacts,
+    pos: (usize, usize),
+) -> Vec<ReplayEvent<'_>> {
+    let mut active: Vec<_> = file
+        .rolled_back_table_events
+        .iter()
+        .filter(|(e, end)| e.execution_position() < pos && pos < *end)
+        .map(|(e, _)| ReplayEvent {
+            pos: e.execution_position(),
+            source_order: e.source_order(),
+            kind: ReplayEventKind::Table(e),
+        })
+        .chain(
+            file.rolled_back_renames
+                .iter()
+                .filter(|(e, end)| e.execution_position() < pos && pos < *end)
+                .filter_map(|(e, _)| super::super::permanent::rename_event(e)),
+        )
+        .collect();
+    active.sort_by_key(|e| e.source_order);
+    active
+}
 impl TemporaryCursor<'_> {
-    pub(super) fn advance_transient(&mut self, pos: (usize, usize)) {
-        let mut active: Vec<_> = self
-            .file
-            .rolled_back_table_events
-            .iter()
-            .filter(|(event, rollback)| event.execution_position() < pos && pos < *rollback)
-            .map(|(event, _)| event)
-            .collect();
-        active.sort_by_key(|event| event.source_order());
-        if self.transient != active {
-            self.transient = active;
-            self.permanent = None;
+    pub(in super::super::super::super) fn at_position(mut self) -> Self {
+        // An early report may create scratch tables before the deployed
+        // schema appears in path order. Keep its completed permanent index.
+        if !self.tables.is_empty() || super::super::permanent::starts_history(self.file) {
+            self.history = true;
+            self.columns.live_permanent = None;
         }
+        self
     }
 
+    pub(super) fn advance_transient(&mut self, pos: (usize, usize)) {
+        let active = active_events(self.file, pos);
+        if self
+            .transient
+            .iter()
+            .map(|e| e.source_order)
+            .eq(active.iter().map(|e| e.source_order))
+        {
+            return;
+        }
+        // Restore committed tables when a rollback ends the overlay. Rebuild
+        // temporary aliases too, including names shadowed by a transient CREATE.
+        if let Some(tables) = self.committed.take() {
+            self.tables = tables;
+            let keys = std::mem::take(&mut self.temp_keys);
+            self.temp_keys = self
+                .tables
+                .keys()
+                .filter(|k| k.starts_with("pg_temp."))
+                .cloned()
+                .collect();
+            for key in keys.union(&self.temp_keys).cloned().collect::<Vec<_>>() {
+                self.refresh_key(&key);
+            }
+        }
+        self.permanent = None;
+        self.transient = active;
+    }
+    pub(super) fn apply_transient(&mut self) {
+        if self.committed.is_none() && !self.transient.is_empty() {
+            self.committed = Some(self.tables.clone());
+            for i in 0..self.transient.len() {
+                self.step(self.transient[i]);
+            }
+        }
+    }
     pub(in super::super::super::super) fn permanent_catalog(
         &mut self,
     ) -> Option<&Arc<(Vec<Tracked>, ColumnIndex)>> {
-        self.moves.then(|| {
+        self.history.then(|| {
             &*self.permanent.get_or_insert_with(|| {
-                // A statement inside a rolled-back block sees the block's DDL.
-                // Keep the committed cursor intact for statements after rollback.
-                let mut tables = self.tables.clone();
-                for event in &self.transient {
-                    apply_event(&mut tables, event, self.file);
-                }
-                let live = super::super::permanent::permanent_columns(tables);
+                let live = super::super::permanent::permanent_columns(self.tables.clone());
                 let tracked = super::super::super::tracked_columns(&live, self.opts);
                 let columns =
                     super::super::super::column_index(&live).with_external_relations(&tracked);
@@ -76,6 +126,11 @@ fn tracks_transient(
         .rolled_back_table_events
         .iter()
         .map(|(event, _)| event.execution_position())
+        .chain(
+            file.rolled_back_renames
+                .iter()
+                .map(|(e, _)| e.execution_position()),
+        )
         .collect();
     if positions.is_empty() {
         return false;
@@ -85,8 +140,9 @@ fn tracks_transient(
         TemporaryCursor::with_permanent(prefix.cloned().unwrap_or_default(), file, opts);
     positions.into_iter().any(|(line, column)| {
         cursor.advance_before((line, column.saturating_add(1)));
-        cursor
-            .permanent_catalog()
-            .is_some_and(|catalog| !catalog.0.is_empty())
+        !cursor.tracked_by_table.is_empty()
+            || cursor
+                .permanent_catalog()
+                .is_some_and(|catalog| !catalog.0.is_empty())
     })
 }

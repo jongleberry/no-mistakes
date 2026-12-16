@@ -3,7 +3,7 @@ use no_mistakes_postgres_engine::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
 use no_mistakes_postgres_sql::schema_state::{
     OpaqueTablePresence, SqlQualifiedName, SqlSchemaAuxiliaryEvent, SqlSchemaEvent,
-    SqlSchemaEventKind, SqlSchemaTableMutation,
+    SqlSchemaEventKind,
 };
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 mod baseline;
@@ -32,21 +32,8 @@ pub(in super::super) fn is_view_event(event: &SqlSchemaEvent) -> bool {
     )
 }
 
-pub(in super::super) fn history_event(event: &SqlSchemaEvent) -> bool {
-    is_view_event(event)
-        || matches!(
-            event.kind,
-            SqlSchemaEventKind::Opaque {
-                table_presence: OpaqueTablePresence::RenameSchema(..),
-                ..
-            } | SqlSchemaEventKind::AlterTable {
-                mutation: SqlSchemaTableMutation::RenameTable { .. }
-                    | SqlSchemaTableMutation::RenameColumn { .. },
-                ..
-            }
-        )
-}
-
+mod history;
+pub(in super::super) use history::history_event;
 pub(in super::super::super) fn has_view_events(file: &SqlSchemaFileFacts) -> bool {
     file.schema_events.iter().any(history_event)
 }
@@ -99,6 +86,7 @@ pub(super) fn apply_event<'a>(
             super::rename::schema(tables, old, new);
             return;
         }
+        tables.observe_schema(event);
         super::rename::column(tables, file, event);
         return;
     };

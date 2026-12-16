@@ -1,3 +1,5 @@
+mod transaction;
+use transaction::Transaction;
 mod do_pending;
 mod parse;
 mod project;
@@ -37,10 +39,12 @@ pub(super) enum Command {
 }
 
 pub(super) fn retain_schema_events(
-    events: &mut Vec<crate::schema_state::SqlSchemaEvent>,
+    facts: &mut crate::SqlSchemaFileFacts,
+    marker_pos: impl Fn(&[usize]) -> (usize, usize),
     markers: &[Marker],
     expire_autocommit: bool,
 ) {
+    let events = &mut facts.schema_events;
     let orders: Vec<&[usize]> = events.iter().map(|e| e.source_order.as_slice()).collect();
     let retention = event_retention(&orders, markers, expire_autocommit, |index| {
         matches!(
@@ -57,7 +61,24 @@ pub(super) fn retain_schema_events(
         }
     }
     let mut retention = retention.into_iter();
-    events.retain(|_| !matches!(retention.next(), Some(EventRetention::Drop)));
+    events.retain(|event| {
+        let Some(EventRetention::Drop(at)) = retention.next() else {
+            return true;
+        };
+        use crate::schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation};
+        if matches!(
+            event.kind,
+            SqlSchemaEventKind::AlterTable {
+                mutation: SqlSchemaTableMutation::RenameTable { .. },
+                ..
+            }
+        ) {
+            facts
+                .rolled_back_renames
+                .push((event.clone(), marker_pos(&markers[at].order)));
+        }
+        false
+    });
 }
 
 pub(super) fn retained_events(
@@ -67,7 +88,7 @@ pub(super) fn retained_events(
 ) -> Vec<bool> {
     event_retention(orders, markers, expire_autocommit, |_| false)
         .into_iter()
-        .map(|state| state != EventRetention::Drop)
+        .map(|state| !matches!(state, EventRetention::Drop(_)))
         .collect()
 }
 
@@ -81,30 +102,26 @@ fn event_retention(
     let mut transaction = Transaction::default();
     let mut do_pending = DoPending::default();
     let mut marker_at = 0;
-    let apply_marker = |marker: &Marker,
+    let apply_marker = |at: usize,
                         transaction: &mut Transaction,
                         do_pending: &mut DoPending,
                         retention: &mut [EventRetention]| {
+        let marker = &markers[at];
         if marker.order.len() > 1 {
             if !transaction.active && expire_autocommit {
-                do_pending.apply_marker(marker.order[0], &marker.command, retention);
+                do_pending.apply_marker(at, marker, retention);
             }
             return;
         }
         do_pending.clear();
-        transaction.apply(&marker.command, retention);
+        transaction.apply(at, &marker.command, retention);
     };
     for (index, order) in orders.iter().enumerate() {
         while markers
             .get(marker_at)
             .is_some_and(|marker| marker.order.as_slice() <= *order)
         {
-            apply_marker(
-                &markers[marker_at],
-                &mut transaction,
-                &mut do_pending,
-                &mut retention,
-            );
+            apply_marker(marker_at, &mut transaction, &mut do_pending, &mut retention);
             marker_at += 1;
         }
         if order.contains(&usize::MAX) || is_txn_control(index) {
@@ -116,85 +133,9 @@ fn event_retention(
             do_pending.push(order[0], index);
         }
     }
-    for marker in &markers[marker_at..] {
+    for marker in marker_at..markers.len() {
         apply_marker(marker, &mut transaction, &mut do_pending, &mut retention);
     }
     transaction.commit_open();
     retention
-}
-
-#[derive(Default)]
-struct Transaction {
-    active: bool,
-    pending: Vec<usize>,
-    savepoints: Vec<(String, usize)>,
-}
-
-impl Transaction {
-    fn apply(&mut self, command: &Command, retention: &mut [EventRetention]) {
-        match command {
-            Command::Begin if !self.active => {
-                self.active = true;
-                self.pending.clear();
-                self.savepoints.clear();
-            }
-            Command::Commit if self.active => self.commit(retention, false),
-            Command::CommitAndChain if self.active => self.commit(retention, true),
-            Command::Rollback if self.active => self.rollback(retention, false),
-            Command::RollbackAndChain if self.active => self.rollback(retention, true),
-            Command::Savepoint(name) if self.active => {
-                self.savepoints.push((name.clone(), self.pending.len()));
-            }
-            Command::RollbackTo(name) if self.active => self.rollback_to(name, retention),
-            Command::Release(name) if self.active => self.release(name),
-            _ => {}
-        }
-    }
-
-    fn commit(&mut self, retention: &mut [EventRetention], chain: bool) {
-        for index in self.pending.drain(..) {
-            retention[index] = EventRetention::Keep;
-        }
-        self.savepoints.clear();
-        self.active = chain;
-    }
-
-    fn rollback(&mut self, retention: &mut [EventRetention], chain: bool) {
-        for index in self.pending.drain(..) {
-            retention[index] = EventRetention::Drop;
-        }
-        self.savepoints.clear();
-        self.active = chain;
-    }
-
-    fn rollback_to(&mut self, name: &str, retention: &mut [EventRetention]) {
-        let Some(savepoint) = self
-            .savepoints
-            .iter()
-            .rposition(|(current, _)| current == name)
-        else {
-            return;
-        };
-        let keep = self.savepoints[savepoint].1;
-        for index in self.pending.drain(keep..) {
-            retention[index] = EventRetention::Drop;
-        }
-        self.savepoints.truncate(savepoint + 1);
-    }
-
-    fn release(&mut self, name: &str) {
-        if let Some(savepoint) = self
-            .savepoints
-            .iter()
-            .rposition(|(current, _)| current == name)
-        {
-            self.savepoints.truncate(savepoint);
-        }
-    }
-
-    fn commit_open(&mut self) {
-        // The transaction may continue in another migration file. Do not discard
-        // events merely because this per-file fact pass ends before its outcome.
-        self.pending.clear();
-    }
 }

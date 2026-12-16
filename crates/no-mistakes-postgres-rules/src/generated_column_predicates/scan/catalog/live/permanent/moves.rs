@@ -29,15 +29,24 @@ pub(super) fn rolled_back<'a>(
 ) {
     let mut snapshot = tables.clone();
     let pos = event.execution_position();
-    let mut active: Vec<_> = file
-        .rolled_back_table_events
-        .iter()
-        .filter(|(item, rollback)| item.execution_position() < pos && pos < *rollback)
-        .map(|(item, _)| item)
-        .collect();
-    active.sort_by_key(|item| item.source_order());
-    for item in active {
-        apply_event(&mut snapshot, item, file);
+    for item in super::super::temporary::active_events(file, pos) {
+        match item.kind {
+            ReplayEventKind::Table(event) => {
+                apply_event(&mut snapshot, event, file);
+            }
+            ReplayEventKind::Rename {
+                table,
+                new,
+                search_path,
+            } => {
+                super::create::apply_rename(
+                    &mut snapshot,
+                    search_path.or_else(|| file.search_path_before(item.pos)),
+                    table,
+                    new,
+                );
+            }
+        }
     }
     record(&mut snapshot, file, event, applied);
 }

@@ -146,7 +146,12 @@ impl Positions {
             |ordinal| self.3.statement_end(ordinal),
             expire_autocommit,
         );
-        transactions::retain_schema_events(&mut facts.schema_events, &self.2, expire_autocommit);
+        transactions::retain_schema_events(
+            facts,
+            |order| (self.line(order), self.column(order)),
+            &self.2,
+            expire_autocommit,
+        );
     }
 
     fn record(&mut self, tokens: &[&TokenWithSpan], order: &[usize]) {

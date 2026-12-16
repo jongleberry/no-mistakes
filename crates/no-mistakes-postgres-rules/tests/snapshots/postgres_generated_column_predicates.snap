@@ -503,6 +503,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "final_drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/schema.sql",
+          "line": 2,
+          "message": "sql/schema.sql:2: WHERE filters orders.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "UPDATE orders SET id = id WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "final_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/schema.sql",
+          "line": 2,
+          "message": "sql/schema.sql:2: WHERE filters orders.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM orders WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "sql/schema.sql",
+          "line": 6,
+          "message": "sql/schema.sql:6: WHERE filters archived.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM archived WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "history_alter": {
     "exitCode": 1,
     "report": {
@@ -1012,6 +1062,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "rollback_move_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/schema.sql",
+          "line": 7,
+          "message": "sql/schema.sql:7: WHERE filters archive.archived.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM archive.archived WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_temp": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/schema.sql",
+          "line": 4,
+          "message": "sql/schema.sql:4: WHERE filters orders.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM orders WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
       "warnings": []
     }
   },

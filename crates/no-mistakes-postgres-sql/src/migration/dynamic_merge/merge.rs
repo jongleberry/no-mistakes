@@ -144,6 +144,7 @@ pub(super) fn merge(dst: &mut SqlSchemaFileFacts, src: SqlSchemaFileFacts) {
         .extend(src.trigger_row_lock_lines);
     dst.tables.extend(src.tables);
     dst.table_events.extend(src.table_events);
+    dst.rolled_back_renames.extend(src.rolled_back_renames);
     dst.rolled_back_table_events
         .extend(src.rolled_back_table_events);
     dst.search_path_changes.extend(src.search_path_changes);

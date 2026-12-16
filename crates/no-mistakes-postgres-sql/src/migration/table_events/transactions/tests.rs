@@ -127,7 +127,7 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
     );
     assert_eq!(
         possible_commit_then_rollback,
-        [R::PossibleRollback, R::Drop]
+        [R::PossibleRollback, R::Drop(1)]
     );
 
     let possible_rollback_alone = super::event_retention(
@@ -158,7 +158,7 @@ fn do_possible_commit_and_possible_rollback_retain_uncertain_events() {
         true,
         |_| false,
     );
-    assert_eq!(possible_rollback_then_rollback, [R::Drop]);
+    assert_eq!(possible_rollback_then_rollback, [R::Drop(1)]);
 }
 
 #[test]

@@ -125,24 +125,7 @@ fn apply_event<'a>(
             if_exists,
             ..
         } => {
-            tables.advance_moves(super::Boundary::Move(event));
-            if let Some((destination, moved)) = replay::move_table(
-                &mut tables.relations,
-                scope,
-                tables.namespace.as_deref(),
-                relation_key,
-                schema,
-                *if_exists,
-            ) {
-                if moved {
-                    tables
-                        .get_mut(&destination)
-                        .expect("moved relation")
-                        .moved_from(relation_key);
-                }
-            } else {
-                tables.unresolved_move(relation_key, schema, scope);
-            }
+            tables.move_relation(event, scope, relation_key, schema, *if_exists);
         }
         SqlTableSchemaEvent::AddColumn {
             relation_key,

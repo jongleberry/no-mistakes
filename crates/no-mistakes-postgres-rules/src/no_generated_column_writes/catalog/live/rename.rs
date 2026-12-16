@@ -71,6 +71,7 @@ pub(in super::super) fn column<'a>(
     if let Some(entry) = tables.get_mut(key.as_ref()) {
         rename(entry, old, new);
     }
+    tables.copy_earlier(scope, &name, &key, None, Some((old, new)));
     tables.transfer_adds(&key, &key, Some((old, new)));
 }
 
@@ -115,6 +116,10 @@ pub(super) fn schema(tables: &mut LiveTables<'_>, old: &str, new: &str) {
     use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
     let old = relation_part_key(old);
     let new = relation_part_key(new);
+    tables.fresh_schemas.remove(&new);
+    if tables.fresh_schemas.remove(&old) {
+        tables.fresh_schemas.insert(new.clone());
+    }
     // Compare whole schema keys, including quoted identifiers containing dots.
     let renamed = |key: &str| {
         let bare = relation_suffix_key(key);

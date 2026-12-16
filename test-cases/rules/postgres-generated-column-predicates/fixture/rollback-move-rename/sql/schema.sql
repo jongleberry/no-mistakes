@@ -1,0 +1,11 @@
+CREATE SCHEMA archive;
+BEGIN;
+CREATE TABLE public.orders (id uuid PRIMARY KEY, created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) STORED);
+ALTER TABLE public.orders SET SCHEMA archive;
+ALTER TABLE archive.orders RENAME TO archived;
+CREATE VIEW archive.orders AS SELECT NULL::uuid AS id, now() AS created_at;
+SELECT id FROM archive.archived WHERE created_at > now();
+SELECT id FROM archive.orders WHERE created_at > now();
+ROLLBACK;
+CREATE TABLE archive.archived (id uuid, created_at timestamptz);
+SELECT id FROM archive.archived WHERE created_at > now();

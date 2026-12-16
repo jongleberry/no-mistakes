@@ -299,3 +299,25 @@ export async function keepsComputedCursorFromSpread() {
   const page = await client.send(primary);
   return { ...{ next: page["LastEvaluatedKey"] }, items: page.Items };
 }
+
+export async function capturesComputedCursorBeforeDeletion() {
+  const page = await client.send(primary);
+  return { next: page["LastEvaluatedKey"], items: page.Items, removed: delete page.LastEvaluatedKey };
+}
+
+export async function readsComputedCursorAfterPossibleDeletion() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return { items: original.Items, next: original["LastEvaluatedKey"] };
+}
+
+export async function keepsPriorExitLossDespiteLaterComputedCursor(early) {
+  const page = await client.send(primary);
+  if (early) {
+    delete page.LastEvaluatedKey;
+    return page.Items;
+  }
+  return { items: page.Items, next: page["LastEvaluatedKey"] };
+}

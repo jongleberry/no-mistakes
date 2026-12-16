@@ -5,6 +5,7 @@ use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
 fn format_arguments_trace_calls_unless_shadowed() {
     for (fixture, shadowed, reader) in [
         ("format-arguments", false, "tests/render.rs"),
+        ("format-disjoint", false, "tests/render.rs"),
         ("format-shadow", true, "tests/render.rs"),
         ("format-inherited", true, "tests/render/child.rs"),
     ] {

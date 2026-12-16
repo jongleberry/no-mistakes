@@ -16,6 +16,25 @@ expression: "serde_json::to_string_pretty(&plan[\"execution_targets\"]).unwrap()
       "Cargo.toml",
       "-p",
       "subject",
+      "--lib"
+    ],
+    "test_files": [
+      "src/lib.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": ".",
+    "project": "subject",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "Cargo.toml",
+      "-p",
+      "subject",
       "--test",
       "consumer"
     ],

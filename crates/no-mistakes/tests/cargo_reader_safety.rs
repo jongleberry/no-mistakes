@@ -294,7 +294,7 @@ fn changed_generated_include_host_runs_the_package() {
     let root = cargo_workspace_fixture().with_file_name("generated-include");
     let plan = plan_cargo_in(&root, &["--changed-file", "src/lib.rs"]);
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
-    assert_eq!(selected_files(&plan), ["tests/smoke.rs"]);
+    assert_eq!(selected_files(&plan), ["src/lib.rs", "tests/smoke.rs"]);
 }
 
 #[test]

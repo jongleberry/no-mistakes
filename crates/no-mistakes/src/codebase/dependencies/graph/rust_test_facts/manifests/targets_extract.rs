@@ -33,44 +33,44 @@ pub(super) fn extract_manifest_targets(
     // fallbacks when more than one conventional entry exists.
     let legacy = package.is_some_and(|pkg| pkg.legacy);
     let has_library = raw.get("lib").is_some() || !out.is_empty();
-    let add_entries = |out: &mut Vec<RustManifestTarget>,
-                       key: &str,
-                       base: &str,
-                       flag: &'static str| {
-        for item in raw
-            .get(key)
-            .and_then(toml::Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            if flag == "--bench" && item.get("test").and_then(toml::Value::as_bool) != Some(true) {
-                continue;
-            }
-            let Some(tname) = item.get("name").and_then(toml::Value::as_str) else {
-                continue;
-            };
-            let target = super::Target {
-                name: Some(tname.to_owned()),
-                path: item
-                    .get("path")
-                    .and_then(toml::Value::as_str)
-                    .map(Into::into),
-                edition: None,
-            };
-            for entry in
-                super::target_sources(directory, base, name, target, legacy, has_library, files)
+    let add_entries =
+        |out: &mut Vec<RustManifestTarget>, key: &str, base: &str, flag: &'static str| {
+            for item in raw
+                .get(key)
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten()
             {
-                if files.contains(&entry) {
-                    out.push(RustManifestTarget {
-                        entry,
-                        flag,
-                        name: tname.to_owned(),
-                        enabled: runnable(item, &active),
-                    });
+                if matches!(flag, "--bench" | "--example")
+                    && item.get("test").and_then(toml::Value::as_bool) != Some(true)
+                {
+                    continue;
+                }
+                let Some(tname) = item.get("name").and_then(toml::Value::as_str) else {
+                    continue;
+                };
+                let target = super::Target {
+                    name: Some(tname.to_owned()),
+                    path: item
+                        .get("path")
+                        .and_then(toml::Value::as_str)
+                        .map(Into::into),
+                    edition: None,
+                };
+                for entry in
+                    super::target_sources(directory, base, name, target, legacy, has_library, files)
+                {
+                    if files.contains(&entry) {
+                        out.push(RustManifestTarget {
+                            entry,
+                            flag,
+                            name: tname.to_owned(),
+                            enabled: runnable(item, &active),
+                        });
+                    }
                 }
             }
-        }
-    };
+        };
     add_entries(&mut out, "test", "tests", "--test");
     add_entries(&mut out, "bin", "src/bin", "--bin");
     let main_entry = directory.join("src").join("main.rs");
@@ -87,6 +87,7 @@ pub(super) fn extract_manifest_targets(
             enabled: true,
         });
     }
+    add_entries(&mut out, "example", "examples", "--example");
     add_entries(&mut out, "bench", "benches", "--bench");
     (out, conditional)
 }

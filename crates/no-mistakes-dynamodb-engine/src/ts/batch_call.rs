@@ -83,13 +83,13 @@ impl FlowIndex {
 impl FlowIndex {
     pub(super) fn assign_response(&mut self, expr: &AssignmentExpression<'_>) {
         let AssignmentTarget::AssignmentTargetIdentifier(target) = &expr.left else {
-            if let AssignmentTarget::StaticMemberExpression(member) = &expr.left {
-                if let Expression::Identifier(id) = &member.object {
-                    // replace_field already tracks writes to response fields.
-                    if !matches!(self.binding(id.name.as_str()), Some(Binding::Call(_))) {
-                        self.write(id.name.as_str());
-                    }
-                }
+            let object = match &expr.left {
+                AssignmentTarget::StaticMemberExpression(member) => &member.object,
+                AssignmentTarget::ComputedMemberExpression(member) => &member.object,
+                _ => return,
+            };
+            if let Some(id) = name(object) {
+                self.record_member_write(&id);
             }
             return;
         };

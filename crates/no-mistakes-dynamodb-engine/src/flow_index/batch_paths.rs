@@ -24,6 +24,13 @@ impl Path {
         writes.insert(id.clone(), value);
     }
 
+    pub(super) fn write_member(&mut self, id: &Request) {
+        // Only the current response has separate field-level invalidation.
+        if !matches!(self.value(id), Some(Some(Binding::Call(call))) if self.send == Some(call)) {
+            self.set(id, None);
+        }
+    }
+
     fn value(&self, id: &Request) -> Option<Option<Binding>> {
         self.after.get(id).or_else(|| self.before.get(id)).copied()
     }

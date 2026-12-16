@@ -47,6 +47,16 @@ impl FlowIndex {
         }
     }
 
+    pub fn record_member_write(&mut self, target: &str) {
+        let request = self.request(target);
+        if let Some(paths) = self.batch_paths() {
+            for path in &mut paths.live {
+                path.write_member(&request);
+            }
+        }
+        self.record_write(request);
+    }
+
     pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize) {
         let request = self.request(target);
         let receiver = self.request(source);

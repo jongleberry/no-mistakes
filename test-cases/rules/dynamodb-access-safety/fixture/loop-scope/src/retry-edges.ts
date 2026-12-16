@@ -251,6 +251,18 @@ export async function paths(queue, original, items) {
   }
 }
 
+export async function restoreEntries() {
+  let queue = buildBatch();
+  const original = queue;
+  for (let n = 0; n < 3; n++) {
+    await pause(10);
+    if (paused()) continue;
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    try { queue = reply.UnprocessedItems; }
+    finally { if (queue) queue.orders = original.orders; }
+  }
+}
+
 export async function pages(cursor, original) {
   while (cursor) {
     const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));

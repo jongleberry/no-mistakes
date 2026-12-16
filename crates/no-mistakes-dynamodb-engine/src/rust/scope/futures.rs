@@ -180,7 +180,8 @@ impl RustCollector<'_> {
                 one,
                 Effects {
                     success: Some(Bindings::default()),
-                    errors: Vec::new(),
+                    // An opaque future can also propagate an error before later writes.
+                    errors: vec![Bindings::default()],
                 },
             ),
         };

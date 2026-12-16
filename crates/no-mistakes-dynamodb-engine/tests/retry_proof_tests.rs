@@ -143,6 +143,7 @@ fn retry_effects_follow_executed_edges_and_captured_declarations() {
 
     assert_eq!(retries[5].unprocessed, Batch::Unknown);
     assert_eq!(retries[6].retry, Retry::BoundedImmediate);
+    assert_eq!(retries[7].unprocessed, Batch::RetriedFullBatch);
     assert!(operations("paginator.ts")
         .iter()
         .any(|op| op.operation == DynamoOpKind::Scan));
@@ -176,7 +177,10 @@ fn retry_effects_follow_executed_edges_and_captured_declarations() {
     assert!(builders[5..7]
         .iter()
         .any(|op| op.consistent_read.known() == Some(&true)));
-    assert!(builders[8..]
+    assert!(builders[8..10]
+        .iter()
+        .any(|op| op.index_name.known().map(String::as_str) == Some("legacy")));
+    assert!(builders[10..]
         .iter()
         .any(|op| op.index_name.known().map(String::as_str) == Some("legacy")));
 }

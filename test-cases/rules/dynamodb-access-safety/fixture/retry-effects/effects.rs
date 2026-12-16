@@ -56,3 +56,16 @@ async fn maybe_replaced(client: &Client, cancel: bool) {
     pending.await;
     q.send().await;
 }
+
+async fn opaque_error(client: &Client, replace: bool) {
+    let mut q = client.query().table_name("orders").index_name("legacy");
+    let mut pending: std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), ()>>>> =
+        Box::pin(std::future::ready(Err(())));
+    if replace { pending = Box::pin(async { Ok(()) }); }
+    let _ = async {
+        pending.await?;
+        q = client.query().table_name("orders").index_name("byDate");
+        Ok::<(), ()>(())
+    }.await;
+    q.send().await;
+}

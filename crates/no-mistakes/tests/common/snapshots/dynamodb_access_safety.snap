@@ -1651,6 +1651,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "invalid-index"
         },
         {
+          "file": "effects.rs",
+          "line": 61,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"legacy\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 61,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"legacy\");",
+          "target": "invalid-index"
+        },
+        {
           "file": "paginator.ts",
           "line": 5,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
@@ -1705,6 +1721,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "immediate-retry"
+        },
+        {
+          "file": "retry.ts",
+          "line": 90,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
         }
       ],
       "warnings": []

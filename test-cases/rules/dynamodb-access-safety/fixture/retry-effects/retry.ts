@@ -84,3 +84,14 @@ export async function bypass(queue, skip) {
     }
   }
 }
+
+export async function skippedAssignment(queue, pause, orders) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    if (pause) {
+      queue ||= { orders };
+      continue;
+    }
+    queue = reply.UnprocessedItems;
+  }
+}

@@ -96,6 +96,12 @@ impl FlowIndex {
             }
             return;
         };
+        // A logical assignment can leave the sent object untouched.
+        if !expr.operator.is_assign() {
+            self.record_assignment(target.name.as_str(), None, None);
+            self.bind_value(target.name.to_string(), None);
+            return;
+        }
         let alias = name(&expr.right);
         let value = self.value(&expr.right).or_else(|| {
             matches!(unwrap_ast(&expr.right), Expression::ObjectExpression(_))

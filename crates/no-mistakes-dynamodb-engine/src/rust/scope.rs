@@ -2,6 +2,7 @@ use super::bindings::collect_pat_idents;
 use super::RustCollector;
 mod branches;
 mod completion;
+mod exits;
 mod futures;
 use crate::facts::DynamoOperationFact;
 pub(super) use branches::BuilderScope;

@@ -121,7 +121,9 @@ impl<'a> RustCollector<'a> {
                 self.visit_chain_subexprs(root, &chain);
             }
             if let Some((_, diverge)) = &init.diverge {
+                self.push_block_scopes();
                 self.visit_expr(diverge);
+                self.take_branch();
             }
         }
         syn::visit::visit_pat(self, &node.pat);

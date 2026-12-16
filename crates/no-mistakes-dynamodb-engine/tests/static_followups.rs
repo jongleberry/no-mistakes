@@ -118,6 +118,16 @@ fn each_language_still_reports_its_own_parse_failure_and_scan() {
 #[test]
 fn review_paths_keep_only_reachable_violations() {
     assert_eq!(
+        targets("results/guards.rs"),
+        [
+            (4, "scan".into()),
+            (8, "scan".into()),
+            (11, "gsi-strong-read".into()),
+            (14, "gsi-strong-read".into()),
+            (27, "scan".into())
+        ]
+    );
+    assert_eq!(
         targets("results/nested.rs"),
         [(29, "gsi-strong-read".into())]
     );

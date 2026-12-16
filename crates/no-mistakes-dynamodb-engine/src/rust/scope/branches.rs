@@ -6,13 +6,13 @@ pub(in crate::rust) type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>
 
 #[derive(Default)]
 pub(in crate::rust) struct BuilderScope {
-    exits: Option<LoopExits>,
+    pub(super) exits: Option<super::exits::LoopExits>,
     pub(super) stopped: bool,
     pub(super) returns: Option<Vec<(bool, Bindings)>>,
     pub(super) futures: FxHashMap<String, super::futures::Effects>,
     pub(super) locals: Bindings,
     // Keep writes to outer bindings even if a later let shadows the name.
-    writes: Bindings,
+    pub(super) writes: Bindings,
 }
 
 impl RustCollector<'_> {
@@ -66,7 +66,7 @@ impl RustCollector<'_> {
         }
     }
 
-    fn apply_writes(&mut self, writes: Bindings) {
+    pub(super) fn apply_writes(&mut self, writes: Bindings) {
         for (name, entry) in writes {
             self.assign_local_builder(&name, entry);
         }
@@ -106,72 +106,6 @@ impl RustCollector<'_> {
             (Some(a), Some(b)) => self.join_builder_branches(a, b),
             (Some(a), None) | (None, Some(a)) => self.apply_writes(a),
             (None, None) => self.stop_path(),
-        }
-    }
-}
-
-struct LoopExits {
-    depth: usize,
-    label: Option<syn::Ident>,
-    paths: Vec<Bindings>,
-}
-
-impl RustCollector<'_> {
-    pub(in crate::rust) fn begin_loop(&mut self, node: &syn::ExprLoop) {
-        self.push_block_scopes();
-        self.local_builder_scopes.last_mut().expect("loop").exits = Some(LoopExits {
-            depth: self.loop_depth + 1,
-            label: node.label.as_ref().map(|l| l.name.ident.clone()),
-            paths: Vec::new(),
-        });
-    }
-
-    pub(in crate::rust) fn record_break(&mut self, node: &syn::ExprBreak) {
-        self.record_exit(Some(node), false);
-    }
-
-    pub(in crate::rust) fn record_exit(&mut self, node: Option<&syn::ExprBreak>, residual: bool) {
-        let mut writes = Bindings::default();
-        // Walk outwards: a nearer write wins, and a declaration hides only
-        // writes made inside its lifetime, not earlier writes to the parent.
-        for scope in self.local_builder_scopes.iter_mut().rev() {
-            writes.retain(|name, _| !scope.locals.contains_key(name));
-            for (name, entry) in &scope.writes {
-                writes.entry(name.clone()).or_insert_with(|| entry.clone());
-            }
-            let Some(node) = node else {
-                if let Some(paths) = &mut scope.returns {
-                    paths.push((residual, writes));
-                    return;
-                }
-                continue;
-            };
-            if let Some(exits) = &mut scope.exits {
-                let target = match &node.label {
-                    Some(label) => exits.label.as_ref() == Some(&label.ident),
-                    None => exits.depth == self.loop_depth,
-                };
-                if target {
-                    exits.paths.push(writes);
-                    return;
-                }
-            }
-        }
-    }
-
-    pub(in crate::rust) fn finish_loop(&mut self) {
-        let scope = self.local_builder_scopes.last_mut().expect("loop");
-        let mut paths = scope.exits.take().expect("loop exits").paths.into_iter();
-        self.take_branch();
-        // An unconditional loop has no zero-trip exit. A missing write on
-        // a real break still inherits the value from before the loop.
-        if let Some(mut joined) = paths.next() {
-            for path in paths {
-                self.push_block_scopes();
-                self.join_builder_branches(joined, path);
-                joined = self.take_branch();
-            }
-            self.apply_writes(joined);
         }
     }
 }

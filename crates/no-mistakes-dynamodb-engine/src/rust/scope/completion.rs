@@ -27,8 +27,8 @@ impl RustCollector<'_> {
     pub(super) fn visit_completion_block(&mut self, block: &syn::Block) {
         self.push_block_scopes();
         for (i, stmt) in block.stmts.iter().enumerate() {
-            if self.stopped() {
-                break;
+            if self.stopped() && !matches!(stmt, syn::Stmt::Item(_)) {
+                continue;
             }
             if let Stmt::Expr(expr, None) = stmt {
                 if i + 1 == block.stmts.len() {

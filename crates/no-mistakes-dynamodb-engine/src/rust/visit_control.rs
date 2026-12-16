@@ -12,7 +12,16 @@ impl RustCollector<'_> {
             }
             Expr::Break(node) => {
                 syn::visit::visit_expr_break(self, node);
-                self.record_break(node);
+                self.record_exit(Some(node.label.as_ref()), false);
+                self.stop_path();
+            }
+            Expr::Block(node) if node.label.is_some() => {
+                self.begin_loop(node.label.as_ref(), true);
+                self.visit_block(&node.block);
+                self.finish_loop(false);
+            }
+            Expr::Continue(node) => {
+                self.record_exit(Some(node.label.as_ref()), true);
                 self.stop_path();
             }
             Expr::Async(node) => {

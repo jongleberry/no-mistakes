@@ -68,8 +68,8 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         let block_in_return = self.in_return_position;
         let len = node.stmts.len();
         for (idx, stmt) in node.stmts.iter().enumerate() {
-            if self.stopped() {
-                break;
+            if self.stopped() && !matches!(stmt, syn::Stmt::Item(_)) {
+                continue;
             }
             let returns = block_in_return && idx + 1 == len && matches!(stmt, Stmt::Expr(_, None));
             self.in_return_position = returns;
@@ -145,28 +145,28 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
 
     fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) {
         self.visit_expr(&node.expr);
-        self.push_block_scopes();
+        self.begin_loop(node.label.as_ref(), false);
         self.shadow_pat(&node.pat);
-        self.with_loop(node.span(), |this| visit::visit_block(this, &node.body));
-        self.pop_block_scopes();
+        self.with_loop(node.span(), |this| this.visit_block(&node.body));
+        self.finish_loop(true);
     }
 
     fn visit_expr_while(&mut self, node: &'ast ExprWhile) {
-        self.push_block_scopes();
+        self.begin_loop(node.label.as_ref(), false);
         if let Expr::Let(expr_let) = &*node.cond {
             self.visit_expr(&expr_let.expr);
             self.shadow_pat(&expr_let.pat);
-            self.with_loop(node.span(), |this| visit::visit_block(this, &node.body));
+            self.with_loop(node.span(), |this| this.visit_block(&node.body));
         } else {
             self.with_loop(node.span(), |this| visit::visit_expr_while(this, node));
         }
-        self.pop_block_scopes();
+        self.finish_loop(true);
     }
 
     fn visit_expr_loop(&mut self, node: &'ast ExprLoop) {
-        self.begin_loop(node);
+        self.begin_loop(node.label.as_ref(), false);
         self.with_loop(node.span(), |this| visit::visit_expr_loop(this, node));
-        self.finish_loop();
+        self.finish_loop(false);
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {

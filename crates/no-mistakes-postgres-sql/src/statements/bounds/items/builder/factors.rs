@@ -3,7 +3,7 @@ use super::super::super::{
     pins, query, start,
 };
 use super::super::{alias_columns, alias_key, sql_name};
-use super::Builder;
+use super::{Builder, Condition};
 use crate::idents::{ident_key, object_name_ident, object_name_key, unwrap_expr};
 use crate::statements::{SqlBoundItem, SqlBoundItemKind};
 use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, ObjectName, Spanned, TableFactor};
@@ -26,8 +26,6 @@ impl<'a> Builder<'a> {
                 } else {
                     self.named(name)
                 };
-                // An unaliased relation is addressed by its own name: a CTE's, or a table's
-                // bare name (`orders.id` for `public.orders`).
                 let alias_explicit = alias.is_some();
                 let column_aliases = alias_columns(alias);
                 let alias = alias_key(alias).or_else(|| match &kind {
@@ -86,8 +84,16 @@ impl<'a> Builder<'a> {
                 self.items.push(item);
             }
             TableFactor::NestedJoin {
-                table_with_joins, ..
-            } => self.tables(std::slice::from_ref(&**table_with_joins)),
+                table_with_joins: join,
+                alias,
+            } => {
+                let first = self.items.len();
+                self.tables(std::slice::from_ref(join.as_ref()));
+                if alias.is_some() {
+                    self.conditions
+                        .push(Condition::Hide(first..self.items.len()));
+                }
+            }
             // `unnest(…)` is its own table factor: sized by the arrays it is given.
             TableFactor::UNNEST {
                 array_exprs, alias, ..
@@ -120,11 +126,8 @@ impl<'a> Builder<'a> {
 
     /// A CTE reference carries the CTE's bound; anything else is a base relation.
     fn named(&self, name: &ObjectName) -> SqlBoundItemKind {
-        // A one-part name is a CTE reference when a CTE has that name.
-        let cte = self
-            .scope
-            .get(&object_name_key(name))
-            .filter(|_| name.0.len() == 1);
+        let key = object_name_key(name);
+        let cte = self.scope.get(&key).filter(|_| name.0.len() == 1);
         match cte {
             Some(bound) => {
                 self.scope

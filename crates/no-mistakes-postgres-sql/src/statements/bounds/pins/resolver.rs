@@ -137,6 +137,11 @@ impl Resolver {
         })
     }
 
+    /// A join alias hides its members after their own ON clauses have been bound.
+    pub(in super::super) fn hide(&mut self, members: std::ops::Range<usize>) {
+        self.names[members].fill_with(Default::default);
+    }
+
     fn item_named(&self, qualifier: &[String]) -> Option<usize> {
         let mut matches =
             self.names

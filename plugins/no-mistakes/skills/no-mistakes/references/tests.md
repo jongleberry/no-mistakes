@@ -502,7 +502,8 @@ Use `--include-glob tests/explicit.rs` in `conditional-forward` to select
 only the unconditional sibling and keep `--test explicit`.
 
 With `unaccountedChangedFilesFallback` enabled, a proven disabled Cargo entry
-counts as accounted for and stays out of fallback selection. Its warning remains.
+stays out of fallback selection. It counts as accounted for only when there are
+no known dependents or potential opaque readers. Its warning remains.
 Other unaccounted changes still select all eligible tests.
 
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing

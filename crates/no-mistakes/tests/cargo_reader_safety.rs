@@ -487,3 +487,15 @@ fn unaccounted_cargo_fallback_keeps_requested_scope() {
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(selected_files(&plan), ["shared/tests/smoke.rs"]);
 }
+
+#[test]
+fn disabled_entry_read_as_data_keeps_its_reader() {
+    let root = cargo_workspace_fixture().with_file_name("disabled-reader");
+    let plan = plan_cargo_in(
+        &root,
+        &["--environment", "ci", "--changed-file", "shared/tests/disabled.rs"],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["shared/tests/smoke.rs"]);
+    insta::assert_snapshot!(serde_json::to_string_pretty(&plan["execution_targets"]).unwrap());
+}

@@ -115,7 +115,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-        self.read_field(member);
+        self.read_field(&member.object, member.property.name.as_str());
         walk::walk_static_member_expression(self, member);
     }
 

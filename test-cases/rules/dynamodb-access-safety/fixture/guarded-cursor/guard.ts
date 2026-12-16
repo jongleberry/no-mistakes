@@ -58,3 +58,27 @@ export async function captured(entries) {
     cursor ??= page.LastEvaluatedKey;
   }
 }
+
+export async function returned(entries) {
+  for (const entry of entries) {
+    let cursor = entry.cursor;
+    if (!cursor) continue;
+    const page = await client.send(new QueryCommand({
+      Limit: 25, TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor,
+    }));
+    cursor ??= page.LastEvaluatedKey;
+    return { items: page.Items, next: page["LastEvaluatedKey"] };
+  }
+}
+
+export async function dropped(entries) {
+  for (const entry of entries) {
+    let cursor = entry.cursor;
+    if (!cursor) continue;
+    const page = await client.send(new QueryCommand({
+      Limit: 25, TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor,
+    }));
+    cursor ??= page.LastEvaluatedKey;
+    return { items: page.Items, next: entry.next };
+  }
+}

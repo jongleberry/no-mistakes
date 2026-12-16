@@ -200,6 +200,8 @@ fn only_proven_skipped_defaults_drop_pagination_evidence() {
             Page::UnboundedPaginator,
             Page::UnboundedPaginator,
             Page::UnboundedPaginator,
+            Page::SinglePageExplicit,
+            Page::ContinuationTokenDropped,
         ]
     );
 }

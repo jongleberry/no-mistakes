@@ -5,8 +5,7 @@ use crate::{
 };
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
-    ObjectPropertyKind, ReturnStatement, StaticMemberExpression, VariableDeclaration,
-    VariableDeclarationKind,
+    ObjectPropertyKind, ReturnStatement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -123,9 +122,9 @@ impl FlowIndex {
         true
     }
 
-    pub(super) fn read_field(&mut self, member: &StaticMemberExpression<'_>) {
-        if let Some(Binding::Call(key)) = name(&member.object).and_then(|id| self.binding(&id)) {
-            self.observe_response_field(key, member.property.name.as_str());
+    pub(super) fn read_field(&mut self, object: &Expression<'_>, field: &str) {
+        if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
+            self.observe_response_field(key, field);
         }
     }
 
@@ -147,6 +146,12 @@ impl FlowIndex {
     }
 
     fn returned_value(&mut self, value: &Expression<'_>) {
+        // Only credit a literal token returned directly, never a computed write target.
+        if let Expression::ComputedMemberExpression(member) = unwrap_ast(value) {
+            if matches!(member.static_property_name(), Some(key) if key == "LastEvaluatedKey") {
+                self.read_field(&member.object, "LastEvaluatedKey");
+            }
+        }
         if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
             let response = self.calls.entry(key).or_default();
             response.returned = true;

@@ -306,6 +306,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "guard.ts",
+          "line": 66,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({",
+          "target": "per-row-read"
+        },
+        {
+          "file": "guard.ts",
+          "line": 78,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "guard.ts",
+          "line": 78,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({",
+          "target": "per-row-read"
+        },
+        {
+          "file": "guard.ts",
           "line": 8,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",

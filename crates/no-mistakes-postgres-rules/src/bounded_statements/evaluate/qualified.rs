@@ -32,3 +32,21 @@ pub(super) fn reads_outer(reads: &[SqlQualifiedRead], catalog: &SchemaCatalog) -
         true
     })
 }
+
+/// A bare fallback alone cannot distinguish a local relation from an outer one.
+pub(super) fn pins_key(
+    item: &no_mistakes_postgres_engine::statements::SqlBoundItem,
+    name: &str,
+    column: &str,
+    catalog: &SchemaCatalog,
+) -> bool {
+    item.pg_catalog_first
+        && item.qualified_values.iter().any(|(qualified, key)| {
+            key == column
+                && catalog.bounded_relation(qualified).is_some()
+                && catalog.same_relation(qualified, name)
+                && catalog
+                    .builtin_relation(&format!("pg_catalog.{name}"))
+                    .is_none()
+        })
+}

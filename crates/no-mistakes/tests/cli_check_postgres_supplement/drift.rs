@@ -336,6 +336,7 @@ fn postgres_supplement_text_proof_check_json_snapshot() {
         "postgres_supplement_text_proof",
         &[
             ("text", root.clone(), root.join("text-proof.yml")),
+            ("keys", root.clone(), root.join("keys.yml")),
             ("hidden", root.clone(), root.join("hidden.yml")),
             ("ownership", root.clone(), root.join("ownership.yml")),
         ],

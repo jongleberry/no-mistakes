@@ -78,12 +78,13 @@ impl TemporaryRelations {
             }
         }
         self.lifecycle(statement, catalog);
-        self.state
-            .observe_settings(statement, self.transaction.is_some());
         // SELECT INTO's source is resolved before its destination is created.
         for fact in facts {
             self.project_fact(fact);
         }
+        // Operator lookup precedes execution, including RETURNING expressions.
+        self.state
+            .observe_settings(statement, self.transaction.is_some());
         match statement {
             Statement::CreateTable(table) if table.temporary || temporary_name(&table.name) => {
                 let name = sql_name(&table.name);
@@ -180,7 +181,7 @@ impl TemporaryRelations {
                 }
                 SqlBoundItemKind::Table(name) => {
                     item.possible_temporary = self.state.possible_temporary(name);
-                    item.pg_catalog_first = self.state.pg_catalog_first;
+                    self.state.project_path(item);
                 }
                 SqlBoundItemKind::Query(query) => self.query(query),
                 _ => {}

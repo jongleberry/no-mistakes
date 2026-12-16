@@ -104,6 +104,7 @@ pub(super) fn walk_nested<'a>(
             start,
             right,
             &join.join_operator,
+            gathered.positions,
             projection,
         );
         inner_col_aliases.extend(std::mem::take(&mut gathered.nested_col_aliases));

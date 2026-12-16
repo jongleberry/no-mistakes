@@ -4,12 +4,10 @@ use super::super::{pins, Scope};
 use crate::statements::{SqlBoundItem, SqlBoundItemKind};
 use sqlparser::ast::{Expr, JoinOperator, TableWithJoins};
 use std::ops::Range;
-
 enum Condition<'a> {
     On(Range<usize>, Vec<usize>, &'a Expr),
-    Hide(Range<usize>, String),
+    Hide(Range<usize>, String, bool),
 }
-
 /// Gathers FROM items and the join conditions that restrict them, then resolves the pins.
 pub(in crate::statements::bounds) struct Builder<'a> {
     scope: &'a Scope,
@@ -21,7 +19,6 @@ pub(in crate::statements::bounds) struct Builder<'a> {
     target_next: bool,
     limit_columns: super::super::limit_columns::RelationContext<'a>,
 }
-
 impl<'a> Builder<'a> {
     pub(in crate::statements::bounds) fn new(
         scope: &'a Scope,
@@ -37,7 +34,6 @@ impl<'a> Builder<'a> {
             limit_columns: super::super::limit_columns::RelationContext::new(&scope.limit_columns),
         }
     }
-
     /// Add the tables of an `UPDATE` or `DELETE`, whose first relation is the one it changes:
     /// a DML target is a physical relation even when a CTE shares its name.
     pub(in crate::statements::bounds) fn target_tables(&mut self, tables: &'a [TableWithJoins]) {
@@ -111,7 +107,8 @@ impl<'a> Builder<'a> {
                     resolver.visible = range.clone();
                     (items, *expr)
                 }
-                Condition::Hide(items, alias) => {
+                Condition::Hide(items, alias, plain) => {
+                    resolver.join_output(items, alias, *plain);
                     resolver.hide(items.clone(), alias);
                     continue;
                 }
@@ -138,6 +135,7 @@ impl<'a> Builder<'a> {
             using.pins(&resolver, self.positions, &mut found);
         }
         if let Some(selection) = selection {
+            qualified::collect(selection, &mut self.items);
             pins::extract(
                 selection,
                 &resolver,
@@ -197,3 +195,5 @@ impl<'a> Builder<'a> {
 }
 
 mod factors;
+mod joined;
+mod qualified;

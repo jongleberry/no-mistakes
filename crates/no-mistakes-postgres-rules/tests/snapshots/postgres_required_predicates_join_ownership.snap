@@ -12,6 +12,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "binds.ts",
+          "import": "i.tenant_id",
+          "line": 6,
+          "message": "binds.ts:6: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN tags t ON j.tenant_id = sql_placeholder_1) AS k`),",
+          "target": "items"
+        },
+        {
+          "file": "binds.ts",
+          "import": "i.tenant_id",
+          "line": 7,
+          "message": "binds.ts:7: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN LATERAL (SELECT j.tenant_id AS copied) t ON j.tenant_id = t.copied) AS k`),",
+          "target": "items"
+        },
+        {
           "file": "queries.sql",
           "import": "i.tenant_id",
           "line": 1,

@@ -3,7 +3,7 @@ use super::super::super::{
     pins, query, start,
 };
 use super::super::{alias_columns, alias_key, sql_name};
-use super::{Builder, Condition};
+use super::Builder;
 use crate::idents::{ident_key, object_name_ident, object_name_key, unwrap_expr};
 use crate::statements::{SqlBoundItem, SqlBoundItemKind};
 use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, ObjectName, Spanned, TableFactor};
@@ -89,10 +89,7 @@ impl<'a> Builder<'a> {
             } => {
                 let first = self.items.len();
                 self.tables(std::slice::from_ref(join.as_ref()));
-                if let Some(name) = alias_key(alias) {
-                    self.conditions
-                        .push(Condition::Hide(first..self.items.len(), name));
-                }
+                self.hide_join(first, join, alias);
             }
             // `unnest(…)` is its own table factor: sized by the arrays it is given.
             TableFactor::UNNEST {

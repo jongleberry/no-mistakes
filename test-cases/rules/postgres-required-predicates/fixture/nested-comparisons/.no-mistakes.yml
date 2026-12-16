@@ -6,6 +6,7 @@ rules:
     scope: repository
     options:
       importSpecifier: '@example/db'
+      trustedSqlTags: [{ module: "@example/db", name: sql }]
       sqlInclude: [queries.sql]
       relations:
         - {table: items, requireColumns: [tenant_id]}

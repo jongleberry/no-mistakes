@@ -123,6 +123,9 @@ pub(super) fn prepare(
                                     .columns
                                     .iter()
                                     .any(|column| column.name == *physical && !column.nullable);
+                            if qualified::pins_key(item, name, visible, catalog) {
+                                return vec![Vec::new()];
+                            }
                             item.pins
                                 .iter()
                                 .zip(&sources)

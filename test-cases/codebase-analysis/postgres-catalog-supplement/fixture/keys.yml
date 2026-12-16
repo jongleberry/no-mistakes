@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [keys-schema.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [keys.sql]

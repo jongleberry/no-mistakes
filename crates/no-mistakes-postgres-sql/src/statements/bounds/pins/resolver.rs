@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(in super::super) struct Resolver {
     pub(in super::super) visible: std::ops::Range<usize>,
     join_aliases: BTreeSet<String>,
+    joined_output: Option<String>,
     names: Vec<(Option<String>, Vec<String>)>,
     /// Only base relations take pins; a derived item is sized by its own query.
     tables: Vec<bool>,
@@ -72,6 +73,7 @@ impl Resolver {
         Self {
             visible: 0..items.len(),
             join_aliases: BTreeSet::new(),
+            joined_output: None,
             caller_outputs: items.iter().map(caller_outputs).collect(),
             array_outputs: items.iter().map(outputs::array_outputs).collect(),
             names,
@@ -120,8 +122,24 @@ impl Resolver {
         }
     }
 
+    pub(in super::super) fn join_output(
+        &mut self,
+        members: &std::ops::Range<usize>,
+        alias: &str,
+        plain: bool,
+    ) {
+        // Only a sole joined table has exactly the same owner set as a bare column.
+        self.joined_output = (plain && *members == (0..self.names.len())).then(|| alias.to_owned());
+    }
+
     pub(super) fn candidate_column(&self, expr: &Expr) -> Option<String> {
         match unwrap_expr(expr) {
+            Expr::CompoundIdentifier(parts) => match parts.as_slice() {
+                [alias, column] if self.joined_output.as_ref() == Some(&ident_key(alias)) => {
+                    Some(ident_key(column))
+                }
+                _ => None,
+            },
             Expr::Identifier(ident)
                 if self.names.len() > 1
                     && !is_placeholder_ident_at(ident, self.positions.as_deref()) =>

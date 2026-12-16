@@ -32,3 +32,20 @@ SET LOCAL search_path = reporting, pg_catalog, public;
 SELECT set_config('search_path', 'reporting, pg_catalog, public', false);
 COMMIT;
 DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+
+SET search_path = pg_catalog, public;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text
+RETURNING set_config('search_path', 'reporting, pg_catalog, public', false);
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+SET search_path = pg_catalog, public;
+CALL reporting.change_path();
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+SET search_path = pg_catalog, public;
+SELECT set_config('search_path', 'reporting, pg_catalog, public', false) WHERE false;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+WITH changed AS (DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text
+  RETURNING set_config('search_path', 'reporting, pg_catalog, public', false))
+SELECT set_config('search_path', 'public', false) WHERE false;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;
+SET search_path = pg_catalog, public;
+DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;

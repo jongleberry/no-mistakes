@@ -74,7 +74,10 @@ fn relations_for(
     positions: super::value::PlaceholderPositions<'_>,
     projection: &impl Projection,
 ) -> Vec<SqlRelationPredicateFact> {
-    let mut gathered = Gather::default();
+    let mut gathered = Gather {
+        positions,
+        ..Gather::default()
+    };
     for table in tables {
         let start = gathered.instances.len();
         walk_relation(

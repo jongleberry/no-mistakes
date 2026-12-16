@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: exercises the compiled CLI against a saved workspace
 use crate::gitignore_fixture;
 use serde_json::{json, Value};
 use std::ffi::OsStr;

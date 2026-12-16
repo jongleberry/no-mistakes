@@ -154,6 +154,8 @@ fn postgres_count_resets_check_json_snapshot() {
         "skipped",
         "rename-edge",
         "skipped-edge",
+        "temp-edge",
+        "early-edge",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture("postgres_count_resets", &cases);

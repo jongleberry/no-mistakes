@@ -110,15 +110,7 @@ pub(super) fn binding_at<'a>(
             explicit => explicit,
         };
         let name = relation_part_key(&change.table);
-        if path.iter().any(|schema| {
-            let key = format!("{}.{name}", relation_part_key(schema));
-            change.presence.get(&key) == Some(&Presence::RenameCandidate)
-        }) {
-            let local = replay(catalog, earlier, defaults);
-            return lookup(catalog, &change.presence, path, &name, &local)
-                .ok()
-                .flatten();
-        }
+        return candidate_owner(catalog, &change.presence, path, &name, earlier, defaults);
     }
     let Some(rename) = change
         .rename
@@ -134,4 +126,32 @@ pub(super) fn binding_at<'a>(
     // The paired source removal belongs to this rename, not its input.
     let prior = &earlier[..earlier.len().saturating_sub(1)];
     source_owner(catalog, change, path, &rename.source, prior, defaults)
+}
+
+/// Replay only the candidate actually reached. A later candidate cannot
+/// weaken an earlier catalog binding or fill a known vacancy there.
+pub(super) fn candidate_owner<'a>(
+    catalog: &SchemaCatalog,
+    presence: &BTreeMap<String, Presence>,
+    path: &'a [String],
+    name: &str,
+    history: &[PendingChange],
+    defaults: &[String],
+) -> Option<&'a str> {
+    let empty = BTreeMap::new();
+    let resolved = std::cell::OnceCell::new();
+    for schema in path {
+        let key = format!("{}.{name}", relation_part_key(schema));
+        let local = if presence.get(&key) == Some(&Presence::RenameCandidate) {
+            resolved.get_or_init(|| replay(catalog, history, defaults))
+        } else {
+            &empty
+        };
+        if let Some(owner) =
+            lookup(catalog, presence, std::slice::from_ref(schema), name, local).ok()?
+        {
+            return Some(owner);
+        }
+    }
+    None
 }

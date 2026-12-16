@@ -1,0 +1,10 @@
+CREATE TABLE analyst.src(active boolean);
+DROP TABLE analyst.parent;
+ALTER TABLE IF EXISTS src RENAME TO parent;
+CREATE TEMP TABLE parent(active boolean);
+SET search_path TO pg_temp, analyst, public;
+DROP TABLE parent;
+DISCARD ALL;
+ALTER TABLE public.child INHERIT parent;
+ALTER TABLE public.parent ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.child;

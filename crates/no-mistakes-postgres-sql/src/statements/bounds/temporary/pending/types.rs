@@ -120,3 +120,16 @@ impl super::TemporaryRelations {
         }
     }
 }
+
+pub(super) fn mutation_path(
+    statement: &sqlparser::ast::Statement,
+    temporary: Option<&crate::statement_facts::SqlPossibleTemporary>,
+    state: &super::super::State,
+) -> Option<Vec<String>> {
+    // A live temporary relation ends the search. A drop cannot remove
+    // any permanent namesake that follows it, even across DISCARD ALL.
+    if let (sqlparser::ast::Statement::Drop { .. }, Some(temp)) = (statement, temporary) {
+        return (!temp.uncertain_lifetime).then(|| temp.earlier_schemas.clone());
+    }
+    (!state.unknown_path).then(|| state.search_path.clone().unwrap_or_default())
+}

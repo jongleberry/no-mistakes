@@ -61,6 +61,7 @@ impl TemporaryRelations {
                 let copy_temporary = copy.and_then(|n| self.possible_temporary(n)).map(Box::new);
                 let target = (creates_table && schema.is_none() && self.state.unknown_path)
                     .then_some(resolved.as_str());
+                let path = types::mutation_path(statement, temp.as_ref(), &self.state);
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
@@ -76,8 +77,7 @@ impl TemporaryRelations {
                         source,
                         committed: Default::default(),
                     }),
-                    path: (!self.state.unknown_path)
-                        .then(|| self.state.search_path.clone().unwrap_or_default()),
+                    path,
                     presence: if !creates_table && schema.is_none() {
                         pending.presence.clone()
                     } else {

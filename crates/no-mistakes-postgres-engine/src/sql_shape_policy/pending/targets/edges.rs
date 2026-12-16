@@ -1,9 +1,7 @@
 //! Bind both endpoints at the edge statement, before comparing spellings.
 use super::{relation_part_key, relation_suffix_key, SchemaCatalog};
 use crate::sql_shape_policy::binding;
-use no_mistakes_postgres_sql::statement_facts::{
-    PendingChange, SqlParentEdge, SqlParentLinks, SqlRelationPresence,
-};
+use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlParentEdge, SqlParentLinks};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -27,15 +25,14 @@ fn endpoint(
         path => path,
     };
     // A later DROP or recreation cannot change an existing inheritance edge.
-    let local = if path.iter().any(|schema| {
-        let key = format!("{}.{name}", relation_part_key(schema));
-        edge.presence.get(&key) == Some(&SqlRelationPresence::RenameCandidate)
-    }) {
-        binding::replay(catalog, history.get(..edge.history_len)?, defaults)
-    } else {
-        BTreeMap::new()
-    };
-    let owner = binding::lookup(catalog, &edge.presence, path, name, &local).ok()??;
+    let owner = binding::candidate_owner(
+        catalog,
+        &edge.presence,
+        path,
+        name,
+        history.get(..edge.history_len)?,
+        defaults,
+    )?;
     Some(format!("{}.{name}", relation_part_key(owner)))
 }
 

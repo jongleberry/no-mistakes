@@ -7,6 +7,14 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeSet;
 
+pub(in crate::integration_tests) fn binding_pattern_names(
+    pattern: &BindingPattern<'_>,
+) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    collect_binding_names(pattern, &mut names);
+    names
+}
+
 pub(in crate::integration_tests) fn declared_body_binding_names(
     body: &FunctionBody<'_>,
 ) -> BTreeSet<String> {

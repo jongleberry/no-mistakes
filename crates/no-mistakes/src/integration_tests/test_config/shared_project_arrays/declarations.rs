@@ -23,6 +23,7 @@ pub(in crate::integration_tests::test_config) fn named_export_options<T>(
     exported: &str,
     ctx: &mut Context<'_, '_>,
     ops: &DeclarationOps<T>,
+    type_only_locals: &std::collections::BTreeSet<String>,
 ) -> Option<Result<Vec<T>>> {
     for specifier in &export.specifiers {
         if specifier.export_kind.is_type()
@@ -41,7 +42,10 @@ pub(in crate::integration_tests::test_config) fn named_export_options<T>(
             return Some((ops.imported_options)(&import, ctx));
         }
         // A matching runtime export shadows export * even when its factory
-        // was filtered. Only an absent name may fall through to star lookup.
+        // was filtered. An erased type-only re-export does not shadow it.
+        if type_only_locals.contains(&local) {
+            continue;
+        }
         return Some(Ok(Vec::new()));
     }
     None

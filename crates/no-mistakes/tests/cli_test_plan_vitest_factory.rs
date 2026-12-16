@@ -167,6 +167,18 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
             vec!["backend/good.test.mts"],
         ),
         (
+            "star-erased-factory",
+            "backend/good.test.mts",
+            false,
+            vec!["backend/good.test.mts"],
+        ),
+        (
+            "star-runtime-factory",
+            "backend/good.test.mts",
+            true,
+            vec!["backend/good.test.mts"],
+        ),
+        (
             "star-binding",
             "backend/good.test.mts",
             true,

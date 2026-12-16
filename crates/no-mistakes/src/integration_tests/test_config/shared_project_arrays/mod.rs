@@ -16,6 +16,7 @@ pub(super) mod members;
 pub(super) mod object_calls;
 pub(super) mod object_members;
 pub(super) mod static_initializer;
+mod type_only;
 pub(super) use context::{
     body_written_locals, written_binding_names, Context, ExprMap, FnMap, ModuleScope,
 };

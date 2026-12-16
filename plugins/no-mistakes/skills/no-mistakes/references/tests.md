@@ -323,6 +323,11 @@ Replace factories that push into arrays or conditionally
 return different lists with a single static array. For dependency queries, look for
 `unresolved-playwright-projects` in JSON `diagnostics`.
 
+A named project factory can come through one unambiguous `export *`. A
+value-looking re-export of a name declared only by an erased TypeScript type
+or interface does not shadow that star export. A runtime, merged, or unresolved
+local name still shadows it.
+
 For Playwright and Vitest factories, check for reassignment of the object
 that supplies the project list. In this Playwright example, reading
 `settings.projects` can trigger `test-config-fallback` even though both

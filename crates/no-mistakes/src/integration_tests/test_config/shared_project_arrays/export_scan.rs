@@ -48,6 +48,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
         object_seen: &mut object_seen,
         reassigned,
     };
+    let type_only_locals = super::type_only::type_only_local_names(program);
     let mut export_all_sources = Vec::new();
     for statement in &program.body {
         match statement {
@@ -60,6 +61,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
                     exported,
                     &mut ctx,
                     &ops.declarations,
+                    &type_only_locals,
                 ) {
                     return options.map(Some);
                 }

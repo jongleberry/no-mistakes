@@ -68,7 +68,12 @@ fn playwright_helper_precision() {
 fn playwright_review_precision() {
     let root = crate::common::fixture("playwright-review-precision");
     let mut results = String::new();
-    for name in ["star", "for-in", "for-of"] {
+    for (name, expect_fallback) in [
+        ("star", true),
+        ("star-erased", false),
+        ("for-in", true),
+        ("for-of", true),
+    ] {
         let dir = root.parent().unwrap().join(name);
         let output = run(&[
             "tests",
@@ -87,12 +92,15 @@ fn playwright_review_precision() {
             String::from_utf8_lossy(&output.stderr)
         );
         let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-        assert_eq!(report["fallback_triggered"], true, "{name}: {report}");
+        assert_eq!(
+            report["fallback_triggered"], expect_fallback,
+            "{name}: {report}"
+        );
         use std::fmt::Write;
         writeln!(
             results,
-            "{name} targets={} warnings={}",
-            report["execution_targets"], report["warnings"]
+            "{name} fallback={} targets={} warnings={}",
+            report["fallback_triggered"], report["execution_targets"], report["warnings"]
         )
         .unwrap();
     }

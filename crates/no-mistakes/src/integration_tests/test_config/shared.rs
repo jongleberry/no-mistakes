@@ -6,7 +6,7 @@ mod bindings;
 mod objects;
 
 pub(in crate::integration_tests) use bindings::{
-    declared_body_binding_names, reassigned_program_names,
+    binding_pattern_names, declared_body_binding_names, reassigned_program_names,
 };
 
 pub(in crate::integration_tests) use super::shared_literals::{

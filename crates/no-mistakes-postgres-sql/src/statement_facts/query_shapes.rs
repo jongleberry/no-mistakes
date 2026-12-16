@@ -34,6 +34,7 @@ pub enum ColumnAction {
     Like(String),
     Inherited(String),
     RenameSource,
+    DropView,
     Drop,
     Other,
 }

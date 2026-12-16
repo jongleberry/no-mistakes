@@ -96,6 +96,14 @@ fn record(
     };
     match resolution {
         Ok(Some(owner)) => {
+            // A DROP VIEW can retire a catalog view, never a replacement
+            // table or a possible owner with unknown relation kind.
+            if item.action == ColumnAction::DropView {
+                let name = key(owner, source);
+                if catalog.view_relation(&name).is_none() || local.contains_key(&name) {
+                    return;
+                }
+            }
             if !item.creates_table {
                 local.insert(key(owner, source), Absent);
             }

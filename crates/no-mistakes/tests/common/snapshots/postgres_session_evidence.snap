@@ -159,15 +159,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 10,
           "message": "drop.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
-          "sourceLine": "SELECT COUNT(active) FROM archive.items;",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
           "target": "count-boolean-expression"
         },
         {
           "file": "drop.sql",
-          "line": 9,
-          "message": "drop.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "line": 14,
+          "message": "drop.sql:14: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "drop.sql",
+          "line": 15,
+          "message": "drop.sql:15: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM archive.items;",
           "target": "count-boolean-expression"
         }
       ],

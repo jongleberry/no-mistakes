@@ -83,6 +83,11 @@ impl LiveTables<'_> {
         if !self.record_incoming(key, schema, bare, &destination) {
             return;
         }
+        // A returning table can refill a former source even without an
+        // earlier ADD to transfer. A proven absent source cannot do so.
+        if !self.absent.contains(key) {
+            self.absent.remove(&destination);
+        }
         if key != bare {
             self.transfer_adds(key, &destination, None);
             // The move either succeeded or skipped an already vacant source.
@@ -102,7 +107,7 @@ impl LiveTables<'_> {
             // Only the first effective candidate wins whenever it exists.
             if let Some(SqlCreationNamespace::Ordered(path)) = scope {
                 if let Some(first) = path.first().filter(|first| {
-                    first.as_str() != schema
+                    format!("{first}.{bare}") != destination
                         && path.iter().any(|s| s == "pg_temp")
                         && path.iter().any(|s| s == "pg_catalog")
                 }) {

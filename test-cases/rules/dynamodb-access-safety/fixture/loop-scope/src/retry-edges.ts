@@ -316,3 +316,32 @@ export async function partitions(cursor, customers) {
     try { continue; } finally { cursor.pk = { S: customers[n + 1] }; }
   }
 }
+
+export async function cursorCopies(cursor, fallback, key) {
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    try { if (collectAll()) continue; }
+    finally { if (cancelled()) { cursor.pk = fallback; return cursor; } }
+    break;
+  }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor[`sk`] = { ...cursor.sk };
+  }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor.pk = { ...cursor[`pk`] };
+  }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    if (!cursor) break;
+    cursor[`${key}`] = { ...cursor.sk };
+  }
+}

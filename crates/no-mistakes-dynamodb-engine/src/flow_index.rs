@@ -85,7 +85,7 @@ pub(crate) struct FlowIndex {
     pub current: Option<usize>,
     pub labels: Vec<(String, usize)>,
     pending: Vec<ExitFrame>,
-    cleanup: Vec<std::ops::Range<usize>>,
+    cleanup: Vec<(std::ops::Range<usize>, usize)>,
     pub block_labels: Vec<(String, std::ops::Range<usize>)>,
     pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,

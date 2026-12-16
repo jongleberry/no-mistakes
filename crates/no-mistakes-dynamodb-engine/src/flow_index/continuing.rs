@@ -90,7 +90,10 @@ impl FlowIndex {
     }
 
     pub fn with_cleanup(&mut self, span: oxc_span::Span, walk: impl FnOnce(&mut Self)) {
-        self.cleanup.push(span.start as usize..span.end as usize);
+        // An exit frame opened inside cleanup supersedes the saved continue.
+        // Frames already active at entry can still be bypassed by that continue.
+        self.cleanup
+            .push((span.start as usize..span.end as usize, self.pending.len()));
         walk(self);
         self.cleanup.pop();
     }

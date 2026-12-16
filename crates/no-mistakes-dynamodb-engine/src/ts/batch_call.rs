@@ -120,16 +120,13 @@ enum Copy {
 
 // A spread must be the only element, and read the exact same static key.
 fn member_copy(expr: &AssignmentExpression<'_>) -> Option<Copy> {
-    use super::member_mut::computed_prop_name;
     use oxc_ast::ast::ArrayExpressionElement;
     if !expr.operator.is_assign() {
         return None;
     }
     let (object, key) = match &expr.left {
         AssignmentTarget::StaticMemberExpression(m) => (&m.object, m.property.name.to_string()),
-        AssignmentTarget::ComputedMemberExpression(m) => {
-            (&m.object, computed_prop_name(&m.expression)?)
-        }
+        AssignmentTarget::ComputedMemberExpression(m) => (&m.object, static_key(&m.expression)?),
         _ => return None,
     };
     let id = name(object)?;
@@ -153,9 +150,21 @@ fn member_copy(expr: &AssignmentExpression<'_>) -> Option<Copy> {
             name(&m.object)? == id && m.property.name == key.as_str()
         }
         Expression::ComputedMemberExpression(m) => {
-            name(&m.object)? == id && computed_prop_name(&m.expression)? == key
+            name(&m.object)? == id && static_key(&m.expression)? == key
         }
         _ => false,
     };
     same.then_some(kind)
+}
+
+fn static_key(expr: &Expression<'_>) -> Option<String> {
+    use no_mistakes_ts_facts::ast::template_quasi_text;
+    match unwrap_ast(expr) {
+        Expression::TemplateLiteral(template) if template.quasis.len() == 1 => {
+            let quasi = &template.quasis[0];
+            quasi.value.cooked?;
+            Some(template_quasi_text(quasi).into_owned())
+        }
+        _ => super::member_mut::computed_prop_name(expr),
+    }
 }

@@ -43,7 +43,9 @@ impl FlowIndex {
             let scope = self.loops.entry(key).or_default();
             for (position, edge) in &mut scope.carried {
                 if !preserves(edge.get(&request))
-                    && self.cleanup.iter().any(|span| span.contains(position))
+                    && self.cleanup.iter().any(|(span, depth)| {
+                        span.contains(position) && self.pending.len() == *depth
+                    })
                 {
                     if let Some(Binding::Subset(call)) =
                         edge.insert(request.clone(), Binding::Written)

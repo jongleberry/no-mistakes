@@ -116,6 +116,10 @@ impl FlowIndex {
         }
         // Later statements on the fallthrough path cannot change this edge.
         let scope = self.loops.entry(key).or_default();
+        // Only a continue bypassing the exit can resend a replaced subset.
+        for frame in self.pending.iter().filter(|f| f.destination == key) {
+            scope.overwritten.extend(frame.overwritten.iter().cloned());
+        }
         scope.first_continue.get_or_insert(position);
         scope.carried.push((position, reaching));
     }

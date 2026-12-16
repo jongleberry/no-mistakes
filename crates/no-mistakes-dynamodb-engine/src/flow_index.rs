@@ -42,7 +42,9 @@ pub(crate) struct Loop {
     pub backoff: bool,
 }
 
+#[derive(Default)]
 struct ExitFrame {
+    overwritten: FxHashSet<(usize, Request)>,
     destination: usize,
     copies: FxHashMap<Request, Binding>,
 }
@@ -125,7 +127,7 @@ impl FlowIndex {
         if let Some(destination) = self.current.filter(|_| exits) {
             self.pending.push(ExitFrame {
                 destination,
-                copies: FxHashMap::default(),
+                ..ExitFrame::default()
             });
             walk(self);
             self.pending.pop();
@@ -170,16 +172,21 @@ impl FlowIndex {
                     }
                 }
             }
+            // Counter proofs and child-loop effects count even conditional writes.
+            *scope.writes.entry(request.clone()).or_default() += 1;
             // An early continue sees this write, but fallthrough past the
             // exiting branch still carries the incoming subset.
             if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
-                frame.copies.insert(request, Binding::Written);
+                if let Some(Binding::Subset(call)) =
+                    frame.copies.insert(request.clone(), Binding::Written)
+                {
+                    frame.overwritten.insert((call, request));
+                }
                 return;
             }
             if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
-                scope.overwritten.insert((call, request.clone()));
+                scope.overwritten.insert((call, request));
             }
-            *scope.writes.entry(request).or_default() += 1;
         }
     }
 }

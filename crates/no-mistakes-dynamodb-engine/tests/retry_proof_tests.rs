@@ -144,9 +144,9 @@ fn retry_effects_follow_executed_edges_and_captured_declarations() {
     assert_eq!(retries[5].unprocessed, Batch::Unknown);
     assert_eq!(retries[6].retry, Retry::BoundedImmediate);
     assert_eq!(retries[7].unprocessed, Batch::RetriedFullBatch);
-    assert!(operations("paginator.ts")
-        .iter()
-        .any(|op| op.operation == DynamoOpKind::Scan));
+    let pages = operations("paginator.ts");
+    assert!(pages.iter().any(|op| op.operation == DynamoOpKind::Scan));
+    assert_eq!(pages.last().unwrap().pagination, Page::UnboundedPaginator);
     let conditions = operations("conditions.ts");
     assert_eq!(
         conditions

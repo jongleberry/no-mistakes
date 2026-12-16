@@ -96,10 +96,16 @@ impl FlowIndex {
             }
             return;
         };
-        // A logical assignment can leave the sent object untouched.
+        // A possible token advance can paginate. A batch
+        // replacement must run on every retry, including short circuits.
         if !expr.operator.is_assign() {
-            self.record_assignment(target.name.as_str(), None, None);
-            self.bind_value(target.name.to_string(), None);
+            let id = target.name.as_str();
+            let token = [self.value(&expr.right), self.binding(id)]
+                .into_iter()
+                .flatten()
+                .find(|v| expr.operator.is_logical() && matches!(v, Binding::Token(_)));
+            self.record_assignment(id, token, None);
+            self.bind_value(id.to_owned(), token);
             return;
         }
         let alias = name(&expr.right);

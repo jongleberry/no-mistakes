@@ -1,0 +1,6 @@
+unanalyzable: report
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      include: ["sender.ts", "bus.ts"]

@@ -331,3 +331,25 @@ fn dynamodb_filtered_sender_keeps_provider_evidence() {
         serde_json::json!([3])
     );
 }
+
+#[test]
+fn dynamodb_neutral_sender_resolves_only_the_sdk_factory_pair() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/neutral-factory");
+    for filters in [&[][..], &["--include", "sender.ts"][..]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "dynamodb", "analyze", "--root"])
+            .arg(&root)
+            .args(filters)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(json["operationsCount"], 0, "{json}");
+        assert_eq!(json["files"].as_array().unwrap().len(), 1, "{json}");
+        let sender = &json["files"][0];
+        assert_eq!(sender["file"], "sender.ts");
+        assert_eq!(sender["unresolvedSendLines"], serde_json::json!([2]));
+    }
+}

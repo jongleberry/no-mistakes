@@ -39,8 +39,10 @@ use visit::TsCollector;
 
 /// Select direct SDK imports, possible re-exported commands and configured wrappers.
 pub fn has_ts_dynamodb_hint(source: &str, custom_wrappers: &[String]) -> bool {
+    let factory = source.contains("import") && (source.contains("\".") || source.contains("'."));
+    let named = source.contains("Command") || source.contains("DynamoDB");
     source.contains("@aws-sdk/client-dynamodb")
-        || (source.contains("send") && (source.contains("Command") || source.contains("DynamoDB")))
+        || (source.contains("send") && (factory || named))
         || source.contains("@aws-sdk/lib-dynamodb")
         || custom_wrappers.iter().any(|w| source.contains(w.as_str()))
 }

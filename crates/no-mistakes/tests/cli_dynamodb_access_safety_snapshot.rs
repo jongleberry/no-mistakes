@@ -9,6 +9,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let rust_fail = base.join("fixture/rust-fail");
     let rust_pass = base.join("fixture/rust-pass");
     let unresolved = base.join("fixture/unresolved");
+    let neutral = base.join("fixture/neutral-factory");
     let scope = base.join("fixture/factory-scope");
     let fallback = base.join("fixture/fallback");
     let aliases = base.join("fixture/alias-policy");
@@ -77,6 +78,12 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 scope.join(".no-mistakes.yml"),
             ),
             (
+                "neutral-filtered",
+                neutral.clone(),
+                neutral.join(".no-mistakes.yml"),
+            ),
+            ("neutral-full", neutral.clone(), neutral.join("full.yml")),
+            (
                 "helper-controls",
                 controls.clone(),
                 controls.join(".no-mistakes.yml"),
@@ -131,6 +138,8 @@ fn dynamodb_access_safety_check_json_snapshot() {
     );
 
     assert_eq!(reports["loop-scope"]["exitCode"], 1);
+    assert_eq!(reports["neutral-filtered"], reports["neutral-full"]);
+    assert_eq!(reports["neutral-full"]["exitCode"], 1);
     assert_eq!(reports["helper-controls"]["exitCode"], 0);
     assert_eq!(reports["unresolved-report"]["exitCode"], 1);
     assert_eq!(reports["unresolved-ignore"]["exitCode"], 0);

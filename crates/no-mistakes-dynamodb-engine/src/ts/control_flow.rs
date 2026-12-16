@@ -21,6 +21,21 @@ use oxc_ast::ast::{
 };
 
 impl FlowIndex {
+    pub(super) fn visit_exit_block(&mut self, block: &oxc_ast::ast::BlockStatement<'_>) {
+        let exits = block.body.last().is_some_and(|last| self.exits(last));
+        self.with_exit(exits, |flow| {
+            oxc_ast_visit::walk::walk_block_statement(flow, block);
+            if exits
+                && matches!(
+                    block.body.last(),
+                    Some(oxc_ast::ast::Statement::BreakStatement(_))
+                )
+            {
+                flow.record_break();
+            }
+        });
+    }
+
     pub(super) fn for_of_loop(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'_>) {
         use oxc_ast::ast::ArrayExpressionElement;
         self.push();

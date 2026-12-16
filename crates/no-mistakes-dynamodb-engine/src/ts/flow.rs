@@ -40,8 +40,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.push();
-        let exits = block.body.last().is_some_and(|last| self.exits(last));
-        self.with_exit(exits, |flow| walk::walk_block_statement(flow, block));
+        self.visit_exit_block(block);
         self.pop();
     }
 

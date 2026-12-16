@@ -1,4 +1,4 @@
-use super::{Binding, FlowIndex, Loop, Request};
+use super::{Binding, ExitFrame, FlowIndex, Loop, Request};
 use rustc_hash::FxHashMap;
 
 impl Loop {
@@ -30,6 +30,30 @@ impl Loop {
 }
 
 impl FlowIndex {
+    // A block ending in return/break cannot carry a copy unless an earlier
+    // continue bypasses that exit. Keep nested loops' pending copies separate.
+    pub fn with_exit(&mut self, exits: bool, walk: impl FnOnce(&mut Self)) {
+        if let Some(destination) = self.current.filter(|_| exits) {
+            self.pending.push(ExitFrame {
+                destination,
+                ..ExitFrame::default()
+            });
+            walk(self);
+            self.pending.pop();
+        } else {
+            walk(self);
+        }
+    }
+
+    // A break can resume the parent after a child loop. A return cannot.
+    pub fn record_break(&mut self) {
+        let Some(key) = self.current else { return };
+        let scope = self.loops.entry(key).or_default();
+        for frame in self.pending.iter().filter(|f| f.destination == key) {
+            scope.break_writes.extend(frame.copies.keys().cloned());
+        }
+    }
+
     // A nonempty finite child can update a request used by its parent.
     // Preserve declaration identity after the child scope has been popped.
     pub fn complete_child(&mut self, guaranteed: Option<&str>) {
@@ -42,8 +66,23 @@ impl FlowIndex {
         let effects: Vec<_> = child
             .writes
             .keys()
+            .chain(
+                child
+                    .break_writes
+                    .iter()
+                    .filter(|id| !child.writes.contains_key(*id)),
+            )
             .filter(|id| self.request(&id.0) == **id)
-            .map(|id| (id.0.clone(), child.copies.get(id).copied()))
+            .map(|id| {
+                (
+                    id.0.clone(),
+                    child
+                        .copies
+                        .get(id)
+                        .copied()
+                        .filter(|_| !child.break_writes.contains(id)),
+                )
+            })
             .collect();
         self.current = Some(parent);
         for (name, value) in effects {
@@ -118,6 +157,9 @@ impl FlowIndex {
         let scope = self.loops.entry(key).or_default();
         // Only a continue bypassing the exit can resend a replaced subset.
         for frame in self.pending.iter().filter(|f| f.destination == key) {
+            for request in frame.copies.keys() {
+                *scope.writes.entry(request.clone()).or_default() += 1;
+            }
             scope.overwritten.extend(frame.overwritten.iter().cloned());
         }
         scope.first_continue.get_or_insert(position);

@@ -116,7 +116,12 @@ pub(super) fn bind_match(flow: &mut FlowIndex, pat: &syn::Pat, expr: &Expr) {
 
 pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
     let exits = super::bounds::exits(flow, block);
-    flow.with_exit(exits, |flow| syn::visit::visit_block(flow, block));
+    flow.with_exit(exits, |flow| {
+        syn::visit::visit_block(flow, block);
+        if exits && matches!(block.stmts.last(), Some(syn::Stmt::Expr(Expr::Break(_), _))) {
+            flow.record_break();
+        }
+    });
 }
 
 pub(super) fn register_label(flow: &mut FlowIndex, expr: &Expr, key: usize) {

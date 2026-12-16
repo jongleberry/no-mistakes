@@ -32,6 +32,7 @@ pub(crate) struct Response {
 pub(crate) struct Loop {
     parent: Option<usize>,
     carried: Vec<(usize, FxHashMap<Request, Binding>)>,
+    break_writes: FxHashSet<Request>,
     pub terminal: bool,
     pub copies: FxHashMap<Request, Binding>,
     pub overwritten: FxHashSet<(usize, Request)>,
@@ -121,21 +122,6 @@ impl FlowIndex {
         Binding::field(key, field)
     }
 
-    // A block ending in return/break cannot carry a copy unless an earlier
-    // continue bypasses that exit. Keep nested loops' pending copies separate.
-    pub fn with_exit(&mut self, exits: bool, walk: impl FnOnce(&mut Self)) {
-        if let Some(destination) = self.current.filter(|_| exits) {
-            self.pending.push(ExitFrame {
-                destination,
-                ..ExitFrame::default()
-            });
-            walk(self);
-            self.pending.pop();
-        } else {
-            walk(self);
-        }
-    }
-
     pub fn copy_field(&mut self, target: &str, value: Binding) {
         let request = self.request(target);
         if let Some(frame) = self
@@ -172,8 +158,6 @@ impl FlowIndex {
                     }
                 }
             }
-            // Counter proofs and child-loop effects count even conditional writes.
-            *scope.writes.entry(request.clone()).or_default() += 1;
             // An early continue sees this write, but fallthrough past the
             // exiting branch still carries the incoming subset.
             if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
@@ -184,6 +168,7 @@ impl FlowIndex {
                 }
                 return;
             }
+            *scope.writes.entry(request.clone()).or_default() += 1;
             if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
                 scope.overwritten.insert((call, request));
             }

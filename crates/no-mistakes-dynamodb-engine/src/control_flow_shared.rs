@@ -118,6 +118,9 @@ impl Response {
     }
 
     pub fn full_batch(&self, scope: &Loop, call: usize) -> bool {
+        if scope.terminal && scope.first_continue.is_none() {
+            return false;
+        }
         self.fixed_request
             || (!self.requests.is_empty()
                 && self.requests.iter().all(|item| {

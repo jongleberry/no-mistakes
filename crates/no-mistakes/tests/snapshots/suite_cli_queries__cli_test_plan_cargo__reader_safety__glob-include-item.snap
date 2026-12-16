@@ -8,6 +8,40 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "selected_tests": [
     {
+      "test_file": "macros/src/lib.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "macros",
+          "path": [
+            "macros",
+            "macros/src/lib.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "macros",
+          "project": "subject-macros",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "macros/Cargo.toml",
+            "-p",
+            "subject-macros",
+            "--lib"
+          ]
+        }
+      ]
+    },
+    {
       "test_file": "src/lib.rs",
       "confidence": "high",
       "reasons": [
@@ -105,6 +139,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     {
       "type": "dependencies",
       "selected": [
+        "macros/src/lib.rs",
         "src/lib.rs"
       ],
       "remaining": 0,
@@ -113,7 +148,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`src/lib.rs` contains unjudgeable Cargo syntax",
+  "fallback_reason": "`macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains unjudgeable Cargo syntax",
   "execution_targets": [
     {
       "runner": "cargo",
@@ -152,6 +187,25 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       ],
       "test_files": [
         "tests/exact.rs"
+      ]
+    },
+    {
+      "runner": "cargo",
+      "config": "macros",
+      "project": "subject-macros",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "macros/Cargo.toml",
+        "-p",
+        "subject-macros",
+        "--lib"
+      ],
+      "test_files": [
+        "macros/src/lib.rs"
       ]
     }
   ],

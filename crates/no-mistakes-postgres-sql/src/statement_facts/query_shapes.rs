@@ -29,6 +29,7 @@ pub struct PendingRename {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ColumnAction {
     View,
+    TableDrop,
     /// A temporary namesake may have absorbed this DROP on the given path.
     PossibleDrop(Vec<String>),
     GuardedAdd,

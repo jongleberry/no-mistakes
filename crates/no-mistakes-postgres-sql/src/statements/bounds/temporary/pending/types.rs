@@ -122,13 +122,11 @@ impl super::TemporaryRelations {
 }
 
 pub(super) fn drop_action(
-    statement: &sqlparser::ast::Statement,
     action: super::ColumnAction,
     temporary: Option<&crate::statement_facts::SqlPossibleTemporary>,
     state: &super::super::State,
 ) -> super::ColumnAction {
-    if matches!(statement, sqlparser::ast::Statement::Drop { .. })
-        && action == super::ColumnAction::Other
+    if action == super::ColumnAction::TableDrop
         && temporary.is_some_and(|t| t.uncertain_lifetime)
         && !state.unknown_path
     {

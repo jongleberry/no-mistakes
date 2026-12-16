@@ -22,3 +22,36 @@ test("the CI reporter names only unfinished tests, once per slow test", async ()
     vi.useRealTimers();
   }
 });
+
+test("Vitest dispatches the CI reporter before the case finishes", async () => {
+  const { execFile } = require("node:child_process");
+  const { promisify } = require("node:util");
+  const { resolve, dirname } = require("node:path");
+  const script = require("../../package.json").scripts["test:ci"];
+  const registration = script
+    .split(/\s+/)
+    .find((arg) => arg === "--reporter=./tests/js/slow-test-reporter.mjs");
+  assert.ok(registration, "test:ci must register the slow-test reporter");
+  const vitest = resolve(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
+  const { stderr } = await promisify(execFile)(
+    process.execPath,
+    [
+      vitest,
+      "run",
+      "--root",
+      "tests/js/fixtures/slow-reporter",
+      "--reporter=" + resolve(registration.slice("--reporter=".length)),
+    ],
+    {
+      cwd: resolve(__dirname, "../.."),
+      timeout: 20000,
+      killSignal: "SIGKILL",
+      env: { ...process.env, NO_COLOR: "1" },
+    },
+  );
+  assert.match(
+    stderr,
+    /Still running after 5s: dispatch\.test\.mjs > pending bundle[\s\S]*bundle finished/,
+    stderr,
+  );
+});

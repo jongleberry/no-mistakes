@@ -1,6 +1,8 @@
 """Exercise Rust bundle retries with real curl transfers over loopback."""
 
-from contextlib import redirect_stdout
+import base64
+from contextlib import chdir, redirect_stdout
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 from io import StringIO
@@ -18,7 +20,9 @@ SPEC = importlib.util.spec_from_file_location(
 bundle = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(bundle)
 
-ARCHIVE = b"complete artifact response"
+FIXTURE = Path(__file__).with_name("fixtures") / "rust-test-bundle.zip.base64"
+ARCHIVE = base64.b64decode(FIXTURE.read_bytes())
+DIGEST = hashlib.sha256(ARCHIVE).hexdigest()
 
 
 class RustTestBundleDownloadTests(unittest.TestCase):
@@ -86,9 +90,11 @@ class RustTestBundleDownloadTests(unittest.TestCase):
     def test_overall_deadline_is_fatal(self):
         with patch.object(bundle, "OVERALL_SECONDS", 2), patch.object(bundle, "STALL_SECONDS", 10):
             with self.assertRaises(subprocess.TimeoutExpired):
-                self.fetch(lambda handler, _attempt: self.respond(handler, stall=True))
+                self.download(lambda handler, _attempt: self.respond(handler, stall=True))
 
         self.assertEqual(len(self.attempts), 1)
+        self.assertRegex(self.output.getvalue(), r"attempt 1/2: 7 bytes in [0-9.]+s")
+        self.assertFalse(self.temporary_archive.parent.exists())
         self.assertNotIn("Retrying", self.output.getvalue())
 
     def test_missing_artifact_is_not_retried(self):
@@ -98,3 +104,44 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertEqual(failure.exception.stdout, "404")
         self.assertEqual(len(self.attempts), 1)
         self.assertNotIn("Retrying", self.output.getvalue())
+
+    def download(self, respond, digest=DIGEST):
+        self.enterContext(chdir(self.archive.parent))
+        self.enterContext(patch.dict("os.environ", {
+            "ARTIFACT_ID": "123", "ARTIFACT_DIGEST": digest,
+            "GH_TOKEN": "fixture", "GITHUB_REPOSITORY": "fixture/repo",
+        }))
+        local = self.url(respond)
+        transfer = bundle.download_archive
+
+        def redirect(_url, _config, archive, deadline):
+            self.temporary_archive = archive
+            transfer(local, "", archive, deadline)
+
+        with patch.object(bundle, "download_archive", redirect):
+            bundle.download()
+
+    def test_verified_bundle_is_extracted(self):
+        self.download(lambda handler, _: self.respond(handler, stall=False))
+        payload = Path("target/merge-queue-bundle/suite.tar.zst")
+        self.assertEqual(payload.read_bytes(), b"saved test payload")
+        self.assertFalse(self.temporary_archive.parent.exists())
+
+    def test_mismatch_prevents_extraction(self):
+        with self.assertRaisesRegex(bundle.DownloadError, "SHA256 mismatch"):
+            self.download(lambda handler, _: self.respond(handler, stall=False), "0" * 64)
+        self.assertFalse(Path("target").exists())
+        self.assertFalse(self.temporary_archive.parent.exists())
+
+    def test_truncated_response_is_fatal(self):
+        def truncate(handler, _attempt):
+            handler.send_response(200)
+            handler.send_header("Content-Length", str(len(ARCHIVE)))
+            handler.end_headers()
+            handler.wfile.write(ARCHIVE[:7])
+
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.download(truncate)
+        self.assertEqual(failure.exception.returncode, 18)
+        self.assertRegex(self.output.getvalue(), r"attempt 2/2: 7 bytes in [0-9.]+s")
+        self.assertFalse(self.temporary_archive.parent.exists())

@@ -642,3 +642,11 @@ selection can only remove tests from that plan. The planner applies group
 limits before narrowing and keeps independent selection reasons, including
 sample reasons. A formatting-only change or an unused addition contributes
 no dependency candidates.
+
+## Rust test bundle downloader
+
+Run `python3 -m unittest discover -v -s .github/scripts -p 'test_download_rust_test_bundle.py'`
+with curl installed and loopback enabled. The server binds to `127.0.0.1` on
+port 0 so the OS selects a free port. If binding raises `PermissionError`,
+rerun in an environment that permits local binds and connections. Keep the
+real curl transfer. No external network or GitHub credentials are required.

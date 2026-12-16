@@ -2093,3 +2093,11 @@ tests execute. Each run writes `impacted-checks.json`, `vitest-plan.json`,
 summary so planner selections, fallback triggers, timings, and any planner errors
 can be compared against the full CI run before switching JavaScript shard
 selection onto the planner ([#5819](https://github.com/jongleberry/no-mistakes/issues/5819)).
+
+## Rust test bundle transfers
+
+A stalled merge queue download can consume the entire job deadline. The
+downloader suite uses real curl against a loopback server so it can distinguish
+a stalled stream from a truncated response and verify that a retry starts
+cleanly. A sandbox that denies local sockets prevents the server from starting
+before curl can exercise any of those paths. The suite needs no GitHub access.

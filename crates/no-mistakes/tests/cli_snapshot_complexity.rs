@@ -305,6 +305,16 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
     assert_eq!(by_file("src/file_modules_path.rs", false), 0, "{rules:#?}");
     assert_eq!(by_file("src/file_modules_path.rs", true), 1, "{rules:#?}");
     // A function import never shadows the macro; unseen or macro-named targets stay opaque.
-    assert_eq!(by_file("src/namespaces.rs", false), 2, "{rules:#?}");
-    assert_eq!(by_file("src/namespaces.rs", true), 3, "{rules:#?}");
+    assert_eq!(by_file("src/namespaces.rs", false), 3, "{rules:#?}");
+    assert_eq!(by_file("src/namespaces.rs", true), 7, "{rules:#?}");
+    assert_eq!(
+        by_file("src/file_modules_inline_path.rs", false),
+        1,
+        "{rules:#?}"
+    );
+    assert_eq!(
+        by_file("src/file_modules_inline_path.rs", true),
+        1,
+        "{rules:#?}"
+    );
 }

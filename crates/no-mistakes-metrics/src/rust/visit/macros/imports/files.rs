@@ -11,6 +11,10 @@ pub(super) fn has_macro_use(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|attr| attr.path().is_ident("macro_use"))
 }
 
+fn has_path_attr(item: &ItemMod) -> bool {
+    item.attrs.iter().any(|attr| attr.path().is_ident("path"))
+}
+
 /// Directories that may hold the `mod name;` files of the file at `path`. A
 /// `lib.rs`, `main.rs` or `mod.rs` owns its own directory; any other file may
 /// be a crate root (sibling files) or a module file (its same-named directory).
@@ -36,6 +40,10 @@ pub(super) fn join(dirs: &[PathBuf], name: &str) -> Vec<PathBuf> {
 /// for macros that could not be read, which may shadow any name.
 pub(super) fn leaked_from_mod(item: &ItemMod, dirs: &[PathBuf], depth: u8) -> Vec<Option<String>> {
     let name = item.ident.to_string();
+    // A `#[path]` module is not read, inline or not: its directory is unknown.
+    if has_path_attr(item) {
+        return vec![None];
+    }
     if let Some((_, items)) = &item.content {
         return leaked(items, &join(dirs, &name), depth);
     }
@@ -62,11 +70,8 @@ fn leaked(items: &[Item], dirs: &[PathBuf], depth: u8) -> Vec<Option<String>> {
 }
 
 /// The parsed items and child directory of `mod name;`, when exactly one of
-/// `name.rs` or `name/mod.rs` exists and parses. A `#[path]` module is not read.
+/// `name.rs` or `name/mod.rs` exists and parses.
 fn read_module(item: &ItemMod, dirs: &[PathBuf]) -> Option<(Vec<Item>, PathBuf)> {
-    if item.attrs.iter().any(|attr| attr.path().is_ident("path")) {
-        return None;
-    }
     let name = item.ident.to_string();
     let mut found = dirs.iter().flat_map(|dir| {
         [

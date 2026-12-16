@@ -2,7 +2,7 @@
 //! module from a `use` of a macro.
 
 use std::collections::{HashMap, HashSet};
-use syn::{Item, ItemMacro};
+use syn::{Item, ItemMacro, UseTree};
 
 #[derive(Default)]
 struct ModuleDefs {
@@ -11,7 +11,10 @@ struct ModuleDefs {
     macros: HashSet<String>,
     /// Inline child modules, which a path can walk through.
     modules: HashSet<String>,
-    /// An item-position macro call could define any name here.
+    /// A re-exported name could be a macro of the same name as a function.
+    reexports: HashSet<String>,
+    /// An item-position macro call, a glob re-export or a `cfg` duplicate of
+    /// this module could define any name here.
     opaque: bool,
 }
 
@@ -45,12 +48,18 @@ impl Defs {
                         children.push((i.ident.to_string(), inner));
                     }
                 }
+                Item::Use(i) => record_use(&mut module, &i.tree),
                 Item::Macro(i) => record_macro(&mut module, i),
                 Item::Verbatim(_) => module.opaque = true,
                 _ => {}
             }
         }
-        self.0.insert(path.clone(), module);
+        // The same module declared twice (`#[cfg]` alternatives) is unknown.
+        if let Some(earlier) = self.0.get_mut(path.as_slice()) {
+            earlier.opaque = true;
+        } else {
+            self.0.insert(path.clone(), module);
+        }
         for (name, inner) in children {
             path.push(name);
             self.index(path, inner);
@@ -65,14 +74,16 @@ impl Defs {
             return false;
         };
         self.0.get(&target).is_some_and(|module| {
-            !module.opaque && module.values.contains(leaf) && !module.macros.contains(leaf)
+            !module.opaque
+                && module.values.contains(leaf)
+                && !module.macros.contains(leaf)
+                && !module.reexports.contains(leaf)
         })
     }
 
     fn target(&self, from: &[String], prefix: &[String]) -> Option<Vec<String>> {
         let (first, rest) = prefix.split_first()?;
         let mut current = match first.as_str() {
-            "crate" => Vec::new(),
             "self" => from.to_vec(),
             "super" => parent(from)?,
             name if self.0.get(from)?.modules.contains(name) => {
@@ -101,6 +112,16 @@ fn parent(path: &[String]) -> Option<Vec<String>> {
 
 fn insert(set: &mut HashSet<String>, ident: &syn::Ident) {
     set.insert(ident.to_string());
+}
+
+fn record_use(module: &mut ModuleDefs, tree: &UseTree) {
+    match tree {
+        UseTree::Path(path) => record_use(module, &path.tree),
+        UseTree::Group(group) => group.items.iter().for_each(|item| record_use(module, item)),
+        UseTree::Name(name) => insert(&mut module.reexports, &name.ident),
+        UseTree::Rename(rename) => insert(&mut module.reexports, &rename.rename),
+        UseTree::Glob(_) => module.opaque = true,
+    }
 }
 
 fn record_macro(module: &mut ModuleDefs, item: &ItemMacro) {

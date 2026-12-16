@@ -424,6 +424,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "metadata": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "requests.ts",
+          "line": 16,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(changing);",
+          "target": "scan"
+        },
+        {
+          "file": "requests.ts",
+          "line": 18,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(request);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "response-mutations": {
     "exitCode": 1,
     "report": {

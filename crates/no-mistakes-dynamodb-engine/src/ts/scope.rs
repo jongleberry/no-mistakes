@@ -1,11 +1,11 @@
-use super::literals::{capture_static_expr, StaticExpr};
+use super::literals::StaticExpr;
+use super::metadata::CommandKind;
 use super::visit::TsCollector;
-use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, FormalParameters};
 use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 
-pub(super) type CommandAlternative = (DynamoOpKind, Option<StaticExpr>);
+pub(super) type CommandAlternative = (CommandKind, Option<StaticExpr>);
 pub(super) type CommandVarEntry = Vec<CommandAlternative>;
 
 impl<'a> TsCollector<'a> {
@@ -55,17 +55,6 @@ impl<'a> TsCollector<'a> {
             }
         }
         Vec::new()
-    }
-
-    fn eval_command_binding(&self, init: &Expression<'_>) -> CommandVarEntry {
-        self.match_command_new(init)
-            .map(|(op, input)| vec![(op, input.map(|e| capture_static_expr(e, &self.consts)))])
-            .unwrap_or_else(|| {
-                self.command_candidate(init)
-                    .then_some((DynamoOpKind::Unknown, None))
-                    .into_iter()
-                    .collect()
-            })
     }
 
     pub(super) fn record_command_binding(&mut self, name: &str, init: &Expression<'_>) {

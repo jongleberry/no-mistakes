@@ -80,7 +80,7 @@ fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String)
         out.command_aliases.insert(local, op);
     } else if let Some(op) = map_paginator_symbol(imported) {
         out.paginator_aliases.insert(local, op);
-    } else if imported == "DescribeTableCommand" {
+    } else if super::metadata::is_non_item(imported) {
         out.metadata_commands.insert(local);
     } else if is_client_symbol(imported) {
         out.client_classes.insert(local);

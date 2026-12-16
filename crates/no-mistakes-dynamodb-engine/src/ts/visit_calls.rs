@@ -126,7 +126,10 @@ impl<'a> TsCollector<'a> {
         if let Expression::Identifier(id) = arg {
             let entries = self.lookup_command_var(id.name.as_str());
             if !entries.is_empty() {
-                for (op, captured) in entries {
+                for (kind, captured) in entries {
+                    let super::metadata::CommandKind::Item(op) = kind else {
+                        continue;
+                    };
                     if op == DynamoOpKind::Unknown {
                         self.unresolved_send_lines
                             .push(line_for_offset(self.source, call.span.start as usize));

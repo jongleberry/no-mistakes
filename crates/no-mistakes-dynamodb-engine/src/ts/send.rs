@@ -30,14 +30,14 @@ impl TsDynamoImports {
         }
     }
 
-    fn metadata_command(&self, arg: &Expression<'_>) -> bool {
+    pub(super) fn metadata_command(&self, arg: &Expression<'_>) -> bool {
         let Expression::NewExpression(new) = unwrap_ast(arg) else {
             return false;
         };
         match &new.callee {
             Expression::Identifier(id) => self.metadata_commands.contains(id.name.as_str()),
             Expression::StaticMemberExpression(m) => {
-                m.property.name == "DescribeTableCommand"
+                super::metadata::is_non_item(m.property.name.as_str())
                     && matches!(&m.object,Expression::Identifier(ns) if self.namespaces.contains(ns.name.as_str()))
             }
             _ => false,
@@ -106,7 +106,10 @@ impl<'a> TsCollector<'a> {
 
     pub(super) fn command_candidate(&self, arg: &Expression<'_>) -> bool {
         match unwrap_ast(arg) {
-            Expression::Identifier(id) => !self.lookup_command_var(id.name.as_str()).is_empty(),
+            Expression::Identifier(id) => self
+                .lookup_command_var(id.name.as_str())
+                .iter()
+                .any(|(kind, _)| matches!(kind, super::metadata::CommandKind::Item(_))),
             Expression::NewExpression(new) => match &new.callee {
                 Expression::Identifier(id) => {
                     let name = id.name.as_str();

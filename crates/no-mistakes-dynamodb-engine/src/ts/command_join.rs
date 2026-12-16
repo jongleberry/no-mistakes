@@ -1,4 +1,5 @@
 use super::literals::{ObjectEntry, StaticExpr};
+use super::metadata::CommandKind;
 use super::scope::CommandVarEntry;
 use crate::facts::DynamoOpKind;
 use rustc_hash::FxHashMap;
@@ -123,8 +124,11 @@ fn merge_command_input(a: Option<&StaticExpr>, b: Option<&StaticExpr>) -> Option
     })
 }
 
-fn is_scan_op(op: DynamoOpKind) -> bool {
-    matches!(op, DynamoOpKind::Scan | DynamoOpKind::PaginateScan)
+fn is_scan_op(op: CommandKind) -> bool {
+    matches!(
+        op,
+        CommandKind::Item(DynamoOpKind::Scan | DynamoOpKind::PaginateScan)
+    )
 }
 
 pub(super) fn join_command_scopes(

@@ -447,6 +447,7 @@ fn wrapper_direct_return_named_paginators_and_tenant_prefix_regressions() {
         .any(|f| f.message.contains("at least 3 items")));
 }
 
+#[path = "support/loop_evidence.rs"]
 mod loop_evidence;
 
 #[test]

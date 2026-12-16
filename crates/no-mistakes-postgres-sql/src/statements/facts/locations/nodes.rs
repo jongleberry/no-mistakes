@@ -85,7 +85,16 @@ pub(super) fn statement(index: &mut Locations, statement: &Statement) {
                 let mut tables = Vec::new();
                 factor(&merge.table, &mut tables);
                 factor(&merge.source, &mut tables);
-                returning(index, Some(select_items), tables);
+                // A bare MERGE star has one projection per relation at the same token.
+                for star in stars::items(select_items) {
+                    if star.kind == stars::StarKind::Relation && star.qualifier.is_none() {
+                        for table in &tables {
+                            index.returning.push((star.clone(), vec![table.clone()]));
+                        }
+                    } else {
+                        index.returning.push((star, tables.clone()));
+                    }
+                }
             }
         }
         Statement::Delete(delete) => {

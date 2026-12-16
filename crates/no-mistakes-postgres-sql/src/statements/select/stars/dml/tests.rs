@@ -160,3 +160,28 @@ fn dml_returning_conflict_merge_and_from_lateral_preserve_outer_scopes() {
         vec!["widgets".to_string(), "envelopes".to_string()]
     );
 }
+
+#[test]
+fn merge_returning_locations_cover_both_sides_of_a_bare_star() {
+    use crate::statement_facts::{SqlFactSite, SqlLocationDemand};
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-explicit-columns/fixture/merge-returning/locations.sql"
+    ));
+    let facts = crate::statements::extract_sql_statement_facts_with_location_demand(
+        sql,
+        false,
+        &[],
+        SqlLocationDemand::Full,
+    );
+    let locations = facts.variant_locations.unwrap();
+    let columns: Vec<_> = (0..facts.returning_stars.len())
+        .map(|i| {
+            locations
+                .position(SqlFactSite::ReturningStar(i))
+                .unwrap()
+                .sql_column
+        })
+        .collect();
+    assert_eq!(columns, [11, 11, 14, 20]);
+}

@@ -147,8 +147,9 @@ module.exports = rule(
       const fetched = fetchedListCall(comparison.rows, context, bounds);
       if (!fetched) return;
       const { call, trimmed, size } = fetched;
-      // The trimmed length is `size`, so a different literal limit is not an exact-limit check.
-      if (size !== null && comparison.limit.kind === "literal" && size !== comparison.limit.value)
+      // A smaller trim size cannot reach the compared literal. A larger cap cannot add rows,
+      // so it is still an exact-limit check.
+      if (size !== null && comparison.limit.kind === "literal" && size < comparison.limit.value)
         return;
       if (!trimmed && overfetches(call, comparison.limit, context)) return;
       // A trimmed list is exactly the page size whether or not an extra row existed, so a

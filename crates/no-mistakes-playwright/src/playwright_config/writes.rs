@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod callbacks;
 mod calls;
+mod import_cache;
 mod imported;
 mod imported_exports;
 mod imported_resolve;
@@ -98,6 +99,7 @@ pub(super) fn filter_bindings<'a>(
         maps: Default::default(),
         imports,
         depth: 0,
+        import_cache: Default::default(),
         confined_span: None,
         active_returns: RefCell::new(BTreeSet::new()),
         generator_reads: Vec::new(),
@@ -157,6 +159,7 @@ struct Writes<'s, 'a> {
     strict_all: bool,
     imports: Option<ImportContext<'s>>,
     depth: usize,
+    import_cache: import_cache::ImportCache,
     confined_span: Option<Span>,
     active_returns: RefCell<BTreeSet<Span>>,
 }

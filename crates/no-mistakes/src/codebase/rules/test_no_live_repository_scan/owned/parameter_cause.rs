@@ -60,6 +60,9 @@ impl Owners<'_> {
             if !seen.insert((paired.is_some(), state.key())) {
                 continue;
             }
+            if let Some(cause) = traversal_budget::exhausted(seen.len(), facts, &state.source, state.line) {
+                return Err(cause);
+            }
             let Pending {
                 source,
                 index,
@@ -169,6 +172,9 @@ impl Owners<'_> {
         }
     }
 }
+
+#[path = "traversal_budget.rs"]
+mod traversal_budget;
 
 #[path = "parameter_step.rs"]
 mod parameter_step;

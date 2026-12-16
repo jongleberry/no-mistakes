@@ -1,5 +1,5 @@
-use super::root_spreads::conditional::is_static_initializer;
 use super::{expression_options, shared, Ctx, Expression, FunctionBody, Options, Statement};
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::is_static_initializer;
 use crate::integration_tests::test_config::shared_project_arrays::{
     body_written_locals, ModuleScope,
 };

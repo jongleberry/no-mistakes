@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 const RULE: &str = "test-no-live-repository-scan";
-const CASES: [&str; 30] = [
+const CASES: [&str; 32] = [
     "derived-join",
     "helper-return",
     "defaulted-param",
@@ -18,6 +18,8 @@ const CASES: [&str; 30] = [
     "recursive-helper",
     "recursive-literal",
     "recursive-glob",
+    "branching-budget",
+    "branching-bounded",
     "path-only-cjs",
     "path-and-unread",
     "many-blockers",

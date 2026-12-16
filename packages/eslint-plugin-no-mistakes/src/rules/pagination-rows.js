@@ -31,14 +31,17 @@ function fetchedListCall(rows, context, bounds) {
       coversPath(staticPath(write.target), path) && write.target.range[0] < target.range[0],
   );
   if (writes.length === 0) return { call, trimmed: false, size: null };
-  // Only a plain reassignment to a slice is understood; any other write is not judged.
+  // Only a plain reassignment to a slice of the same row property is understood; any other
+  // write, including a slice of some other list, is not judged.
   const sliced = writes.every(({ target: written, assignment }) => {
     const value = unwrapExpression(assignment?.right);
+    const callee = value?.type === "CallExpression" ? unwrapExpression(value.callee) : null;
     return (
       staticPath(written) === path &&
       assignment?.operator === "=" &&
-      value?.type === "CallExpression" &&
-      memberPropertyName(unwrapExpression(value.callee)) === "slice" &&
+      callee !== null &&
+      memberPropertyName(callee) === "slice" &&
+      staticPath(unwrapExpression(callee.object)) === path &&
       sliceTrim(value) !== undefined
     );
   });

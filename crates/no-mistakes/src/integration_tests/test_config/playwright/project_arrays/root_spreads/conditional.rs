@@ -81,11 +81,3 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
     }
     true
 }
-
-// Calls and writes can change a previously bound list while the spread runs.
-pub(in crate::integration_tests::test_config::playwright::project_arrays) fn is_static_initializer(
-    expression: &Expression<'_>,
-    scope: Scope<'_, '_>,
-) -> bool {
-    static_initializer::is_static_initializer(expression, scope)
-}

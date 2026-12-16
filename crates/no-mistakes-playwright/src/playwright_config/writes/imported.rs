@@ -1,3 +1,4 @@
+use super::import_cache::{CacheKey, ImportCache};
 use super::imported_exports::{find_export, resolve_local_export, Exported};
 use super::imported_resolve::{imported_callee, resolve_relative_module, ImportContext};
 use super::returns::{analyze_returns, ReturnOutcome};
@@ -14,13 +15,15 @@ const MAX_IMPORT_DEPTH: usize = 4;
 
 struct ImportCheck<'a> {
     sources: Option<&'a dyn SourceAccess>,
+    cache: ImportCache,
     arg: Option<(usize, bool)>,
     name_only: bool,
     depth: usize,
     seen: BTreeSet<(PathBuf, String)>,
 }
 
-struct ImportedSummary {
+#[derive(Clone)]
+pub(super) struct ImportedSummary {
     arg_readonly: bool,
     returns: ReturnOutcome,
 }
@@ -51,14 +54,28 @@ impl Writes<'_, '_> {
             return None;
         }
         let (specifier, export_name) = imported_callee(self, callee)?;
+        let key: CacheKey = (
+            ctx.path.to_path_buf(),
+            specifier.clone(),
+            export_name.clone(),
+            arg,
+            self.name_only,
+            self.depth,
+        );
+        if let Some(hit) = self.import_cache.get(&key) {
+            return hit;
+        }
         let mut check = ImportCheck {
             sources: ctx.sources,
+            cache: self.import_cache.clone(),
             arg,
             name_only: self.name_only,
             depth: self.depth + 1,
             seen: BTreeSet::new(),
         };
-        check.inspect(ctx.path, &specifier, &export_name)
+        let summary = check.inspect(ctx.path, &specifier, &export_name);
+        self.import_cache.insert(key, summary.clone());
+        summary
     }
 }
 
@@ -139,6 +156,7 @@ impl ImportCheck<'_> {
                 sources: self.sources,
             }),
             depth: self.depth,
+            import_cache: self.cache.clone(),
             confined_span: Some(func.span),
             active_returns: RefCell::new(BTreeSet::new()),
             generator_reads: Vec::new(),

@@ -14,7 +14,11 @@ after fetching 26) leaves exactly 25 rows whether or not an extra row existed, s
 comparing the trimmed length to 25 is reported for a literal bound too. `slice(-25)`
 trims the same way, and `slice(0)` leaves the fetched list as it was. `slice(1)`
 (cursor row removed) and `slice(0, -1)` (extra row removed) are not trims, so a length check
-after them is not reported. The rule is single-file and best effort: a list sliced directly
+after them is not reported. A larger cap (`slice(0, 30)` after fetching 25) cannot add
+rows, so the check on 25 is still reported; a smaller cap cannot reach 25 and is not. Only a
+slice of the same row property is understood: `page.rows = other.slice(0)` replaces the
+fetched rows with a list the rule cannot see, so it is not judged. The rule is single-file
+and best effort: a list sliced directly
 at its declaration is not judged.
 
 ## Disallowed

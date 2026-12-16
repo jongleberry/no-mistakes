@@ -1,5 +1,6 @@
-use super::super::{root_spreads::conditional::is_static_initializer, ExprMap};
+use super::super::ExprMap;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::is_static_initializer;
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::Scope;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, ChainElement, Expression, ObjectExpression,

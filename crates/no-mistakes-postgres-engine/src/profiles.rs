@@ -5,7 +5,7 @@ use std::{path::Path, sync::Arc};
 /// Rules whose `schemaCatalogPath` is loaded for the request.
 ///
 /// Schema-only rules append their ids here. This is not an alias of
-/// [`PREPARED_EMBEDDED_SQL_RULE_IDS`].
+/// `PREPARED_EMBEDDED_SQL_RULE_IDS` in the core configuration schema.
 #[doc(hidden)]
 pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-lock-written-rows-only",

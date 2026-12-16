@@ -13,6 +13,7 @@ mod foreign_servers;
 mod guards;
 mod indexes_sequences;
 mod names;
+mod operators;
 mod possible_tables;
 mod resolve;
 mod scope;
@@ -82,6 +83,7 @@ fn replay_file(
         let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
         let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
         provenance.replay_step = Some(first_step + ordinal);
+        operators::bind(&mut provenance, state, facts, order, tx.unknown_path);
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {

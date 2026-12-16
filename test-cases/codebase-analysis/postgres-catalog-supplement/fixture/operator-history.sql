@@ -1,0 +1,16 @@
+SET search_path = pg_catalog, public;
+CREATE TABLE public.orders (phase varchar, CONSTRAINT early CHECK (phase IN ('paid')));
+CREATE OPERATOR public.= (LEFTARG=varchar, RIGHTARG=varchar, FUNCTION=public.eq_ci);
+SET search_path = pg_catalog, public, extensions;
+ALTER TABLE public.orders ADD CONSTRAINT late CHECK (phase = 'paid');
+CREATE INDEX paid_idx ON public.orders (phase) WHERE phase = 'paid';
+SET search_path = pg_catalog;
+ALTER TABLE public.orders ADD CONSTRAINT missing_owner CHECK (phase = 'paid');
+CREATE INDEX missing_idx ON public.orders (phase) WHERE phase = 'paid';
+SET search_path = pg_catalog, other, public;
+ALTER TABLE public.orders ADD CONSTRAINT shadowed CHECK (phase = 'paid');
+CREATE INDEX shadowed_idx ON public.orders (phase) WHERE phase = 'paid';
+SET search_path = pg_catalog, public, extensions;
+ALTER TABLE public.orders ADD CONSTRAINT different CHECK (phase <> 'paid');
+CREATE INDEX different_idx ON public.orders (phase) WHERE phase <> 'paid';
+ALTER TABLE public.orders ADD CONSTRAINT stale CHECK (phase = 'paid');

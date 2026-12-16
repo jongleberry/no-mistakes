@@ -114,6 +114,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
             barriers.record(statement, position, &mut facts.definition_events);
         }
         let order = table_positions.statement_order_at(line, col, ordinal);
+        facts.record_operator(statement, &order, procedural_body);
         if creation_namespace.observe_record(statement, order, (line, col), &mut search_path_ops) {
             facts
                 .search_path_changes

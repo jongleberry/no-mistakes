@@ -1,0 +1,107 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "phase": {
+          "dataType": "character varying",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "visibleVarcharComparison": true,
+      "checkConstraints": {
+        "late": {
+          "definition": "CHECK ((phase = 'paid'::character varying))"
+        },
+        "missing_owner": {
+          "definition": "CHECK ((phase = 'paid'::character varying))"
+        },
+        "early": {
+          "definition": "CHECK (((phase)::text = 'paid'::text))"
+        },
+        "shadowed": {
+          "definition": "CHECK ((phase = 'paid'::character varying))"
+        },
+        "different": {
+          "definition": "CHECK ((phase <> 'paid'::character varying))"
+        },
+        "stale": {
+          "definition": "CHECK (((phase)::text = 'paid'::text))"
+        }
+      },
+      "indexes": {
+        "paid_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX paid_idx ON public.orders USING btree (phase) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "phase",
+              "expression": "phase",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "missing_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX missing_idx ON public.orders USING btree (phase) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "phase",
+              "expression": "phase",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "shadowed_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX shadowed_idx ON public.orders USING btree (phase) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "phase",
+              "expression": "phase",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "different_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX different_idx ON public.orders USING btree (phase) WHERE (phase <> 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "phase",
+              "expression": "phase",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase <> 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      },
+      "varcharOperators": {
+        "=": "public"
+      }
+    }
+  }
+}

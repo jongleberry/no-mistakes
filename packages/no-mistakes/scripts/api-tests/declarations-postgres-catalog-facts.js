@@ -2,6 +2,8 @@ const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
 test("generated catalog declarations type extensions, collation, key definitions and INCLUDE columns", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(types, /varcharOperators\?: Record<string, string>;/);
+  assert.match(types, /visibleVarcharComparison\?: boolean;/);
   assert.match(types, /  extensions\?: Record<string, PostgresCatalogExtension>;/);
   assert.match(
     types,

@@ -92,6 +92,7 @@ pub(super) fn merge_indexes(
         relation,
         &mut baseline_indexes,
         candidate_indexes,
+        None,
         column_type,
         context,
     );

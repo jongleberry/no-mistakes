@@ -1,5 +1,4 @@
 use super::super::{supplement_from_value, CatalogTreatment};
-use super::merge;
 use crate::SchemaState;
 use no_mistakes_postgres_sql::extract_migration_facts;
 use serde_json::json;
@@ -165,10 +164,11 @@ fn attached_partition_conflict_preserves_sql_state() {
         "public.metrics_p1".into(),
         &mut conflicts,
     );
-    merge(
+    super::merge(
         relation,
         &mut baseline.indexes,
         &candidate.indexes,
+        None,
         |_| None,
         &mut context,
     );
@@ -190,10 +190,11 @@ fn attached_partition_conflict_preserves_sql_state() {
         "public.metrics_p1".into(),
         &mut ok_conflicts,
     );
-    merge(
+    super::merge(
         relation,
         &mut baseline.indexes,
         &omitted.indexes,
+        None,
         |_| None,
         &mut ok_ctx,
     );

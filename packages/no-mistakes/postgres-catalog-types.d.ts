@@ -94,6 +94,9 @@ export interface PostgresCatalogIndex {
   includedColumns?: string[];
 }
 export interface PostgresCatalogTable {
+  /** Visible exact varchar comparisons, keyed by operator symbol with the owning schema as value. */
+  varcharOperators?: Record<string, string>;
+  visibleVarcharComparison?: boolean;
   relationKind: "table" | "partitioned table";
   /** Optional parent table for hand-authored snapshots that include partition leaves. */
   partitionOf?: string;

@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 /// Source file and 1-based line where a schema object or poisoning statement originated.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct SchemaProvenance {
+    #[serde(skip)]
+    pub varchar_binding: Option<Box<VarcharBinding>>,
     pub file: String,
     pub line: usize,
     #[serde(skip)]
@@ -14,10 +16,19 @@ pub struct SchemaProvenance {
 impl SchemaProvenance {
     pub fn new(file: impl Into<String>, line: usize) -> Self {
         Self {
+            varchar_binding: None,
             file: file.into(),
             line: line.max(1),
             replay_step: None,
             preserves_namespace: false,
         }
     }
+}
+
+/// Exact comparison signature and its position relative to CREATE OPERATOR.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct VarcharBinding {
+    pub owner: String,
+    pub symbol: String,
+    pub before_create: bool,
 }

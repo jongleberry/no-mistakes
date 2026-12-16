@@ -155,7 +155,7 @@ impl SchemaCheckConstraint {
         copy
     }
 
-    pub(super) fn binding_provenance(&self) -> &SchemaProvenance {
+    pub fn binding_provenance(&self) -> &SchemaProvenance {
         self.expression_provenance
             .as_ref()
             .unwrap_or(&self.provenance)

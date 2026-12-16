@@ -25,6 +25,7 @@ pub(in crate::catalog::supplement) fn merge_table(
         relation,
         &mut baseline.indexes,
         &candidate.indexes,
+        Some(candidate),
         column_type,
         context,
     );

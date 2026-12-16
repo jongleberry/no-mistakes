@@ -95,11 +95,15 @@ For example, a proven `citext` binding lets replay match `email <> 'x'` with
 catalogs record `visibleVarcharComparison` on tables and views when comparing
 the selected schema with `pg_catalog` first on the search path. A visible
 comparison operator with two `varchar` arguments can change which rows match.
-The snapshot cannot show whether that operator existed when a check or
-partial index was declared. Even in an existing schema, an earlier predicate
-may have bound to text equality. Replay keeps the conflict for added casts to
-`text` or `varchar` on those comparisons, including materialized-view indexes. Older snapshots without
-this field retain the ordinary PostgreSQL reprint behavior.
+Table catalogs also record the visible owner of each exact comparison in
+`varcharOperators`. The snapshot alone cannot date the operator. When a
+migration creates `public.=(varchar, varchar)`, an earlier CHECK on
+`pg_catalog, public` can reprint with text casts. A later CHECK or partial
+index can reprint with a varchar literal even if the path appends another
+schema after `public`. An earlier possible shadow, a different operator or
+missing declaration history keeps the conflict. Materialized-view indexes
+remain conservative. Older snapshots without the visibility flag retain
+ordinary PostgreSQL reprint behavior.
 
 View columns use PostgreSQL catalog spellings for built-in types. For example,
 `pg_catalog.varchar(5)[]` matches `character varying(5)[]`, while a different

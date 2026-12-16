@@ -129,16 +129,18 @@ WITH RECURSIVE selected AS (
   FROM relations r
 ), varchar_comparison AS (
   -- Only an exact visible varchar pair can preempt the ordinary text reprint.
-  SELECT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_operator o
+  SELECT pg_catalog.count(*) OPERATOR(pg_catalog.>) 0 AS present,
+    COALESCE(pg_catalog.jsonb_object_agg(o.oprname, n.nspname), '{}'::pg_catalog.jsonb) AS operators
+    FROM pg_catalog.pg_operator o
+    JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) o.oprnamespace
     WHERE o.oprleft OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
       AND o.oprright OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
       AND o.oprname OPERATOR(pg_catalog.=) ANY (ARRAY['=', '<>', '<', '>', '<=', '>=']::pg_catalog.name[])
       AND pg_catalog.pg_operator_is_visible(o.oid)
-  ) AS present
 ), tables AS (
   SELECT pg_catalog.quote_ident(r.relname) AS name, pg_catalog.jsonb_build_object(
     'relationKind', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN 'partitioned table' ELSE 'table' END,
+    'varcharOperators', (SELECT operators FROM varchar_comparison),
     'visibleVarcharComparison', (SELECT present FROM varchar_comparison),
     'columns', COALESCE((SELECT pg_catalog.jsonb_object_agg(a.attname, pg_catalog.jsonb_build_object(
       'dataType', pg_catalog.format_type(a.atttypid, a.atttypmod),

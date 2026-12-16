@@ -1,11 +1,10 @@
 //! Adapt a static `SchemaState` into today's `SchemaCatalog`.
-use super::build;
 use super::model::CatalogCoverage;
 use super::snapshot::{
     Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPrimaryKey,
     SnapshotTable,
 };
-use super::SchemaCatalog;
+use super::{build, SchemaCatalog};
 use anyhow::Result;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
@@ -171,6 +170,7 @@ fn convert_table(
         .map(|index| (pg_quote_ident(&index.name), convert_index(index)))
         .collect();
     SnapshotTable {
+        varchar_operators: Default::default(),
         visible_varchar_comparison: false,
         row_security: auxiliary::row_security(rel),
         relation_kind,

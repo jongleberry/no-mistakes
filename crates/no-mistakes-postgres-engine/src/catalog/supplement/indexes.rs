@@ -1,11 +1,12 @@
 use super::table::Comparison;
-use crate::catalog::expressions::normalize_predicate_expression;
+mod predicate;
 use crate::catalog::names::split_key;
 use crate::catalog::snapshot::SnapshotIndex;
 use crate::catalog::{bounded::nulls_not_distinct, expression_matches};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaIndex, SchemaRelation,
 };
+use predicate::predicate_matches;
 
 use std::collections::BTreeMap;
 
@@ -16,6 +17,7 @@ pub(super) fn merge<'a>(
     relation: &SchemaRelation,
     baseline: &mut BTreeMap<String, SnapshotIndex>,
     candidate: &BTreeMap<String, SnapshotIndex>,
+    table: Option<&crate::catalog::snapshot::SnapshotTable>,
     column_type: impl Fn(&str) -> Option<(&'a str, bool)>,
     context: &mut Comparison<'_>,
 ) {
@@ -39,9 +41,15 @@ pub(super) fn merge<'a>(
             index
         });
         let supplied = candidate.get(&key);
-        let Some(supplied) =
-            supplied.filter(|supplied| equivalent(index, known, supplied, &column_type))
-        else {
+        let Some(supplied) = supplied.filter(|supplied| {
+            equivalent(
+                index,
+                known,
+                supplied,
+                &column_type,
+                table.map(|t| (relation, t)),
+            )
+        }) else {
             context.record(
                 ("index", Some(&key)),
                 Some(Category::Indexes),
@@ -109,6 +117,7 @@ fn equivalent<'a>(
     known: &SnapshotIndex,
     supplied: &SnapshotIndex,
     column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
+    table: Option<(&SchemaRelation, &crate::catalog::snapshot::SnapshotTable)>,
 ) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
@@ -121,7 +130,7 @@ fn equivalent<'a>(
             .zip(supplied.immediate)
             .is_none_or(|(left, right)| left == right)
         && known.include_columns == supplied.include_columns
-        && predicate_matches(index, &supplied.predicate, column_type)
+        && predicate_matches(index, &supplied.predicate, column_type, table)
         && known.keys.len() == supplied.keys.len()
         && known
             .keys
@@ -146,17 +155,6 @@ fn equivalent<'a>(
                             .zip(right.ordering_supported)
                             .is_none_or(|(left, right)| left == right))
             })
-}
-
-fn predicate_matches<'a>(
-    index: &SchemaIndex,
-    supplied: &Option<String>,
-    column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
-) -> bool {
-    let normalize = |predicate| {
-        normalize_predicate_expression(predicate, column_type, &index.catalog_numeric_aliases)
-    };
-    index.predicate.as_deref().map(normalize) == supplied.as_deref().map(normalize)
 }
 
 fn same_explicit_identity(known: Option<&str>, supplied: Option<&str>) -> bool {

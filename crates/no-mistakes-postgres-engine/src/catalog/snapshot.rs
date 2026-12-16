@@ -45,6 +45,7 @@ impl Snapshot {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotTable {
+    pub(super) varchar_operators: BTreeMap<String, String>,
     pub(super) visible_varchar_comparison: bool,
     pub(super) row_security: Option<super::CatalogRowSecurity>,
     pub(super) relation_kind: String,

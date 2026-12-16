@@ -87,6 +87,10 @@ impl SqlUnanalyzableStatement {
 /// Schema facts for one SQL file read through `SourceStore`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlSchemaFileFacts {
+    #[doc(hidden)]
+    pub varchar_operators: Vec<(Vec<usize>, String, String)>,
+    #[doc(hidden)]
+    pub operator_history_unknown: bool,
     pub path: PathBuf,
     /// Schema projection that keeps executable DO blocks and leaves stored routines opaque.
     pub ddl_projection: Option<Box<SqlSchemaFileFacts>>,

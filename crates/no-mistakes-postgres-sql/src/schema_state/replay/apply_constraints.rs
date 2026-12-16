@@ -131,7 +131,8 @@ pub(super) fn apply_to_key(
             validated,
             line,
         } => {
-            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let mut prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            prov.varchar_binding.clone_from(&fallback.varchar_binding);
             {
                 let catalog_first = !unknown_path && state.catalog_first();
                 let domain_casts =

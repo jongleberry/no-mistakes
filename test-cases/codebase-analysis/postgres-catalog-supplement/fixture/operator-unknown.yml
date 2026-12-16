@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [operator-unknown.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: operator-history.json

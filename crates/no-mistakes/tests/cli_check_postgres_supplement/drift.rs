@@ -214,3 +214,43 @@ fn postgres_supplement_index_predicate_aliases_check_json_snapshot() {
     assert!(!reports["aliases"].to_string().contains("catalog conflict"));
     assert!(reports["overload"].to_string().contains("contact_status"));
 }
+
+#[test]
+fn postgres_supplement_operator_history_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_operator_history",
+        &[
+            ("history", root.clone(), root.join("operator-history.yml")),
+            ("unknown", root.clone(), root.join("operator-unknown.yml")),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    let report = reports["history"].to_string();
+    let unknown = reports["unknown"].to_string();
+    for name in ["early", "late", "paid_idx"] {
+        assert!(
+            unknown.contains(&format!("public.orders.{name} (")),
+            "{name}"
+        );
+        assert!(
+            !report.contains(&format!("public.orders.{name} (")),
+            "{name}"
+        );
+    }
+    for name in [
+        "missing_owner",
+        "missing_idx",
+        "shadowed",
+        "shadowed_idx",
+        "different",
+        "different_idx",
+        "stale",
+    ] {
+        assert!(
+            report.contains(&format!("public.orders.{name} (")),
+            "{name}"
+        );
+    }
+}

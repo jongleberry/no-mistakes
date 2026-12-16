@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "history": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.different (definition), operator-history.sql:14: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.missing_owner (definition), operator-history.sql:8: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.shadowed (definition), operator-history.sql:11: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.stale (definition), operator-history.sql:16: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.different_idx (structure), operator-history.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.missing_idx (structure), operator-history.sql:9: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.shadowed_idx (structure), operator-history.sql:12: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.orders.different (definition), operator-history.sql:14: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.missing_owner (definition), operator-history.sql:8: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.shadowed (definition), operator-history.sql:11: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.stale (definition), operator-history.sql:16: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.different_idx (structure), operator-history.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.missing_idx (structure), operator-history.sql:9: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.shadowed_idx (structure), operator-history.sql:12: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict constraint:public.orders.different (definition), operator-unknown.sql:13: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.early (definition), operator-unknown.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.late (definition), operator-unknown.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.missing_owner (definition), operator-unknown.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.shadowed (definition), operator-unknown.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.stale (definition), operator-unknown.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.different_idx (structure), operator-unknown.sql:14: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.missing_idx (structure), operator-unknown.sql:8: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.paid_idx (structure), operator-unknown.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.shadowed_idx (structure), operator-unknown.sql:11: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict constraint:public.orders.different (definition), operator-unknown.sql:13: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.early (definition), operator-unknown.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.late (definition), operator-unknown.sql:4: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.missing_owner (definition), operator-unknown.sql:7: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.shadowed (definition), operator-unknown.sql:10: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict constraint:public.orders.stale (definition), operator-unknown.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.different_idx (structure), operator-unknown.sql:14: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.missing_idx (structure), operator-unknown.sql:8: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.paid_idx (structure), operator-unknown.sql:5: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.orders.shadowed_idx (structure), operator-unknown.sql:11: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  }
+}

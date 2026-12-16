@@ -1,5 +1,6 @@
 mod membership;
 use super::table::Comparison;
+pub(super) use membership::varchar::matches as varchar_matches;
 mod checks;
 use crate::catalog::snapshot::{SnapshotForeignKey, SnapshotTable};
 use checks::check_matches;
@@ -59,9 +60,14 @@ pub(super) fn merge(
         &relation.check_constraints,
         |key| &key.provenance,
         &relation.provenance,
-        |left, right, _| {
+        |left, right, origin| {
             left.validated == right.validated
-                && check_matches(&left.definition, &right.definition, relation, candidate)
+                && (check_matches(&left.definition, &right.definition, relation, candidate) || {
+                    let (a, inherit_a) = split_check_definition(&left.definition);
+                    let (b, inherit_b) = split_check_definition(&right.definition);
+                    inherit_a == inherit_b
+                        && varchar_matches(a, b, origin.binding_provenance(), relation, candidate)
+                })
         },
         context,
     );

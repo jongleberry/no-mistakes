@@ -137,11 +137,15 @@ boundary in force. A helper that uses the API only in its own development
 tests is a valid counterexample. If the helper also needs the API in its
 production build, that production path still counts.
 
-A lockfile distinguishes otherwise identical package names across versions.
+A lockfile distinguishes otherwise identical package names across versions
+and sources. A stale entry for the right version from a different registry
+can otherwise hide a forbidden transitive dependency. The rule also keeps
+explicit Git branches distinct from default branches when the lock records both.
 When the evidence needed to resolve a path is missing or ambiguous, the
 rule reports incomplete resolution so that a broken check cannot look like
 a clean build.
 
 A misspelled feature can leave the very dependency under review disabled.
 The rule validates feature requests before traversal so a configuration
-error cannot produce a misleading clean result.
+error cannot produce a misleading clean result. Direct-dependency permission
+findings still apply when root selection or feature validation fails.

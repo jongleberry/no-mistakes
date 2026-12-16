@@ -1,0 +1,151 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "invalid-audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": "forbidden-workspace-closure: Unknown Cargo feature 'missing' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "features: [missing]"
+        },
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "Remove stale normal permission for worker -> old-helper.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "worker has an unapproved direct normal workspace dependency on helper.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "master-mixed-direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper@1.0.0 (git+https://example.invalid/helper?branch=master#0123456789012345678901234567890123456789) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'forbidden' through Cargo dependency chain: worker -> helper@1.0.0 (git+https://example.invalid/helper?branch=master#0123456789012345678901234567890123456789) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[[package]]",
+          "target": "forbidden"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "master-mixed-patched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper@1.0.0 (git+https://example.invalid/helper?branch=master#0123456789012345678901234567890123456789) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'forbidden' through Cargo dependency chain: worker -> helper@1.0.0 (git+https://example.invalid/helper?branch=master#0123456789012345678901234567890123456789) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[[package]]",
+          "target": "forbidden"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "registry-identity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "named-match -> correct-named@1.0.0 (sparse+https://packages.example.invalid/index/) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "named-match reaches forbidden package 'forbidden' through Cargo dependency chain: named-match -> correct-named@1.0.0 (sparse+https://packages.example.invalid/index/) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "Cargo.lock",
+          "import": "public-match -> correct-public@1.0.0 (registry+https://github.com/rust-lang/crates.io-index) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "public-match reaches forbidden package 'forbidden' through Cargo dependency chain: public-match -> correct-public@1.0.0 (registry+https://github.com/rust-lang/crates.io-index) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "Cargo.lock",
+          "import": "public-patch -> patched-public@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "public-patch reaches forbidden package 'forbidden' through Cargo dependency chain: public-patch -> patched-public@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        },
+        {
+          "file": "named-missing/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for named-missing: cannot prove Cargo registry 'undeclared' for named-missing -> unknown-named; declare its index in repository Cargo configuration",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "named-other/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for named-other: expected one locked version of wrong-named from named-other",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "named-stale/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for named-stale: expected one locked version of stale-named from named-stale",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        },
+        {
+          "file": "public-stale/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for public-stale: expected one locked version of stale-public from public-stale",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

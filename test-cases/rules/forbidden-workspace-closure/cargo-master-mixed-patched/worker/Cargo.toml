@@ -1,0 +1,8 @@
+[package]
+name = "worker"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+old = { package = "helper", git = "https://example.invalid/upstream" }
+new = { package = "helper", git = "https://example.invalid/helper" }

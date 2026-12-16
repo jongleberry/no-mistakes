@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["worker"]
+
+[patch."https://example.invalid/upstream"]
+old = { package = "helper", git = "https://example.invalid/helper", branch = "master" }

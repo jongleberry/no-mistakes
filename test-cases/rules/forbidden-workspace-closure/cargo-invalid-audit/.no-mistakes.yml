@@ -1,0 +1,11 @@
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages: [worker]
+      forbidden: [helper]
+      cargo:
+        manifest: Cargo.toml
+        features: [missing]
+        allow: { worker: { normal: [old-helper] } }
+        checkStale: true

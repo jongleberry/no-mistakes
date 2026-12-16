@@ -1,0 +1,79 @@
+version = 4
+
+[[package]]
+name = "public-stale"
+version = "0.1.0"
+dependencies = ["stale-public"]
+
+[[package]]
+name = "stale-public"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"
+
+[[package]]
+name = "named-stale"
+version = "0.1.0"
+dependencies = ["stale-named"]
+
+[[package]]
+name = "stale-named"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "named-other"
+version = "0.1.0"
+dependencies = ["wrong-named"]
+
+[[package]]
+name = "wrong-named"
+version = "1.0.0"
+source = "sparse+https://different.example.invalid/index/"
+
+[[package]]
+name = "named-missing"
+version = "0.1.0"
+dependencies = ["unknown-named"]
+
+[[package]]
+name = "unknown-named"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"
+
+[[package]]
+name = "named-match"
+version = "0.1.0"
+dependencies = ["correct-named"]
+
+[[package]]
+name = "correct-named"
+version = "1.0.0"
+source = "sparse+https://packages.example.invalid/index/"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "public-match"
+version = "0.1.0"
+dependencies = ["correct-public"]
+
+[[package]]
+name = "correct-public"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "public-patch"
+version = "0.1.0"
+dependencies = ["patched-public"]
+
+[[package]]
+name = "patched-public"
+version = "1.0.0"
+source = "git+https://example.invalid/fork#0123456789012345678901234567890123456789"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "forbidden"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"

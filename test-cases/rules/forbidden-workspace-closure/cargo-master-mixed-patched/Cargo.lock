@@ -1,0 +1,20 @@
+[[package]]
+name = "helper"
+version = "1.0.0"
+source = "git+https://example.invalid/helper?branch=master#0123456789012345678901234567890123456789"
+dependencies = ["forbidden"]
+
+[[package]]
+name = "helper"
+version = "2.0.0"
+source = "git+https://example.invalid/helper#1234567890123456789012345678901234567890"
+
+[[package]]
+name = "forbidden"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "worker"
+version = "0.1.0"
+dependencies = ["helper 1.0.0", "helper 2.0.0"]

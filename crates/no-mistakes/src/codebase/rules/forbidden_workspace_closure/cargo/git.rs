@@ -39,7 +39,7 @@ pub(super) fn same_repository(a: &str, b: &str) -> bool {
     canonical(a) == canonical(b)
 }
 
-fn canonical(mut url: Url) -> Url {
+pub(super) fn canonical(mut url: Url) -> Url {
     url.set_query(None);
     url.set_fragment(None);
     let path = url.path().trim_end_matches('/');
@@ -50,4 +50,15 @@ fn canonical(mut url: Url) -> Url {
     }
     url.set_path(&path);
     url
+}
+
+
+pub(super) fn explicit_master_repository(source: &str) -> Option<Url> {
+    let url = Url::parse(source.strip_prefix("git+")?).ok()?;
+    let explicit = {
+        let mut pairs = url.query_pairs();
+        pairs.next().is_some_and(|(key, value)| key == "branch" && value == "master")
+            && pairs.next().is_none()
+    };
+    explicit.then(|| canonical(url))
 }

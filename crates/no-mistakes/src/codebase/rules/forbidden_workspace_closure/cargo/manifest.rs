@@ -1,4 +1,4 @@
-use super::{edges, locked, SourceStore};
+use super::{edges, locked, registry, SourceStore};
 use anyhow::{anyhow, ensure, Result};
 use globset::GlobBuilder;
 use serde::Deserialize;
@@ -143,7 +143,8 @@ pub(super) fn load(
             "duplicate Cargo workspace member {name}"
         );
     }
-    let lock = locked::Lock::load(dir, files, sources, patches)?;
+    let registries = registry::load_for(root, dir, sources, members.values());
+    let lock = locked::Lock::load(dir, files, sources, patches, registries)?;
     Ok(Workspace {
         separate_build,
         members,

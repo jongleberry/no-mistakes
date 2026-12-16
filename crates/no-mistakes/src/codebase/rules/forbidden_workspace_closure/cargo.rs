@@ -11,6 +11,7 @@ mod edges;
 mod git;
 mod locked;
 mod manifest;
+mod registry;
 
 type Names = BTreeSet<String>;
 type Nodes = BTreeMap<String, PackageNode>;
@@ -101,6 +102,7 @@ fn run(
         .map_err(|e| anyhow!(e))?;
     let starts = closure::validated_roots(&workspace, policy, input, out);
     if !out.is_empty() {
+        audit(root, &workspace, policy, input, out);
         return Ok(());
     }
     let forbidden = scan::build_globset(&opts.forbidden)?;

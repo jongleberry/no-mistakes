@@ -1,4 +1,5 @@
-use super::{edges::Edge, manifest::Member, Dependency, Nodes, PackageNode, SourceStore};
+use super::{edges::Edge, git, manifest::Member, registry::{Registries, Registry}, Dependency, Nodes, PackageNode, SourceStore};
+mod sources;
 use anyhow::{anyhow, ensure, Result};
 use no_mistakes_lockfile::lockfile::{parse_cargo_dependencies, CargoRecord};
 use semver::{Version, VersionReq};
@@ -9,6 +10,8 @@ pub(super) struct Lock {
     path: PathBuf,
     packages: Vec<CargoRecord>,
     unversioned: bool,
+    explicit_master: crate::fx::FxHashSet<url::Url>,
+    registries: Registries,
     patches: std::collections::BTreeMap<String, super::edges::Specs>,
 }
 
@@ -18,6 +21,7 @@ impl Lock {
         files: &[PathBuf],
         sources: &SourceStore,
         patches: std::collections::BTreeMap<String, super::edges::Specs>,
+        registries: Registries,
     ) -> Result<Self> {
         let path = crate::config::resolve(dir, Path::new("Cargo.lock"));
         if !files.contains(&path) {
@@ -28,10 +32,20 @@ impl Lock {
             .map_err(|_| anyhow!("cannot read Cargo.lock"))?;
         let parsed =
             parse_cargo_dependencies(&text).ok_or_else(|| anyhow!("invalid Cargo.lock"))?;
+        let unversioned = parsed.version.is_none();
+        let explicit_master = if unversioned {
+            parsed.records.iter()
+                .filter_map(|record| git::explicit_master_repository(record.source.as_deref()?))
+                .collect()
+        } else {
+            Default::default()
+        };
         Ok(Self {
             path,
+            explicit_master,
+            registries,
             packages: parsed.records,
-            unversioned: parsed.version.is_none(),
+            unversioned,
             patches,
         })
     }
@@ -80,30 +94,24 @@ impl Lock {
             .map(VersionReq::parse)
             .transpose()
             .map_err(|_| anyhow!("invalid requirement for {}", edge.name))?;
+        let registry = if edge.source.git.is_some() {
+            None
+        } else {
+            Some(Registry::resolve(edge.registry.as_deref(), &self.registries)
+                .ok_or_else(|| anyhow!(
+                        "cannot prove Cargo registry '{}' for {name} -> {}; declare its index in repository Cargo configuration",
+                        edge.registry.as_deref().unwrap_or("crates-io"),
+                        edge.name
+                    ))?)
+        };
         let mut candidates = Vec::new();
         for reference in &owner.dependencies {
             if reference.split_whitespace().next() != Some(&edge.name) {
                 continue;
             }
             let record = self.resolve(reference)?;
-            if let Some(git) = &edge.source.git {
-                let Some(url) = record
-                    .source
-                    .as_deref()
-                    .and_then(|s| s.strip_prefix("git+"))
-                    .and_then(|s| url::Url::parse(s).ok())
-                else {
-                    continue;
-                };
-                let patched = self.patches.iter().any(|(upstream, specs)| {
-                    super::git::same_repository(upstream, git)
-                        && specs.iter().any(|(alias, spec)| {
-                            spec.patches(alias, &edge.name, &url, self.unversioned)
-                        })
-                });
-                if !edge.source.matches(&url, self.unversioned) && !patched {
-                    continue;
-                }
+            if !self.matches_source(edge, record, registry) {
+                continue;
             }
             if requirement
                 .as_ref()
@@ -111,17 +119,6 @@ impl Lock {
             {
                 candidates.push(record);
             }
-        }
-        // A named alternative registry needs Cargo configuration to resolve
-        // its URL. Only disambiguate the known crates.io identity.
-        if candidates.len() > 1 && edge.source.git.is_none() {
-            let public = edge.registry.as_deref().is_none_or(|r| r == "crates-io");
-            candidates.retain(|p| {
-                p.source.as_deref().is_some_and(|s| {
-                    s.starts_with("registry+")
-                        && (s == "registry+https://github.com/rust-lang/crates.io-index") == public
-                })
-            });
         }
         let [record] = candidates.as_slice() else {
             return Err(anyhow!(

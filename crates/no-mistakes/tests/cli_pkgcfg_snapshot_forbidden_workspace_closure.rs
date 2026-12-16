@@ -357,3 +357,23 @@ fn forbidden_workspace_closure_features() {
     .collect();
     assert_saved_fixture("forbidden_workspace_closure_features", &fixtures);
 }
+
+#[test]
+fn forbidden_workspace_closure_cargo_source_precision() {
+    let fixtures: Vec<_> = [
+        "registry-identity",
+        "master-mixed-direct",
+        "master-mixed-patched",
+        "invalid-audit",
+    ]
+    .into_iter()
+    .map(|name| {
+        let dir = root(&format!("cargo-{name}"));
+        (name, dir.clone(), dir.join(".no-mistakes.yml"))
+    })
+    .collect();
+    assert_saved_fixture(
+        "forbidden_workspace_closure_cargo_source_precision",
+        &fixtures,
+    );
+}

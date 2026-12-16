@@ -1,0 +1,7 @@
+[package]
+name = "named-stale"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+stale-named = { version = "1", registry = "internal" }

@@ -119,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "rust-block/b_block_one_line.rs",
+          "line": 1,
+          "message": "directive names unknown rule `duplicaton`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-file duplicaton */",
+          "target": "duplicaton"
+        },
+        {
           "file": "rust-block/d_doc_block.rs",
           "line": 1,
           "message": "directive for `duplication` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
@@ -134,7 +142,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "rust-block/a_visible.rs",
-          "line": 1,
+          "line": 5,
           "message": "duplicated code also appears at rust-block/d_doc_block.rs:2–9 (68 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {",
@@ -142,7 +150,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust-block/a_visible.rs",
-          "line": 2,
+          "line": 6,
           "message": "duplicated code also appears at rust-block/e_string_literal.rs:3–6 (26 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "let id = order.id;",
@@ -150,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "rust-block/a_visible.rs",
-          "line": 2,
+          "line": 6,
           "message": "duplicated code also appears at rust-block/g_inline.rs:2–8 (42 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "let id = order.id;",
@@ -173,7 +181,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "filesystem",
           "file": "rust-block/a_visible.rs",
-          "line": 1,
+          "line": 5,
           "reason": "duplicated code also appears at rust-block/c_block_multi_line.rs:4–11 (68 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceFile": "rust-block/c_block_multi_line.rs",
@@ -182,12 +190,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "directive": {
             "kind": "file",
-            "line": 4
+            "line": 5
           },
           "domain": "filesystem",
           "file": "rust-block/a_visible.rs",
-          "line": 1,
-          "reason": "duplicated code also appears at rust-block/b_block_one_line.rs:5–12 (68 matching tokens, 100.0% similarity); extract a shared helper",
+          "line": 5,
+          "reason": "duplicated code also appears at rust-block/b_block_one_line.rs:6–13 (68 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceFile": "rust-block/b_block_one_line.rs",
           "sourceLine": "pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {"
@@ -199,7 +207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "domain": "filesystem",
           "file": "rust-block/a_visible.rs",
-          "line": 1,
+          "line": 5,
           "reason": "duplicated code also appears at rust-block/g_inline.rs:1–8 (68 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceFile": "rust-block/g_inline.rs",

@@ -131,3 +131,22 @@ fn ruby_adjacent_hash_keeps_leading_only_directives_out_of_code() {
         ]
     );
 }
+
+#[test]
+fn rust_block_placement_distinguishes_leading_comments_and_retains_unknown_rules() {
+    let source =
+        include_str!("../../../../../../fixtures/rules/disable-directive-audit/placement.rs");
+    let items = audit_directives_for_path(source, Path::new("example.rs"), None);
+    let records: Vec<_> = items
+        .iter()
+        .map(|(item, _)| (item.rule.as_str(), item.directive))
+        .collect();
+    assert_eq!(
+        records,
+        [
+            ("duplication", DisableDirective::File { line: 6 }),
+            ("duplicaton", DisableDirective::File { line: 8 }),
+            ("duplication", DisableDirective::NextLine { line: 10 }),
+        ]
+    );
+}

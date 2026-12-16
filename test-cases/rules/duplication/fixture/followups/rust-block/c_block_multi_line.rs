@@ -1,5 +1,5 @@
 /*
- * no-mistakes-disable-file duplication: intentionally mirrored fixture
+* no-mistakes-disable-file duplication: intentionally mirrored fixture
  */
 pub fn send_order<'a>(order: &'a Order) -> Result<Summary, &'static str> {
     let id = order.id;

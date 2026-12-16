@@ -1,5 +1,5 @@
 use super::super::{named_rule, DisableDirective, NamedDisableDirective};
-use crate::codebase::rules::duplication::RULE_ID;
+use crate::codebase::rules::{disable_directive_audit::known_rule, duplication::RULE_ID};
 use ra_ap_rustc_lexer::{tokenize, FrontmatterAllowed, TokenKind};
 
 /// Keep comment boundaries even when several tokens share a physical line.
@@ -36,34 +36,20 @@ pub(super) fn directives(source: &str) -> Vec<(NamedDisableDirective, bool)> {
             TokenKind::BlockComment { terminated, .. } => {
                 let body = &text[2..text.len() - if terminated { 2 } else { 0 }];
                 for (index, part) in body.lines().enumerate() {
-                    let part = if index == 0 {
-                        part
-                    } else {
-                        part.trim_start().strip_prefix('*').unwrap_or(part)
-                    };
-                    // Only duplication consumes ordinary Rust block directives.
-                    if let Some(item) =
-                        parse(part, line + index as u32, header, leading || index > 0)
-                            .filter(|item| item.rule == RULE_ID)
-                    {
+                    if let Some(item) = block_directive(part, index, line, header, leading) {
                         found.push((item, false));
                     }
                 }
             }
             _ => {
                 header = false;
-                leading = false;
                 code_before = true;
             }
         }
         let breaks = text.bytes().filter(|byte| *byte == b'\n').count() as u32;
         line += breaks;
-        if breaks > 0 {
-            leading = matches!(
-                token.kind,
-                TokenKind::Whitespace | TokenKind::BlockComment { .. }
-            );
-        }
+        // A next-line comment must have only whitespace before its opener.
+        leading = matches!(token.kind, TokenKind::Whitespace) && (leading || breaks > 0);
         offset = end;
     }
     found.extend(
@@ -72,6 +58,29 @@ pub(super) fn directives(source: &str) -> Vec<(NamedDisableDirective, bool)> {
             .map(|item| (item, true)),
     );
     found
+}
+
+fn block_directive(
+    part: &str,
+    index: usize,
+    line: u32,
+    header: bool,
+    leading: bool,
+) -> Option<NamedDisableDirective> {
+    let body = if index == 0 {
+        part
+    } else {
+        let trimmed = part.trim_start();
+        let text = trimmed.strip_prefix('*').unwrap_or(trimmed).trim_start();
+        // Preserve the two-byte continuation prefix required by the block grammar.
+        if part.len() - text.len() < 2 {
+            return None;
+        }
+        text
+    };
+    let item = parse(body, line + index as u32, header, leading || index > 0)?;
+    // Only duplication consumes block directives. Keep unknown names for typo diagnostics.
+    (item.rule == RULE_ID || !known_rule(&item.rule)).then_some(item)
 }
 
 fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<NamedDisableDirective> {

@@ -6,6 +6,7 @@ use super::{RuleFinding, SuppressedFinding};
 mod consumed;
 mod deferred;
 mod known_rules;
+pub(crate) use known_rules::known_rule;
 mod postgres;
 mod prepare;
 mod scan;

@@ -1,5 +1,11 @@
 use crate::integration_tests::test_config::shared;
-use oxc_ast::ast::{Declaration, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{
+    ArrowFunctionExpression, Class, Declaration, ExportDefaultDeclarationKind, Function,
+    ImportDeclarationSpecifier, Program, Statement, StaticBlock, TSExternalModuleDeclaration,
+    TSNamespaceDeclaration, VariableDeclaration, VariableDeclarationKind,
+};
+use oxc_ast_visit::{walk, Visit};
+use oxc_syntax::scope::ScopeFlags;
 use std::collections::BTreeSet;
 
 /// Names whose top-level declarations TypeScript erases completely. A value-
@@ -21,11 +27,62 @@ pub(in crate::integration_tests::test_config) fn type_only_local_names(
         if let Statement::ImportDeclaration(import) = statement {
             import_names(import, &mut type_only, &mut runtime);
         }
+        if let Statement::ExportDefaultDeclaration(export) = statement {
+            match &export.declaration {
+                ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+                    if let Some(id) = &function.id {
+                        runtime.insert(id.name.to_string());
+                    }
+                }
+                ExportDefaultDeclarationKind::ClassDeclaration(class) => {
+                    if let Some(id) = &class.id {
+                        runtime.insert(id.name.to_string());
+                    }
+                }
+                ExportDefaultDeclarationKind::TSInterfaceDeclaration(interface) => {
+                    type_only.insert(interface.id.name.to_string());
+                }
+                _ => {}
+            }
+        }
     }
+    collect_hoisted_var_names(program, &mut runtime);
     type_only
         .into_iter()
         .filter(|name| !runtime.contains(name))
         .collect()
+}
+
+fn collect_hoisted_var_names(program: &Program<'_>, runtime: &mut BTreeSet<String>) {
+    HoistedVarNames { runtime }.visit_program(program);
+}
+
+struct HoistedVarNames<'a> {
+    runtime: &'a mut BTreeSet<String>,
+}
+
+impl<'a> Visit<'a> for HoistedVarNames<'_> {
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        if declaration.kind == VariableDeclarationKind::Var {
+            for declarator in &declaration.declarations {
+                self.runtime
+                    .extend(shared::binding_pattern_names(&declarator.id));
+            }
+        }
+        walk::walk_variable_declaration(self, declaration);
+    }
+
+    fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
+
+    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+
+    fn visit_class(&mut self, _: &Class<'a>) {}
+
+    fn visit_static_block(&mut self, _: &StaticBlock<'a>) {}
+
+    fn visit_ts_namespace_declaration(&mut self, _: &TSNamespaceDeclaration<'a>) {}
+
+    fn visit_ts_external_module_declaration(&mut self, _: &TSExternalModuleDeclaration<'a>) {}
 }
 
 fn declaration_names(

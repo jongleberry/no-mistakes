@@ -711,3 +711,97 @@ async function appendThrowPlainFallback(preview) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendFinalizerCaughtThrowPendingBreak() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  switch (page.mode) {
+    case "preview":
+      try {
+        break;
+      } finally {
+        try {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        } catch {}
+      }
+      return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowPendingThrow() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      throw new Error("pending");
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowPlainFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      void preview;
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendThrowingReturnTaggedFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      try {
+        page.rows.push({ summary: true });
+        return recover();
+      } catch {}
+      return renderFallback`preview`;
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function* appendThrowingReturnYieldFallback(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) {
+      try {
+        page.rows.push({ summary: true });
+        return recover();
+      } catch {}
+      return yield renderFallback;
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerCaughtThrowHandledPending(preview) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  if (preview) {
+    try {
+      throw new Error("pending");
+    } catch {
+    } finally {
+      try {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      } catch {}
+    }
+    return { hasNext: false };
+  }
+  return { hasNext: page.rows.length === 25 };
+}

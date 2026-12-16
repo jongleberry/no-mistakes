@@ -49,7 +49,9 @@ function completionMayThrow(statement) {
   if (
     statement.type === "AwaitExpression" ||
     statement.type === "CallExpression" ||
-    statement.type === "NewExpression"
+    statement.type === "NewExpression" ||
+    statement.type === "TaggedTemplateExpression" ||
+    statement.type === "YieldExpression"
   ) {
     return true;
   }

@@ -39,6 +39,19 @@ function continuationScan(statements, index, target = null) {
   return "none";
 }
 
+// A finally that finishes normally resumes a pending jump or throw from its try or handler.
+// That pending completion skips every fallback after the try, so it invalidates an exit proof
+// unless the finalizer itself already exits. A catch clears exceptions from the try block, so
+// only the handler's own throwing or jumping completion matters when one is present.
+function finalizerMayResumeNonlocalCompletion(statement) {
+  if (jumpMayReachTarget(statement.block)) return true;
+  if (statement.handler === null) return statementCompletionMayThrow(statement.block);
+  return (
+    jumpMayReachTarget(statement.handler.body) ||
+    statementCompletionMayThrow(statement.handler.body)
+  );
+}
+
 function continuationExitPrevents(caught, loops, target = null) {
   const innerLoop = loops[0];
   const outerLoop = loops[loops.length - 1];
@@ -88,6 +101,14 @@ function continuationExitPrevents(caught, loops, target = null) {
     }
     if (parent.type === "TryStatement" && current !== parent.finalizer) {
       recoveryMayThrow ||= statementCompletionMayThrow(parent.finalizer);
+    }
+    if (
+      parent.type === "TryStatement" &&
+      current === parent.finalizer &&
+      !exitProven &&
+      finalizerMayResumeNonlocalCompletion(parent)
+    ) {
+      return false;
     }
     current = parent;
   }

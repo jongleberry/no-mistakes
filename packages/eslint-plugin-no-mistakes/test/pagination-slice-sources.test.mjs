@@ -29,17 +29,20 @@ it("snapshots slice caps around caught throws", async () => {
   // loop re-entry, a break to the check, a finalizer break overriding a return, nested recovery,
   // nested-loop recovery, inner-loop repetition, middle-loop recovery, initial or intermediate
   // finalizer cleanup recovery, cleanup that survives a partial finalizer mask, cleanup rethrown by a local catch, a recoverable
-  // awaited fallback, locally caught awaited fallbacks that can still repeat, a caught throwing return expression, and a
-  // throwing fallback recovered by an outer catch report;
+  // awaited fallback, locally caught awaited fallbacks that can still repeat, a caught throwing return expression, a
+  // throwing fallback recovered by an outer catch, finalizer cleanup skipped by a pending break or throw, and tagged-template
+  // or yielding fallbacks recovered by an outer catch report;
   // returning catches, checks left inside the skipped try, outer-function finalizers, fallback
   // returns after a catch, fallback returns after an outer catch or nested outer catch, awaited
   // fallback returns without recovery, unrecovered rethrows, unbraced nested outer loops,
   // middle-loop fallback returns, initial or intermediate finalizer cleanup without recovery,
   // with a local catch, masked by an unconditional finalizer return or looped return, or hidden in an unreachable
   // local catch, locally recovered awaited fallbacks that still return, a plain return, an unconditional plain fallback after a
-  // throw or throwing return expression (with or without an outer catch), and jumps earlier in the throw's own finalizer stay silent.
+  // throw or throwing return expression (with or without an outer catch), finalizer cleanup followed by a plain fallback without a
+  // pending jump or throw or with the pending throw handled by its own catch, and jumps earlier in the throw's own finalizer stay silent.
   expect(findings.map(({ line }) => line)).toEqual([
-    8, 17, 53, 65, 85, 99, 157, 195, 241, 282, 317, 364, 444, 461, 481, 546, 572, 640, 686,
+    8, 17, 53, 65, 85, 99, 157, 195, 241, 282, 317, 364, 444, 461, 481, 546, 572, 640, 686, 729,
+    745, 775, 789,
   ]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-throws.snap`,

@@ -9,12 +9,12 @@ use crate::statements::{
     SqlBareRead, SqlBoundItem, SqlBoundItemKind, SqlPinSource, SqlQualifiedRead,
 };
 use outputs::caller_outputs;
-use sqlparser::ast::{Expr, Ident, Query};
+use sqlparser::ast::{Expr, Query};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Maps column references to FROM items by alias, or by table name when unaliased.
 pub(in super::super) struct Resolver {
-    names: Vec<(Option<String>, Option<String>)>,
+    names: Vec<(Option<String>, Vec<String>)>,
     /// Only base relations take pins; a derived item is sized by its own query.
     tables: Vec<bool>,
     /// Independently caller-sized projected values, keyed by the item's visible column names.
@@ -42,31 +42,29 @@ impl Resolver {
         ctes: BTreeMap<String, Option<BTreeSet<String>>>,
         positions: PlaceholderPositions<'_>,
     ) -> Self {
-        let names: Vec<(Option<String>, Option<String>)> = items
+        let names: Vec<_> = items
             .iter()
             .map(|item| {
-                let table = match &item.kind {
-                    SqlBoundItemKind::Table(name) => decoded_parts(name).pop(),
-                    _ => None,
+                // An explicit alias hides even a matching schema-qualified table name.
+                let full = match &item.kind {
+                    SqlBoundItemKind::Table(name) if !item.alias_explicit => decoded_parts(name),
+                    _ => Vec::new(),
                 };
-                (item.alias.clone(), table)
+                let short = item.alias.clone().or_else(|| full.last().cloned());
+                (short, full)
             })
             .collect();
         let tables = items
             .iter()
             .map(|item| matches!(item.kind, SqlBoundItemKind::Table(_)))
             .collect();
-        let mut outer: BTreeSet<Vec<String>> = names
-            .iter()
-            .filter_map(|(alias, table)| alias.clone().or_else(|| table.clone()))
-            .map(|name| vec![name])
-            .collect();
-        for item in items {
-            // Even an alias matching the table's bare name hides its schema-qualified name.
-            if !item.alias_explicit {
-                if let SqlBoundItemKind::Table(name) = &item.kind {
-                    outer.insert(decoded_parts(name));
-                }
+        let mut outer = BTreeSet::new();
+        for (short, full) in &names {
+            if let Some(name) = short {
+                outer.insert(vec![name.clone()]);
+            }
+            if full.len() > 1 {
+                outer.insert(full.clone());
             }
         }
         Self {
@@ -110,8 +108,9 @@ impl Resolver {
             }
             Expr::Identifier(ident) => (self.names.len() == 1).then(|| (0, ident_key(ident))),
             Expr::CompoundIdentifier(parts) => {
-                let (qualifier, column) = qualified(parts)?;
-                Some((self.item_named(&qualifier)?, column))
+                let (column, prefix) = parts.split_last()?;
+                let qualifier: Vec<_> = prefix.iter().map(ident_key).collect();
+                Some((self.item_named(&qualifier)?, ident_key(column)))
             }
             _ => None,
         }
@@ -138,28 +137,18 @@ impl Resolver {
         })
     }
 
-    fn item_named(&self, qualifier: &str) -> Option<usize> {
-        let matches: Vec<usize> = self
-            .names
-            .iter()
-            .enumerate()
-            .filter(|(_, (alias, table))| match alias {
-                Some(alias) => alias == qualifier,
-                None => table.as_deref() == Some(qualifier),
-            })
-            .map(|(index, _)| index)
-            .collect();
-        (matches.len() == 1).then(|| matches[0])
+    fn item_named(&self, qualifier: &[String]) -> Option<usize> {
+        let mut matches =
+            self.names
+                .iter()
+                .enumerate()
+                .filter(|(_, (short, full))| match qualifier {
+                    [name] => short.as_ref() == Some(name),
+                    _ => !full.is_empty() && full == qualifier,
+                });
+        let (item, _) = matches.next()?;
+        matches.next().is_none().then_some(item)
     }
-}
-
-fn qualified(parts: &[Ident]) -> Option<(String, String)> {
-    parts
-        .iter()
-        .rev()
-        .nth(1)
-        .zip(parts.last())
-        .map(|(qualifier, column)| (ident_key(qualifier), ident_key(column)))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

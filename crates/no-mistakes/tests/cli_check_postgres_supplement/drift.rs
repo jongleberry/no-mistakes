@@ -334,7 +334,10 @@ fn postgres_supplement_text_proof_check_json_snapshot() {
     let root = fixture();
     super::super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_supplement_text_proof",
-        &[("text", root.clone(), root.join("text-proof.yml"))],
+        &[
+            ("text", root.clone(), root.join("text-proof.yml")),
+            ("ownership", root.clone(), root.join("ownership.yml")),
+        ],
         &[],
         &["--catalog-conflicts", "error"],
     );

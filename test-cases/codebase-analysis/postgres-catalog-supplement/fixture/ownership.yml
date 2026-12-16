@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [text-proof.sql, other.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [ownership.sql]
+      schemaCatalogPath: text-proof.json

@@ -1,7 +1,7 @@
 use super::context::{extract_context_from_tokens, parse_parenthesized_join};
 use super::readers::{prev_code_index, read_qualified_name_backwards};
 use super::{is_kw, FragmentContext, OuterScope};
-mod join_output;
+pub(super) mod join_output;
 mod resolution;
 pub(super) use resolution::{
     is_cte_relation, is_known_cte_or_derived, resolve_qualified_relations,

@@ -81,7 +81,7 @@ fn consume_from_factor(
                     after
                 };
                 let inner = &tokens[paren_i + 1..inner_end];
-                if super::starts_with_query(inner) {
+                if super::token_scopes::join_output::is_derived_query(inner) {
                     ctx.derived_queries.push(tok.span.start);
                     ctx.has_derived_from = true;
                     if let Some(name) = alias {

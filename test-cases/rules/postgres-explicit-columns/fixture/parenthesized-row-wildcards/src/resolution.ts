@@ -60,3 +60,15 @@ export function joinedInput(extra: SQLStatement) {
 }
 
 query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u GROUP BY id`);
+
+export function wrappedLateral(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM envelopes CROSS JOIN LATERAL ((SELECT (payload).* FROM contacts AS payload)) AS p WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function wrappedIndependent(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM envelopes CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}

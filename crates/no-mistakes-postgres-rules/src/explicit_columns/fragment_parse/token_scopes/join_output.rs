@@ -39,6 +39,10 @@ pub(super) fn is_join_parenthesis(
         })
 }
 
+pub(in super::super) fn is_derived_query(inner: &[TokenWithSpan]) -> bool {
+    starts_with_query(unwrap_redundant_parentheses(inner))
+}
+
 fn unwrap_redundant_parentheses(mut tokens: &[TokenWithSpan]) -> &[TokenWithSpan] {
     while let Some((open, token)) = next_code(tokens, 0) {
         if !matches!(token.token, Token::LParen) {

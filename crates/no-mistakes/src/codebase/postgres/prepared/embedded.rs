@@ -46,7 +46,11 @@ pub(super) fn collect(
             {
                 continue;
             }
-            let demand = if profile.track_lookup_key_bindings || plan.baseline_ratchet {
+            let projection = demand::for_profile(plan, scans);
+            let demand = if profile.track_lookup_key_bindings
+                || plan.baseline_ratchet
+                || projection.catalog_counts_complexity
+            {
                 SqlLocationDemand::Full
             } else {
                 demand
@@ -127,7 +131,6 @@ pub(super) fn collect(
                     .map_err(preparation_error);
                 out.fragments.insert((path.clone(), profile.clone()), entry);
             }
-            let projection = demand::for_profile(plan, scans);
             if !projection.statements_requested {
                 continue;
             }

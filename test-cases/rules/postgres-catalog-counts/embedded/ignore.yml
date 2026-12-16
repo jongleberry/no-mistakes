@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/failure.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: approved.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      unanalyzableSql: ignore
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

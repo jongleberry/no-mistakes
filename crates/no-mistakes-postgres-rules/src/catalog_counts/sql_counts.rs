@@ -1,6 +1,6 @@
 use super::options::{Kind, Shape};
 use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlStatementFileFacts};
-use no_mistakes_postgres_sql::SqlQueryComplexity;
+use no_mistakes_postgres_sql::{statement_facts::SqlFactSite, SqlQueryComplexity};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -24,9 +24,7 @@ pub(super) fn objects(
                     kind,
                 );
             }
-            for file in embedded_files {
-                embedded_query_rows(&mut rows, &mut ordinals, &file.path, file, kind);
-            }
+            embedded_query_rows(&mut rows, &mut ordinals, embedded_files, kind);
         }
         Kind::SqlUnanalyzable => {
             for file in files {
@@ -72,14 +70,33 @@ fn query_rows(
 fn embedded_query_rows(
     rows: &mut Vec<(PathBuf, usize, usize)>,
     ordinals: &mut BTreeMap<PathBuf, usize>,
-    path: &Path,
-    file: &SqlStatementFileFacts,
+    files: &[&SqlStatementFileFacts],
     kind: SqlQueryComplexity,
 ) {
-    for plan in &file.plan_queries {
-        let ordinal = next_ordinal(ordinals, path);
-        if plan.query.kinds.contains(&kind) {
-            rows.push((path.to_path_buf(), plan.query.line, ordinal));
+    // Alternatives share a physical start even when earlier substitutions
+    // change the SQL column. Keep the executor separate from the displayed path.
+    let mut starts = BTreeMap::new();
+    for file in files {
+        for (index, plan) in file.plan_queries.iter().enumerate() {
+            let locations = file.variant_locations.as_ref();
+            let position =
+                locations.and_then(|sites| sites.position(SqlFactSite::PlanQuery(index)));
+            let path = position
+                .and_then(|p| p.source_path.as_ref())
+                .unwrap_or(&file.path);
+            let start = locations.zip(position).and_then(|(sites, p)| {
+                Some((&file.path, sites.call_index, path, p.source_offset?))
+            });
+            let ordinal = match start {
+                Some(key) => *starts
+                    .entry(key)
+                    .or_insert_with(|| next_ordinal(ordinals, path)),
+                None => next_ordinal(ordinals, path),
+            };
+            // Reusing the ordinal lets the result set union matches across variants.
+            if plan.query.kinds.contains(&kind) {
+                rows.push((path.clone(), plan.query.line, ordinal));
+            }
         }
     }
 }

@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/run.ts", "src/second.ts", "src/queries.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}
+        - {name: local, select: {kind: sql-shape, shape: distinct}, exclude: ['^src/queries[.]ts:']}
+        - {name: removed, select: {kind: sql-shape, shape: materialized}}

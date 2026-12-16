@@ -120,8 +120,10 @@ SQL in executor calls selected by the standard PostgreSQL options, including
 `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`,
 `executorOptionProperties`, `executorOptions`, and `trustedSqlTags`. Its keys
 contain the relative file path, the starting line, and an occurrence number;
-embedded keys use the physical TypeScript or JavaScript line. Unrecoverable
-embedded SQL follows the configured `unanalyzableSql` policy: the default
+embedded keys use the physical declaration path and line. Match that path in
+shape exclusions. Alternatives at one statement start share an occurrence
+number within each executor call. A shape present in any alternative counts
+once. Unrecoverable arguments and SQL parse failures follow the configured `unanalyzableSql` policy: the default
 `fail` reports a blocking `unanalyzable` finding, `ignore` skips it, and
 `advise` records a non-failing advisory and SQL verdict when
 `--include-sql-verdicts` is enabled. Trigger

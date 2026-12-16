@@ -1,0 +1,120 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/failure.ts",
+          "line": 11,
+          "message": "src/failure.ts:11: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM orders;/n    SELECT DISTINCT id FROM orders WHERE id =;/n    SELECT id FROM orders\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`SELECT DISTINCT id FROM orders;",
+          "target": "sql-counts"
+        },
+        {
+          "file": "src/failure.ts",
+          "line": 14,
+          "message": "src/failure.ts:14: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; known SQL prefix \"SELECT DISTINCT id FROM sql_placeholder_1 WHERE id =\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`SELECT DISTINCT id FROM ${table(family)} WHERE id =`);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "counts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "Baseline shape retired is no longer configured. Restore the shape or remove its baseline entry.",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{\"removed\":[\"src/old.ts:1#1\"],\"retired\":[\"src/old.ts:2#2\"]}",
+          "target": "retired"
+        },
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "removed: count decreased from 1 to 0; lower the baseline; removed objects: src/old.ts:1#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{\"removed\":[\"src/old.ts:1#1\"],\"retired\":[\"src/old.ts:2#2\"]}",
+          "target": "removed"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 3,
+          "message": "distinct: count increased from 0 to 5; added objects: src/queries.ts:3#1, src/queries.ts:3#2, src/run.ts:13#1, src/run.ts:13#2, src/run.ts:24#3",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "return `SELECT DISTINCT id FROM orders`;",
+          "target": "distinct"
+        },
+        {
+          "file": "src/run.ts",
+          "line": 13,
+          "message": "local: count increased from 0 to 3; added objects: src/run.ts:13#1, src/run.ts:13#2, src/run.ts:24#3",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`SELECT DISTINCT id FROM ${table(family)}; SELECT DISTINCT id FROM users`);",
+          "target": "local"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/failure.ts",
+          "line": 12,
+          "message": "src/failure.ts:12: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; rewrite the statement as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT id FROM orders WHERE id =;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/failure.ts",
+          "line": 14,
+          "message": "src/failure.ts:14: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; rewrite the statement as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`SELECT DISTINCT id FROM ${table(family)} WHERE id =`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

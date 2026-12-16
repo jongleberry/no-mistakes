@@ -72,6 +72,10 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
         schema_catalog_path,
         baseline_file,
     } = inputs;
+    let fallback = || match catalog {
+        Some(_) => schema_catalog_path.to_owned(),
+        None => no_mistakes_invocation::RepoPath::slash_os_display(baseline_file),
+    };
     let mut findings = Vec::new();
     for shape in shapes {
         let before = previous.remove(&shape.name).unwrap_or_default();
@@ -127,7 +131,7 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
                         .map(|origin| (origin.file.clone(), origin.line))
                 })
             })
-            .unwrap_or_else(|| (schema_catalog_path.to_owned(), 1));
+            .unwrap_or_else(|| (fallback(), 1));
         findings.push(RuleFinding {
             rule: RULE_ID.to_string(),
             file,
@@ -144,7 +148,7 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
         file: if catalog.and_then(|catalog| catalog.migration_anchor()).is_some() {
             no_mistakes_invocation::RepoPath::slash_os_display(baseline_file)
         } else {
-            schema_catalog_path.to_owned()
+            fallback()
         },
         line: 1,
         message: format!("Baseline shape {name} is no longer configured. Restore the shape or remove its baseline entry."),

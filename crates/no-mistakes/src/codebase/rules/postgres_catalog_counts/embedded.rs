@@ -29,29 +29,48 @@ pub(super) fn scan<'a>(
             continue;
         }
         let embedded = facts.embedded_sql(path, profile)?;
-        out.statements
-            .extend(facts.postgres_statements(path, Some(profile))?.iter());
+        let statements = facts.postgres_statements(path, Some(profile))?;
+        out.statements.extend(statements.iter());
         if !fail_unanalyzable && !advise_unanalyzable {
             continue;
         }
         let rel = relative_slash_path(root, path);
-        let reason = facts.sql_unanalyzable_message(
-            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
-        );
-        for (index, call) in embedded
-            .calls
-            .iter()
-            .enumerate()
-            .filter(|(_, call)| call.is_unanalyzable())
-        {
-            let line = call.line.max(1) as usize;
+        // One policy decision per executor, including calls with several
+        // failed alternatives or an opaque suffix after a recovered prefix.
+        let mut failures = std::collections::BTreeMap::new();
+        for statement in statements.iter().filter(|s| s.parse_failed) {
+            let sites = statement
+                .variant_locations
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("missing prepared SQL locations for {rel}"))?;
+            for (site, line) in statement.parse_failure_sites() {
+                let source = sites
+                    .position(site)
+                    .and_then(|p| p.source_path.as_deref())
+                    .unwrap_or(path);
+                failures.entry(sites.call_index).or_insert((source, line));
+            }
+        }
+        for (index, call) in embedded.calls.iter().enumerate() {
+            let (file, line, reason, fix) = if call.is_unanalyzable() {
+                (rel.clone(), call.line.max(1) as usize,
+                    "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
+                    "pass a SQL literal or trusted tagged template")
+            } else if let Some(&(source, line)) = failures.get(&index) {
+                (relative_slash_path(root, source), line,
+                    "executed SQL could not be parsed completely, so configured SQL count shapes may be missing",
+                    "rewrite the statement as parseable SQL")
+            } else {
+                continue;
+            };
+            let reason = facts.sql_unanalyzable_message(reason);
             if fail_unanalyzable {
                 out.findings.push(RuleFinding {
                     rule: super::RULE_ID.to_string(),
-                    file: rel.clone(),
+                    file: file.clone(),
                     line,
                     message: format!(
-                        "{rel}:{line}: {reason}; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore"
+                        "{file}:{line}: {reason}; {fix}, or set unanalyzableSql: ignore"
                     ),
                     import: None,
                     target: Some("unanalyzable".to_string()),
@@ -81,7 +100,7 @@ pub(super) fn scan<'a>(
                         .get(&span)
                         .cloned()
                         .unwrap_or_default(),
-                    residual_reasons: vec![reason.clone()],
+                    residual_reasons: vec![reason],
                 });
             }
         }

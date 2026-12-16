@@ -7,7 +7,14 @@ shapes to count. Keep the baseline under the ownership policy for schema changes
 
 ## What it catches
 
-The rule counts objects in schema evidence replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts. SQL shape selectors count both standalone SQL files and statically recoverable SQL embedded in configured TypeScript or JavaScript executor calls. Unresolvable embedded SQL follows the configured PostgreSQL unanalyzable-SQL policy instead of being skipped silently.
+The rule counts objects in schema evidence replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts. SQL shape selectors count both standalone SQL files and statically recoverable SQL embedded in configured TypeScript or JavaScript executor calls. Both unrecoverable executor arguments and recovered SQL that fails to parse follow the configured PostgreSQL unanalyzable-SQL policy.
+
+A query that selects distinct IDs from a choice of tables counts once even
+when several table names are possible. Two statements on the same line still
+count twice. Each executor call counts independently, and imported statements
+use the file and line of the SQL declaration for reporting and exclusions.
+When the catalog is outside the rule's scope, a decrease with no new object
+and a retired shape both point to the baseline file.
 
 ## Valid example
 

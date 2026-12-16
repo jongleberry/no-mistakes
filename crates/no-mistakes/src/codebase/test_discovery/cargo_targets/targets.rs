@@ -1,10 +1,11 @@
+use crate::codebase::dependencies::graph::rust_test_facts::default_features::ConditionalTargets;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub(super) struct Package {
     pub name: String,
     pub targets: Vec<Target>,
-    pub package_only: bool,
+    pub conditional: ConditionalTargets,
     entries: BTreeMap<PathBuf, Vec<usize>>,
     scopes: BTreeMap<PathBuf, Vec<usize>>,
 }
@@ -13,7 +14,7 @@ impl Package {
         name: String,
         targets: Vec<Target>,
         directory: &Path,
-        package_only: bool,
+        conditional: ConditionalTargets,
     ) -> Self {
         let mut entries: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
         let mut scopes: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
@@ -35,7 +36,7 @@ impl Package {
         Self {
             name,
             targets,
-            package_only,
+            conditional,
             entries,
             scopes,
         }

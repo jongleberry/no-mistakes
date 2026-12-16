@@ -1,20 +1,37 @@
 use std::collections::BTreeSet;
 
+#[derive(Clone, Default)]
+pub struct ConditionalTargets(BTreeSet<(&'static str, String)>);
+
+impl ConditionalTargets {
+    pub fn contains(&self, flag: &'static str, name: &str) -> bool {
+        !self.0.is_empty() && self.0.contains(&(flag, name.to_owned()))
+    }
+}
+
 // Cargo test and nextest both activate the package's default feature closure.
 // Follow local feature names once, even when the feature graph contains cycles.
-pub(crate) fn default_features(manifest: &toml::Value) -> (BTreeSet<&str>, bool) {
+pub(crate) fn default_features(manifest: &toml::Value) -> (BTreeSet<&str>, ConditionalTargets) {
     let possible = closure(manifest, true);
     // The planner need not run on the build target. If a named selector
     // depends on platform forwarding, let Cargo evaluate the gates itself.
-    let package_only = manifest.get("target").is_some() && {
+    let mut conditional = ConditionalTargets::default();
+    if manifest.get("target").is_some() {
         let certain = closure(manifest, false);
-        ["test", "bin", "example", "bench"]
-            .into_iter()
-            .filter_map(|key| manifest.get(key)?.as_array())
-            .flatten()
-            .any(|entry| runnable(entry, &possible) && !runnable(entry, &certain))
-    };
-    (possible, package_only)
+        for flag in ["--test", "--bin", "--example", "--bench"] {
+            let Some(entries) = manifest.get(&flag[2..]).and_then(toml::Value::as_array) else {
+                continue;
+            };
+            for entry in entries {
+                if runnable(entry, &possible) && !runnable(entry, &certain) {
+                    if let Some(name) = entry.get("name").and_then(toml::Value::as_str) {
+                        conditional.0.insert((flag, name.to_owned()));
+                    }
+                }
+            }
+        }
+    }
+    (possible, conditional)
 }
 
 fn closure(manifest: &toml::Value, include_conditional: bool) -> BTreeSet<&str> {

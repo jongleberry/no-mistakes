@@ -480,6 +480,8 @@ leaves `disabled` out. Check with `cargo test --offline --test explicit`
 when a package feature shares its name with a dependency.
 When forwarding depends on a target table, expect a package command without
 a named selector so Cargo evaluates the platform conditions.
+Use `--include-glob tests/explicit.rs` in `conditional-forward` to select
+only the unconditional sibling and keep `--test explicit`.
 
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally

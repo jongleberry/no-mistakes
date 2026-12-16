@@ -1,6 +1,7 @@
 use super::super::default_features::{default_features, runnable};
 use super::workspace_deps::RustManifestTarget;
 use super::Package;
+use crate::codebase::dependencies::graph::rust_test_facts::default_features::ConditionalTargets;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::PathSet;
 use std::path::Path;
@@ -11,9 +12,9 @@ pub(super) fn extract_manifest_targets(
     package: Option<&Package>,
     files: &PathSet,
     raw: &toml::Value,
-) -> (Vec<RustManifestTarget>, bool) {
+) -> (Vec<RustManifestTarget>, ConditionalTargets) {
     let mut out = Vec::new();
-    let (active, package_only) = default_features(raw);
+    let (active, conditional) = default_features(raw);
     if let Some(lib) = package
         .and_then(|pkg| pkg.library.as_ref())
         .filter(|lib| files.contains(*lib))
@@ -82,5 +83,5 @@ pub(super) fn extract_manifest_targets(
             enabled: true,
         });
     }
-    (out, package_only)
+    (out, conditional)
 }

@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::rust_test_facts::default_features::ConditionalTargets;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -16,7 +17,7 @@ pub struct RustPackageMeta {
     pub proc_macro: bool,
     pub dep_aliases: FxHashMap<String, PathBuf>,
     pub targets: Vec<RustManifestTarget>,
-    pub package_only: bool,
+    pub conditional: ConditionalTargets,
 }
 
 #[derive(Clone)]
@@ -74,7 +75,7 @@ impl WorkspaceDepGraph {
                         .and_then(|l| l.get("proc-macro"))
                         .and_then(toml::Value::as_bool)
                         == Some(true);
-                    let (targets, package_only) = super::targets_extract::extract_manifest_targets(
+                    let (targets, conditional) = super::targets_extract::extract_manifest_targets(
                         dir,
                         name,
                         packages.get(dir),
@@ -91,7 +92,7 @@ impl WorkspaceDepGraph {
                             proc_macro,
                             dep_aliases: fx_map(),
                             targets,
-                            package_only,
+                            conditional,
                         },
                     );
                 }

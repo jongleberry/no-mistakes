@@ -161,7 +161,7 @@ impl CargoTargets {
                     "-p".into(),
                     package.name.clone(),
                 ];
-                if !package.package_only {
+                if !package.conditional.contains(target.flag, &target.name) {
                     args.push(target.flag.into());
                     if target.flag != "--lib" {
                         args.push(target.name.clone());

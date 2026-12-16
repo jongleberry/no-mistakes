@@ -66,7 +66,10 @@ pub(super) fn build_cargo_target(
         .workspace_deps
         .packages
         .get(&target.package_dir)
-        .is_some_and(|meta| meta.package_only);
+        .is_some_and(|meta| {
+            meta.conditional
+                .contains(target.target_flag, &target.target_name)
+        });
     build_cargo_target_entry(
         root,
         runner,
@@ -101,7 +104,8 @@ pub(super) fn entry_targets_for_path(
                         pkg_dir: dir,
                         pkg_name: &meta.name,
                         manifest_path: &meta.manifest_path,
-                        flag: (!meta.package_only).then_some(target.flag),
+                        flag: (!meta.conditional.contains(target.flag, &target.name))
+                            .then_some(target.flag),
                         target_name: &target.name,
                         module_path: None,
                     },

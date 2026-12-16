@@ -20,6 +20,21 @@ fn forwarded_features_select_runnable_tests_and_binaries() {
 }
 
 #[test]
+fn unconditional_sibling_keeps_its_selector_in_a_scoped_plan() {
+    let root = cargo_workspace_fixture().with_file_name("conditional-forward");
+    let plan = plan_cargo_in(
+        &root,
+        &[
+            "--changed-file",
+            "Cargo.toml",
+            "--include-glob",
+            "tests/explicit.rs",
+        ],
+    );
+    insta::assert_snapshot!(serde_json::to_string_pretty(&plan["execution_targets"]).unwrap());
+}
+
+#[test]
 fn opaque_includes_cannot_hide_behind_an_exact_reader() {
     let root = cargo_workspace_fixture().with_file_name("opaque");
     let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);

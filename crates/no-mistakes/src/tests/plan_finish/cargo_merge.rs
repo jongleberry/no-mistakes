@@ -1,3 +1,5 @@
+#[path = "cargo_package.rs"]
+mod cargo_package;
 use super::{GroupedExecutionTarget, TestPlan};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,12 +18,13 @@ enum CargoFilter {
 }
 
 pub(super) fn merge_cargo_execution_targets(
-    groups: Vec<GroupedExecutionTarget>,
+    mut groups: Vec<GroupedExecutionTarget>,
 ) -> Vec<GroupedExecutionTarget> {
     let mut out = Vec::new();
     let mut merged: BTreeMap<CargoMergeKey, (Vec<GroupedExecutionTarget>, BTreeSet<String>)> =
         BTreeMap::new();
 
+    cargo_package::absorb_named_targets(&mut groups);
     for group in groups {
         if group.runner != "cargo" {
             out.push(group);

@@ -108,6 +108,11 @@ fn check_batch_and_retry(
             fact.line,
             "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.".to_owned(),
         ),
+        DynamoBatchUnprocessedState::Unknown if fact.retry == DynamoRetryState::Unknown => emit(
+            "unbounded-retry-loop",
+            fact.line,
+            "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.".to_owned(),
+        ),
         DynamoBatchUnprocessedState::RetriedFullBatch => emit(
             "unbounded-retry-loop",
             fact.line,

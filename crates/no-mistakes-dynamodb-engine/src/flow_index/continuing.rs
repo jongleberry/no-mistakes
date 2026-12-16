@@ -139,6 +139,9 @@ impl FlowIndex {
     }
 
     pub fn enter_loop(&mut self, key: usize) -> Option<usize> {
+        if let Some(paths) = self.batch_paths() {
+            paths.unsupported = true;
+        }
         self.loops.entry(key).or_default().parent = self.current;
         self.current.replace(key)
     }

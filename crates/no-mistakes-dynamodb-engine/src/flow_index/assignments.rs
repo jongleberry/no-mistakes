@@ -1,0 +1,61 @@
+use super::{Binding, FlowIndex, Request};
+
+impl FlowIndex {
+    pub fn bind_declared_response(
+        &mut self,
+        id: &str,
+        value: Option<Binding>,
+        alias: Option<&Request>,
+    ) {
+        let request = self.request(id);
+        if let Some(paths) = self.batch_paths() {
+            paths.write(&request, value, alias);
+        }
+        self.bind_value(id.to_owned(), value);
+    }
+
+    pub fn copy_field(&mut self, target: &str, value: Binding) {
+        self.record_copy_to(self.request(target), value);
+    }
+
+    fn record_write(&mut self, request: Request) {
+        if let Some(key) = self.current {
+            let scope = self.loops.entry(key).or_default();
+            for (position, edge) in &mut scope.carried {
+                if self.cleanup.iter().any(|span| span.contains(position)) {
+                    if let Some(Binding::Subset(call)) =
+                        edge.insert(request.clone(), Binding::Written)
+                    {
+                        scope.overwritten.insert((call, request.clone()));
+                    }
+                }
+            }
+            // An early continue sees this write, but fallthrough past the
+            // exiting branch still carries the incoming subset.
+            if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
+                if let Some(Binding::Subset(call)) =
+                    frame.copies.insert(request.clone(), Binding::Written)
+                {
+                    frame.overwritten.insert((call, request));
+                }
+                return;
+            }
+            *scope.writes.entry(request.clone()).or_default() += 1;
+            if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
+                scope.overwritten.insert((call, request));
+            }
+        }
+    }
+
+    pub fn record_assignment(&mut self, target: &str, value: Option<Binding>, alias: Option<&str>) {
+        let request = self.request(target);
+        let alias = alias.map(|name| self.request(name));
+        if let Some(scope) = self.active() {
+            scope.batch_paths.write(&request, value, alias.as_ref());
+        }
+        self.record_write(request.clone());
+        if let Some(value) = value {
+            self.record_copy_to(request, value);
+        }
+    }
+}

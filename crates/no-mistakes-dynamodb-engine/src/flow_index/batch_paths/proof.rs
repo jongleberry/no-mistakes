@@ -1,0 +1,36 @@
+use super::{BatchPaths, BatchProof, Binding, FlowIndex, Request};
+
+impl BatchPaths {
+    pub fn proof(&self, flow: &FlowIndex, call: usize, request: &Request) -> Option<BatchProof> {
+        let edges = || self.live.iter().chain(&self.continuing);
+        let outgoing = || edges().filter(|path| path.send == Some(call));
+        outgoing().next()?;
+        let alternate = edges().any(|path| {
+            path.send
+                .is_some_and(|other| other != call && flow.same_batch_request(other, request))
+        });
+        if !self.guard && !self.labeled && !alternate {
+            return None;
+        }
+        if self.unsupported {
+            return Some(BatchProof::Unproven);
+        }
+
+        // A skipped iteration preserves the carried subset only if it leaves
+        // the queue alone. A path that sends can replace it before that send.
+        if edges().any(|path| path.before.contains_key(request))
+            || outgoing().any(|path| {
+                !matches!(path.after.get(request), Some(Some(Binding::Subset(source))) if *source == call)
+            })
+        {
+            return Some(BatchProof::FullBatch);
+        }
+        let incoming = edges().filter(|path| {
+            path.send
+                .is_some_and(|other| flow.same_batch_request(other, request))
+        });
+        let backoff = incoming.clone().all(|path| path.delayed_before)
+            || (!self.guard && outgoing().all(|path| path.delayed_after));
+        Some(BatchProof::Subset { backoff })
+    }
+}

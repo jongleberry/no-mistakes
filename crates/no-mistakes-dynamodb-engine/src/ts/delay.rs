@@ -4,14 +4,15 @@ use oxc_ast::ast::{
     Program, Statement,
 };
 use oxc_ast_visit::Visit;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 // Only credit an unambiguous timer binding. A local declaration, even later
 // in the source, can shadow the import or the built-in inside a callback.
 #[derive(Default)]
 pub(crate) struct Timers {
     bindings: FxHashSet<String>,
-    imports: FxHashSet<String>,
+    imports: FxHashSet<u32>,
+    references: FxHashMap<u32, u32>,
 }
 
 impl<'a> Visit<'a> for Timers {
@@ -33,7 +34,7 @@ impl Timers {
                         if let ImportDeclarationSpecifier::ImportSpecifier(named) = spec {
                             if matches!(&named.imported, ModuleExportName::IdentifierName(id) if id.name == "setTimeout")
                             {
-                                timers.imports.insert(named.local.name.to_string());
+                                timers.imports.insert(named.local.span.start);
                             }
                         }
                     }
@@ -41,6 +42,9 @@ impl Timers {
                 }
             }
             timers.visit_statement(stmt);
+        }
+        if !timers.imports.is_empty() {
+            timers.references = no_mistakes_ts_facts::ast::value_binding_spans(program);
         }
         timers
     }
@@ -52,7 +56,7 @@ impl Timers {
         match unwrap_ast(&wait.argument) {
             Expression::CallExpression(call) => {
                 matches!(&call.callee, Expression::Identifier(id)
-                    if self.imports.contains(id.name.as_str()) && !self.bindings.contains(id.name.as_str()))
+                    if self.references.get(&id.span.start).is_some_and(|binding| self.imports.contains(binding)))
             }
             Expression::NewExpression(new)
                 if matches!(&new.callee, Expression::Identifier(id) if id.name == "Promise")

@@ -72,6 +72,9 @@ impl FlowIndex {
 
     fn remove(&mut self, object: &Expression<'_>, fields: u8) {
         if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
+            if fields & (KEYS | ITEMS) != 0 {
+                self.strip_batch_response(key);
+            }
             let state = self.mutations.entry(key).or_default();
             state.removed |= fields & !state.read;
             state.stripped |= fields;

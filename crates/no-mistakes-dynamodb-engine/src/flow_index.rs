@@ -1,3 +1,5 @@
+mod assignments;
+pub(crate) mod batch_paths;
 mod continuing;
 mod fields;
 
@@ -22,6 +24,10 @@ pub(crate) struct Response {
     pub returned: bool,
     pub loss: fields::Loss,
     pub unprocessed: bool,
+    pub batch_stripped: bool,
+    pub batch_forwarded: bool,
+    pub chunk_request: bool,
+    pub batch_lost: bool,
     pub requests: Vec<Option<Request>>,
     pub take: bool,
     pub fixed_request: bool,
@@ -30,6 +36,7 @@ pub(crate) struct Response {
 
 #[derive(Default)]
 pub(crate) struct Loop {
+    pub batch_paths: batch_paths::BatchPaths,
     parent: Option<usize>,
     carried: Vec<(usize, FxHashMap<Request, Binding>)>,
     break_writes: FxHashMap<Request, Binding>,
@@ -119,11 +126,23 @@ impl FlowIndex {
         let Binding::Call(key) = self.binding(name)? else {
             return None;
         };
-        Binding::field(key, field)
+        self.response_field(key, field)
     }
 
-    pub fn copy_field(&mut self, target: &str, value: Binding) {
-        let request = self.request(target);
+    pub fn response_field(&self, key: usize, field: &str) -> Option<Binding> {
+        let value = Binding::field(key, field)?;
+        if matches!(value, Binding::Subset(_))
+            && self
+                .current
+                .and_then(|loop_key| self.loops.get(&loop_key))
+                .is_some_and(|scope| scope.batch_paths.may_be_stripped(key))
+        {
+            return None;
+        }
+        Some(value)
+    }
+
+    pub(super) fn record_copy_to(&mut self, request: Request, value: Binding) {
         if let Some(frame) = self
             .pending
             .last_mut()
@@ -146,33 +165,7 @@ impl FlowIndex {
     }
 
     pub fn write(&mut self, name: &str) {
-        let request = self.request(name);
-        if let Some(key) = self.current {
-            let scope = self.loops.entry(key).or_default();
-            for (position, edge) in &mut scope.carried {
-                if self.cleanup.iter().any(|span| span.contains(position)) {
-                    if let Some(Binding::Subset(call)) =
-                        edge.insert(request.clone(), Binding::Written)
-                    {
-                        scope.overwritten.insert((call, request.clone()));
-                    }
-                }
-            }
-            // An early continue sees this write, but fallthrough past the
-            // exiting branch still carries the incoming subset.
-            if let Some(frame) = self.pending.last_mut().filter(|f| f.destination == key) {
-                if let Some(Binding::Subset(call)) =
-                    frame.copies.insert(request.clone(), Binding::Written)
-                {
-                    frame.overwritten.insert((call, request));
-                }
-                return;
-            }
-            *scope.writes.entry(request.clone()).or_default() += 1;
-            if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
-                scope.overwritten.insert((call, request));
-            }
-        }
+        self.record_assignment(name, None, None);
     }
 }
 

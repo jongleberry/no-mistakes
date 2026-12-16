@@ -12,15 +12,22 @@ impl FlowIndex {
     pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
+        let incoming = self.batch_entry();
+        let guard = super::super::batch_return::leftovers_guard(&stmt.test)
+            .map(|(id, on_true)| (self.request(&id), on_true));
+        self.apply_leftovers_guard(guard.as_ref(), true);
         self.arm(&stmt.consequent);
+        let consequent = self.batch_switch(incoming);
+        self.apply_leftovers_guard(guard.as_ref(), false);
         let mut then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
-            if returns(other) {
-                self.mutations = then_state;
-                return;
-            }
+        }
+        self.batch_join(consequent);
+        if stmt.alternate.as_ref().is_some_and(|other| returns(other)) {
+            self.mutations = then_state;
+            return;
         }
         if then_returns {
             return;

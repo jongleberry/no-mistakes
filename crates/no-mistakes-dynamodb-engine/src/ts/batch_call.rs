@@ -1,0 +1,79 @@
+use super::control_flow::name;
+use super::literals::{prop_key_name, unwrap_ast};
+use crate::flow_index::FlowIndex;
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
+
+impl FlowIndex {
+    pub(super) fn record_chunk_binding(&mut self, left: &oxc_ast::ast::ForStatementLeft<'_>) {
+        let oxc_ast::ast::ForStatementLeft::VariableDeclaration(decl) = left else {
+            return;
+        };
+        let [declarator] = decl.declarations.as_slice() else {
+            return;
+        };
+        let oxc_ast::ast::BindingPattern::BindingIdentifier(chunk) = &declarator.id else {
+            return;
+        };
+        let request = self.request(chunk.name.as_str());
+        if let Some(paths) = self.batch_paths() {
+            paths.chunk = Some(request);
+        }
+    }
+
+    pub(super) fn index_batch_call(&mut self, call: &CallExpression<'_>) {
+        if let Some(Expression::Identifier(id)) =
+            call.arguments.first().and_then(|arg| arg.as_expression())
+        {
+            if let Some(cursor) = self
+                .response(id.name.as_str())
+                .and_then(|response| response.cursor.clone())
+            {
+                self.calls
+                    .entry(call.span.start as usize)
+                    .or_default()
+                    .cursor = Some(cursor);
+            }
+        }
+        if let Some(input) = super::control_flow::command_input(call) {
+            for prop in &input.properties {
+                let ObjectPropertyKind::ObjectProperty(prop) = prop else {
+                    continue;
+                };
+                let key = call.span.start as usize;
+                match prop_key_name(&prop.key).as_deref() {
+                    Some("RequestItems") => {
+                        let request = name(&prop.value).map(|id| self.request(&id));
+                        if let Some(paths) = self.batch_paths() {
+                            paths.send(key);
+                        }
+                        let chunk_request = self.is_current_chunk(&prop.value);
+                        let response = self.calls.entry(key).or_default();
+                        response.chunk_request = chunk_request;
+                        response.requests = vec![request];
+                        response.fixed_request =
+                            matches!(unwrap_ast(&prop.value), Expression::ObjectExpression(_));
+                    }
+                    Some("ExclusiveStartKey") => {
+                        let cursor = name(&prop.value).map(|id| self.request(&id));
+                        self.calls.entry(key).or_default().cursor = cursor;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    fn is_current_chunk(&self, expression: &Expression<'_>) -> bool {
+        let Expression::ObjectExpression(object) = unwrap_ast(expression) else {
+            return false;
+        };
+        let [ObjectPropertyKind::ObjectProperty(property)] = object.properties.as_slice() else {
+            return false;
+        };
+        let chunk = self
+            .current
+            .and_then(|key| self.loops.get(&key))
+            .and_then(|scope| scope.batch_paths.chunk.as_ref());
+        name(&property.value).is_some_and(|id| chunk == Some(&self.request(&id)))
+    }
+}

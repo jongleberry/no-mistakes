@@ -1,15 +1,12 @@
 mod branches;
 mod response;
 
-use super::control_flow::name;
-use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression,
-    DoWhileStatement, Expression, ForInStatement, ForOfStatement, ForStatement, Function,
-    IfStatement, ObjectPropertyKind, Program, ReturnStatement, StaticMemberExpression,
-    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration, VariableDeclarator,
-    WhileStatement,
+    DoWhileStatement, ForInStatement, ForOfStatement, ForStatement, Function, IfStatement, Program,
+    ReturnStatement, StaticMemberExpression, SwitchStatement, TryStatement, UnaryExpression,
+    VariableDeclaration, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -49,6 +46,29 @@ impl<'a> Visit<'a> for FlowIndex {
             stmt.label.as_ref().map(|id| id.name.as_str()),
             stmt.span.start as usize,
         );
+        if let Some(paths) = self.batch_paths() {
+            if stmt.label.is_some() {
+                paths.unsupported = true;
+            }
+            paths.carry();
+        }
+    }
+
+    fn visit_break_statement(&mut self, stmt: &oxc_ast::ast::BreakStatement<'a>) {
+        self.record_discarded_leftovers();
+        if let Some(paths) = self.batch_paths() {
+            paths.unsupported |= stmt.label.is_some();
+            paths.break_to(None);
+        }
+    }
+
+    fn visit_expression_statement(&mut self, stmt: &oxc_ast::ast::ExpressionStatement<'a>) {
+        if self.timers.delayed(&stmt.expression) {
+            if let Some(paths) = self.batch_paths() {
+                paths.delay();
+            }
+        }
+        walk::walk_expression_statement(self, stmt);
     }
 
     fn visit_labeled_statement(&mut self, stmt: &oxc_ast::ast::LabeledStatement<'a>) {
@@ -60,6 +80,9 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
+        if let Some(paths) = self.batch_paths() {
+            paths.unsupported = true;
+        }
         let outer = self.switch_loop;
         self.switch_loop = self.current;
         walk::walk_switch_statement(self, stmt);
@@ -103,58 +126,33 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
         self.return_response(stmt);
+        self.record_batch_return(stmt);
         walk::walk_return_statement(self, stmt);
+        if let Some(paths) = self.batch_paths() {
+            paths.break_to(None);
+        }
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Some(Expression::Identifier(id)) =
-            call.arguments.first().and_then(|arg| arg.as_expression())
-        {
-            if let Some(cursor) = self
-                .response(id.name.as_str())
-                .and_then(|response| response.cursor.clone())
-            {
-                self.calls
-                    .entry(call.span.start as usize)
-                    .or_default()
-                    .cursor = Some(cursor);
-            }
-        }
-        if let Some(input) = super::control_flow::command_input(call) {
-            for prop in &input.properties {
-                let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                    continue;
-                };
-                let key = call.span.start as usize;
-                match prop_key_name(&prop.key).as_deref() {
-                    Some("RequestItems") => {
-                        let request = name(&prop.value).map(|id| self.request(&id));
-                        let response = self.calls.entry(key).or_default();
-                        response.requests = vec![request];
-                        response.fixed_request =
-                            matches!(unwrap_ast(&prop.value), Expression::ObjectExpression(_));
-                    }
-                    Some("ExclusiveStartKey") => {
-                        self.calls.entry(key).or_default().cursor =
-                            name(&prop.value).map(|id| self.request(&id))
-                    }
-                    _ => {}
-                }
-            }
-        }
+        self.index_batch_call(call);
         walk::walk_call_expression(self, call);
     }
 
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
         if let Some(scope) = self.active() {
             scope.retry |= stmt.handler.is_some();
+            scope.batch_paths.unsupported |= stmt.handler.is_some();
         }
+        let continuing = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         self.visit_block_statement(&stmt.block);
         if let Some(handler) = &stmt.handler {
             self.visit_catch_clause(handler);
         }
         if let Some(block) = &stmt.finalizer {
             self.with_cleanup(stmt.span, |flow| flow.visit_block_statement(block));
+            if let Some(paths) = self.batch_paths() {
+                paths.unsupported |= paths.continuing.len() > continuing;
+            }
         }
     }
 

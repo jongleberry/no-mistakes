@@ -41,18 +41,33 @@ impl<'a> Visit<'a> for FlowIndex {
         self.pop();
     }
 
+    fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        if let Some(paths) = self
+            .batch_paths()
+            .filter(|_| matches!(stmt, Stmt::Expr(expr, _) if super::bounds::delay(expr)))
+        {
+            paths.delay();
+        }
+        visit::visit_stmt(self, stmt);
+    }
+
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
         if let (Pat::TupleStruct(_), Some(init)) = (&local.pat, &local.init) {
             super::control_flow::bind_match(self, &local.pat, &init.expr);
         } else if let Pat::Ident(id) = &local.pat {
-            self.declare(&id.ident.to_string(), id.ident.span().byte_range().start);
             let value = local.init.as_ref().and_then(|i| {
                 send(&i.expr)
                     .map(crate::flow_index::Binding::Call)
                     .or_else(|| super::control_flow::field(self, &i.expr))
             });
-            self.bind_value(id.ident.to_string(), value);
+            let alias = local
+                .init
+                .as_ref()
+                .and_then(|init| name(&init.expr))
+                .map(|id| self.request(&id));
+            self.declare(&id.ident.to_string(), id.ident.span().byte_range().start);
+            self.bind_declared_response(&id.ident.to_string(), value, alias.as_ref());
         }
     }
 
@@ -70,11 +85,14 @@ impl<'a> Visit<'a> for FlowIndex {
         if let Expr::Let(binding) = &*branch.cond {
             super::control_flow::bind_match(self, &binding.pat, &binding.expr);
         }
+        let incoming = self.batch_entry();
         self.visit_block(&branch.then_branch);
         self.pop();
+        let consequent = self.batch_switch(incoming);
         if let Some((_, other)) = &branch.else_branch {
             self.visit_expr(other);
         }
+        self.batch_join(consequent);
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
@@ -92,10 +110,26 @@ impl<'a> Visit<'a> for FlowIndex {
                         || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
                 }
             }
-            Expr::Continue(c) => self.carry_pending(
-                c.label.as_ref().map(|id| id.ident.to_string()).as_deref(),
-                c.span().byte_range().start,
-            ),
+            Expr::Continue(c) => {
+                self.carry_pending(
+                    c.label.as_ref().map(|id| id.ident.to_string()).as_deref(),
+                    c.span().byte_range().start,
+                );
+                if let Some(paths) = self.batch_paths() {
+                    paths.unsupported |= c.label.is_some();
+                    paths.carry();
+                }
+            }
+            Expr::Break(b) => return self.visit_batch_break(b),
+            Expr::Block(block) if block.label.is_some() => {
+                self.visit_batch_block(block);
+                return;
+            }
+            Expr::Match(_) => {
+                if let Some(paths) = self.batch_paths() {
+                    paths.unsupported = true;
+                }
+            }
             Expr::Closure(_) => self.current = None,
             Expr::MethodCall(m) => super::control_flow::method(self, expr, m),
             Expr::Field(f) => {
@@ -120,13 +154,11 @@ impl<'a> Visit<'a> for FlowIndex {
             Expr::Assign(a) => {
                 visit::visit_expr_assign(self, a);
                 if let Some(target) = name(&a.left) {
-                    self.write(&target);
                     let value = send(&a.right)
                         .map(crate::flow_index::Binding::Call)
                         .or_else(|| super::control_flow::field(self, &a.right));
-                    if let Some(source) = value {
-                        self.copy_field(&target, source);
-                    }
+                    let alias = name(&a.right);
+                    self.record_assignment(&target, value, alias.as_deref());
                     self.bind_value(target, value);
                 }
                 return;
@@ -140,41 +172,18 @@ impl<'a> Visit<'a> for FlowIndex {
             Expr::Return(r) => {
                 if let Some(value) = &r.expr {
                     self.returned(value);
+                    self.visit_expr(value);
                 }
+                if let Some(paths) = self.batch_paths() {
+                    paths.break_to(None);
+                }
+                return;
             }
             _ => {}
         }
         visit::visit_expr(self, expr);
-        match expr {
-            Expr::Loop(l) => super::bounds::finish(self, &l.body, None),
-            Expr::While(w) => super::bounds::finish(self, &w.body, Some(&w.cond)),
-            Expr::ForLoop(f) => {
-                super::bounds::finish(self, &f.body, None);
-                if super::bounds::nonempty(&f.expr) {
-                    let guaranteed = match f.body.stmts.first() {
-                        Some(Stmt::Expr(Expr::Assign(a), _)) => name(&a.left),
-                        _ => None,
-                    };
-                    self.complete_child(guaranteed.as_deref());
-                }
-            }
-            _ => {}
-        }
+        self.finish_rust_loop(expr);
         self.labels.truncate(depth);
         self.current = outer;
-    }
-}
-
-impl FlowIndex {
-    fn returned(&mut self, expr: &Expr) {
-        let value = match expr {
-            Expr::Call(c) if name(&c.func).as_deref() == Some("Ok") => {
-                c.args.first().and_then(name)
-            }
-            _ => name(expr),
-        };
-        if let Some(response) = value.and_then(|id| self.response(&id)) {
-            response.returned = true;
-        }
     }
 }

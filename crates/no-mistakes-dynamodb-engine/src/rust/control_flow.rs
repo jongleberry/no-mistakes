@@ -54,6 +54,16 @@ pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall)
     if m.method == "send" {
         let key = m.method.span().byte_range().start;
         let (_, chain) = super::builder::unwind_method_chain(expr);
+        if chain.iter().any(|(method, _, _)| {
+            matches!(
+                method.to_string().as_str(),
+                "set_request_items" | "request_items"
+            )
+        }) {
+            if let Some(paths) = flow.batch_paths() {
+                paths.send(key);
+            }
+        }
         for (method, args, _) in chain {
             if method == "set_request_items" {
                 let input = args

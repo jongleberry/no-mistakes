@@ -51,7 +51,7 @@ fn increment(expr: &Expr, id: &str) -> bool {
         && matches!(&*b.right, Expr::Lit(n) if matches!(&n.lit, syn::Lit::Int(i) if i.base10_parse::<u64>().is_ok_and(|v| v>0))))
 }
 
-fn delay(expr: &Expr) -> bool {
+pub(super) fn delay(expr: &Expr) -> bool {
     let (expr, awaited) = match expr {
         Expr::Await(a) => (&*a.base, true),
         _ => (expr, false),

@@ -65,16 +65,18 @@ impl FlowIndex {
     }
 
     pub(super) fn for_of_loop(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'_>) {
-        use oxc_ast::ast::ArrayExpressionElement;
         self.push();
         let outer = self.enter_loop(stmt.span.start as usize);
-        oxc_ast_visit::walk::walk_for_of_statement(self, stmt);
+        use oxc_ast_visit::Visit;
+        self.visit_for_statement_left(&stmt.left);
+        self.visit_expression(&stmt.right);
+        self.record_chunk_binding(&stmt.left);
+        self.visit_statement(&stmt.body);
         self.finish_loop(&stmt.body, None, None);
         self.pop();
         if matches!(unwrap_ast(&stmt.right), Expression::ArrayExpression(a)
-            if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))))
+            if a.elements.iter().any(|item| !matches!(item, oxc_ast::ast::ArrayExpressionElement::SpreadElement(_))))
         {
-            use oxc_ast::ast::Statement;
             let first = match &stmt.body {
                 Statement::BlockStatement(block) => block.body.first(),
                 statement => Some(statement),
@@ -132,6 +134,11 @@ impl FlowIndex {
 
     pub(super) fn declare_response(&mut self, decl: &VariableDeclarator<'_>) {
         let value = decl.init.as_ref().and_then(|expr| self.value(expr));
+        let alias = decl
+            .init
+            .as_ref()
+            .and_then(name)
+            .map(|id| self.request(&id));
         for id in decl.id.get_binding_identifiers() {
             self.declare(id.name.as_str(), id.span.start as usize);
             self.bind_value(id.name.to_string(), None);
@@ -142,13 +149,14 @@ impl FlowIndex {
                     if let Some(field) = prop_key_name(&property.key) {
                         self.observe_response_field(key, &field);
                         if let BindingPattern::BindingIdentifier(id) = &property.value {
-                            self.bind_value(id.name.to_string(), Binding::field(key, &field));
+                            let value = self.response_field(key, &field);
+                            self.bind_declared_response(id.name.as_str(), value, None);
                         }
                     }
                 }
             }
             (BindingPattern::BindingIdentifier(id), _) => {
-                self.bind_value(id.name.to_string(), value)
+                self.bind_declared_response(id.name.as_str(), value, alias.as_ref())
             }
             _ => {}
         }
@@ -163,11 +171,9 @@ impl FlowIndex {
             }
             return;
         };
-        self.write(target.name.as_str());
+        let alias = name(&expr.right);
         let value = self.value(&expr.right);
-        if let Some(source) = value {
-            self.copy_field(target.name.as_str(), source);
-        }
+        self.record_assignment(target.name.as_str(), value, alias.as_deref());
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
         self.bind_value(target.name.to_string(), value);
     }

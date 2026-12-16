@@ -20,9 +20,34 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let loops = base.join("fixture/loop-scope");
     let proof = base.join("fixture/retry-proof");
 
+    let alternate_subsets = base.join("fixture/alternate-subsets");
+    let guarded_backoff = base.join("fixture/guarded-backoff");
+    let labeled_block = base.join("fixture/labeled-block-retry");
+    let forwarded_leftovers = base.join("fixture/forwarded-leftovers");
+
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_access_safety",
         &[
+            (
+                "alternate-subsets",
+                alternate_subsets.clone(),
+                alternate_subsets.join(".no-mistakes.yml"),
+            ),
+            (
+                "guarded-backoff",
+                guarded_backoff.clone(),
+                guarded_backoff.join(".no-mistakes.yml"),
+            ),
+            (
+                "labeled-block-retry",
+                labeled_block.clone(),
+                labeled_block.join(".no-mistakes.yml"),
+            ),
+            (
+                "forwarded-leftovers",
+                forwarded_leftovers.clone(),
+                forwarded_leftovers.join(".no-mistakes.yml"),
+            ),
             (
                 "metadata",
                 metadata.clone(),

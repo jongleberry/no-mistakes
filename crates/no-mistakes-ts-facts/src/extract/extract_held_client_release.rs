@@ -20,7 +20,9 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
 
 // The closing parenthesis separates argument evaluation (still held)
 // from suspension of an enclosing await or yield (already released).
-pub(super) fn release_point<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, bool, u32)> {
+pub(super) fn release_point<'a>(
+    stmt: &'a Statement<'a>,
+) -> Option<(&'a str, &'a CallExpression<'a>)> {
     let Statement::ExpressionStatement(stmt) = stmt else {
         return None;
     };
@@ -28,7 +30,7 @@ pub(super) fn release_point<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, boo
         Expression::YieldExpression(y) => y.argument.as_ref()?,
         other => other,
     };
-    release_call(expr)
+    invocation(expr)
 }
 
 pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool)> {
@@ -36,6 +38,15 @@ pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a st
 }
 
 pub(super) fn release_call<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool, u32)> {
+    let (name, call) = invocation(expr)?;
+    let may_throw = call.arguments.iter().any(|arg| {
+        arg.as_expression()
+            .is_none_or(|expr| !unwrap_ts_wrappers(expr).is_literal())
+    });
+    Some((name, may_throw, call.span.end - 1))
+}
+
+fn invocation<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, &'a CallExpression<'a>)> {
     let expr = match unwrap_ts_wrappers(expr) {
         Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
         other => other,
@@ -43,12 +54,7 @@ pub(super) fn release_call<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, boo
     let Expression::CallExpression(call) = expr else {
         return None;
     };
-    let name = call_release_name(call)?;
-    let may_throw = call.arguments.iter().any(|arg| {
-        arg.as_expression()
-            .is_none_or(|expr| !unwrap_ts_wrappers(expr).is_literal())
-    });
-    Some((name, may_throw, call.span.end - 1))
+    Some((call_release_name(call)?, call))
 }
 
 impl super::extract_held_client_flow::Flow<'_> {

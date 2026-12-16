@@ -115,6 +115,19 @@ impl<'a> Visit<'a> for WriteVisitor {
         self.scoped(names, |visitor| walk::walk_catch_clause(visitor, clause));
     }
 
+    fn visit_static_block(&mut self, block: &oxc_ast::ast::StaticBlock<'a>) {
+        // Static blocks execute immediately but own their var declarations.
+        let mut nested = Self::default();
+        walk::walk_static_block(&mut nested, block);
+        let locals = super::extract_held_client_flow::statement_locals(&block.body);
+        self.names.extend(
+            nested
+                .names
+                .into_iter()
+                .filter(|name| !nested.hoisted.contains(name) && !locals.contains(&name.as_str())),
+        );
+    }
+
     fn visit_variable_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
         if decl.kind.is_var() {
             for item in &decl.declarations {
@@ -139,16 +152,48 @@ pub(super) fn capture_operand_writes(
         Expression::AssignmentExpression(assign) => &assign.right,
         other => other,
     };
-    let writes = written_identifiers(nested);
-    let captured = (!writes.is_empty()
-        && matches!(unwrap_ts_wrappers(nested), Expression::ArrayExpression(_)))
-    .then(|| active.to_vec());
+    if let Expression::ArrayExpression(array) = unwrap_ts_wrappers(nested) {
+        let mut captured = None;
+        for item in &array.elements {
+            use oxc_ast::ast::ArrayExpressionElement;
+            let value = match item {
+                ArrayExpressionElement::SpreadElement(spread) => &spread.argument,
+                _ => match item.as_expression() {
+                    Some(value) => value,
+                    None => continue,
+                },
+            };
+            let writes = written_identifiers(value);
+            if !writes.is_empty() {
+                captured.get_or_insert_with(|| active.to_vec());
+                detach_writes(active, value, writes);
+            }
+        }
+        return captured;
+    }
+    detach_writes(active, nested, written_identifiers(nested));
+    None
+}
+
+// A direct copy from a still-live alias preserves that checkout. Check the
+// source after earlier elements, never against the initial snapshot.
+fn detach_writes(active: &mut [Hold], value: &Expression<'_>, writes: Vec<String>) {
+    let source = match unwrap_ts_wrappers(value) {
+        Expression::AssignmentExpression(assign)
+            if assign.operator == oxc_ast::ast::AssignmentOperator::Assign
+                && matches!(assign.left, AssignmentTarget::AssignmentTargetIdentifier(_)) =>
+        {
+            unwrap_ts_wrappers(&assign.right).get_identifier_reference()
+        }
+        _ => None,
+    };
     for name in writes {
         for hold in active.iter_mut() {
-            hold.names.retain(|alias| alias != &name);
+            if !source.is_some_and(|id| hold.names.iter().any(|alias| alias == id.name.as_str())) {
+                hold.names.retain(|alias| alias != &name);
+            }
         }
     }
-    captured
 }
 
 include!("extract_held_client_invoked.rs");

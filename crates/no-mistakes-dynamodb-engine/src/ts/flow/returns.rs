@@ -7,6 +7,11 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnState
 use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 
+struct ReturnProperty {
+    binding: Binding,
+    may_be_overwritten: bool,
+}
+
 impl FlowIndex {
     pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
         self.record_batch_return(stmt);
@@ -23,22 +28,24 @@ impl FlowIndex {
     fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             self.visit_expression(value);
-            self.record_returned_binding(self.return_binding(value));
+            if let Some(binding) = self.return_binding(value) {
+                self.record_returned_binding(binding, false);
+            }
             return;
         };
         let mut properties = FxHashMap::default();
         self.capture_return_properties(object, &mut properties);
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
-        for binding in properties.into_values() {
-            self.record_returned_binding(binding);
+        for property in properties.into_values() {
+            self.record_returned_binding(property.binding, property.may_be_overwritten);
         }
     }
 
     fn capture_return_properties<'a>(
         &mut self,
         object: &ObjectExpression<'a>,
-        properties: &mut FxHashMap<String, Option<Binding>>,
+        properties: &mut FxHashMap<String, ReturnProperty>,
     ) {
         for entry in &object.properties {
             if let ObjectPropertyKind::SpreadProperty(spread) = entry {
@@ -52,7 +59,17 @@ impl FlowIndex {
                 ObjectPropertyKind::ObjectProperty(prop) => {
                     if let Some(key) = prop_key_name(&prop.key) {
                         if key != "__proto__" || prop.shorthand || prop.key.is_computed() {
-                            properties.insert(key, self.return_binding(&prop.value));
+                            if let Some(binding) = self.return_binding(&prop.value) {
+                                properties.insert(
+                                    key,
+                                    ReturnProperty {
+                                        binding,
+                                        may_be_overwritten: false,
+                                    },
+                                );
+                            } else {
+                                properties.remove(&key);
+                            }
                         }
                         continue;
                     }
@@ -65,21 +82,10 @@ impl FlowIndex {
                 }
                 _ => {}
             }
-            self.invalidate_opaque_properties(properties);
-        }
-    }
-
-    fn invalidate_opaque_properties(
-        &mut self,
-        properties: &mut FxHashMap<String, Option<Binding>>,
-    ) {
-        // Unknown keys may overwrite a captured value. Preserve uncertainty
-        // for an items-only path whose saved items might still be returned.
-        for binding in properties.drain().filter_map(|(_, binding)| binding) {
-            if let Binding::SavedItems(key) = binding {
-                if self.saved_items_lack_cursor(key) {
-                    self.calls.entry(key).or_default().ambiguous_items = true;
-                }
+            // An unknown key may overwrite a capture. Keep its name so
+            // a later known property can still prove the overwrite.
+            for property in properties.values_mut() {
+                property.may_be_overwritten = true;
             }
         }
     }
@@ -96,9 +102,9 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_binding(&mut self, binding: Option<Binding>) {
+    fn record_returned_binding(&mut self, binding: Binding, may_be_overwritten: bool) {
         match binding {
-            Some(Binding::Call(key)) => {
+            Binding::Call(key) if !may_be_overwritten => {
                 let response = self.calls.entry(key).or_default();
                 response.returned = true;
                 if let Some(state) = self.mutations.get(&key) {
@@ -108,8 +114,13 @@ impl FlowIndex {
                         state.possible_cursor_strip && state.read & CURSOR == 0;
                 }
             }
-            Some(Binding::SavedItems(key)) if self.saved_items_lack_cursor(key) => {
-                self.calls.entry(key).or_default().loss.unread |= CURSOR;
+            Binding::SavedItems(key) if self.saved_items_lack_cursor(key) => {
+                let response = self.calls.entry(key).or_default();
+                if may_be_overwritten {
+                    response.ambiguous_items = true;
+                } else {
+                    response.loss.unread |= CURSOR;
+                }
             }
             _ => {}
         }

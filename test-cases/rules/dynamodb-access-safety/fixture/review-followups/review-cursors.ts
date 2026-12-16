@@ -215,3 +215,15 @@ export async function spreadsUnknownMetadataAfterSavedItems(strip, metadata) {
   }
   return { items, next: original.LastEvaluatedKey };
 }
+
+export async function overwritesSavedItemsAfterUnknownSpread(strip, metadata) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items, ...metadata, ...{ items: [] } };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}

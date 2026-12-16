@@ -102,7 +102,7 @@ pub(crate) fn extract_set_config_search_path(query: &Query) -> Option<SqlSchemaE
     })
 }
 
-fn count_search_path_set_configs(node: &impl sqlparser::ast::Visit) -> (usize, bool) {
+pub(crate) fn count_search_path_set_configs(node: &impl sqlparser::ast::Visit) -> (usize, bool) {
     let mut total = 0usize;
     let mut any_non_local = false;
     let _: ControlFlow<()> = visit_expressions(node, |expr| {

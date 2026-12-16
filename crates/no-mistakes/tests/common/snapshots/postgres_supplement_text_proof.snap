@@ -46,10 +46,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "text-queries.sql",
+          "line": 17,
+          "message": "text-queries.sql:17: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "PREPARE purge AS DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 23,
+          "message": "text-queries.sql:23: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 27,
+          "message": "text-queries.sql:27: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
           "line": 3,
           "message": "text-queries.sql:3: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 34,
+          "message": "text-queries.sql:34: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
           "target": "table:sales"
         },
         {

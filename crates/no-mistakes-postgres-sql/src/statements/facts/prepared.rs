@@ -30,7 +30,7 @@ impl<'a> PreparedStatements<'a> {
         if matches!(source, Statement::Prepare { .. }) {
             // PREPARE analyzes the query, but its SELECT INTO runs only at EXECUTE.
             temporary
-                .clone()
+                .for_prepare()
                 .apply(executed, facts, view_reads, catalog);
         } else {
             temporary.apply(executed, facts, view_reads, catalog);

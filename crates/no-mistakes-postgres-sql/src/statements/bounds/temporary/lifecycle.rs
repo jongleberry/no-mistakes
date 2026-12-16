@@ -46,14 +46,7 @@ impl TemporaryRelations {
                 self.state.commit();
                 self.transaction = None;
                 self.savepoints.clear();
-                if let Some((temp_first, unknown_path, earlier_schemas, search_path)) =
-                    self.state.local_path.take()
-                {
-                    self.state.temp_first = temp_first;
-                    self.state.unknown_path = unknown_path;
-                    self.state.earlier_schemas = earlier_schemas;
-                    self.state.search_path = search_path;
-                }
+                self.state.restore_path();
                 if *chain {
                     self.transaction = Some(self.state.clone());
                 }
@@ -116,19 +109,18 @@ impl TemporaryRelations {
             }) if state::key(&items::sql_name(variable)) == "search_path"
                 && (*scope != Some(ContextModifier::Local) || self.transaction.is_some()) =>
             {
-                if *scope == Some(ContextModifier::Local) && self.state.local_path.is_none() {
-                    self.state.local_path = Some((
-                        self.state.temp_first,
-                        self.state.unknown_path,
-                        self.state.earlier_schemas.clone(),
-                        self.state.search_path.clone(),
-                    ));
-                } else if *scope != Some(ContextModifier::Local) {
+                if *scope == Some(ContextModifier::Local) {
+                    self.state.save_path();
+                } else {
                     // A session assignment replaces a preceding LOCAL assignment at commit.
                     self.state.local_path = None;
                 }
                 let path = self.state.record_path(values);
                 self.state.unknown_path = self.state.search_path.is_none();
+                self.state.pg_catalog_first = matches!(
+                    self.state.search_path.as_deref(),
+                    Some([first, ..]) if first == "pg_catalog"
+                );
                 let pg_temp = path
                     .as_ref()
                     .and_then(|parts| parts.iter().position(|name| name == "pg_temp"));
@@ -154,6 +146,7 @@ impl TemporaryRelations {
                 self.state.temp_first = true;
                 self.state.earlier_schemas = None;
                 self.state.search_path = Some(Vec::new());
+                self.state.pg_catalog_first = false;
                 self.state.unknown_path = false;
                 self.state.local_path = None;
             }

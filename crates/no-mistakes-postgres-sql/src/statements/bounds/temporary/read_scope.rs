@@ -3,6 +3,13 @@ use crate::statement_facts::SqlPossibleTemporary;
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
+    // EXECUTE may rebind operators under a different search path.
+    pub(in crate::statements) fn for_prepare(&self) -> Self {
+        let mut scope = self.clone();
+        scope.state.pg_catalog_first = false;
+        scope
+    }
+
     pub(in crate::statements) fn mark_ddl_gap(&mut self) {
         self.state.ddl_gap = true;
     }

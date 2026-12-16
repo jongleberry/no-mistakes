@@ -6,7 +6,8 @@ mod physical;
 mod rename;
 mod schema;
 use crate::statements::{SqlBoundItemKind, SqlBoundQuery, SqlPinSource};
-use crate::{decoded_parts, SearchPathResolution};
+use crate::SearchPathResolution;
+pub(super) use names::key;
 use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Dependency {
@@ -40,6 +41,7 @@ pub(super) struct State {
     // An empty path marks RESET or DEFAULT for COUNT evidence only.
     pub search_path: Option<Vec<String>>,
     pub unknown_path: bool,
+    pub pg_catalog_first: bool,
     pub local_path: Option<path::Snapshot>,
 }
 impl Default for State {
@@ -61,12 +63,10 @@ impl Default for State {
             earlier_schemas: None,
             search_path: None,
             unknown_path: false,
+            pg_catalog_first: false,
             local_path: None,
         }
     }
-}
-pub(super) fn key(name: &str) -> String {
-    decoded_parts(name).last().cloned().unwrap_or_default()
 }
 impl State {
     pub fn dependencies(&self, query: &SqlBoundQuery, out: &mut BTreeSet<Dependency>) {

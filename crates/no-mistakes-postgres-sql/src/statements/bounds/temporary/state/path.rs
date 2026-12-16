@@ -5,7 +5,68 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Value};
 use std::collections::BTreeSet;
 
-pub(super) type Snapshot = (bool, bool, Option<Vec<String>>, Option<Vec<String>>);
+#[derive(Clone)]
+pub(in super::super) struct Snapshot {
+    temp_first: bool,
+    unknown_path: bool,
+    earlier_schemas: Option<Vec<String>>,
+    search_path: Option<Vec<String>>,
+    pg_catalog_first: bool,
+}
+
+impl State {
+    pub fn save_path(&mut self) {
+        self.local_path.get_or_insert_with(|| Snapshot {
+            temp_first: self.temp_first,
+            unknown_path: self.unknown_path,
+            earlier_schemas: self.earlier_schemas.clone(),
+            search_path: self.search_path.clone(),
+            pg_catalog_first: self.pg_catalog_first,
+        });
+    }
+
+    pub fn restore_path(&mut self) {
+        if let Some(saved) = self.local_path.take() {
+            self.temp_first = saved.temp_first;
+            self.unknown_path = saved.unknown_path;
+            self.earlier_schemas = saved.earlier_schemas;
+            self.search_path = saved.search_path;
+            self.pg_catalog_first = saved.pg_catalog_first;
+        }
+    }
+
+    // A dynamic setting can invalidate the operator binding without
+    // establishing any replacement path. Preserve the separate DDL facts.
+    pub fn observe_settings(
+        &mut self,
+        statement: &sqlparser::ast::Statement,
+        in_transaction: bool,
+    ) {
+        if !self.pg_catalog_first
+            && !self
+                .local_path
+                .as_ref()
+                .is_some_and(|saved| saved.pg_catalog_first)
+        {
+            return;
+        }
+        let (calls, session) =
+            crate::schema_state::extract::search_path::count_search_path_set_configs(statement);
+        if calls == 0 {
+            return;
+        }
+        if session {
+            if let Some(saved) = &mut self.local_path {
+                saved.pg_catalog_first = false;
+            }
+        } else if in_transaction {
+            self.save_path();
+        } else {
+            return;
+        }
+        self.pg_catalog_first = false;
+    }
+}
 
 impl State {
     pub fn restore_physical(&mut self, name: &str) {

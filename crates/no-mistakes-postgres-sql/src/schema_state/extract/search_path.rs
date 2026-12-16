@@ -8,7 +8,9 @@ use sqlparser::ast::{
 mod identifier_list;
 mod set_config;
 use identifier_list::parse_search_path_list;
-pub(crate) use set_config::{extract_set_config_search_path, is_provably_unevaluated_select};
+pub(crate) use set_config::{
+    count_search_path_set_configs, extract_set_config_search_path, is_provably_unevaluated_select,
+};
 
 pub(super) fn extract(statement: &Statement) -> Option<SqlSchemaEventKind> {
     match statement {

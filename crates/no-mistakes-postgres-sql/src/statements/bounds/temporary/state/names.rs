@@ -7,3 +7,10 @@ pub(super) fn names_match(left: &[String], right: &[String]) -> bool {
     // decoded_parts always returns at least one part, even for an empty spelling.
     left[left.len() - count..] == right[right.len() - count..]
 }
+
+pub(in super::super) fn key(name: &str) -> String {
+    crate::decoded_parts(name)
+        .last()
+        .cloned()
+        .unwrap_or_default()
+}

@@ -1,0 +1,15 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: ignore
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+            lsis:
+              byDate: { partitionKey: pk, sortKey: date }
+            gsis:
+              byStatus: { partitionKey: pk, sortKey: status }

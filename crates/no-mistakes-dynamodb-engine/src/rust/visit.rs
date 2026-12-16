@@ -153,14 +153,15 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
 
     fn visit_expr_while(&mut self, node: &'ast ExprWhile) {
         self.begin_loop(node.label.as_ref(), false);
-        if let Expr::Let(expr_let) = &*node.cond {
-            self.visit_expr(&expr_let.expr);
-            self.shadow_pat(&expr_let.pat);
-            self.with_loop(node.span(), |this| this.visit_block(&node.body));
-        } else {
-            self.with_loop(node.span(), |this| visit::visit_expr_while(this, node));
+        self.with_loop(node.span(), |this| this.walk_while(node));
+    }
+
+    fn visit_macro(&mut self, node: &'ast syn::Macro) {
+        // An unexpanded macro may contain the loop's only break.
+        if self.loop_depth > 0 {
+            self.record_exit(Some(None), false);
         }
-        self.finish_loop(true);
+        visit::visit_macro(self, node);
     }
 
     fn visit_expr_loop(&mut self, node: &'ast ExprLoop) {

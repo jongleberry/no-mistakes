@@ -229,6 +229,7 @@ fn dynamodb_static_followups_match_at_both_job_counts() {
         "futures",
         "completion",
         "results",
+        "cycles",
     ] {
         let root = base.join(name);
         cases.push((name, root.clone(), root.join(".no-mistakes.yml")));

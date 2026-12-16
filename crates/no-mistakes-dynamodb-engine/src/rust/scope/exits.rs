@@ -1,5 +1,6 @@
 use super::branches::Bindings;
 use super::RustCollector;
+use syn::{visit::Visit, Expr};
 
 pub(super) struct LoopExits {
     depth: Option<usize>,
@@ -53,6 +54,66 @@ impl RustCollector<'_> {
                     return;
                 }
             }
+        }
+    }
+
+    pub(in crate::rust) fn walk_while(&mut self, node: &syn::ExprWhile) {
+        let (test, pat) = match &*node.cond {
+            Expr::Let(binding) => (&*binding.expr, Some(&binding.pat)),
+            expr => (expr, None),
+        };
+        let start = self.operations.len();
+        self.visit_expr(test);
+        let end = self.operations.len();
+        let scope = self.local_builder_scopes.last().expect("while");
+        let first = scope.writes.clone();
+        let diverged = scope.stopped;
+        let constant = match test {
+            Expr::Lit(lit) => match &lit.lit {
+                syn::Lit::Bool(flag) => Some(flag.value),
+                _ => None,
+            },
+            _ => None,
+        };
+        if !diverged && constant != Some(false) {
+            if let Some(pat) = pat {
+                self.shadow_pat(pat);
+            }
+            self.visit_block(&node.body);
+        }
+        let scope = self.local_builder_scopes.last_mut().expect("while");
+        let mut exits = scope.exits.take().expect("while exits");
+        exits.back_edges.extend(self.take_arm());
+        if !diverged && constant != Some(true) {
+            // A failed test still executes all of its assignments. Only
+            // fallthrough and continue retest; a break exits immediately.
+            if (!first.is_empty() || start != end) && !self.retesting {
+                if let Some(prior) = self.join_paths(exits.back_edges) {
+                    self.push_block_scopes();
+                    self.apply_writes(prior);
+                    // Reuse the AST for one bounded transfer, preserving
+                    // any newly reachable operation on the next test.
+                    let offset = self.operations.len();
+                    self.retesting = true;
+                    self.visit_expr(test);
+                    self.retesting = false;
+                    let extra = self.operations.split_off(offset);
+                    for fact in extra {
+                        if !self.operations[start..end].contains(&fact) {
+                            self.operations.push(fact);
+                        }
+                    }
+                    exits.paths.extend(self.take_arm());
+                }
+            } else {
+                exits.paths.extend(exits.back_edges);
+            }
+            exits.paths.push(first);
+        }
+        if let Some(joined) = self.join_paths(exits.paths) {
+            self.apply_writes(joined);
+        } else {
+            self.stop_path();
         }
     }
 

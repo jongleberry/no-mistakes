@@ -148,6 +148,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "cycles": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cycles.rs",
+          "line": 11,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byStatus\").key_condition_expression(\"pk = :p\").consistent_read(false);",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "cycles.rs",
+          "line": 19,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byStatus\").key_condition_expression(\"pk = :p\").consistent_read(false);",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "cycles.rs",
+          "line": 4,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "exits": {
     "exitCode": 1,
     "report": {

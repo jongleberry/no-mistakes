@@ -6,6 +6,7 @@ use syn::{BinOp, Block, Expr, Local, Pat, Stmt};
 fn name(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(path) => path.path.get_ident().map(ToString::to_string),
+        Expr::MethodCall(m) if m.method == "clone" => name(&m.receiver),
         Expr::Reference(r) => name(&r.expr),
         _ => None,
     }
@@ -61,6 +62,7 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
         if let Pat::Ident(id) = &local.pat {
+            self.write(&id.ident.to_string());
             self.bind(
                 id.ident.to_string(),
                 local.init.as_ref().and_then(|i| send(&i.expr)),
@@ -105,6 +107,9 @@ impl<'a> Visit<'a> for FlowIndex {
                 }
             }
             Expr::Assign(a) => {
+                if let Some(id) = name(&a.left) {
+                    self.write(&id);
+                }
                 let mut rhs = &*a.right;
                 if let Expr::MethodCall(m) = rhs {
                     if m.method == "cloned" || m.method == "clone" {
@@ -160,9 +165,6 @@ impl FlowIndex {
                 if method == "set_request_items" || method == "request_items" {
                     self.calls.entry(key).or_default().request =
                         args.first().and_then(|arg| name(arg));
-                }
-                if method == "set_exclusive_start_key" || method == "exclusive_start_key" {
-                    self.calls.entry(key).or_default().cursor = true;
                 }
             }
         }

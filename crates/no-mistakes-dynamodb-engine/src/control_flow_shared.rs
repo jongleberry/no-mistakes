@@ -26,7 +26,10 @@ impl FlowIndex {
         let returned = direct_return || response.returned;
         match fact.operation {
             DynamoOpKind::PaginateQuery | DynamoOpKind::PaginateScan => {
-                fact.pagination = pagination(take || scope.bounded)
+                fact.pagination = pagination(
+                    take || (fact.language == crate::facts::DynamoLanguage::TypeScript
+                        && scope.bounded),
+                )
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
                 fact.pagination =
@@ -55,7 +58,12 @@ impl FlowIndex {
                 } else if response.request.is_some() && response.subset == response.request {
                     fact.retry = retry(scope);
                     Batch::HandledOnlyUnprocessed
-                } else if response.fixed_request {
+                } else if response.fixed_request
+                    || response
+                        .request
+                        .as_ref()
+                        .is_some_and(|name| !scope.writes.contains(name))
+                {
                     fact.retry = Retry::RetryingFullBatch;
                     Batch::RetriedFullBatch
                 } else {

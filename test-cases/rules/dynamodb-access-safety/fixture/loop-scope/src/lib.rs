@@ -40,3 +40,19 @@ async fn separate_batches(client: &aws_sdk_dynamodb::Client, a: Queue, b: Queue)
     consume(first.unprocessed_items());
     let _ = client.batch_write_item().set_request_items(b).send().await.unwrap();
 }
+
+async fn nested(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, original: Queue) {
+    for _ in 0..3 {
+        let _ = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().collect::<Vec<_>>().await;
+        let _ = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().take(2).collect::<Vec<_>>().await;
+    }
+    while cursor.is_some() {
+        let builder = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor);
+        let page = builder.send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+    }
+    loop {
+        let reply = client.batch_write_item().set_request_items(original.clone()).send().await.unwrap();
+        consume(reply.unprocessed_items());
+    }
+}

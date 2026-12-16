@@ -35,8 +35,8 @@ impl<'a> RustCollector<'a> {
                     line,
                     op,
                 );
-                let (built, _) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
-                self.finish_fact(built, &chain, chain_paginator);
+                let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
+                self.finish_fact(built, &chain, chain_paginator, accum.cursor);
                 self.visit_chain_subexprs(root, &chain);
                 return true;
             }
@@ -46,8 +46,8 @@ impl<'a> RustCollector<'a> {
                 if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
                 {
                     if !is_collect || saved_pag || chain_paginator {
-                        let (built, _) = self.build_chain_fact(saved, accum, &chain);
-                        self.finish_fact(built, &chain, saved_pag || chain_paginator);
+                        let (built, accum) = self.build_chain_fact(saved, accum, &chain);
+                        self.finish_fact(built, &chain, saved_pag || chain_paginator, accum.cursor);
                         self.visit_chain_subexprs(root, &chain);
                         return true;
                     }
@@ -97,7 +97,7 @@ impl<'a> RustCollector<'a> {
             op,
         );
         fact.via_wrapper = Some(name);
-        self.finish_fact(fact, &[], false);
+        self.finish_fact(fact, &[], false, false);
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
         for arg in &call.args {

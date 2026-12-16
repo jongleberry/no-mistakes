@@ -15,6 +15,7 @@ pub(crate) struct Response {
 #[derive(Default)]
 pub(crate) struct Loop {
     pub bounded: bool,
+    pub writes: rustc_hash::FxHashSet<String>,
     pub retry: bool,
     pub backoff: bool,
     pub cursor: bool,
@@ -56,13 +57,26 @@ impl FlowIndex {
 
     pub fn observe(&mut self, name: &str, field: &str) {
         if let Some(response) = self.response(name) {
-            match field {
-                "Items" | "items" => response.items = true,
-                "LastEvaluatedKey" | "last_evaluated_key" => response.token = true,
-                "UnprocessedKeys" | "UnprocessedItems" | "unprocessed_keys"
-                | "unprocessed_items" => response.unprocessed = true,
-                _ => {}
+            response.observe(field);
+        }
+    }
+
+    pub fn write(&mut self, name: &str) {
+        if let Some(scope) = self.active() {
+            scope.writes.insert(name.to_string());
+        }
+    }
+}
+
+impl Response {
+    pub fn observe(&mut self, field: &str) {
+        match field {
+            "Items" | "items" => self.items = true,
+            "LastEvaluatedKey" | "last_evaluated_key" => self.token = true,
+            "UnprocessedKeys" | "UnprocessedItems" | "unprocessed_keys" | "unprocessed_items" => {
+                self.unprocessed = true
             }
+            _ => {}
         }
     }
 }

@@ -1,11 +1,10 @@
-use super::const_scope::unwrap_call_start;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BindingPattern, BlockStatement, CallExpression,
-    DoWhileStatement, Expression, ForInStatement, ForOfStatement, ForStatement, FunctionBody,
-    IfStatement, ObjectExpression, ObjectPropertyKind, Program, ReturnStatement,
-    StaticMemberExpression, TryStatement, VariableDeclarator, WhileStatement,
+    AssignmentExpression, BlockStatement, CallExpression, DoWhileStatement, Expression,
+    ForInStatement, ForOfStatement, ForStatement, FunctionBody, IfStatement, ObjectExpression,
+    ObjectPropertyKind, Program, ReturnStatement, StaticMemberExpression, TryStatement,
+    VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -53,31 +52,12 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         walk::walk_variable_declarator(self, decl);
-        if let BindingPattern::BindingIdentifier(id) = &decl.id {
-            self.bind(
-                id.name.to_string(),
-                decl.init
-                    .as_ref()
-                    .and_then(unwrap_call_start)
-                    .map(|s| s as usize),
-            );
-        }
+        self.declare_response(decl);
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(target) = &expr.left {
-            if let Expression::StaticMemberExpression(member) = unwrap_ast(&expr.right) {
-                if matches!(
-                    member.property.name.as_str(),
-                    "UnprocessedItems" | "UnprocessedKeys"
-                ) {
-                    if let Some(response) = name(&member.object).and_then(|id| self.response(&id)) {
-                        response.subset = Some(target.name.to_string());
-                    }
-                }
-            }
-        }
         walk::walk_assignment_expression(self, expr);
+        self.assign_response(expr);
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
@@ -153,7 +133,15 @@ impl<'a> Visit<'a> for FlowIndex {
             scope.bounded |=
                 super::bounds::exits(&stmt.consequent) && super::bounds::cap(&stmt.test, true);
         }
-        walk::walk_if_statement(self, stmt);
+        self.visit_expression(&stmt.test);
+        self.push();
+        self.visit_statement(&stmt.consequent);
+        self.pop();
+        if let Some(other) = &stmt.alternate {
+            self.push();
+            self.visit_statement(other);
+            self.pop();
+        }
     }
 
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {

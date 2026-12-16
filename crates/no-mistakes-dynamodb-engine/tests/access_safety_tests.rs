@@ -463,11 +463,21 @@ fn loop_evidence_belongs_to_one_send_and_its_innermost_loop() {
     assert!(keys.iter().all(|f| f.retry == Retry::None));
     let ts = operations("src/loops.ts");
     assert_eq!(ts[1].pagination, Page::BoundedLoop);
-    assert_eq!(ts[6].unprocessed, Batch::Unknown);
+    assert_eq!(ts[6].unprocessed, Batch::RetriedFullBatch);
     let rust = operations("src/lib.rs");
+    assert_eq!(ts[9].pagination, Page::UnboundedPaginator);
+    assert_eq!(ts[10].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(ts[11].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(ts[12].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(ts[13].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(ts[14].unprocessed, Batch::Unknown);
+    assert_eq!(rust[9].pagination, Page::UnboundedPaginator);
+    assert_eq!(rust[10].pagination, Page::BoundedLoop);
+    assert_eq!(rust[11].pagination, Page::UnboundedPaginator);
+    assert_eq!(rust[12].unprocessed, Batch::RetriedFullBatch);
     assert_eq!(rust[5].retry, Retry::BoundedWithBackoff);
     assert_eq!(rust[6].pagination, Page::BoundedLoop);
-    for ops in [ts, rust] {
+    for ops in [&ts[..9], &rust[..9]] {
         assert_eq!(ops.last().unwrap().unprocessed, Batch::Discarded);
     }
     for (ops, offset) in [(ts, 2), (operations("src/lib.rs"), 1)] {

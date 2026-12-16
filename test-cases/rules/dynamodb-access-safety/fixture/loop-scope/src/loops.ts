@@ -41,3 +41,29 @@ export async function separateBatches(a, b) {
   consume(first.UnprocessedItems);
   await client.send(new BatchWriteItemCommand({ RequestItems: b }));
 }
+
+export async function cursorPages(cursor) {
+  do {
+    const cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor });
+    const page = await client.send(cmd);
+    cursor = page.LastEvaluatedKey;
+  } while (cursor);
+}
+
+export async function assigned() {
+  let result;
+  result = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" }));
+  consume(result.Items);
+  result = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" }));
+  consume(result.Items, result.LastEvaluatedKey);
+  const { Items: rows } = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" }));
+  const { Items, LastEvaluatedKey } = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" }));
+  return { rows, Items, LastEvaluatedKey };
+}
+
+export async function transformed(queue) {
+  while (queue) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = transform(reply.UnprocessedItems);
+  }
+}

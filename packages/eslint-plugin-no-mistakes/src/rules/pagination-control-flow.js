@@ -44,14 +44,11 @@ function sharedLoops(exit, target) {
   for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (isLoop(node)) loops.add(node);
   }
-  let inner = null;
-  let outer = null;
+  const shared = [];
   for (let node = target.parent; node && node !== owner; node = node.parent) {
-    if (!loops.has(node)) continue;
-    if (inner === null) inner = node;
-    outer = node;
+    if (loops.has(node)) shared.push(node);
   }
-  return { inner, outer };
+  return shared;
 }
 
 // A jump inside a handler can leave toward the comparison even when a later return or throw

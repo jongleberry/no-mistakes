@@ -301,3 +301,210 @@ async function appendThrowNestedUnbracedLoopFallbackReturn(groups) {
       return { hasNext: false };
     }
 }
+async function appendThrowCatchMiddleLoopRecovery(batches, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const batch of batches)
+    if (batch) {
+      for (const group of batch) {
+        try {
+          for (const mode of group) {
+            try {
+              if (mode === "preview") {
+                page.rows.push({ summary: true });
+                throw new Error("preview");
+              }
+              return { hasNext: page.rows.length === 25 };
+            } catch (error) {
+              if (retry) throw error;
+            }
+            return { hasNext: false };
+          }
+        } catch {}
+      }
+      return { hasNext: false };
+    }
+}
+async function appendThrowCatchMiddleLoopFallbackReturn(batches, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const batch of batches)
+    if (batch) {
+      for (const group of batch) {
+        try {
+          for (const mode of group) {
+            try {
+              if (mode === "preview") {
+                page.rows.push({ summary: true });
+                throw new Error("preview");
+              }
+              return { hasNext: page.rows.length === 25 };
+            } catch (error) {
+              if (retry) throw error;
+            }
+            return { hasNext: false };
+          }
+        } catch {}
+        return { hasNext: false };
+      }
+      return { hasNext: false };
+    }
+}
+async function appendThrowFinallyCleanupOuterRecovery(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          if (mode === "preview") JSON.parse(mode);
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowFinallyCleanupWithoutRecovery(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      if (mode === "preview") {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      }
+      return { hasNext: page.rows.length === 25 };
+    } catch {
+    } finally {
+      if (mode === "preview") JSON.parse(mode);
+    }
+    return { hasNext: false };
+  }
+}
+async function appendThrowFinallyCleanupLocalCatch(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            if (mode === "preview") JSON.parse(mode);
+          } catch {}
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowAwaitFallbackLocalCatch(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {}
+        try {
+          return await recover();
+        } catch {
+          return { hasNext: false };
+        }
+      }
+    } catch {}
+}
+async function appendThrowAwaitCatchFallthrough(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {}
+        try {
+          return await recover();
+        } catch {}
+      }
+    } catch {}
+}
+async function appendThrowHandlerCatchFallthrough(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      if (mode === "preview") {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      }
+      return { hasNext: page.rows.length === 25 };
+    } catch {
+      try {
+        return await recover();
+      } catch {}
+    }
+  }
+}
+async function appendThrowIntermediateFinallyOuterRecovery(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups) {
+    try {
+      try {
+        for (const mode of group) {
+          try {
+            if (mode === "preview") {
+              page.rows.push({ summary: true });
+              throw new Error("preview");
+            }
+            return { hasNext: page.rows.length === 25 };
+          } catch {}
+          return { hasNext: false };
+        }
+      } finally {
+        JSON.parse("cleanup");
+      }
+    } catch {}
+  }
+}
+async function appendThrowIntermediateFinallyWithoutRecovery(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups) {
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {}
+        return { hasNext: false };
+      }
+    } finally {
+      JSON.parse("cleanup");
+    }
+  }
+}

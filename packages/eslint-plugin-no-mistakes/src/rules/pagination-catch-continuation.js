@@ -14,11 +14,58 @@ const {
 // Awaited or called expressions can complete abruptly even without a literal throw. That
 // matters only when an enclosing catch can recover the completion before a fallback return.
 function completionMayThrow(statement) {
-  return (
-    hasStatement(statement, "AwaitExpression") ||
-    hasStatement(statement, "CallExpression") ||
-    hasStatement(statement, "NewExpression")
-  );
+  if (!statement || typeof statement.type !== "string" || /Function/.test(statement.type)) {
+    return false;
+  }
+  if (
+    statement.type === "AwaitExpression" ||
+    statement.type === "CallExpression" ||
+    statement.type === "NewExpression"
+  ) {
+    return true;
+  }
+  if (statement.type === "TryStatement") {
+    if (completionMayThrow(statement.finalizer)) return true;
+    if (statement.handler === null) return completionMayThrow(statement.block);
+    return completionMayThrow(statement.handler.body);
+  }
+  return Object.keys(statement).some((key) => {
+    if (key === "parent") return false;
+    const value = statement[key];
+    return Array.isArray(value)
+      ? value.some((child) => completionMayThrow(child))
+      : completionMayThrow(value);
+  });
+}
+
+function statementCompletionMayThrow(statement) {
+  return statement !== null && (mayThrow(statement) || completionMayThrow(statement));
+}
+
+function catchMayCompleteNormally(statement) {
+  if (!statement || typeof statement.type !== "string" || /Function/.test(statement.type)) {
+    return false;
+  }
+  if (
+    statement.type === "TryStatement" &&
+    statement.handler !== null &&
+    (!statement.finalizer || !alwaysExits(statement.finalizer)) &&
+    statementCompletionMayThrow(statement.block) &&
+    !alwaysExits(statement.handler.body)
+  ) {
+    return true;
+  }
+  return Object.keys(statement).some((key) => {
+    if (key === "parent") return false;
+    const value = statement[key];
+    return Array.isArray(value)
+      ? value.some((child) => catchMayCompleteNormally(child))
+      : catchMayCompleteNormally(value);
+  });
+}
+
+function exitSurvivesLocalRecovery(statement) {
+  return alwaysExits(statement) && !catchMayCompleteNormally(statement);
 }
 
 // A catch that merely falls through repeats the loop only when the continuation after its
@@ -38,22 +85,27 @@ function continuationScan(statements, index) {
     ) {
       return "unclear";
     }
-    if (alwaysReturns(statement)) return exitKind;
+    if (alwaysReturns(statement) && !catchMayCompleteNormally(statement)) return exitKind;
   }
   return "none";
 }
 
-function continuationExitPreventsRepeat(caught, innerLoop, outerLoop) {
+function continuationExitPreventsRepeat(caught, loops) {
+  const innerLoop = loops[0];
+  const outerLoop = loops[loops.length - 1];
   if (innerLoop.body?.type !== "BlockStatement") {
     return false;
   }
+  const loopBodies = new Set(loops.map((loop) => loop.body));
   let current = caught;
   let scanContinuation = true;
-  let exitProven = alwaysExits(caught.handler.body);
+  let exitProven = exitSurvivesLocalRecovery(caught.handler.body);
   let exitMayThrow = false;
-  let recoveryMayThrow = mayThrow(caught.handler.body) || completionMayThrow(caught.handler.body);
+  let recoveryMayThrow =
+    statementCompletionMayThrow(caught.handler.body) ||
+    statementCompletionMayThrow(caught.finalizer);
   while (current !== outerLoop.body) {
-    if (current === innerLoop.body && !exitProven) return false;
+    if (loopBodies.has(current) && !exitProven) return false;
     const parent = current.parent;
     if (!parent) return false;
     if (scanContinuation && statementList(parent) !== null) {
@@ -69,13 +121,15 @@ function continuationExitPreventsRepeat(caught, innerLoop, outerLoop) {
     if (parent.type === "TryStatement" && parent.handler !== null && current === parent.block) {
       if (jumpMayReachTarget(parent.handler.body)) return false;
       const sensitive = recoveryMayThrow || exitMayThrow;
-      if (sensitive && !alwaysExits(parent.handler.body)) {
+      if (sensitive && !exitSurvivesLocalRecovery(parent.handler.body)) {
         exitProven = false;
         exitMayThrow = false;
         scanContinuation = true;
       }
-      recoveryMayThrow =
-        sensitive && (mayThrow(parent.handler.body) || completionMayThrow(parent.handler.body));
+      recoveryMayThrow = sensitive && statementCompletionMayThrow(parent.handler.body);
+    }
+    if (parent.type === "TryStatement" && current !== parent.finalizer) {
+      recoveryMayThrow ||= statementCompletionMayThrow(parent.finalizer);
     }
     current = parent;
   }
@@ -85,13 +139,14 @@ function continuationExitPreventsRepeat(caught, innerLoop, outerLoop) {
 function catchMayRepeatLoop(exit, target) {
   const caught = catchingTry(exit);
   if (caught === null) return false;
-  const { inner, outer } = sharedLoops(exit, target);
-  if (inner === null || !containsNode(inner, caught.handler)) return false;
+  const loops = sharedLoops(exit, target);
+  const inner = loops[0];
+  if (inner === undefined || !containsNode(inner, caught.handler)) return false;
   if (jumpMayReachTarget(caught.handler.body)) return true;
-  const handlerMayThrow = mayThrow(caught.handler.body) || completionMayThrow(caught.handler.body);
+  const handlerMayThrow = statementCompletionMayThrow(caught.handler.body);
   return (
-    (!alwaysExits(caught.handler.body) || handlerMayThrow) &&
-    !continuationExitPreventsRepeat(caught, inner, outer)
+    (!exitSurvivesLocalRecovery(caught.handler.body) || handlerMayThrow) &&
+    !continuationExitPreventsRepeat(caught, loops)
   );
 }
 

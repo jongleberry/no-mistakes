@@ -81,11 +81,39 @@ impl FlowIndex {
             binding,
             &mut FxHashSet::default(),
         );
-        self.possible_cursor_strips.extend(
-            calls
-                .into_iter()
-                .filter(|call| Some(*call) != self.excluded_cursor_origin),
-        );
+        for call in calls {
+            if Some(call) != self.excluded_cursor_origin {
+                self.mutations
+                    .entry(call)
+                    .or_default()
+                    .possible_cursor_strip = true;
+            }
+        }
+    }
+
+    fn returned_value(&mut self, value: &Expression<'_>) {
+        if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
+            let response = self.calls.entry(key).or_default();
+            response.returned = true;
+            if let Some(state) = self.mutations.get(&key) {
+                response.loss.unread |= state.removed;
+                response.loss.stripped |= state.stripped;
+                response.ambiguous_items |= state.possible_cursor_strip && state.read & CURSOR == 0;
+            }
+        }
+    }
+
+    pub(super) fn return_response(&mut self, stmt: &ReturnStatement<'_>) {
+        if let Some(value) = &stmt.argument {
+            self.returned_value(value);
+            if let Expression::ObjectExpression(obj) = value {
+                for prop in &obj.properties {
+                    if let ObjectPropertyKind::ObjectProperty(p) = prop {
+                        self.returned_value(&p.value);
+                    }
+                }
+            }
+        }
     }
 
     fn forwards_selected_cursor(&self, value: &Expression<'_>) -> bool {
@@ -138,11 +166,9 @@ impl FlowIndex {
                 );
                 complete
                     && calls.into_iter().all(|call| {
-                        !self.possible_cursor_strips.contains(&call)
-                            && self
-                                .mutations
-                                .get(&call)
-                                .is_none_or(|state| state.stripped & CURSOR == 0)
+                        self.mutations.get(&call).is_none_or(|state| {
+                            !state.possible_cursor_strip && state.stripped & CURSOR == 0
+                        })
                     })
             })
     }

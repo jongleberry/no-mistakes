@@ -79,3 +79,51 @@ export async function canClearOriginalCursor() {
   delete page.LastEvaluatedKey;
   return { items: original.Items, next: original.LastEvaluatedKey };
 }
+
+export async function discardsPageBeforeReturning(discard) {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  if (discard) {
+    delete page.LastEvaluatedKey;
+    return null;
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function returnsRefreshedPageSeparately(refresh) {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  const saved = page;
+  if (refresh) {
+    page = await client.send(primary);
+    return { items: page.Items, next: page.LastEvaluatedKey };
+  }
+  return { items: page.Items, next: saved.LastEvaluatedKey };
+}
+
+export async function savesCursorBeforeDeleting() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  const next = original.LastEvaluatedKey;
+  delete page.LastEvaluatedKey;
+  return { items, next };
+}
+
+export async function savesOnlyItemsBeforeDeleting() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  delete page.LastEvaluatedKey;
+  return { items, next: original.LastEvaluatedKey };
+}
+
+export async function forwardsOriginalAfterPossibleDelete() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return original;
+}

@@ -37,9 +37,8 @@ impl FlowIndex {
                 )
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
-                let possible_strip = response.items && self.possible_cursor_strips.contains(&call);
-                fact.ambiguous_pagination_response = (response.ambiguous_items || possible_strip)
-                    && !matches!(fact.limit, StaticValue::Known(1));
+                fact.ambiguous_pagination_response =
+                    response.ambiguous_items && !matches!(fact.limit, StaticValue::Known(1));
                 fact.pagination = if fact.in_loop
                     && response
                         .cursor
@@ -54,7 +53,7 @@ impl FlowIndex {
                     Pagination::SinglePageExplicit
                 } else if token {
                     Pagination::ContinuationTokenHandled
-                } else if response.items || lost {
+                } else if lost || (response.items && !response.ambiguous_items) {
                     Pagination::ContinuationTokenDropped
                 } else {
                     Pagination::Unknown

@@ -2,7 +2,6 @@ use super::super::{control_flow::name, literals::unwrap_ast};
 use crate::flow_index::{subset_mask, Binding, FlowIndex, CURSOR, ITEMS, KEYS};
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
-    ObjectPropertyKind, ReturnStatement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -133,7 +132,12 @@ impl FlowIndex {
         let response = self.calls.entry(key).or_default();
         if field == "Items" {
             state.pending_items |= state.read & CURSOR == 0;
+            response.ambiguous_items |= state.read & CURSOR == 0 && state.possible_cursor_strip;
             response.loss.unread |= state.removed & CURSOR;
+        }
+        if bit == CURSOR && state.possible_cursor_strip {
+            response.ambiguous_items |= state.pending_items;
+            return;
         }
         if state.stripped & bit == 0 {
             state.read |= bit;
@@ -141,36 +145,6 @@ impl FlowIndex {
                 state.pending_items = false;
             }
             response.observe(field);
-        }
-    }
-
-    fn returned_value(&mut self, value: &Expression<'_>) {
-        // Only credit a literal token returned directly, never a computed write target.
-        if let Expression::ComputedMemberExpression(member) = unwrap_ast(value) {
-            if matches!(member.static_property_name(), Some(key) if key == "LastEvaluatedKey") {
-                self.read_field(&member.object, "LastEvaluatedKey");
-            }
-        }
-        if let Some(Binding::Call(key)) = name(value).and_then(|id| self.binding(&id)) {
-            let response = self.calls.entry(key).or_default();
-            response.returned = true;
-            if let Some(state) = self.mutations.get(&key) {
-                response.loss.unread |= state.removed;
-                response.loss.stripped |= state.stripped;
-            }
-        }
-    }
-
-    pub(super) fn return_response(&mut self, stmt: &ReturnStatement<'_>) {
-        if let Some(value) = &stmt.argument {
-            self.returned_value(value);
-            if let Expression::ObjectExpression(obj) = value {
-                for prop in &obj.properties {
-                    if let ObjectPropertyKind::ObjectProperty(p) = prop {
-                        self.returned_value(&p.value);
-                    }
-                }
-            }
         }
     }
 

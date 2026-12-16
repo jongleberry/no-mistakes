@@ -46,7 +46,12 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.push();
+        let terminal = self.terminal;
+        if block.body.last().is_some_and(super::bounds::exits) {
+            self.terminal = self.current;
+        }
         walk::walk_block_statement(self, block);
+        self.terminal = terminal;
         self.pop();
     }
 
@@ -111,7 +116,7 @@ impl<'a> Visit<'a> for FlowIndex {
                 match prop_key_name(&prop.key).as_deref() {
                     Some("RequestItems") => {
                         let response = self.calls.entry(key).or_default();
-                        response.requests = vec![name(&prop.value)];
+                        response.requests = vec![name(&prop.value).map(|id| (id, None))];
                         response.fixed_request =
                             matches!(unwrap_ast(&prop.value), Expression::ObjectExpression(_));
                     }

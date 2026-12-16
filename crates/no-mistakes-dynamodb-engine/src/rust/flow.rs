@@ -52,7 +52,15 @@ fn cap(expr: &Expr, exit: bool) -> bool {
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_block(&mut self, block: &'a Block) {
         self.push();
+        let terminal = self.terminal;
+        if matches!(
+            block.stmts.last(),
+            Some(Stmt::Expr(Expr::Return(_) | Expr::Break(_), _))
+        ) {
+            self.terminal = self.current;
+        }
         visit::visit_block(self, block);
+        self.terminal = terminal;
         if let Some(Stmt::Expr(expr, None)) = block.stmts.last() {
             self.returned(expr);
         }
@@ -62,13 +70,34 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
         if let Pat::Ident(id) = &local.pat {
-            self.write(&id.ident.to_string());
+            self.declare(&id.ident.to_string(), id.ident.span().byte_range().start);
             let value = local.init.as_ref().and_then(|i| {
                 send(&i.expr)
                     .map(crate::flow_index::Binding::Call)
                     .or_else(|| super::control_flow::field(self, &i.expr))
             });
             self.bind_value(id.ident.to_string(), value);
+        }
+    }
+
+    fn visit_expr_for_loop(&mut self, node: &'a syn::ExprForLoop) {
+        self.visit_expr(&node.expr);
+        self.push();
+        super::control_flow::pattern(self, &node.pat);
+        self.visit_block(&node.body);
+        self.pop();
+    }
+
+    fn visit_expr_if(&mut self, branch: &'a syn::ExprIf) {
+        self.visit_expr(&branch.cond);
+        self.push();
+        if let Expr::Let(binding) = &*branch.cond {
+            super::control_flow::pattern(self, &binding.pat);
+        }
+        self.visit_block(&branch.then_branch);
+        self.pop();
+        if let Some((_, other)) = &branch.else_branch {
+            self.visit_expr(other);
         }
     }
 
@@ -81,9 +110,6 @@ impl<'a> Visit<'a> for FlowIndex {
                 let scope = self.loops.entry(key).or_default();
                 match expr {
                     Expr::ForLoop(f) => {
-                        let mut names = Vec::new();
-                        super::bindings::collect_pat_idents(&f.pat, &mut names);
-                        scope.writes.extend(names);
                         scope.retry = matches!(&*f.pat, Pat::Ident(id) if id.ident == "attempt");
                         scope.bounded = matches!(&*f.expr, Expr::Range(r) if r.end.is_some())
                             || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
@@ -111,14 +137,18 @@ impl<'a> Visit<'a> for FlowIndex {
                 }
             }
             Expr::Assign(a) => {
-                if let Some(id) = name(&a.left) {
-                    self.write(&id);
+                visit::visit_expr_assign(self, a);
+                if let Some(target) = name(&a.left) {
+                    self.write(&target);
+                    let value = send(&a.right)
+                        .map(crate::flow_index::Binding::Call)
+                        .or_else(|| super::control_flow::field(self, &a.right));
+                    if let Some(source) = value {
+                        self.copy_field(&target, source);
+                    }
+                    self.bind_value(target, value);
                 }
-                if let (Some(target), Some(value)) =
-                    (name(&a.left), super::control_flow::field(self, &a.right))
-                {
-                    self.copy_field(&target, value);
-                }
+                return;
             }
             Expr::Call(c) => {
                 if let (Some(scope), Expr::Path(path)) = (self.active(), &*c.func) {

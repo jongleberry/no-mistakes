@@ -50,14 +50,17 @@ pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall)
         let (_, chain) = super::builder::unwind_method_chain(expr);
         for (method, args, _) in chain {
             if method == "set_request_items" {
-                flow.calls.entry(key).or_default().requests =
-                    vec![args.first().and_then(|arg| name(arg))];
+                let input = args
+                    .first()
+                    .and_then(|arg| name(arg))
+                    .map(|id| flow.request(&id));
+                flow.calls.entry(key).or_default().requests = vec![input];
             } else if method == "request_items" {
-                flow.calls
-                    .entry(key)
-                    .or_default()
-                    .requests
-                    .push(args.get(1).and_then(|arg| name(arg)));
+                let input = args
+                    .get(1)
+                    .and_then(|arg| name(arg))
+                    .map(|id| flow.request(&id));
+                flow.calls.entry(key).or_default().requests.push(input);
             }
         }
     }
@@ -77,5 +80,15 @@ pub(super) fn field(flow: &FlowIndex, expr: &Expr) -> Option<crate::flow_index::
         }
         Expr::Path(_) => flow.binding(&name(expr)?),
         _ => None,
+    }
+}
+
+pub(super) fn pattern(flow: &mut FlowIndex, pat: &syn::Pat) {
+    use syn::spanned::Spanned;
+    let mut names = Vec::new();
+    super::bindings::collect_pat_idents(pat, &mut names);
+    for id in names {
+        flow.declare(&id, pat.span().byte_range().start);
+        flow.bind_value(id, None);
     }
 }

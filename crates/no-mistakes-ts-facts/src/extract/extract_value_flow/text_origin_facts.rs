@@ -88,7 +88,7 @@ impl ImportCollector {
 
 fn origin(expr: &Expression<'_>, value: &ValueExpression) -> Option<TextOrigin> {
     let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
-    if matches!(value, ValueExpression::Unknown) {
+    if matches!(value, ValueExpression::Unknown | ValueExpression::Scalar(_)) {
         return scalar_literal(expr).then(|| TextOrigin {
             literal: true,
             ..Default::default()

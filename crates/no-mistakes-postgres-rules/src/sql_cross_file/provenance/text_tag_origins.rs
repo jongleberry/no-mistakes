@@ -35,7 +35,9 @@ fn ordinary(
     state: &mut ProofState,
 ) -> bool {
     match value {
-        ValueExpression::Unknown => origin.is_some_and(|origin| origin.literal),
+        ValueExpression::Unknown | ValueExpression::Scalar(_) => {
+            origin.is_some_and(|origin| origin.literal)
+        }
         ValueExpression::Undefined | ValueExpression::Null => true,
         ValueExpression::Derived(parts) if members.is_empty() => {
             parts.iter().enumerate().all(|(index, part)| {

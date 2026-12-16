@@ -106,6 +106,7 @@ pub(in crate::integration_tests::test_config) fn filter_helpers<'a>(
 
 pub(super) fn imported_scope<'a>(
     program: &'a Program<'a>,
+    path: &std::path::Path,
     playwright: bool,
 ) -> (
     super::ExprMap<'a>,
@@ -123,7 +124,15 @@ pub(super) fn imported_scope<'a>(
     }
     let mut written = shared::reassigned_program_names(program);
     let original = bindings.clone();
-    crate::playwright::playwright_config::exclude_written(program, &mut bindings);
+    // An opaque call can mutate an array but only receives a copy of a primitive.
+    // Direct writes include initialized redeclarations, even for string literals.
+    crate::playwright::playwright_config::filter_runner_bindings(
+        program,
+        &mut bindings,
+        path,
+        None,
+        |name, direct| direct || !super::context::is_stable_primitive(name, &original, &written),
+    );
     written.extend(
         original
             .into_keys()

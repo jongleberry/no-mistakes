@@ -33,7 +33,7 @@ pub(in crate::integration_tests::test_config) fn exported_options_lookup<T>(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let (bindings, functions, reassigned) =
-        super::functions::imported_scope(program, ops.exclude_written_objects);
+        super::functions::imported_scope(program, path, ops.exclude_written_objects);
     let mut ctx = Context {
         is_test_object: ops.preserve_test_scope && parent.is_test_object,
         source,

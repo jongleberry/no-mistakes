@@ -102,7 +102,7 @@ pub(super) fn imported_function_options<T: Default>(
         let mut local_seen = BTreeSet::new();
         let mut object_seen = BTreeSet::new();
         let (bindings, functions, reassigned) =
-            functions::imported_scope(program, exclude_written_objects);
+            functions::imported_scope(program, &path, exclude_written_objects);
         let mut scoped = Context {
             is_test_object,
             source,

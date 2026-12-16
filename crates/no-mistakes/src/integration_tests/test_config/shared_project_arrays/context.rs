@@ -138,7 +138,11 @@ pub(in crate::integration_tests::test_config) fn written_binding_names(
     written
 }
 
-fn is_stable_primitive(name: &str, bindings: &ExprMap<'_>, reassigned: &BTreeSet<String>) -> bool {
+pub(super) fn is_stable_primitive(
+    name: &str,
+    bindings: &ExprMap<'_>,
+    reassigned: &BTreeSet<String>,
+) -> bool {
     let mut seen = BTreeSet::new();
     let mut current = name;
     while seen.insert(current) {

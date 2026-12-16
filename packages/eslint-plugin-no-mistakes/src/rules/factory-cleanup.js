@@ -81,6 +81,15 @@ function sameImport(context, variable, ref, prior) {
   );
 }
 
+function alwaysTruthy(value) {
+  return [
+    "FunctionExpression",
+    "ArrowFunctionExpression",
+    "ObjectExpression",
+    "ArrayExpression",
+  ].includes(value.type);
+}
+
 // A closure returned from try is constructed before cleanup. Its write
 // matters only when the caller invokes it before reading the binding.
 function returnedCleanup(context, variable, read, fallback, live, prior, definite) {
@@ -117,11 +126,12 @@ function returnedCleanup(context, variable, read, fallback, live, prior, definit
   )
     return "unknown";
   const source = importedValue(context, incoming);
-  if (!source && incoming.type !== "Literal") return "unknown";
+  if (!source && !alwaysTruthy(incoming) && incoming.type !== "Literal") return "unknown";
   const installed =
-    !source && (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
+    incoming.type === "Literal" &&
+    (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
   const result = installed ? "fallback" : "prior";
-  const origin = source ?? importedValue(context, fallback.right);
+  const origin = installed ? importedValue(context, fallback.right) : source;
   if (origin && simpleWrites(variable, 3)) {
     const body = closure.body;
     const only =
@@ -201,4 +211,4 @@ function protectedFallback(context, assignment, previous, variable, deferred) {
   }
 }
 
-module.exports = { deferredValue, protectedFallback, sameImport, returnedCleanup };
+module.exports = { alwaysTruthy, deferredValue, protectedFallback, sameImport, returnedCleanup };

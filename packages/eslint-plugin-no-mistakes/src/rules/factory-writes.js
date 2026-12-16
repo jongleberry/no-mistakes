@@ -5,6 +5,7 @@ const {
   protectedFallback,
   sameImport,
   returnedCleanup,
+  alwaysTruthy,
 } = require("./factory-cleanup");
 const { binding } = require("./local-policy");
 const { reachesExit, resetBefore } = require("./factory-paths");
@@ -104,14 +105,7 @@ function skippedFallback(entries, index, context, variable) {
     (assignment.operator === "??=" ? value.value != null : Boolean(value.value))
   )
     return definite(prior.ref, context.sourceCode.getAncestors(assignment));
-  return (
-    [
-      "FunctionExpression",
-      "ArrowFunctionExpression",
-      "ObjectExpression",
-      "ArrayExpression",
-    ].includes(value.type) && definite(prior.ref, context.sourceCode.getAncestors(assignment))
-  );
+  return alwaysTruthy(value) && definite(prior.ref, context.sourceCode.getAncestors(assignment));
 }
 
 function* reachingWrites(context, variable, id, cache, returns, live, invocations, iterations) {

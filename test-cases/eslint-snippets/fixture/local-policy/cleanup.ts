@@ -178,3 +178,13 @@ resetImport();
 discardImport();
 resetImport();
 export { resetImport };
+
+let tools = { run: spin };
+const unusedTools = (() => { try { return () => { tools = { run: local }; }; } finally { tools ??= { run: local }; } })();
+tools.run();
+
+let items = [spin];
+const clearItems = (() => { try { return () => { items = [local]; }; } finally { items ||= [local]; } })();
+items[0]();
+clearItems();
+items[0]();

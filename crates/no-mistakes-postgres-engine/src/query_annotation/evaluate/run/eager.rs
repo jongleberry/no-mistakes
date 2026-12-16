@@ -5,10 +5,10 @@ fn missing_prepared_eager_and_runtime_modules_remain_observed_on_cache_hits() {
     use super::super::super::module_cache::source_dependencies::SourceDependencies;
     use crate::query_annotation::{Expr, QueryAnnotationFileFacts};
 
-    let root = crate::test_support::rule_fixture_root("postgres-require-query-annotation")
-        .join("helper-tracing-source-prerequisites");
-    let path = root.join("cached.mts");
-    let broken = root.join("broken.mts");
+    let path =
+        crate::test_support::annotation_fixture("helper-tracing-source-prerequisites/cached.mts");
+    let broken =
+        crate::test_support::annotation_fixture("helper-tracing-source-prerequisites/broken.mts");
     let source = std::fs::read_to_string(&path).unwrap();
     let ts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, source| {
         no_mistakes_ts_facts::extract::extract_import_facts_from_program_with_source(

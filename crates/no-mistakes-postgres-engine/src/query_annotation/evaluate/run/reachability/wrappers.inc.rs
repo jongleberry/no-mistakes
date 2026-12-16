@@ -1,7 +1,8 @@
 #[test]
 fn prepared_callable_wrappers_preserve_existing_reachability() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres-facts/executed-source/control-flow-returned-entrypoint-wrappers.ts");
+    let path = crate::test_support::executed_source_fixture(
+        "control-flow-returned-entrypoint-wrappers.ts",
+    );
     let source = std::fs::read_to_string(&path).unwrap();
     let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
         query_annotation::collect(
@@ -54,8 +55,8 @@ fn prepared_callable_wrappers_preserve_existing_reachability() {
 
 #[test]
 fn prepared_branch_shadows_do_not_escape_global_callback() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../fixtures/postgres-facts/executed-source/control-flow-returned-entrypoint-static-branches.ts",
+    let path = crate::test_support::executed_source_fixture(
+        "control-flow-returned-entrypoint-static-branches.ts",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {

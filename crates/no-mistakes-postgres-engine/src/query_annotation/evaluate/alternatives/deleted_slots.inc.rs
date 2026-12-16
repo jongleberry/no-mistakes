@@ -1,7 +1,7 @@
 #[test]
 fn sequential_alternatives_discard_unreachable_deleted_slots() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-alternative-callback/src/deleted-state.cjs",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-alternative-callback/src/deleted-state.cjs",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);
@@ -61,8 +61,8 @@ fn sequential_alternatives_discard_unreachable_deleted_slots() {
 }
 #[test]
 fn retained_mapping_preserves_deleted_slots_after_alias_rebinding() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-alternative-callback/src/disconnected-metadata.cjs",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-alternative-callback/src/disconnected-metadata.cjs",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);

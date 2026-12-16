@@ -4,8 +4,8 @@ use super::{
 };
 #[test]
 fn sloppy_formal_callback_writes_are_seen_after_escape_and_by_a_later_consumer() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-mapped-formal-callback/src/helper.cjs",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-mapped-formal-callback/src/helper.cjs",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);

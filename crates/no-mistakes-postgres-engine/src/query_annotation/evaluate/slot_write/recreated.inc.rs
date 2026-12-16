@@ -1,7 +1,7 @@
 #[test]
 fn recreated_deleted_slot_callback_runs_only_after_the_arguments_object_escapes() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-deleted-slot-callback/src/query.mts",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-deleted-slot-callback/src/query.mts",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);

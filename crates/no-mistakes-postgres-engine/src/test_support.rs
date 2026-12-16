@@ -19,6 +19,16 @@ pub(crate) fn rule_fixture_root(rule: &str) -> PathBuf {
         .join("fixture")
 }
 
+pub(crate) fn annotation_fixture(relative: &str) -> PathBuf {
+    rule_fixture_root("postgres-require-query-annotation").join(relative)
+}
+
+pub(crate) fn executed_source_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/executed-source")
+        .join(name)
+}
+
 pub(crate) struct FsSources;
 
 impl SourceAccess for FsSources {

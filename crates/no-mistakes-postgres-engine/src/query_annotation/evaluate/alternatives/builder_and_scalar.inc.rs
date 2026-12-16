@@ -1,7 +1,7 @@
 #[test]
 fn sequential_alternatives_discard_unreachable_builder_taint() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-alternative-callback/src/invalidated-state.mts",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-alternative-callback/src/invalidated-state.mts",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);
@@ -63,8 +63,8 @@ fn sequential_alternatives_discard_unreachable_builder_taint() {
 
 #[test]
 fn nested_scalar_joins_discard_sql_proof_but_keep_callback_references() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
-        "../../test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-live-binding/src/nested-scalars.cjs",
+    let path = crate::test_support::annotation_fixture(
+        "helper-tracing-live-binding/src/nested-scalars.cjs",
     );
     let source = std::fs::read_to_string(&path).unwrap();
     let options = EmbeddedSqlOptions::configured("@app/db", &[]);
@@ -129,21 +129,12 @@ fn nested_scalar_joins_discard_sql_proof_but_keep_callback_references() {
             ];
         let mut joined = original.clone();
         let current =
-            vec![
-                FxHashMap::from_iter([("value".into(), super::super::Value::Unknown)])
-                    .into(),
-            ];
+            vec![FxHashMap::from_iter([("value".into(), super::super::Value::Unknown)]).into()];
         alternatives::bindings::join_with_sql(&mut joined, &current, &original, false);
         if references {
-            assert!(matches!(
-                joined[0]["value"],
-                super::super::Value::Joined(_)
-            ));
+            assert!(matches!(joined[0]["value"], super::super::Value::Joined(_)));
         } else {
-            assert!(matches!(
-                joined[0]["value"],
-                super::super::Value::Unknown
-            ));
+            assert!(matches!(joined[0]["value"], super::super::Value::Unknown));
         }
     }
 }

@@ -32,7 +32,7 @@ mod visit_calls;
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 pub use file::{extract_ts_file_facts, extract_ts_program_facts};
 use imports::TsDynamoImports;
-use literals::{ConstBindings, StaticExpr, capture_static_expr};
+use literals::{capture_static_expr, ConstBindings, StaticExpr};
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;

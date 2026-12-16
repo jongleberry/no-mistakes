@@ -1,4 +1,4 @@
-use super::{PreparedDynamoFile, extract_ts_program_facts_with_bindings, has_ts_dynamodb_hint};
+use super::{extract_ts_program_facts_with_bindings, has_ts_dynamodb_hint, PreparedDynamoFile};
 use crate::facts::{DynamoFileFacts, DynamoLanguage};
 use oxc_ast::ast::Program;
 use std::path::Path;

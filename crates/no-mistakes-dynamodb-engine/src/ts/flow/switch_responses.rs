@@ -121,13 +121,16 @@ impl FlowIndex {
     }
 
     fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
+        let mut continues = true;
         for statement in statements {
-            self.visit_statement(statement);
-            if self.leaves_cursor_case(statement) {
-                return None;
+            // A declaration's body can run through an earlier call even when
+            // the declaration follows a terminal statement.
+            if continues || matches!(statement, Statement::FunctionDeclaration(_)) {
+                self.visit_statement(statement);
+                continues &= !self.leaves_cursor_case(statement);
             }
         }
-        Some(self.expression_state())
+        continues.then(|| self.expression_state())
     }
 
     pub(super) fn leaves_cursor_case(&self, statement: &Statement<'_>) -> bool {

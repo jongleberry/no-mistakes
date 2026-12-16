@@ -141,4 +141,6 @@ fn a_switch_break_preserves_both_possible_try_and_catch_origins() {
     assert_eq!(operations[15].pagination, Page::ContinuationTokenDropped);
     assert_eq!(operations[16].pagination, Page::ContinuationTokenHandled);
     assert_eq!(operations[17].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(operations[18].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(operations[19].pagination, Page::ContinuationTokenHandled);
 }

@@ -266,3 +266,28 @@ export async function finalizerBreakTargetsItsOwnSwitch(mode, cancel) {
   }
   return { items: page.Items, next: page.LastEvaluatedKey };
 }
+
+export async function callsHoistedHelperBeforeTerminalSwitch(mode, inner) {
+  switch (mode) {
+    default: {
+      const items = await loadItems();
+      const page = await loadPage();
+      switch (inner) {
+        case "skip":
+          return null;
+        default:
+          return { items, page };
+      }
+
+      async function loadItems() {
+        const page = await client.send(query);
+        return page.Items;
+      }
+
+      async function loadPage() {
+        const page = await client.send(query);
+        return { items: page.Items, next: page.LastEvaluatedKey };
+      }
+    }
+  }
+}

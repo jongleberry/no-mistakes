@@ -31,13 +31,19 @@ pub(crate) struct Fields {
     pub possible_cursor_strip: bool,
     pub known_cursor_target: bool,
     pub cursor_absent: bool,
+    pub cursor_handled_at_join: bool,
     pub attempted_cursor_read: bool,
     /// Some path consumed items without reading the corresponding cursor yet.
     pub pending_items: bool,
 }
 
 impl Fields {
+    pub fn cursor_accounted_for(&self) -> bool {
+        self.cursor_absent || self.cursor_handled_at_join || self.read & CURSOR != 0
+    }
+
     pub fn join(&mut self, other: Self) {
+        self.cursor_handled_at_join = self.cursor_accounted_for() && other.cursor_accounted_for();
         self.read &= other.read;
         self.removed |= other.removed;
         self.stripped |= other.stripped;

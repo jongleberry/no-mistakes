@@ -170,7 +170,7 @@ impl FlowIndex {
                 let Some(state) = self.mutations.get(&key) else {
                     return;
                 };
-                if state.read & CURSOR != 0 || state.attempted_cursor_read || state.cursor_absent {
+                if state.cursor_accounted_for() || state.attempted_cursor_read {
                     return;
                 }
                 let response = self.calls.entry(key).or_default();

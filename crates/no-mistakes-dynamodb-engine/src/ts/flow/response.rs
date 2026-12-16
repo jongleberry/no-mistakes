@@ -73,6 +73,7 @@ impl FlowIndex {
             state.removed |= fields & !state.read;
             state.stripped |= fields;
             state.cursor_absent &= fields & CURSOR == 0;
+            state.cursor_handled_at_join &= fields & CURSOR == 0;
             if state.pending_items {
                 self.calls.entry(key).or_default().loss.unread |= state.removed & CURSOR;
             }

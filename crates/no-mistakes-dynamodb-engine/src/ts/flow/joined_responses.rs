@@ -73,6 +73,7 @@ impl FlowIndex {
                 state.possible_cursor_strip = true;
                 state.known_cursor_target |= known_target;
                 state.cursor_absent = false;
+                state.cursor_handled_at_join = false;
             }
         }
     }

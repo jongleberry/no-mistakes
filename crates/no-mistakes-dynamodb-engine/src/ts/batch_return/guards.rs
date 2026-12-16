@@ -3,7 +3,7 @@ mod outcomes;
 pub(in crate::ts) use outcomes::LeftoversGuard;
 
 use super::{name, unwrap_ast};
-use crate::flow_index::{subset_mask, FlowIndex, Request};
+use crate::flow_index::{subset_mask, Binding, FlowIndex, Request};
 use oxc_ast::ast::Expression;
 use oxc_syntax::operator::LogicalOperator::{And, Or};
 use rustc_hash::FxHashSet;
@@ -36,7 +36,7 @@ impl FlowIndex {
             _ if self.absence_literal(test) => LeftoversGuard::literal(false),
             _ => {
                 let Some((source, on_true)) = self.leftovers_test(test) else {
-                    return LeftoversGuard::unknown(true);
+                    return LeftoversGuard::unknown(!self.read_only_count_filter(test));
                 };
                 let mut guard = LeftoversGuard::unknown(false);
                 let outcome = if on_true {
@@ -48,6 +48,41 @@ impl FlowIndex {
                 guard
             }
         }
+    }
+
+    fn read_only_count_filter(&self, test: &Expression<'_>) -> bool {
+        use oxc_syntax::operator::BinaryOperator::{
+            GreaterEqualThan, GreaterThan, LessEqualThan, LessThan, StrictEquality,
+            StrictInequality,
+        };
+        let Expression::BinaryExpression(expr) = unwrap_ast(test) else {
+            return false;
+        };
+        if !matches!(
+            expr.operator,
+            GreaterEqualThan
+                | GreaterThan
+                | LessEqualThan
+                | LessThan
+                | StrictEquality
+                | StrictInequality
+        ) {
+            return false;
+        }
+        [(&expr.left, &expr.right), (&expr.right, &expr.left)]
+            .into_iter()
+            .any(|(field, literal)| {
+                let Expression::StaticMemberExpression(member) = unwrap_ast(field) else {
+                    return false;
+                };
+                matches!(member.property.name.as_str(), "Count" | "ScannedCount")
+                    && matches!(unwrap_ast(literal), Expression::NumericLiteral(_))
+                    && name(&member.object)
+                        .and_then(|id| self.binding(&id))
+                        .is_some_and(|value| {
+                            matches!(value, Binding::Call(_) | Binding::ResponseAlternatives(_))
+                        })
+            })
     }
 
     fn leftovers_test(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {

@@ -376,3 +376,29 @@ export async function returnsItemsOnlyWhenCursorIsPresent() {
   if (page["LastEvaluatedKey"]) return page.Items;
   return page;
 }
+
+export async function joinsCursorSavedOrAbsent() {
+  const page = await client.send(primary);
+  let next;
+  if (page["LastEvaluatedKey"]) next = page.LastEvaluatedKey;
+  return { items: page.Items, next };
+}
+
+export async function cursorSavingBranchCanBeSkipped(saveCursor) {
+  const page = await client.send(primary);
+  let next;
+  if (page["LastEvaluatedKey"] && saveCursor) next = page.LastEvaluatedKey;
+  return { items: page.Items, next };
+}
+
+export async function checksCountAfterProvingCursorAbsent() {
+  const page = await client.send(primary);
+  if (!page["LastEvaluatedKey"] && page.Count > 0) return page.Items;
+  return page;
+}
+
+export async function callsEffectAfterProvingCursorAbsent(makeCursor) {
+  const page = await client.send(primary);
+  if (!page["LastEvaluatedKey"] && makeCursor(page)) return page.Items;
+  return page;
+}

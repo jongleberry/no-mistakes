@@ -35,6 +35,18 @@ function loader(context, callee) {
   return origin?.name === "createRequire" && ["module", "node:module"].includes(origin.source);
 }
 
+// Only a direct const binding preserves the literal through every loop pass.
+function guardLiteral(context, node) {
+  let value = unwrap(node);
+  if (value.type === "Identifier") {
+    const defs = binding(context, value)?.defs;
+    const def = defs?.length === 1 ? defs[0] : null;
+    if (def?.parent?.kind !== "const" || def.node.id.type !== "Identifier") return;
+    value = unwrap(def.node.init);
+  }
+  if (value?.type === "Literal" && !value.regex) return value;
+}
+
 // Trace a requested property path backwards. A call marker consumes one wrapper
 // return, keeping a factory's result distinct from the factory itself.
 
@@ -114,10 +126,20 @@ function traceFactory(context, target, returns, node, exporting, writes) {
         return trace(value.right, path);
       case "SequenceExpression":
         return trace(value.expressions.at(-1), path);
-      case "LogicalExpression":
-        return trace(value.left, path) || trace(value.right, path);
-      case "ConditionalExpression":
+      case "LogicalExpression": {
+        const left = guardLiteral(context, value.left);
+        if (!left) return trace(value.left, path) || trace(value.right, path);
+        const takeRight =
+          value.operator === "??"
+            ? left.value == null
+            : Boolean(left.value) === (value.operator === "&&");
+        return takeRight && trace(value.right, path);
+      }
+      case "ConditionalExpression": {
+        const test = guardLiteral(context, value.test);
+        if (test) return trace(test.value ? value.consequent : value.alternate, path);
         return trace(value.consequent, path) || trace(value.alternate, path);
+      }
       case "MemberExpression":
         return trace(value.object, [key(context, value), ...path]);
       case "ImportExpression":

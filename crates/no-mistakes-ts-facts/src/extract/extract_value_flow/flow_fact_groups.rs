@@ -34,6 +34,9 @@ pub struct CallbackFacts {
     pub suspended_installers: FxHashSet<CallableId>,
     /// Writers reachable before a mandatory suspension on a direct call.
     pub promise_writers: FxHashSet<CallableId>,
+    /// Reference offsets for local const receivers with an inline fallback.
+    /// A third reference invalidates the two-projection proof.
+    pub paired_object_reads: FxHashMap<usize, FxHashMap<String, Vec<u32>>>,
     /// A private callable referenced more than once may also reach an override.
     pub reused_callables: FxHashMap<usize, FxHashSet<String>>,
     /// Callback projections keyed by call span and normalized argument index.

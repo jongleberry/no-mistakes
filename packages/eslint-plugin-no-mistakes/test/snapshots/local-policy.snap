@@ -1,4 +1,26 @@
 {
+  "member-guards.ts": [
+    [
+      26,
+      5,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      35,
+      5,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      44,
+      5,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      53,
+      5,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "member-cleanup.ts": [
     [
       14,

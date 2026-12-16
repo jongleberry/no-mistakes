@@ -57,6 +57,7 @@ fn supplied_on_target_branch(
     let ValueExpression::Named {
         scope: Some(scope),
         name,
+        offset,
         ..
     } = other.as_ref()
     else {
@@ -66,6 +67,17 @@ fn supplied_on_target_branch(
         return false;
     };
     let values = &ts.value_flow;
+    // A private fallback is reachable through an escaped receiver. Require
+    // exactly the callee and argument reads, even across closure boundaries.
+    let ValueExpression::Named { offset: callee_read, .. } = root.as_ref() else {
+        return false;
+    };
+    if !values.callbacks.paired_object_reads.get(scope)
+        .and_then(|names| names.get(name))
+        .is_some_and(|reads| reads.as_slice() == [*callee_read, *offset])
+    {
+        return false;
+    }
     if [
         &values.receiver_mutations,
         &values.possible_receiver_mutations,

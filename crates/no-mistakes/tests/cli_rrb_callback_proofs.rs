@@ -124,6 +124,7 @@ fn query_reached_per_item_startup_defaults_check_json_snapshot() {
         "init-bin-entry",
         "default-literal",
         "default-correlated",
+        "default-escapes",
     ]
     .map(|name| {
         rule(

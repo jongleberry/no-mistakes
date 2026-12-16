@@ -27,6 +27,7 @@ fn visit_statements_with_receiver_region<'a>(
     collector: &mut ImportCollector,
     statements: &oxc_allocator::Vec<'a, Statement<'a>>,
 ) {
+    collector.register_paired_objects(statements);
     if !collector
         .receiver_conditional_region
         .is_some_and(|(_, admitted)| admitted == u32::MAX)

@@ -128,7 +128,14 @@ impl WorkspaceMap {
     ) -> Option<PathBuf> {
         if specifier.starts_with('#') {
             let package = self.nearest_package(importing_file)?;
-            return package.resolve_import_for_load(specifier, visible_files, load);
+            let target = package.import_target(specifier, load)?;
+            if target.starts_with("./") {
+                return resolve_workspace_path(
+                    &normalize_path(&package.dir.join(target)),
+                    visible_files,
+                );
+            }
+            return self.resolve_specifier_inner(&target, visible_files, load);
         }
         self.resolve_specifier_inner(specifier, visible_files, load)
     }

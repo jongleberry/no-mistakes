@@ -427,3 +427,40 @@ fn unresolved_workspace_candidates_scan_the_selected_load_export() {
         assert!(!visited.contains(other), "{load:?}: {visited:?}");
     }
 }
+
+#[test]
+fn ordered_imports_keep_the_last_block_or_error_and_redirect_with_the_load_kind() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/json-asset-bindings/node-condition/catalog");
+    let dir = normalize_path(&dir);
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.join("ordered-manifest.txt")).unwrap()).unwrap();
+    let imports = &manifest["imports"];
+    let load = WorkspaceLoadKind::Require;
+    assert!(matches!(
+        package_target(&imports["#blocked"], load, true),
+        PackageTarget::Blocked
+    ));
+    assert!(matches!(
+        package_target(&imports["#invalid"], load, true),
+        PackageTarget::Invalid
+    ));
+    let map = WorkspaceMap::from_packages(vec![WorkspacePackage {
+        name: "@fixture/dual-catalog".to_string(),
+        dir: dir.clone(),
+        entry: Some(dir.join("normalize.ts")),
+        exports: Some(manifest["exports"].clone()),
+        imports: Some(imports.clone()),
+    }]);
+    for (specifier, expected) in [
+        ("#raw", "unrelated.ts"),
+        ("#local", "normalize.ts"),
+        ("#unmatched", "normalize.ts"),
+    ] {
+        assert_eq!(
+            map.resolve_specifier_from_for_load(specifier, &dir.join("normalize.ts"), load),
+            Some(dir.join(expected)),
+            "{specifier}"
+        );
+    }
+}

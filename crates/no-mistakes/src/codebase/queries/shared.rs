@@ -123,7 +123,7 @@ impl Target {
                     .as_ref()
                     .clone(),
             );
-        let workspace = self.dataset.workspace();
+        let workspace = self.dataset.workspace().for_reverse_queries();
         let tsconfig_catalog = match &self.explicit_tsconfig {
             Some(path) => crate::codebase::ts_resolver::TsConfigCatalog::forced(
                 &self.root,

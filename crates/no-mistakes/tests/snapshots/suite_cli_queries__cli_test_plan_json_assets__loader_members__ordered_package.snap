@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_loader_members.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "import": [
+    {
+      "file": "catalog/import.ts",
+      "allResolve": true,
+      "imports": [
+        {
+          "specifier": "@fixture/dual-catalog",
+          "kind": "static",
+          "status": "resolved",
+          "resolved": "catalog/normalize.ts",
+          "computed": false
+        },
+        {
+          "specifier": "#raw",
+          "kind": "static",
+          "status": "resolved",
+          "resolved": "catalog/normalize.ts",
+          "computed": false
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "files": [
+        "catalog/normalize.ts"
+      ],
+      "diagnostics": []
+    }
+  ],
+  "require": [
+    {
+      "file": "catalog/require.ts",
+      "allResolve": true,
+      "imports": [
+        {
+          "specifier": "@fixture/dual-catalog",
+          "kind": "require",
+          "status": "resolved",
+          "resolved": "catalog/unrelated.ts",
+          "computed": false
+        },
+        {
+          "specifier": "#raw",
+          "kind": "require",
+          "status": "resolved",
+          "resolved": "catalog/unrelated.ts",
+          "computed": false
+        }
+      ],
+      "unresolved": []
+    },
+    {
+      "files": [
+        "catalog/unrelated.ts"
+      ],
+      "diagnostics": []
+    }
+  ]
+}

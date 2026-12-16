@@ -20,6 +20,15 @@ impl WorkspacePackage {
     }
 
     fn root_base_for_load(&self, load: WorkspaceLoadKind) -> Option<PathBuf> {
+        if let Some(exports) = &self.exports {
+            let root = exports.get(".").unwrap_or(exports);
+            if matches!(
+                package_target(root, load, false),
+                PackageTarget::Blocked | PackageTarget::Invalid
+            ) {
+                return None;
+            }
+        }
         if load == WorkspaceLoadKind::Import {
             return self.entry.clone();
         }
@@ -45,18 +54,7 @@ impl WorkspacePackage {
         self.root_base_for_load(load)
     }
 
-    fn resolve_import_for_load(
-        &self,
-        specifier: &str,
-        visible_files: Option<&dyn VisiblePathLookup>,
-        load: WorkspaceLoadKind,
-    ) -> Option<PathBuf> {
-        resolve_workspace_path(&self.import_base_for_load(specifier, load)?, visible_files)
-    }
-
-    fn import_base_for_load(&self, specifier: &str, load: WorkspaceLoadKind) -> Option<PathBuf> {
-        let imports = self.imports.as_ref()?;
-        let target = resolve_export_subpath_for_load(imports, specifier, load)?;
-        Some(normalize_path(&self.dir.join(target)))
+    fn import_target(&self, specifier: &str, load: WorkspaceLoadKind) -> Option<String> {
+        resolve_export_subpath_for_load(self.imports.as_ref()?, specifier, load)
     }
 }

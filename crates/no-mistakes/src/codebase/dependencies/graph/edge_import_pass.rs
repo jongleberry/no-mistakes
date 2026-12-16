@@ -152,13 +152,18 @@ fn literal_require_export(
     };
     let root = exports.get(".").unwrap_or(exports);
     let entry = match root.as_object() {
-        Some(map)
-            if map
-                .keys()
-                .all(|key| matches!(key.as_str(), "import" | "require")) =>
-        {
-            root.get("require").and_then(serde_json::Value::as_str)
-        }
+        // A custom condition before require may win at runtime. Once a
+        // literal require wins, later conditions cannot change the result.
+        Some(map) => map
+            .iter()
+            .find(|(key, _)| *key != "import")
+            .and_then(|(key, value)| {
+                if key == "require" {
+                    value.as_str()
+                } else {
+                    None
+                }
+            }),
         _ => root.as_str(),
     };
     entry

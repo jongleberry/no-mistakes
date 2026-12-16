@@ -1,0 +1,57 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_json_asset_loader_members.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "later-default": [
+    [
+      "display.test.ts"
+    ],
+    []
+  ],
+  "later-types": [
+    [
+      "display.test.ts"
+    ],
+    []
+  ],
+  "earlier-custom": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      }
+    ]
+  ],
+  "empty": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      }
+    ]
+  ],
+  "ordered": [
+    [
+      "display.test.ts",
+      "reader.test.ts"
+    ],
+    [
+      {
+        "type": "json-asset-key-fallback",
+        "message": "Using whole-file test selection for catalog/phrases.json: untraceable catalog namespace in reader.test.ts.",
+        "file": "catalog/phrases.json"
+      }
+    ]
+  ]
+}

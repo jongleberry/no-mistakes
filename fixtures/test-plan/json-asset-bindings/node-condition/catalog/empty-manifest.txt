@@ -1,0 +1,11 @@
+{
+  "name": "@fixture/dual-catalog",
+  "private": true,
+  "exports": {
+    ".": {
+      "import": "./normalize.ts",
+      "require": [],
+      "default": "./unrelated.ts"
+    }
+  }
+}

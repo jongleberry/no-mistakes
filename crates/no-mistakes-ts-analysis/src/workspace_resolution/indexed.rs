@@ -9,6 +9,7 @@ struct WorkspaceIndexes {
 pub struct IndexedWorkspaceMap {
     workspace: std::sync::Arc<WorkspaceMap>,
     indexes: std::sync::Arc<WorkspaceIndexes>,
+    reverse_workspace: Option<std::sync::Arc<WorkspaceMap>>,
     root_dependency_names: std::sync::Arc<std::collections::HashSet<String>>,
     manifest_dependency_names: std::sync::Arc<std::collections::BTreeMap<PathBuf, Vec<String>>>,
 }
@@ -47,6 +48,7 @@ impl IndexedWorkspaceMap {
         Self {
             workspace: std::sync::Arc::new(workspace),
             indexes: std::sync::Arc::new(indexes),
+            reverse_workspace: None,
             root_dependency_names: std::sync::Arc::new(root_dependency_names),
             manifest_dependency_names: std::sync::Arc::new(manifest_dependency_names),
         }
@@ -158,12 +160,17 @@ impl IndexedWorkspaceMap {
         load: WorkspaceLoadKind,
         use_candidate_root: bool,
     ) -> Option<PathBuf> {
-        if specifier.starts_with("#") {
-            let base = self
-                .nearest_package(importing_file?)?
-                .import_base_for_load(specifier, load)?;
-            return resolve_path(&base);
-        }
+        let redirect;
+        let specifier = if specifier.starts_with('#') {
+            let package = self.nearest_package(importing_file?)?;
+            redirect = package.import_target(specifier, load)?;
+            if redirect.starts_with("./") {
+                return resolve_path(&normalize_path(&package.dir.join(redirect)));
+            }
+            &redirect
+        } else {
+            specifier
+        };
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
         let base = match subpath {

@@ -70,6 +70,7 @@ fn load_from_files_with_sources(
     manifest_paths.sort();
 
     let mut packages = Vec::new();
+    let mut reverse_packages = Vec::new();
     let mut manifest_dependency_names = std::collections::BTreeMap::new();
     if visible.contains(&root_manifest) {
         manifest_dependency_names.insert(
@@ -98,8 +99,25 @@ fn load_from_files_with_sources(
             sorted_dependency_names(&package.dependency_names()),
         );
         if is_workspace {
-            if let Some(package) = workspace_package_from_json(&dir, package, Some(&visible)) {
-                packages.push(package);
+            let reverse_exports = package.exports.as_ref().map(reverse_target);
+            let reverse_imports = package.imports.as_ref().map(reverse_target);
+            if reverse_exports != package.exports || reverse_imports != package.imports {
+                let reverse = PackageJson {
+                    name: package.name.clone(),
+                    main: package.main.clone(),
+                    module: package.module.clone(),
+                    types: package.types.clone(),
+                    exports: reverse_exports,
+                    imports: reverse_imports,
+                    ..Default::default()
+                };
+                if let Some(projected) = workspace_package_from_json(&dir, reverse, Some(&visible))
+                {
+                    reverse_packages.push((packages.len(), projected));
+                }
+            }
+            if let Some(runtime) = workspace_package_from_json(&dir, package, Some(&visible)) {
+                packages.push(runtime);
             }
         }
     }
@@ -108,11 +126,28 @@ fn load_from_files_with_sources(
         WorkspaceMap { packages },
         metadata.root_dependency_names,
         manifest_dependency_names,
-    ))
+    )
+    .with_reverse_packages(reverse_packages))
 }
 
 fn sorted_dependency_names(names: &std::collections::HashSet<String>) -> Vec<String> {
     let mut names = names.iter().cloned().collect::<Vec<_>>();
     names.sort();
     names
+}
+
+// Reverse symbol queries have a separate compatibility contract. Project
+// unsupported targets as an unmatched object, so a later default still wins.
+fn reverse_target(value: &serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    match value {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .filter(|(key, _)| *key != "node")
+                .map(|(key, value)| (key.clone(), reverse_target(value)))
+                .collect(),
+        ),
+        Value::String(_) => value.clone(),
+        _ => Value::Object(Default::default()),
+    }
 }

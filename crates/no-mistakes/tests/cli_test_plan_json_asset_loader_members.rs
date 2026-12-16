@@ -325,3 +325,140 @@ fn assert_node_catalog_reader(root: &std::path::Path) {
         "untraceable catalog namespace in reader.test.ts",
     );
 }
+
+#[test]
+fn json_asset_ordered_require_proves_only_literal_non_matches() {
+    let mut reports = serde_json::Map::new();
+    for case in [
+        "later-default",
+        "later-types",
+        "earlier-custom",
+        "empty",
+        "ordered",
+    ] {
+        let fixture =
+            gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
+        let root = fixture.path();
+        let catalog = root.join("catalog");
+        std::fs::copy(
+            catalog.join(format!("{case}-manifest.txt")),
+            catalog.join("package.json"),
+        )
+        .unwrap();
+        let result = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+        if matches!(case, "later-default" | "later-types") {
+            assert_eq!(
+                selected(&result),
+                json!(["display.test.ts"]),
+                "{case}: {result:#}"
+            );
+            assert_eq!(result["warnings"], json!([]));
+        } else {
+            assert_eq!(
+                selected(&result),
+                json!(["display.test.ts", "reader.test.ts"]),
+                "{case}: {result:#}"
+            );
+        }
+        reports.insert(
+            case.to_string(),
+            json!([selected(&result), result["warnings"]]),
+        );
+    }
+    insta::assert_snapshot!(
+        "ordered_require",
+        serde_json::to_string_pretty(&reports).unwrap()
+    );
+}
+
+#[test]
+fn json_asset_ordered_package_graph_and_resolve_check_match_node() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
+    let root = fixture.path();
+    let catalog = root.join("catalog");
+    std::fs::copy(
+        catalog.join("ordered-manifest.txt"),
+        catalog.join("package.json"),
+    )
+    .unwrap();
+    let mut reports = serde_json::Map::new();
+    // Node import.meta.resolve and createRequire(import.meta.url).resolve
+    // select the same paths for the package self-reference and #raw.
+    for (op, expected) in [
+        ("import", "catalog/normalize.ts"),
+        ("require", "catalog/unrelated.ts"),
+    ] {
+        let probe = format!("catalog/{op}.ts");
+        std::fs::copy(catalog.join(format!("{op}-probe.txt")), root.join(&probe)).unwrap();
+        let query = |command: &str, extra: &[&str]| {
+            let output = super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
+                .current_dir(root)
+                .args([command, &probe, "--root", ".", "--format", "json"])
+                .args(extra)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+            serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+        };
+        let check = query("resolve-check", &[]);
+        assert_eq!(check["imports"].as_array().unwrap().len(), 2);
+        for row in check["imports"].as_array().unwrap() {
+            assert_eq!(row["resolved"], expected, "{row}");
+        }
+        let graph = query("dependencies", &["--projection", "paths"]);
+        assert_eq!(graph["files"], json!([expected]));
+        reports.insert(op.to_owned(), json!([check, graph]));
+    }
+    insta::assert_snapshot!(
+        "ordered_package",
+        serde_json::to_string_pretty(&reports).unwrap()
+    );
+}
+
+#[test]
+fn json_asset_ordered_exports_preserve_ordinary_direct_importers() {
+    let fixture =
+        gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/node-condition");
+    let root = fixture.path();
+    let catalog = root.join("catalog");
+    for (case, expected) in [
+        ("ordered", json!([])),
+        ("later-default", json!(["reader.test.ts"])),
+    ] {
+        std::fs::copy(
+            catalog.join(format!("{case}-manifest.txt")),
+            catalog.join("package.json"),
+        )
+        .unwrap();
+        for tests in [false, true] {
+            let mut command = super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"));
+            command.current_dir(root).args([
+                "importers",
+                "catalog/normalize.ts",
+                "--root",
+                ".",
+                "--json",
+            ]);
+            if tests {
+                command.arg("--tests");
+            }
+            let output = command.output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(report["directImporters"], expected, "{case}: {report}");
+            assert_eq!(
+                report["dependentsCount"],
+                expected.as_array().unwrap().len()
+            );
+        }
+    }
+}

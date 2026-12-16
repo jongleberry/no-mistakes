@@ -39,7 +39,6 @@ fn directly_selected_readers_preserve_exact_fixture_evidence() {
     );
 }
 
-
 #[test]
 fn confirmed_helper_path_accounts_for_fixture_despite_possible_short_read() {
     let plan = plan_cargo_in(

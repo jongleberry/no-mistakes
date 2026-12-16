@@ -107,11 +107,11 @@ fn confirmed_reachability(
             continue;
         };
         for (neighbor, kind) in neighbors {
-            if depth == 0
-                && *kind == EdgeKind::Resource
-                && neighbor
-                    .as_file()
-                    .is_some_and(|path| possible_readers.contains(path))
+            if *kind == EdgeKind::Resource
+                && (depth > 0
+                    || neighbor
+                        .as_file()
+                        .is_some_and(|path| possible_readers.contains(path)))
             {
                 continue;
             }

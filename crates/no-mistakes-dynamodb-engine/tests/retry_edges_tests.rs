@@ -12,14 +12,14 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/loop-scope/src");
     for (file, safe) in [
-        ("retry-edges.ts", &[32, 44, 64, 74, 91, 105, 111][..]),
+        ("retry-edges.ts", &[32, 44, 64, 74, 91, 105, 111, 140][..]),
         ("retry_edges.rs", &[15, 27][..]),
     ] {
         let path = root.join(file);
         let source = std::fs::read_to_string(&path).unwrap();
         let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
         let ops = &facts.operations;
-        assert_eq!(ops.len(), if file.ends_with(".ts") { 24 } else { 10 });
+        assert_eq!(ops.len(), if file.ends_with(".ts") { 25 } else { 10 });
         let (batches, pages) = ops.split_at(ops.len() - 2);
         for op in batches {
             if safe.contains(&op.line) {

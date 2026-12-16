@@ -13,7 +13,9 @@ impl FlowIndex {
             self.visit_catch_clause(handler);
         }
         let Some(block) = &stmt.finalizer else { return };
-        self.with_cleanup(stmt.span, |flow| {
+        // A continue inside this finalizer skips its remaining writes.
+        let protected = oxc_span::Span::new(stmt.span.start, block.span.start);
+        self.with_cleanup(protected, |flow| {
             flow.push();
             for statement in &block.body {
                 flow.visit_statement(statement);
@@ -32,7 +34,7 @@ impl FlowIndex {
                 if let Some(scope) = flow.active().filter(|_| assign.operator.is_assign()) {
                     if let Some(&value) = scope.copies.get(&request) {
                         for (at, edge) in &mut scope.carried {
-                            if (stmt.span.start as usize..block.span.start as usize).contains(at) {
+                            if (protected.start as usize..protected.end as usize).contains(at) {
                                 edge.insert(request.clone(), value);
                             }
                         }

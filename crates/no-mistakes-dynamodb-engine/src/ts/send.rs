@@ -52,25 +52,26 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
 }
 
 impl<'a> TsCollector<'a> {
+    // Module-level CommonJS bindings are imports too. Only inner scopes hide them.
+    pub(super) fn import_shadowed(&self, name: &str) -> bool {
+        self.command_var_scopes
+            .iter()
+            .skip(1)
+            .any(|scope| scope.contains_key(name))
+    }
+
     pub(super) fn metadata_command(&self, arg: &Expression<'_>) -> bool {
         let Expression::NewExpression(new) = unwrap_ast(arg) else {
             return false;
         };
-        // Top-level CommonJS imports also have a module-scope binding.
-        let shadowed = |name: &str| {
-            self.command_var_scopes
-                .iter()
-                .skip(1)
-                .any(|scope| scope.contains_key(name))
-        };
         match unwrap_ast(&new.callee) {
             Expression::Identifier(id) => {
-                !shadowed(id.name.as_str())
+                !self.import_shadowed(id.name.as_str())
                     && self.imports.metadata_commands.contains(id.name.as_str())
             }
             Expression::StaticMemberExpression(m) => {
                 super::metadata::is_non_item(m.property.name.as_str())
-                    && matches!(&m.object,Expression::Identifier(ns) if !shadowed(ns.name.as_str()) && self.imports.namespaces.contains(ns.name.as_str()))
+                    && matches!(&m.object,Expression::Identifier(ns) if !self.import_shadowed(ns.name.as_str()) && self.imports.namespaces.contains(ns.name.as_str()))
             }
             _ => false,
         }

@@ -57,7 +57,11 @@ impl TsCollector<'_> {
             let Expression::Identifier(id) = unwrap_ast(expr) else {
                 return None;
             };
-            self.imports.local_factories.get(id.name.as_str()).cloned()
+            let name = id.name.as_str();
+            if self.import_shadowed(name) {
+                return None;
+            }
+            self.imports.local_factories.get(name).cloned()
         };
         if let Some(receiver) = origin(&client.callee) {
             self.factory_pairs.push(Pair {

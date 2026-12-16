@@ -350,6 +350,9 @@ fn dynamodb_neutral_sender_resolves_only_the_sdk_factory_pair() {
         assert_eq!(json["files"].as_array().unwrap().len(), 1, "{json}");
         let sender = &json["files"][0];
         assert_eq!(sender["file"], "sender.ts");
-        assert_eq!(sender["unresolvedSendLines"], serde_json::json!([2, 16, 19]));
+        assert_eq!(
+            sender["unresolvedSendLines"],
+            serde_json::json!([2, 16, 19])
+        );
     }
 }

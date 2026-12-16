@@ -4,7 +4,6 @@ use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key
 use crate::statement_facts::{SqlParentEdge, SqlParentLinks, SqlRelationPresence as Presence};
 use sqlparser::ast::{AlterTableOperation as Op, ObjectType, Statement};
 use std::{collections::BTreeMap, sync::Arc};
-
 mod rename;
 use rename::{destination, rename};
 
@@ -72,6 +71,7 @@ impl TemporaryRelations {
         let pending = &mut self.state.pending_ddl;
         let parents = &mut pending.parents;
         let edge = |parent, attached, sequence, presence| SqlParentEdge {
+            original_parent: None,
             parent,
             attached,
             sequence,

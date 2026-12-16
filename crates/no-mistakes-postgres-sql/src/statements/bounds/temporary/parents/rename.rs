@@ -53,6 +53,7 @@ pub(super) fn rename(parents: &mut BTreeMap<String, SqlParentLinks>, old: &str, 
     for links in parents.values_mut() {
         for edge in &mut links.edges {
             if edge.parent == old {
+                edge.original_parent.get_or_insert_with(|| old.to_owned());
                 edge.parent = new.to_owned();
             }
         }

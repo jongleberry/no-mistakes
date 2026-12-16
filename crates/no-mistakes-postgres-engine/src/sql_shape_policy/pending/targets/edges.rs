@@ -13,6 +13,7 @@ pub(super) struct Links {
 fn endpoint(
     catalog: &SchemaCatalog,
     name: &str,
+    original: Option<&str>,
     edge: &SqlParentEdge,
     defaults: &[String],
     history: &[PendingChange],
@@ -29,7 +30,7 @@ fn endpoint(
         catalog,
         &edge.presence,
         path,
-        name,
+        original.unwrap_or(name),
         history.get(..edge.history_len)?,
         defaults,
     )?;
@@ -54,14 +55,21 @@ pub(super) fn resolve(
         if links.local {
             result.known.entry(child.clone()).or_default().local = true;
         }
-        actions.extend(links.edges.iter().map(|edge| (child, edge)));
+        actions.extend(links.edges.iter().map(|edge| (child, links.local, edge)));
     }
     // A bare child and a qualified child can denote the same relation.
-    actions.sort_by_key(|(_, edge)| edge.sequence);
-    for (child, edge) in actions {
+    actions.sort_by_key(|(_, _, edge)| edge.sequence);
+    for (child, local, edge) in actions {
         let (Some(child), Some(parent)) = (
-            endpoint(catalog, child, edge, defaults, history),
-            endpoint(catalog, &edge.parent, edge, defaults, history),
+            endpoint(catalog, child, None, edge, defaults, history),
+            endpoint(
+                catalog,
+                &edge.parent,
+                edge.original_parent.as_deref(),
+                edge,
+                defaults,
+                history,
+            ),
         ) else {
             // A role-dependent path may have attached or detached a namesake.
             // A suffix can weaken proof, never establish a link.
@@ -72,12 +80,9 @@ pub(super) fn resolve(
                 .insert(relation_suffix_key(&edge.parent).to_owned());
             continue;
         };
-        result
-            .known
-            .entry(child)
-            .or_default()
-            .edges
-            .insert(parent, edge.attached);
+        let resolved = result.known.entry(child).or_default();
+        resolved.local |= local;
+        resolved.edges.insert(parent, edge.attached);
     }
     result
 }

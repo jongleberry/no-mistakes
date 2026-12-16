@@ -1,0 +1,11 @@
+DROP TABLE public.saved;
+DROP TABLE public.dst;
+CREATE TABLE pg_temp.src(flag integer);
+CREATE TABLE public.saved(LIKE pg_temp.src);
+DISCARD ALL;
+ALTER TABLE public.saved ADD COLUMN IF NOT EXISTS flag boolean;
+CREATE TABLE pg_temp.src(other integer);
+CREATE TABLE public.dst(LIKE pg_temp.src);
+ALTER TABLE public.dst ADD COLUMN IF NOT EXISTS flag boolean;
+SELECT count(flag) FROM public.dst;
+SELECT count(flag) FROM public.saved;

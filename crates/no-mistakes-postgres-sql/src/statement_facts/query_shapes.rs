@@ -10,6 +10,8 @@ pub struct SqlParentLinks {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlParentEdge {
+    /// Resolve the original name against the edge inventory after a rename.
+    pub original_parent: Option<String>,
     pub parent: String,
     pub attached: bool,
     pub sequence: usize,
@@ -40,6 +42,7 @@ pub enum ColumnAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
+    pub implicit_temp_target: bool,
     pub creates_table: bool,
     /// Recovery can omit namespace changes such as ALTER TABLE SET SCHEMA.
     pub incomplete_history: bool,
@@ -65,6 +68,7 @@ pub struct PendingDdl {
     pub restored_default: bool,
     pub implicit_path: bool,
     pub changes: Arc<Vec<PendingChange>>,
+    pub temporary_resets: Arc<std::collections::BTreeSet<usize>>,
     /// A replayed file already contributes these changes to its catalog.
     pub committed_len: usize,
     /// Statement-time presence supersedes the initial search-path inventory.
@@ -88,6 +92,12 @@ pub enum SqlRelationPresence {
     RenameCandidate,
     /// A guarded rename depends on the input inventory at this source.
     IfPresent(String),
+}
+
+impl PendingDdl {
+    pub(crate) fn reset_temporary(&mut self) {
+        Arc::make_mut(&mut self.temporary_resets).insert(self.changes.len());
+    }
 }
 
 impl SqlRelationPresence {

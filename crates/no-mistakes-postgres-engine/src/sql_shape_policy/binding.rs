@@ -99,6 +99,21 @@ pub(super) fn binding_at<'a>(
     defaults: &'a [String],
     earlier: &[PendingChange],
 ) -> Option<&'a str> {
+    // Temporary names win unless the configured path explicitly puts
+    // a permanent table before pg_temp at the ALTER statement.
+    if change.implicit_temp_target {
+        let end = defaults.iter().position(|s| s == "pg_temp").unwrap_or(0);
+        let name = relation_part_key(&change.table);
+        return lookup(
+            catalog,
+            &change.presence,
+            &defaults[..end],
+            &name,
+            &replay(catalog, earlier, defaults),
+        )
+        .ok()
+        .map(|schema| schema.unwrap_or("pg_temp"));
+    }
     // A candidate can be a vacancy when the earlier rename skipped.
     // Settle that rename on its own path before binding this column change.
     if change.schema.is_none() && change.column.is_some() && !change.creates_table {

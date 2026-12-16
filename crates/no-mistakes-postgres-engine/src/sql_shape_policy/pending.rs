@@ -34,17 +34,17 @@ pub(super) fn last_change<'a>(
     // the transaction boundary for ordinary reads, as before.
     let mut changes = pending.changes.iter().rev().peekable();
     while changes.len() > start || guarded.active() {
+        // A LIKE copy made before the reset can still see its old source.
+        if pending.temporary_resets.contains(&changes.len()) && name.starts_with("pg_temp.") {
+            return Some(ColumnType::PossibleBoolean);
+        }
         let Some(change) = changes.next() else { break };
         let wanted = source.unwrap_or(column);
         if !guarded.relevant(change, wanted) {
             continue;
         }
-        let owner = super::binding::binding_at(
-            catalog,
-            change,
-            defaults,
-            &pending.changes[..changes.len()],
-        );
+        let prior = &pending.changes[..changes.len()];
+        let owner = super::binding::binding_at(catalog, change, defaults, prior);
         let Some(definite) = targets::target(
             catalog,
             guarded.relation(catalog, table, &name),

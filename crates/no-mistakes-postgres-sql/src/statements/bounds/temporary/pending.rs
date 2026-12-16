@@ -34,10 +34,10 @@ impl TemporaryRelations {
             let temp = (!creates_table)
                 .then(|| self.possible_temporary(&name))
                 .flatten();
-            if temp
-                .as_ref()
-                .is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
-            {
+            let mutation = column.is_some() && action == Other;
+            let implicit_temp_target =
+                types::defer_temp(&self.state, &name, temp.as_ref(), mutation);
+            if !implicit_temp_target && types::temp_first(temp.as_ref()) {
                 return Some("pg_temp".to_owned());
             }
             let destination = column.is_none() && renamed_from.is_some();
@@ -64,6 +64,7 @@ impl TemporaryRelations {
                 let path = types::mutation_path(statement, temp.as_ref(), &self.state);
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
+                    implicit_temp_target,
                     creates_table,
                     incomplete_history: incomplete_history || self.state.ddl_gap,
                     guarded_create_start: guarded_create.then_some(start),
@@ -84,7 +85,7 @@ impl TemporaryRelations {
                         types::inventory(&pending.presence, copy, target)
                     },
                     action,
-                    boolean: boolean.filter(|_| temp.is_none()),
+                    boolean: boolean.filter(|_| temp.is_none() || implicit_temp_target),
                 });
             }
             schema

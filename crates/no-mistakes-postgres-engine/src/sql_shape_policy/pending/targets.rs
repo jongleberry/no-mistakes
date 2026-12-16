@@ -110,8 +110,10 @@ pub(super) fn target(
 ) -> Option<bool> {
     // Two bare references on the unchanged implicit path bind alike.
     // A role-dependent SET cannot provide this proof.
-    let same_path =
-        implicit && change.schema.is_none() && change.path.as_ref().is_some_and(Vec::is_empty);
+    let same_path = implicit
+        && !change.implicit_temp_target
+        && change.schema.is_none()
+        && change.path.as_ref().is_some_and(Vec::is_empty);
     matches_relation(catalog, name, change, owner)
         .map(|known| known || same_path)
         .or_else(|| {

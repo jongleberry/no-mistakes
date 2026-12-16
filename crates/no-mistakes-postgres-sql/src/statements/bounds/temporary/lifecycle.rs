@@ -12,7 +12,6 @@ impl TemporaryRelations {
         catalog: Option<&dyn crate::CatalogLifecycleLookup>,
     ) {
         match statement {
-            // PostgreSQL warns on repeated BEGIN without replacing the active transaction.
             Statement::StartTransaction { .. } if self.transaction.is_none() => {
                 self.transaction = Some(self.state.clone());
                 self.savepoints.clear();
@@ -62,6 +61,7 @@ impl TemporaryRelations {
             Statement::Discard {
                 object_type: sqlparser::ast::DiscardObject::TEMP,
             } => {
+                self.state.pending_ddl.reset_temporary();
                 self.state.relations.clear();
                 self.state.partitions.clear();
                 self.state.partitioned.clear();
@@ -72,6 +72,7 @@ impl TemporaryRelations {
             Statement::Discard {
                 object_type: sqlparser::ast::DiscardObject::ALL,
             } => {
+                self.state.pending_ddl.reset_temporary();
                 self.state = super::state::State {
                     pending_ddl: std::mem::take(&mut self.state.pending_ddl),
                     namesakes: std::mem::take(&mut self.state.namesakes),
@@ -168,7 +169,6 @@ impl TemporaryRelations {
             self.savepoints.truncate(index);
         }
     }
-
     fn alter_schema(&mut self, schema: &sqlparser::ast::AlterSchema) {
         for operation in &schema.operations {
             if let sqlparser::ast::AlterSchemaOperation::Rename { name } = operation {

@@ -133,3 +133,20 @@ pub(super) fn mutation_path(
     }
     (!state.unknown_path).then(|| state.search_path.clone().unwrap_or_default())
 }
+
+pub(super) fn temp_first(temp: Option<&crate::statement_facts::SqlPossibleTemporary>) -> bool {
+    temp.is_some_and(|t| !t.uncertain_lifetime && t.earlier_schemas.is_empty())
+}
+
+pub(super) fn defer_temp(
+    state: &super::super::State,
+    name: &str,
+    temp: Option<&crate::statement_facts::SqlPossibleTemporary>,
+    column_change: bool,
+) -> bool {
+    column_change
+        && temp_first(temp)
+        && !state.unknown_path
+        && state.search_path.as_ref().is_none_or(Vec::is_empty)
+        && crate::idents::relation_suffix_key(name) == name
+}

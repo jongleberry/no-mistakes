@@ -9,7 +9,7 @@ pub(crate) struct Response {
     pub cursor_removed: bool,
     pub unprocessed: bool,
     pub returned: bool,
-    pub request: Option<String>,
+    pub request: Option<(String, Option<u32>)>,
     pub subset: bool,
 }
 

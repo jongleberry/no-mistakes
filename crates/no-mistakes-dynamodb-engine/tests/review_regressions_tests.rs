@@ -397,10 +397,14 @@ fn cursor_mutations_and_distinct_block_queues() {
         .find(|file| file.file == "src/mutations.ts")
         .unwrap()
         .operations;
-    assert_eq!(ops.len(), 5);
+    assert_eq!(ops.len(), 6);
     assert_eq!(ops[0].pagination, ContinuationTokenDropped);
     assert_eq!(ops[1].pagination, ContinuationTokenDropped);
     assert_eq!(ops[2].pagination, BoundedLoop);
     assert_eq!(ops[3].unprocessed, HandledOnlyUnprocessed);
     assert_eq!(ops[4].unprocessed, HandledOnlyUnprocessed);
+    assert_eq!(
+        ops[5].unprocessed,
+        no_mistakes_dynamodb_engine::facts::DynamoBatchUnprocessedState::Unknown
+    );
 }

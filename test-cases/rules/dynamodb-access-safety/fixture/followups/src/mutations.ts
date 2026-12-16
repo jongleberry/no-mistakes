@@ -42,3 +42,16 @@ async function retries(accounts) {
     }
   }
 }
+async function shadow(original) {
+  let queue = original;
+  for (let i = 0; i < 4; i++) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    {
+      let queue;
+      queue = result.UnprocessedItems;
+      log(queue);
+    }
+    queue = original;
+    await delay(i);
+  }
+}

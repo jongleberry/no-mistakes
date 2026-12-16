@@ -14,6 +14,7 @@ pub(super) struct Evidence {
     pub responses: FxHashMap<u32, Response>,
     in_loop: bool,
     labels: FxHashMap<u32, Vec<String>>,
+    scopes: FxHashMap<String, u32>,
     subsets: FxHashMap<String, u32>,
     bindings: FxHashMap<String, u32>,
     pub bounded: rustc_hash::FxHashSet<u32>,
@@ -36,7 +37,8 @@ impl Evidence {
             return None;
         };
         let start = *self.bindings.get(source.name.as_str())?;
-        (self.responses.get(&start)?.request.as_deref() == Some(name)).then_some(start)
+        let (queue, scope) = self.responses.get(&start)?.request.as_ref()?;
+        (queue == name && *scope == self.scopes.get(name).copied()).then_some(start)
     }
 
     pub fn collect(program: &Program<'_>) -> Self {
@@ -78,7 +80,8 @@ impl<'a> Visit<'a> for Evidence {
     }
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         let saved = self.bindings.clone();
-        let shadowed = response::enter_block(block, &mut self.subsets);
+        let scopes = self.scopes.clone();
+        let shadowed = response::enter_block(block, &mut self.subsets, &mut self.scopes);
         walk::walk_block_statement(self, block);
         for (name, prior) in shadowed {
             self.subsets.remove(&name);
@@ -86,6 +89,7 @@ impl<'a> Visit<'a> for Evidence {
                 self.subsets.insert(name, start);
             }
         }
+        self.scopes = scopes;
         self.bindings = saved;
     }
     fn visit_variable_declarator(&mut self, d: &VariableDeclarator<'a>) {
@@ -107,7 +111,7 @@ impl<'a> Visit<'a> for Evidence {
         if let Some(expr) = &d.init {
             if let Some(start) = unwrap_call_start(expr) {
                 self.bindings.insert(id.name.to_string(), start);
-                self.responses.entry(start).or_default().request = response::request_items(expr);
+                self.record_request(start, expr);
             }
         }
     }

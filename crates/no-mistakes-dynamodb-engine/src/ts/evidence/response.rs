@@ -55,6 +55,12 @@ pub(super) fn request_items(expr: &Expression<'_>) -> Option<String> {
 }
 
 impl super::Evidence {
+    pub(super) fn record_request(&mut self, start: u32, expr: &Expression<'_>) {
+        self.responses.entry(start).or_default().request = request_items(expr).map(|name| {
+            let scope = self.scopes.get(&name).copied();
+            (name, scope)
+        });
+    }
     // A write target does not read the original cursor. Once replaced, the
     // current object no longer proves that returning it propagates the key.
     pub(super) fn cursor_write(&mut self, member: &oxc_ast::ast::MemberExpression<'_>) -> bool {
@@ -77,6 +83,7 @@ impl super::Evidence {
 pub(super) fn enter_block(
     block: &oxc_ast::ast::BlockStatement<'_>,
     subsets: &mut rustc_hash::FxHashMap<String, u32>,
+    scopes: &mut rustc_hash::FxHashMap<String, u32>,
 ) -> Vec<(String, Option<u32>)> {
     let mut shadowed = Vec::new();
     for stmt in &block.body {
@@ -84,6 +91,7 @@ pub(super) fn enter_block(
             if decl.kind.is_lexical() {
                 for binding in &decl.declarations {
                     for id in binding.id.get_binding_identifiers() {
+                        scopes.insert(id.name.to_string(), id.span.start);
                         shadowed.push((id.name.to_string(), subsets.remove(id.name.as_str())));
                     }
                 }

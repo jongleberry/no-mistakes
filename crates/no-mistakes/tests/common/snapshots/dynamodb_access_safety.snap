@@ -181,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "dropped-continuation-token"
         },
         {
+          "file": "src/mutations.ts",
+          "line": 48,
+          "message": "Cannot verify DynamoDB safety because the retry subset is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/outer.ts",
           "line": 17,
           "message": "Cannot verify DynamoDB safety because the retry subset is dynamic. Use a statically traceable command and input.",

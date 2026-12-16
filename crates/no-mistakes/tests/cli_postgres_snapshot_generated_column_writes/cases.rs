@@ -1,6 +1,6 @@
 type Case = (&'static str, &'static str, &'static str, &'static str);
 
-pub(super) fn review_cases() -> [Case; 29] {
+pub(super) fn review_cases() -> [Case; 30] {
     [
         (
             "rename_incoming",
@@ -49,6 +49,12 @@ pub(super) fn review_cases() -> [Case; 29] {
             "conditional_path",
             "unit-fixture",
             "conditional-path",
+            "missing-fail.yml",
+        ),
+        (
+            "ordered_vacancy",
+            "unit-fixture",
+            "ordered-vacancy",
             "missing-fail.yml",
         ),
         (

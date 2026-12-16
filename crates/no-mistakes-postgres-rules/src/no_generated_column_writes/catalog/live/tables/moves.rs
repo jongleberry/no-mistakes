@@ -92,13 +92,23 @@ impl LiveTables<'_> {
             self.transfer_adds(&format!("{source}.{bare}"), &destination, None);
         } else {
             // A bare lookup can skip a candidate or select a shadowing peer.
-            // Keep each possible source until a qualified operation settles it.
             let moved = self.copy_adds(bare, &destination, None, |add| match scope {
                 Some(SqlCreationNamespace::Ordered(path)) => {
                     path.iter().any(|schema| add.matches_schema(schema))
                 }
                 _ => true,
             });
+            // Implicit pg_temp and pg_catalog precede the listed schemas.
+            // Only the first effective candidate wins whenever it exists.
+            if let Some(SqlCreationNamespace::Ordered(path)) = scope {
+                if let Some(first) = path.first().filter(|first| {
+                    first.as_str() != schema
+                        && path.iter().any(|s| s == "pg_temp")
+                        && path.iter().any(|s| s == "pg_catalog")
+                }) {
+                    self.dropped(format!("{first}.{bare}"));
+                }
+            }
             self.unresolved_adds.extend(moved);
             // Repeated moves can reach the same destination through multiple
             // paths. Keep one copy of each distinct possibility.

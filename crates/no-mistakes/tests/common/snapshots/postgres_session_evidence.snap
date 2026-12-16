@@ -145,6 +145,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "catalog_drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "drop.sql",
+          "line": 10,
+          "message": "drop.sql:10: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM archive.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "drop.sql",
+          "line": 9,
+          "message": "drop.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM items;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "commit": {
     "exitCode": 1,
     "report": {
@@ -420,6 +449,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "session.sql:94: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(total) FROM public.reused;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "gaps.sql",
+          "line": 16,
+          "message": "gaps.sql:16: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER INDEX first.seed_expr ALTER COLUMN 1 SET STATISTICS -1;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 2,
+          "message": "gaps.sql:2: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.template SET SCHEMA archive;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 26,
+          "message": "gaps.sql:26: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.template SET SCHEMA archive;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 37,
+          "message": "gaps.sql:37: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.template SET SCHEMA archive;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 46,
+          "message": "gaps.sql:46: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 49,
+          "message": "gaps.sql:49: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.template SET SCHEMA archive;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "gaps.sql",
+          "line": 58,
+          "message": "gaps.sql:58: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
         }
       ],

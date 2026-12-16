@@ -2,7 +2,7 @@
 use super::TemporaryRelations;
 use crate::idents::{object_name_identity, relation_part_key, relation_suffix_key};
 use crate::statement_facts::{SqlParentLinks, SqlRelationPresence as Presence};
-use sqlparser::ast::{AlterTableOperation as Op, Statement};
+use sqlparser::ast::{AlterTableOperation as Op, ObjectType, Statement};
 use std::{collections::BTreeMap, sync::Arc};
 
 mod rename;
@@ -51,12 +51,16 @@ impl TemporaryRelations {
     pub(super) fn track_parents(&mut self, statement: &Statement) {
         if let Statement::Drop {
             names,
-            object_type: sqlparser::ast::ObjectType::Table,
+            object_type: kind @ (ObjectType::Table | ObjectType::View),
             ..
         } = statement
         {
             for name in names {
                 let name = object_name_identity(name);
+                // A bare view drop may resolve to a temporary or catalog-only view.
+                if *kind == ObjectType::View && relation_suffix_key(&name) == name {
+                    continue;
+                }
                 if !self.temp_can_bind(&name) {
                     let pending = &mut self.state.pending_ddl;
                     let path = self.state.search_path.as_deref().unwrap_or_default();

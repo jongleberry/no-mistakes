@@ -1,0 +1,12 @@
+BEGIN;
+SET LOCAL search_path TO public, archive;
+DROP TABLE items;
+RESET search_path;
+SELECT COUNT(active) FROM items;
+ROLLBACK;
+DROP VIEW analyst.items;
+DROP TABLE items;
+SELECT COUNT(active) FROM items;
+SELECT COUNT(active) FROM archive.items;
+CREATE VIEW analyst.items AS SELECT 1 AS active;
+SELECT COUNT(active) FROM items;

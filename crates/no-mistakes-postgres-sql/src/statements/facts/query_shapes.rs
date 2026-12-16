@@ -36,17 +36,32 @@ pub(super) fn collect(
     {
         return Vec::new();
     }
-    let first_gap = sources
+    let mut gaps: Vec<_> = sources
         .parse_failures
         .iter()
         .chain(sources.policy.recovery_failures)
-        .filter(|failure| failure.statement_unanalyzable)
+        .filter(|failure| failure.statement_unanalyzable && failure.unsupported_index.is_none())
         .map(|failure| (failure.line as u64, failure.column as u64))
-        .min();
+        .collect();
+    gaps.sort_unstable_by(|a, b| b.cmp(a));
     let mut out = Vec::new();
     let mut temporary = TemporaryRelations::for_catalog_reads();
     let mut prepared = PreparedStatements::default();
     for (index, statement) in statements.iter().enumerate() {
+        // Recovery locations include transaction commands with empty AST spans.
+        let start = sources
+            .policy
+            .statement_locations
+            .and_then(|locations| locations.get(index))
+            .copied()
+            .unwrap_or_else(|| statement.span().start);
+        while gaps
+            .last()
+            .is_some_and(|gap| *gap <= (start.line, start.column))
+        {
+            temporary.mark_ddl_gap();
+            gaps.pop();
+        }
         let recovered = sources
             .tokens
             .and_then(|items| items.get(index))
@@ -64,11 +79,7 @@ pub(super) fn collect(
                 });
             }
             let reads = temporary.view_relation_reads(executed);
-            let incomplete = first_gap.is_some_and(|gap| {
-                let start = executed.span().start;
-                (start.line, start.column) >= gap || start.line == 0
-            });
-            temporary.track_pending_ddl(executed, tokens, incomplete);
+            temporary.track_pending_ddl(executed, tokens, start.line == 0 && !gaps.is_empty());
             prepared.apply(
                 statement,
                 executed,

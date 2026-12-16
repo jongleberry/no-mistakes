@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "searchPathEvidence": {"analyst":["items"],"public":["items"],"archive":["items"]},
+  "views": {"analyst.items":{"materialized":false,"definition":"SELECT 1 AS active","indexes":{}}},
+  "tables": {
+    "public.items":{"columns":{"active":{"dataType":"integer","ordinalPosition":1}}},
+    "archive.items":{"columns":{"active":{"dataType":"boolean","ordinalPosition":1}}}
+  }
+}

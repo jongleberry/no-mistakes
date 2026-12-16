@@ -3,6 +3,20 @@ use crate::statement_facts::SqlPossibleTemporary;
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
+    // A surviving permanent view can refill a vacancy. Do not allow a
+    // skipped CREATE to replace previously established table evidence.
+    pub(super) fn restore_view_presence(&mut self, name: &str) {
+        use crate::statement_facts::SqlRelationPresence as Presence;
+        let presence = &mut self.state.pending_ddl.presence;
+        if presence.get(name) == Some(&Presence::Absent) {
+            std::sync::Arc::make_mut(presence).insert(name.to_owned(), Presence::Occupied);
+        }
+    }
+
+    pub(in crate::statements) fn mark_ddl_gap(&mut self) {
+        self.state.ddl_gap = true;
+    }
+
     pub(in crate::statements) fn pending_ddl(&self) -> crate::statement_facts::PendingDdl {
         let mut pending = self.state.pending_ddl.clone();
         pending.views = self.state.physical_views.keys().cloned().collect();

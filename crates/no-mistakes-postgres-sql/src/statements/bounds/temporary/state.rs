@@ -5,11 +5,9 @@ mod path;
 mod physical;
 mod rename;
 mod schema;
-use crate::decoded_parts;
 use crate::statements::{SqlBoundItemKind, SqlBoundQuery, SqlPinSource};
-use crate::SearchPathResolution;
+use crate::{decoded_parts, SearchPathResolution};
 use std::collections::{BTreeMap, BTreeSet};
-
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Dependency {
     Temporary(String),
@@ -23,6 +21,7 @@ pub(super) struct State {
     /// Catalog type proof must retain possible temporary names after ambiguous DDL.
     pub retain_uncertain_shadows: bool,
     pub namesakes: BTreeMap<String, BTreeSet<String>>,
+    pub ddl_gap: bool,
     pub pending_ddl: crate::statement_facts::PendingDdl,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
     // Permanent-only views are dependency nodes, never temporary identities.
@@ -47,6 +46,7 @@ impl Default for State {
     fn default() -> Self {
         Self {
             namesakes: BTreeMap::new(),
+            ddl_gap: false,
             pending_ddl: Default::default(),
             retain_uncertain_shadows: false,
             relations: BTreeMap::new(),

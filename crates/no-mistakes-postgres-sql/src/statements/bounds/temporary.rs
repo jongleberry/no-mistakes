@@ -126,6 +126,7 @@ impl TemporaryRelations {
                     self.state.insert(&name, dependencies, inherited);
                 } else {
                     self.state.restore_physical(&name);
+                    self.restore_view_presence(&name);
                     self.state
                         .physical_views
                         .insert(crate::decoded_parts(&name), dependencies);

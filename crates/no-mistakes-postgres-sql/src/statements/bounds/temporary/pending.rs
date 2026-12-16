@@ -65,7 +65,7 @@ impl TemporaryRelations {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
-                    incomplete_history,
+                    incomplete_history: incomplete_history || self.state.ddl_gap,
                     guarded_create_start: guarded_create.then_some(start),
                     copy_temporary,
                     table: table.clone(),

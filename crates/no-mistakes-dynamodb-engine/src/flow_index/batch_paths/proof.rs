@@ -7,16 +7,20 @@ impl BatchPaths {
         }
         let edges = || self.live.iter().chain(&self.continuing);
         let outgoing = || edges().filter(|path| path.send == Some(call));
+        if self.conditional_expression && self.unsupported {
+            return Some(BatchProof::Unproven);
+        }
         outgoing().next()?;
         let alternate = edges().any(|path| {
             path.send
                 .is_some_and(|other| other != call && flow.same_batch_request(other, request))
         });
+        let carries_subset = |path: &super::Path| matches!(path.after.get(request), Some(Some(Binding::Subset(source))) if *source == call);
         // A helper or object reconstruction proves a write, but neither
         // its contents nor a resend. Counted updates reunite the edges.
         if !self.unsupported
             && !alternate
-            && outgoing().any(|path| path.after.get(request) == Some(&Some(Binding::Subset(call))))
+            && outgoing().any(carries_subset)
             && outgoing().any(|path| {
                 matches!(
                     path.after.get(request),
@@ -28,7 +32,10 @@ impl BatchPaths {
         {
             return Some(BatchProof::Unproven);
         }
-        if !self.guard && !self.labeled && !alternate {
+        let expression_skips_write = self.conditional_expression
+            && outgoing().any(carries_subset)
+            && outgoing().any(|path| !carries_subset(path));
+        if !self.guard && !self.labeled && !alternate && !expression_skips_write {
             return None;
         }
         if self.unsupported {
@@ -38,9 +45,7 @@ impl BatchPaths {
         // A skipped iteration preserves the carried subset only if it leaves
         // the queue alone. A path that sends can replace it before that send.
         if edges().any(|path| path.before.contains_key(request))
-            || outgoing().any(|path| {
-                !matches!(path.after.get(request), Some(Some(Binding::Subset(source))) if *source == call)
-            })
+            || outgoing().any(|path| !carries_subset(path))
         {
             return Some(BatchProof::FullBatch);
         }

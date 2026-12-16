@@ -8,7 +8,6 @@ use oxc_ast::ast::{
     ObjectPropertyKind, ReturnStatement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
-
 const CURSOR: u8 = 1;
 const KEYS: u8 = 2;
 const ITEMS: u8 = 4;
@@ -113,7 +112,7 @@ impl FlowIndex {
             self.computed(key)
         });
         // The original value is still readable while the RHS is evaluated.
-        self.visit_replacement_value(object, fields, &expr.right);
+        self.visit_expression(&expr.right);
         // Defaulting cannot overwrite an existing map or continuation key.
         use oxc_syntax::operator::AssignmentOperator::{LogicalNullish, LogicalOr};
         if !matches!(expr.operator, LogicalNullish | LogicalOr) {
@@ -129,13 +128,18 @@ impl FlowIndex {
     }
 
     pub(in crate::ts) fn observe_response_field(&mut self, key: usize, field: &str) {
+        let bit = mask(field);
+        if bit & (KEYS | ITEMS) != 0 {
+            if let Some(paths) = self.batch_paths() {
+                paths.observe_leftovers(key);
+            }
+        }
         let state = self.mutations.entry(key).or_default();
         let response = self.calls.entry(key).or_default();
         if field == "Items" {
             state.pending_items |= state.read & CURSOR == 0;
             response.loss.unread |= state.removed & CURSOR;
         }
-        let bit = mask(field);
         if state.stripped & bit == 0 {
             state.read |= bit;
             if bit == CURSOR {
@@ -190,6 +194,7 @@ impl FlowIndex {
             .map(|p| &p.pattern)
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for id in patterns.flat_map(|p| p.get_binding_identifiers()) {
+            self.declare(id.name.as_str(), id.span.start as usize);
             self.bind_value(id.name.to_string(), None);
         }
         walk(self);

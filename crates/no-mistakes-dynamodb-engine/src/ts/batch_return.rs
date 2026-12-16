@@ -62,6 +62,16 @@ impl FlowIndex {
             .into_iter()
             .flat_map(|paths| paths.stripped_calls())
             .collect();
+        if stmt.argument.is_none() {
+            let calls: Vec<_> = self
+                .batch_paths()
+                .into_iter()
+                .flat_map(|paths| paths.observed_leftovers())
+                .collect();
+            for call in calls {
+                self.calls.entry(call).or_default().bare_return_drops_batch = true;
+            }
+        }
         if let Some(id) = stmt.argument.as_ref().and_then(name) {
             self.forward_subset(&id, &mut stripped);
         }

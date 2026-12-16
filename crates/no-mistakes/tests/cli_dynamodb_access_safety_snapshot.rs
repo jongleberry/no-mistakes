@@ -249,3 +249,20 @@ fn dynamodb_static_followups_match_at_both_job_counts() {
     }
     crate::check_json_snapshot::assert_saved_fixture("dynamodb_static_followups", &cases);
 }
+
+#[test]
+fn dynamodb_review_followups_check_json_snapshot() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/review-followups");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "dynamodb_access_safety_review_followups",
+        &[(
+            "review-followups",
+            fixture.clone(),
+            fixture.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["review-followups"]["exitCode"], 1);
+}

@@ -3,12 +3,13 @@ mod proof;
 use super::{Binding, FlowIndex, Request};
 use rustc_hash::{FxHashMap, FxHashSet};
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct Path {
     send: Option<usize>,
     before: FxHashMap<Request, Option<Binding>>,
     after: FxHashMap<Request, Option<Binding>>,
     stripped: FxHashSet<usize>,
+    observed_leftovers: bool,
     no_leftovers: FxHashSet<usize>,
     delayed_before: bool,
     delayed_after: bool,
@@ -43,6 +44,8 @@ pub(crate) struct BatchPaths {
     pub switches: Vec<Vec<Path>>,
     pub chunk: Option<Request>,
     pub guard: bool,
+    pub conditional_expression: bool,
+    pub truthy_at_entry: Option<Request>,
     pub labeled: bool,
     pub unsupported: bool,
     pub unproven_update: bool,
@@ -63,6 +66,8 @@ impl Default for BatchPaths {
             switches: Vec::new(),
             chunk: None,
             guard: false,
+            conditional_expression: false,
+            truthy_at_entry: None,
             labeled: false,
             unsupported: false,
             unproven_update: false,
@@ -84,6 +89,7 @@ impl BatchPaths {
     pub fn send(&mut self, call: usize) {
         for path in &mut self.live {
             self.unsupported |= path.send.replace(call).is_some();
+            path.observed_leftovers = false;
         }
     }
 
@@ -102,6 +108,19 @@ impl BatchPaths {
                 .then_some(Binding::Subset(call));
             path.set(id, value);
         }
+    }
+
+    pub fn observe_leftovers(&mut self, call: usize) {
+        for path in &mut self.live {
+            path.observed_leftovers |= path.send == Some(call) && !path.stripped.contains(&call);
+        }
+    }
+
+    pub fn observed_leftovers(&self) -> impl Iterator<Item = usize> + '_ {
+        self.live.iter().filter_map(|path| {
+            let call = path.send?;
+            (path.observed_leftovers && !path.no_leftovers.contains(&call)).then_some(call)
+        })
     }
 
     pub fn strip(&mut self, call: usize) {

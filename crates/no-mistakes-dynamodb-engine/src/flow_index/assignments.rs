@@ -35,11 +35,22 @@ impl FlowIndex {
         self.record_copy_to(self.request(target), value);
     }
 
+    fn invalidate_truthy_guard(&mut self, mut key: usize, request: &Request) {
+        while let Some(scope) = self.loops.get_mut(&key) {
+            if scope.batch_paths.truthy_at_entry.as_ref() == Some(request) {
+                scope.batch_paths.truthy_at_entry = None;
+            }
+            let Some(parent) = scope.parent else { break };
+            key = parent;
+        }
+    }
+
     fn record_write(&mut self, request: Request, cursor_copy: bool) {
         // Only a proven copy of the same key preserves a continuation token.
         let preserves =
             |value: Option<&Binding>| cursor_copy && matches!(value, Some(Binding::Token(_)));
         if let Some(key) = self.current {
+            self.invalidate_truthy_guard(key, &request);
             let scope = self.loops.entry(key).or_default();
             for (position, edge) in &mut scope.carried {
                 if !preserves(edge.get(&request))

@@ -1,5 +1,7 @@
 mod branches;
+mod expressions;
 mod guarded_cursor;
+mod guards;
 mod join;
 mod response;
 
@@ -26,9 +28,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         let outer = self.current.take();
-        let track_response_rhs = std::mem::take(&mut self.track_response_rhs);
         walk::walk_function_body(self, body);
-        self.track_response_rhs = track_response_rhs;
         self.current = outer;
     }
 
@@ -138,16 +138,18 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
-        if self.track_response_rhs {
-            self.visit_logical_arms(expr);
+        if self.tracks_expression_paths() {
+            let outcome = self.logical_outcomes(expr);
+            self.finish_expression(outcome);
         } else {
             walk::walk_logical_expression(self, expr);
         }
     }
 
     fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
-        if self.track_response_rhs {
-            self.visit_conditional_arms(expr);
+        if self.tracks_expression_paths() {
+            let outcome = self.conditional_outcomes(expr);
+            self.finish_expression(outcome);
         } else {
             walk::walk_conditional_expression(self, expr);
         }

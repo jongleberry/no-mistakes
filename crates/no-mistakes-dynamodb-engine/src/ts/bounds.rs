@@ -81,10 +81,7 @@ impl FlowIndex {
             self.visit_for_statement_init(init);
         }
         let outer = self.enter_loop(stmt.span.start as usize);
-        if let Some(test) = &stmt.test {
-            self.visit_expression(test);
-        }
-        self.visit_statement(&stmt.body);
+        self.visit_guarded_loop_body(stmt);
         if let Some(update) = &stmt.update {
             if let Some(paths) = self.batch_paths() {
                 // The update also runs after continue.

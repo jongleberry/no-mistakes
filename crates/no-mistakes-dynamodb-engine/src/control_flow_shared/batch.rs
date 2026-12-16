@@ -29,7 +29,9 @@ impl FlowIndex {
         } else {
             returned && !(fact.in_loop && stripped)
         };
-        if returned {
+        if response.bare_return_drops_batch {
+            Batch::Discarded
+        } else if returned {
             Batch::ReturnedToCaller
         } else if lost
             || !response.unprocessed

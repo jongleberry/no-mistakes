@@ -31,6 +31,7 @@ pub(crate) struct Response {
     pub batch_forwarded: bool,
     pub chunk_request: bool,
     pub batch_lost: bool,
+    pub bare_return_drops_batch: bool,
     pub requests: Vec<Option<Request>>,
     pub take: bool,
     pub fixed_request: bool,
@@ -76,7 +77,6 @@ struct ExitFrame {
 #[derive(Default)]
 pub(crate) struct FlowIndex {
     pub function_base: usize,
-    pub track_response_rhs: bool,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,

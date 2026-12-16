@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/logic.rs",
+          "line": 2,
+          "message": "duplicated code also appears at src/logic.rs:12–20 (42 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "fn invoice(values: &[i32]) -> i32 {",
+          "target": "src/logic.rs#6761184363b27272:6fc927b66b5f391a"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

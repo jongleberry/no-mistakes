@@ -82,6 +82,8 @@ pub(super) fn rename_pairs(candidate: &CpdClone, sources: &[&[SourceToken]]) -> 
     tokens(&candidate.fragment_a)
         .iter()
         .zip(tokens(&candidate.fragment_b))
-        .filter_map(|(a, b)| (a.0.name != 0 && b.0.name != 0).then_some((a.0.name, b.0.name)))
+        .filter_map(|(a, b)| {
+            (a.token.name != 0 && b.token.name != 0).then_some((a.token.name, b.token.name))
+        })
         .collect()
 }

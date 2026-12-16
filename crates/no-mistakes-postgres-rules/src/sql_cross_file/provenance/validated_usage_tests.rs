@@ -128,13 +128,14 @@ fn identifier_source_return_proof_does_not_apply_to_member_classification() {
         assert!(out.is_empty());
         assert!(!returns.source_used(0));
     }
-    super::super::classify_call(
+    super::super::classification_calls::with_context(
         &graph,
         &facts,
         &file,
         &facts.get_ts_facts(&file).unwrap().value_flow.calls[0],
         &mut out,
         &bindings,
+        super::super::classification::IdentifierUse::Value,
     );
     assert!(out.is_empty());
     assert!(!returns.source_used(0));

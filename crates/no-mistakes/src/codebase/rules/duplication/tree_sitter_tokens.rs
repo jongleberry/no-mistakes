@@ -27,6 +27,13 @@ pub(crate) fn collect_tree_sitter_tokens(
     loop {
         let node = cursor.node();
         if descending {
+            if language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node) {
+                let range = node.byte_range();
+                tokens.push(encoder.boundary(range.start as u32, range.end as u32));
+                prev_was_member_sep = false;
+                descending = false;
+                continue;
+            }
             if is_comment_kind(node.kind()) {
                 descending = false;
                 continue;

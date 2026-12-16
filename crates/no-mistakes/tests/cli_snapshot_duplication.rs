@@ -165,3 +165,17 @@ fn duplication_languages_suppression_json_matches_snapshot() {
         assert_eq!(suppressed[0]["rule"], "duplication");
     }
 }
+
+#[test]
+fn rust_declarations_and_overlaps_leave_disjoint_logic_matches() {
+    let root = rules_path("duplication", "fixture", "rust-items");
+    let result = assert_saved_fixture_report(
+        "duplication_rust_items",
+        &[("rust", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = result["rust"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["file"], "src/logic.rs");
+}

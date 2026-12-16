@@ -1,6 +1,9 @@
 //! Interpolations of an executor call that are candidate identifier sources.
 use super::bindings::Bindings;
-use super::{binding_tag, classify_call, classify_value, contains, text_tag, Provenance};
+use super::{
+    binding_tag, classification::IdentifierUse, classification_calls, classify_value, contains,
+    text_tag, Provenance,
+};
 use crate::sql_cross_file::prepared::Facts;
 use crate::sql_cross_file::prepared::Graph;
 use crate::sql_cross_file::{walk_expression, SqlCall};
@@ -51,7 +54,15 @@ pub fn interpolations(
             }
             continue;
         }
-        classify_call(graph, facts, &call.file, value_call, &mut out, bindings);
+        classification_calls::with_context(
+            graph,
+            facts,
+            &call.file,
+            value_call,
+            &mut out,
+            bindings,
+            IdentifierUse::Value,
+        );
     }
     out
 }

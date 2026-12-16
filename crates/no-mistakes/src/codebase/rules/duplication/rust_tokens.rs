@@ -1,6 +1,11 @@
 use no_mistakes_metrics::duplication::{DuplicationTokenKind as Kind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
 
+pub(super) fn is_declaration(node: Node<'_>) -> bool {
+    node.kind() == "use_declaration"
+        || (node.kind() == "mod_item" && node.child_by_field_name("body").is_none())
+}
+
 pub(super) fn classify(node: Node<'_>, text: &str, after_member: bool) -> (Kind, bool) {
     match node.kind() {
         "primitive_type" | "self" | "crate" | "super" | "mutable_specifier" => {

@@ -13,7 +13,7 @@ pub(super) fn const_object_body(source: &str, target: &str) -> Option<String> {
     let pattern = format!(r#"\bconst\s+{}\b"#, regex::escape(target));
     let start = Regex::new(&pattern)
         .ok()
-        .and_then(|regex| const_object_start(&source, &regex))?;
+        .and_then(|regex| unquoted_match_end(&source, &regex))?;
     let assignment = assignment_index(&source, start)?;
     let open = source[assignment..].find('{')? + assignment;
     let close = matching_brace(&source, open)?;
@@ -25,7 +25,7 @@ pub(super) fn const_array_body(source: &str, target: &str) -> Option<String> {
     let pattern = format!(r#"\bconst\s+{}\b"#, regex::escape(target));
     let start = Regex::new(&pattern)
         .ok()
-        .and_then(|regex| const_object_start(&source, &regex))?;
+        .and_then(|regex| unquoted_match_end(&source, &regex))?;
     let assignment = assignment_index(&source, start)?;
     let initializer = source[assignment..].trim_start();
     if !initializer.starts_with('[') {
@@ -36,7 +36,7 @@ pub(super) fn const_array_body(source: &str, target: &str) -> Option<String> {
     source.get(open + 1..close).map(str::to_string)
 }
 
-fn const_object_start(source: &str, regex: &Regex) -> Option<usize> {
+pub(super) fn unquoted_match_end(source: &str, regex: &Regex) -> Option<usize> {
     let mut quote = None;
     let mut escaped = false;
     for (idx, ch) in source.char_indices() {

@@ -4,25 +4,6 @@ use super::{
     Facts, Graph, Path, Provenance, RegistryKind, ValueCall, ValueExpression,
 };
 
-pub(super) fn classify_call(
-    graph: &dyn Graph,
-    facts: &dyn Facts,
-    file: &Path,
-    value_call: &ValueCall,
-    out: &mut BTreeSet<Provenance>,
-    bindings: &Bindings<'_>,
-) {
-    with_context(
-        graph,
-        facts,
-        file,
-        value_call,
-        out,
-        bindings,
-        IdentifierUse::Value,
-    );
-}
-
 pub(super) fn with_context(
     graph: &dyn Graph,
     facts: &dyn Facts,

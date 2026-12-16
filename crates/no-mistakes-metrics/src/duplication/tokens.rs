@@ -7,11 +7,14 @@ use oxc_parser::{Kind, Token};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone)]
-pub struct SourceToken(pub(super) DetectionToken);
+pub struct SourceToken {
+    pub(super) token: DetectionToken,
+    pub(super) boundary: bool,
+}
 
 impl SourceToken {
     pub fn lines(&self) -> (u32, u32) {
-        (self.0.start.line, self.0.end.line)
+        (self.token.start.line, self.token.end.line)
     }
 }
 
@@ -34,6 +37,13 @@ impl TokenEncoder {
         Self {
             lines: LineIndex::new(source),
         }
+    }
+
+    /// Split the detector input without joining code on either side of a skipped item.
+    pub fn boundary(&self, start: u32, end: u32) -> SourceToken {
+        let mut marker = self.encode(DuplicationTokenKind::Other, "", start, end, false);
+        marker.boundary = true;
+        marker
     }
 
     pub fn encode(
@@ -61,14 +71,17 @@ impl TokenEncoder {
         };
         let start_line = self.lines.line_of(start);
         let end_line = self.lines.end_line_of(start, end);
-        SourceToken(DetectionToken {
-            hash,
-            raw_hash,
-            name,
-            start: Location::new(start_line, 0, start),
-            end: Location::new(end_line, 0, end),
-            range: [start as usize, end as usize],
-        })
+        SourceToken {
+            token: DetectionToken {
+                hash,
+                raw_hash,
+                name,
+                start: Location::new(start_line, 0, start),
+                end: Location::new(end_line, 0, end),
+                range: [start as usize, end as usize],
+            },
+            boundary: false,
+        }
     }
 }
 

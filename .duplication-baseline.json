@@ -7,31 +7,6 @@
       "max": 24
     },
     {
-      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes-postgres-rules/src/lib.rs#7b442e36ea2efd1a:8d5eb1d9dce157c6",
-      "max": 48
-    },
-    {
-      "file": "crates/no-mistakes-postgres-rules/src/lib.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/lib.rs#9c784a3f48cb9631:e1d2adc2dd8f1bad",
-      "max": 39
-    },
-    {
-      "file": "crates/no-mistakes-rules-actions/src/download_integrity.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/rules/workflow_files.rs#bb4367364f599421:bb4367364f599421",
-      "max": 21
-    },
-    {
-      "file": "crates/no-mistakes-rules-actions/src/rules/cache_key_policy.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/rules/no_required_pr_path_filters.rs#8f300e464028dedf:275aafd833872ed3",
-      "max": 28
-    },
-    {
-      "file": "crates/no-mistakes-rules-actions/src/rules/docker_host_ports.rs",
-      "symbol": "crates/no-mistakes-rules-actions/src/rules/vitest_project_selection.rs#fc56db73c3dc0fe7:d82042af71554d41",
-      "max": 23
-    },
-    {
       "file": "crates/no-mistakes-rules-actions/src/script_line.rs",
       "symbol": "crates/no-mistakes-rules-actions/src/vitest_project_selection/runs.rs#d5352eb8f13c76d7:d5352eb8f13c76d7",
       "max": 23
@@ -65,21 +40,6 @@
       "file": "crates/no-mistakes-rules-queues/src/rate_limit_resolve.rs",
       "symbol": "crates/no-mistakes-rules-queues/src/worker_rate_limit_resolve.rs#c0b88d515ebc9d18:023c7973dd0af1cb",
       "max": 22
-    },
-    {
-      "file": "crates/no-mistakes-rules-testing/src/coverage_patch/executable/csharp.rs",
-      "symbol": "crates/no-mistakes-rules-testing/src/coverage_patch/executable/swift.rs#7990327a21c56e70:8f0b1e8f0983fdcf",
-      "max": 25
-    },
-    {
-      "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions.rs",
-      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions.rs#043295bd89eff22e:fb917e91533e5407",
-      "max": 24
-    },
-    {
-      "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions/inputs/event.rs",
-      "symbol": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/conditions/inputs/event.rs#5b37e6ca1de55a43:194c6804acf1f813",
-      "max": 23
     },
     {
       "file": "crates/no-mistakes-rules-tsconfig-gate/src/workflow/expressions/contexts.rs",

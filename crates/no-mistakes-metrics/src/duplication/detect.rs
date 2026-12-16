@@ -77,7 +77,7 @@ fn candidates(
         for segment in segments(source).filter(|segment| segment.len() >= min_tokens) {
             let tokens = segment
                 .iter()
-                .map(|token| token.0.clone())
+                .map(|token| token.token.clone())
                 .collect::<Vec<_>>();
             let id = file_by_id.len().to_string();
             let mut input =
@@ -105,14 +105,20 @@ fn candidates(
             similarity: matched.similarity.unwrap_or(1.0),
         }
     };
+    // Spans are ordered by file and source position. Adjacent ranges may touch.
+    let disjoint = |m: &CloneMatch| {
+        m.first.file != m.second.file || m.first.end_offset <= m.second.start_offset
+    };
     let mut matches: Vec<_> = clones
         .iter()
         .map(project)
+        .filter(disjoint)
         .filter(|matched| eligible.is_none_or(|keep| keep(matched)))
         .collect();
     if max_gap_lines > 0 {
         let gap_eligible = |candidate: &cpd_core::models::CpdClone| {
-            eligible.is_none_or(|keep| keep(&project(candidate)))
+            let matched = project(candidate);
+            disjoint(&matched) && eligible.is_none_or(|keep| keep(&matched))
         };
         let joined = gaps::joined_candidates(
             &clones,
@@ -120,7 +126,7 @@ fn candidates(
             |candidate| gaps::rename_pairs(candidate, &tokens_by_id),
             eligible.map(|_| &gap_eligible as &dyn Fn(&cpd_core::models::CpdClone) -> bool),
         );
-        matches.extend(joined.iter().map(project));
+        matches.extend(joined.iter().map(project).filter(disjoint));
     }
     matches.sort_by(|left, right| {
         (&left.first, &left.second, left.token_count)
@@ -138,10 +144,11 @@ fn segments<'a>(source: &DuplicationSource<'a>) -> impl Iterator<Item = &'a [Sou
     let mut previous_end = 0;
     for (index, token) in tokens.iter().enumerate() {
         let (first_line, last_line) = token.lines();
-        let excluded = source
-            .suppressed
-            .iter()
-            .any(|&(first, last)| first <= last_line && first_line <= last);
+        let excluded = token.boundary
+            || source
+                .suppressed
+                .iter()
+                .any(|&(first, last)| first <= last_line && first_line <= last);
         let crosses_suppression = start < index
             && source
                 .suppressed
@@ -174,12 +181,12 @@ fn clone_span(fragment: &Fragment, files: &[&str], unmatched: u32) -> CloneSpan 
 }
 
 fn fingerprint(span: &CloneSpan, tokens: &[SourceToken]) -> String {
-    let start = tokens.partition_point(|token| token.0.start.offset < span.start_offset);
-    let end = tokens.partition_point(|token| token.0.end.offset <= span.end_offset);
+    let start = tokens.partition_point(|token| token.token.start.offset < span.start_offset);
+    let end = tokens.partition_point(|token| token.token.end.offset <= span.end_offset);
     let digest = tokens[start..end]
         .iter()
         .fold(0xCBF29CE484222325u64, |state, token| {
-            (state ^ token.0.raw_hash).wrapping_mul(0x100000001B3)
+            (state ^ token.token.raw_hash).wrapping_mul(0x100000001B3)
         });
     format!("{digest:016x}")
 }

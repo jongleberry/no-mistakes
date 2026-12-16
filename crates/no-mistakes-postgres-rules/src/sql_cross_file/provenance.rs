@@ -16,7 +16,6 @@ mod binding_tag;
 mod classification;
 mod classification_calls;
 use classification::{classify, classify_value};
-use classification_calls::classify_call;
 mod text_tag;
 pub use text_tag::is_text_tag;
 mod bindings;

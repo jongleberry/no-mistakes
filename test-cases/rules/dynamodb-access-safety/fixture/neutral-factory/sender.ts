@@ -18,3 +18,8 @@ export function withRequest(client) {
 export function withReceiver(request) {
   client().send(request());
 }
+
+function registry() {
+  return { send(value) { console.log(value); } };
+}
+registry().send(client());

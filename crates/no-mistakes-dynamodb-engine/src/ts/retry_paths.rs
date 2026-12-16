@@ -72,3 +72,17 @@ pub(super) fn delayed(
     }
     false
 }
+
+impl crate::flow_index::FlowIndex {
+    pub(super) fn terminal(&self, stmt: &Statement<'_>) -> bool {
+        match stmt {
+            Statement::IfStatement(i) => {
+                self.terminal(&i.consequent)
+                    && i.alternate.as_ref().is_some_and(|stmt| self.terminal(stmt))
+            }
+            Statement::BlockStatement(b) => b.body.last().is_some_and(|stmt| self.terminal(stmt)),
+            Statement::ContinueStatement(_) | Statement::ThrowStatement(_) => true,
+            _ => self.exits(stmt, true),
+        }
+    }
+}

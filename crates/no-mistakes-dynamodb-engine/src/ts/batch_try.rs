@@ -1,5 +1,6 @@
+use super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::TryStatement;
+use oxc_ast::ast::{AssignmentTarget, Expression, Statement, TryStatement};
 use oxc_ast_visit::Visit;
 
 impl FlowIndex {
@@ -20,11 +21,24 @@ impl FlowIndex {
         }
         let crossed_switch = self.pending_switch_breaks() > switch_breaks;
         if let Some(finalizer) = &stmt.finalizer {
+            // Straight-line assignments preserve path order and count. Run just
+            // the protected continues through them alongside normal fallthrough.
+            let split = self.batch_paths().and_then(|paths| {
+                paths.unsupported |= crossed_switch && !finalizer.body.is_empty();
+                if paths.continuing.len() <= continues || paths.unsupported {
+                    return None;
+                }
+                if !finalizer.body.iter().all(direct_assignment) {
+                    paths.unsupported = true;
+                    return None;
+                }
+                let split = paths.live.len();
+                paths.live.extend(paths.continuing.drain(continues..));
+                Some(split)
+            });
             self.try_edges(stmt);
-            if let Some(paths) = self.batch_paths() {
-                // Deferred exits have not run through this visit of the finalizer.
-                paths.unsupported |= paths.continuing.len() > continues
-                    || (crossed_switch && !finalizer.body.is_empty());
+            if let (Some(split), Some(paths)) = (split, self.batch_paths()) {
+                paths.continuing.extend(paths.live.drain(split..));
             }
         }
     }
@@ -33,4 +47,22 @@ impl FlowIndex {
         self.batch_paths()
             .map_or(0, |paths| paths.switches.iter().map(Vec::len).sum())
     }
+}
+
+fn direct_assignment(stmt: &Statement<'_>) -> bool {
+    let Statement::ExpressionStatement(expr) = stmt else {
+        return false;
+    };
+    let Expression::AssignmentExpression(assign) = unwrap_ast(&expr.expression) else {
+        return false;
+    };
+    assign.operator.is_assign()
+        && matches!(assign.left, AssignmentTarget::AssignmentTargetIdentifier(_))
+        && match unwrap_ast(&assign.right) {
+            Expression::Identifier(_) => true,
+            Expression::StaticMemberExpression(member) => {
+                matches!(unwrap_ast(&member.object), Expression::Identifier(_))
+            }
+            _ => false,
+        }
 }

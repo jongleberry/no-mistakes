@@ -14,7 +14,7 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
     for (file, safe) in [
         (
             "retry-edges.ts",
-            &[32, 44, 64, 74, 91, 105, 111, 140, 183, 189][..],
+            &[32, 44, 64, 74, 91, 105, 111, 140, 183, 189, 212][..],
         ),
         ("retry_edges.rs", &[15, 27][..]),
     ] {
@@ -22,7 +22,7 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
         let source = std::fs::read_to_string(&path).unwrap();
         let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
         let ops = &facts.operations;
-        assert_eq!(ops.len(), if file.ends_with(".ts") { 34 } else { 10 });
+        assert_eq!(ops.len(), if file.ends_with(".ts") { 36 } else { 10 });
         let (batches, pages) = ops.split_at(ops.len() - 2);
         for op in batches {
             if safe.contains(&op.line) {

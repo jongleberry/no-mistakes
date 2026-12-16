@@ -60,6 +60,7 @@ function completionMayThrow(statement, context = null) {
   ) {
     return true;
   }
+  if (statement.type === "SpreadElement") return true;
   if (statement.type === "MemberExpression") {
     if (completionMayThrow(statement.object, context)) return true;
     if (statement.computed && completionMayThrow(statement.property, context)) return true;

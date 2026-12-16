@@ -1149,3 +1149,116 @@ async function appendFinalizerArrayCatchBindingFailure() {
   } catch {}
   return { hasNext: page.rows.length === 25 };
 }
+async function appendLoopBoundFallbackReceiver(items) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    for (const item of items) {
+      page.rows.push(item);
+      return item.rows;
+    }
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendAssignmentWriteFailure(target, extra) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    target.count = page.rows.push(extra);
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendIdentifierAssignmentDoesNotWriteObject(extra) {
+  let count = 0;
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    count = page.rows.push(extra);
+    return { hasNext: false };
+  } catch {}
+  consume(count);
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendConditionalIteratorFailure(preview, extras) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    if (preview) for (const item of extras()) page.rows.push(item);
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFallbackSpreadFailure() {
+  const fallback = { rows: cachedRows };
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return { rows: [...fallback.rows], hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendSkippedSwitchInitialization(kind) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  switch (kind) {
+    case "cached":
+      const fallback = { rows: [] };
+      consume(fallback.rows);
+      break;
+    case "preview":
+      try {
+        page.rows.push({ summary: true });
+        return { rows: fallback.rows, hasNext: false };
+      } catch {}
+      break;
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendSameCaseInitialization(kind) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  switch (kind) {
+    case "preview":
+      const fallback = { rows: [] };
+      try {
+        page.rows.push({ summary: true });
+        return { rows: fallback.rows, hasNext: false };
+      } catch {}
+      break;
+  }
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendArrayDestructuringFailure(extra) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    const [count] = page.rows.push(extra);
+    consume(count);
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendConstAssignmentFailure(extra) {
+  const count = 0;
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    count = page.rows.push(extra);
+    return { hasNext: false };
+  } catch {}
+  consume(count);
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendParameterAssignmentDoesNotWriteObject(count, extra) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    count = page.rows.push(extra);
+    return { hasNext: false };
+  } catch {}
+  consume(count);
+  return { hasNext: page.rows.length === 25 };
+}

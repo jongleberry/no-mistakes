@@ -408,6 +408,83 @@
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
         "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1162,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1162,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1171,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1171,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1191,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1191,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1201,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1201,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1218,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1218,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1242,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1242,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 44,
+        "endLine": 1253,
+        "file": "test-cases/eslint-snippets/fixture/pagination-no-exact-limit-has-next/slice-throw-reachability.mjs",
+        "line": 1253,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
       }
     ],
     "options": {

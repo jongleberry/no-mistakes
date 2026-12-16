@@ -60,4 +60,4 @@ function always(assignment, later) {
   return runsBeforeInList(statement, later, list) || tryAlways(statement, later);
 }
 
-module.exports = { always, containingStatement, listStatements, statementList };
+module.exports = { always, containingStatement, listStatements, runsBeforeInList, statementList };

@@ -2,6 +2,7 @@
 
 const { memberPropertyName, stableVariable } = require("./async-target-bindings");
 const { propertyName } = require("./ast-property-name");
+const { listStatements, runsBeforeInList, statementList } = require("./pagination-statement-lists");
 
 function ownDataProperty(object, name) {
   let found = false;
@@ -67,6 +68,13 @@ function simpleObjectLiteral(object) {
   );
 }
 
+function initializationRunsBeforeRead(declaration, read) {
+  const list = statementList(declaration.parent);
+  if (list === null) return false;
+  const statements = listStatements(list);
+  return statements.includes(declaration) && runsBeforeInList(declaration, read, list);
+}
+
 // Reading an own data property from a non-null object literal cannot throw. For a local
 // object, that holds only while the object never escapes and its properties are never written.
 function safeDataPropertyRead(node, context) {
@@ -84,6 +92,7 @@ function safeDataPropertyRead(node, context) {
     ) {
       return false;
     }
+    if (!initializationRunsBeforeRead(variable.defs[0].node.parent, node)) return false;
     object = variable.defs[0].node.init;
   }
   if (!simpleObjectLiteral(object) || !ownDataProperty(object, name)) return false;

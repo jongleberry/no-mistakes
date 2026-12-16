@@ -41,8 +41,10 @@ it("snapshots slice caps around caught throws", async () => {
   // an implicitly throwing recovered handler return, tagged-template or yielding fallbacks
   // recovered by an outer catch, an escaped fallback object read, a destructuring catch
   // binding failure in a finalizer, a call invoked only after the append, post-append
-  // failures in an `if` test or taken conditional branch, an accessor fallback read, and
-  // a method receiver that can redefine the fallback property report;
+  // failures in an `if` test or taken conditional branch, an accessor fallback read, a
+  // method receiver that can redefine the fallback property, a failed member assignment,
+  // iterator continuation, non-iterable spread, array destructuring, a failed const assignment, and a skipped switch
+  // initializer report;
   // returning catches, checks left inside the skipped try, outer-function finalizers, fallback
   // returns after a catch, fallback returns after an outer catch or nested outer catch, awaited
   // fallback returns without recovery, unrecovered rethrows, unbraced nested outer loops,
@@ -59,6 +61,7 @@ it("snapshots slice caps around caught throws", async () => {
   expect(findings.map(({ line }) => line)).toEqual([
     8, 17, 53, 65, 85, 99, 157, 195, 241, 282, 317, 364, 444, 461, 481, 546, 572, 640, 686, 729,
     745, 775, 789, 878, 910, 932, 941, 954, 984, 1001, 1027, 1052, 1061, 1080, 1113, 1133, 1150,
+    1162, 1171, 1191, 1201, 1218, 1242, 1253,
   ]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-throws.snap`,

@@ -78,15 +78,51 @@ impl Defs {
         let Some(target) = self.target(from, prefix) else {
             return false;
         };
-        // A private `use` is invisible outside its module and descendants.
-        let sees_private = from.starts_with(&target);
+        // A private `use` is invisible outside its module and descendants, but
+        // only a `self`/`super` path through known modules proves which module
+        // a path selects; any other path keeps it as a possible macro.
+        let ignores_private = !from.starts_with(&target) && self.proves(from, prefix);
         self.0.get(&target).is_some_and(|module| {
             !module.opaque
                 && module.values.contains(leaf)
                 && !module.macros.contains(leaf)
                 && !module.reexports.contains(leaf)
-                && !(sees_private && module.private_uses.contains(leaf))
+                && (ignores_private || !module.private_uses.contains(leaf))
         })
+    }
+
+    /// True when `prefix` starts with `self`/`super` and every module it walks
+    /// through is indexed once and not opaque.
+    fn proves(&self, from: &[String], prefix: &[String]) -> bool {
+        let Some((first, rest)) = prefix.split_first() else {
+            return false;
+        };
+        let start = match first.as_str() {
+            "self" => Some(from.to_vec()),
+            "super" => parent(from),
+            _ => None,
+        };
+        let Some(mut current) = start else {
+            return false;
+        };
+        let known = |path: &[String]| self.0.get(path).is_some_and(|module| !module.opaque);
+        if !known(&current) {
+            return false;
+        }
+        for segment in rest {
+            if segment == "super" {
+                match parent(&current) {
+                    Some(up) => current = up,
+                    None => return false,
+                }
+            } else {
+                current.push(segment.clone());
+            }
+            if !known(&current) {
+                return false;
+            }
+        }
+        true
     }
 
     fn target(&self, from: &[String], prefix: &[String]) -> Option<Vec<String>> {

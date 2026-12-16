@@ -342,7 +342,8 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
     // A private `use` is invisible to the parent; `pub(super)` and ancestor
     // private `use` stay opaque.
     assert_eq!(by_file("src/private_use.rs", false), 1, "{rules:#?}");
-    assert_eq!(by_file("src/private_use.rs", true), 2, "{rules:#?}");
+    // `::core` and a `cfg`-duplicated parent do not prove the target module.
+    assert_eq!(by_file("src/private_use.rs", true), 4, "{rules:#?}");
     // A function import never shadows the macro; unseen or macro-named targets stay opaque.
     assert_eq!(by_file("src/namespaces.rs", false), 3, "{rules:#?}");
     assert_eq!(by_file("src/namespaces.rs", true), 7, "{rules:#?}");

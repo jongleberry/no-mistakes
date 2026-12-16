@@ -332,6 +332,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/private_use.rs",
+          "line": 60,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 60, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/private_use.rs",
+          "line": 86,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 86, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/select.rs",
           "line": 1,
           "message": "function `trailing_call` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",

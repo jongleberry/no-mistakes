@@ -1,4 +1,4 @@
-use super::{Path, NoMistakesConfig, PathBuf, Result, RuleFinding, RULE_ID, Options, scan};
+use super::{scan, NoMistakesConfig, Options, Path, PathBuf, Result, RuleFinding, RULE_ID};
 
 pub(crate) fn check_with_files_sources_and_deferred_suppression(
     root: &Path,

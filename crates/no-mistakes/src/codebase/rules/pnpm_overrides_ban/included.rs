@@ -1,7 +1,6 @@
-use super::keys::yaml_top_level_key_line;
-use super::scan::finding;
-use super::{ClassifiedFinding, FIX};
+use super::ClassifiedFinding;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rules_quality::pnpm_overrides_ban::{finding, workspace_finding};
 use std::path::Path;
 
 pub(super) fn included_override_findings(
@@ -11,7 +10,10 @@ pub(super) fn included_override_findings(
     sources: &SourceStore,
     files: &[std::path::PathBuf],
 ) -> Vec<ClassifiedFinding> {
-    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")));
+    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new("pnpm-workspace.yaml"),
+    ));
     if crate::codebase::ts_resolver::normalize_path(path) != root_yaml {
         return Vec::new();
     }
@@ -73,11 +75,8 @@ pub(super) fn included_override_findings(
         let text = sources
             .read_path(&included)
             .expect("resolved pnpm include retains its successful source read");
-        findings.push(ClassifiedFinding::Definite(finding(
-            root,
-            &included,
-            yaml_top_level_key_line(&text, "overrides"),
-            format!("top-level \"overrides\" is banned. {FIX}"),
+        findings.push(ClassifiedFinding::Definite(workspace_finding(
+            root, &included, &text,
         )));
     }
     findings

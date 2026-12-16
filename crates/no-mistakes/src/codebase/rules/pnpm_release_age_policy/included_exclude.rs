@@ -1,7 +1,7 @@
 use super::policy::ExcludeEntry;
 use super::{rel, ClassifiedFinding, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 pub(super) fn included_exclude(

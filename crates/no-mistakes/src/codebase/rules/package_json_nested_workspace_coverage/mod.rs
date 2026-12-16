@@ -1,27 +1,15 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
 use std::path::{Path, PathBuf};
 
-mod comparison;
 mod manifests;
 mod scan;
 pub(super) mod workspace;
 
-pub const RULE_ID: &str = "package-json-nested-workspace-coverage";
-
-const DEFAULT_DEPENDENCY_FIELDS: &[&str] =
-    &["dependencies", "devDependencies", "optionalDependencies"];
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) roots: Vec<String>,
-    pub(crate) dependency_name_prefixes: Vec<String>,
-    pub(crate) dependency_fields: Vec<String>,
-}
-
+pub(crate) use no_mistakes_rules_quality::package_json_nested_workspace_coverage::Options;
+pub use no_mistakes_rules_quality::package_json_nested_workspace_coverage::RULE_ID;
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,

@@ -1,20 +1,16 @@
 use super::manifest_analysis::ClassifiedFinding;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{discover_files, relative_slash_path};
+use crate::codebase::ts_source::discover_files;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod included;
-mod keys;
+
 mod unavailable_includes;
-use keys::{json_key_line, json_nested_key_line, yaml_has_key, yaml_top_level_key_line};
 
-pub const RULE_ID: &str = "pnpm-overrides-ban";
-
-const FIX: &str = "Fix dependency metadata upstream or upgrade the parent dependency instead.";
-
+pub use no_mistakes_rules_quality::pnpm_overrides_ban::RULE_ID;
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     let files = discover_files(root, &config.filesystem.skip_directories);
     check_with_files(root, config, &files)

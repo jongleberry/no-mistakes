@@ -1,0 +1,84 @@
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use serde::Deserialize;
+pub mod patterns;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
+use patterns::path_under_package_roots;
+use std::{collections::HashSet, path::Path};
+
+pub const RULE_ID: &str = "package-json-workspace-coverage";
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Options {
+    pub package_roots: Vec<String>,
+    pub allowlist: Vec<String>,
+    pub require_named_package: bool,
+}
+
+pub fn package_findings(
+    root: &Path,
+    opts: &Options,
+    path: &Path,
+    manifest: impl Fn() -> Option<std::sync::Arc<serde_json::Value>>,
+    allowlist: &HashSet<String>,
+    workspace_dirs: &HashSet<String>,
+    covered_workspace_dirs: &HashSet<String>,
+) -> Vec<RuleFinding> {
+    if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
+        return Vec::new();
+    }
+    let rel = relative_slash_path(root, path);
+    if allowlist.contains(rel.as_str()) {
+        return Vec::new();
+    }
+    let dir = path
+        .parent()
+        .expect("discovered package.json paths have a parent directory");
+    let dir_rel = relative_slash_path(root, dir);
+    if dir_rel.is_empty() || !path_under_package_roots(&dir_rel, &opts.package_roots) {
+        return Vec::new();
+    }
+    if manifest().is_none() && opts.require_named_package {
+        return Vec::new();
+    }
+    let mut findings = Vec::new();
+    let unnamed = opts.require_named_package
+        && package_name(manifest().as_deref())
+            .filter(|name| !name.is_empty())
+            .is_none();
+    if unnamed {
+        findings.push(RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: RULE_ID.to_string(),
+            file: rel.clone(),
+            line: 1,
+            message: format!("{rel}: package.json must declare a name"),
+            import: None,
+            target: Some(dir_rel.clone()),
+        });
+    }
+    let canonical = workspace_dirs.contains(&dir_rel);
+    let loosely_covered = covered_workspace_dirs.contains(&dir_rel);
+    if canonical || (loosely_covered && (unnamed || !opts.require_named_package)) {
+        return findings;
+    }
+    findings.push(RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: rel.clone(),
+        line: 1,
+        message: format!("{rel}: package directory is not covered by the workspace config"),
+        import: None,
+        target: Some(dir_rel),
+    });
+    findings
+}
+
+fn package_name(json: Option<&serde_json::Value>) -> Option<String> {
+    json?.get("name")?.as_str().map(str::to_string)
+}
+
+#[cfg(test)]
+mod tests;

@@ -29,7 +29,10 @@ pub(super) fn collect(
         {
             continue;
         }
-        let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(key)));
+        let path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            root,
+            Path::new(key),
+        ));
         if !crate::codebase::ts_resolver::is_within(&path, root)
             || !files
                 .iter()

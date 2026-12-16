@@ -1,6 +1,7 @@
 use super::included_exclude::included_exclude;
 use super::policy::{check_with_complete_names as policy_check, ExcludeEntry, Snapshot};
 use super::*;
+use no_mistakes_rules_quality::pnpm_release_age_policy::PermanentPackage;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 

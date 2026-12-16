@@ -9,8 +9,6 @@ mod support;
 use support::*;
 #[path = "tests/inputs.rs"]
 mod inputs;
-#[path = "tests/specifiers.rs"]
-mod specifiers;
 
 // Finding cases moved to cli_pkgcfg_snapshot_package_json_registry_only.
 

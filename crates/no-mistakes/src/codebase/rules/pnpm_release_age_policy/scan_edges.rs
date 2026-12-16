@@ -58,7 +58,8 @@ fn scan_walks_exclude_cooldown_edges() {
 #[test]
 fn missing_dependabot_source_reports_an_io_error() {
     let root = fixture("unreadable-lockfile");
-    let missing = no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".github/dependabot.yml");
+    let missing =
+        no_mistakes_invocation::RepoPath::resolve_os_path(&root, ".github/dependabot.yml");
     let sources = source_store_for_files(std::slice::from_ref(&missing));
     let error = super::inputs::cooldown(&sources, &missing)
         .err()

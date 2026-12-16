@@ -1,0 +1,118 @@
+use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
+use std::{collections::BTreeSet, path::Path};
+
+pub const RULE_ID: &str = "package-json-registry-only";
+
+const BLOCKED_RESOLUTION_KEYS: &[&str] = &["tarball", "repo", "commit", "directory"];
+
+const BLOCKED_PREFIXES: &[&str] = &[
+    "git:",
+    "git+ssh:",
+    "git+https:",
+    "github:",
+    "bitbucket:",
+    "gitlab:",
+    "gist:",
+    "http:",
+    "https:",
+    "file:",
+    "link:",
+    "portal:",
+    "patch:",
+];
+
+#[rustfmt::skip]
+const DEP_FIELDS: &[&str] = &["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+
+fn is_blocked_specifier(spec: &str) -> bool {
+    if spec.starts_with("workspace:") || spec.starts_with("catalog:") {
+        return false;
+    }
+    if let Some(rest) = spec.strip_prefix("npm:") {
+        if let Some(after_at) = rest.strip_prefix('@') {
+            let version = after_at.find('@').map_or("", |i| &after_at[i + 1..]);
+            return !version.is_empty() && is_blocked_specifier(version);
+        }
+        return is_blocked_specifier(rest.rfind('@').map_or(rest, |i| &rest[i + 1..]));
+    }
+    BLOCKED_PREFIXES.iter().any(|p| spec.starts_with(p))
+        || (!spec.starts_with('@') && spec.contains('/'))
+        || (spec.starts_with('@') && spec.splitn(3, '/').count() > 2)
+}
+
+pub fn check_package_json_value(
+    path: &Path,
+    root: &Path,
+    json: &serde_json::Value,
+) -> Vec<RuleFinding> {
+    let file = relative_slash_path(root, path);
+    let mut findings = Vec::new();
+    for field in DEP_FIELDS {
+        let Some(deps) = json.get(field).and_then(|v| v.as_object()) else {
+            continue;
+        };
+        let mut sorted: Vec<_> = deps.iter().collect();
+        sorted.sort_by_key(|(k, _)| k.as_str());
+        for (dep, val) in sorted {
+            let spec = val.as_str().unwrap_or("");
+            if is_blocked_specifier(spec) {
+                findings.push(RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: RULE_ID.to_string(),
+                    file: file.clone(),
+                    line: 1,
+                    message: format!(
+                        "{file}: \"{dep}\": \"{spec}\" is not allowed \
+                        (only npm registry / workspace: / catalog: / npm: aliases permitted)"
+                    ),
+                    import: None,
+                    target: None,
+                });
+            }
+        }
+    }
+    findings
+}
+pub fn check_resolutions(
+    file: String,
+    mut pairs: Vec<(&serde_yaml::Value, &serde_yaml::Value)>,
+) -> Vec<RuleFinding> {
+    if pairs.is_empty() {
+        return Vec::new();
+    }
+    pairs.sort_by(|(a, _), (b, _)| a.as_str().unwrap_or("").cmp(b.as_str().unwrap_or("")));
+    let mut findings = Vec::new();
+    // The same key can appear in the env document and the project document.
+    // One finding per key and blocked resolution; distinct resolutions stay.
+    let mut seen = BTreeSet::new();
+    for (key, pkg_val) in pairs {
+        let pkg_name = key.as_str().unwrap_or("");
+        let Some(resolution) = pkg_val.get("resolution") else {
+            continue;
+        };
+        for &blocked_key in BLOCKED_RESOLUTION_KEYS {
+            if resolution.get(blocked_key).is_some() {
+                if !seen.insert((pkg_name.to_string(), blocked_key.to_string())) {
+                    break;
+                }
+                findings.push(RuleFinding { causes: Vec::new(),
+                    rule: RULE_ID.to_string(),
+                    file: file.clone(),
+                    line: 1,
+                    message: format!(
+                        "{file}: package \"{pkg_name}\" has a non-registry \
+                        resolution ({blocked_key}) \u{2014} only npm registry packages are permitted"
+                    ),
+                    import: None,
+                    target: None, uncovered_lines: Vec::new()
+                });
+                break;
+            }
+        }
+    }
+    findings
+}
+
+#[cfg(test)]
+mod tests;

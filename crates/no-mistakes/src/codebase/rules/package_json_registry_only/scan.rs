@@ -1,4 +1,7 @@
-use super::{Path, Options, PathBuf, ClassifiedFinding, ParallelIterator, IntoParallelRefIterator, lockfile, RULE_ID, relative_slash_path, DEP_FIELDS, is_blocked_specifier, RuleFinding};
+use super::{
+    lockfile, ClassifiedFinding, IntoParallelRefIterator, Options, ParallelIterator, Path, PathBuf,
+    RULE_ID,
+};
 
 pub(super) fn scan(
     root: &Path,
@@ -62,40 +65,10 @@ pub(super) fn check_package_json_with_sources(
             )]
         }
     };
-    check_package_json_value(path, root, &json)
-}
-
-fn check_package_json_value(
-    path: &Path,
-    root: &Path,
-    json: &serde_json::Value,
-) -> Vec<ClassifiedFinding> {
-    let file = relative_slash_path(root, path);
-    let mut findings = Vec::new();
-    for field in DEP_FIELDS {
-        let Some(deps) = json.get(field).and_then(|v| v.as_object()) else {
-            continue;
-        };
-        let mut sorted: Vec<_> = deps.iter().collect();
-        sorted.sort_by_key(|(k, _)| k.as_str());
-        for (dep, val) in sorted {
-            let spec = val.as_str().unwrap_or("");
-            if is_blocked_specifier(spec) {
-                findings.push(ClassifiedFinding::Definite(RuleFinding {
-                    causes: Vec::new(),
-                    uncovered_lines: Vec::new(),
-                    rule: RULE_ID.to_string(),
-                    file: file.clone(),
-                    line: 1,
-                    message: format!(
-                        "{file}: \"{dep}\": \"{spec}\" is not allowed \
-                        (only npm registry / workspace: / catalog: / npm: aliases permitted)"
-                    ),
-                    import: None,
-                    target: None,
-                }));
-            }
-        }
-    }
-    findings
+    no_mistakes_rules_quality::package_json_registry_only::check_package_json_value(
+        path, root, &json,
+    )
+    .into_iter()
+    .map(ClassifiedFinding::Definite)
+    .collect()
 }

@@ -18,63 +18,25 @@
 pub mod source_lines;
 
 use serde_json::Value;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Condvar, Mutex, OnceLock};
+use std::sync::Mutex;
 #[path = "check_json_normalize.rs"]
 mod check_json_normalize;
 pub use check_json_normalize::normalize_report;
 #[cfg(test)]
 use check_json_normalize::repo_roots;
-use check_json_normalize::{normalize_value, root_variants, sort_value};
+use check_json_normalize::sort_value;
 
-struct ProcessPermit;
-
-struct ConcurrencyLimiter {
-    active: Mutex<usize>,
-    ready: Condvar,
-    limit: usize,
-}
-
-impl ConcurrencyLimiter {
-    fn new() -> Self {
-        let limit = std::thread::available_parallelism()
-            .map_or(2, usize::from)
-            .clamp(2, 4);
-        Self {
-            active: Mutex::new(0),
-            ready: Condvar::new(),
-            limit,
-        }
-    }
-
-    fn acquire(&self) -> ProcessPermit {
-        let mut active = self.active.lock().unwrap_or_else(|e| e.into_inner());
-        while *active >= self.limit {
-            active = self.ready.wait(active).unwrap_or_else(|e| e.into_inner());
-        }
-        *active += 1;
-        ProcessPermit
-    }
-
-    fn release(&self) {
-        let mut active = self.active.lock().unwrap_or_else(|e| e.into_inner());
-        *active -= 1;
-        self.ready.notify_one();
-    }
-}
-
-impl Drop for ProcessPermit {
-    fn drop(&mut self) {
-        snapshot_limiter().release();
-    }
-}
-
-fn snapshot_limiter() -> &'static ConcurrencyLimiter {
-    static LIMITER: OnceLock<ConcurrencyLimiter> = OnceLock::new();
-    LIMITER.get_or_init(ConcurrencyLimiter::new)
-}
+#[path = "check_json_snapshot_path.rs"]
+mod paths;
+#[path = "check_json_runtime.rs"]
+mod runtime;
+use runtime::{assert_job_parity, run_normalized, snapshot_limiter};
+#[cfg(test)]
+#[path = "check_json_snapshot_tests.rs"]
+mod tests;
 
 /// An empty configuration path selects automatic discovery, including fragments.
 pub fn assert_saved_fixture(name: &str, cases: &[(&str, PathBuf, PathBuf)]) {
@@ -181,37 +143,7 @@ pub(super) fn assert_saved_fixture_checked(
     prepare(&mut value);
     sort_value(&mut value);
     let pretty = format!("{}\n", serde_json::to_string_pretty(&value).unwrap());
-    // The CLI harness runs both job counts. Family snapshots live with their evaluators.
-    let snapshot_path = if [
-        "postgres_bounded_",
-        "postgres_sql_fragment_escape_",
-        "postgres_lock_written_rows_",
-        "postgres_lock_ordering",
-        "postgres_lock_reason",
-        "postgres_lock_inventory",
-        "postgres_conflict_ordering",
-        "postgres_required_predicates",
-        "postgres_no_test_state_mutation",
-        "postgres_sql_statement_policy",
-        "postgres_generated_column_predicates",
-        "postgres_no_generated_column_writes",
-        "postgres_unproven_member_query_sites",
-        "postgres_nullable_executors",
-        "postgres_generated_replay_default_drop",
-    ]
-    .iter()
-    .any(|prefix| name.starts_with(prefix))
-        || matches!(
-            name,
-            "postgres_no_offset" | "postgres_no_transformed_uuid_predicates"
-        ) {
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../no-mistakes-postgres-rules/tests/snapshots"
-        )
-    } else {
-        "snapshots"
-    };
+    let snapshot_path = paths::snapshot_path(name);
     insta::with_settings!({
         snapshot_path => snapshot_path,
         prepend_module_to_snapshot => false,
@@ -222,86 +154,6 @@ pub(super) fn assert_saved_fixture_checked(
     value
 }
 
-fn assert_job_parity(label: &str, jobs_one: &Value, jobs_two: &Value) {
-    for (jobs, output) in [(1, jobs_one), (2, jobs_two)] {
-        let error = &output["report"]["error"];
-        if output["exitCode"] == 124 || error["exitCode"] == 124 {
-            let message = error["message"].as_str().unwrap_or("command timed out");
-            panic!("{label} hit the check deadline at --jobs {jobs} (exit 124): {message}");
-        }
-    }
-    assert_eq!(
-        jobs_one, jobs_two,
-        "{label} changed between --jobs 1 and --jobs 2"
-    );
-}
-
-fn run_normalized(
-    root: &Path,
-    config: &Path,
-    jobs: usize,
-    envs: &[(&str, &str)],
-    args: &[&str],
-) -> Value {
-    let jobs_arg = jobs.to_string();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-    command
-        .current_dir(root)
-        .env(
-            "CARGO_BIN_EXE_no-mistakes",
-            env!("CARGO_BIN_EXE_no-mistakes"),
-        )
-        .env_remove("RAYON_NUM_THREADS")
-        .envs(envs.iter().copied())
-        .args(snapshot_command_args(&jobs_arg))
-        .arg(root)
-        .args(args);
-    if !config.as_os_str().is_empty() {
-        command.arg("--config").arg(config);
-    }
-    let output = command
-        .args(["--format", "json"])
-        .output()
-        .unwrap_or_else(|error| panic!("run check: {error}"));
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let exit_code = output.status.code().unwrap_or(-1);
-    reject_lock_timeout(&stdout, exit_code, root, jobs);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let mut value = if exit_code == 124 {
-        let report = serde_json::from_str::<Value>(&stdout).unwrap_or(Value::Null);
-        serde_json::json!({"exitCode": exit_code, "report": report})
-    } else if exit_code == 2 && stdout.is_empty() {
-        serde_json::json!({"exitCode": exit_code, "stderr": stderr})
-    } else {
-        let report = serde_json::from_str::<Value>(&stdout).unwrap_or_else(|error| {
-            panic!("check JSON ({error}), exit {exit_code}\nstdout: {stdout}\nstderr: {stderr}")
-        });
-        serde_json::json!({"exitCode": exit_code, "report": report})
-    };
-    normalize_value(&mut value, &root_variants(root));
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let repo = manifest.ancestors().nth(2).unwrap_or(manifest);
-    source_lines::add_source_lines(&mut value, root, repo);
-    sort_value(&mut value);
-    value
-}
-
-fn snapshot_command_args(jobs: &str) -> Vec<&str> {
-    vec!["--lock-timeout", "0", "--jobs", jobs, "check", "--root"]
-}
-
-fn reject_lock_timeout(stdout: &str, exit_code: i32, root: &Path, jobs: usize) {
-    let reported = serde_json::from_str::<Value>(stdout)
-        .ok()
-        .and_then(|value| value["error"]["exitCode"].as_i64());
-    if exit_code == 75 || reported == Some(75) {
-        panic!(
-            "invocation lock timed out (exit 75) for {} at --jobs {jobs}; this is not a snapshot difference\n{stdout}",
-            root.display()
-        );
-    }
-}
-
 pub fn rules_path(rule: &str, kind: &str, name: &str) -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -310,176 +162,4 @@ pub fn rules_path(rule: &str, kind: &str, name: &str) -> PathBuf {
             .join(kind)
             .join(name),
     )
-}
-
-#[test]
-fn snapshot_check_waits_unbounded_for_the_invocation_lock() {
-    assert_eq!(
-        snapshot_command_args("2"),
-        ["--lock-timeout", "0", "--jobs", "2", "check", "--root"]
-    );
-}
-
-#[test]
-#[should_panic(expected = "at --jobs 2; this is not a snapshot difference")]
-fn lock_timeout_report_is_not_a_snapshot_difference() {
-    reject_lock_timeout(
-        r#"{"error":{"exitCode":75,"kind":"lock_timeout","holder":{"command":"no-mistakes","ageSeconds":1}}}"#,
-        1,
-        Path::new("fixture"),
-        2,
-    );
-}
-
-#[test]
-#[should_panic(expected = "at --jobs 1; this is not a snapshot difference")]
-fn process_exit_75_is_not_a_snapshot_difference() {
-    reject_lock_timeout("", 75, Path::new("fixture"), 1);
-}
-
-#[test]
-fn ordinary_check_report_is_not_a_lock_timeout() {
-    reject_lock_timeout(
-        r#"{"exitCode":1,"rules":[],"advisories":[{"message":"live root"}]}"#,
-        1,
-        Path::new("fixture"),
-        1,
-    );
-}
-
-#[test]
-#[should_panic(
-    expected = "large-on hit the check deadline at --jobs 1 (exit 124): command timed out after 120 seconds during check.analysis"
-)]
-fn check_deadline_takes_precedence_over_job_parity() {
-    let timed_out = serde_json::from_str(include_str!(
-        "../../../../test-cases/check-json-snapshot/analysis-deadline.json"
-    ))
-    .expect("saved deadline report");
-    let completed = serde_json::json!({"exitCode": 1, "report": {"rules": []}});
-    assert_job_parity("large-on", &timed_out, &completed);
-}
-
-#[test]
-fn normalization_keeps_repo_paths_and_cr_line_endings_stable() {
-    let repo = repo_roots()
-        .iter()
-        .max_by_key(|item| item.len())
-        .expect("repo root");
-    let config = format!("{repo}/test-cases/rules/example.yml");
-    let raw = serde_json::json!({
-        "file": config,
-        "message": "line\r\nnext\r",
-    })
-    .to_string();
-    let normalized = normalize_report(&raw, &[]);
-    assert!(
-        normalized.contains("<repo>/test-cases/rules/example.yml"),
-        "{normalized}"
-    );
-    assert!(!normalized.contains("<temp>"), "{normalized}");
-    assert!(normalized.contains("line\\nnext\\n"), "{normalized}");
-}
-
-#[test]
-fn normalization_collapses_machine_specific_json() {
-    let shuffled = r#"{
-      "warnings": ["/tmp/xyz/out.json", "pid: 4242 took 12.5ms", "/private/tmp/abc/file.yml"],
-      "rules": [{"message": "3 lines", "file": "/repo/fixture/fail/CLAUDE.md", "rule": "agents-md-max-size", "line": 1}],
-      "timings": [{"pid": 99, "name": "rules", "elapsedMs": 3.25}]
-    }"#;
-    let windows = r#"{
-      "rules": [{"rule": "agents-md-max-size", "file": "/repo/fixture/fail/CLAUDE.md", "line": 1, "message": "3 lines"}],
-      "timings": [{"elapsedMs": 3.25, "pid": 99, "name": "rules"}],
-      "warnings": ["C:\\Users\\runner\\AppData\\Local\\Temp\\nmabc\\CLAUDE.md", "/var/folders/ab/cd/T/xyz/out.json", "pid: 4242 took 12.5ms"]
-    }"#;
-    let first = normalize_report(shuffled, &["/repo/fixture/fail".to_string()]);
-    let second = normalize_report(windows, &["/repo/fixture/fail".to_string()]);
-    assert_eq!(
-        first, second,
-        "posix and windows temp paths must normalize together"
-    );
-    let value: Value = serde_json::from_str(&first).unwrap();
-    assert_eq!(value["rules"][0]["file"], "CLAUDE.md");
-    assert_eq!(value["timings"][0]["elapsedMs"], "<timing>");
-    assert_eq!(value["timings"][0]["pid"], "<pid>");
-    assert!(first.contains("pid <pid> took <timing>"));
-    assert!(!first.contains("/tmp"));
-    assert!(!first.contains("AppData"));
-    assert!(!first.contains("var/folders"));
-    assert!(!first.contains("4242"));
-    assert!(!second.contains("AppData"));
-    assert!(!second.contains("var/folders"));
-    assert!(second.contains("<temp>"));
-    assert!(second.contains("CLAUDE.md"));
-    assert!(!second.contains("<root>/"));
-    let kept = normalize_report(
-        r#"{"file":"/repo/tmp/keep.yml","other":"/tmp/real/file.yml"}"#,
-        &["/repo".to_string()],
-    );
-    assert!(kept.contains("tmp/keep.yml"), "{kept}");
-    assert!(kept.contains("<temp>"), "{kept}");
-    assert!(!kept.contains("/tmp/real"), "{kept}");
-    assert!(!kept.contains("<root>/"), "{kept}");
-    let windows_config = normalize_report(
-        r#"{"file":"D:\\repo\\fixture\\snapshot-config.yml"}"#,
-        &["D:/repo/fixture".to_string()],
-    );
-    let linux_config = normalize_report(
-        r#"{"file":"snapshot-config.yml"}"#,
-        &["/repo/fixture".to_string()],
-    );
-    assert_eq!(windows_config, linux_config, "{windows_config}");
-    let missing = normalize_report(
-        r#"{"message":"No such file or directory (os error 2)"}"#,
-        &[],
-    );
-    let missing_file = normalize_report(
-        r#"{"message":"The system cannot find the file specified. (os error 2)"}"#,
-        &[],
-    );
-    let missing_path = normalize_report(
-        r#"{"message":"The system cannot find the path specified. (os error 3)"}"#,
-        &[],
-    );
-    assert_eq!(missing, missing_file);
-    assert_eq!(missing, missing_path);
-    assert!(missing.contains("<io-error>"));
-    assert!(!missing.contains("os error"));
-    let quoted = normalize_report(r#"{"message":"[tools\r\n"}"#, &[]);
-    assert!(quoted.contains("[tools\\n"), "{quoted}");
-    assert!(!quoted.contains("\\r"), "{quoted}");
-    let rust_parse = normalize_report(
-        r#"{"message":"cannot verify rust-no-inline-allows: cannot parse Rust: cannot parse string into token stream; repair source syntax so this check can verify the file"}"#,
-        &[],
-    );
-    assert!(
-        rust_parse.contains("cannot parse Rust: <rust-parse-error>; repair source syntax"),
-        "{rust_parse}"
-    );
-    assert!(!rust_parse.contains("token stream"), "{rust_parse}");
-}
-
-#[test]
-fn agents_md_max_size_json_matches_snapshot() {
-    assert_saved_fixture(
-        "agents_md_max_size",
-        &[
-            (
-                "pass",
-                rules_path("agents-md-max-size", "fixture", "pass"),
-                rules_path("agents-md-max-size", "configs", "pass.yml"),
-            ),
-            (
-                "fail",
-                rules_path("agents-md-max-size", "fixture", "fail"),
-                rules_path("agents-md-max-size", "configs", "fail.yml"),
-            ),
-            (
-                "disabled",
-                rules_path("agents-md-max-size", "fixture", "fail"),
-                rules_path("agents-md-max-size", "configs", "disabled.yml"),
-            ),
-        ],
-    );
 }

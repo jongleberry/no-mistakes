@@ -9,6 +9,7 @@ pub mod checkout_credentials;
 pub mod command_lex;
 pub mod composite_step_schema;
 pub mod consistent_action_pins;
+pub mod container_image_policy;
 pub mod docker_build_secrets;
 pub mod docker_host_ports;
 pub mod download_integrity;

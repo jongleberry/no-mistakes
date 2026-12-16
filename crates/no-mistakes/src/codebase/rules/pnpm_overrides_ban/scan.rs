@@ -1,4 +1,7 @@
-use super::{Path, PathBuf, ClassifiedFinding, ParallelIterator, IntoParallelRefIterator, included, RULE_ID, yaml_has_key, yaml_top_level_key_line, FIX, json_key_line, json_nested_key_line, RuleFinding, relative_slash_path};
+use super::{
+    included, ClassifiedFinding, IntoParallelRefIterator, ParallelIterator, Path, PathBuf, RULE_ID,
+};
+use no_mistakes_rules_quality::pnpm_overrides_ban as policy;
 
 pub(super) fn scan(
     root: &Path,
@@ -17,7 +20,10 @@ pub(super) fn scan(
         .collect();
     // A selected included override file stays in scope when the root workspace
     // file itself is filtered out.
-    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")));
+    let root_yaml = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new("pnpm-workspace.yaml"),
+    ));
     let root_selected = files
         .iter()
         .any(|candidate| crate::codebase::ts_resolver::normalize_path(candidate) == root_yaml);
@@ -48,13 +54,8 @@ fn check_workspace(
     match serde_yaml::from_str::<serde_yaml::Value>(&source) {
         Ok(value) => {
             let mut findings = Vec::new();
-            if yaml_has_key(&value, "overrides") {
-                findings.push(ClassifiedFinding::Definite(finding(
-                    root,
-                    path,
-                    yaml_top_level_key_line(&source, "overrides"),
-                    format!("top-level \"overrides\" is banned. {FIX}"),
-                )));
+            if let Some(item) = policy::workspace(root, path, &source, &value) {
+                findings.push(ClassifiedFinding::Definite(item));
             }
             findings.extend(included::included_override_findings(
                 root, path, &source, sources, files,
@@ -91,48 +92,8 @@ fn check_package_json(
             )]
         }
     };
-    let Some(object) = json.as_object() else {
-        return Vec::new();
-    };
-    let mut findings = Vec::new();
-    if object.contains_key("overrides") {
-        findings.push(ClassifiedFinding::Definite(finding(
-            root,
-            path,
-            json_key_line(&source, "overrides"),
-            format!("top-level \"overrides\" is banned. {FIX}"),
-        )));
-    }
-    if object
-        .get("pnpm")
-        .and_then(serde_json::Value::as_object)
-        .is_some_and(|pnpm| pnpm.contains_key("overrides"))
-    {
-        findings.push(ClassifiedFinding::Definite(finding(
-            root,
-            path,
-            json_nested_key_line(&source, "pnpm", "overrides"),
-            format!("\"pnpm.overrides\" is banned. {FIX}"),
-        )));
-    }
-    findings
-}
-
-pub(super) fn finding(
-    root: &Path,
-    path: &Path,
-    line: usize,
-    message: impl Into<String>,
-) -> RuleFinding {
-    let file = relative_slash_path(root, path);
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.clone(),
-        line,
-        message: format!("{file}: {}", message.into()),
-        import: None,
-        target: None,
-    }
+    policy::package(root, path, &source, &json)
+        .into_iter()
+        .map(ClassifiedFinding::Definite)
+        .collect()
 }

@@ -1,13 +1,13 @@
 // Split out of `scan` so that function stays under the CRAP complexity gate.
 use super::patterns::{
-    config_finding, covered_workspace_dirs, package_directories, path_under_package_roots,
-    unmatched_patterns, workspace_config_file,
+    config_finding, covered_workspace_dirs, package_directories, unmatched_patterns,
+    workspace_config_file,
 };
-use super::{Options, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::workspaces;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -28,7 +28,10 @@ pub(super) fn resolve_workspace(
     // Coverage still uses that file's own list, so an omitted directory is
     // not hidden behind the conflict.
     let owner = workspace_config_file(root, all_files);
-    let owner_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&owner)));
+    let owner_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+        root,
+        Path::new(&owner),
+    ));
     let owner_in_scope = files
         .iter()
         .any(|candidate| crate::codebase::ts_resolver::normalize_path(candidate) == owner_path);
@@ -130,73 +133,4 @@ fn push_unmatched(
         ));
     }
     Ok(())
-}
-
-pub(super) fn package_findings(
-    root: &Path,
-    opts: &Options,
-    path: &Path,
-    sources: &crate::codebase::ts_source::SourceStore,
-    allowlist: &HashSet<String>,
-    workspace_dirs: &HashSet<String>,
-    covered_workspace_dirs: &HashSet<String>,
-) -> Vec<RuleFinding> {
-    if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
-        return Vec::new();
-    }
-    let rel = relative_slash_path(root, path);
-    if allowlist.contains(rel.as_str()) {
-        return Vec::new();
-    }
-    let dir = path
-        .parent()
-        .expect("discovered package.json paths have a parent directory");
-    let dir_rel = relative_slash_path(root, dir);
-    if dir_rel.is_empty() || !path_under_package_roots(&dir_rel, &opts.package_roots) {
-        return Vec::new();
-    }
-    if sources.parse_json_path(path).is_err() && opts.require_named_package {
-        return Vec::new();
-    }
-    let mut findings = Vec::new();
-    let unnamed = opts.require_named_package
-        && package_name_with_sources(path, sources)
-            .filter(|name| !name.is_empty())
-            .is_none();
-    if unnamed {
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: rel.clone(),
-            line: 1,
-            message: format!("{rel}: package.json must declare a name"),
-            import: None,
-            target: Some(dir_rel.clone()),
-        });
-    }
-    let canonical = workspace_dirs.contains(&dir_rel);
-    let loosely_covered = covered_workspace_dirs.contains(&dir_rel);
-    if canonical || (loosely_covered && (unnamed || !opts.require_named_package)) {
-        return findings;
-    }
-    findings.push(RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: rel.clone(),
-        line: 1,
-        message: format!("{rel}: package directory is not covered by the workspace config"),
-        import: None,
-        target: Some(dir_rel),
-    });
-    findings
-}
-
-pub(super) fn package_name_with_sources(
-    path: &Path,
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> Option<String> {
-    let json = sources.parse_json_path(path).ok()?;
-    json.get("name")?.as_str().map(str::to_string)
 }

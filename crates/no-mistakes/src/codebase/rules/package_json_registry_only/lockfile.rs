@@ -1,8 +1,4 @@
-use super::{Path, Options, ClassifiedFinding, RULE_ID, relative_slash_path, RuleFinding};
-use std::collections::BTreeSet;
-
-const BLOCKED_RESOLUTION_KEYS: &[&str] = &["tarball", "repo", "commit", "directory"];
-
+use super::{relative_slash_path, ClassifiedFinding, Options, Path, RuleFinding, RULE_ID};
 pub(super) fn check(
     root: &Path,
     lockfile_root: &Path,
@@ -44,40 +40,10 @@ pub(super) fn check(
     for packages in crate::codebase::lockfile::pnpm::package_maps(&docs) {
         pairs.extend(packages.iter());
     }
-    if pairs.is_empty() {
-        return Vec::new();
-    }
-    pairs.sort_by(|(a, _), (b, _)| a.as_str().unwrap_or("").cmp(b.as_str().unwrap_or("")));
-    let mut findings = Vec::new();
-    // The same key can appear in the env document and the project document.
-    // One finding per key and blocked resolution; distinct resolutions stay.
-    let mut seen = BTreeSet::new();
-    for (key, pkg_val) in pairs {
-        let pkg_name = key.as_str().unwrap_or("");
-        let Some(resolution) = pkg_val.get("resolution") else {
-            continue;
-        };
-        for &blocked_key in BLOCKED_RESOLUTION_KEYS {
-            if resolution.get(blocked_key).is_some() {
-                if !seen.insert((pkg_name.to_string(), blocked_key.to_string())) {
-                    break;
-                }
-                findings.push(ClassifiedFinding::Definite(RuleFinding { causes: Vec::new(),
-                    rule: RULE_ID.to_string(),
-                    file: file.clone(),
-                    line: 1,
-                    message: format!(
-                        "{file}: package \"{pkg_name}\" has a non-registry \
-                        resolution ({blocked_key}) \u{2014} only npm registry packages are permitted"
-                    ),
-                    import: None,
-                    target: None, uncovered_lines: Vec::new()
-                }));
-                break;
-            }
-        }
-    }
-    findings
+    no_mistakes_rules_quality::package_json_registry_only::check_resolutions(file, pairs)
+        .into_iter()
+        .map(ClassifiedFinding::Definite)
+        .collect()
 }
 
 fn parse_finding(file: &str, detail: &str) -> ClassifiedFinding {

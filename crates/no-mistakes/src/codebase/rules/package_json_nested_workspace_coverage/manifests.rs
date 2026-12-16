@@ -1,15 +1,10 @@
-use super::DEFAULT_DEPENDENCY_FIELDS;
 use crate::codebase::package_deps;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_rules_quality::package_json_nested_workspace_coverage::{
+    Manifest, WorkspaceInputs,
+};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-#[derive(Clone)]
-pub(super) struct Manifest {
-    pub(super) path: PathBuf,
-    pub(super) dir: PathBuf,
-    pub(super) name: Option<String>,
-}
 
 pub(super) fn collect(root: &Path, files: &[PathBuf], sources: &SourceStore) -> Vec<Manifest> {
     let mut manifests = files
@@ -32,23 +27,23 @@ pub(super) fn collect(root: &Path, files: &[PathBuf], sources: &SourceStore) -> 
     manifests
 }
 
-pub(super) fn dependency_fields(configured: &[String]) -> Vec<&str> {
-    if configured.is_empty() {
-        DEFAULT_DEPENDENCY_FIELDS.to_vec()
-    } else {
-        configured.iter().map(String::as_str).collect()
+impl WorkspaceInputs for SourceStore {
+    fn entries(&self, path: &Path) -> Vec<String> {
+        super::workspace::entries(path, self)
     }
-}
-
-pub(super) fn matching_dependencies(
-    manifest: &Manifest,
-    prefixes: &[String],
-    fields: &[&str],
-    sources: &SourceStore,
-) -> BTreeSet<String> {
-    package_deps::dependency_entries_from_source_store(&manifest.path, fields, sources)
-        .into_iter()
-        .filter(|dep| prefixes.iter().any(|prefix| dep.name.starts_with(prefix)))
-        .map(|dep| dep.name)
-        .collect()
+    fn line(&self, path: &Path) -> usize {
+        super::workspace::line(path, self)
+    }
+    fn matching_dependencies(
+        &self,
+        manifest: &Manifest,
+        prefixes: &[String],
+        fields: &[&str],
+    ) -> BTreeSet<String> {
+        package_deps::dependency_entries_from_source_store(&manifest.path, fields, self)
+            .into_iter()
+            .filter(|dep| prefixes.iter().any(|prefix| dep.name.starts_with(prefix)))
+            .map(|dep| dep.name)
+            .collect()
+    }
 }

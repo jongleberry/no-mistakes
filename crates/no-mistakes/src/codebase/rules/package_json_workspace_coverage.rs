@@ -1,23 +1,16 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 mod coverage_scope;
-mod patterns;
+use no_mistakes_rules_quality::package_json_workspace_coverage::{package_findings, patterns};
 use patterns::{covered_workspace_dirs, normalize_relative_path};
 
-pub const RULE_ID: &str = "package-json-workspace-coverage";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) package_roots: Vec<String>,
-    pub(crate) allowlist: Vec<String>,
-    pub(crate) require_named_package: bool,
-}
+pub(crate) use no_mistakes_rules_quality::package_json_workspace_coverage::Options;
+pub use no_mistakes_rules_quality::package_json_workspace_coverage::RULE_ID;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -58,7 +51,9 @@ pub(crate) fn check_with_files_and_sources(
                 let entry = normalize_relative_path(&opts.allowlist[index]);
                 scope.exact(&entry)
                     && entry.ends_with("/package.json")
-                    && sources.parse_json_path(&crate::config::resolve(root, Path::new(&entry))).is_ok()
+                    && sources
+                        .parse_json_path(&crate::config::resolve(root, Path::new(&entry)))
+                        .is_ok()
                     && patterns::path_under_package_roots(
                         entry.trim_end_matches("/package.json"),
                         &opts.package_roots,
@@ -103,11 +98,11 @@ fn scan(
     let allowlist = HashSet::new();
 
     for path in files {
-        findings.extend(coverage_scope::package_findings(
+        findings.extend(package_findings(
             root,
             opts,
             path,
-            sources,
+            || sources.parse_json_path(path).ok(),
             &allowlist,
             &workspace_dirs,
             &covered_workspace_dirs,

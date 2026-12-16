@@ -1,26 +1,15 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
 use std::path::{Path, PathBuf};
 
 mod scan;
 use super::allow_audit::ExceptionAudit;
 
-pub const RULE_ID: &str = "package-json-required-fields";
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) private: Option<bool>,
-    #[serde(rename = "type")]
-    pub(crate) type_value: Option<String>,
-    pub(crate) license: Option<String>,
-    pub(crate) require_scoped_name: bool,
-    pub(crate) unscoped_name_exceptions: Vec<String>,
-    pub(crate) main_when_file_exists: Option<String>,
-}
+pub(crate) use no_mistakes_rules_quality::package_json_required_fields::Options;
+pub use no_mistakes_rules_quality::package_json_required_fields::RULE_ID;
 
 super::borrowed_source_rule_entrypoints!();
 

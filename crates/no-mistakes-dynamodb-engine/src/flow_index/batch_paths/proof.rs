@@ -33,7 +33,11 @@ impl BatchPaths {
                 .is_some_and(|other| flow.same_batch_request(other, request))
         });
         let backoff = incoming.clone().all(|path| path.delayed_before)
-            || (!self.guard && outgoing().all(|path| path.delayed_after));
+            || (outgoing().all(|path| path.delayed_after)
+                && (!self.guard
+                    || edges()
+                        .filter(|path| path.send.is_none())
+                        .all(|path| path.delayed_before)));
         Some(BatchProof::Subset { backoff })
     }
 }

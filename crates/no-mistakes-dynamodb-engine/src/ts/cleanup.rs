@@ -5,17 +5,6 @@ use oxc_ast_visit::Visit;
 
 impl FlowIndex {
     pub(super) fn try_edges(&mut self, stmt: &TryStatement<'_>) {
-        if let Some(scope) = self.active() {
-            scope.protected_depth += 1;
-            scope.retry |= stmt.handler.is_some();
-        }
-        self.visit_block_statement(&stmt.block);
-        if let Some(handler) = &stmt.handler {
-            self.visit_catch_clause(handler);
-        }
-        if let Some(scope) = self.active() {
-            scope.protected_depth -= 1;
-        }
         let Some(block) = &stmt.finalizer else { return };
         // A continue inside this finalizer skips its remaining writes.
         let protected = oxc_span::Span::new(stmt.span.start, block.span.start);

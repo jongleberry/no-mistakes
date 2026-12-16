@@ -6,7 +6,7 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression,
     ConditionalExpression, DoWhileStatement, ForInStatement, ForOfStatement, ForStatement,
     Function, IfStatement, LogicalExpression, Program, ReturnStatement, StaticMemberExpression,
-    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration, VariableDeclarator,
+    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration,
     WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};

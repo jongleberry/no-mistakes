@@ -76,7 +76,12 @@ impl FlowIndex {
         let incoming = self
             .active()
             .map(|scope| (scope.copies.clone(), scope.writes.clone()));
+        let paths = self.batch_entry();
+        let guard = self.leftovers_guard(&stmt.test);
+        self.apply_leftovers_guard(guard.as_ref(), true);
         self.arm(&stmt.consequent);
+        let consequent = self.batch_switch(paths);
+        self.apply_leftovers_guard(guard.as_ref(), false);
         let first = incoming.and_then(|(copies, writes)| {
             let scope = self.active()?;
             let arm = std::mem::replace(&mut scope.copies, copies);
@@ -88,6 +93,7 @@ impl FlowIndex {
         if let Some(other) = &stmt.alternate {
             self.arm(other);
         }
+        self.batch_join(consequent);
         if let (Some(scope), Some((left, before, middle))) = (self.active(), first) {
             scope.join_branches(stmt, left, before, middle);
         }

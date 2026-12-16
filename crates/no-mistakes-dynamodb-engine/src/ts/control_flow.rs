@@ -16,8 +16,8 @@ use super::const_scope::unwrap_call_start;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{
-    ArrayExpressionElement, AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression, Expression,
-    ObjectExpression, ObjectPropertyKind, Statement, VariableDeclarator,
+    ArrayExpressionElement, AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression,
+    Expression, ObjectExpression, ObjectPropertyKind, Statement, VariableDeclarator,
 };
 
 impl FlowIndex {

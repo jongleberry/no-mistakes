@@ -5,6 +5,7 @@ use oxc_ast_visit::Visit;
 impl FlowIndex {
     pub(super) fn walk_batch_try<'a>(&mut self, stmt: &TryStatement<'a>) {
         if let Some(scope) = self.active() {
+            scope.protected_depth += 1;
             scope.retry |= stmt.handler.is_some();
             scope.batch_paths.unsupported |= stmt.handler.is_some();
         }
@@ -14,9 +15,12 @@ impl FlowIndex {
         if let Some(handler) = &stmt.handler {
             self.visit_catch_clause(handler);
         }
+        if let Some(scope) = self.active() {
+            scope.protected_depth -= 1;
+        }
         let crossed_switch = self.pending_switch_breaks() > switch_breaks;
         if let Some(finalizer) = &stmt.finalizer {
-            self.with_cleanup(stmt.span, |flow| flow.visit_block_statement(finalizer));
+            self.try_edges(stmt);
             if let Some(paths) = self.batch_paths() {
                 // Deferred exits have not run through this visit of the finalizer.
                 paths.unsupported |= paths.continuing.len() > continues

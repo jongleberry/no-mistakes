@@ -64,7 +64,10 @@ pub(super) fn summarizes_for_of(
         return false;
     };
     !stmt.r#await
-        && decl.kind == VariableDeclarationKind::Const
+        && matches!(
+            decl.kind,
+            VariableDeclarationKind::Const | VariableDeclarationKind::Let
+        )
         && statements(&stmt.body).iter().all(|statement| {
             let Statement::ExpressionStatement(statement) = statement else {
                 return false;
@@ -78,8 +81,9 @@ pub(super) fn summarizes_for_of(
                 Expression::CallExpression(call) => {
                     // A local helper can close over the reply. A rewritten iterable
                     // can pass it through the iteration value.
-                    matches!(unwrap_ast(&call.callee), Expression::Identifier(id)
-                        if id.name != "eval" && flow.timers.declaration(id).is_none())
+                    decl.kind == VariableDeclarationKind::Const
+                        && matches!(unwrap_ast(&call.callee), Expression::Identifier(id)
+                            if id.name != "eval" && flow.timers.declaration(id).is_none())
                         && !flow
                             .current
                             .and_then(|key| flow.loops.get(&key))

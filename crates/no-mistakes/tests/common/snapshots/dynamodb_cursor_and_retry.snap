@@ -89,6 +89,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-retry-loop"
         },
         {
+          "file": "retries.ts",
+          "line": 64,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "returns.ts",
+          "line": 101,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
           "file": "returns.ts",
           "line": 31,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
@@ -107,6 +123,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "returns.ts",
           "line": 53,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "returns.ts",
+          "line": 58,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",

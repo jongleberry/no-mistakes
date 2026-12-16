@@ -1,10 +1,13 @@
 use super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{Expression, SwitchStatement};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast_visit::Visit;
 
 impl FlowIndex {
     pub(super) fn record_switch_break(&mut self) {
+        if self.current.is_none() {
+            self.capture_cursor_switch_break();
+        }
         if let Some(paths) = self.batch_paths() {
             if let Some(exits) = paths.switches.last_mut() {
                 exits.append(&mut paths.live);
@@ -14,7 +17,7 @@ impl FlowIndex {
 
     pub(super) fn walk_batch_switch<'a>(&mut self, stmt: &SwitchStatement<'a>) {
         if self.current.is_none() {
-            walk::walk_switch_statement(self, stmt);
+            self.walk_cursor_switch(stmt);
             return;
         }
         self.visit_expression(&stmt.discriminant);

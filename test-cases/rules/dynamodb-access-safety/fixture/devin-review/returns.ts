@@ -53,3 +53,60 @@ export async function overwritesDefaultedCursor() {
   const page = await client.send(query);
   return { items: page.Items, next: page.LastEvaluatedKey ?? null, ...{ next: null } };
 }
+
+export async function switchCanDropSavedCursor(mode) {
+  const page = await client.send(query);
+  const items = page.Items;
+  const next = page.LastEvaluatedKey;
+  switch (mode) {
+    case "drop":
+      delete page.LastEvaluatedKey;
+      break;
+    default:
+      return { items, next };
+  }
+  return { items };
+}
+
+export async function switchAlwaysForwardsSavedCursor(mode) {
+  const page = await client.send(query);
+  const items = page.Items;
+  const next = page.LastEvaluatedKey;
+  switch (mode) {
+    case "remove":
+      delete page.LastEvaluatedKey;
+      break;
+    default:
+      return { items, next };
+  }
+  return { items, next };
+}
+
+export async function initializesInStandaloneBlock() {
+  {
+    var page = await client.send(query);
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function forwardsEitherPageWithNullDefault(refresh) {
+  var page = await client.send(query);
+  if (refresh) {
+    var page = await client.send(query);
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey ?? null };
+}
+
+export async function switchCanFallThroughWithoutCursor(mode) {
+  const page = await client.send(query);
+  const items = page.Items;
+  const next = page.LastEvaluatedKey;
+  switch (mode) {
+    case "forward":
+      return { items, next };
+    case "remove":
+      delete page.LastEvaluatedKey;
+      consume(items);
+  }
+  return { items };
+}

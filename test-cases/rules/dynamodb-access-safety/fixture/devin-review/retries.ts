@@ -49,3 +49,24 @@ export async function iterationValueAliasesReply(queue, verbose) {
     await delay(10);
   }
 }
+
+export async function assignmentOnlyChild(queue, values, verbose) {
+  for (let attempt = 0; queue && attempt < 3; attempt++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (let value of values) queue = value;
+    if ((queue = reply.UnprocessedItems) && verbose) logRetry();
+    await delay(10);
+  }
+}
+
+export async function mutableItemCanExposeReply(queue, values, verbose) {
+  for (let attempt = 0; queue && attempt < 3; attempt++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    for (let value of values) {
+      value = reply;
+      replaceFromSavedRequest(value);
+    }
+    if ((queue = reply.UnprocessedItems) && verbose) logRetry();
+    await delay(10);
+  }
+}

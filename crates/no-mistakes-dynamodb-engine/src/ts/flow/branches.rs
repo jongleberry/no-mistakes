@@ -124,7 +124,7 @@ impl FlowIndex {
         self.join_mutations(then_state);
     }
 
-    fn join_mutations(
+    pub(super) fn join_mutations(
         &mut self,
         mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
     ) {

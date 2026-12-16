@@ -63,7 +63,9 @@ fn child_calls_preserve_only_proven_batch_subsets() {
             Batch::Unknown,
             Batch::HandledOnlyUnprocessed,
             Batch::Unknown,
-            Batch::Unknown
+            Batch::Unknown,
+            Batch::HandledOnlyUnprocessed,
+            Batch::Unknown,
         ],
     );
 }
@@ -73,17 +75,32 @@ fn pagination_preserves_response_origins_and_cursor_return_evidence() {
     use Page::{ContinuationTokenDropped as Dropped, ContinuationTokenHandled as Handled};
     let operations = operations("devin-review", "returns.ts");
     assert_eq!(
-        operations[..4]
+        operations
             .iter()
             .map(|op| op.ambiguous_pagination_response)
             .collect::<Vec<_>>(),
-        [true, true, false, false],
+        [
+            true, true, false, false, false, false, false, false, false, false, false, false,
+            false, false, false
+        ],
     );
     assert_eq!(
         operations[4..]
             .iter()
             .map(|op| op.pagination)
             .collect::<Vec<_>>(),
-        [Handled, Dropped, Handled, Dropped, Dropped],
+        [
+            Handled,
+            Dropped,
+            Handled,
+            Dropped,
+            Dropped,
+            Dropped,
+            Handled,
+            Handled,
+            Page::Unknown,
+            Page::Unknown,
+            Dropped,
+        ],
     );
 }

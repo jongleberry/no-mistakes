@@ -176,6 +176,7 @@ impl FlowIndex {
         walk: impl FnOnce(&mut Self),
     ) {
         let mutations = std::mem::take(&mut self.mutations);
+        let conditional_depth = std::mem::take(&mut self.conditional_depth);
         // Only computed property keys may refer to constants outside this function.
         let base = std::mem::replace(&mut self.function_base, self.scopes.len());
         self.push();
@@ -193,5 +194,6 @@ impl FlowIndex {
         self.pop();
         self.function_base = base;
         self.mutations = mutations;
+        self.conditional_depth = conditional_depth;
     }
 }

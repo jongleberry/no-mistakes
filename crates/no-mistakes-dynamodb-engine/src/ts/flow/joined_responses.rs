@@ -22,8 +22,12 @@ impl FlowIndex {
         if previous != value {
             // A nested initializer may be skipped. Keep both possible response
             // origins on the function scope and the precise value in the block.
-            let joined = self.join_response_bindings(previous, value);
-            self.scopes[self.function_base].insert(name.to_owned(), joined);
+            let reaching = if self.conditional_depth == 0 && self.current.is_none() {
+                value
+            } else {
+                self.join_response_bindings(previous, value)
+            };
+            self.scopes[self.function_base].insert(name.to_owned(), reaching);
         }
     }
 
@@ -114,7 +118,7 @@ impl FlowIndex {
             {
                 return false;
             }
-            let value = unwrap_ast(&prop.value);
+            let value = unwrap_ast(self.cursor_return_value(&prop.value));
             if value.is_literal() {
                 continue;
             }

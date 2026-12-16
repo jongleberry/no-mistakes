@@ -5,7 +5,9 @@ impl FlowIndex {
         if let Some(scope) = self.active() {
             scope.conditional += 1;
         }
+        self.conditional_depth += 1;
         visit(self);
+        self.conditional_depth -= 1;
         if let Some(scope) = self.active() {
             scope.conditional -= 1;
         }

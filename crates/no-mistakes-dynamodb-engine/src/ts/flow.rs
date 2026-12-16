@@ -7,6 +7,7 @@ mod join;
 mod joined_responses;
 mod response;
 mod returns;
+mod switch_responses;
 mod var_scope;
 
 use crate::flow_index::FlowIndex;
@@ -134,7 +135,9 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
+        self.conditional_depth += 1;
         self.walk_batch_try(stmt);
+        self.conditional_depth -= 1;
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {

@@ -19,7 +19,7 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn cursor_return_value<'a, 's>(
+    pub(in crate::ts::flow) fn cursor_return_value<'a, 's>(
         &self,
         mut value: &'s Expression<'a>,
     ) -> &'s Expression<'a> {

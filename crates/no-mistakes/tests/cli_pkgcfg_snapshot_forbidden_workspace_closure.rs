@@ -364,6 +364,7 @@ fn forbidden_workspace_closure_cargo_source_precision() {
         "registry-identity",
         "registry-include",
         "config-patch",
+        "config-include-failure",
         "registry-patch",
         "unused-patch",
         "master-mixed-direct",

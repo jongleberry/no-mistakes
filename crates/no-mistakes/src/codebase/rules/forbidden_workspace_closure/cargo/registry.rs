@@ -1,4 +1,5 @@
 use super::{edges, git, SourceStore};
+use anyhow::Result;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
@@ -70,8 +71,8 @@ fn is_crates_io(upstream: &str) -> bool {
     matches!(upstream, "crates-io" | CRATES_IO_GIT | CRATES_IO_SPARSE)
 }
 
-pub(super) fn load(root: &Path, workspace: &Path, sources: &SourceStore) -> CargoConfig {
-    load_merged(root, workspace, sources).unwrap_or_default()
+pub(super) fn load(root: &Path, workspace: &Path, sources: &SourceStore) -> Result<CargoConfig> {
+    load_merged(root, workspace, sources).ok_or_else(|| anyhow::anyhow!("unreadable Cargo config"))
 }
 
 fn load_merged(root: &Path, workspace: &Path, sources: &SourceStore) -> Option<CargoConfig> {

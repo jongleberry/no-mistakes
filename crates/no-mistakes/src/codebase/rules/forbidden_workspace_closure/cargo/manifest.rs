@@ -143,7 +143,7 @@ pub(super) fn load(
             "duplicate Cargo workspace member {name}"
         );
     }
-    let config = registry::load(root, dir, sources);
+    let config = registry::load(root, dir, sources)?;
     let patches = registry::apply_patches(patches, config.patches);
     let lock = locked::Lock::load(dir, files, sources, patches, config.registries)?;
     Ok(Workspace {

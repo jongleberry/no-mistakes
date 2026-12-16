@@ -158,3 +158,40 @@ export async function returnsAfterSwitch(chunks, mode, audit) {
     return { leftovers };
   }
 }
+
+export async function cleanupClearsLeftovers(chunks, mode) {
+  for (const orders of chunks) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    let { UnprocessedItems: leftovers } = result;
+    delete result.UnprocessedItems;
+    switch (mode) {
+      case "clear":
+        try {
+          break;
+        } finally {
+          leftovers = undefined;
+        }
+      default:
+        break;
+    }
+    return { leftovers };
+  }
+}
+
+export async function emptyCleanupPreservesLeftovers(chunks, mode) {
+  for (const orders of chunks) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));
+    const { UnprocessedItems: leftovers } = result;
+    delete result.UnprocessedItems;
+    switch (mode) {
+      case "preserve":
+        try {
+          break;
+        } finally {
+        }
+      default:
+        break;
+    }
+    return { leftovers };
+  }
+}

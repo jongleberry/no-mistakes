@@ -140,21 +140,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
-        if let Some(scope) = self.active() {
-            scope.retry |= stmt.handler.is_some();
-            scope.batch_paths.unsupported |= stmt.handler.is_some();
-        }
-        let continuing = self.batch_paths().map_or(0, |paths| paths.continuing.len());
-        self.visit_block_statement(&stmt.block);
-        if let Some(handler) = &stmt.handler {
-            self.visit_catch_clause(handler);
-        }
-        if let Some(block) = &stmt.finalizer {
-            self.with_cleanup(stmt.span, |flow| flow.visit_block_statement(block));
-            if let Some(paths) = self.batch_paths() {
-                paths.unsupported |= paths.continuing.len() > continuing;
-            }
-        }
+        self.walk_batch_try(stmt);
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {

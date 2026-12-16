@@ -235,6 +235,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "retry.ts",
+          "line": 164,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: { orders } }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
           "line": 25,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",

@@ -188,3 +188,10 @@ pub(super) fn has_moves(file: &SqlSchemaFileFacts) -> bool {
         .chain(file.rolled_back_table_events.iter().map(|(event, _)| event))
         .any(|event| matches!(event, SqlTableSchemaEvent::SetSchema { .. }))
 }
+
+pub(super) fn starts_history(file: &SqlSchemaFileFacts) -> bool {
+    file.table_events.iter().any(|event| {
+        matches!(event, SqlTableSchemaEvent::Create { .. })
+            && !no_mistakes_postgres_engine::generated_replay::creates_temporary(event)
+    })
+}

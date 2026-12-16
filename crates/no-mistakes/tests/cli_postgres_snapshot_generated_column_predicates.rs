@@ -159,3 +159,12 @@ fn generated_column_file_boundaries_check_json_snapshot() {
         &[("boundaries", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn generated_column_application_boundaries_check_json_snapshot() {
+    let cases = ["temp-report", "retired"].map(|case| {
+        let root = rules_path("postgres-generated-column-predicates", "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture("generated_column_application_boundaries", &cases);
+}

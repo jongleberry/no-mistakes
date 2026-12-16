@@ -59,11 +59,7 @@ impl<'a> TemporaryCursor<'a> {
         file: &'a SqlSchemaFileFacts,
         opts: &'a CompiledOptions,
     ) -> Self {
-        let live_permanent: BTreeSet<String> = tables
-            .keys()
-            .filter(|key| !key.starts_with("pg_temp."))
-            .cloned()
-            .collect();
+        let live_permanent = tables.keys().cloned().collect();
         Self {
             file,
             opts,
@@ -85,8 +81,12 @@ impl<'a> TemporaryCursor<'a> {
     }
 
     pub(in super::super::super) fn at_position(mut self) -> Self {
-        self.moves = true;
-        self.columns.live_permanent = None;
+        // An early report may create scratch tables before the deployed
+        // schema appears in path order. Keep its completed permanent index.
+        if !self.tables.is_empty() || super::permanent::starts_history(self.file) {
+            self.moves = true;
+            self.columns.live_permanent = None;
+        }
         self
     }
 

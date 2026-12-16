@@ -37,15 +37,15 @@ impl FlowIndex {
     fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             let property = self.visit_return_property_value(value);
-            self.record_returned_property(property);
+            self.record_returned_property(property, false);
             return;
         };
         let mut properties = FxHashMap::default();
-        self.capture_return_properties(object, &mut properties);
+        let opaque_keys = self.capture_return_properties(object, &mut properties);
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         for property in properties.into_values() {
-            self.record_returned_property(property);
+            self.record_returned_property(property, opaque_keys);
         }
     }
 
@@ -53,11 +53,12 @@ impl FlowIndex {
         &mut self,
         object: &ObjectExpression<'a>,
         properties: &mut FxHashMap<String, ReturnProperty>,
-    ) {
+    ) -> bool {
+        let mut opaque_keys = false;
         for entry in &object.properties {
             if let ObjectPropertyKind::SpreadProperty(spread) = entry {
                 if let Expression::ObjectExpression(source) = unwrap_ast(&spread.argument) {
-                    self.capture_return_properties(source, properties);
+                    opaque_keys |= self.capture_return_properties(source, properties);
                     continue;
                 }
             }
@@ -83,10 +84,12 @@ impl FlowIndex {
             }
             // An unknown key may overwrite a capture. Keep its name so
             // a later known property can still prove the overwrite.
+            opaque_keys = true;
             for property in properties.values_mut() {
                 property.uncertain = true;
             }
         }
+        opaque_keys
     }
 
     fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
@@ -108,9 +111,9 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_property(&mut self, property: ReturnProperty) {
+    fn record_returned_property(&mut self, property: ReturnProperty, opaque_keys: bool) {
         for binding in property.bindings {
-            self.record_returned_binding(binding, property.uncertain);
+            self.record_returned_binding(binding, property.uncertain, opaque_keys);
         }
     }
 
@@ -126,7 +129,7 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_binding(&mut self, binding: Binding, uncertain: bool) {
+    fn record_returned_binding(&mut self, binding: Binding, uncertain: bool, opaque_keys: bool) {
         match binding {
             Binding::Call(key) if !uncertain => {
                 let response = self.calls.entry(key).or_default();
@@ -146,8 +149,9 @@ impl FlowIndex {
                     return;
                 }
                 let response = self.calls.entry(key).or_default();
-                if uncertain {
-                    response.ambiguous_items |= state.possible_cursor_strip;
+                if opaque_keys || uncertain {
+                    // Unknown return keys may themselves carry the cursor.
+                    response.ambiguous_items |= opaque_keys || state.possible_cursor_strip;
                 } else {
                     response.definite_items_return = true;
                     if state.possible_cursor_strip {

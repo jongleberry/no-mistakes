@@ -275,3 +275,17 @@ export async function skipsUnreachableSavedItems(strip) {
   }
   return { items, next: original.LastEvaluatedKey };
 }
+
+export async function spreadsOriginalCursorBeforeReturningItems() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  return { ...original, items: original.Items, selectedCount: page.Items?.length };
+}
+
+export async function returnsSameItemsWithoutSpreadingOriginalCursor() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  return { items: original.Items, selectedCount: page.Items?.length };
+}

@@ -75,6 +75,10 @@ pub fn evaluate_files(
 
 #[cfg(test)]
 mod config_shapes_tests;
+pub mod prepared;
+#[cfg(test)]
+mod prepared_tests;
+
 #[cfg(test)]
 mod evaluation_tests;
 #[cfg(test)]

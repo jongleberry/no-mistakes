@@ -1,6 +1,7 @@
-use super::{is_nextjs_api_route, RULE_ID};
+use super::RULE_ID;
 use crate::config::v2::schema::NoMistakesConfig;
-use anyhow::{bail, Result};
+use anyhow::Result;
+use no_mistakes_playwright::nextjs_no_api_routes::prepared::{collect_routes, RouteFacts};
 use no_mistakes_playwright::nextjs_no_api_routes::{evaluate_routes, load_routes};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
@@ -12,37 +13,15 @@ pub(crate) fn check_with_facts_for_aggregate(
     inferred_roots: Option<&crate::codebase::config::InferredRoots>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
-    check_with_optional_inferred(root, config, shared, inferred_roots, defer_suppression)
-}
-
-fn check_with_optional_inferred(
-    root: &Path,
-    config: &NoMistakesConfig,
-    shared: &crate::codebase::check_facts::CheckFactMap,
-    inferred_roots: Option<&crate::codebase::config::InferredRoots>,
-    defer_suppression: bool,
-) -> Result<Vec<RuleFinding>> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let target_roots = target_roots(&root, config, inferred_roots);
-    let mut items = Vec::new();
-    for path in shared.files() {
-        if !is_nextjs_api_route(path, &target_roots) {
-            continue;
-        }
-        let Some(facts) = shared.ts.get(path) else {
-            continue;
-        };
-        if facts.parse_error.is_some() {
-            continue;
-        }
-        let Some(source) = facts.source.as_ref() else {
-            bail!("{} requires source facts for {}", RULE_ID, path.display());
-        };
-        items.push(SourceItem {
-            path: path.as_path(),
-            source: source.as_ref(),
-        });
-    }
+    let items = collect_routes(shared.files(), &target_roots, |path| {
+        let facts = shared.ts.get(path)?;
+        Some(RouteFacts {
+            source: facts.source.as_deref(),
+            parse_error: facts.parse_error.is_some(),
+        })
+    })?;
     check_items(
         &root,
         config,
@@ -52,11 +31,6 @@ fn check_with_optional_inferred(
         inferred_roots,
         defer_suppression,
     )
-}
-
-struct SourceItem<'a> {
-    path: &'a Path,
-    source: &'a str,
 }
 
 pub(super) fn check_files(

@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
+use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::schema::{Project, ProjectType, RuleDef};
 
 fn check_with_facts(
@@ -110,101 +110,6 @@ fn fact_runner_reports_invalid_rule_include_globs() {
             .contains("rule `nextjs-no-api-routes` include contains invalid glob"),
         "{error:#}"
     );
-}
-
-#[test]
-fn fact_runner_ignores_missing_source_outside_target_roots() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture());
-    let outside = root.join("other/app/api/users/route.ts");
-    let inside = root.join("web/app/api/users/route.ts");
-    let facts = CheckFactMap {
-        files: vec![outside.clone(), inside.clone()],
-        ts: crate::codebase::ts_source::FileIdMap::from([
-            (outside, CheckFileFacts::default()),
-            (
-                inside,
-                CheckFileFacts {
-                    source: Some("export function GET() {}".into()),
-                    ..Default::default()
-                },
-            ),
-        ])
-        .into_iter()
-        .map(|(path, facts)| (path, std::sync::Arc::new(facts)))
-        .collect(),
-        ..Default::default()
-    };
-    let findings = check_with_facts(&root, &config(), &facts).unwrap();
-
-    assert_eq!(findings.len(), 1);
-}
-
-#[test]
-fn fact_runner_skips_missing_facts_inside_target_roots() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture());
-    let inside = root.join("web/app/api/users/route.ts");
-    let facts = CheckFactMap {
-        files: vec![inside],
-        ..Default::default()
-    };
-    let findings = check_with_facts(&root, &config(), &facts).unwrap();
-
-    assert!(findings.is_empty());
-}
-
-#[test]
-fn fact_runner_ignores_missing_source_for_non_route_target_files() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture());
-    let inside = root.join("web/app/page.tsx");
-    let facts = CheckFactMap {
-        files: vec![inside.clone()],
-        ts: crate::codebase::ts_source::FileIdMap::from([(
-            inside,
-            std::sync::Arc::new(CheckFileFacts::default()),
-        )]),
-        ..Default::default()
-    };
-    let findings = check_with_facts(&root, &config(), &facts).unwrap();
-
-    assert!(findings.is_empty());
-}
-
-#[test]
-fn fact_runner_requires_source_for_target_files() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture());
-    let inside = root.join("web/app/api/users/route.ts");
-    let facts = CheckFactMap {
-        files: vec![inside.clone()],
-        ts: crate::codebase::ts_source::FileIdMap::from([(
-            inside,
-            std::sync::Arc::new(CheckFileFacts::default()),
-        )]),
-        ..Default::default()
-    };
-    let err = check_with_facts(&root, &config(), &facts).unwrap_err();
-
-    assert!(err.to_string().contains("requires source facts"), "{err:?}");
-}
-
-#[test]
-fn fact_runner_skips_parse_errors_for_route_files() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture());
-    let inside = root.join("web/app/api/users/route.ts");
-    let facts = CheckFactMap {
-        files: vec![inside.clone()],
-        ts: crate::codebase::ts_source::FileIdMap::from([(
-            inside,
-            CheckFileFacts {
-                parse_error: Some("failed to read fixture route".to_string()),
-                ..Default::default()
-            }
-            .into(),
-        )]),
-        ..Default::default()
-    };
-    let findings = check_with_facts(&root, &config(), &facts).unwrap();
-
-    assert!(findings.is_empty());
 }
 
 #[test]

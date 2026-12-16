@@ -1,4 +1,4 @@
-use super::{PathBuf, Path, NoMistakesConfig, Result, is_indexable};
+use super::{is_indexable, NoMistakesConfig, Path, PathBuf, Result};
 use crate::codebase::config::InferredRoots;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::RuleDef;
@@ -21,9 +21,8 @@ impl SourceInputs {
     }
 
     pub(crate) fn contains(&self, path: &Path) -> bool {
-        is_indexable(path) && self.roots.iter().any(|root| path.starts_with(root)) && {
-            record_aggregate_scope_check!();
-            self.filter.is_match(path)
-        }
+        is_indexable(path)
+            && self.roots.iter().any(|root| path.starts_with(root))
+            && self.filter.is_match(path)
     }
 }

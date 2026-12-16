@@ -46,18 +46,16 @@ impl FlowIndex {
                         .is_some_and(|key| scope.reaches(key, Binding::Token(call)))
                 {
                     pagination(scope.bounded)
-                } else if returned
-                    || matches!(fact.limit, StaticValue::Known(1))
-                    || (token && !matches!(fact.limit, StaticValue::Unknown))
-                {
+                } else if matches!(fact.limit, StaticValue::Known(1)) {
+                    Pagination::SinglePageExplicit
+                } else if response.definite_items_return {
+                    fact.ambiguous_pagination_response = false;
+                    Pagination::ContinuationTokenDropped
+                } else if returned || (token && !matches!(fact.limit, StaticValue::Unknown)) {
                     Pagination::SinglePageExplicit
                 } else if token {
                     Pagination::ContinuationTokenHandled
-                } else if lost
-                    || response.definite_items_return
-                    || (response.items && !response.ambiguous_items)
-                {
-                    fact.ambiguous_pagination_response &= !response.definite_items_return;
+                } else if lost || (response.items && !response.ambiguous_items) {
                     Pagination::ContinuationTokenDropped
                 } else {
                     Pagination::Unknown

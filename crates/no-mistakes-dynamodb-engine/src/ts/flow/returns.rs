@@ -8,7 +8,7 @@ use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use computed_cursor::ComputedCursor;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
 use oxc_ast_visit::Visit;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 struct ReturnProperty {
     bindings: Vec<Binding>,
@@ -33,7 +33,7 @@ impl FlowIndex {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             let property = self.visit_return_property_value(value);
             self.reconcile_computed_cursors(std::iter::once(&property));
-            self.record_returned_property(property, false);
+            self.record_returned_property(property, false, &FxHashSet::default());
             return;
         };
         let mut properties = FxHashMap::default();
@@ -41,8 +41,17 @@ impl FlowIndex {
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         self.reconcile_computed_cursors(properties.values());
+        let forwarded_responses = properties
+            .values()
+            .filter(|property| !property.uncertain)
+            .flat_map(|property| &property.bindings)
+            .filter_map(|binding| match binding {
+                Binding::Call(call) => Some(*call),
+                _ => None,
+            })
+            .collect();
         for property in properties.into_values() {
-            self.record_returned_property(property, may_supply_cursor);
+            self.record_returned_property(property, may_supply_cursor, &forwarded_responses);
         }
     }
 
@@ -121,8 +130,16 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_property(&mut self, property: ReturnProperty, may_supply_cursor: bool) {
+    fn record_returned_property(
+        &mut self,
+        property: ReturnProperty,
+        may_supply_cursor: bool,
+        forwarded_responses: &FxHashSet<usize>,
+    ) {
         for binding in property.bindings {
+            if matches!(binding, Binding::SavedItems(call) if forwarded_responses.contains(&call)) {
+                continue;
+            }
             self.record_returned_binding(binding, property.uncertain, may_supply_cursor);
         }
     }

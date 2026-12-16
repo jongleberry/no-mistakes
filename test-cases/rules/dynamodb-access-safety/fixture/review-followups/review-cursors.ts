@@ -321,3 +321,22 @@ export async function keepsPriorExitLossDespiteLaterComputedCursor(early) {
   }
   return { items: page.Items, next: page["LastEvaluatedKey"] };
 }
+
+export async function dropsCursorOnEarlyItemsOnlyExit(early) {
+  const page = await client.send(primary);
+  if (early) return page.Items;
+  return { next: page["LastEvaluatedKey"], items: page.Items, removed: delete page.LastEvaluatedKey };
+}
+
+export async function returnsPageWithItemsFromSameResponse() {
+  const page = await client.send(primary);
+  return { page, items: page.Items };
+}
+
+export async function returnsOnlyOneItemByContract(early) {
+  const page = await client.send(
+    new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", Limit: 1 }),
+  );
+  if (early) return page.Items;
+  return { next: page["LastEvaluatedKey"], items: page.Items, removed: delete page.LastEvaluatedKey };
+}

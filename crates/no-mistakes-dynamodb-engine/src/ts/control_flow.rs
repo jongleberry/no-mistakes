@@ -66,7 +66,10 @@ impl FlowIndex {
 
     pub(super) fn for_of_loop(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'_>) {
         self.push();
-        let outer = self.enter_loop(stmt.span.start as usize);
+        let outer = self.enter_child_loop(
+            stmt.span.start as usize,
+            super::retry_paths::summarizes_for_of(stmt),
+        );
         use oxc_ast_visit::Visit;
         self.visit_for_statement_left(&stmt.left);
         self.visit_expression(&stmt.right);
@@ -114,7 +117,10 @@ impl FlowIndex {
                 let Expression::Identifier(id) = unwrap_ast(&m.object) else {
                     return None;
                 };
-                self.field(id.name.as_str(), m.property.name.as_str())
+                let Binding::Call(call) = self.binding(id.name.as_str())? else {
+                    return None;
+                };
+                self.ts_response_field(call, m.property.name.as_str())
             }
             _ => self.binding_source(expr).map(Binding::Call),
         }
@@ -132,7 +138,7 @@ impl FlowIndex {
                 if decl.init.is_none() {
                     return;
                 }
-                self.write(id.name.as_str());
+                self.write_function_var(id.name.as_str(), id.span.start as usize);
                 if let Some(binding) = value {
                     self.copy_field(id.name.as_str(), binding);
                 }
@@ -147,7 +153,7 @@ impl FlowIndex {
                     if let Some(field) = prop_key_name(&property.key) {
                         self.observe_response_field(key, &field);
                         if let BindingPattern::BindingIdentifier(id) = &property.value {
-                            let value = self.response_field(key, &field);
+                            let value = self.ts_response_field(key, &field);
                             self.bind_declared_response(id.name.as_str(), value, None);
                         }
                     }

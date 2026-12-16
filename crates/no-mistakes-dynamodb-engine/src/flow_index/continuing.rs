@@ -107,8 +107,13 @@ impl FlowIndex {
     }
 
     pub fn enter_loop(&mut self, key: usize) -> Option<usize> {
+        self.enter_child_loop(key, false)
+    }
+
+    pub fn enter_child_loop(&mut self, key: usize, summarized: bool) -> Option<usize> {
         if let Some(paths) = self.batch_paths() {
-            paths.unsupported = true;
+            paths.unsupported |= !summarized;
+            paths.summarized_child |= summarized;
         }
         self.loops.entry(key).or_default().parent = self.current;
         self.current.replace(key)

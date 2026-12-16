@@ -1,0 +1,20 @@
+{
+  "tables": {
+    "orders": {
+      "partitionKey": "pk",
+      "sortKey": "sk",
+      "gsis": {
+        "by-customer": {
+          "partitionKey": "customerId",
+          "sortKey": "createdAt"
+        }
+      },
+      "ttlAttribute": "expiresAt",
+      "tenantKeyAttribute": "tenantId"
+    },
+    "sessions": {
+      "partitionKey": "pk",
+      "ttlAttribute": "expiresAt"
+    }
+  }
+}

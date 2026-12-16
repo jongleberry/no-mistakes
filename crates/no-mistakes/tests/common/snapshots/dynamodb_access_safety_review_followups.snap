@@ -45,7 +45,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cursors.ts",
+          "line": 26,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "cursors.ts",
+          "line": 33,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "cursors.ts",
           "line": 40,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "cursors.ts",
+          "line": 46,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "cursors.ts",
+          "line": 6,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
@@ -134,6 +166,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-cursors.ts",
           "line": 186,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(primary);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "review-cursors.ts",
+          "line": 19,
           "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(primary);",

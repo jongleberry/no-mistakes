@@ -1,4 +1,4 @@
-mod computed_cursor;
+mod cursor;
 
 use super::super::{
     control_flow::name,
@@ -6,7 +6,7 @@ use super::super::{
 };
 use super::expressions::Outcomes;
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
-use computed_cursor::ComputedCursor;
+use cursor::ReturnCursor;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
 use oxc_ast_visit::Visit;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -14,7 +14,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 struct ReturnProperty {
     bindings: Vec<Binding>,
     uncertain: bool,
-    computed_cursor: Option<ComputedCursor>,
+    cursor: Option<ReturnCursor>,
 }
 
 impl FlowIndex {
@@ -33,7 +33,7 @@ impl FlowIndex {
     fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             let property = self.visit_return_property_value(value);
-            self.reconcile_computed_cursors(std::iter::once(&property));
+            self.reconcile_cursors(std::iter::once(&property));
             self.record_returned_property(property, false, &FxHashSet::default());
             return;
         };
@@ -41,7 +41,7 @@ impl FlowIndex {
         let may_supply_cursor = self.capture_return_properties(object, &mut properties);
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
-        self.reconcile_computed_cursors(properties.values());
+        self.reconcile_cursors(properties.values());
         let forwarded_responses = self.responses_without_known_cursor_loss(properties.values());
         for property in properties.into_values() {
             self.record_returned_property(property, may_supply_cursor, &forwarded_responses);
@@ -111,14 +111,14 @@ impl FlowIndex {
             let outcomes = self.expression_value(value, true);
             return ReturnProperty {
                 bindings: self.finish_expression(outcomes),
-                computed_cursor: None,
+                cursor: None,
                 uncertain: true,
             };
         }
         self.visit_expression(value);
         ReturnProperty {
             bindings: self.return_binding(value).into_iter().collect(),
-            computed_cursor: self.computed_return_cursor(value),
+            cursor: self.capture_return_cursor(value),
             uncertain: false,
         }
     }

@@ -31,7 +31,10 @@ impl FlowIndex {
             return;
         };
         let request = self.request(id.name.as_str());
-        if request.1.is_none() {
+        if request
+            .1
+            .is_none_or(|position| self.escaped_var_guards.contains(&position))
+        {
             return;
         }
         let Some(paths) = self.batch_paths() else {

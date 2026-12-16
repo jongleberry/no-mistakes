@@ -50,6 +50,7 @@ pub(crate) struct BatchPaths {
     pub truthy_at_entry: Option<Request>,
     pub labeled: bool,
     pub unsupported: bool,
+    pub summarized_child: bool,
     pub unproven_update: bool,
 }
 
@@ -72,6 +73,7 @@ impl Default for BatchPaths {
             truthy_at_entry: None,
             labeled: false,
             unsupported: false,
+            summarized_child: false,
             unproven_update: false,
         }
     }

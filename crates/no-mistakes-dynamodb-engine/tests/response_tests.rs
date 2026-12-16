@@ -13,7 +13,7 @@ fn mutations_only_invalidate_unconsumed_response_fields() {
     let ops = facts.operations;
     assert_eq!(ops.len(), 20);
     assert_eq!(ops[0].pagination, Page::SinglePageExplicit);
-    assert_eq!(ops[1].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(ops[1].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[2].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[3].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[4].unprocessed, Batch::ReturnedToCaller);
@@ -27,9 +27,9 @@ fn mutations_only_invalidate_unconsumed_response_fields() {
     assert_eq!(ops[12].unprocessed, Batch::Discarded);
     assert_eq!(ops[13].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[14].pagination, Page::ContinuationTokenDropped);
-    assert_eq!(ops[15].pagination, Page::SinglePageExplicit);
+    assert_eq!(ops[15].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[16].pagination, Page::ContinuationTokenDropped);
     assert_eq!(ops[17].unprocessed, Batch::RetriedFullBatch);
     assert_eq!(ops[18].pagination, Page::SinglePageExplicit);
-    assert_eq!(ops[19].pagination, Page::ContinuationTokenHandled);
+    assert_eq!(ops[19].pagination, Page::ContinuationTokenDropped);
 }

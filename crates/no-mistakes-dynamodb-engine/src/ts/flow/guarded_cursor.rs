@@ -1,3 +1,5 @@
+mod return_alias;
+
 use super::super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
 use oxc_ast::{
@@ -100,7 +102,13 @@ impl FlowIndex {
         let mut skipped = skipped.into_iter().peekable();
         for (index, stmt) in body.iter().enumerate() {
             if skipped.next_if_eq(&index).is_none() {
+                let alias = index
+                    .checked_sub(2)
+                    .and_then(|start| self.guarded_return_alias(&body[start..=index]));
                 self.visit_statement(stmt);
+                if let Some(alias) = alias {
+                    self.returnable_cursor_aliases.remove(&alias);
+                }
             }
         }
     }

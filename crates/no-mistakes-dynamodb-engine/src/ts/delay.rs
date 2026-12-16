@@ -35,6 +35,10 @@ impl Timers {
         Self { bindings, imports }
     }
 
+    pub(crate) fn declaration(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> Option<u32> {
+        self.bindings.get(&id.span.start).copied()
+    }
+
     pub fn global_undefined(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
         id.name == "undefined" && !self.bindings.contains_key(&id.span.start)
     }

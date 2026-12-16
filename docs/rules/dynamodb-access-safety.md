@@ -22,6 +22,10 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
 
+On TypeScript reads, inspecting or logging a continuation key still leaves
+the items unpaginated. A returned continuation key or a cursor carried into
+the next request provides evidence that the result can be continued.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Local re-exports

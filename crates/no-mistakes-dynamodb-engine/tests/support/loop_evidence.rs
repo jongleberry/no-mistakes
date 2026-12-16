@@ -20,10 +20,10 @@ fn loop_evidence_belongs_to_one_send_and_its_innermost_loop() {
     assert_eq!(ts[6].unprocessed, Batch::RetriedFullBatch);
     let rust = operations("src/lib.rs");
     assert_eq!(ts[9].pagination, Page::UnboundedPaginator);
-    for pair in ts[10..14].as_chunks::<2>().0 {
-        assert_eq!(pair[0].pagination, Page::ContinuationTokenDropped);
-        assert_eq!(pair[1].pagination, Page::ContinuationTokenHandled);
+    for op in &ts[10..13] {
+        assert_eq!(op.pagination, Page::ContinuationTokenDropped);
     }
+    assert_eq!(ts[13].pagination, Page::ContinuationTokenHandled);
     assert_eq!(ts[14].unprocessed, Batch::Unknown);
     assert_eq!(rust[9].pagination, Page::UnboundedPaginator);
     assert_eq!(rust[10].pagination, Page::BoundedLoop);
@@ -42,10 +42,13 @@ fn loop_evidence_belongs_to_one_send_and_its_innermost_loop() {
         .all(|op| op.pagination == Page::UnboundedPaginator));
     assert_eq!(rust[5].retry, Retry::BoundedWithBackoff);
     assert_eq!(rust[6].pagination, Page::BoundedLoop);
-    for (ops, offset) in [(ts, 2), (rust, 1)] {
+    for (ops, offset, observed) in [
+        (ts, 2, Page::ContinuationTokenDropped),
+        (rust, 1, Page::ContinuationTokenHandled),
+    ] {
         assert_eq!(ops[8].unprocessed, Batch::Discarded);
         assert_eq!(ops[0].pagination, Page::UnboundedPaginator);
-        assert_eq!(ops[offset].pagination, Page::ContinuationTokenHandled);
+        assert_eq!(ops[offset].pagination, observed);
         assert_eq!(ops[offset + 1].pagination, Page::ContinuationTokenDropped);
         assert_eq!(ops[offset + 2].unprocessed, Batch::HandledOnlyUnprocessed);
         assert_eq!(ops[offset + 2].retry, Retry::UnboundedLoop);

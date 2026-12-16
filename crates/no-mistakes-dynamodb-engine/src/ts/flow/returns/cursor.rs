@@ -4,7 +4,7 @@ use oxc_ast::ast::Expression;
 use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
-pub(super) struct ComputedCursor {
+pub(super) struct ReturnCursor {
     call: usize,
     possibly_stripped: bool,
     unread_before_capture: bool,
@@ -40,20 +40,41 @@ impl FlowIndex {
             .collect()
     }
 
-    pub(super) fn computed_return_cursor(&self, value: &Expression<'_>) -> Option<ComputedCursor> {
-        let Expression::ComputedMemberExpression(member) = unwrap_ast(value) else {
-            return None;
-        };
-        if member.static_property_name()? != "LastEvaluatedKey" {
-            return None;
-        }
-        let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
-            return None;
+    pub(super) fn capture_return_cursor(&self, value: &Expression<'_>) -> Option<ReturnCursor> {
+        let (call, detached) = match unwrap_ast(value) {
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "LastEvaluatedKey" =>
+            {
+                let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
+                    return None;
+                };
+                (call, false)
+            }
+            Expression::ComputedMemberExpression(member)
+                if member.static_property_name()? == "LastEvaluatedKey" =>
+            {
+                let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
+                    return None;
+                };
+                (call, false)
+            }
+            Expression::Identifier(id)
+                if self
+                    .timers
+                    .declaration(id)
+                    .is_some_and(|position| self.returnable_cursor_aliases.contains(&position)) =>
+            {
+                let Binding::Token(call) = self.binding(id.name.as_str())? else {
+                    return None;
+                };
+                (call, true)
+            }
+            _ => return None,
         };
         let state = self.mutations.get(&call).copied().unwrap_or_default();
-        (state.stripped & CURSOR == 0).then(|| ComputedCursor {
+        (detached || state.stripped & CURSOR == 0).then(|| ReturnCursor {
             call,
-            possibly_stripped: state.possible_cursor_strip,
+            possibly_stripped: !detached && state.possible_cursor_strip,
             unread_before_capture: self
                 .calls
                 .get(&call)
@@ -61,13 +82,13 @@ impl FlowIndex {
         })
     }
 
-    pub(super) fn reconcile_computed_cursors<'a>(
+    pub(super) fn reconcile_cursors<'a>(
         &mut self,
         properties: impl Iterator<Item = &'a ReturnProperty>,
     ) {
         let (intact, uncertain): (Vec<_>, Vec<_>) = properties
             .filter_map(|property| {
-                let mut cursor = property.computed_cursor?;
+                let mut cursor = property.cursor?;
                 cursor.possibly_stripped |= property.uncertain;
                 Some(cursor)
             })
@@ -76,6 +97,7 @@ impl FlowIndex {
             let state = self.mutations.entry(cursor.call).or_default();
             let response = self.calls.entry(cursor.call).or_default();
             state.read |= CURSOR;
+            state.pending_items = false;
             response.token = true;
             if !cursor.unread_before_capture {
                 // A deletion during a later property cannot erase the captured value.

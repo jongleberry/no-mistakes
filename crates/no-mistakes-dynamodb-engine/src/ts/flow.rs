@@ -7,6 +7,7 @@ mod join;
 mod joined_responses;
 mod response;
 mod returns;
+mod var_scope;
 
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
@@ -31,7 +32,8 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         let outer = self.current.take();
-        walk::walk_function_body(self, body);
+        self.declare_body_vars(body);
+        self.visit_guarded_statements(&body.statements);
         self.current = outer;
     }
 

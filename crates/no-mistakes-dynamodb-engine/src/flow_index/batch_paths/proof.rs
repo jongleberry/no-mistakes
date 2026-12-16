@@ -1,7 +1,13 @@
 use super::{BatchPaths, BatchProof, Binding, FlowIndex, Request};
 
 impl BatchPaths {
-    pub fn proof(&self, flow: &FlowIndex, call: usize, request: &Request) -> Option<BatchProof> {
+    pub fn proof(
+        &self,
+        flow: &FlowIndex,
+        call: usize,
+        request: &Request,
+        subset: u8,
+    ) -> Option<BatchProof> {
         if self.unproven_update {
             return Some(BatchProof::Unproven);
         }
@@ -15,7 +21,7 @@ impl BatchPaths {
             path.send
                 .is_some_and(|other| other != call && flow.same_batch_request(other, request))
         });
-        let carries_subset = |path: &super::Path| matches!(path.after.get(request), Some(Some(Binding::Subset(source, _))) if *source == call);
+        let carries_subset = |path: &super::Path| matches!(path.after.get(request), Some(Some(Binding::Subset(source, field))) if *source == call && field & subset != 0);
         // A helper or object reconstruction proves a write, but neither
         // its contents nor a resend. Counted updates reunite the edges.
         if !self.unsupported
@@ -35,7 +41,13 @@ impl BatchPaths {
         let expression_skips_write = self.conditional_expression
             && outgoing().any(carries_subset)
             && outgoing().any(|path| !carries_subset(path));
-        if !self.guard && !self.labeled && !alternate && !expression_skips_write {
+        let restores_after_child = self.conditional_expression && self.summarized_child;
+        if !self.guard
+            && !self.labeled
+            && !alternate
+            && !expression_skips_write
+            && !restores_after_child
+        {
             return None;
         }
         if self.unsupported {
@@ -47,7 +59,11 @@ impl BatchPaths {
         if edges().any(|path| path.before.contains_key(request))
             || outgoing().any(|path| !carries_subset(path))
         {
-            return Some(BatchProof::FullBatch);
+            return Some(if restores_after_child {
+                BatchProof::Unproven
+            } else {
+                BatchProof::FullBatch
+            });
         }
         let incoming = edges().filter(|path| {
             path.send

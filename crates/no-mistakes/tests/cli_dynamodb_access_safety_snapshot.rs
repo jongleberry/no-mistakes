@@ -300,3 +300,18 @@ fn dynamodb_composed_absence_check_json_snapshot() {
     );
     assert_eq!(reports["composed-absence"]["exitCode"], 1);
 }
+
+#[test]
+fn dynamodb_cursor_and_retry_check_json_snapshot() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture");
+    let cases: Vec<_> = ["cursor-logging", "var-retry-guard", "retry-restoration"]
+        .into_iter()
+        .map(|name| {
+            let root = fixtures.join(name);
+            let config = root.join(".no-mistakes.yml");
+            (name, root, config)
+        })
+        .collect();
+    crate::check_json_snapshot::assert_saved_fixture("dynamodb_cursor_and_retry", &cases);
+}

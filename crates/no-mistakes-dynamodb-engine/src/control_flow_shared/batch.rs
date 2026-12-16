@@ -6,9 +6,15 @@ use crate::flow_index::batch_paths::BatchProof;
 use crate::flow_index::{response_mask, CountedUpdate, FlowIndex, Loop, Response};
 
 impl FlowIndex {
-    fn batch_proof(&self, scope: &Loop, response: &Response, call: usize) -> Option<BatchProof> {
+    fn batch_proof(
+        &self,
+        scope: &Loop,
+        response: &Response,
+        call: usize,
+        subset: u8,
+    ) -> Option<BatchProof> {
         match response.requests.as_slice() {
-            [Some(request)] => scope.batch_paths.proof(self, call, request),
+            [Some(request)] => scope.batch_paths.proof(self, call, request, subset),
             _ => None,
         }
     }
@@ -58,17 +64,19 @@ impl FlowIndex {
         }
 
         let update = response.counted_update(scope);
-        let proof = self.batch_proof(scope, response, call).or_else(|| {
-            if response.subset_retry(scope, call) {
-                Some(BatchProof::Subset {
-                    backoff: scope.backoff,
-                })
-            } else if response.full_batch(scope, call) {
-                Some(BatchProof::FullBatch)
-            } else {
-                None
-            }
-        });
+        let proof = self
+            .batch_proof(scope, response, call, response_mask(fact.operation))
+            .or_else(|| {
+                if response.subset_retry(scope, call) {
+                    Some(BatchProof::Subset {
+                        backoff: scope.backoff,
+                    })
+                } else if response.full_batch(scope, call) {
+                    Some(BatchProof::FullBatch)
+                } else {
+                    None
+                }
+            });
         match proof {
             Some(BatchProof::Subset { backoff }) => {
                 fact.retry = retry_with_backoff(scope, backoff);

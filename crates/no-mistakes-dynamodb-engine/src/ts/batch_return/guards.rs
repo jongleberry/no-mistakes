@@ -109,6 +109,11 @@ impl FlowIndex {
         };
         let source = match unwrap_ast(value) {
             Expression::Identifier(id) => LeftoversSource::Alias(self.request(id.name.as_str())),
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "LastEvaluatedKey" =>
+            {
+                LeftoversSource::Cursor(self.request(&name(&member.object)?))
+            }
             Expression::StaticMemberExpression(member) => {
                 let mask = subset_mask(member.property.name.as_str());
                 if mask == 0 {

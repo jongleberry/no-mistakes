@@ -44,6 +44,36 @@ pub(super) fn direct_target<'a>(body: &'a Statement<'a>) -> Option<&'a str> {
     None
 }
 
+// These bodies have no edge that can bypass the parent's next statement.
+// The child write summary can invalidate locals before normal fallthrough.
+pub(super) fn summarizes_for_of(stmt: &oxc_ast::ast::ForOfStatement<'_>) -> bool {
+    use oxc_ast::ast::ForStatementLeft;
+    !stmt.r#await
+        && matches!(unwrap_ast(&stmt.right), Expression::Identifier(_))
+        && matches!(&stmt.left, ForStatementLeft::VariableDeclaration(decl)
+            if !decl.kind.is_var()
+                && matches!(decl.declarations.as_slice(), [item] if item.id.get_binding_identifier().is_some()))
+        && statements(&stmt.body).iter().all(|statement| {
+            let Statement::ExpressionStatement(statement) = statement else {
+                return false;
+            };
+            match unwrap_ast(&statement.expression) {
+                Expression::AssignmentExpression(expr) => {
+                    expr.operator.is_assign()
+                        && expr.left.get_identifier_name().is_some()
+                        && matches!(unwrap_ast(&expr.right), Expression::Identifier(_))
+                }
+                Expression::CallExpression(call) => {
+                    matches!(unwrap_ast(&call.callee), Expression::Identifier(id) if id.name != "eval")
+                        && call.arguments.iter().all(|arg| {
+                            matches!(arg.as_expression().map(unwrap_ast), Some(Expression::Identifier(_)))
+                        })
+                }
+                _ => false,
+            }
+        })
+}
+
 // A delay before a branch covers both arms. Inside an arm it only covers
 // continues reached through that arm, never the loop's ordinary fallthrough.
 pub(super) fn delayed(

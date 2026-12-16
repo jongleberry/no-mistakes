@@ -2,6 +2,7 @@ CREATE SCHEMA analyst;
 CREATE TABLE analyst.items(active integer);
 CREATE TABLE analyst.b(active integer);
 CREATE TABLE analyst.parent(active boolean);
+CREATE TABLE analyst.source(active integer);
 CREATE TABLE public.items(active boolean);
 CREATE TABLE public.orders(active boolean);
 CREATE TABLE public.c(active boolean);

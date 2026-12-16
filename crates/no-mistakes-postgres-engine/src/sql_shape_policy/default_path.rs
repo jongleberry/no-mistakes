@@ -24,22 +24,17 @@ pub(super) fn default_input<'a>(
                 resolved.get_or_init(|| super::binding::replay(catalog, &pending.changes, path))
             })
             .and_then(|map| map.get(&name));
-        // Only a live replacement view blocks the base-table search. Replay
-        // resolves a bare DROP VIEW on its own path before this read.
-        if local != Some(&Presence::Absent)
-            && pending
-                .views
-                .contains(&no_mistakes_postgres_sql::decoded_parts(&name))
-        {
-            if local == Some(&Presence::Possible) {
-                break;
-            }
-            return None;
-        }
         if pending.presence.get(&name) == Some(&Presence::Absent)
             || (local == Some(&Presence::Absent) && !pending.presence.contains_key(&name))
         {
-            continue;
+            // A view can fill a vacancy, but an attempted CREATE cannot evict
+            // a table. Consult only surviving permanent views, then settle
+            // unqualified drops on their own statement-time paths.
+            match replacement_view(catalog, pending, path, &name) {
+                Some(true) => return None,
+                Some(false) => continue,
+                None => break,
+            }
         }
         if let Some(input) = catalog.bounded_relation(&name) {
             return Some((Cow::Borrowed(input), BOOLEAN));
@@ -153,4 +148,22 @@ fn rename_at(
         }
     }
     None
+}
+
+fn replacement_view(
+    catalog: &SchemaCatalog,
+    pending: &PendingDdl,
+    path: &[String],
+    name: &str,
+) -> Option<bool> {
+    let parts = no_mistakes_postgres_sql::decoded_parts(name);
+    if !pending.views.contains(&parts) && !pending.views.contains(&parts[1..]) {
+        return Some(false);
+    }
+    let local = super::binding::resolve(catalog, &pending.changes, path, true);
+    match local.get(name) {
+        Some(Presence::Possible) => None,
+        Some(Presence::Absent) => Some(false),
+        _ => Some(true),
+    }
 }

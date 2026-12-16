@@ -2,7 +2,7 @@ use super::{relation_part_key, SchemaCatalog};
 mod replay;
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlRelationPresence as Presence};
 pub(super) use replay::already_present;
-pub(super) use replay::replay;
+pub(super) use replay::{replay, resolve};
 use std::collections::BTreeMap;
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.

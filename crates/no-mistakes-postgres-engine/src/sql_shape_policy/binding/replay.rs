@@ -7,11 +7,21 @@ pub(in super::super) fn replay(
     earlier: &[PendingChange],
     defaults: &[String],
 ) -> BTreeMap<String, Presence> {
+    resolve(catalog, earlier, defaults, false)
+}
+
+pub(in super::super) fn resolve(
+    catalog: &SchemaCatalog,
+    earlier: &[PendingChange],
+    defaults: &[String],
+    include_views: bool,
+) -> BTreeMap<String, Presence> {
     let mut local = BTreeMap::new();
     // Resolve both sides of each move before changing either name.
     for item in earlier.iter().filter(|item| {
         (item.creates_table || item.column.is_none())
             && item.action != ColumnAction::RenameSource
+            && (include_views || item.action != ColumnAction::View)
             && item.schema.as_deref() != Some("pg_temp")
     }) {
         record(catalog, item, defaults, &mut local);

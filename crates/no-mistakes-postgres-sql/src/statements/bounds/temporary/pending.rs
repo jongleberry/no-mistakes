@@ -2,8 +2,10 @@ mod types;
 use super::TemporaryRelations;
 use crate::idents::ident_key;
 use crate::statement_facts::{ColumnAction, PendingChange};
-use sqlparser::ast::{ObjectType, Statement};
-use types::{boolean_type, copied_columns};
+use sqlparser::ast::{
+    ObjectType::{MaterializedView, Table, View},
+    Statement::{self, CreateTable, CreateView},
+};
 use ColumnAction::{Drop, GuardedAdd, Other, RenameSource};
 impl TemporaryRelations {
     pub(in crate::statements) fn track_pending_ddl(
@@ -17,10 +19,7 @@ impl TemporaryRelations {
             return;
         }
         let start = self.state.pending_ddl.changes.len();
-        let creates_table = matches!(
-            statement,
-            Statement::CreateTable(_) | Statement::CreateView(_)
-        );
+        let creates_table = matches!(statement, CreateTable(_) | CreateView(_));
         let Some(guarded_create) = self.create_guard(statement) else {
             return;
         };
@@ -104,7 +103,7 @@ impl TemporaryRelations {
                                 &table.name,
                                 None,
                                 Some(ident_key(column_name)),
-                                boolean_type(data_type),
+                                types::boolean_type(data_type),
                                 None,
                                 Other,
                             );
@@ -119,7 +118,7 @@ impl TemporaryRelations {
                                 &table.name,
                                 None,
                                 Some(ident_key(&column_def.name)),
-                                boolean_type(&column_def.data_type),
+                                types::boolean_type(&column_def.data_type),
                                 None,
                                 action,
                             );
@@ -155,8 +154,8 @@ impl TemporaryRelations {
                     }
                 }
             }
-            Statement::CreateTable(table) => {
-                if let Some(action) = copied_columns(table, tokens) {
+            CreateTable(table) => {
+                if let Some(action) = types::copied_columns(table, tokens) {
                     record(&table.name, None, None, None, None, action);
                 }
                 for column in &table.columns {
@@ -164,24 +163,22 @@ impl TemporaryRelations {
                         &table.name,
                         None,
                         Some(ident_key(&column.name)),
-                        boolean_type(&column.data_type),
+                        types::boolean_type(&column.data_type),
                         None,
                         Other,
                     );
                 }
             }
-            Statement::CreateView(view)
-                if !view.temporary && !super::temporary_name(&view.name) =>
-            {
+            CreateView(view) if !view.temporary && !super::temporary_name(&view.name) => {
                 record(&view.name, None, None, None, None, ColumnAction::View);
             }
             Statement::Drop {
                 names,
-                object_type: kind @ (ObjectType::Table | ObjectType::View),
+                object_type: kind @ (Table | View | MaterializedView),
                 ..
             } => {
                 let action = match kind {
-                    ObjectType::View => ColumnAction::View,
+                    View | MaterializedView => ColumnAction::View,
                     _ => Other,
                 };
                 for name in names {

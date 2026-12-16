@@ -15,10 +15,12 @@ impl RustCollector<'_> {
                 self.pop_block_scopes();
             }
             Expr::Await(node) => {
-                let Expr::Async(body) = &*node.base else {
+                let Some(writes) = self.future_writes(&node.base) else {
                     return false;
                 };
-                self.visit_block(&body.block);
+                for (name, entry) in writes {
+                    self.assign_local_builder(&name, entry);
+                }
             }
             _ => return false,
         }

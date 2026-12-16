@@ -107,10 +107,13 @@ impl<'a> RustCollector<'a> {
         } else {
             None
         };
+        let pending = single_ident
+            .as_ref()
+            .and_then(|_| init_expr.and_then(|expr| self.future_writes(expr)));
         if let Some(init) = &node.init {
-            if builder.is_none() {
+            if builder.is_none() && pending.is_none() {
                 self.visit_expr(&init.expr);
-            } else {
+            } else if builder.is_some() {
                 let (root, chain) = unwind_method_chain(&init.expr);
                 self.visit_chain_subexprs(root, &chain);
             }
@@ -128,6 +131,9 @@ impl<'a> RustCollector<'a> {
             );
             self.bind_local_vec(name.clone(), is_single.then_some(vec_len).flatten());
             self.bind_local_builder(name.clone(), is_single.then(|| builder.clone()).flatten());
+        }
+        if let (Some(name), Some(writes)) = (single_ident, pending) {
+            self.bind_future(name, writes);
         }
     }
 

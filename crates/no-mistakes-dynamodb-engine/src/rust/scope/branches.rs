@@ -2,12 +2,13 @@ use super::super::scope_merge::merge_local_builder;
 use super::{LocalBuilderEntry, RustCollector};
 use rustc_hash::FxHashMap;
 
-type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>;
+pub(in crate::rust) type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>;
 
 #[derive(Default)]
 pub(in crate::rust) struct BuilderScope {
     exits: Option<LoopExits>,
-    locals: Bindings,
+    pub(super) futures: FxHashMap<String, Bindings>,
+    pub(super) locals: Bindings,
     // Keep writes to outer bindings even if a later let shadows the name.
     writes: Bindings,
 }
@@ -27,11 +28,9 @@ impl RustCollector<'_> {
         name: String,
         entry: Option<LocalBuilderEntry>,
     ) {
-        self.local_builder_scopes
-            .last_mut()
-            .expect("builder scope")
-            .locals
-            .insert(name, entry);
+        let scope = self.local_builder_scopes.last_mut().expect("builder scope");
+        scope.futures.remove(&name);
+        scope.locals.insert(name, entry);
     }
 
     pub(in crate::rust) fn assign_local_builder(

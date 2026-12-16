@@ -24,7 +24,8 @@ export type QueryIncompleteReason =
   | "operational-error"
   | "parse-error"
   | "missing-facts"
-  | "missing-symbols";
+  | "missing-symbols"
+  | "computed-created-require";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */

@@ -97,6 +97,13 @@ fn incomplete_reason(facts: Option<&TsFileFacts>) -> Option<(&'static str, Strin
             "Prepared symbol facts are unavailable".into(),
         ));
     }
+    if facts.namespaces.computed_created_require {
+        return Some((
+            "computed-created-require",
+            "A created require loads a computed specifier; reverse results may omit its target"
+                .into(),
+        ));
+    }
     None
 }
 

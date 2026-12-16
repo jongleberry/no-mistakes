@@ -66,7 +66,13 @@ test("declared payload configuration types are named public exports", () => {
 test("reverse query declarations export bounded collection diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
   assert.match(declarations, /export type QueryIncompleteReason =/);
-  for (const reason of ["operational-error", "parse-error", "missing-facts", "missing-symbols"]) {
+  for (const reason of [
+    "operational-error",
+    "parse-error",
+    "missing-facts",
+    "missing-symbols",
+    "computed-created-require",
+  ]) {
     assert.ok(declarations.includes(`| "${reason}"`));
   }
   for (const name of ["QueryIncompleteFile", "QueryDiagnostics"]) {

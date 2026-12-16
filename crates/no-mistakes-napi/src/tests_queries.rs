@@ -161,6 +161,43 @@ fn query_impls_require_inputs() {
 }
 
 #[test]
+fn computed_created_require_diagnostics_match_cli_and_napi() {
+    use no_mistakes::codebase::queries::{importers, ImportersArgs};
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/importers/computed-created-require");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(fixture.path());
+    let cli = importers::run_json(ImportersArgs {
+        file: "app/target.mts".into(),
+        tests: false,
+        root: Some(root.clone()),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    let napi = importers_json_impl(
+        crate::options::test_json_arg(
+            json!({ "file": "app/target.mts", "root": root }).to_string(),
+        ),
+    )
+    .unwrap();
+    let cli: serde_json::Value = serde_json::from_str(&cli).unwrap();
+    let napi: serde_json::Value = serde_json::from_str(&napi).unwrap();
+    assert_eq!(napi, cli);
+    assert_eq!(napi["directImporters"], json!(["app/literal.mts"]));
+    assert_eq!(napi["partial"], true);
+    assert_eq!(
+        napi["incompleteFiles"][0],
+        json!({
+            "file": "app/computed.mts",
+            "reason": "computed-created-require",
+            "message": "A created require loads a computed specifier; reverse results may omit its target",
+        })
+    );
+}
+
+#[test]
 fn reverse_collection_diagnostics_match_cli_and_napi() {
     use no_mistakes::codebase::queries::*;
     let root = PathBuf::from(fixture_root("queries-incomplete"));

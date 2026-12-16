@@ -33,8 +33,9 @@ import may attach to the `.js` rather than the `.d.ts`.
 
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a
 root-relative `file`, `reason`, and `message`. Reasons are `operational-error`,
-`parse-error`, `missing-facts`, and `missing-symbols`. Check these before treating
-an empty caller/importer list as proof that an export is unused. Failed source
+`parse-error`, `missing-facts`, `missing-symbols`, and
+`computed-created-require`. Check these before treating an empty caller/importer
+list as proof that an export is unused. Failed source
 facts can hide imports, so warnings include candidate files with unknown
 relevance. Recovered imports can still be reported. `partial: false` means no
 recorded collection gaps and does not promise exhaustive runtime references.

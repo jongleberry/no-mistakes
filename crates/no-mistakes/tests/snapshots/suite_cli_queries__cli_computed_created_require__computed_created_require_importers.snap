@@ -1,0 +1,20 @@
+---
+source: crates/no-mistakes/tests/cli_computed_created_require.rs
+assertion_line: 44
+expression: "serde_json::to_string_pretty(&plain).unwrap()"
+---
+{
+  "file": "app/target.mts",
+  "directImporters": [
+    "app/literal.mts"
+  ],
+  "dependentsCount": 1,
+  "partial": true,
+  "incompleteFiles": [
+    {
+      "file": "app/computed.mts",
+      "reason": "computed-created-require",
+      "message": "A created require loads a computed specifier; reverse results may omit its target"
+    }
+  ]
+}

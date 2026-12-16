@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      max: 1
+      unanalyzable: report

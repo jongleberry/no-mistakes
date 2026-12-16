@@ -197,6 +197,42 @@ fn complexity_rust_macro_review_matches_snapshot() {
 }
 
 #[test]
+fn complexity_rust_json_select_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "rust-json-select");
+    let result = assert_saved_fixture_report(
+        "complexity_rust_json_select",
+        &[("report", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = result["report"]["report"]["rules"].as_array().unwrap();
+    let scores: Vec<(&str, &str)> = rules
+        .iter()
+        .filter(|finding| finding["target"] != "unanalyzable")
+        .map(|finding| {
+            (
+                finding["target"].as_str().unwrap(),
+                finding["message"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(scores.len(), 4, "{rules:#?}");
+    for (target, score) in [("render", "complexity 2"), ("nested", "complexity 6")] {
+        assert!(scores
+            .iter()
+            .any(|(name, message)| *name == target && message.contains(score)));
+    }
+    let opaque: Vec<_> = rules
+        .iter()
+        .filter(|finding| finding["target"] == "unanalyzable")
+        .collect();
+    assert_eq!(opaque.len(), 3, "{opaque:#?}");
+    assert!(opaque
+        .iter()
+        .all(|finding| finding["file"] == "src/opaque.rs"));
+}
+
+#[test]
 fn complexity_programmatic_report_preserves_partial_rust_scores() {
     use no_mistakes::codebase::rules::complexity::{analyze_complexity, ComplexityApiOptions};
     let root = rules_path("complexity", "fixture", "rust-review");

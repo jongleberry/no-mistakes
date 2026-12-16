@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/complex.rs",
+          "line": 14,
+          "message": "function `race` has cyclomatic complexity 5 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn race(limit: u32) {",
+          "target": "race"
+        },
+        {
+          "file": "src/complex.rs",
+          "line": 4,
+          "message": "function `nested` has cyclomatic complexity 6 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn nested(items: &[i32], flag: bool) -> serde_json::Value {",
+          "target": "nested"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 1,
+          "message": "function `render` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn render(ok: bool) -> serde_json::Value {",
+          "target": "render"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 4,
+          "message": "function `wait` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn wait() {",
+          "target": "wait"
+        },
+        {
+          "file": "src/opaque.rs",
+          "line": 10,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 10, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "serde_json::json!({\"key\": })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/opaque.rs",
+          "line": 14,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 14, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "tokio::select! { => }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/opaque.rs",
+          "line": 6,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 6, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!(flag => flag)",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -4,6 +4,7 @@ mod impl_names;
 mod macros;
 use impl_names::{impl_scope, qualified_receiver};
 use macros::visit_macro_arguments;
+pub(super) use macros::{collect_macro_imports, MacroImports};
 
 use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;

@@ -1,0 +1,20 @@
+filesystem:
+  skipDirectories: [helper]
+projects:
+  shared:
+    root: helper
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages: [worker]
+      forbidden: [web-api]
+      cargo:
+        manifest: Cargo.toml
+  - rule: forbidden-workspace-closure
+    projects: [shared]
+    options:
+      packages: [helper]
+      forbidden: [web-api]
+      cargo:
+        manifest: Cargo.toml

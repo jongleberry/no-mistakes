@@ -1,0 +1,12 @@
+[package]
+name = "helper"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["transport"]
+transport = []
+real = ["dep:transport"]
+
+[dependencies]
+transport = { package = "web-api", path = "../web-api", optional = true }

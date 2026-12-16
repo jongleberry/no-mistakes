@@ -1,0 +1,11 @@
+[package]
+name = "helper"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+direct = ["dep:bridge"]
+weak = ["bridge?/net"]
+
+[dependencies]
+bridge = { path = "../bridge", optional = true }

@@ -10,13 +10,14 @@ use std::collections::{BTreeMap, VecDeque};
 pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, Names) {
     let mut initial = features.clone();
     initial.insert("default".into());
-    let mut pending = VecDeque::from([(start.to_string(), initial)]);
+    let mut pending = VecDeque::from([(start.to_string(), false, initial)]);
     let mut requested: BTreeMap<String, Names> = BTreeMap::new();
     let mut nodes = Nodes::new();
     let mut errors = Names::new();
-    while let Some((name, next)) = pending.pop_front() {
-        let current = requested.entry(name.clone()).or_default();
-        if nodes.contains_key(&name) && next.is_subset(current) {
+    while let Some((name, host, next)) = pending.pop_front() {
+        let id = unit(&name, host);
+        let current = requested.entry(id.clone()).or_default();
+        if nodes.contains_key(&id) && next.is_subset(current) {
             continue;
         }
         current.extend(next);
@@ -25,12 +26,13 @@ pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, 
         let mut deps = Vec::new();
         for edge in member.edges.iter().filter(|e| enabled(e, &active)) {
             if ws.local(edge) {
-                pending.push_back((edge.name.clone(), forwarded(edge, &active)));
+                let build = host || (ws.separate_build && edge.kind == "build");
+                pending.push_back((edge.name.clone(), build, forwarded(edge, &active)));
                 let version = &ws.members[&edge.name].version;
                 deps.push(Dependency {
                     name: edge.name.clone(),
                     resolved_name: Some(format!("{}@{version}", edge.name)),
-                    workspace_name: Some(edge.name.clone()),
+                    workspace_name: Some(unit(&edge.name, build)),
                     field: edge.kind.into(),
                 });
             } else if edge.path.is_some() {
@@ -49,7 +51,7 @@ pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, 
         }
         deps.sort_by(|a, b| a.workspace_name.cmp(&b.workspace_name));
         nodes.insert(
-            name,
+            id,
             PackageNode {
                 manifest: member.path.clone(),
                 deps,
@@ -57,6 +59,14 @@ pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, 
         );
     }
     (nodes, errors)
+}
+
+fn unit(name: &str, host: bool) -> String {
+    if host {
+        format!("{name} (build)")
+    } else {
+        name.to_owned()
+    }
 }
 
 fn expand(member: &Member, requests: &Names) -> Names {
@@ -68,6 +78,12 @@ fn expand(member: &Member, requests: &Names) -> Names {
         }
         if let Some(values) = member.features.get(&feature) {
             pending.extend(values.iter().cloned());
+        } else if member
+            .edges
+            .iter()
+            .any(|edge| edge.optional && edge.alias == feature)
+        {
+            pending.push(format!("dep:{feature}"));
         }
         if let Some((alias, _)) = feature.split_once('/') {
             if !alias.ends_with('?') {
@@ -82,10 +98,7 @@ fn expand(member: &Member, requests: &Names) -> Names {
 }
 
 fn enabled(edge: &Edge, active: &Names) -> bool {
-    edge.kind != "dev"
-        && (!edge.optional
-            || active.contains(&edge.alias)
-            || active.contains(&format!("dep:{}", edge.alias)))
+    edge.kind != "dev" && (!edge.optional || active.contains(&format!("dep:{}", edge.alias)))
 }
 
 fn forwarded(edge: &Edge, active: &Names) -> Names {

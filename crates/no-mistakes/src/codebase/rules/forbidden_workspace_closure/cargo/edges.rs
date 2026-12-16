@@ -20,6 +20,9 @@ pub(super) struct Detail {
     version: Option<String>,
     features: Names,
     optional: bool,
+    registry: Option<String>,
+    git: Option<String>,
+    #[serde(alias = "default_features")]
     default_features: Option<bool>,
 }
 
@@ -38,6 +41,8 @@ pub(super) struct Edge {
     pub alias: String,
     pub name: String,
     pub path: Option<PathBuf>,
+    pub registry: Option<String>,
+    pub git: Option<String>,
     pub requirement: Option<String>,
     pub optional: bool,
     pub features: Names,
@@ -50,6 +55,7 @@ impl Tables {
         owner: &Path,
         dir: &Path,
         shared: &Specs,
+        edition_2024: bool,
     ) -> Result<()> {
         for (kind, specs) in [
             ("normal", self.dependencies),
@@ -65,10 +71,16 @@ impl Tables {
                         .detail();
                     detail.features.extend(parent.features);
                     // Workspace features are additive, including an explicit local opt-in.
-                    detail.default_features = Some(
-                        parent.default_features != Some(false)
-                            || detail.default_features == Some(true),
-                    );
+                    detail.default_features = if edition_2024 {
+                        detail.default_features.or(parent.default_features)
+                    } else {
+                        Some(
+                            parent.default_features != Some(false)
+                                || detail.default_features == Some(true),
+                        )
+                    };
+                    detail.registry = parent.registry;
+                    detail.git = parent.git;
                     detail.path = parent.path;
                     detail.package = parent.package;
                     detail.version = parent.version;
@@ -90,6 +102,8 @@ impl Tables {
                     name: detail.package.unwrap_or_else(|| alias.clone()),
                     alias,
                     path,
+                    registry: detail.registry,
+                    git: detail.git,
                     requirement: detail.version,
                     optional: detail.optional,
                     features: detail.features,

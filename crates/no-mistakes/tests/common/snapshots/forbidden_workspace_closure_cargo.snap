@@ -185,6 +185,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inherited": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "invalid": {
     "exitCode": 1,
     "report": {
@@ -205,6 +217,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "legacy": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "missing": {
     "exitCode": 1,
     "report": {
@@ -222,6 +246,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "[package]"
         }
       ],
+      "warnings": []
+    }
+  },
+  "namesake": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "registry": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -249,6 +297,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-workspace-closure",
           "sourceLine": "[package]",
           "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "helper -> web-api",
+          "line": 1,
+          "message": "helper reaches forbidden package 'web-api' through Cargo dependency chain: helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        },
+        {
+          "file": "worker/Cargo.toml",
+          "line": 1,
+          "message": "incomplete Cargo closure for worker: unresolved path dependency worker -> helper",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]"
         }
       ],
       "warnings": []
@@ -293,6 +370,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "web-api"
         }
       ],
+      "warnings": []
+    }
+  },
+  "units1": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bridge/Cargo.toml",
+          "import": "worker -> helper -> bridge -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> bridge -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "units2": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

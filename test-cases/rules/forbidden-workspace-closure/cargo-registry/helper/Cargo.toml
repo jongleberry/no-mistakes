@@ -1,0 +1,10 @@
+[package]
+name = "helper"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+client = { package = "http-client", version = "1" }
+
+[dev-dependencies]
+internal = { package = "http-client", version = "1", registry = "internal" }

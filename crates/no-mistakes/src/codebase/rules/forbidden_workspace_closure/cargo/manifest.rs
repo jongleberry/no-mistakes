@@ -19,15 +19,18 @@ struct Manifest {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct WorkspaceTable {
+    resolver: Option<String>,
     members: Vec<String>,
     exclude: Vec<String>,
     dependencies: edges::Specs,
     package: Option<toml::Table>,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Package {
     name: String,
+    edition: Option<toml::Value>,
+    resolver: Option<String>,
     version: Option<toml::Value>,
 }
 
@@ -40,6 +43,7 @@ pub(super) struct Member {
 
 pub(super) struct Workspace {
     pub members: BTreeMap<String, Member>,
+    pub separate_build: bool,
     pub lock: locked::Lock,
 }
 
@@ -96,6 +100,10 @@ pub(super) fn load(
     );
     let mut base = read(path, root, sources)?;
     let ws = std::mem::take(&mut base.workspace);
+    let pkg = base.package.as_ref();
+    let resolver = ws.resolver.as_ref().or_else(|| pkg?.resolver.as_ref());
+    let modern = pkg.is_some_and(|p| matches!(edition(p, &ws), Some("2021" | "2024")));
+    let separate_build = resolver.map_or(modern, |v| v != "1");
     let mut paths = select(dir, &ws.members, files)?;
     let excluded = super::scan::build_globset(&ws.exclude)?;
     paths
@@ -132,7 +140,18 @@ pub(super) fn load(
         );
     }
     let lock = locked::Lock::load(dir, files, sources)?;
-    Ok(Workspace { members, lock })
+    Ok(Workspace {
+        separate_build,
+        members,
+        lock,
+    })
+}
+
+fn edition<'a>(pkg: &'a Package, ws: &'a WorkspaceTable) -> Option<&'a str> {
+    let value = pkg.edition.as_ref()?;
+    value
+        .as_str()
+        .or_else(|| ws.package.as_ref()?.get("edition")?.as_str())
 }
 
 fn member(
@@ -144,6 +163,7 @@ fn member(
     let pkg = raw
         .package
         .ok_or_else(|| anyhow!("member missing [package]"))?;
+    let edition_2024 = edition(&pkg, ws) == Some("2024");
     let version = match pkg.version {
         None => "0.0.0".to_owned(),
         Some(toml::Value::String(s)) => s,
@@ -162,6 +182,7 @@ fn member(
             path.parent().unwrap_or(dir),
             dir,
             &ws.dependencies,
+            edition_2024,
         )?;
     }
     Ok((

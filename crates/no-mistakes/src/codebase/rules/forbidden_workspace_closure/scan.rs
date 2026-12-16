@@ -32,7 +32,13 @@ pub(super) fn scan_with_sources(
         anchor,
     } = input;
     if let Some(policy) = &opts.cargo {
-        return Ok(super::cargo::check(root, files, policy, &input));
+        return Ok(super::cargo::check(
+            root,
+            target_roots,
+            files,
+            policy,
+            &input,
+        ));
     }
     let (lockfile_importers, selections) = preparation;
     let selection = selections.get_or_compute(root, target_roots, files, sources)?;

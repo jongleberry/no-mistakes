@@ -224,6 +224,9 @@ dependencies across targets and features, so an external chain can be
 broader than one machine's build. Ambiguous versions, missing packages
 and unsupported local overrides require resolution before trusting a clean
 result. The check uses visible repository inputs and does not invoke Cargo.
+Resolvers 2 and 3 keep build requests separate from normal requests.
+Edition 2024 members can disable inherited defaults under Cargo 1.99 and later.
+The check uses those semantics for Edition 2024 manifests.
 Omit the JavaScript-only `dependencyTypes` and `lockfile` options.
 
 The optional `allow` map checks direct workspace declarations by real

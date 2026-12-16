@@ -297,6 +297,13 @@ fn forbidden_workspace_closure_lockfile_json_matches_snapshot() {
 fn forbidden_workspace_closure_cargo() {
     let cases = [
         "transitive",
+        "scopes",
+        "namesake",
+        "units1",
+        "units2",
+        "legacy",
+        "inherited",
+        "registry",
         "allowed",
         "build",
         "both",

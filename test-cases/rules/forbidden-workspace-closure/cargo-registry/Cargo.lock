@@ -1,0 +1,32 @@
+version = 4
+
+[[package]]
+name = "worker"
+version = "0.1.0"
+dependencies = ["helper"]
+
+[[package]]
+name = "helper"
+version = "0.1.0"
+dependencies = ["http-client 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)", "http-client 1.0.0 (registry+https://example.invalid/index)"]
+
+[[package]]
+name = "http-client"
+version = "1.0.0"
+source = "registry+https://example.invalid/index"
+dependencies = ["web-api 2.0.0"]
+
+[[package]]
+name = "http-client"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "web-api"
+version = "1.0.0"
+source = "registry+https://example.invalid/index"
+
+[[package]]
+name = "web-api"
+version = "2.0.0"
+source = "registry+https://example.invalid/index"

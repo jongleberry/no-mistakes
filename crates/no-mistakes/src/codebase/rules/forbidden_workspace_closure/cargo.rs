@@ -15,8 +15,9 @@ mod manifest;
 type Names = BTreeSet<String>;
 type Nodes = BTreeMap<String, PackageNode>;
 type CacheEntry = Result<Arc<manifest::Workspace>, String>;
+type CacheKey = (PathBuf, Vec<PathBuf>);
 #[derive(Default)]
-pub(super) struct Cache(dashmap::DashMap<PathBuf, CacheEntry, rustc_hash::FxBuildHasher>);
+pub(super) struct Cache(dashmap::DashMap<CacheKey, CacheEntry, rustc_hash::FxBuildHasher>);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,12 +43,13 @@ struct Permissions {
 
 pub(super) fn check(
     root: &Path,
+    roots: &[PathBuf],
     files: &[PathBuf],
     policy: &Policy,
     input: &scan::ScanInput<'_>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    if let Err(error) = run(root, files, policy, input, &mut findings) {
+    if let Err(error) = run(root, roots, files, policy, input, &mut findings) {
         findings.push(scan::config_finding(
             input.anchor,
             input.anchor.option_line("cargo"),
@@ -61,6 +63,7 @@ pub(super) fn check(
 
 fn run(
     root: &Path,
+    roots: &[PathBuf],
     files: &[PathBuf],
     policy: &Policy,
     input: &scan::ScanInput<'_>,
@@ -88,7 +91,7 @@ fn run(
         .1
         .cargo
         .0
-        .entry(path.clone())
+        .entry((path.clone(), roots.to_vec()))
         .or_insert_with(|| {
             manifest::load(root, &path, files, input.sources)
                 .map(Arc::new)

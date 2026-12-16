@@ -1,3 +1,5 @@
+include!("correlated_defaults.rs");
+
 fn target_executes_default(
     flow: &mut ValueFlowResolution<'_, '_>,
     index: &CallableFileIndex,
@@ -7,6 +9,9 @@ fn target_executes_default(
     target: (&std::path::Path, CallableId),
     (slot, path): (usize, &[(String, Option<ValueExpression>)]),
 ) -> bool {
+    if supplied_on_target_branch(flow, index, site, call, callee, target, (slot, path)) {
+        return false;
+    }
     let mut layouts = Vec::new();
     target_bound_arguments(callee, target, slot, flow.indexes, flow.facts, &mut layouts);
     if !layouts.is_empty() {

@@ -43,7 +43,13 @@ impl ImportCollector {
                 }
                 return ValueExpression::Unknown;
             }
-            fields.insert(key, self.value_expression(&property.value));
+            let value = match super::expressions::unwrap_value_wrappers(&property.value) {
+                Expression::NumericLiteral(n) => ValueExpression::Scalar(n.value != 0.0),
+                Expression::BooleanLiteral(b) => ValueExpression::Scalar(b.value),
+                Expression::StringLiteral(s) => ValueExpression::Scalar(!s.value.is_empty()),
+                _ => self.value_expression(&property.value),
+            };
+            fields.insert(key, value);
         }
         ValueExpression::Object(std::sync::Arc::new(fields), null_prototype)
     }

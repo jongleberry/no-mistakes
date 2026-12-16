@@ -15,9 +15,10 @@ pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, en
             .iter()
             .any(|(cid, scope)| *cid == id && ctx.ts.callable_scopes.contains(scope))
     });
+    let eager = call.context.filter(|_| in_function && !call.repeated).and_then(|id| eager_offset(ctx.ts, id, end));
     !ctx.calls
         .promise_overrides
-        .is_overridden(ctx.entry, ctx.file, start, in_function)
+        .is_overridden(ctx.entry, ctx.file, eager.unwrap_or(start), in_function && eager.is_none())
         && call.end == end
         && matches!(&call.callee, ValueExpression::Member(base, method)
             if method == "resolve" && matches!(base.as_ref(),
@@ -194,3 +195,5 @@ impl CallbackValue {
 #[cfg(test)]
 #[path = "value_proof_tests.rs"]
 mod tests;
+
+include!("promise_eager.rs");

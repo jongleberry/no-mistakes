@@ -108,3 +108,24 @@ fn query_reached_per_item_chunk_mapper_results_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn query_reached_per_item_startup_defaults_check_json_snapshot() {
+    let cases = [
+        "init-static-call",
+        "init-runtime-call",
+        "init-eager-order",
+        "init-dynamic-order",
+        "init-bin-entry",
+        "default-literal",
+        "default-correlated",
+    ]
+    .map(|name| {
+        rule(
+            name,
+            &format!("query-reached-per-item/{name}"),
+            ".no-mistakes.yml",
+        )
+    });
+    assert_saved_fixture("query_reached_per_item_startup_defaults", &cases);
+}

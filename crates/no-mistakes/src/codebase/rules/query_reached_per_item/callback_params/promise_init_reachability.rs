@@ -11,6 +11,7 @@ pub(super) fn collect_test_only_modules(
     test_filter: &TestFileFilter,
     facts: &CheckFactMap,
     graph: &DepGraph,
+    session: Option<&super::AnalysisSession>,
 ) -> FxHashSet<PathBuf> {
     // Supplemental facts can resolve imports outside the graph universe.
     // Only files in the universe can seed or extend either traversal.
@@ -29,6 +30,9 @@ pub(super) fn collect_test_only_modules(
         for target in imports(file, graph, facts) {
             roots.remove(target);
         }
+    }
+    if let Some(session) = session {
+        seed_bins(root, session, &files, &tests, &mut roots);
     }
     let mut test_only = forward_reachable(&tests, &files, graph, facts);
     let production = forward_reachable(&roots, &files, graph, facts);
@@ -91,4 +95,41 @@ pub(super) fn collect_ancestors(
         }
     }
     ancestors
+}
+
+fn seed_bins<'a>(
+    root: &Path,
+    session: &super::AnalysisSession,
+    files: &FxHashSet<&'a Path>,
+    tests: &FxHashSet<&Path>,
+    roots: &mut FxHashSet<&'a Path>,
+) {
+    let visible = session.visible_paths(root);
+    let sources = visible.source_store_for(root);
+    for path in visible
+        .paths_for(root)
+        .iter()
+        .filter(|p| p.ends_with("package.json"))
+    {
+        let Ok(manifest) = sources.parse_json_path(path) else {
+            continue;
+        };
+        let Some(bin) = manifest.get("bin") else {
+            continue;
+        };
+        let entries = bin.as_str().into_iter().chain(
+            bin.as_object()
+                .into_iter()
+                .flat_map(|map| map.values())
+                .filter_map(|v| v.as_str()),
+        );
+        for name in entries {
+            let entry = crate::codebase::ts_resolver::normalize_path(&path.with_file_name(name));
+            if let Some(&file) = files.get(entry.as_path()) {
+                if !tests.contains(file) {
+                    roots.insert(file);
+                }
+            }
+        }
+    }
 }

@@ -1,0 +1,272 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default-correlated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via control → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function control({ page = load(write) }) {",
+          "target": "postgres: control → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 34,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via changed → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function changed({ page = load(write) }) {",
+          "target": "postgres: changed → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default-literal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via control → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function control({ page = load(write) }) {",
+          "target": "postgres: control → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-bin-entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-dynamic-order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-eager-order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "batch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "batch",
+          "line": 9,
+          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "batch",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `batch` reaches `postgres` via start → batch → callback (active-entry.mts:4) → start/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));",
+          "target": "postgres: start → batch → callback (active-entry.mts:4) → start/<anonymous:1> → write"
+        },
+        {
+          "file": "deferred-entry.mts",
+          "import": "batch",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `batch` reaches `postgres` via start → batch → callback (deferred-entry.mts:4) → start/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));",
+          "target": "postgres: start → batch → callback (deferred-entry.mts:4) → start/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-runtime-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-static-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

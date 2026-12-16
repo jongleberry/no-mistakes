@@ -25,6 +25,7 @@ struct FileInitEdges {
     static_imports: Vec<PathBuf>,
     runtime_loads: Vec<(PathBuf, ImportKind, u32)>,
     writes: PromiseWriteFlags,
+    installer_call: Option<u32>,
 }
 
 struct StartupRun {
@@ -68,13 +69,21 @@ impl PromiseOverrideIndex {
             };
             let pr = ts.value_flow.callbacks.promise_resolve;
             let mut info = FileInitEdges {
+                installer_call: installer_call(file, graph, facts),
                 writes: PromiseWriteFlags {
                     sync_top_level: pr.sync_top_level,
                     post_await_top_level: pr.post_await_top_level,
                     in_callable: pr.in_callable,
                     first_top_level_await: pr.first_top_level_await,
                     unconditional_await_end: pr.unconditional_top_level_await_end,
-                    has_top_level_exec: pr.has_top_level_exec,
+                    has_top_level_exec: pr.has_top_level_exec
+                        || ts
+                            .imported_bindings
+                            .iter()
+                            .any(|b| matches!(b.local.as_str(), "console" | "Promise"))
+                        || ts.value_flow.bindings.iter().any(|b| {
+                            b.scope == 0 && matches!(b.name.as_str(), "console" | "Promise")
+                        }),
                 },
                 ..FileInitEdges::default()
             };
@@ -106,7 +115,8 @@ impl PromiseOverrideIndex {
             }
             edges.insert(file.to_path_buf(), info);
         }
-        let test_only = reachability::collect_test_only_modules(root, &test_filter, facts, graph);
+        let test_only =
+            reachability::collect_test_only_modules(root, &test_filter, facts, graph, session);
         let ancestors = reachability::collect_ancestors(&writers, &reverse);
         let mut has_non_test_parent = FxHashSet::default();
         for parent in &ancestors {

@@ -62,6 +62,7 @@ impl ValueFlowResolution<'_, '_> {
                 fields: std::sync::Arc::clone(fields),
             },
             ValueExpression::Undefined => FlowValue::Undefined,
+            ValueExpression::Scalar(_) => FlowValue::NonNullishUnknown,
             ValueExpression::Null => FlowValue::Null,
             ValueExpression::Nullish(left, right) => {
                 let left = self.value(path, left);
@@ -89,7 +90,6 @@ impl ValueFlowResolution<'_, '_> {
             | ValueExpression::OpaqueMember(_)
             | ValueExpression::Either(_, _)
             | ValueExpression::ShortCircuit(_, _, _)
-            | ValueExpression::Scalar(_)
             | ValueExpression::OpenObject(..)
             | ValueExpression::Unknown => FlowValue::Unknown,
         }

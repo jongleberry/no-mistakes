@@ -1,7 +1,8 @@
 use super::{CargoPlanView, SelectedTest};
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
-use std::collections::{BTreeMap, HashSet};
+use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect_traced_changed_files(
@@ -10,11 +11,13 @@ pub(super) fn collect_traced_changed_files(
     selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
     dependencies: Vec<SelectedTest>,
     facts: &RustTestFacts,
+    graph: &DepGraph,
 ) -> HashSet<String> {
     let mut traced = HashSet::new();
     let possible = &facts.computed_fixture_readers;
     let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
     let targets = &view.filtered_discovered.targets_by_path;
+    let mut confirmed = crate::fx::FxHashMap::default();
     // The dependency pass precedes direct selection. Preserve its exact
     // runnable reasons on the selected test for both fallback and CI accounting.
     for candidate in dependencies {
@@ -24,11 +27,19 @@ pub(super) fn collect_traced_changed_files(
                 continue;
             }
             if let Some(computed) = possible.get(&resolve(&reason.changed_file)) {
-                if reason
+                let first_uncertain = reason
                     .path
                     .get(1)
                     .map(resolve)
-                    .is_none_or(|p| computed.contains(&p))
+                    .is_none_or(|p| computed.contains(&p));
+                if first_uncertain
+                    && !confirmed_reachability(
+                        &mut confirmed,
+                        &resolve(&reason.changed_file),
+                        computed,
+                        graph,
+                        targets,
+                    )
                 {
                     continue;
                 }
@@ -49,8 +60,16 @@ pub(super) fn collect_traced_changed_files(
         for reason in &test.reasons {
             if let Some(readers) = possible.get(&resolve(&reason.changed_file)) {
                 let reader = reason.path.get(1).map(resolve);
-                if reader.is_none_or(|file| readers.contains(&file))
-                    || targets.get(test_path).is_none_or(Vec::is_empty)
+                let first_uncertain = reader.is_none_or(|file| readers.contains(&file));
+                if targets.get(test_path).is_none_or(Vec::is_empty)
+                    || (first_uncertain
+                        && !confirmed_reachability(
+                            &mut confirmed,
+                            &resolve(&reason.changed_file),
+                            readers,
+                            graph,
+                            targets,
+                        ))
                 {
                     continue;
                 }
@@ -59,4 +78,48 @@ pub(super) fn collect_traced_changed_files(
         }
     }
     traced
+}
+
+fn confirmed_reachability(
+    cache: &mut crate::fx::FxHashMap<PathBuf, bool>,
+    fixture: &Path,
+    possible_readers: &crate::fx::PathSet,
+    graph: &DepGraph,
+    targets: &BTreeMap<PathBuf, Vec<crate::codebase::test_discovery::TestExecutionTarget>>,
+) -> bool {
+    if let Some(value) = cache.get(fixture) {
+        return *value;
+    }
+    let start = NodeId::file(fixture);
+    let mut visited = HashSet::from([start.clone()]);
+    let mut queue = VecDeque::from([(start, 0usize)]);
+    let mut reaches = false;
+    while let Some((node, depth)) = queue.pop_front() {
+        if depth > 0
+            && node
+                .as_file()
+                .is_some_and(|path| targets.get(path).is_some_and(|targets| !targets.is_empty()))
+        {
+            reaches = true;
+            break;
+        }
+        let Some(neighbors) = graph.dependents_of_node(&node) else {
+            continue;
+        };
+        for (neighbor, kind) in neighbors {
+            if depth == 0
+                && *kind == EdgeKind::Resource
+                && neighbor
+                    .as_file()
+                    .is_some_and(|path| possible_readers.contains(path))
+            {
+                continue;
+            }
+            if visited.insert(neighbor.clone()) {
+                queue.push_back((neighbor.clone(), depth + 1));
+            }
+        }
+    }
+    cache.insert(fixture.to_path_buf(), reaches);
+    reaches
 }

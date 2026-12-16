@@ -47,7 +47,7 @@ pub(super) fn cargo_fallback_selection(
         dependencies,
     } = inputs;
     let facts = graph.rust_test_facts();
-    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts);
+    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts, graph);
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
 

@@ -16,8 +16,8 @@ use super::const_scope::unwrap_call_start;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{
-    ArrayExpressionElement, AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression,
-    Expression, ObjectExpression, ObjectPropertyKind, Statement, VariableDeclarator,
+    ArrayExpressionElement, BindingPattern, CallExpression, Expression, ObjectExpression,
+    ObjectPropertyKind, Statement, VariableDeclarator,
 };
 
 impl FlowIndex {
@@ -107,14 +107,14 @@ impl FlowIndex {
         None
     }
 
-    fn value(&mut self, expr: &Expression<'_>) -> Option<Binding> {
+    pub(super) fn value(&mut self, expr: &Expression<'_>) -> Option<Binding> {
         match unwrap_ast(expr) {
             Expression::Identifier(id) => self.binding(id.name.as_str()),
             Expression::StaticMemberExpression(m) => {
                 let Expression::Identifier(id) = unwrap_ast(&m.object) else {
                     return None;
                 };
-                self.path_field(id.name.as_str(), m.property.name.as_str())
+                self.field(id.name.as_str(), m.property.name.as_str())
             }
             _ => self.binding_source(expr).map(Binding::Call),
         }
@@ -158,22 +158,6 @@ impl FlowIndex {
             }
             _ => {}
         }
-    }
-
-    pub(super) fn assign_response(&mut self, expr: &AssignmentExpression<'_>) {
-        let AssignmentTarget::AssignmentTargetIdentifier(target) = &expr.left else {
-            if let AssignmentTarget::StaticMemberExpression(member) = &expr.left {
-                if let Expression::Identifier(id) = &member.object {
-                    self.write(id.name.as_str());
-                }
-            }
-            return;
-        };
-        let alias = name(&expr.right);
-        let value = self.value(&expr.right);
-        self.record_assignment(target.name.as_str(), value, alias.as_deref());
-        // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
-        self.bind_value(target.name.to_string(), value);
     }
 }
 

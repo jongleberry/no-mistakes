@@ -1,7 +1,9 @@
 use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
-use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
+use crate::flow_index::{Binding, FlowIndex};
+use oxc_ast::ast::{
+    AssignmentExpression, AssignmentTarget, CallExpression, Expression, ObjectPropertyKind,
+};
 
 impl FlowIndex {
     pub(super) fn record_chunk_binding(&mut self, left: &oxc_ast::ast::ForStatementLeft<'_>) {
@@ -75,5 +77,34 @@ impl FlowIndex {
             .and_then(|key| self.loops.get(&key))
             .and_then(|scope| scope.batch_paths.chunk.as_ref());
         name(&property.value).is_some_and(|id| chunk == Some(&self.request(&id)))
+    }
+}
+
+impl FlowIndex {
+    pub(super) fn assign_response(&mut self, expr: &AssignmentExpression<'_>) {
+        let AssignmentTarget::AssignmentTargetIdentifier(target) = &expr.left else {
+            if let AssignmentTarget::StaticMemberExpression(member) = &expr.left {
+                if let Expression::Identifier(id) = &member.object {
+                    // replace_field already tracks writes to response fields.
+                    if !matches!(self.binding(id.name.as_str()), Some(Binding::Call(_))) {
+                        self.write(id.name.as_str());
+                    }
+                }
+            }
+            return;
+        };
+        let alias = name(&expr.right);
+        let value = self.value(&expr.right);
+        let receiver = match unwrap_ast(&expr.right) {
+            Expression::StaticMemberExpression(member) => name(&member.object),
+            _ => None,
+        };
+        if let (Some(Binding::Subset(call)), Some(source)) = (value, receiver) {
+            self.record_subset_read(target.name.as_str(), &source, call);
+        } else {
+            self.record_assignment(target.name.as_str(), value, alias.as_deref());
+        }
+        // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
+        self.bind_value(target.name.to_string(), value);
     }
 }

@@ -47,6 +47,16 @@ impl FlowIndex {
         }
     }
 
+    pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize) {
+        let request = self.request(target);
+        let receiver = self.request(source);
+        if let Some(paths) = self.batch_paths() {
+            paths.write_subset(&request, &receiver, call);
+        }
+        self.record_write(request.clone());
+        self.record_copy_to(request, Binding::Subset(call));
+    }
+
     pub fn record_assignment(&mut self, target: &str, value: Option<Binding>, alias: Option<&str>) {
         let request = self.request(target);
         let alias = alias.map(|name| self.request(name));

@@ -1,5 +1,5 @@
 use super::literals::unwrap_ast;
-use crate::flow_index::{Binding, FlowIndex};
+use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{AssignmentTarget, Expression, Statement, TryStatement};
 use oxc_ast_visit::Visit;
 
@@ -41,23 +41,6 @@ impl FlowIndex {
                 paths.continuing.extend(paths.live.drain(split..));
             }
         }
-    }
-
-    pub(super) fn path_field(&self, name: &str, field: &str) -> Option<Binding> {
-        let value = self.field(name, field)?;
-        // A protected block's binding overlay has been popped by the time
-        // finally runs. Its paths still know whether the alias was replaced.
-        if let (Binding::Subset(call), Some(key)) = (value, self.current) {
-            let paths = &self.loops[&key].batch_paths;
-            if paths.guard
-                && !paths.unsupported
-                && !paths.live.is_empty()
-                && !paths.proves_binding(&self.request(name), Binding::Call(call))
-            {
-                return None;
-            }
-        }
-        Some(value)
     }
 
     fn pending_switch_breaks(&mut self) -> usize {

@@ -15,6 +15,15 @@ pub(crate) struct Path {
 }
 
 impl Path {
+    fn set(&mut self, id: &Request, value: Option<Binding>) {
+        let writes = if self.send.is_some() {
+            &mut self.after
+        } else {
+            &mut self.before
+        };
+        writes.insert(id.clone(), value);
+    }
+
     fn value(&self, id: &Request) -> Option<Option<Binding>> {
         self.after.get(id).or_else(|| self.before.get(id)).copied()
     }
@@ -74,12 +83,17 @@ impl BatchPaths {
     pub fn write(&mut self, id: &Request, value: Option<Binding>, alias: Option<&Request>) {
         for path in &mut self.live {
             let value = alias.and_then(|source| path.value(source)).unwrap_or(value);
-            let writes = if path.send.is_some() {
-                &mut path.after
-            } else {
-                &mut path.before
-            };
-            writes.insert(id.clone(), value);
+            path.set(id, value);
+        }
+    }
+
+    // A finalizer can run on several paths with different receiver bindings.
+    // An exiting path must not invalidate the subset on a continuing path.
+    pub fn write_subset(&mut self, id: &Request, source: &Request, call: usize) {
+        for path in &mut self.live {
+            let value = (path.value(source) == Some(Some(Binding::Call(call))))
+                .then_some(Binding::Subset(call));
+            path.set(id, value);
         }
     }
 

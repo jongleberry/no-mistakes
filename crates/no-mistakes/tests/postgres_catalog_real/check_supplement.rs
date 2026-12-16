@@ -118,18 +118,51 @@ fn bootstrap_overload_blocks_early_text_reprints() {
     let sales = &catalog["tables"]["sales"];
     assert_eq!(sales["implicitVarcharToIntegerCast"], false);
     assert_eq!(sales["varcharComparisonCompetitors"], serde_json::json!(["="]));
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+    let output = check_operator_stock(&database, &root);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let conflicts = report["incomplete"].to_string();
+    assert!(conflicts.contains("public.sales.early"), "{report}");
+    assert!(conflicts.contains("public.sales.wide"), "{report}");
+}
+
+#[test]
+fn stock_integer_operator_is_hidden_during_varchar_replay() {
+    let Some(database) = Database::create("varchar_integer") else {
+        return;
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture");
+    database.load(&root.join("operator-functions.sql"));
+    database.load(&root.join("01-integer.sql"));
+    database.load(&root.join("02-exact.sql"));
+    // The migration installed the pair, but pg_catalog's identical signature wins.
+    let visible = database.query(
+        "SET search_path = pg_catalog, public;
+         SELECT pg_catalog.pg_operator_is_visible('public.=(integer,integer)'::regoperator)",
+    );
+    assert_eq!(visible.trim(), "f");
+    let catalog = database.catalog("public", None);
+    let sales = &catalog["tables"]["sales"];
+    assert_eq!(sales["implicitVarcharToIntegerCast"], false);
+    assert_eq!(sales["varcharComparisonCompetitors"], serde_json::json!([]));
+    assert_eq!(sales["varcharOperators"]["="], "public");
+
+    let output = check_operator_stock(&database, &root);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success(), "{report}");
+    assert!(report.get("incomplete").is_none(), "{report}");
+    insta::assert_snapshot!("stock_integer_operator_check", serde_json::to_string_pretty(&report).unwrap());
+}
+
+fn check_operator_stock(database: &Database, root: &std::path::Path) -> std::process::Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["check", "--root"])
-        .arg(&root)
+        .arg(root)
         .arg("--config")
         .arg(root.join("operator-stock.yml"))
         .args(["--connection-env", "TEST_CATALOG_CONNECTION", "--catalog-conflicts", "error",
             "--format", "json", "--lock-timeout", "0"])
         .env("TEST_CATALOG_CONNECTION", database.url())
         .output()
-        .unwrap();
-    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let conflicts = report["incomplete"].to_string();
-    assert!(conflicts.contains("public.sales.early"), "{report}");
-    assert!(conflicts.contains("public.sales.wide"), "{report}");
+        .unwrap()
 }

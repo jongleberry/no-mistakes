@@ -1,0 +1,13 @@
+---
+source: crates/no-mistakes/tests/postgres_catalog_real/check_supplement.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "advisories": [],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [],
+  "warnings": []
+}

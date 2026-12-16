@@ -35,6 +35,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "incomplete-move": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "incomplete-move.sql",
+          "line": 10,
+          "message": "incomplete-move.sql:10: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(active) FROM public.child;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "incomplete-move.sql",
+          "line": 3,
+          "message": "incomplete-move.sql:3: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.parent SET SCHEMA archive;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "live-first": {
     "exitCode": 1,
     "report": {

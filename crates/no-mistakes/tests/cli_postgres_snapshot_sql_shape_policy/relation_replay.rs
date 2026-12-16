@@ -6,6 +6,7 @@ fn postgres_relation_replay_check_json_snapshot() {
         rules_path("postgres-sql-shape-policy", "fixture", "session-evidence").join("resets");
     let mut cases = [
         "off-path-vacancy",
+        "incomplete-move",
         "bare-vacancy",
         "live-first",
         "off-path",

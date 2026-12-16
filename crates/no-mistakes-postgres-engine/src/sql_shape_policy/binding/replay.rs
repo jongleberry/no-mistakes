@@ -120,10 +120,11 @@ fn record(
                 );
                 // An ambiguous CREATE cannot evict a live namesake. Conversely,
                 // a DROP or RENAME cannot select a known vacancy.
-                if matches!(
-                    (item.creates_table, candidate),
-                    (true, Ok(Some(_))) | (false, Ok(None))
-                ) {
+                if (item.creates_table
+                    && !item.incomplete_history
+                    && matches!(candidate, Ok(Some(_))))
+                    || (!item.creates_table && candidate == Ok(None))
+                {
                     continue;
                 }
                 local.insert(key(owner, source), Possible);

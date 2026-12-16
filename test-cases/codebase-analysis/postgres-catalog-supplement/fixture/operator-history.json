@@ -99,6 +99,7 @@
           "live": true
         }
       },
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {
         "=": "public"
       }

@@ -105,3 +105,31 @@ fn live_catalog_matches_common_column_defaults_without_conflicts() {
 }
 
 include!("check_supplement/view_reads.rs");
+
+#[test]
+fn bootstrap_overload_blocks_early_text_reprints() {
+    let Some(database) = Database::create("varchar_bootstrap") else {
+        return;
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture");
+    database.load(&root.join("operator-bootstrap.sql"));
+    let catalog = database.catalog("public", None);
+    let sales = &catalog["tables"]["sales"];
+    assert_eq!(sales["implicitVarcharToIntegerCast"], false);
+    assert_eq!(sales["varcharComparisonCompetitors"], serde_json::json!(["="]));
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("operator-stock.yml"))
+        .args(["--connection-env", "TEST_CATALOG_CONNECTION", "--catalog-conflicts", "error",
+            "--format", "json", "--lock-timeout", "0"])
+        .env("TEST_CATALOG_CONNECTION", database.url())
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let conflicts = report["incomplete"].to_string();
+    assert!(conflicts.contains("public.sales.early"), "{report}");
+    assert!(conflicts.contains("public.sales.wide"), "{report}");
+}

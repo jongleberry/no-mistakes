@@ -128,7 +128,7 @@ WITH RECURSIVE selected AS (
        WHERE i.indrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb) AS value
   FROM relations r
 ), varchar_comparison AS (
-  -- Only an exact visible varchar pair can preempt the ordinary text reprint.
+  -- An exact visible pair wins over mixed candidates after its creation.
   SELECT pg_catalog.count(*) OPERATOR(pg_catalog.>) 0 AS present,
     COALESCE(pg_catalog.jsonb_object_agg(o.oprname, n.nspname), '{}'::pg_catalog.jsonb) AS operators
     FROM pg_catalog.pg_operator o
@@ -145,6 +145,20 @@ WITH RECURSIVE selected AS (
       WHERE castsource OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
         AND casttarget OPERATOR(pg_catalog.=) 'pg_catalog.int4'::pg_catalog.regtype
         AND castcontext OPERATOR(pg_catalog.=) 'i'
+    ),
+    -- Include bootstrap and extension operators outside the migration set.
+    -- PostgreSQL assigns user objects OIDs starting at FirstNormalObjectId.
+    'varcharComparisonCompetitors', ARRAY(
+      SELECT DISTINCT candidate.oprname
+      FROM pg_catalog.pg_operator candidate
+      JOIN pg_catalog.pg_namespace owner_ns ON owner_ns.oid OPERATOR(pg_catalog.=) candidate.oprnamespace
+      WHERE (owner_ns.nspname OPERATOR(pg_catalog.<>) 'pg_catalog' OR candidate.oid OPERATOR(pg_catalog.>=) 16384::pg_catalog.oid)
+        AND candidate.oprkind OPERATOR(pg_catalog.=) 'b'
+        AND (SELECT operators FROM varchar_comparison) OPERATOR(pg_catalog.?) candidate.oprname::pg_catalog.text
+        AND (candidate.oprleft OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype
+          OR candidate.oprright OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype)
+        AND pg_catalog.pg_operator_is_visible(candidate.oid)
+      ORDER BY candidate.oprname
     ),
     'varcharOperators', (SELECT operators FROM varchar_comparison),
     'visibleVarcharComparison', (SELECT present FROM varchar_comparison),

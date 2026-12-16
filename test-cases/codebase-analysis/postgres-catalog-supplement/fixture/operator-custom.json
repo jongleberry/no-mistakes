@@ -65,6 +65,7 @@
         }
       },
       "implicitVarcharToIntegerCast": true,
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {
         "=": "public"
       },

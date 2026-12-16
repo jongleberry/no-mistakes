@@ -45,6 +45,7 @@
           "unique": true
         }
       },
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {
         "=": "public"
       }

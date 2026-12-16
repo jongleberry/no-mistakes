@@ -11,6 +11,7 @@
       },
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
       "visibleVarcharComparison": true,
+      "varcharComparisonCompetitors": [],
       "varcharOperators": { "=": "public" },
       "indexes": {
         "one_paid": {

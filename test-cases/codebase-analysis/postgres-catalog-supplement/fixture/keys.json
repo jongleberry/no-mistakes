@@ -83,6 +83,7 @@
         }
       },
       "visibleVarcharComparison": true,
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {
         "=": "public"
       },

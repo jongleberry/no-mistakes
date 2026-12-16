@@ -246,6 +246,7 @@
           ]
         }
       },
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -330,6 +331,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -393,6 +395,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -478,6 +481,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -541,6 +545,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -625,6 +630,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -725,6 +731,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -788,6 +795,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -851,6 +859,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -914,6 +923,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1078,6 +1088,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1147,6 +1158,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1222,6 +1234,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1311,6 +1324,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1402,6 +1416,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1466,6 +1481,7 @@
           ]
         }
       },
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1529,6 +1545,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1652,6 +1669,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1894,6 +1912,7 @@
         }
       },
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -1990,6 +2009,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -2086,6 +2106,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -2223,6 +2244,7 @@
           ]
         }
       },
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -2267,6 +2289,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -2341,6 +2364,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -2425,6 +2449,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     }

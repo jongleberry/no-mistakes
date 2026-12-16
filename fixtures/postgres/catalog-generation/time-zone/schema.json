@@ -67,6 +67,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     }

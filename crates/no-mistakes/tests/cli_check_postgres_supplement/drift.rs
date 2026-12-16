@@ -301,6 +301,12 @@ fn postgres_supplement_operator_drift_check_json_snapshot() {
             ("opaque", root.clone(), root.join("operator-opaque.yml")),
             ("rename", root.clone(), root.join("operator-rename.yml")),
             ("stock", root.clone(), root.join("operator-stock.yml")),
+            ("external", root.clone(), root.join("operator-external.yml")),
+            (
+                "unverified",
+                root.clone(),
+                root.join("operator-unverified.yml"),
+            ),
             ("dropped", root.clone(), root.join("operator-dropped.yml")),
             (
                 "unknown",

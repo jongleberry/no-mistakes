@@ -1,0 +1,4 @@
+import '@fixture/dual-catalog';
+require('@fixture/dual-catalog');
+import '@fixture/dual-catalog/raw';
+require('@fixture/dual-catalog/encoded');

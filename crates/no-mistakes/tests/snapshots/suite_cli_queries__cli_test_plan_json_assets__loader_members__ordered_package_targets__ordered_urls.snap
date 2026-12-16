@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "file": "catalog/probe.ts",
+  "allResolve": false,
+  "imports": [
+    {
+      "specifier": "@fixture/dual-catalog",
+      "kind": "static",
+      "status": "resolved",
+      "resolved": "catalog/normalize.ts",
+      "computed": false
+    },
+    {
+      "specifier": "@fixture/dual-catalog",
+      "kind": "require",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "@fixture/dual-catalog/raw",
+      "kind": "static",
+      "status": "resolved",
+      "resolved": "catalog/dist-probe/feature.ts",
+      "computed": false
+    },
+    {
+      "specifier": "@fixture/dual-catalog/encoded",
+      "kind": "require",
+      "status": "unresolved",
+      "computed": false
+    }
+  ],
+  "unresolved": [
+    "@fixture/dual-catalog",
+    "@fixture/dual-catalog/encoded"
+  ]
+}

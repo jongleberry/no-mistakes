@@ -74,9 +74,11 @@ fn target_path(path: &str) -> Option<String> {
     if !path.starts_with("./") {
         return Some(path.to_owned());
     }
+    // A file URL treats raw backslashes as path separators. Decode
+    // only after splitting, so encoded separators remain detectable.
     let relative = path.split(['?', '#']).next()?;
     let mut parts = Vec::new();
-    for segment in relative.split('/') {
+    for segment in relative.split(['/', '\\']) {
         let decoded = percent_encoding::percent_decode_str(segment)
             .decode_utf8()
             .ok()?;

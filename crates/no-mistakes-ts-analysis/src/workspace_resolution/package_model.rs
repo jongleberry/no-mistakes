@@ -20,29 +20,28 @@ impl WorkspacePackage {
     }
 
     fn root_base_for_load(&self, load: WorkspaceLoadKind) -> Option<PathBuf> {
-        if let Some(exports) = &self.exports {
-            let root = exports.get(".").unwrap_or(exports);
-            if matches!(
-                package_target(root, load, false),
-                PackageTarget::Blocked | PackageTarget::Invalid
-            ) {
-                return None;
+        let Some(exports) = &self.exports else {
+            return self.entry.clone();
+        };
+        let root = exports.get(".").unwrap_or(exports);
+        let target = match package_target(root, load, false) {
+            // A selected but malformed URL fails after array selection. It
+            // cannot fall through to another condition or the import entry.
+            PackageTarget::Selected(path) => target_path(path)?,
+            PackageTarget::Blocked | PackageTarget::Invalid => return None,
+            PackageTarget::Unmatched => {
+                let Some(path) = fallback_export_entry(root, load) else {
+                    return self.entry.clone();
+                };
+                path
             }
-        }
-        if load == WorkspaceLoadKind::Import {
+        };
+        if load == WorkspaceLoadKind::Import
+            || exports_to_entry_path(exports).as_deref() == Some(target.as_str())
+        {
             return self.entry.clone();
         }
-        if let Some(exports) = &self.exports {
-            if let Some(target) = exports_to_entry_path_for_load(exports, load) {
-                if exports_to_entry_path_for_load(exports, WorkspaceLoadKind::Import).as_deref()
-                    == Some(target.as_str())
-                {
-                    return self.entry.clone();
-                }
-                return Some(normalize_path(&self.dir.join(target)));
-            }
-        }
-        self.entry.clone()
+        Some(normalize_path(&self.dir.join(target)))
     }
 
     fn root_candidate_base_for_load(&self, load: WorkspaceLoadKind) -> Option<PathBuf> {

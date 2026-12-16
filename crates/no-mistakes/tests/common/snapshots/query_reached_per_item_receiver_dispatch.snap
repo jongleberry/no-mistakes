@@ -152,6 +152,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 91,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via absent → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function absent([page = loadBinding(write)]: unknown[]) { return page }",
+          "target": "storage: absent → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
+          "import": "loadBinding",
+          "line": 92,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `loadBinding` reaches `storage` via partial → loadBinding → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function partial({ page = loadBinding(write) }: { page?: unknown }) { return page }",
+          "target": "storage: partial → loadBinding → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "readers.mts",
           "import": "read",
           "line": 77,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `storage` via mixed → read → load → walk → execute",

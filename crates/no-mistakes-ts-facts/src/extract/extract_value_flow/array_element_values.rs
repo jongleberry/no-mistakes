@@ -11,6 +11,6 @@ pub(in super::super) fn value(
             std::sync::Arc::new(value(collector, &conditional.consequent)),
             std::sync::Arc::new(value(collector, &conditional.alternate)),
         ),
-        other => collector.value_expression(other),
+        other => collector.aggregate_member(other),
     }
 }

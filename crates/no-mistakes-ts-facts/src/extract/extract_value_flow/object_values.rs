@@ -43,14 +43,19 @@ impl ImportCollector {
                 }
                 return ValueExpression::Unknown;
             }
-            let value = match super::expressions::unwrap_value_wrappers(&property.value) {
-                Expression::NumericLiteral(n) => ValueExpression::Scalar(n.value != 0.0),
-                Expression::BooleanLiteral(b) => ValueExpression::Scalar(b.value),
-                Expression::StringLiteral(s) => ValueExpression::Scalar(!s.value.is_empty()),
-                _ => self.value_expression(&property.value),
-            };
+            let value = self.aggregate_member(&property.value);
             fields.insert(key, value);
         }
         ValueExpression::Object(std::sync::Arc::new(fields), null_prototype)
+    }
+
+    // Object and array patterns both skip defaults for falsy scalars.
+    pub(super) fn aggregate_member(&self, expression: &Expression<'_>) -> ValueExpression {
+        match super::expressions::unwrap_value_wrappers(expression) {
+            Expression::NumericLiteral(n) => ValueExpression::Scalar(n.value != 0.0),
+            Expression::BooleanLiteral(b) => ValueExpression::Scalar(b.value),
+            Expression::StringLiteral(s) => ValueExpression::Scalar(!s.value.is_empty()),
+            _ => self.value_expression(expression),
+        }
     }
 }

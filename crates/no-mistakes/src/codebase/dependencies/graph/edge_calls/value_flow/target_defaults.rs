@@ -91,10 +91,6 @@ fn value_executes_default(
         (true, None) => return false,
         (false, _) => value,
     };
-    if rest.is_empty() && matches!(&next, FlowValue::Object { fields, .. }
-        if matches!(fields.get(key), Some(ValueExpression::Scalar(_)))) {
-        return false;
-    }
     let member = flow.member(next, key);
     value_executes_default(flow, target_file, member, binding, rest)
 }

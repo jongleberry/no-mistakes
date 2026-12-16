@@ -78,3 +78,21 @@ export function mixed(ids: number[]) {
   for (const id of ids) read({ page: undefined })
   for (const id of ids) read({ page: 0 })
 }
+
+function options(flag: boolean) {
+  if (flag) return { page: null, cached: true }
+  return { page: null, cached: false }
+}
+function optionalPage(flag: boolean) {
+  if (flag) return { page: null, cached: true }
+  return { cached: false }
+}
+function zero([page = loadBinding(write)]: unknown[]) { return page }
+function absent([page = loadBinding(write)]: unknown[]) { return page }
+function partial({ page = loadBinding(write) }: { page?: unknown }) { return page }
+export function selectedFields(ids: number[]) {
+  for (const id of ids) supplied(options(id > 0))
+  for (const id of ids) partial(optionalPage(id > 0))
+  for (const id of ids) zero([0])
+  for (const id of ids) absent([undefined])
+}

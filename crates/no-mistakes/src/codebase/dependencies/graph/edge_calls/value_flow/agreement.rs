@@ -1,4 +1,4 @@
-use super::{FlowValue, BoundArguments};
+use super::{BoundArguments, FlowValue, ValueExpression};
 
 #[derive(Default)]
 struct Provenance {
@@ -89,6 +89,28 @@ fn normalize(value: FlowValue, provenance: &mut Provenance) -> FlowValue {
 // Keep only common proofs before comparing the normalized callable shapes.
 fn intersect_literals(left: &mut FlowValue, right: &mut FlowValue) {
     match (left, right) {
+        // Scalar truthiness used to be opaque in ordinary aggregate flow.
+        // Forget a disputed field without losing agreement on its siblings.
+        (FlowValue::Object { fields: a, .. }, FlowValue::Object { fields: b, .. })
+        | (FlowValue::Array { fields: a, .. }, FlowValue::Array { fields: b, .. }) => {
+            if std::sync::Arc::ptr_eq(a, b) {
+                return;
+            }
+            let opaque = |field: &ValueExpression| {
+                matches!(field, ValueExpression::Scalar(_) | ValueExpression::Unknown)
+            };
+            let disputed: Vec<_> = a
+                .iter()
+                .filter_map(|(key, left)| {
+                    let right = b.get(key)?;
+                    (left != right && opaque(left) && opaque(right)).then(|| key.clone())
+                })
+                .collect();
+            for key in disputed {
+                std::sync::Arc::make_mut(a).insert(key.clone(), ValueExpression::Unknown);
+                std::sync::Arc::make_mut(b).insert(key, ValueExpression::Unknown);
+            }
+        }
         (
             FlowValue::Bound {
                 target: a,

@@ -269,7 +269,7 @@ export async function finalizerBreakTargetsItsOwnSwitch(mode, cancel) {
 
 export async function callsHoistedHelperBeforeTerminalSwitch(mode, inner) {
   switch (mode) {
-    default: {
+    default:
       const items = await loadItems();
       const page = await loadPage();
       switch (inner) {
@@ -288,6 +288,5 @@ export async function callsHoistedHelperBeforeTerminalSwitch(mode, inner) {
         const page = await client.send(query);
         return { items: page.Items, next: page.LastEvaluatedKey };
       }
-    }
   }
 }

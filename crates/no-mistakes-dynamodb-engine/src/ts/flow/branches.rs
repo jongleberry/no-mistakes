@@ -1,4 +1,5 @@
-use super::super::literals::unwrap_ast;
+use super::super::{control_flow::name, literals::unwrap_ast};
+use crate::flow_index::Binding;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{ConditionalExpression, Expression, IfStatement, LogicalExpression, Statement};
 use oxc_ast_visit::Visit;
@@ -34,6 +35,23 @@ impl FlowIndex {
             return;
         }
         self.join_mutations(then_state);
+    }
+
+    pub(super) fn visit_replacement_value<'a>(
+        &mut self,
+        object: &Expression<'a>,
+        fields: u8,
+        value: &Expression<'a>,
+    ) {
+        // Only a tracked response-field replacement needs this path split.
+        let previous = self.track_response_rhs;
+        self.track_response_rhs |= fields != 0
+            && matches!(
+                name(object).and_then(|id| self.binding(&id)),
+                Some(Binding::Call(_))
+            );
+        self.visit_expression(value);
+        self.track_response_rhs = previous;
     }
 
     pub(super) fn visit_logical_arms<'a>(&mut self, expr: &LogicalExpression<'a>) {

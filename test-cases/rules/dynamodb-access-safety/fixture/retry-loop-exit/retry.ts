@@ -50,3 +50,22 @@ export async function returnsLeftovers(queue) {
     return result.UnprocessedItems;
   }
 }
+
+export async function guarded(queue, paused) {
+  for (let attempt = 0; queue && attempt++ < 3;) {
+    if (paused(attempt)) continue;
+    await delay(10);
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue && (queue = result.UnprocessedItems);
+  }
+}
+
+export async function omitsLeftovers(queue, paused, retain) {
+  for (let attempt = 0; queue && attempt++ < 3;) {
+    if (paused(attempt)) continue;
+    await delay(10);
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    const leftovers = result.UnprocessedItems;
+    if (retain()) queue = leftovers;
+  }
+}

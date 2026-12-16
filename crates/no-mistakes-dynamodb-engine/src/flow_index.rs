@@ -71,6 +71,7 @@ struct ExitFrame {
 #[derive(Default)]
 pub(crate) struct FlowIndex {
     pub function_base: usize,
+    pub track_response_rhs: bool,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,

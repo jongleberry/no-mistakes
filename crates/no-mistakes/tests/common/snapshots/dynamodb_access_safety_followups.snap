@@ -266,6 +266,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "retry.ts",
+          "line": 67,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
           "line": 9,
           "message": "Cannot verify that the counted loop retries UnprocessedKeys/UnprocessedItems after its update; return the leftovers or retry only those entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",

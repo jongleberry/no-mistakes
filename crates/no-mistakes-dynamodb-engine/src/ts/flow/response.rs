@@ -114,7 +114,7 @@ impl FlowIndex {
             self.computed(key)
         });
         // The original value is still readable while the RHS is evaluated.
-        self.visit_expression(&expr.right);
+        self.visit_replacement_value(object, fields, &expr.right);
         // Defaulting cannot overwrite an existing map or continuation key.
         use oxc_syntax::operator::AssignmentOperator::{LogicalNullish, LogicalOr};
         if !matches!(expr.operator, LogicalNullish | LogicalOr) {

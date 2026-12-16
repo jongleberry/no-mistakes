@@ -33,7 +33,9 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         let outer = self.current.take();
+        let track_response_rhs = std::mem::take(&mut self.track_response_rhs);
         walk::walk_function_body(self, body);
+        self.track_response_rhs = track_response_rhs;
         self.current = outer;
     }
 
@@ -145,11 +147,19 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
-        self.visit_logical_arms(expr);
+        if self.track_response_rhs {
+            self.visit_logical_arms(expr);
+        } else {
+            walk::walk_logical_expression(self, expr);
+        }
     }
 
     fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
-        self.visit_conditional_arms(expr);
+        if self.track_response_rhs {
+            self.visit_conditional_arms(expr);
+        } else {
+            walk::walk_conditional_expression(self, expr);
+        }
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {

@@ -34,3 +34,24 @@ fn retry_evidence_survives_only_on_a_continuing_path_to_the_same_request() {
         assert_eq!(reads[2].pagination, Page::SinglePageExplicit, "{file}");
     }
 }
+
+#[test]
+fn continuing_edges_capture_the_last_reaching_write() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src");
+    for file in ["edges.ts", "edges.rs"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let ops = &facts.operations;
+        if file == "edges.ts" {
+            assert_eq!(ops[0].retry, Retry::UnboundedLoop);
+        }
+        let [guard, reset, pages] = &ops[ops.len() - 3..] else {
+            unreachable!()
+        };
+        assert_eq!(guard.retry, Retry::UnboundedLoop, "{file}");
+        assert_eq!(reset.retry, Retry::BoundedWithBackoff, "{file}");
+        assert_eq!(pages.pagination, Page::UnboundedPaginator, "{file}");
+    }
+}

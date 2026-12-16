@@ -39,7 +39,7 @@ impl FlowIndex {
                     && response
                         .cursor
                         .as_ref()
-                        .is_some_and(|key| matches!(scope.copies.get(key), Some(Binding::Token(source)) if *source == call))
+                        .is_some_and(|key| scope.reaches(key, Binding::Token(call)))
                 {
                     pagination(scope.bounded)
                 } else if returned
@@ -114,7 +114,7 @@ fn retry(scope: &Loop) -> Retry {
 
 impl Response {
     pub fn subset_retry(&self, scope: &Loop, call: usize) -> bool {
-        matches!(self.requests.as_slice(), [Some(id)] if matches!(scope.copies.get(id), Some(Binding::Subset(source)) if *source == call))
+        matches!(self.requests.as_slice(), [Some(id)] if scope.reaches(id, Binding::Subset(call)))
     }
 
     pub fn full_batch(&self, scope: &Loop, call: usize) -> bool {

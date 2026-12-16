@@ -1,7 +1,9 @@
 mod fields;
+mod continuing;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Binding {
     Call(usize),
     PropertyKey(u8),
@@ -27,6 +29,8 @@ pub(crate) struct Response {
 
 #[derive(Default)]
 pub(crate) struct Loop {
+    parent: Option<usize>,
+    carried: FxHashMap<Request, Binding>,
     pub copies: FxHashMap<Request, Binding>,
     pub overwritten: FxHashSet<(usize, Request)>,
     pub first_continue: Option<usize>,
@@ -124,27 +128,6 @@ impl FlowIndex {
             self.pending.pop();
         } else {
             walk(self);
-        }
-    }
-
-    pub fn carry_pending(&mut self, label: Option<&str>, position: usize) {
-        let destination = match label {
-            Some(id) => self
-                .labels
-                .iter()
-                .rev()
-                .find(|(name, _)| name == id)
-                .map(|(_, key)| *key),
-            None => self.current,
-        };
-        if let Some(key) = destination {
-            let scope = self.loops.entry(key).or_default();
-            scope.first_continue.get_or_insert(position);
-            for frame in &mut self.pending {
-                if frame.destination == key {
-                    scope.copies.extend(frame.copies.drain());
-                }
-            }
         }
     }
 

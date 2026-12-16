@@ -93,8 +93,8 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_update_expression(&mut self, expr: &oxc_ast::ast::UpdateExpression<'a>) {
         if let Some(id) = expr.argument.get_identifier_name() {
             self.write(id);
-        walk::walk_update_expression(self, expr);
         }
+        walk::walk_update_expression(self, expr);
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
@@ -163,28 +163,28 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
-        let outer = self.current.replace(stmt.span.start as usize);
+        let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_for_in_statement(self, stmt);
         self.finish_loop(&stmt.body, None, None);
         self.current = outer;
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
-        let outer = self.current.replace(stmt.span.start as usize);
+        let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_for_of_statement(self, stmt);
         self.finish_loop(&stmt.body, None, None);
         self.current = outer;
     }
 
     fn visit_while_statement(&mut self, stmt: &WhileStatement<'a>) {
-        let outer = self.current.replace(stmt.span.start as usize);
+        let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_while_statement(self, stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
         self.current = outer;
     }
 
     fn visit_do_while_statement(&mut self, stmt: &DoWhileStatement<'a>) {
-        let outer = self.current.replace(stmt.span.start as usize);
+        let outer = self.enter_loop(stmt.span.start as usize);
         walk::walk_do_while_statement(self, stmt);
         self.finish_loop(&stmt.body, Some(&stmt.test), None);
         self.current = outer;

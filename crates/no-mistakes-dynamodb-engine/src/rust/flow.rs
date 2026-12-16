@@ -83,7 +83,7 @@ impl<'a> Visit<'a> for FlowIndex {
         match expr {
             Expr::Loop(_) | Expr::While(_) | Expr::ForLoop(_) => {
                 let key = expr.span().byte_range().start;
-                self.current = Some(key);
+                self.enter_loop(key);
                 super::control_flow::register_label(self, expr, key);
                 let scope = self.loops.entry(key).or_default();
                 if let Expr::ForLoop(f) = expr {

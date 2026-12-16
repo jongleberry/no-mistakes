@@ -99,7 +99,7 @@ impl FlowIndex {
         if let Some(init) = &stmt.init {
             self.visit_for_statement_init(init);
         }
-        let outer = self.current.replace(stmt.span.start as usize);
+        let outer = self.enter_loop(stmt.span.start as usize);
         if let Some(test) = &stmt.test {
             self.visit_expression(test);
         }
@@ -129,7 +129,7 @@ impl FlowIndex {
         };
         let prefix = statements
             .iter()
-            .take_while(|s| (s.span().start as usize) < end);
+            .take_while(|s| (s.span().end as usize) <= end);
         let advances = |id: &str, inline: bool| {
             if !scope.single_write(id) {
                 return false;

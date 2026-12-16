@@ -48,7 +48,7 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
     let prefix = body
         .stmts
         .iter()
-        .take_while(|s| s.span().byte_range().start < end);
+        .take_while(|s| s.span().byte_range().end <= end);
     let advances = |id: &str| {
         scope.single_write(id)
             && prefix

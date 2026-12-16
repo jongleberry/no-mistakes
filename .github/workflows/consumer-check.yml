@@ -313,7 +313,43 @@ jobs:
         run: |
           set -euo pipefail
           cd consumer
-          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root .
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          status=0
+          "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root . --format json > "$report" || status=$?
+          cat "$report"
+          if [[ $status != 1 ]]; then exit "$status"; fi
+
+          # Mirror check.rs has_failures. Warnings can be fatal and JSON does
+          # not distinguish them. A function name can also be a rule target.
+          if jq -se '
+            def lock_shrink:
+              "[1-9][0-9]* removed site[(]s[)]" as $sites |
+              "[1-9][0-9]* fewer unanalyzed input[(]s[)]" as $inputs |
+              test("stale PostgreSQL lock baseline contains (\($sites)( and \($inputs))?|\($inputs))[.] Run ");
+            def shrink:
+              .target == "stale-baseline" and (
+                (.rule == "postgres-lock-inventory" and (.message | lock_shrink)) or
+                ((.message | contains("stale baseline entry for ")) and (
+                  (.rule == "complexity" and (.message |
+                    endswith("; remove it from the complexity baseline") or
+                    endswith(". Remove the entry from the complexity baseline"))) or
+                  (.rule == "crap" and (.message | endswith("; remove the entry")))
+                ))
+              );
+            length == 1 and (.[0] |
+              .react == [] and .queues == [] and .integration == [] and .codebase == [] and
+              .warnings == [] and (has("incomplete") | not) and
+              ((has("baselineRatchet") | not) or
+                (.baselineRatchet | .new == [] and .stale == [] and (has("growth") | not))) and
+              (.rules | type == "array" and length > 0 and all(.[]; shrink)))
+          ' "$report" >/dev/null; then
+            notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."
+            echo "::notice::$notice"
+            echo "**Notice** $notice" >> "$GITHUB_STEP_SUMMARY"
+          else
+            exit 1
+          fi
 
   plugin:
     name: ESLint plugin (${{ matrix.repo }})

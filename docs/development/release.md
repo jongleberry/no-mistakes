@@ -77,6 +77,12 @@ and `pnpm/setup` caching disabled, runs the backend PostgreSQL migrations, and
 generates the PostgreSQL schema catalog with `pnpm run db:no-mistakes-catalog`
 before invoking `no-mistakes check`.
 
+When the only findings are stale baseline entries that can be removed, the
+consumer leg passes and posts a notice in its job summary. The check log keeps
+the findings. This lets consumers refresh their baselines after upgrading,
+when their installed analyzer can reproduce the improvement. Baseline growth,
+new findings, incomplete checks and other failures still block the release.
+
 A second job per consumer, `ESLint plugin`, checks `eslint-plugin-no-mistakes`
 from the same commit. Setup resolves any requested source ref once so the CLI
 and plugin jobs use the same SHA and run in parallel. Each plugin job checks out

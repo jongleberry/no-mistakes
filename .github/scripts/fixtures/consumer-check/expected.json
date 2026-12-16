@@ -1,0 +1,35 @@
+{
+  "shrink": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "removed sites": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "growth": { "status": 1, "summary": "" },
+  "mixed": { "status": 1, "summary": "" },
+  "target collision": { "status": 1, "summary": "" },
+  "other domain": { "status": 1, "summary": "" },
+  "incomplete": { "status": 1, "summary": "" },
+  "warning": { "status": 1, "summary": "" },
+  "ratchet": { "status": 1, "summary": "" },
+  "empty failure": { "status": 1, "summary": "" },
+  "clean": { "status": 0, "summary": "" },
+  "cli error": { "status": 2, "summary": "" },
+  "invalid JSON": { "status": 1, "summary": "" },
+  "combined": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "unknown stale": { "status": 1, "summary": "" },
+  "complexity": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "crap": {
+    "status": 0,
+    "summary": "**Notice** Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries.\n"
+  },
+  "multiple reports": { "status": 1, "summary": "" }
+}

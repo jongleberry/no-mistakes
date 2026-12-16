@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -286,4 +286,33 @@ test("only Vouchington migrates PostgreSQL and generates the catalog before chec
   assert.match(generate.env.DATABASE_URL, /job.services.postgres.ports\['5432'\]/);
   assert.equal(generate.env.DATABASE_URL, migrate.env.DATABASE_URL);
   assert.equal(steps[check].if, undefined);
+});
+
+test("the consumer leg passes only clean checks and proven baseline shrinkage", (t) => {
+  const step = workflow.jobs.check.steps.find(({ name }) => name === "Run no-mistakes check");
+  const { report, cases } = JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures/consumer-check/cases.json"), "utf8"));
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-check-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(path.join(cwd, "consumer"));
+  const results = {};
+  for (const [name, input] of Object.entries(cases)) {
+    const summary = path.join(cwd, name);
+    const data = structuredClone(report);
+    if (input.message) data.rules[0].message = input.message;
+    if (input.finding) data.rules = [input.finding];
+    if (input.extra) data.rules.push(input.extra);
+    const result = spawnSync("bash", ["-c", step.run], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        RUNNER_TEMP: path.join(import.meta.dirname, "fixtures/consumer-check"),
+        GITHUB_STEP_SUMMARY: summary,
+        CHECK_STATUS: String(input.status ?? 1),
+        REPORT: input.raw ?? JSON.stringify({ ...data, ...input.fields }),
+      },
+    });
+    results[name] = { status: result.status, summary: existsSync(summary) ? readFileSync(summary, "utf8") : "" };
+  }
+  assert.deepEqual(results, JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures/consumer-check/expected.json"), "utf8")));
 });

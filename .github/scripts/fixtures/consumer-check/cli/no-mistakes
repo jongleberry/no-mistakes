@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+printf '%s\n' "$REPORT"
+exit "$CHECK_STATUS"

@@ -1,0 +1,77 @@
+{
+  "report": {
+    "advisories": [],
+    "codebase": [],
+    "integration": [],
+    "queues": [],
+    "react": [],
+    "warnings": [],
+    "rules": [
+      {
+        "rule": "postgres-lock-inventory",
+        "file": "locks.json",
+        "line": 1,
+        "target": "stale-baseline",
+        "message": "stale PostgreSQL lock baseline contains 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites"
+      }
+    ]
+  },
+  "cases": {
+    "shrink": { "fields": { "unprovenMemberQuerySql": 11 } },
+    "removed sites": {
+      "message": "stale PostgreSQL lock baseline contains 3 removed site(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites"
+    },
+    "growth": {
+      "finding": {
+        "rule": "postgres-lock-inventory",
+        "target": "unanalyzable",
+        "message": "1 new unanalyzed input"
+      }
+    },
+    "mixed": {
+      "extra": {
+        "rule": "postgres-lock-inventory",
+        "target": "for-update",
+        "message": "new PostgreSQL lock site"
+      }
+    },
+    "target collision": {
+      "finding": {
+        "rule": "complexity",
+        "target": "stale-baseline",
+        "message": "function exceeds baseline limit"
+      }
+    },
+    "other domain": { "fields": { "queues": [{ "message": "unresolved queue" }] } },
+    "incomplete": { "fields": { "incomplete": [{ "message": "analysis failed" }] } },
+    "warning": { "fields": { "warnings": ["invalid configuration"] } },
+    "ratchet": { "fields": { "baselineRatchet": { "new": [{}], "stale": [] } } },
+    "empty failure": { "fields": { "rules": [] } },
+    "clean": { "status": 0, "fields": { "rules": [] } },
+    "cli error": { "status": 2 },
+    "invalid JSON": { "raw": "truncated" },
+    "combined": {
+      "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites"
+    },
+    "unknown stale": {
+      "message": "stale PostgreSQL lock baseline contains 1 new site(s). Run check"
+    },
+    "complexity": {
+      "finding": {
+        "rule": "complexity",
+        "target": "stale-baseline",
+        "message": "stale baseline entry for `old` in `src/a.ts`: function no longer exists; remove it from the complexity baseline"
+      }
+    },
+    "crap": {
+      "finding": {
+        "rule": "crap",
+        "target": "stale-baseline",
+        "message": "stale baseline entry for `old` in `src/a.ts`: CRAP score 2.50 is within threshold 3; remove the entry"
+      }
+    },
+    "multiple reports": {
+      "raw": "{\"advisories\": [], \"codebase\": [], \"integration\": [], \"queues\": [], \"react\": [], \"warnings\": [], \"rules\": [{\"rule\": \"postgres-lock-inventory\", \"file\": \"locks.json\", \"line\": 1, \"target\": \"stale-baseline\", \"message\": \"stale PostgreSQL lock baseline contains 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites\"}]} {}"
+    }
+  }
+}

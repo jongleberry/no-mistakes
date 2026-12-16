@@ -44,7 +44,7 @@ fn directly_selected_readers_preserve_exact_fixture_evidence() {
 fn confirmed_helper_path_accounts_for_fixture_despite_possible_short_read() {
     let plan = plan_cargo_in(
         &computed_include_cross_package_fixture(),
-        &["--changed-file", "owner/fixtures/data.txt"],
+        &["--changed-file", "fixtures/data.txt"],
     );
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(selected_files(&plan), ["caller/tests/possible.rs"]);
@@ -57,18 +57,18 @@ fn confirmed_helper_path_accounts_for_fixture_despite_possible_short_read() {
 fn uncertain_computed_read_keeps_reader_and_owner_fallbacks() {
     let plan = plan_cargo_in(
         &computed_include_cross_package_fixture(),
-        &["--changed-file", "owner/fixtures/possible-only.txt"],
+        &["--changed-file", "fixtures/possible-only.txt"],
     );
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(
         selected_files(&plan),
-        ["caller/tests/possible.rs", "owner/tests/unrelated.rs"]
+        ["caller/tests/possible.rs", "tests/unrelated.rs"]
     );
     let reason = plan["fallback_reason"].as_str().unwrap();
     assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
     assert!(
         reason.contains(
-            "fixture `owner/fixtures/possible-only.txt` matched no static Cargo test reference"
+            "fixture `fixtures/possible-only.txt` matched no static Cargo test reference"
         ),
         "{plan:#}"
     );
@@ -78,17 +78,17 @@ fn uncertain_computed_read_keeps_reader_and_owner_fallbacks() {
 fn cargo_fixture_without_any_reader_keeps_owner_fallback() {
     let plan = plan_cargo_in(
         &computed_include_cross_package_fixture(),
-        &["--changed-file", "owner/fixtures/orphan.txt"],
+        &["--changed-file", "fixtures/orphan.txt"],
     );
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(
         selected_files(&plan),
-        ["caller/tests/possible.rs", "owner/tests/unrelated.rs"]
+        ["caller/tests/possible.rs", "tests/unrelated.rs"]
     );
     let reason = plan["fallback_reason"].as_str().unwrap();
     assert!(
         reason.contains(
-            "fixture `owner/fixtures/orphan.txt` matched no static Cargo test reference"
+            "fixture `fixtures/orphan.txt` matched no static Cargo test reference"
         ),
         "{plan:#}"
     );

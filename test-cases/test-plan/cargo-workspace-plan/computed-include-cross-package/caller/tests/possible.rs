@@ -9,7 +9,7 @@ fn possible() {
     };
     let _ = std::fs::read_to_string(
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../owner/fixtures")
+            .join("../fixtures")
             .join(name),
     );
 }

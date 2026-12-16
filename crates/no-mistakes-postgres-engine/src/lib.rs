@@ -12,6 +12,7 @@ pub mod embedded;
 pub mod embedded_dml;
 pub mod executed_source;
 pub mod executor_detachment;
+pub mod executor_types;
 pub mod executor_warnings;
 pub mod explain_write_rollback;
 #[doc(hidden)]

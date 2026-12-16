@@ -5,14 +5,13 @@ use super::{
 };
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::EffectTargetConfig;
-use oxc_ast::ast::{TSType, TSTypeName};
-
+use no_mistakes_postgres_engine::executor_types::{possible, strict};
 use no_mistakes_postgres_engine::sql_identifier_syntax::freeze;
+use oxc_ast::ast::TSType;
+
 mod parameters;
 mod patterns;
-mod possible;
 mod runtime;
-mod strict;
 mod transports;
 mod visit;
 
@@ -63,7 +62,13 @@ pub(super) fn collect(
             )
         })
         .collect();
-    let (references, values) = strict::annotations(program, &types, selection, &bindings);
+    let (references, values) = strict::annotations(
+        program,
+        &types,
+        &selection.selected,
+        &selection.factories,
+        &bindings,
+    );
     let candidates = types
         .union(&selection.unsupported)
         .copied()

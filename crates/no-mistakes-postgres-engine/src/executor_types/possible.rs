@@ -7,7 +7,7 @@ use oxc_ast::ast::{
 
 // Alias reachability is only a negative proof: it retains runtime unknowns,
 // never promotes an indirect annotation into a literal executor proof.
-pub(super) fn references(
+pub fn references(
     program: &Program<'_>,
     module: &TypeScriptModuleFacts,
     types: &FxHashSet<usize>,
@@ -108,7 +108,7 @@ impl<'a> Visit<'a> for Uses<'_> {
     }
 }
 
-pub(super) fn contains(references: &FxHashSet<Span>, ty: &TSType<'_>) -> bool {
+pub fn contains(references: &FxHashSet<Span>, ty: &TSType<'_>) -> bool {
     struct Contains<'a> {
         references: &'a FxHashSet<Span>,
         found: bool,

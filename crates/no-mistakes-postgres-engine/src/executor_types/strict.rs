@@ -1,15 +1,16 @@
 use super::{
     span, unwrap_ts_wrappers, walk, BindingPattern, Expression, FxHashMap, FxHashSet, Program,
-    Selection, Span, TSType, TSTypeName, VariableDeclaration, Visit,
+    Span, TSType, TSTypeName, VariableDeclaration, Visit,
 };
 use oxc_ast::ast::{TSTypeQueryExprName, TSTypeReference};
 use oxc_span::GetSpan;
 mod collect;
 
-pub(super) fn annotations(
+pub fn annotations(
     program: &Program<'_>,
     types: &FxHashSet<usize>,
-    selection: &Selection,
+    selected: &FxHashSet<usize>,
+    factories: &FxHashSet<usize>,
     bindings: &FxHashMap<Span, usize>,
 ) -> (FxHashSet<Span>, FxHashSet<usize>) {
     let mut facts = collect::Facts::new(bindings);
@@ -22,12 +23,8 @@ pub(super) fn annotations(
     let mut proof = Proof {
         types: types.clone(),
         imported: types,
-        values: selection.selected.clone(),
-        factories: selection
-            .factories
-            .difference(&facts.writes)
-            .copied()
-            .collect(),
+        values: selected.clone(),
+        factories: factories.difference(&facts.writes).copied().collect(),
     };
     proof.values.retain(|id| !facts.writes.contains(id));
     loop {
@@ -54,7 +51,7 @@ pub(super) fn annotations(
     let possible_values = facts
         .initializers
         .iter()
-        .filter_map(|(id, factory)| selection.factories.contains(factory).then_some(*id))
+        .filter_map(|(id, factory)| factories.contains(factory).then_some(*id))
         .chain(proof.values.iter().copied())
         .collect();
     let annotations = facts

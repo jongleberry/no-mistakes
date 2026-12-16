@@ -1,74 +1,14 @@
 use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
-use crate::flow_index::{subset_mask, Binding, FlowIndex, Request};
+use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{Expression, ObjectPropertyKind, ReturnStatement};
 use rustc_hash::FxHashSet;
 
-pub(super) enum LeftoversSource {
-    Alias(Request),
-    Field(Request, u8),
-}
+mod guards;
+
+pub(super) use guards::LeftoversGuard;
 
 impl FlowIndex {
-    pub(super) fn leftovers_guard(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {
-        use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
-        let test = unwrap_ast(test);
-        let (value, on_true) = match test {
-            Expression::Identifier(_) | Expression::StaticMemberExpression(_) => (test, false),
-            Expression::UnaryExpression(expr) if expr.operator.is_not() => (&expr.argument, true),
-            Expression::BinaryExpression(expr)
-                if matches!(expr.operator, StrictEquality | StrictInequality) =>
-            {
-                let other = if self.absence_literal(&expr.right) {
-                    &expr.left
-                } else if self.absence_literal(&expr.left) {
-                    &expr.right
-                } else {
-                    return None;
-                };
-                (other, expr.operator == StrictEquality)
-            }
-            _ => return None,
-        };
-        let source = match unwrap_ast(value) {
-            Expression::Identifier(id) => LeftoversSource::Alias(self.request(id.name.as_str())),
-            Expression::StaticMemberExpression(member) => {
-                let mask = subset_mask(member.property.name.as_str());
-                if mask == 0 {
-                    return None;
-                }
-                LeftoversSource::Field(self.request(&name(&member.object)?), mask)
-            }
-            _ => return None,
-        };
-        Some((source, on_true))
-    }
-
-    pub(super) fn absence_literal(&self, expr: &Expression<'_>) -> bool {
-        match unwrap_ast(expr) {
-            Expression::NullLiteral(_) => true,
-            Expression::Identifier(id) => self.timers.global_undefined(id),
-            _ => false,
-        }
-    }
-
-    pub(super) fn apply_leftovers_guard(
-        &mut self,
-        guard: Option<&(LeftoversSource, bool)>,
-        branch: bool,
-    ) {
-        if let Some((source, on_true)) = guard {
-            if let Some(paths) = self.batch_paths().filter(|_| *on_true == branch) {
-                match source {
-                    LeftoversSource::Alias(source) => paths.no_leftovers(source),
-                    LeftoversSource::Field(source, field) => {
-                        paths.no_leftovers_field(source, *field)
-                    }
-                }
-            }
-        }
-    }
-
     pub(super) fn record_discarded_leftovers(&mut self) {
         let calls: FxHashSet<_> = self
             .batch_paths()

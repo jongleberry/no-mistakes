@@ -1,4 +1,4 @@
-use super::super::{batch_return::LeftoversSource, literals::unwrap_ast};
+use super::super::{batch_return::LeftoversGuard, literals::unwrap_ast};
 use super::expressions::State;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{Expression, IfStatement, Statement};
@@ -63,7 +63,7 @@ impl FlowIndex {
         &mut self,
         incoming: Option<State>,
         stmt: &IfStatement<'a>,
-        guard: Option<&(LeftoversSource, bool)>,
+        guard: Option<&LeftoversGuard>,
         consequent: bool,
     ) -> Option<State> {
         self.install_expression_state(incoming?);

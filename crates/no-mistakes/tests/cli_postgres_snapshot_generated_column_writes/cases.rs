@@ -1,7 +1,13 @@
 type Case = (&'static str, &'static str, &'static str, &'static str);
 
-pub(super) fn review_cases() -> [Case; 28] {
+pub(super) fn review_cases() -> [Case; 29] {
     [
+        (
+            "rename_incoming",
+            "unit-fixture",
+            "rename-incoming",
+            "missing-fail.yml",
+        ),
         (
             "skipped_move",
             "unit-fixture",

@@ -43,6 +43,35 @@ impl LiveTables<'_> {
         });
     }
 
+    // A move and a rename both vacate a qualified name and may populate
+    // the destination. Neither operation proves an excluded table existed.
+    fn record_incoming(&mut self, key: &str, schema: &str, new: &str, destination: &str) -> bool {
+        let bare = relation_suffix_key(key);
+        if key == destination
+            || self.relations.contains_key(destination)
+            || self.occupied_views.contains(destination)
+        {
+            return false;
+        }
+        if key != bare && !self.relations.contains_key(bare) && self.excludes_baseline(key) {
+            return false;
+        }
+        self.absent.remove(destination);
+        if let Some(incoming) = self.fresh_schemas.get_mut(&relation_part_key(schema)) {
+            incoming.insert(new.to_owned());
+        }
+        true
+    }
+
+    pub(in super::super) fn rename_untracked(&mut self, key: &str, schema: &str, new: &str) {
+        let new = relation_part_key(new);
+        let dest = format!("{}.{new}", relation_part_key(schema));
+        if !self.relations.contains_key(key) && self.record_incoming(key, schema, &new, &dest) {
+            self.transfer_adds(key, &dest, None);
+            self.absent.insert(key.to_owned());
+        }
+    }
+
     pub(in super::super) fn unresolved_move(
         &mut self,
         key: &str,
@@ -51,18 +80,8 @@ impl LiveTables<'_> {
     ) {
         let bare = relation_suffix_key(key);
         let destination = move_destination(key, schema);
-        if key == destination || self.relations.contains_key(&destination) {
+        if !self.record_incoming(key, schema, bare, &destination) {
             return;
-        }
-        // A qualified source can be proven absent. Preserve ambiguous CREATEs
-        // whose placement is still represented by a bare identity.
-        if key != bare && !self.relations.contains_key(bare) && self.excludes_baseline(key) {
-            return;
-        }
-        // The source can predate the selected files even without a prior ADD.
-        self.absent.remove(&destination);
-        if let Some(incoming) = self.fresh_schemas.get_mut(&relation_part_key(schema)) {
-            incoming.insert(bare.to_owned());
         }
         if key != bare {
             self.transfer_adds(key, &destination, None);

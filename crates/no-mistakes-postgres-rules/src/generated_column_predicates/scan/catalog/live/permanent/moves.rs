@@ -82,3 +82,29 @@ pub(super) fn ordered(file: &SqlSchemaFileFacts) -> Vec<(ReplayEvent<'_>, bool)>
     });
     events
 }
+
+// Without a historical prefix, an early report reads the deployed catalog.
+// Seed before applying its overlay so unrelated tables survive local DDL.
+pub(super) fn seed_reports(
+    files: &[&SqlSchemaFileFacts],
+    completed: &BTreeMap<String, LiveEntry>,
+    prefixes: &mut BTreeMap<&Path, BTreeMap<String, LiveEntry>>,
+) {
+    for file in files {
+        let Some(prefix) = prefixes.get_mut(file.path.as_path()) else {
+            continue;
+        };
+        if prefix.is_empty()
+            && super::has_transient(file)
+            && !super::starts_history(file)
+            && !super::has_moves(file)
+        {
+            prefix.extend(
+                completed
+                    .iter()
+                    .filter(|(key, _)| !key.starts_with("pg_temp."))
+                    .map(|(key, entry)| (key.clone(), entry.clone())),
+            );
+        }
+    }
+}

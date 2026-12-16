@@ -116,6 +116,7 @@ fn live_columns_internal<'a>(
         }
         apply_file_tables(&mut tables, file, applied);
     }
+    moves::seed_reports(schema, &tables, &mut prefixes);
     (permanent_columns(tables), prefixes)
 }
 
@@ -194,7 +195,6 @@ pub(super) fn starts_history(file: &SqlSchemaFileFacts) -> bool {
             && !no_mistakes_postgres_engine::generated_replay::creates_temporary(event)
     })
 }
-
 pub(super) fn has_transient(file: &SqlSchemaFileFacts) -> bool {
     !file.rolled_back_table_events.is_empty() || !file.rolled_back_renames.is_empty()
 }

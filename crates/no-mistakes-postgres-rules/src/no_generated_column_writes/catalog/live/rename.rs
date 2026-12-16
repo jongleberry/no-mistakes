@@ -36,6 +36,13 @@ pub(in super::super) fn column<'a>(
         return;
     };
     if let SqlSchemaTableMutation::RenameTable { new } = mutation {
+        if let Some(schema) = table
+            .schema
+            .as_deref()
+            .filter(|_| !key.starts_with("pg_temp."))
+        {
+            tables.rename_untracked(&key, schema, new);
+        }
         if key.starts_with("pg_temp.") {
             // Reuse the snapshot decision when a DROP left a surviving
             // namesake that a single live bare key cannot represent.

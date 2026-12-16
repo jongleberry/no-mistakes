@@ -242,11 +242,6 @@
       "Invoke or export this factory only from its owner."
     ],
     [
-      240,
-      3,
-      "Invoke or export this factory only from its owner."
-    ],
-    [
       241,
       3,
       "Invoke or export this factory only from its owner."
@@ -262,7 +257,12 @@
       "Invoke or export this factory only from its owner."
     ],
     [
-      265,
+      244,
+      3,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      266,
       3,
       "Invoke or export this factory only from its owner."
     ]

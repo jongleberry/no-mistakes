@@ -59,22 +59,29 @@ function definite(ref, ancestors) {
 // Resolve the incoming value where it was copied, before projecting the
 // closure onto a later invocation. A subsequent initialization cannot prove it.
 function immutableFunction(context, value) {
-  const source = binding(context, value);
-  if (
-    !source ||
-    source.defs.length !== 1 ||
-    source.references.some((ref) => ref.isWrite() && !ref.init)
-  )
-    return false;
-  const def = source.defs[0];
-  if (def.type === "FunctionName") return def.node.type === "FunctionDeclaration";
-  return (
-    def.type === "Variable" &&
-    def.parent.kind === "const" &&
-    def.node.id.type === "Identifier" &&
-    def.node.range[1] <= value.range[0] &&
-    ["ArrowFunctionExpression", "FunctionExpression"].includes(def.node.init?.type)
-  );
+  // Each alias must already be initialized at its own read. The decreasing
+  // source offsets also bound the walk without recursion or a visited set.
+  while (value.type === "Identifier") {
+    const source = binding(context, value);
+    if (
+      !source ||
+      source.defs.length !== 1 ||
+      source.references.some((ref) => ref.isWrite() && !ref.init)
+    )
+      return false;
+    const def = source.defs[0];
+    if (def.type === "FunctionName") return def.node.type === "FunctionDeclaration";
+    if (
+      def.type !== "Variable" ||
+      def.parent.kind !== "const" ||
+      def.node.id.type !== "Identifier" ||
+      def.node.range[1] > value.range[0] ||
+      !def.node.init
+    )
+      return false;
+    value = def.node.init;
+  }
+  return ["ArrowFunctionExpression", "FunctionExpression"].includes(value.type);
 }
 
 function skippedFallback(entries, index, context, variable) {

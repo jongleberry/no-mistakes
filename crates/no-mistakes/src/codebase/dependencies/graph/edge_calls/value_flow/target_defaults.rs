@@ -25,10 +25,10 @@ fn target_executes_default(
             .unwrap_or(DefaultRun::Skipped);
     }
     DefaultRun::from(
-        path.is_empty()
-            && matches!(callee.executor(), FlowValue::Unknown)
-            && target.0 == site.file.as_path()
-            && direct_method_default(index, site, call, target.1, slot),
+        !path.is_empty()
+            || (matches!(callee.executor(), FlowValue::Unknown)
+                && target.0 == site.file.as_path()
+                && direct_method_default(index, site, call, target.1, slot)),
     )
 }
 
@@ -52,6 +52,7 @@ fn layout_executes_default(
         flow,
         target_file,
         argument.unwrap_or(FlowValue::Undefined),
+        !path.is_empty(),
         path,
     ))
 }
@@ -60,6 +61,7 @@ fn value_executes_default(
     flow: &mut ValueFlowResolution<'_, '_>,
     target_file: &std::path::Path,
     mut value: FlowValue,
+    binding: bool,
     path: &[(String, Option<ValueExpression>)],
 ) -> bool {
     let value = loop {
@@ -67,9 +69,11 @@ fn value_executes_default(
             FlowValue::Choice(values) => {
                 return values
                     .into_iter()
-                    .any(|branch| value_executes_default(flow, target_file, branch, path));
+                    .any(|branch| value_executes_default(flow, target_file, branch, binding, path));
             }
-            FlowValue::Possible(inner)
+            FlowValue::Unknown => return binding,
+            FlowValue::Returned { executor: inner, .. }
+            | FlowValue::Possible(inner)
             | FlowValue::Provenance {
                 executor: inner, ..
             }
@@ -87,8 +91,12 @@ fn value_executes_default(
         (true, None) => return false,
         (false, _) => value,
     };
+    if rest.is_empty() && matches!(&next, FlowValue::Object { fields, .. }
+        if matches!(fields.get(key), Some(ValueExpression::Scalar(_)))) {
+        return false;
+    }
     let member = flow.member(next, key);
-    value_executes_default(flow, target_file, member, rest)
+    value_executes_default(flow, target_file, member, binding, rest)
 }
 
 fn target_bound_arguments<'a>(

@@ -151,10 +151,18 @@ type CallExecution = FxHashMap<PathBuf, FileCallExecution>;
 #[derive(Default)]
 struct FileCallExecution {
     defaults: FxHashMap<(u32, InvocationKind), DefaultExecution>,
+    skipped_bindings: FxHashSet<(u32, InvocationKind, String)>,
     replaced_callers: FxHashSet<CallableId>,
 }
 
 impl DepGraph {
+    pub(crate) fn skips_all_binding_calls(&self, site: &ResolvedCallSite) -> bool {
+        self.call_execution.get(&site.file).is_some_and(|entries| {
+            !entries.skipped_bindings.is_empty() && entries.skipped_bindings.contains(
+                &(site.offset, site.invocation, site.source_callee.clone()))
+        })
+    }
+
     pub(crate) fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
         self.call_execution.get(&site.file).and_then(|entries| {
             entries.defaults.get(&(site.offset, site.invocation))

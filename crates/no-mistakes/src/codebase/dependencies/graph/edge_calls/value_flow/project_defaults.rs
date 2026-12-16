@@ -14,6 +14,18 @@ pub(in super::super) fn project_defaults(
     }) {
         return;
     }
+    // A shared transitive trace cannot distinguish calls that skip every
+    // initializer. Retain it if any call could execute outside those ranges.
+    let mut body_calls = std::collections::BTreeSet::new();
+    for site in &pass.sites {
+        let Some(owner) = site.caller_id else { continue };
+        let Some(ranges) = facts.get_ts_facts(&site.file)
+            .and_then(|ts| ts.value_flow.callbacks.initializer_ranges.get(&owner))
+        else { continue };
+        if !ranges.iter().any(|range| range.span.start <= site.offset && site.offset < range.span.end) {
+            body_calls.insert((site.file.as_path(), owner));
+        }
+    }
     let cache = ParameterCache::for_callback_ownership();
     let phases = execution_phases::ModuleWriterPhases::default();
     let incoming = ParameterInputs::default();
@@ -77,6 +89,9 @@ pub(in super::super) fn project_defaults(
         let callee = flow.value(&site.file, &call.callee);
         flow.default_origins = origins;
         for (file, owner, ranges) in targets {
+            let mut skipped = site.targets().len() == 1
+                && !body_calls.contains(&(file, owner))
+                && ranges.iter().all(|range| !range.path.is_empty());
             // Two defaults can select different fields of the same argument.
             for (index_in_owner, range) in ranges.iter().enumerate() {
                 let execution = target_executes_default(
@@ -89,6 +104,7 @@ pub(in super::super) fn project_defaults(
                     (range.slot, &range.path),
                 );
                 if execution != DefaultRun::Skipped {
+                    skipped = false;
                     pass.call_execution
                         .entry(site.file.clone())
                         .or_default()
@@ -101,6 +117,10 @@ pub(in super::super) fn project_defaults(
                         .or_default()
                         .insert((owner, index_in_owner), execution);
                 }
+            }
+            if skipped {
+                pass.call_execution.entry(site.file.clone()).or_default()
+                    .skipped_bindings.insert((site.offset, site.invocation, site.source_callee.clone()));
             }
         }
     }

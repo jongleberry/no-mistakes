@@ -144,8 +144,9 @@ pub(crate) fn check_with_graph_and_session(
                     cross_file_hops: 0,
                     transaction,
                 });
-                let transitive =
-                    select_transitive_reach(&site.file, site.target_nodes(), &excluded, &reachable);
+                let transitive = if graph.skips_all_binding_calls(site) { None } else {
+                    select_transitive_reach(&site.file, site.target_nodes(), &excluded, &reachable)
+                };
                 let reach = if site.targets().len() > 1 {
                     direct.into_iter().chain(transitive).reduce(prefer_nontransaction)
                 } else {

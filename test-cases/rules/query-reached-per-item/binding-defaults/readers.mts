@@ -56,3 +56,25 @@ export function fallbacks(ids: number[]) {
   for (const id of ids) inner({})
   for (const id of ids) cached()
 }
+
+function uncertain({ page = loadBinding(write) }: { page?: unknown }) { return page }
+export function fromInput(ids: number[], page: unknown) {
+  for (const id of ids) uncertain({ page })
+}
+
+async function walk(execute: typeof write) {
+  let cursor = 0
+  while (true) {
+    // This second walk has only one callback source, so direct traces also reach write.
+    const rows = await execute(cursor)
+    if (rows.length < 100) break
+    cursor = rows.at(-1)!.id
+  }
+}
+function load(execute: typeof write) { return walk(execute) }
+function read({ page = load(write) }: { page?: unknown }) { return page }
+export function mixed(ids: number[]) {
+  for (const id of ids) read({})
+  for (const id of ids) read({ page: undefined })
+  for (const id of ids) read({ page: 0 })
+}

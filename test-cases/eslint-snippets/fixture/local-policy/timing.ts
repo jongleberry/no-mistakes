@@ -228,6 +228,7 @@ for (const _item of [1, 2]) {
   shared = spin;
 }
 
+const alias = local;
 let coalesce = () => local;
 let or = () => local;
 let empty = () => local;
@@ -241,13 +242,13 @@ for (const item of [1, 2]) {
   changed()();
   resetCapture()();
   unknownCapture()();
-  let first = local;
-  let second = local;
+  let first = alias;
+  let second = alias;
   let third = null;
   let mutable = local;
   mutable = null;
   let fourth = mutable;
-  let fifth = local;
+  let fifth = alias;
   let sixth = choose(item);
   coalesce = () => { first ??= spin; return first; };
   or = () => { second ||= spin; return second; };

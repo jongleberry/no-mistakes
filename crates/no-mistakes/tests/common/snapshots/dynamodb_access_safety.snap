@@ -486,6 +486,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "per-row-read"
         },
         {
+          "file": "src/branch.ts",
+          "line": 13,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/branch.ts",
+          "line": 21,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/branch.ts",
+          "line": 6,
+          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
           "file": "src/children.rs",
           "line": 11,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",

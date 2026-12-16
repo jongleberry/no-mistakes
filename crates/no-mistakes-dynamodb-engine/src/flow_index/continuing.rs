@@ -56,6 +56,11 @@ impl FlowIndex {
                     reaching.entry(id.clone()).or_insert(*value);
                 }
             }
+            // The destination already merges ordinary writes on fallthrough.
+            // Its sibling branches do not necessarily reach this break.
+            if at == key {
+                break;
+            }
             // A write before the exit block shadows an enclosing pending copy.
             let scope = &self.loops[&at];
             for id in scope.writes.keys() {
@@ -63,10 +68,7 @@ impl FlowIndex {
                     .entry(id.clone())
                     .or_insert_with(|| scope.copies.get(id).copied().unwrap_or(Binding::Written));
             }
-            if at == key {
-                break;
-            }
-            current = self.loops[&at].parent;
+            current = scope.parent;
         }
         let scope = self.loops.entry(key).or_default();
         for (id, value) in reaching {

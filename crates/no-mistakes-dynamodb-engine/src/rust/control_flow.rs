@@ -115,11 +115,7 @@ pub(super) fn bind_match(flow: &mut FlowIndex, pat: &syn::Pat, expr: &Expr) {
 }
 
 pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
-    use syn::Stmt;
-    let exits = matches!(
-        block.stmts.last(),
-        Some(Stmt::Expr(Expr::Return(_) | Expr::Break(_), _))
-    );
+    let exits = super::bounds::exits(flow, block);
     flow.with_exit(exits, |flow| syn::visit::visit_block(flow, block));
 }
 

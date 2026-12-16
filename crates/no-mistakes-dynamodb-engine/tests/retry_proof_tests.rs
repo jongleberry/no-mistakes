@@ -76,3 +76,13 @@ fn subset_must_reach_every_retry_and_cleanup_precedes_the_next_send() {
         }
     }
 }
+
+#[test]
+fn a_rust_block_break_can_fall_through_to_the_next_query() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src/blocks.rs");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "blocks.rs", &source, &[]).unwrap();
+    assert_eq!(facts.operations[0].pagination, Page::UnboundedPaginator);
+    assert_eq!(facts.operations[1].pagination, Page::SinglePageExplicit);
+}

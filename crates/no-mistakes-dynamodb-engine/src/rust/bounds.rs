@@ -43,7 +43,9 @@ fn delay(expr: &Expr) -> bool {
 }
 
 pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
-    let Some(scope) = flow.active() else { return };
+    let Some(scope) = flow.current.and_then(|key| flow.loops.get(&key)) else {
+        return;
+    };
     let end = scope.first_continue.unwrap_or(usize::MAX);
     let prefix = body
         .stmts
@@ -55,32 +57,53 @@ pub(super) fn finish(flow: &mut FlowIndex, body: &Block, test: Option<&Expr>) {
                 .clone()
                 .any(|s| matches!(s, Stmt::Expr(e, _) if increment(e,id)))
     };
-    scope.bounded |= test.is_some_and(|e| cap(e, false, &advances))
+    let bounded = test.is_some_and(|e| cap(e, false, &advances))
         || body.stmts.iter().any(|s| {
             matches!(s, Stmt::Expr(Expr::If(i), _)
-            if i.then_branch.span().byte_range().end <= end && cap(&i.cond,true,&advances) && matches!(i.then_branch.stmts.last(),
-                Some(Stmt::Expr(Expr::Break(_) | Expr::Return(_), _))))
+            if i.then_branch.span().byte_range().end <= end && cap(&i.cond,true,&advances) && exits(flow, &i.then_branch))
         });
-    scope.terminal = terminal_block(body);
-    scope.backoff = prefix
-        .clone()
-        .any(|s| matches!(s, Stmt::Expr(e, _) if delay(e)));
+    let terminal = terminal_block(flow, body);
+    if let Some(scope) = flow.active() {
+        scope.terminal = terminal;
+        scope.bounded |= bounded;
+        scope.backoff = prefix
+            .clone()
+            .any(|s| matches!(s, Stmt::Expr(e, _) if delay(e)));
+    }
 }
 
-fn terminal_block(block: &Block) -> bool {
-    matches!(block.stmts.last(), Some(Stmt::Expr(expr, _)) if terminal(expr))
-}
-
-fn terminal(expr: &Expr) -> bool {
+// A labeled break only stops iteration when it names an enclosing loop.
+// In particular, breaking out of the final labeled block still falls through.
+fn exits_loop(flow: &FlowIndex, expr: &Expr) -> bool {
     match expr {
-        Expr::Break(_) | Expr::Continue(_) | Expr::Return(_) => true,
-        Expr::Block(b) => terminal_block(&b.block),
+        Expr::Break(b) => b.label.as_ref().is_none_or(|label| {
+            flow.labels
+                .iter()
+                .any(|(name, _)| label.ident == name.as_str())
+        }),
+        Expr::Return(_) => true,
+        _ => false,
+    }
+}
+
+pub(super) fn exits(flow: &FlowIndex, block: &Block) -> bool {
+    matches!(block.stmts.last(), Some(Stmt::Expr(expr, _)) if exits_loop(flow, expr))
+}
+
+fn terminal_block(flow: &FlowIndex, block: &Block) -> bool {
+    matches!(block.stmts.last(), Some(Stmt::Expr(expr, _)) if terminal(flow, expr))
+}
+
+fn terminal(flow: &FlowIndex, expr: &Expr) -> bool {
+    match expr {
+        Expr::Continue(_) => true,
+        Expr::Block(b) => terminal_block(flow, &b.block),
         Expr::If(i) => {
-            terminal_block(&i.then_branch)
+            terminal_block(flow, &i.then_branch)
                 && i.else_branch
                     .as_ref()
-                    .is_some_and(|(_, other)| terminal(other))
+                    .is_some_and(|(_, other)| terminal(flow, other))
         }
-        _ => false,
+        _ => exits_loop(flow, expr),
     }
 }

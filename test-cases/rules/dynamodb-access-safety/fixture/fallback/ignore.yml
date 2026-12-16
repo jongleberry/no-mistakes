@@ -1,0 +1,9 @@
+unanalyzable: ignore
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      allowScans:
+        - glob: admin.ts
+          table: orders
+          reason: Orders backfill

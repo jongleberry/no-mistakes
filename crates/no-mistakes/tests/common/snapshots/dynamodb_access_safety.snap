@@ -134,6 +134,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fallback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin.ts",
+          "line": 12,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(alias);",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "admin.ts",
+          "line": 7,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(request);",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "helper-controls": {
     "exitCode": 0,
     "report": {

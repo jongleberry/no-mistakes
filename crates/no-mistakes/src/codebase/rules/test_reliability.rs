@@ -30,6 +30,7 @@ pub(crate) fn configured(config: &NoMistakesConfig) -> bool {
 
 pub(crate) struct Inputs<'a> {
     pub(crate) root: &'a Path,
+    pub(crate) snapshot: &'a crate::codebase::ts_source::VisiblePathSnapshot,
     pub(crate) files: &'a [PathBuf],
     pub(crate) sources: &'a SourceStore,
     pub(crate) facts: Option<&'a CheckFactMap>,
@@ -151,6 +152,8 @@ pub(crate) fn check_prepared(
             }
         }
         findings.extend(audit.finish_scoped(
+            inputs.sources,
+            || inputs.snapshot.git_index_paths_for(inputs.root),
             |path| {
                 paths
                     .source(inputs.root, path, rule, &factory_files)

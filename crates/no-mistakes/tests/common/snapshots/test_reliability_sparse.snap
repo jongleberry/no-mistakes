@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "sparse": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-sparse.yml",
+          "import": "playwright-no-serial",
+          "line": 21,
+          "message": "stale playwright-no-serial allowlist entry `path: fixed.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: fixed.spec.ts",
+          "target": "path: fixed.spec.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-sparse.yml",
+          "import": "test-no-retries",
+          "line": 9,
+          "message": "stale test-no-retries allowlist entry `path: fixed.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: fixed.spec.ts",
+          "target": "path: fixed.spec.ts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

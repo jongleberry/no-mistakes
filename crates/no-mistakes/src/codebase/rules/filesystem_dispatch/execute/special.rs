@@ -175,6 +175,7 @@ fn spawn_test_reliability<'a>(
                     inputs.config,
                     test_reliability::Inputs {
                         root: inputs.root,
+                        snapshot: inputs.snapshot,
                         files: inputs.candidates.candidates(id),
                         sources: inputs.sources,
                         facts: inputs.facts,

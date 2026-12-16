@@ -137,7 +137,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
         if self.tracks_expression_paths() {
-            let outcome = self.logical_outcomes(expr);
+            let outcome = self.logical_outcomes(expr, false);
             self.finish_expression(outcome);
         } else {
             walk::walk_logical_expression(self, expr);
@@ -146,7 +146,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
         if self.tracks_expression_paths() {
-            let outcome = self.conditional_outcomes(expr);
+            let outcome = self.conditional_outcomes(expr, false);
             self.finish_expression(outcome);
         } else {
             walk::walk_conditional_expression(self, expr);

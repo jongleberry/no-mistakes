@@ -11,6 +11,7 @@ pub(super) struct State {
     mutations: FxHashMap<usize, crate::flow_index::Fields>,
     bindings: Vec<FxHashMap<String, Option<Binding>>>,
     paths: Vec<Path>,
+    items: Vec<Binding>,
 }
 
 #[derive(Default)]
@@ -21,20 +22,12 @@ pub(super) struct Outcomes {
 }
 
 impl FlowIndex {
-    pub(super) fn tracks_expression_paths(&self) -> bool {
-        self.current.is_some()
-            || self.scopes[self.function_base..].iter().any(|scope| {
-                scope
-                    .values()
-                    .any(|binding| binding.is_some_and(Binding::is_response))
-            })
-    }
-
     pub(super) fn expression_state(&mut self) -> State {
         State {
             mutations: std::mem::take(&mut self.mutations),
             bindings: std::mem::take(&mut self.scopes),
             paths: self.batch_switch(Vec::new()),
+            items: Vec::new(),
         }
     }
 
@@ -82,6 +75,7 @@ impl FlowIndex {
             batch.join(distinct);
             left.paths = std::mem::take(&mut batch.live);
         }
+        left.items.extend(right.items);
         Some(left)
     }
 
@@ -89,20 +83,35 @@ impl FlowIndex {
         self.join_expression_states(outcomes.falsy.take(), outcomes.nullish.take())
     }
 
-    pub(super) fn finish_expression(&mut self, mut outcome: Outcomes) {
+    pub(super) fn finish_expression(&mut self, mut outcome: Outcomes) -> Vec<Binding> {
         let falsy = self.false_outcome(&mut outcome);
-        if let Some(state) = self.join_expression_states(outcome.truthy, falsy) {
-            self.install_expression_state(state);
-        }
+        let Some(mut state) = self.join_expression_states(outcome.truthy, falsy) else {
+            return Vec::new();
+        };
+        let items = std::mem::take(&mut state.items);
+        self.install_expression_state(state);
+        items
     }
 
-    pub(super) fn expression_outcomes<'a>(&mut self, expr: &Expression<'a>) -> Outcomes {
+    pub(super) fn expression_value<'a>(
+        &mut self,
+        expr: &Expression<'a>,
+        capture_items: bool,
+    ) -> Outcomes {
         let expr = unwrap_ast(expr);
         match expr {
-            Expression::LogicalExpression(expr) => return self.logical_outcomes(expr),
-            Expression::ConditionalExpression(expr) => return self.conditional_outcomes(expr),
+            Expression::LogicalExpression(expr) => {
+                return self.logical_outcomes(expr, capture_items)
+            }
+            Expression::ConditionalExpression(expr) => {
+                return self.conditional_outcomes(expr, capture_items)
+            }
             _ => self.visit_expression(expr),
         }
+        let items = capture_items
+            .then(|| self.return_binding(expr))
+            .flatten()
+            .filter(|binding| matches!(binding, Binding::SavedItems(_)));
         let mut outcomes = Outcomes::default();
         match expr {
             Expression::NullLiteral(_) => outcomes.nullish = Some(self.expression_state()),
@@ -118,22 +127,31 @@ impl FlowIndex {
                 *slot = Some(self.expression_state());
             }
             Expression::Identifier(id) if self.body_guard_proves_truth(id.name.as_str()) => {
-                outcomes.truthy = Some(self.expression_state());
+                let mut state = self.expression_state();
+                state.items.extend(items);
+                outcomes.truthy = Some(state);
             }
             _ => {
-                let state = self.expression_state();
-                outcomes.truthy = Some(state.clone());
+                let mut state = self.expression_state();
                 outcomes.falsy = Some(state.clone());
-                outcomes.nullish = Some(state);
+                outcomes.nullish = Some(state.clone());
+                // An Items array can only be the value on a truthy outcome.
+                state.items.extend(items);
+                outcomes.truthy = Some(state);
             }
         }
         outcomes
     }
 
-    fn branch_outcomes<'a>(&mut self, incoming: Option<State>, expr: &Expression<'a>) -> Outcomes {
+    fn branch_outcomes<'a>(
+        &mut self,
+        incoming: Option<State>,
+        expr: &Expression<'a>,
+        capture_items: bool,
+    ) -> Outcomes {
         if let Some(state) = incoming {
             self.install_expression_state(state);
-            self.expression_outcomes(expr)
+            self.expression_value(expr, capture_items)
         } else {
             Outcomes::default()
         }
@@ -147,31 +165,36 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn logical_outcomes<'a>(&mut self, expr: &LogicalExpression<'a>) -> Outcomes {
+    pub(super) fn logical_outcomes<'a>(
+        &mut self,
+        expr: &LogicalExpression<'a>,
+        capture_items: bool,
+    ) -> Outcomes {
         if let Some(paths) = self.batch_paths() {
             paths.conditional_expression = true;
         }
-        let mut left = self.expression_outcomes(&expr.left);
+        let mut left = self.expression_value(&expr.left, capture_items);
         let evaluate_right = match expr.operator {
             LogicalOperator::And => left.truthy.take(),
             LogicalOperator::Or => self.false_outcome(&mut left),
             LogicalOperator::Coalesce => left.nullish.take(),
         };
-        let right = self.branch_outcomes(evaluate_right, &expr.right);
+        let right = self.branch_outcomes(evaluate_right, &expr.right, capture_items);
         self.join_outcomes(left, right)
     }
 
     pub(super) fn conditional_outcomes<'a>(
         &mut self,
         expr: &ConditionalExpression<'a>,
+        capture_items: bool,
     ) -> Outcomes {
         if let Some(paths) = self.batch_paths() {
             paths.conditional_expression = true;
         }
-        let mut test = self.expression_outcomes(&expr.test);
-        let left = self.branch_outcomes(test.truthy.take(), &expr.consequent);
+        let mut test = self.expression_value(&expr.test, false);
+        let left = self.branch_outcomes(test.truthy.take(), &expr.consequent, capture_items);
         let on_false = self.false_outcome(&mut test);
-        let right = self.branch_outcomes(on_false, &expr.alternate);
+        let right = self.branch_outcomes(on_false, &expr.alternate, capture_items);
         self.join_outcomes(left, right)
     }
 }

@@ -53,7 +53,11 @@ impl FlowIndex {
                     Pagination::SinglePageExplicit
                 } else if token {
                     Pagination::ContinuationTokenHandled
-                } else if lost || (response.items && !response.ambiguous_items) {
+                } else if lost
+                    || response.definite_items_return
+                    || (response.items && !response.ambiguous_items)
+                {
+                    fact.ambiguous_pagination_response &= !response.definite_items_return;
                     Pagination::ContinuationTokenDropped
                 } else {
                     Pagination::Unknown

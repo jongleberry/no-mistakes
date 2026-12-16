@@ -34,7 +34,7 @@ impl FlowIndex {
     }
 
     fn visit_expression_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
-        let mut test = self.expression_outcomes(&stmt.test);
+        let mut test = self.expression_value(&stmt.test, false);
         let on_false = self.false_outcome(&mut test);
         let guard = self.leftovers_guard(&stmt.test);
         let incoming = if test.truthy.is_some() && on_false.is_some() {

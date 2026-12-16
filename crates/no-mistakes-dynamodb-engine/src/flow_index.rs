@@ -27,6 +27,7 @@ pub(crate) type Request = (String, Option<usize>);
 pub(crate) struct Response {
     pub items: bool,
     pub ambiguous_items: bool,
+    pub definite_items_return: bool,
     pub token: bool,
     pub returned: bool,
     pub loss: fields::Loss,

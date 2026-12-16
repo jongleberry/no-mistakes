@@ -5,7 +5,6 @@ use super::super::{
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
 use oxc_ast_visit::Visit;
-use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashMap;
 
 struct ReturnProperty {
@@ -14,6 +13,15 @@ struct ReturnProperty {
 }
 
 impl FlowIndex {
+    pub(super) fn tracks_expression_paths(&self) -> bool {
+        self.current.is_some()
+            || self.scopes[self.function_base..].iter().any(|scope| {
+                scope
+                    .values()
+                    .any(|binding| binding.is_some_and(Binding::is_response))
+            })
+    }
+
     pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
         self.record_batch_return(stmt);
         if let Some(value) = &stmt.argument {
@@ -28,8 +36,8 @@ impl FlowIndex {
 
     fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
-            self.visit_expression(value);
-            self.record_returned_property(self.returned_property(value));
+            let property = self.visit_return_property_value(value);
+            self.record_returned_property(property);
             return;
         };
         let mut properties = FxHashMap::default();
@@ -53,23 +61,25 @@ impl FlowIndex {
                     continue;
                 }
             }
-            self.visit_object_property_kind(entry);
             match entry {
                 ObjectPropertyKind::ObjectProperty(prop) => {
+                    self.visit_property_key(&prop.key);
+                    let property = self.visit_return_property_value(&prop.value);
                     if let Some(key) = prop_key_name(&prop.key) {
                         if key != "__proto__" || prop.shorthand || prop.key.is_computed() {
-                            properties.insert(key, self.returned_property(&prop.value));
+                            properties.insert(key, property);
                         }
                         continue;
                     }
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
+                    self.visit_object_property_kind(entry);
                     if let Some(key) = prop_key_name(&method.key) {
                         properties.remove(&key);
                         continue;
                     }
                 }
-                _ => {}
+                ObjectPropertyKind::SpreadProperty(_) => self.visit_object_property_kind(entry),
             }
             // An unknown key may overwrite a capture. Keep its name so
             // a later known property can still prove the overwrite.
@@ -79,40 +89,22 @@ impl FlowIndex {
         }
     }
 
-    fn returned_property(&self, value: &Expression<'_>) -> ReturnProperty {
-        if let Some(binding) = self.return_binding(value) {
+    fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
+        if matches!(
+            unwrap_ast(value),
+            Expression::LogicalExpression(_) | Expression::ConditionalExpression(_)
+        ) && self.tracks_expression_paths()
+        {
+            let outcomes = self.expression_value(value, true);
             return ReturnProperty {
-                bindings: vec![binding],
-                uncertain: false,
+                bindings: self.finish_expression(outcomes),
+                uncertain: true,
             };
         }
-        let mut bindings = Vec::new();
-        self.collect_possible_items(value, &mut bindings);
+        self.visit_expression(value);
         ReturnProperty {
-            bindings,
-            uncertain: true,
-        }
-    }
-
-    fn collect_possible_items(&self, value: &Expression<'_>, bindings: &mut Vec<Binding>) {
-        match unwrap_ast(value) {
-            Expression::LogicalExpression(expr) => {
-                // A DynamoDB Items array is truthy. The left operand of &&
-                // cannot return that array, since a truthy value evaluates the right.
-                if expr.operator != LogicalOperator::And {
-                    self.collect_possible_items(&expr.left, bindings);
-                }
-                self.collect_possible_items(&expr.right, bindings);
-            }
-            Expression::ConditionalExpression(expr) => {
-                self.collect_possible_items(&expr.consequent, bindings);
-                self.collect_possible_items(&expr.alternate, bindings);
-            }
-            _ => {
-                if let Some(binding @ Binding::SavedItems(_)) = self.return_binding(value) {
-                    bindings.push(binding);
-                }
-            }
+            bindings: self.return_binding(value).into_iter().collect(),
+            uncertain: false,
         }
     }
 
@@ -122,7 +114,7 @@ impl FlowIndex {
         }
     }
 
-    fn return_binding(&self, value: &Expression<'_>) -> Option<Binding> {
+    pub(super) fn return_binding(&self, value: &Expression<'_>) -> Option<Binding> {
         match unwrap_ast(value) {
             Expression::StaticMemberExpression(member) if member.property.name == "Items" => {
                 self.field(&name(&member.object)?, "Items")
@@ -146,21 +138,24 @@ impl FlowIndex {
                         state.possible_cursor_strip && state.read & CURSOR == 0;
                 }
             }
-            Binding::SavedItems(key) if self.saved_items_lack_cursor(key) => {
+            Binding::SavedItems(key) => {
+                let Some(state) = self.mutations.get(&key) else {
+                    return;
+                };
+                if state.read & CURSOR != 0 || state.attempted_cursor_read {
+                    return;
+                }
                 let response = self.calls.entry(key).or_default();
                 if uncertain {
-                    response.ambiguous_items = true;
+                    response.ambiguous_items |= state.possible_cursor_strip;
                 } else {
-                    response.loss.unread |= CURSOR;
+                    response.definite_items_return = true;
+                    if state.possible_cursor_strip {
+                        response.loss.unread |= CURSOR;
+                    }
                 }
             }
             _ => {}
         }
-    }
-
-    fn saved_items_lack_cursor(&self, key: usize) -> bool {
-        self.mutations.get(&key).is_some_and(|state| {
-            state.possible_cursor_strip && state.read & CURSOR == 0 && !state.attempted_cursor_read
-        })
     }
 }

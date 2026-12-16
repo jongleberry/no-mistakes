@@ -266,3 +266,20 @@ fn dynamodb_review_followups_check_json_snapshot() {
     );
     assert_eq!(reports["review-followups"]["exitCode"], 1);
 }
+
+#[test]
+fn dynamodb_return_certainty_check_json_snapshot() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/return-certainty");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "dynamodb_access_safety_return_certainty",
+        &[(
+            "return-certainty",
+            fixture.clone(),
+            fixture.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["return-certainty"]["exitCode"], 1);
+}

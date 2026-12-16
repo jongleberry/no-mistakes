@@ -263,3 +263,15 @@ export async function usesTruthyItemsWithoutReturningThem(strip) {
   }
   return { items, next: original.LastEvaluatedKey };
 }
+
+export async function skipsUnreachableSavedItems(strip) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { conditional: false ? items : [], logical: false && items };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}

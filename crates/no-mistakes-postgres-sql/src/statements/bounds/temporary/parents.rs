@@ -36,9 +36,9 @@ impl TemporaryRelations {
         };
         // A locally established relation ahead of pg_temp wins even when
         // the temporary namesake's lifetime is uncertain.
+        let presence = &self.state.pending_ddl.presence;
         !temp.earlier_schemas.iter().any(|schema| {
             let key = format!("{}.{name}", relation_part_key(schema));
-            let presence = &self.state.pending_ddl.presence;
             presence.get(&key).is_some_and(Presence::occupied)
         })
     }
@@ -70,12 +70,14 @@ impl TemporaryRelations {
             if self.temp_can_bind(&object_name_identity(&table.name)));
         let pending = &mut self.state.pending_ddl;
         let parents = &mut pending.parents;
+        let len = pending.changes.len();
         let edge = |parent, attached, sequence, presence| SqlParentEdge {
             original_parent: None,
+            parent_renames: Vec::new(),
             parent,
             attached,
             sequence,
-            history_len: pending.changes.len(),
+            history_len: len,
             path: (!self.state.unknown_path)
                 .then(|| self.state.search_path.clone().unwrap_or_default()),
             presence,
@@ -132,7 +134,7 @@ impl TemporaryRelations {
                             if presence.get(&new).is_some_and(Presence::occupied) {
                                 continue;
                             }
-                            rename(Arc::make_mut(parents), &name, &new);
+                            rename(Arc::make_mut(parents), &name, &new, len);
                             presence.insert(name.clone(), Presence::Absent);
                             rename::index(&mut self.state.namesakes, &new);
                             presence.insert(new, status);

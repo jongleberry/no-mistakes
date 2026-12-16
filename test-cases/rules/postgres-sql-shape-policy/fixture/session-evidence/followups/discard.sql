@@ -9,3 +9,5 @@ CREATE TABLE public.dst(LIKE pg_temp.src);
 ALTER TABLE public.dst ADD COLUMN IF NOT EXISTS flag boolean;
 SELECT count(flag) FROM public.dst;
 SELECT count(flag) FROM public.saved;
+ALTER TABLE public.dst ADD COLUMN IF NOT EXISTS number integer;
+SELECT count(number) FROM public.dst;

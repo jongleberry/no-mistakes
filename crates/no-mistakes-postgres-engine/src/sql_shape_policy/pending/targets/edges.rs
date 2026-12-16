@@ -34,7 +34,21 @@ fn endpoint(
         history.get(..edge.history_len)?,
         defaults,
     )?;
-    Some(format!("{}.{name}", relation_part_key(owner)))
+    let mut bound = original.unwrap_or(name).to_owned();
+    // A spelling may have moved on another schema's path. Only follow
+    // the paired destination when its source is this exact parent.
+    if original.is_some() {
+        for end in &edge.parent_renames {
+            let (change, prior) = history.get(..*end)?.split_last()?;
+            let rename = change.rename.as_ref()?;
+            if rename.source == bound
+                && binding::binding_at(catalog, change, defaults, prior)? == owner
+            {
+                bound = relation_part_key(&change.table);
+            }
+        }
+    }
+    Some(format!("{}.{bound}", relation_part_key(owner)))
 }
 
 #[derive(Default)]
@@ -53,13 +67,25 @@ pub(super) fn resolve(
     let mut actions = Vec::new();
     for (child, links) in links {
         if links.local {
-            result.known.entry(child.clone()).or_default().local = true;
+            // Bare CREATE used the implicit path. Its owner is independent
+            // of every subsequent INHERIT or NO INHERIT lookup.
+            let key = if relation_suffix_key(child) == child {
+                defaults
+                    .first()
+                    .filter(|schema| catalog.has_schema_inventory(schema))
+                    .map(|schema| format!("{}.{child}", relation_part_key(schema)))
+            } else {
+                Some(child.clone())
+            };
+            if let Some(key) = key {
+                result.known.entry(key).or_default().local = true;
+            }
         }
-        actions.extend(links.edges.iter().map(|edge| (child, links.local, edge)));
+        actions.extend(links.edges.iter().map(|edge| (child, edge)));
     }
     // A bare child and a qualified child can denote the same relation.
-    actions.sort_by_key(|(_, _, edge)| edge.sequence);
-    for (child, local, edge) in actions {
+    actions.sort_by_key(|(_, edge)| edge.sequence);
+    for (child, edge) in actions {
         let (Some(child), Some(parent)) = (
             endpoint(catalog, child, None, edge, defaults, history),
             endpoint(
@@ -81,7 +107,6 @@ pub(super) fn resolve(
             continue;
         };
         let resolved = result.known.entry(child).or_default();
-        resolved.local |= local;
         resolved.edges.insert(parent, edge.attached);
     }
     result

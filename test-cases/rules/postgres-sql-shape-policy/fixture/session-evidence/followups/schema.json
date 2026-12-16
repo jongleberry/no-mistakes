@@ -6,6 +6,7 @@
     "pg_catalog": [],
     "pg_temp": [],
     "analyst": [
+      "parent",
       "renamed"
     ],
     "public": [

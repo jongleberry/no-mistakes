@@ -29,7 +29,9 @@ pub(super) fn copied_columns(
     {
         Some(CopiedColumns)
     } else {
-        table.columns.is_empty().then_some(Other)
+        // A fresh pg_temp declaration bounds a guarded LIKE lookup even
+        // when none of its explicit columns match the requested name.
+        (table.columns.is_empty() || super::super::temporary_name(&table.name)).then_some(Other)
     }
 }
 

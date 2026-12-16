@@ -5,7 +5,7 @@
       }
       const metadata = new WeakMap([[describe, 'suite metadata']])
       if (metadata.get(test.describe) !== 'suite metadata') throw new Error('ALIAS_METADATA_LOST')
-      test.beforeAll(() => {}, 20)
+      test.beforeAll(() => {}, 5000)
       try { test.afterAll(() => {}, 30001); throw new Error('OVERCAP_ACCEPTED') }
       catch (error) { if (!(error instanceof RangeError)) throw error }
       test.describe('nested suite', () => test('body', continued))

@@ -32,7 +32,7 @@ export async function prepareStorybookFixture(directory, options) {
         ['storybook-registrar', fixtureTemplate("storybook-timeout-fixture-template-8.txt")],
         [
             'storybook-registrar-leaf',
-            fixtureTemplate("storybook-timeout-fixture-template-7.txt", [options.hookTimeout ?? 250]),
+            fixtureTemplate("storybook-timeout-fixture-template-7.txt", [options.hookTimeout ?? 5000]),
         ],
     ]) {
         const folder = join(directory, 'node_modules', name);

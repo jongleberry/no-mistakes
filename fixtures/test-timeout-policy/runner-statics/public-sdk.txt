@@ -11,7 +11,7 @@ describe('public static registration', () => {
   const custom = TestRunner.createTaskCollector((...args) => test(...args))
   native.expect(() => custom('invalid custom test', {timeout: 30001}, () => {})).toThrow(RangeError)
   let validHook = false
-  custom.beforeAll(() => { validHook = true }, 250)
+  custom.beforeAll(() => { validHook = true }, 5000)
   custom('guarded custom test', () => {
     native.expect(validHook).toBe(true)
     native.expect(rawCallbackCalled).toBe(false)

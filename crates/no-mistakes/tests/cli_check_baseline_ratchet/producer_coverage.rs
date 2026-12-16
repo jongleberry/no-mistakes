@@ -189,7 +189,18 @@ fn baseline_ratchet_refresh_prunes_deleted_advisory_sources_in_scope() {
         let before = fs::read(&path).unwrap();
         fs::remove_file(root.join(file)).unwrap();
         let (status, skipped) = check(root, &["--config", excluded, "--write-baseline"]);
-        assert_eq!(status, 0, "{skipped}");
+        if kind == "advisory:queues-check" {
+            // Deleting the producer also leaves the alternate config's allowPaths unused.
+            assert_eq!(status, 1, "{skipped}");
+            assert_eq!(skipped["advisories"][0]["rule"], "unused-allow-entry");
+            assert_eq!(skipped["advisories"][0]["target"], file);
+            assert_eq!(
+                skipped["baselineRatchet"]["counts"]["advisory:unused-allow-entry"]["new"], 1,
+                "{skipped}"
+            );
+        } else {
+            assert_eq!(status, 0, "{skipped}");
+        }
         assert_eq!(fs::read(&path).unwrap(), before);
         let (status, stale) = check(root, &["--config", config]);
         assert_eq!(status, 1, "{stale}");

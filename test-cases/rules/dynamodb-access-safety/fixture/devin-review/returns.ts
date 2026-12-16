@@ -146,3 +146,38 @@ export async function conditionalSwitchAssignment(mode, replace) {
   }
   return page.Items;
 }
+
+export async function conditionalBreakKeepsCursorOnContinuingArm(mode, skip) {
+  let page = await client.send(query);
+  switch (mode) {
+    case "list":
+      if (skip) {
+        page = undefined;
+        break;
+      }
+      return { items: page.Items, next: page.LastEvaluatedKey };
+    default:
+      return null;
+  }
+  return null;
+}
+
+export async function catchFallbackCanDropOriginalCursor(mode) {
+  const singlePageQuery = new QueryCommand({
+    TableName: "orders",
+    KeyConditionExpression: "pk = :pk",
+    Limit: 1,
+  });
+  let page = await client.send(query);
+  switch (mode) {
+    case "list":
+      try {
+        validate();
+      } catch {
+        page = await client.send(singlePageQuery);
+      }
+      return page.Items;
+    default:
+      return null;
+  }
+}

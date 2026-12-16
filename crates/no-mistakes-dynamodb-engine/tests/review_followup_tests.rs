@@ -105,7 +105,24 @@ fn pagination_preserves_response_origins_and_cursor_return_evidence() {
             Handled,
         ],
     );
-    assert!(operations[17..]
+    assert!(operations[17..19]
         .iter()
         .all(|op| op.ambiguous_pagination_response));
+    assert_eq!(operations[19].pagination, Handled);
+    assert!(operations[20].ambiguous_pagination_response);
+    assert_eq!(operations[21].pagination, Page::SinglePageExplicit);
+}
+
+#[test]
+fn a_braced_switch_break_does_not_leak_scopes_into_the_next_function() {
+    let operations = operations("devin-switch-crash", "returns.ts");
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].pagination, Page::ContinuationTokenDropped);
+}
+
+#[test]
+fn a_switch_break_preserves_both_possible_try_and_catch_origins() {
+    let operations = operations("devin-switch-catch", "returns.ts");
+    assert!(operations[0].ambiguous_pagination_response);
+    assert_eq!(operations[1].pagination, Page::SinglePageExplicit);
 }

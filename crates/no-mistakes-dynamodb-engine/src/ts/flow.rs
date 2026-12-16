@@ -137,7 +137,7 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
         self.conditional_depth += 1;
-        self.walk_batch_try(stmt);
+        self.visit_try_with_cursor_switch(stmt);
         self.conditional_depth -= 1;
     }
 

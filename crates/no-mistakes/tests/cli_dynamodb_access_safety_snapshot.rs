@@ -310,6 +310,8 @@ fn dynamodb_cursor_and_retry_check_json_snapshot() {
         "var-retry-guard",
         "retry-restoration",
         "devin-review",
+        "devin-switch-crash",
+        "devin-switch-catch",
     ]
     .into_iter()
     .map(|name| {

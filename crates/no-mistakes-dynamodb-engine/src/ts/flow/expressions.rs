@@ -9,7 +9,7 @@ use rustc_hash::FxHashMap;
 #[derive(Clone)]
 pub(super) struct State {
     mutations: FxHashMap<usize, crate::flow_index::Fields>,
-    bindings: Vec<FxHashMap<String, Option<Binding>>>,
+    pub(super) bindings: Vec<FxHashMap<String, Option<Binding>>>,
     paths: Vec<Path>,
     pub(super) items: Vec<Binding>,
 }

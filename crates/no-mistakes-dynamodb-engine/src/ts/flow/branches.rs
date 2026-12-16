@@ -55,8 +55,12 @@ impl FlowIndex {
         let first = self.finish_first_loop_arm(incoming);
         let mut alternate = self.expression_arm(on_false, stmt, &guard, false);
         self.join_loop_arms(stmt, first);
-        let then_returns = returns(&stmt.consequent);
-        let else_returns = stmt.alternate.as_ref().is_some_and(returns);
+        let leaves_branch = |branch: &Statement<'_>| {
+            returns(branch)
+                || (self.in_cursor_switch() && super::switch_responses::leaves_case(branch))
+        };
+        let then_returns = leaves_branch(&stmt.consequent);
+        let else_returns = stmt.alternate.as_ref().is_some_and(leaves_branch);
         // Keep scope depth intact even after a fully terminal statement.
         let outgoing = match (then_returns, else_returns) {
             (true, false) => alternate.take().or_else(|| consequent.take()),

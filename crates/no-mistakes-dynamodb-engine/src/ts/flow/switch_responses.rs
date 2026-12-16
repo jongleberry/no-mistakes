@@ -1,10 +1,12 @@
 use super::expressions::State;
 use crate::flow_index::{Binding, FlowIndex};
-use oxc_ast::ast::{Statement, SwitchStatement};
+use oxc_ast::ast::{Statement, SwitchStatement, TryStatement};
 use oxc_ast_visit::Visit;
 
 pub(crate) struct CursorSwitch {
     function_base: usize,
+    scope_depth: usize,
+    try_depth: usize,
     breaks: Vec<State>,
 }
 
@@ -24,6 +26,15 @@ impl FlowIndex {
     ) {
         if self.in_cursor_switch() {
             if let Some(owner) = self.enclosing_binding_scope(name) {
+                let frame = self.cursor_switches.last().expect("cursor switch frame");
+                let previous = self.scopes[owner].get(name).copied().flatten();
+                let value = if frame.try_depth > 0 && previous != value {
+                    // A try or catch assignment may be bypassed. Keep every
+                    // possible origin when the exceptional edge is unmodeled.
+                    self.join_response_bindings(previous, value)
+                } else {
+                    value
+                };
                 self.scopes[owner].insert(name.to_owned(), value);
             }
         }
@@ -31,23 +42,26 @@ impl FlowIndex {
 
     pub(in crate::ts) fn capture_cursor_switch_break(&mut self) {
         if self.in_cursor_switch() {
-            let state = self.expression_state();
+            let mut state = self.expression_state();
             self.install_expression_state(state.clone());
-            self.cursor_switches
+            let frame = self
+                .cursor_switches
                 .last_mut()
-                .expect("cursor switch frame")
-                .breaks
-                .push(state);
+                .expect("cursor switch frame");
+            state.bindings.truncate(frame.scope_depth);
+            frame.breaks.push(state);
         }
     }
 
     pub(in crate::ts) fn walk_cursor_switch<'a>(&mut self, stmt: &SwitchStatement<'a>) {
         self.visit_expression(&stmt.discriminant);
+        self.push();
         self.cursor_switches.push(CursorSwitch {
             function_base: self.function_base,
+            scope_depth: self.scopes.len(),
+            try_depth: 0,
             breaks: Vec::new(),
         });
-        self.push();
 
         // A direct entry sees the tests evaluated before its match. The
         // default entry sees every test and fallthrough sees none of them.
@@ -87,6 +101,19 @@ impl FlowIndex {
         self.pop();
     }
 
+    pub(super) fn visit_try_with_cursor_switch(&mut self, stmt: &TryStatement<'_>) {
+        let frame = self
+            .in_cursor_switch()
+            .then(|| self.cursor_switches.len() - 1);
+        if let Some(index) = frame {
+            self.cursor_switches[index].try_depth += 1;
+        }
+        self.walk_batch_try(stmt);
+        if let Some(index) = frame {
+            self.cursor_switches[index].try_depth -= 1;
+        }
+    }
+
     fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
         for statement in statements {
             self.visit_statement(statement);
@@ -98,7 +125,7 @@ impl FlowIndex {
     }
 }
 
-fn leaves_case(statement: &Statement<'_>) -> bool {
+pub(super) fn leaves_case(statement: &Statement<'_>) -> bool {
     match statement {
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
         Statement::BreakStatement(statement) => statement.label.is_none(),

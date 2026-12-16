@@ -21,3 +21,9 @@ fn other() {
     }
     let _ = include_str!("unrelated.txt");
 }
+
+#[test]
+fn standard_glob() {
+    use std::collections::*;
+    assert!(VecDeque::<u8>::new().is_empty());
+}

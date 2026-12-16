@@ -1,6 +1,5 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
-
 #[test]
 fn forwarded_features_select_runnable_tests_and_binaries() {
     for fixture in [

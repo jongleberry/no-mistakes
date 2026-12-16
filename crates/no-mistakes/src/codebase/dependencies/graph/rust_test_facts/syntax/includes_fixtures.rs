@@ -103,7 +103,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
 // A glob can provide an unqualified macro anywhere in its lexical scope,
 // including before the import. Its expansion can read a different file.
 fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
-    parsed.include_glob && mac.path.get_ident().is_some()
+    parsed.glob != super::imports::Glob::None && mac.path.get_ident().is_some()
 }
 
 fn record_include(parsed: &mut Parsed, mac: &Macro) {

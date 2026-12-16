@@ -7,13 +7,14 @@ use syn::visit;
 impl Parsed {
     pub(super) fn record_module(&mut self, module: &syn::ItemMod) {
         // Imports from an enclosing module are not inherited by nested modules.
-        let enclosing_glob = self.include_glob;
-        self.include_glob = module
+        let enclosing_glob = self.glob;
+        self.glob = module
             .content
             .as_ref()
-            .is_some_and(|(_, items)| items.iter().any(super::imports::is_glob_import));
+            .map(|(_, items)| super::imports::globs(items.iter()))
+            .unwrap_or_default();
         self.visit_module(module);
-        self.include_glob = enclosing_glob;
+        self.glob = enclosing_glob;
     }
 
     fn visit_module(&mut self, module: &syn::ItemMod) {

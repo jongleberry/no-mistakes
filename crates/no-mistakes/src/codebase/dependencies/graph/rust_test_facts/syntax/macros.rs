@@ -8,6 +8,11 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     if !visit_arguments(visitor, invocation) {
         visitor.unjudgeable_test_macro = true;
     } else if let Some(name) = invocation.path.get_ident() {
+        // A glob can shadow only an unqualified call in its lexical scope.
+        if visitor.glob == super::imports::Glob::Unknown {
+            visitor.unjudgeable_test_macro = true;
+            visitor.unresolved_fixture_read = true;
+        }
         visitor.macro_names.insert(name.to_string());
     }
 }
@@ -142,11 +147,10 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
         .bindings
         .iter()
         .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
-    if (parsed.unknown_glob && !parsed.macro_names.is_empty())
-        || bindings
-            .map(|b| &b.name)
-            .chain(&parsed.macro_defs)
-            .any(|name| parsed.macro_names.contains(name))
+    if bindings
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .any(|name| parsed.macro_names.contains(name))
     {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;

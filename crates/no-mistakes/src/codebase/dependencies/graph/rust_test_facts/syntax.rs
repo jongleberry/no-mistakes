@@ -32,14 +32,13 @@ pub(super) struct Parsed {
     pub(super) types: Vec<(Vec<String>, String)>,
     pub(super) bindings: Vec<Binding>,
     macro_names: crate::fx::FxHashSet<String>,
-    unknown_glob: bool,
     macro_defs: Vec<String>,
     item_include: bool,
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
     block: Option<usize>,
-    include_glob: bool,
+    glob: imports::Glob,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
     generic_types: Vec<String>,
@@ -80,7 +79,7 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
     let syntax = syn::parse_file(source)?;
     let mut parsed = Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
-        include_glob: syntax.items.iter().any(imports::is_glob_import),
+        glob: imports::globs(syntax.items.iter()),
         ..Parsed::default()
     };
     parsed.visit_file(&syntax);

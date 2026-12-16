@@ -75,6 +75,9 @@ fn eval_module(
         state.any_override_active = true;
         record_override_at(&mut state.override_at, file, 0);
     }
+    // Completion of an async dependency orders the importer, not its siblings.
+    let sync_prefix = state.sync_override_active;
+    state.sync_override_active |= summary.awaits_post_await_override;
     if info.writes.post_await_top_level {
         state.async_override_active = true;
         state.any_override_active = true;
@@ -86,12 +89,11 @@ fn eval_module(
     eval_runtime_loads(file, info, edges, state, &mut summary);
     if let Some(offset) = info.installer_call {
         record_override_at(&mut state.override_at, file, offset);
-        state.sync_override_active = true;
+        summary.awaits_post_await_override = true;
+        state.async_override_active = true;
     }
-    // This module's evaluation promise includes those writes, so later siblings do too.
-    // Earlier siblings were evaluated before this flag was set.
     if summary.awaits_post_await_override {
-        state.sync_override_active = true;
+        state.sync_override_active = sync_prefix;
     }
     state.summaries.insert(file.to_path_buf(), summary);
     summary
@@ -151,10 +153,8 @@ fn installer_call(file: &Path, graph: &DepGraph, facts: &CheckFactMap) -> Option
             };
             let ts = usable_ts(facts, &target)?;
             let id = super::value_proof::exact_local_callable(ts, &local, 0)?;
-            ts.value_flow
-                .callbacks
-                .promise_writers
-                .contains(&id)
+            (!ts.value_flow.generator_callables.contains(&id)
+                && ts.value_flow.callbacks.promise_writers.contains(&id))
                 .then_some(*offset)
         })
         .min()

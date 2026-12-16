@@ -57,7 +57,10 @@ impl ImportCollector {
     fn record_promise_resolve_write(&mut self, offset: u32) {
         let top_level = self.is_top_level_scope();
         if let Some(id) = self.current_function_id() {
-            self.value_flow.callbacks.promise_writers.insert(id);
+            let callbacks = &mut self.value_flow.callbacks;
+            if callbacks.first_await_end.get(&id).is_none_or(|end| offset < *end) {
+                callbacks.promise_writers.insert(id);
+            }
         }
         let info = &mut self.value_flow.callbacks.promise_resolve;
         info.any = true;
@@ -91,7 +94,9 @@ impl ImportCollector {
 }
 
 fn module_has_top_level_exec(program: &Program<'_>) -> bool {
-    !program.body.iter().all(|stmt| is_pure_top_level_statement(stmt) || passive_startup(stmt))
+    let arrows = startup_arrows(program);
+    !program.body.iter().all(|stmt| is_pure_top_level_statement(stmt)
+        || passive_startup(stmt) || passive_registry(stmt, &arrows))
 }
 
 fn is_pure_top_level_statement(statement: &Statement<'_>) -> bool {
@@ -168,7 +173,6 @@ fn is_pure_initializer(expression: &Expression<'_>) -> bool {
         | Expression::NullLiteral(_)
         | Expression::BigIntLiteral(_)
         | Expression::RegExpLiteral(_) => true,
-        Expression::LogicalExpression(logical) => passive_promise_fallback(logical),
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
         Expression::ClassExpression(class) => is_pure_class(class),
         Expression::ObjectExpression(object) => object.properties.iter().all(|prop| match prop {

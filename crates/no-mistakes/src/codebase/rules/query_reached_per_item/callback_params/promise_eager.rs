@@ -33,5 +33,7 @@ fn eager_offset(ts: &TsFileFacts, id: CallableId, end: u32) -> Option<u32> {
         }
         last = Some(call.end.max(last.unwrap_or(0)));
     }
-    last
+    // A static sibling may run while the calling module is suspended.
+    last.filter(|offset| flow.callbacks.promise_resolve.first_top_level_await
+        .is_none_or(|boundary| *offset <= boundary))
 }

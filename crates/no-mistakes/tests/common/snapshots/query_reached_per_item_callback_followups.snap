@@ -185,6 +185,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/import-before-entry.mts:7)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/post-await-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "src/post-await-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/post-await-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
         }
       ],
       "codebase": [],
@@ -245,15 +263,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (Promise.resolve(clean) ?? ((id: string) => write(id))));",
           "target": "postgres: run → runBatch → callback (src/in-fn-entry.mts:9) → run/<anonymous:1> → write"
-        },
-        {
-          "file": "src/post-await-entry.mts",
-          "import": "runBatch",
-          "line": 12,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/post-await-entry.mts:7) → registry/<anonymous:1> → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await runBatch(rows, await registry.cb);",
-          "target": "postgres: run → runBatch → callback (src/post-await-entry.mts:7) → registry/<anonymous:1> → write"
         },
         {
           "file": "src/trigger-entry.mts",

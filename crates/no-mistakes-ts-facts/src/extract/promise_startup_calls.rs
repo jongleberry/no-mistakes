@@ -99,7 +99,10 @@ fn collect_startup_import_calls(program: &Program<'_>, out: &mut Vec<(String, St
 
 // A registry's own Promise.resolve lookup does not invoke its installer.
 // Keep calls with computed arguments or executable fallbacks opaque.
-fn passive_promise_fallback(logical: &oxc_ast::ast::LogicalExpression<'_>) -> bool {
+fn passive_promise_fallback(
+    logical: &oxc_ast::ast::LogicalExpression<'_>,
+    arrows: &FxHashSet<&str>,
+) -> bool {
     let Expression::CallExpression(call) = &logical.left else {
         return false;
     };
@@ -110,9 +113,48 @@ fn passive_promise_fallback(logical: &oxc_ast::ast::LogicalExpression<'_>) -> bo
         && call
             .arguments
             .iter()
-            .all(|arg| matches!(arg.as_expression(), Some(Expression::Identifier(_))))
+            .all(|arg| matches!(arg.as_expression(), Some(Expression::Identifier(id)) if arrows.contains(id.name.as_str())))
         && matches!(
             &logical.right.get_inner_expression(),
             Expression::ArrowFunctionExpression(_)
         )
+}
+
+
+// Promise resolution reads then synchronously. Only a fresh local arrow in
+// an otherwise passive module rules out an argument with an executable getter.
+fn startup_arrows<'a>(program: &'a Program<'_>) -> FxHashSet<&'a str> {
+    let mut arrows = FxHashSet::default();
+    for statement in &program.body {
+        let Statement::VariableDeclaration(decl) = statement else { continue };
+        if decl.kind == VariableDeclarationKind::Const {
+            for item in &decl.declarations {
+                if let (BindingPattern::BindingIdentifier(id), Some(Expression::ArrowFunctionExpression(_))) =
+                    (&item.id, &item.init)
+                {
+                    arrows.insert(id.name.as_str());
+                }
+            }
+        }
+    }
+    arrows
+}
+
+fn passive_registry(stmt: &Statement<'_>, arrows: &FxHashSet<&str>) -> bool {
+    let decl = match stmt {
+        Statement::VariableDeclaration(decl) => decl,
+        Statement::ExportDeclaration(export) => {
+            let Declaration::VariableDeclaration(decl) = &export.declaration else { return false };
+            decl
+        }
+        _ => return false,
+    };
+    decl.kind == VariableDeclarationKind::Const && decl.declarations.iter().all(|item| {
+        matches!(item.id, BindingPattern::BindingIdentifier(_)) &&
+        matches!(&item.init, Some(Expression::ObjectExpression(obj)) if obj.properties.iter().all(|prop| {
+            matches!(prop, ObjectPropertyKind::ObjectProperty(p) if !p.key.is_computed() &&
+                (is_pure_initializer(&p.value) || matches!(&p.value, Expression::LogicalExpression(expr)
+                    if passive_promise_fallback(expr, arrows))))
+        }))
+    })
 }

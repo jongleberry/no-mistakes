@@ -112,6 +112,11 @@ fn query_reached_per_item_chunk_mapper_results_check_json_snapshot() {
 #[test]
 fn query_reached_per_item_startup_defaults_check_json_snapshot() {
     let cases = [
+        "default-reused",
+        "init-suspended",
+        "init-sibling",
+        "init-deferred",
+        "init-getter",
         "init-static-call",
         "init-runtime-call",
         "init-eager-order",

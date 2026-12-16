@@ -55,6 +55,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "default-reused": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "pages.mts",
+          "line": 1,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file query-reached-per-item: keyset pagination within a single request",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via fallback → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function fallback({ page = load(write) }) {",
+          "target": "postgres: fallback → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "init-bin-entry": {
     "exitCode": 1,
     "report": {
@@ -91,6 +122,65 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);",
           "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-deferred": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "delayed-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "delayed-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (delayed-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "generator-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "generator-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (generator-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "immediate-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (immediate-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (immediate-entry.mts:7) → registry/<anonymous:1> → write"
         }
       ],
       "warnings": []
@@ -187,6 +277,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "init-getter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "active-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "init-runtime-call": {
     "exitCode": 1,
     "report": {
@@ -228,6 +359,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "init-sibling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "early-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "early-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (early-entry.mts:7)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "late-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (late-entry.mts:7) → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → callback (late-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "init-static-call": {
     "exitCode": 1,
     "report": {
@@ -264,6 +436,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);",
           "target": "postgres: run → runBatch → callback (active-entry.mts:7) → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "init-suspended": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "batch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "idle-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
+            }
+          ],
+          "file": "idle-entry.mts",
+          "import": "batch",
+          "line": 9,
+          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "paused-entry.mts",
+          "import": "batch",
+          "line": 9,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `batch` reaches `postgres` via start → batch → callback (paused-entry.mts:4) → start/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));",
+          "target": "postgres: start → batch → callback (paused-entry.mts:4) → start/<anonymous:1> → write"
         }
       ],
       "warnings": []

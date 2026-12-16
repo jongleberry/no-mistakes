@@ -38,9 +38,17 @@ impl ImportCollector {
             .value_flow
             .callable_value_uses
             .get_or_insert_with(|| std::sync::Arc::new(fx_map()));
-        std::sync::Arc::make_mut(uses)
+        if !std::sync::Arc::make_mut(uses)
             .entry(scope)
             .or_default()
-            .insert(name.to_string());
+            .insert(name.to_string())
+        {
+            self.value_flow
+                .callbacks
+                .reused_callables
+                .entry(scope)
+                .or_default()
+                .insert(name.to_string());
+        }
     }
 }

@@ -30,7 +30,10 @@ pub struct CallbackFacts {
     pub startup_import_calls: Vec<(String, String, u32)>,
     /// Earliest suspension boundary in each callable, after evaluating its operand.
     pub first_await_end: FxHashMap<CallableId, u32>,
+    /// Writers that run before the first possible suspension on a direct call.
     pub promise_writers: FxHashSet<CallableId>,
+    /// A private callable referenced more than once may also reach an override.
+    pub reused_callables: FxHashMap<usize, FxHashSet<String>>,
     /// Callback projections keyed by call span and normalized argument index.
     pub arguments: FxHashMap<(u32, u32, usize), ValueExpression>,
     /// Normalized spread slots: `true` for expandable parameter spreads, `false` for opaque `Function.prototype.call` spreads.

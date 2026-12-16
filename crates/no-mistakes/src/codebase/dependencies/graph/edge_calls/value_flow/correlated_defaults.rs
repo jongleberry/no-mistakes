@@ -108,10 +108,21 @@ fn branch_supplies_member(
             {
                 return false;
             }
-        } else if !matches!(
-            candidate.executor(),
-            FlowValue::Unknown | FlowValue::Callable { .. }
-        ) {
+        } else if matches!(candidate.executor(), FlowValue::Unknown) {
+            // Only a private function used solely in the paired object is
+            // unavailable to an unresolved override.
+            let Some(ts) = flow.facts.get_ts_facts(target.0) else { return false };
+            let Some((scope, name, _)) = ts.callable_bindings.iter().find(|(_, _, id)| *id == target.1)
+            else { return false };
+            if ts.exported_bindings.iter().any(|binding| binding.local == *name)
+                || !ts.value_flow.callable_value_uses.as_ref()
+                    .and_then(|uses| uses.get(scope)).is_some_and(|uses| uses.contains(name))
+                || ts.value_flow.callbacks.reused_callables.get(scope)
+                    .is_some_and(|uses| uses.contains(name))
+            {
+                return false;
+            }
+        } else if !matches!(candidate.executor(), FlowValue::Callable { .. }) {
             return false;
         }
     }

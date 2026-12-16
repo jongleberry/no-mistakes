@@ -60,7 +60,7 @@ function objectReferencesReadOnly(variable) {
 
 function simpleObjectLiteral(object) {
   return (
-    object.type === "ObjectExpression" &&
+    object?.type === "ObjectExpression" &&
     object.properties.every(
       (property) => property.type === "Property" && property.kind === "init" && !property.computed,
     )

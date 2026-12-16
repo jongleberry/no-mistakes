@@ -4,10 +4,14 @@ rules:
     options:
       schemaCatalogPath: schema.json
       baselineFile: baseline.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
       sqlInclude: [queries/*.sql]
       shapes:
         - {name: materialized, select: {kind: sql-shape, shape: materialized}}
         - {name: distinct, select: {kind: sql-shape, shape: distinct}}
+        - {name: union, select: {kind: sql-shape, shape: union}}
         - {name: lateral, select: {kind: sql-shape, shape: lateral}}
         - {name: recursion, select: {kind: sql-shape, shape: recursive-cte}}
         - name: unknown

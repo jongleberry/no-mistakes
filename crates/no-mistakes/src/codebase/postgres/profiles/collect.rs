@@ -1,6 +1,6 @@
 use super::{
     scans, AnnotatedSqlProfiles, EmbeddedSqlOptions, EmbeddedSqlRuleOptions, NoMistakesConfig,
-    Path, Result,
+    Path, Result, RuleDef,
 };
 pub(super) use no_mistakes_postgres_engine::profiles::with_identifier_options;
 
@@ -37,8 +37,13 @@ pub(super) fn configured_embedded_sql_scans(
             let options: EmbeddedSqlRuleOptions = rule.try_rule_options()?;
             let profile = embedded_profile(rule_id, &options);
             // Legacy statement policies select only SQL files until executors
-            // are explicitly configured; do not request an empty TS projection.
-            if *rule_id != "postgres-sql-statement-policy" || profile.selects_executors() {
+            // are explicitly configured; catalog counts also use embedded SQL
+            // only for configured SQL shapes and a real executor selection.
+            let catalog_embedded = *rule_id != "postgres-catalog-counts"
+                || catalog_counts_scans_embedded(rule, &profile);
+            if (*rule_id != "postgres-sql-statement-policy" || profile.selects_executors())
+                && catalog_embedded
+            {
                 let annotation_seed = *rule_id == "postgres-require-query-annotation"
                     && super::annotation_effort::evaluates(config, rule)?;
                 if annotation_seed {
@@ -63,6 +68,11 @@ pub(super) fn configured_embedded_sql_scans(
     annotation_profiles.dedup();
     let profiles = grouped.keys().cloned().collect();
     Ok((profiles, annotation_profiles, grouped))
+}
+
+pub(super) fn catalog_counts_scans_embedded(rule: &RuleDef, profile: &EmbeddedSqlOptions) -> bool {
+    crate::codebase::rules::postgres_catalog_counts::sql_complexity_shapes_requested(rule)
+        && profile.selects_executors()
 }
 
 pub(super) fn embedded_profile(

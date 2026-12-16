@@ -5,6 +5,8 @@ use crate::codebase::postgres::statements::StatementPolicySources;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod demand;
+
 pub(super) fn collect(
     root: &Path,
     files: &[PathBuf],
@@ -125,7 +127,8 @@ pub(super) fn collect(
                     .map_err(preparation_error);
                 out.fragments.insert((path.clone(), profile.clone()), entry);
             }
-            if !plan.postgres_dml && !plan.postgres_variants && !plan.baseline_ratchet {
+            let projection = demand::for_profile(plan, scans);
+            if !projection.statements_requested {
                 continue;
             }
             let entry = file
@@ -136,7 +139,7 @@ pub(super) fn collect(
                     let statements = super::super::collect::dml::embedded_call_facts_with_policy(
                         file,
                         plan.postgres_bounds,
-                        !plan.postgres_dml && !plan.baseline_ratchet,
+                        projection.variants_only,
                         demand,
                         StatementPolicySources {
                             collect_lock_inventory: plan.postgres_lock_inventory,
@@ -146,7 +149,7 @@ pub(super) fn collect(
                             collect_index_probes: plan.postgres_index_probes,
                             collect_body_bounds: plan.postgres_body_bounds,
                             collect_lookup_steps: profile.track_lookup_key_bindings,
-                            collect_plan_queries: plan.postgres_query_complexity,
+                            collect_plan_queries: projection.collect_plan_queries,
                             collect_grouping: plan.postgres_grouping,
                             ..Default::default()
                         },

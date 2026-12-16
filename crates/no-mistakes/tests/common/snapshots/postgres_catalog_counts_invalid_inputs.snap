@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "missing-sql-include": {
     "exitCode": 2,
-    "stderr": "error: missing-sql-include.yml:4: postgres-catalog-counts option sqlInclude: select SQL files for SQL count shapes\n"
+    "stderr": "error: missing-sql-include.yml:4: postgres-catalog-counts option sqlInclude: select SQL files for SQL count shapes, or configure executor selection for embedded SQL\n"
   },
   "ordering-catalog": {
     "exitCode": 1,
@@ -149,5 +149,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "outside-baseline": {
     "exitCode": 2,
     "stderr": "error: outside-baseline.yml:6: postgres-catalog-counts option baselineFile: expected a repository-relative path\n"
+  },
+  "unknown-option": {
+    "exitCode": 2,
+    "stderr": "error: unknown-option.yml:7: invalid options for rule `postgres-catalog-counts` at options.executorFactoryName: unknown field `executorFactoryName`, expected one of `include`, `exclude`, `schemaCatalogPath`, `baselineFile`, `sqlInclude`, `shapes`, `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`, `executorOptions`, `trustedSqlTags`, `unanalyzableSql`\n"
   }
 }

@@ -92,6 +92,8 @@ pub(crate) fn prepare_rule_sql_facts(
                 "postgres-sql-statement-policy" | "postgres-catalog-counts"
             )
         }) && super::plan::query_complexity_requested(config),
+        postgres_embedded_query_complexity: rule_ids.contains(&"postgres-catalog-counts")
+            && super::plan::embedded_query_complexity_requested(config)?,
         postgres_sql_failure_lines: rule_ids.contains(&"postgres-catalog-counts")
             && super::plan::sql_failure_lines_requested(config),
         postgres_bounds: rule_ids.contains(&"postgres-bounded-statements"),

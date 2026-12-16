@@ -1,55 +1,107 @@
 use super::options::{Kind, Shape};
-use no_mistakes_postgres_engine::SqlSchemaFileFacts;
+use no_mistakes_postgres_engine::{SqlSchemaFileFacts, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::SqlQueryComplexity;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 pub(super) fn objects(
     root: &Path,
     files: &[&SqlSchemaFileFacts],
+    embedded_files: &[&SqlStatementFileFacts],
     shape: &Shape,
 ) -> Option<BTreeSet<String>> {
-    let names = match shape.kind {
-        Kind::SqlShape { shape: kind } => occurrences(root, files, |file| query_lines(file, kind)),
-        Kind::SqlUnanalyzable => occurrences(root, files, |file| {
-            file.unanalyzable_sql_lines
-                .iter()
-                .copied()
-                .enumerate()
-                .collect()
-        }),
+    let mut rows = Vec::new();
+    let mut ordinals = BTreeMap::<PathBuf, usize>::new();
+    match shape.kind {
+        Kind::SqlShape { shape: kind } => {
+            for file in files {
+                query_rows(
+                    &mut rows,
+                    &mut ordinals,
+                    &file.path,
+                    &file.complex_queries,
+                    kind,
+                );
+            }
+            for file in embedded_files {
+                embedded_query_rows(&mut rows, &mut ordinals, &file.path, file, kind);
+            }
+        }
+        Kind::SqlUnanalyzable => {
+            for file in files {
+                failure_rows(
+                    &mut rows,
+                    &mut ordinals,
+                    &file.path,
+                    file.unanalyzable_sql_lines.iter().copied(),
+                );
+            }
+        }
         _ => return None,
-    };
+    }
     Some(
-        names
+        occurrences(root, rows)
             .into_iter()
             .filter(|name| !shape.exclude.iter().any(|pattern| pattern.is_match(name)))
             .collect(),
     )
 }
 
-fn occurrences(
-    root: &Path,
-    files: &[&SqlSchemaFileFacts],
-    lines: impl Fn(&SqlSchemaFileFacts) -> Vec<(usize, usize)>,
-) -> Vec<String> {
-    files
-        .iter()
-        .flat_map(|file| {
-            let path = relative_slash_path(root, &file.path);
-            lines(file)
-                .into_iter()
-                .map(move |(index, line)| format!("{path}:{line}#{}", index + 1))
-        })
-        .collect()
+fn next_ordinal(ordinals: &mut BTreeMap<PathBuf, usize>, path: &Path) -> usize {
+    let ordinal = ordinals.entry(path.to_path_buf()).or_insert(0);
+    *ordinal += 1;
+    *ordinal
 }
 
-fn query_lines(file: &SqlSchemaFileFacts, kind: SqlQueryComplexity) -> Vec<(usize, usize)> {
-    file.complex_queries
-        .iter()
-        .enumerate()
-        .filter_map(|(index, query)| query.kinds.contains(&kind).then_some((index, query.line)))
+fn query_rows(
+    rows: &mut Vec<(PathBuf, usize, usize)>,
+    ordinals: &mut BTreeMap<PathBuf, usize>,
+    path: &Path,
+    queries: &[no_mistakes_postgres_sql::SqlComplexQuery],
+    kind: SqlQueryComplexity,
+) {
+    for query in queries {
+        let ordinal = next_ordinal(ordinals, path);
+        if query.kinds.contains(&kind) {
+            rows.push((path.to_path_buf(), query.line, ordinal));
+        }
+    }
+}
+
+fn embedded_query_rows(
+    rows: &mut Vec<(PathBuf, usize, usize)>,
+    ordinals: &mut BTreeMap<PathBuf, usize>,
+    path: &Path,
+    file: &SqlStatementFileFacts,
+    kind: SqlQueryComplexity,
+) {
+    for plan in &file.plan_queries {
+        let ordinal = next_ordinal(ordinals, path);
+        if plan.query.kinds.contains(&kind) {
+            rows.push((path.to_path_buf(), plan.query.line, ordinal));
+        }
+    }
+}
+
+fn failure_rows(
+    rows: &mut Vec<(PathBuf, usize, usize)>,
+    ordinals: &mut BTreeMap<PathBuf, usize>,
+    path: &Path,
+    lines: impl Iterator<Item = usize>,
+) {
+    for line in lines {
+        let ordinal = next_ordinal(ordinals, path);
+        rows.push((path.to_path_buf(), line, ordinal));
+    }
+}
+
+fn occurrences(root: &Path, rows: Vec<(PathBuf, usize, usize)>) -> Vec<String> {
+    rows.into_iter()
+        .map(|(path, line, ordinal)| {
+            let path = relative_slash_path(root, &path);
+            format!("{path}:{line}#{ordinal}")
+        })
         .collect()
 }
 

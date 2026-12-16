@@ -168,3 +168,35 @@ fn demand_profiles_respect_test_helper_scopes_and_skip_non_sources() {
         );
     }
 }
+
+#[test]
+fn catalog_counts_demands_typescript_only_for_embedded_sql_shapes() {
+    let root = repository().join("test-cases/rules/postgres-catalog-counts/fixture/sql-triggers");
+    let candidates = vec![root.join("src/embedded.ts")];
+    for (executor_options, expected) in [
+        ("", Vec::new()),
+        (
+            "      importSpecifier: '@example/db'
+",
+            vec![root.join("src/embedded.ts")],
+        ),
+    ] {
+        let config: NoMistakesConfig = serde_yaml::from_str(&format!(
+            r#"
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+{executor_options}      sqlInclude: [queries/*.sql]
+      shapes:
+        - {{name: materialized, select: {{kind: sql-shape, shape: materialized}}}}
+"#
+        ))
+        .unwrap();
+        assert_eq!(
+            super::files(&root, &config, "postgres-catalog-counts", &candidates, None,).unwrap(),
+            expected,
+            "{executor_options}"
+        );
+    }
+}

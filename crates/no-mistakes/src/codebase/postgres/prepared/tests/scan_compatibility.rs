@@ -43,3 +43,48 @@ fn unspecified_and_empty_profile_scans_keep_direct_plan_projections() {
             .is_empty());
     }
 }
+
+#[test]
+fn catalog_counts_complexity_projects_only_catalog_count_scans() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-catalog-counts/fixture/sql-triggers"),
+    );
+    let path = root.join("src/embedded.ts");
+    let counts = EmbeddedSqlOptions::configured("@example/db", &["query".into()]);
+    let other = EmbeddedSqlOptions::configured("@example/other", &["query".into()]);
+    let scan = |rule_id| {
+        crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan::new(rule_id, &[], &[])
+            .unwrap()
+    };
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![counts.clone(), other.clone()],
+        postgres_embedded_query_complexity: true,
+        embedded_sql_rule_ids: [
+            (counts.clone(), vec![scan("postgres-catalog-counts")]),
+            (other.clone(), vec![scan("postgres-no-offset")]),
+        ]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+    let sources = crate::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        vec![path.clone()],
+        vec![],
+        plan,
+        None,
+        sources,
+    );
+    let statements = facts.postgres_statements(&path, Some(&counts)).unwrap();
+    assert!(statements.iter().any(|file| {
+        file.plan_queries.iter().any(|plan| {
+            plan.query
+                .kinds
+                .contains(&no_mistakes_postgres_sql::SqlQueryComplexity::Materialized)
+        })
+    }));
+    assert!(facts.postgres_statements(&path, Some(&other)).is_err());
+}

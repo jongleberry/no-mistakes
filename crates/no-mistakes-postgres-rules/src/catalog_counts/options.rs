@@ -74,6 +74,10 @@ impl Shape {
     pub fn requires_sql(&self) -> bool {
         matches!(self.kind, Kind::SqlShape { .. } | Kind::SqlUnanalyzable)
     }
+
+    pub fn is_sql_shape(&self) -> bool {
+        matches!(self.kind, Kind::SqlShape { .. })
+    }
 }
 
 pub(super) fn compile_shape(shape: ShapeOptions) -> Result<Shape> {

@@ -33,7 +33,10 @@ pub(super) fn files(
 ) -> Result<Vec<PathBuf>> {
     let mut demanded = BTreeSet::new();
     for (ordinal, rule) in config.rule_applications(consumer).into_iter().enumerate() {
-        if consumer == "postgres-sql-statement-policy" {
+        if matches!(
+            consumer,
+            "postgres-sql-statement-policy" | "postgres-catalog-counts"
+        ) {
             let scoped = NoMistakesConfig {
                 rules: vec![rule.clone()],
                 ..config.clone()

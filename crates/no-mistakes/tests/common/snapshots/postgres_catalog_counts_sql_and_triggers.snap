@@ -35,7 +35,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 1,
-          "message": "materialized: count increased from 0 to 1; added objects: queries/jobs.sql:1#1",
+          "message": "materialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1, src/embedded.ts:8#1",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH candidates AS MATERIALIZED (SELECT id FROM jobs LIMIT 100)",
           "target": "materialized"
@@ -43,7 +43,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 11,
-          "message": "lateral: count increased from 0 to 2; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2",
+          "message": "lateral: count increased from 0 to 3; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2, src/embedded.ts:17#2",
           "rule": "postgres-catalog-counts",
           "sourceLine": "CREATE VIEW lateral_jobs AS",
           "target": "lateral"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 14,
-          "message": "distinct: count increased from 0 to 2; added objects: queries/jobs.sql:14#5, queries/recovered-explain.sql:2#1",
+          "message": "distinct: count increased from 0 to 5; added objects: queries/jobs.sql:14#5, queries/recovered-explain.sql:2#1, src/embedded.ts:35#4, src/embedded.ts:43#5, src/embedded.ts:8#1",
           "rule": "postgres-catalog-counts",
           "sourceLine": "CREATE TABLE distinct_jobs AS SELECT DISTINCT id FROM jobs;",
           "target": "distinct"
@@ -59,10 +59,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries/jobs.sql",
           "line": 6,
-          "message": "recursion: count increased from 0 to 1; added objects: queries/jobs.sql:6#3",
+          "message": "recursion: count increased from 0 to 2; added objects: queries/jobs.sql:6#3, src/embedded.ts:25#3",
           "rule": "postgres-catalog-counts",
           "sourceLine": "WITH RECURSIVE jobs_path(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM jobs_path WHERE n < 3)",
           "target": "recursion"
+        },
+        {
+          "file": "queries/jobs.sql",
+          "line": 6,
+          "message": "union: count increased from 0 to 3; added objects: queries/jobs.sql:6#3, src/embedded.ts:25#3, src/embedded.ts:8#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "WITH RECURSIVE jobs_path(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM jobs_path WHERE n < 3)",
+          "target": "union"
         },
         {
           "file": "queries/named-functions.sql",
@@ -87,9 +95,89 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "rowLocks"
+        },
+        {
+          "file": "src/embedded.ts",
+          "line": 38,
+          "message": "src/embedded.ts:38: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "await query(`SELECT id FROM orders ${userInput()}`);",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
+    }
+  },
+  "embedded-ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "embedded-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/embedded.ts",
+          "line": 38,
+          "message": "src/embedded.ts:38: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "await query(`SELECT id FROM orders ${userInput()}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/embedded.ts",
+          "line": 8,
+          "message": "embeddedMaterialized: count increased from 0 to 1; added objects: src/embedded.ts:8#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "WITH recent_orders AS MATERIALIZED (",
+          "target": "embeddedMaterialized"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "embedded-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/jobs.sql",
+          "line": 1,
+          "message": "embeddedMaterialized: count increased from 0 to 2; added objects: queries/jobs.sql:1#1, src/embedded.ts:8#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "WITH candidates AS MATERIALIZED (SELECT id FROM jobs LIMIT 100)",
+          "target": "embeddedMaterialized"
+        },
+        {
+          "file": "src/embedded.ts",
+          "line": 38,
+          "message": "src/embedded.ts:38: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "await query(`SELECT id FROM orders ${userInput()}`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-catalog-counts skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
     }
   },
   "schemaless": {

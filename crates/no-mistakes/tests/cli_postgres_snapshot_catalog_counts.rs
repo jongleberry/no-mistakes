@@ -58,6 +58,7 @@ fn postgres_catalog_counts_invalid_inputs_match_snapshot() {
         "missing-sql-include",
         "missing-catalog-path",
         "invalid-sql-include",
+        "unknown-option",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture_report("postgres_catalog_counts_invalid_inputs", &cases, &[], &[]);
@@ -72,6 +73,21 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
             ("counts", root.clone(), root.join(".no-mistakes.yml")),
             ("schemaless", root.clone(), root.join("schemaless.yml")),
             ("catalog-only", root.clone(), root.join("catalog-only.yml")),
+            (
+                "embedded-only",
+                root.clone(),
+                root.join("embedded-only.yml"),
+            ),
+            (
+                "embedded-ignore",
+                root.clone(),
+                root.join("embedded-ignore.yml"),
+            ),
+            (
+                "embedded-project",
+                root.clone(),
+                root.join("embedded-project.yml"),
+            ),
         ],
         &[],
         &[],
@@ -104,9 +120,73 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
             "materialized",
             "recursion",
             "rowLocks",
+            "unanalyzable",
+            "union",
             "unknown"
         ]
     );
+    let materialized = findings
+        .iter()
+        .find(|finding| finding["target"] == "materialized")
+        .unwrap();
+    let message = materialized["message"].as_str().unwrap();
+    assert!(message.contains("queries/jobs.sql:1#1"));
+    assert!(message.contains("src/embedded.ts:8#1"));
+    let unresolvable = findings
+        .iter()
+        .find(|finding| finding["target"] == "unanalyzable")
+        .unwrap();
+    assert_eq!(unresolvable["file"], "src/embedded.ts");
+    assert_eq!(unresolvable["line"], 38);
+    let ignored = &report["embedded-ignore"];
+    assert_eq!(ignored["exitCode"], 0);
+    assert!(ignored["report"]["rules"].as_array().unwrap().is_empty());
+    let project = &report["embedded-project"];
+    assert_eq!(project["exitCode"], 1);
+    let project_materialized = project["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["target"] == "embeddedMaterialized")
+        .unwrap();
+    let project_message = project_materialized["message"].as_str().unwrap();
+    assert!(project_message.contains("queries/jobs.sql:1#1"));
+    assert!(project_message.contains("src/embedded.ts:8#1"));
+}
+
+#[test]
+fn postgres_catalog_counts_embedded_advise_match_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "fixture", "sql-triggers");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts_embedded_advise",
+        &[("advise", root.clone(), root.join("embedded-advise.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let advise = &report["advise"];
+    assert_eq!(advise["exitCode"], 0);
+    assert_eq!(advise["report"]["rules"].as_array().unwrap().len(), 0);
+    let verdicts = advise["report"]["sqlVerdicts"].as_array().unwrap();
+    assert_eq!(verdicts.len(), 1);
+    assert_eq!(verdicts[0]["rule"], "postgres-catalog-counts");
+    assert_eq!(verdicts[0]["status"], "abstain");
+    assert_eq!(verdicts[0]["advisory"], true);
+    assert_eq!(verdicts[0]["application"]["index"], 0);
+}
+
+#[test]
+fn postgres_catalog_counts_embedded_advise_without_verdicts_match_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "fixture", "sql-triggers");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts_embedded_advise_without_verdicts",
+        &[("advise", root.clone(), root.join("embedded-advise.yml"))],
+        &[],
+        &[],
+    );
+    let advise = &report["advise"];
+    assert_eq!(advise["exitCode"], 0);
+    assert_eq!(advise["report"]["rules"].as_array().unwrap().len(), 0);
+    assert_eq!(advise["report"]["advisories"].as_array().unwrap().len(), 1);
 }
 
 #[test]

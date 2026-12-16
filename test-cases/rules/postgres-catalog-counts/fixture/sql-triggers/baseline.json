@@ -1,6 +1,7 @@
 {
   "materialized": [],
   "distinct": [],
+  "union": [],
   "lateral": [],
   "recursion": [],
   "unknown": [],

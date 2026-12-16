@@ -1,6 +1,6 @@
 //! Compare prepared migration and catalog objects with a saved count baseline.
 use anyhow::Result;
-use no_mistakes_postgres_engine::{SchemaCatalog, SqlSchemaFileFacts};
+use no_mistakes_postgres_engine::{SchemaCatalog, SqlSchemaFileFacts, SqlStatementFileFacts};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -50,19 +50,32 @@ fn catalog_inputs_skipped(catalog: &SchemaCatalog, shape: &options::Shape) -> bo
     }
 }
 
-pub fn compare(
-    root: &Path,
-    catalog: &SchemaCatalog,
-    sql: &[&SqlSchemaFileFacts],
-    shapes: Vec<options::Shape>,
-    mut previous: BTreeMap<String, BTreeSet<String>>,
-    schema_catalog_path: &str,
-    baseline_file: &Path,
-) -> Result<Vec<RuleFinding>> {
+pub struct CompareInputs<'a> {
+    pub root: &'a Path,
+    pub catalog: &'a SchemaCatalog,
+    pub sql: &'a [&'a SqlSchemaFileFacts],
+    pub embedded_sql: &'a [&'a SqlStatementFileFacts],
+    pub shapes: Vec<options::Shape>,
+    pub previous: BTreeMap<String, BTreeSet<String>>,
+    pub schema_catalog_path: &'a str,
+    pub baseline_file: &'a Path,
+}
+
+pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
+    let CompareInputs {
+        root,
+        catalog,
+        sql,
+        embedded_sql,
+        shapes,
+        mut previous,
+        schema_catalog_path,
+        baseline_file,
+    } = inputs;
     let mut findings = Vec::new();
     for shape in shapes {
         let before = previous.remove(&shape.name).unwrap_or_default();
-        let sql_objects = sql_counts::objects(root, sql, &shape);
+        let sql_objects = sql_counts::objects(root, sql, embedded_sql, &shape);
         let sql_shape = sql_objects.is_some();
         let after = match sql_objects {
             Some(objects) => objects,

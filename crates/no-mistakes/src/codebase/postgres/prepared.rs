@@ -65,6 +65,7 @@ pub(crate) fn prepare(
     if plan.postgres_dml
         || plan.postgres_fragments
         || plan.postgres_variants
+        || plan.postgres_embedded_query_complexity
         || plan.baseline_ratchet
     {
         batches::collect(root, files, sources, plan, facts, demand, &mut out);

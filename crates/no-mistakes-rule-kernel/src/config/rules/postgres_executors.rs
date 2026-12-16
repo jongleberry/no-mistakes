@@ -26,6 +26,7 @@ pub const RULE_IDS: &[&str] = &[
 
 pub const ALL_RULE_IDS: &[&str] = &[
     "postgres-no-test-state-mutation",
+    "postgres-catalog-counts",
     "postgres-bounded-statements",
     "postgres-explicit-columns",
     "postgres-generated-column-predicates",
@@ -111,6 +112,7 @@ pub const PREPARED_EMBEDDED_SQL_RULE_IDS: &[&str] = &[
     "postgres-generated-column-predicates",
     "postgres-explicit-columns",
     "postgres-no-test-state-mutation",
+    "postgres-catalog-counts",
     "postgres-bounded-statements",
     "postgres-no-offset",
     "postgres-no-transformed-uuid-predicates",

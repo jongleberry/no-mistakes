@@ -121,7 +121,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::postgres_catalog_counts::RULE_ID, |rule, _| {
-        rules::postgres_catalog_counts::options::compile(rule.strict_rule_options()?).map(drop)
+        rules::postgres_catalog_counts::options::compile_strict(rule).map(drop)
     }),
     (rules::postgres_polymorphic_target::RULE_ID, |rule, _| {
         rules::postgres_polymorphic_target::compile(

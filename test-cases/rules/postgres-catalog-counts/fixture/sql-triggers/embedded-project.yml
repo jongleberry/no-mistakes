@@ -1,0 +1,18 @@
+projects:
+  db:
+    include: ["src/**/*.ts", "queries/*.sql"]
+    postgres:
+      sqlInclude: ["queries/jobs.sql"]
+      schemaCatalogPath: schema.json
+      executors:
+        importSpecifier: "@example/db"
+        factoryNames: [transaction]
+        typeNames: [TransactionQuery]
+rules:
+  - rule: postgres-catalog-counts
+    projects: [db]
+    options:
+      baselineFile: embedded-only-baseline.json
+      sqlInclude: ["queries/jobs.sql"]
+      shapes:
+        - {name: embeddedMaterialized, select: {kind: sql-shape, shape: materialized}}

@@ -1,5 +1,7 @@
 use super::tests::parse;
 
+mod catalog_counts;
+
 #[test]
 fn effects_project_synthesizes_selectors_once() {
     let yaml = r#"

@@ -92,6 +92,7 @@ pub struct CheckFactPlan {
     pub raw_source_paths: super::FamilyPathScope,
     pub postgres_schema: bool,
     pub postgres_query_complexity: bool,
+    pub postgres_embedded_query_complexity: bool,
     pub postgres_sql_failure_lines: bool,
     pub postgres_catalog_usage: bool,
     #[doc(hidden)]

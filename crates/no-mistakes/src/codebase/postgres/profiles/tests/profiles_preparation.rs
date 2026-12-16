@@ -65,6 +65,7 @@ fn every_embedded_rule_requires_explicit_executor_selection() {
         .join("../../fixtures/postgres-facts/embedded/string-literal.ts");
     let source = std::fs::read_to_string(&path).unwrap();
     let mut ids = PREPARED_EMBEDDED_SQL_RULE_IDS.to_vec();
+    ids.retain(|id| *id != "postgres-catalog-counts");
     ids.extend([
         "postgres-idempotent-insert",
         "postgres-require-query-annotation",
@@ -95,6 +96,50 @@ fn every_embedded_rule_requires_explicit_executor_selection() {
                 .sum();
             assert_eq!(calls, expected_calls, "{rule_id}: {yaml}");
         }
+    }
+}
+
+#[test]
+fn catalog_counts_embedded_projection_does_not_request_dml_facts() {
+    let mut config = NoMistakesConfig::default();
+    config.rules.push(RuleDef {
+        rule: "postgres-catalog-counts".to_string(),
+        scope: Some(RuleScope::Repository),
+        options: serde_yaml::from_str(
+            "importSpecifier: '@example/db'\nshapes: [{name: materialized, select: {kind: sql-shape, shape: materialized}}]",
+        )
+        .unwrap(),
+        ..RuleDef::default()
+    });
+    let ids = ["postgres-catalog-counts"];
+    assert!(!prepare_requests::dml_facts_requested(
+        &config, &ids, &ids, false, false, true,
+    ));
+}
+
+#[test]
+fn catalog_counts_executor_projection_requires_a_sql_shape() {
+    for (shape, expected) in [
+        ("{name: tables, select: {kind: tables}}", false),
+        ("{name: materialized, select: {kind: sql-shape, shape: materialized}}", true),
+    ] {
+        let mut config = NoMistakesConfig::default();
+        config.rules.push(RuleDef {
+            rule: "postgres-catalog-counts".to_string(),
+            scope: Some(RuleScope::Repository),
+            options: serde_yaml::from_str(&format!(
+                "importSpecifier: '@example/db'\nshapes: [{shape}]"
+            ))
+            .unwrap(),
+            ..RuleDef::default()
+        });
+        assert_eq!(
+            !configured_embedded_sql_options(&config, &["postgres-catalog-counts"])
+                .unwrap()
+                .is_empty(),
+            expected,
+            "{shape}"
+        );
     }
 }
 

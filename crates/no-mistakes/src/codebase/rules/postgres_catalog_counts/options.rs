@@ -1,7 +1,9 @@
 use super::RULE_ID;
 use crate::codebase::postgres::{
-    compile_sql_include, normalize_schema_catalog_path, require_catalog_path, PostgresSchemaOptions,
+    compile_sql_include, normalize_schema_catalog_path, require_catalog_path,
+    embedded::ExecutorOption, EmbeddedSqlOptions, PostgresSchemaOptions, TrustedSqlTag,
 };
+use crate::codebase::rules::RuleGlobFilter;
 use crate::codebase::ts_source::is_portably_absolute_path;
 use crate::config::v2::schema::RuleDef;
 use anyhow::{ensure, Result};
@@ -15,20 +17,58 @@ use std::path::{Path, PathBuf};
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
+    include: Vec<String>,
+    exclude: Vec<String>,
     schema_catalog_path: String,
     baseline_file: String,
     sql_include: Vec<String>,
     shapes: Vec<ShapeOptions>,
+    import_specifier: String,
+    executor_names: Vec<String>,
+    extra_executor_names: Option<Vec<String>>,
+    exclude_executor_names: Vec<String>,
+    executor_factory_names: Vec<String>,
+    executor_type_names: Vec<String>,
+    executor_option_properties: Vec<String>,
+    executor_options: Vec<ExecutorOption>,
+    trusted_sql_tags: Vec<TrustedSqlTag>,
+    pub(crate) unanalyzable_sql: String,
 }
 
 pub(in crate::codebase::rules) struct Compiled {
+    pub(super) paths: RuleGlobFilter,
     pub(super) schema_catalog_path: String,
     pub(super) baseline_file: PathBuf,
     pub(super) shapes: Vec<Shape>,
     pub(super) sql: Option<PostgresSchemaOptions>,
+    pub(super) embedded: EmbeddedSqlOptions,
+    pub(super) scan_embedded: bool,
+    pub(super) fail_unanalyzable: bool,
+    pub(super) advise_unanalyzable: bool,
 }
 
-pub(in crate::codebase::rules) fn compile(configured: Options) -> Result<Compiled> {
+pub(in crate::codebase::rules) fn compile(rule: &RuleDef) -> Result<Compiled> {
+    compile_options(rule.try_rule_options()?)
+}
+
+pub(in crate::codebase::rules) fn compile_strict(rule: &RuleDef) -> Result<Compiled> {
+    compile_options(rule.strict_rule_options()?)
+}
+
+fn compile_options(configured: Options) -> Result<Compiled> {
+    let embedded = EmbeddedSqlOptions::configured(&configured.import_specifier, &configured.executor_names)
+        .with_extra_executor_names(configured.extra_executor_names.as_deref())
+        .with_exclude_executor_names(&configured.exclude_executor_names)
+        .with_scoped_executors(
+            &configured.executor_factory_names,
+            &configured.executor_type_names,
+        )
+        .with_executor_option_properties(&configured.executor_option_properties)
+        .with_executor_options(&configured.executor_options)
+        .with_trusted_sql_tags(&configured.trusted_sql_tags);
+    let scan_embedded = embedded.selects_executors();
+    let unanalyzable =
+        crate::codebase::postgres::unanalyzable_sql_mode(RULE_ID, &configured.unanalyzable_sql)?;
     require_catalog_path(RULE_ID, &configured.schema_catalog_path)?;
     let baseline_file = Path::new(&configured.baseline_file);
     ensure!(
@@ -39,13 +79,14 @@ pub(in crate::codebase::rules) fn compile(configured: Options) -> Result<Compile
         anyhow::anyhow!("{RULE_ID} option baselineFile: expected a repository-relative path")
     })?;
     let shapes = selectors::compile(configured.shapes)?;
+    let scan_embedded = scan_embedded && shapes.iter().any(Shape::is_sql_shape);
     let sql = shapes
         .iter()
         .any(Shape::requires_sql)
         .then(|| -> Result<_> {
             ensure!(
-                !configured.sql_include.is_empty(),
-                "{RULE_ID} option sqlInclude: select SQL files for SQL count shapes"
+                !configured.sql_include.is_empty() || scan_embedded,
+                "{RULE_ID} option sqlInclude: select SQL files for SQL count shapes, or configure executor selection for embedded SQL"
             );
             compile_sql_include(&configured.sql_include)?;
             Ok(PostgresSchemaOptions {
@@ -54,10 +95,15 @@ pub(in crate::codebase::rules) fn compile(configured: Options) -> Result<Compile
         })
         .transpose()?;
     Ok(Compiled {
+        paths: RuleGlobFilter::new(RULE_ID, &configured.include, &configured.exclude)?,
         schema_catalog_path: configured.schema_catalog_path,
         baseline_file,
         shapes,
         sql,
+        embedded,
+        scan_embedded,
+        fail_unanalyzable: unanalyzable == crate::codebase::postgres::UnanalyzableSqlMode::Fail,
+        advise_unanalyzable: unanalyzable == crate::codebase::postgres::UnanalyzableSqlMode::Advise,
     })
 }
 

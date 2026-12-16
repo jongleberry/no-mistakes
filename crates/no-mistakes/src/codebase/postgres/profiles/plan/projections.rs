@@ -21,6 +21,7 @@ pub(super) fn configure(
             .extend(sql_patterns(config, &["postgres-catalog-counts"])?);
     }
     plan.postgres_query_complexity |= query_complexity_requested(config);
+    plan.postgres_embedded_query_complexity |= embedded_query_complexity_requested(config)?;
     plan.postgres_sql_failure_lines |= sql_failure_lines_requested(config);
     plan.postgres_grouping |= grouping_requested(config);
     plan.postgres_bounds |= !config
@@ -52,6 +53,20 @@ fn catalog_sql_requested(config: &NoMistakesConfig) -> bool {
         .any(|rule| crate::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule))
 }
 
+pub(crate) fn embedded_query_complexity_requested(config: &NoMistakesConfig) -> Result<bool> {
+    for rule in config.rule_applications("postgres-catalog-counts") {
+        if !crate::codebase::rules::postgres_catalog_counts::sql_complexity_shapes_requested(rule) {
+            continue;
+        }
+        let options: super::super::EmbeddedSqlRuleOptions = rule.try_rule_options()?;
+        let profile = super::super::collect::embedded_profile("postgres-catalog-counts", &options);
+        if super::super::collect::catalog_counts_scans_embedded(rule, &profile) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 pub(crate) fn sql_failure_lines_requested(config: &NoMistakesConfig) -> bool {
     config
         .rule_applications("postgres-catalog-counts")
@@ -62,7 +77,12 @@ pub(crate) fn sql_failure_lines_requested(config: &NoMistakesConfig) -> bool {
 }
 
 pub(crate) fn query_complexity_requested(config: &NoMistakesConfig) -> bool {
-    catalog_sql_requested(config)
+    config
+        .rule_applications("postgres-catalog-counts")
+        .iter()
+        .any(|rule| {
+            crate::codebase::rules::postgres_catalog_counts::sql_complexity_shapes_requested(rule)
+        })
         || config
             .rule_applications("postgres-sql-statement-policy")
             .iter()

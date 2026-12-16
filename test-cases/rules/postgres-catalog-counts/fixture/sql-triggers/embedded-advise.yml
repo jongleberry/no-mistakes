@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: embedded-advise-baseline.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      unanalyzableSql: advise
+      shapes:
+        - {name: embeddedMaterialized, select: {kind: sql-shape, shape: materialized}}

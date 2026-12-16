@@ -28,6 +28,7 @@ pub fn has_sql_advice(config: &crate::config::v2::NoMistakesConfig) -> bool {
     const RULES: &[&str] = &[
         "postgres-no-test-state-mutation",
         "postgres-bounded-statements",
+        "postgres-catalog-counts",
         "postgres-conflict-ordering",
         "postgres-explicit-columns",
         "postgres-generated-column-predicates",
@@ -61,3 +62,6 @@ pub fn has_sql_advice(config: &crate::config::v2::NoMistakesConfig) -> bool {
         })
     })
 }
+
+#[cfg(test)]
+mod tests;

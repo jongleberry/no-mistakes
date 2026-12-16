@@ -37,9 +37,12 @@ pub(super) fn dml_facts_requested(
             }))
         || low_sql
         || (has_profiles
-            && dml_ids
-                .iter()
-                .any(|id| !matches!(*id, "postgres-require-query-annotation")))
+            && dml_ids.iter().any(|id| {
+                !matches!(
+                    *id,
+                    "postgres-require-query-annotation" | "postgres-catalog-counts"
+                )
+            }))
 }
 
 pub(super) fn prepare_low_sql_plan(

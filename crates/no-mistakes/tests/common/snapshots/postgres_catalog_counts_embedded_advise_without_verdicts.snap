@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/embedded.ts",
+          "line": 38,
+          "message": "src/embedded.ts:38: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT id FROM orders sql_placeholder_1\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "await query(`SELECT id FROM orders ${userInput()}`);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

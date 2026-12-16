@@ -89,6 +89,7 @@ pub fn sql_policy_rule(rule: &str) -> bool {
     matches!(
         rule,
         "postgres-bounded-statements"
+            | "postgres-catalog-counts"
             | "postgres-conflict-ordering"
             | "postgres-explicit-columns"
             | "postgres-generated-column-predicates"

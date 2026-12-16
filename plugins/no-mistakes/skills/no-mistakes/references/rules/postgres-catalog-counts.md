@@ -1,5 +1,7 @@
 # `postgres-catalog-counts`
 
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+
 ## Why and when
 
 Use a checked-in baseline to review changes in catalog counts. Configure which
@@ -77,10 +79,16 @@ connection supplies facts only in categories that replay leaves unknown.
 See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 `baselineFile` is required.
-`shapes` and `exclude` default
-to empty lists. Each shape has a unique, nonempty `name` and one selector.
-Use rule-level `sqlInclude` for SQL selectors. If the rule filters select
-no matching SQL files, the rule reports a configuration finding on `sqlInclude`.
+`shapes` defaults to an empty list. Each shape has a unique, nonempty `name`
+and one selector. Top-level `include` and `exclude` globs default to empty
+lists and narrow the source files scanned for SQL selectors; a shape's own
+`exclude` regex instead filters reported object keys.
+
+Use `sqlInclude` for standalone SQL inputs to SQL selectors. Configure the
+standard PostgreSQL executor options below for embedded executor SQL. SQL shape
+selectors need at least one of those inputs; configuring neither is invalid.
+When standalone SQL is the only configured input and the rule filters select no
+matching SQL files, the rule reports a configuration finding on `sqlInclude`.
 
 | Selector | Keys counted |
 | --- | --- |
@@ -98,12 +106,22 @@ Additional selectors use parsed query and trigger-body facts.
 | --- | --- |
 | `trigger-cross-table-write` | Attached trigger functions with a direct insert, update, or delete of a relation other than the triggering table, including writes to a `MERGE` target |
 | `trigger-row-lock` | Attached trigger functions with a parsed row-locking query |
-| `sql-shape` with `shape` | Statements with `AS MATERIALIZED` CTEs (`materialized`), lateral derived tables or function table factors (`lateral`), `UNION` set operations (`union`), `SELECT DISTINCT` or `DISTINCT ON` (`distinct`), or `WITH RECURSIVE` clauses (`recursive-cte`). |
+| `sql-shape` with `shape` | Standalone statements and recoverable embedded executor statements with `AS MATERIALIZED` CTEs (`materialized`), lateral derived tables or function table factors (`lateral`), `UNION` set operations (`union`), `SELECT DISTINCT` or `DISTINCT ON` (`distinct`), or `WITH RECURSIVE` clauses (`recursive-cte`). |
 | `sql-unanalyzable` | Unanalyzable statement occurrences from standalone SQL, including quoted SQL and PL/pgSQL routine bodies |
 
-Set an explicit `sqlInclude` for either SQL selector. The rule uses the
-prepared standalone SQL facts for matching paths. Its keys contain the
-relative file path, the starting line, and an occurrence number. Trigger
+Set an explicit `sqlInclude` when either SQL selector should count standalone
+SQL. The rule uses the prepared standalone SQL facts for matching paths.
+`sql-shape` also uses the request's prepared embedded-SQL facts for recoverable
+SQL in executor calls selected by the standard PostgreSQL options, including
+`importSpecifier`, `executorNames`, `extraExecutorNames`,
+`excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`,
+`executorOptionProperties`, `executorOptions`, and `trustedSqlTags`. Its keys
+contain the relative file path, the starting line, and an occurrence number;
+embedded keys use the physical TypeScript or JavaScript line. Unrecoverable
+embedded SQL follows the configured `unanalyzableSql` policy: the default
+`fail` reports a blocking `unanalyzable` finding, `ignore` skips it, and
+`advise` records a non-failing advisory and SQL verdict when
+`--include-sql-verdicts` is enabled. Trigger
 selectors use catalog function keys and count a body once across multiple
 trigger attachments. The PostgreSQL parser identifies direct SQL in each
 function body. Dynamic SQL and calls through other functions fall outside

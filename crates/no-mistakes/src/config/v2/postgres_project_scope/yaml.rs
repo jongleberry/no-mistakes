@@ -33,7 +33,7 @@ pub(super) fn string_list(value: Option<&Value>, rule: &str, key: &str) -> Resul
         .collect()
 }
 
-/// Catalog rules deny unknown fields and only read `schemaCatalogPath`.
+/// Catalog-only rules deny unknown fields and only read `schemaCatalogPath`.
 pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) -> bool {
     if !matches!(
         rule,
@@ -42,7 +42,6 @@ pub(super) fn write_catalog_only(rule: &str, options: &mut Mapping, path: &str) 
             | "postgres-column-check-constraints"
             | "postgres-polymorphic-target"
             | "postgres-relational-storage"
-            | "postgres-catalog-counts"
     ) {
         return false;
     }

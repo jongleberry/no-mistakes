@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes/tests/cli_codebase_acceptance/workspace_resolve.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "file": "packages/app/entry.ts",
+  "allResolve": false,
+  "imports": [
+    {
+      "specifier": "#plus",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#scoped",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#unicode",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#star",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#space",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#scoped-dot",
+      "kind": "static",
+      "status": "external",
+      "computed": false
+    },
+    {
+      "specifier": "#bad",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#slash",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#dot",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    },
+    {
+      "specifier": "#missing",
+      "kind": "static",
+      "status": "unresolved",
+      "computed": false
+    }
+  ],
+  "unresolved": [
+    "#bad",
+    "#slash",
+    "#dot",
+    "#missing"
+  ]
+}

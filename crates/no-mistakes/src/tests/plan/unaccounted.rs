@@ -24,6 +24,7 @@ pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
+    cargo: Option<crate::tests::configured_plan::CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {
@@ -32,25 +33,8 @@ pub(super) fn apply(
         }
         _ => false,
     };
-    // Use the same manifest exclusions and runner targets as normal selection.
-    let cargo = if enabled && args.framework == Some(crate::tests::TestFramework::Cargo) {
-        Some(crate::tests::configured_plan::build_cargo_plan_view(
-            args,
-            &prepared.root,
-            &prepared.config,
-            prepared.graph()?,
-            &discover_framework_tests_from_prepared(
-                args,
-                crate::tests::TestFramework::Cargo,
-                prepared,
-            )?,
-            &prepared.planning_changed_files(args.framework),
-        )?)
-    } else {
-        None
-    };
     let mut accounted = HashSet::new();
-    if let Some(view) = &cargo {
+    if let Some(view) = cargo.as_ref().filter(|_| enabled) {
         let graph = prepared.graph()?;
         let facts = graph.rust_test_facts();
         if !view.disabled_changes.is_empty()

@@ -1,0 +1,41 @@
+---
+source: crates/no-mistakes/tests/cargo_excluded_readers.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "a/tests/disabled.rs"
+  ],
+  "selected_tests": [],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 1,
+      "limit": null
+    }
+  ],
+  "warnings": [
+    {
+      "type": "cargo-target-unresolved",
+      "message": "No unambiguous enabled Cargo test target could be established from visible manifests for `a/tests/disabled.rs`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.",
+      "file": "a/tests/disabled.rs"
+    }
+  ],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "inventory": {
+    "scope": "repository",
+    "total_files": 6,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 6,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

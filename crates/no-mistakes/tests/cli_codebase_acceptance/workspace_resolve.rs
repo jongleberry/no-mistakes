@@ -98,3 +98,24 @@ fn package_redirects_follow_load_and_decode_captures_once() {
         serde_json::to_string_pretty(&report).unwrap()
     );
 }
+
+#[test]
+fn external_names_keep_invalid_and_missing_workspace_targets_visible() {
+    let output = run_in(
+        &fixture("external-names"),
+        &[
+            "resolve-check",
+            "packages/app/entry.ts",
+            "--root",
+            ".",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    insta::assert_snapshot!(
+        "external_names",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}

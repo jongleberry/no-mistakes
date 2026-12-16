@@ -14,8 +14,9 @@ pub(crate) struct ConfiguredPlanInputs<'a> {
     pub(crate) timing: Option<&'a mut crate::impacted_checks::timing::TimingTracker>,
 }
 
-pub(crate) fn generate_configured_plan_with_prepared(
+pub(super) fn generate_configured_plan_with_prepared(
     inputs: ConfiguredPlanInputs<'_>,
+    cargo_view: &mut Option<CargoPlanView>,
 ) -> Result<TestPlan> {
     let ConfiguredPlanInputs {
         args,
@@ -32,10 +33,9 @@ pub(crate) fn generate_configured_plan_with_prepared(
         prepared,
         mut timing,
     } = inputs;
-    // Early Cargo fallbacks need the same manifest targets, without module filters.
-    let cargo_view = (framework == TestFramework::Cargo).then(|| {
+    *cargo_view = (framework == TestFramework::Cargo).then(|| {
         let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
-        build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files)
+        cargo_plan_targets::build_cargo_plan_view(args, root, config, graph, discovered_tests, changed_files)
     }).transpose()?;
     let early_outcome = crate::perf_trace::trace("tests_plan.fallback", || -> Result<_> {
         let env = configured_environment(args, framework, config)?;
@@ -96,7 +96,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
-        if let Some(view) = &cargo_view {
+        if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {
                 super::plan_finish::unresolved_cargo_target(file)
             }));

@@ -15,7 +15,9 @@ pub(crate) fn generate_plan_with_prepared(
         &[]
     };
     let matcher = GlobMatcher::new(include_glob, "includeGlob")?;
-    let mut plan = generate_plan_with_prepared_inner(args, prepared, &matcher, timing)?;
+    let mut cargo_view = None;
+    let mut plan =
+        generate_plan_with_prepared_inner(args, prepared, &matcher, &mut cargo_view, timing)?;
     crate::perf_trace::trace("tests_plan.assemble", || {
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
@@ -41,7 +43,7 @@ pub(crate) fn generate_plan_with_prepared(
         if !matcher.is_empty() {
             retain_include_glob(&mut plan, &matcher);
         }
-        super::unaccounted::apply(args, prepared, &mut plan)?;
+        super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
         super::super::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);

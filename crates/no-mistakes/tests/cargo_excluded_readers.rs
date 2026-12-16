@@ -44,3 +44,18 @@ fn disabled_reader_scope_keeps_opaque_inputs() {
         serde_json::to_string_pretty(&plan).unwrap()
     );
 }
+
+#[test]
+fn cargo_view_reuse_preserves_fallback_and_disabled_target_diagnostics() {
+    let root = cargo_workspace_fixture().with_file_name("view-reuse");
+    for (case, file) in [
+        ("input", "a/input.txt"),
+        ("disabled", "a/tests/disabled.rs"),
+    ] {
+        let plan = plan_cargo_in(&root, &["--environment", "ci", "--changed-file", file]);
+        insta::assert_snapshot!(
+            format!("view_{case}"),
+            serde_json::to_string_pretty(&plan).unwrap()
+        );
+    }
+}

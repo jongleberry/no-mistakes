@@ -1,0 +1,15 @@
+{
+  "name": "local+app",
+  "imports": {
+    "#plus": "foo+bar",
+    "#scoped": "@team+tools/legacy!(v2)/feature",
+    "#unicode": "café",
+    "#star": "legacy*name",
+    "#space": "legacy name",
+    "#scoped-dot": "@team/.legacy",
+    "#bad": "foo%2Bbar",
+    "#slash": "foo\\bar",
+    "#dot": ".hidden",
+    "#missing": "local+app/missing"
+  }
+}

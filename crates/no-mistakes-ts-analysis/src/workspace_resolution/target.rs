@@ -97,29 +97,26 @@ fn target_path(path: &str) -> Option<String> {
 // Only a syntactically valid package redirect can leave the workspace.
 // A matched but malformed imports key must still fail resolve-check.
 fn external_package_name(target: &str) -> Option<String> {
-    let (name, _) = package_name_and_subpath(target)?;
-    let valid_name = name
-        .strip_prefix('@')
-        .unwrap_or(&name)
-        .split('/')
-        .all(|part| {
-            !part.is_empty()
-                && !part.starts_with('.')
-                && part
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"-._~".contains(&b))
-        });
-    (valid_name
-        && !target.contains(['?', '#', ':', '*'])
-        && !target.contains(char::is_whitespace)
-        && valid_segments(target)
-        && target.split('/').all(|part| {
+    let (name, subpath) = package_name_and_subpath(target)?;
+    // Node checks the complete package name, including the scope. Keep
+    // encoded separators and malformed subpaths out of external redirects.
+    let valid_name = !name.contains(['%', '\\', '?', '#'])
+        && !name.contains(char::is_control)
+        && name.split('/').all(|part| !matches!(part, "" | "." | ".."));
+    (valid_name && subpath.as_deref().is_none_or(valid_external_subpath)).then_some(name)
+}
+
+fn valid_external_subpath(subpath: &str) -> bool {
+    let path = subpath.strip_prefix("./").unwrap_or(subpath);
+    !subpath.contains(['?', '#', ':', '*'])
+        && !subpath.contains(char::is_whitespace)
+        && valid_segments(path)
+        && path.split('/').all(|part| {
             !part.is_empty()
                 && percent_encoding::percent_decode_str(part)
                     .decode_utf8()
                     .is_ok_and(|s| !s.contains(['/', '\\', '\0']))
-        }))
-    .then_some(name)
+        })
 }
 
 impl IndexedWorkspaceMap {

@@ -1,0 +1,104 @@
+---
+source: crates/no-mistakes/tests/cargo_excluded_readers.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "a/input.txt"
+  ],
+  "unaccounted_changed_files": [
+    "a/input.txt"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "a/tests/smoke.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "*all*",
+          "path": [
+            "*all*",
+            "a/tests/smoke.rs"
+          ],
+          "via": [
+            "unaccounted"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "a",
+          "project": "reader",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "a/Cargo.toml",
+            "-p",
+            "reader",
+            "--test",
+            "smoke"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 1,
+      "limit": null
+    },
+    {
+      "type": "unaccounted",
+      "selected": [
+        "a/tests/smoke.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "Unaccounted changed files triggered selection of all eligible tests: a/input.txt",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": "a",
+      "project": "reader",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "a/Cargo.toml",
+        "-p",
+        "reader",
+        "--test",
+        "smoke"
+      ],
+      "test_files": [
+        "a/tests/smoke.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 6,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 6,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

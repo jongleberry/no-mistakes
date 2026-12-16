@@ -34,12 +34,13 @@ fn generate_plan_with_prepared_inner(
     args: &PlanArgs,
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
     include_glob: &GlobMatcher,
+    cargo_view: &mut Option<super::configured_plan::CargoPlanView>,
     timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let root = &prepared.root;
     let collected = &prepared.collected;
     if let Some(framework) = args.framework {
-        return framework::generate_framework_plan(args, prepared, framework, timing);
+        return framework::generate_framework_plan(args, prepared, framework, cargo_view, timing);
     }
 
     let changed_files = prepared.planning_changed_files(None);

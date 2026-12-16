@@ -7,6 +7,7 @@ pub(super) fn generate_framework_plan(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
+    cargo_view: &mut Option<crate::tests::configured_plan::CargoPlanView>,
     timing: Option<&mut crate::impacted_checks::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let (root, config, collected) = (&prepared.root, &prepared.config, &prepared.collected);
@@ -18,10 +19,7 @@ pub(super) fn generate_framework_plan(
             framework, prepared,
         );
     }
-    // Compute lockfile changed packages for BFS tracing in framework plans — same
-    // structure as the non-framework §4b path below. Parseable lockfile diffs no
-    // longer force an unconditional full-suite fallback; we wire the packages into
-    // the configured-plan dependencies group instead.
+    // Parseable lockfile diffs feed the configured dependencies group.
     // fallback_triggered means binary / invalid-ref / diff-only — no parseable diff available.
     // Full-suite selection still requires the effective global fallback opt-in.
     let javascript_dependencies =
@@ -133,6 +131,7 @@ pub(super) fn generate_framework_plan(
             prepared,
             timing,
         },
+        cargo_view,
     )?;
     if let Some(facts) = prepared
         .dotnet_facts()

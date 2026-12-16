@@ -156,7 +156,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     {
       "specifier": "#bad",
       "kind": "static",
-      "status": "unresolved",
+      "status": "external",
       "computed": false
     },
     {
@@ -273,7 +273,6 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "#nested",
     "#missing",
     "#only",
-    "#bad",
     "#empty-name",
     "#percent",
     "#ext/a%2fb",

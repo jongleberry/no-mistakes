@@ -83,7 +83,7 @@ function sameImport(context, variable, ref, prior) {
 
 // A closure returned from try is constructed before cleanup. Its write
 // matters only when the caller invokes it before reading the binding.
-function deferredReset(context, variable, read, fallback, live) {
+function deferredReset(context, variable, read, fallback, live, prior, definite) {
   const block = fallback.parent.parent;
   const owner = block.parent;
   if (owner?.finalizer !== block) return false;
@@ -108,20 +108,31 @@ function deferredReset(context, variable, read, fallback, live) {
       ref.identifier.range[1] <= closure.range[1],
   );
   if (!writes.length) return false;
-  if (importedValue(context, fallback.right)) {
-    // A repeated fallback is harmless only if cleanup installed the import
-    // and the closure does nothing else that could replace it.
-    const initial = variable.defs[0]?.node.init;
-    if (initial?.type !== "Literal" && (!initial || !importedValue(context, initial))) return true;
+  const origin = importedValue(context, fallback.right);
+  if (origin) {
+    // Use the value reaching cleanup, including resets after initialization.
+    const incoming = prior?.ref.writeExpr;
     if (
-      simpleWrites(variable, 3) &&
-      initial?.type === "Literal" &&
-      (fallback.operator === "??=" ? initial.value == null : !initial.value)
-    ) {
+      !incoming ||
+      prior.status !== "reached" ||
+      !definite(prior.ref, context.sourceCode.getAncestors(fallback))
+    )
+      return true;
+    const source = importedValue(context, incoming);
+    if (incoming.type !== "Literal" && source !== origin) return true;
+    const installed =
+      incoming.type === "Literal" &&
+      (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
+    if (simpleWrites(variable, 3) && (installed || source === origin)) {
       const body = closure.body;
       const only =
         body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
-      if (only?.operator === fallback.operator && only.left === writes[0].identifier) return false;
+      if (
+        only?.left === writes[0].identifier &&
+        (only.operator === fallback.operator ||
+          (only.operator === "=" && importedValue(context, only.right) === origin))
+      )
+        return false;
     }
   }
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;

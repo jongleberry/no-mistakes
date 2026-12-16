@@ -180,7 +180,7 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
     if (cleanup && cleanup !== "active") return;
     if (
       ["??=", "||="].includes(ref.writeExpr.parent.operator) &&
-      deferredReset(context, variable, read, ref.writeExpr.parent, live)
+      deferredReset(context, variable, read, ref.writeExpr.parent, live, prior, definite)
     )
       return;
     if (!cleanup && skippedFallback(entries, index, context, variable)) continue;

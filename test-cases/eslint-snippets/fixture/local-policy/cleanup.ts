@@ -146,3 +146,23 @@ export { exposed };
 (() => {
   const unusedReset = (() => { try { return () => { exposed = local; }; } finally { exposed ??= spin; } })();
 })();
+
+let reaffirmed = null;
+export { reaffirmed };
+const repeat = (() => { try { return () => { reaffirmed = spin; }; } finally { reaffirmed ??= spin; } })();
+repeat();
+
+import * as safe from "node:util";
+let namespace = safe;
+const unusedNamespace = (() => { try { return () => { namespace = local; }; } finally { namespace ??= spin; } })();
+export { namespace };
+
+let cleared = safe;
+cleared = null;
+const unusedCleared = (() => { try { return () => { cleared = local; }; } finally { cleared ??= spin; } })();
+export { cleared };
+
+let maybeNamespace = safe;
+if (unknown) maybeNamespace = null;
+const unusedMaybe = (() => { try { return () => { maybeNamespace = local; }; } finally { maybeNamespace ??= spin; } })();
+export { maybeNamespace };

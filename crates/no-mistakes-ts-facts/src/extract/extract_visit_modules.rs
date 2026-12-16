@@ -87,7 +87,7 @@ fn record_runtime_require_import(
     collector: &mut ImportCollector,
     call: &CallExpression<'_>,
     kind: ImportKind,
-    shared_edge: bool,
+    base: Option<RequireBase>,
 ) {
     let Some(first) = call.arguments.first() else {
         return;
@@ -104,7 +104,7 @@ fn record_runtime_require_import(
         }
         // A created-require binding keeps the call site, so loader rules still
         // name that callee. The literal span is the specifier fact.
-        if shared_edge {
+        if base.is_none() {
             if collector.collect_value_flow
                 && kind == ImportKind::Require
                 && collector.function_stack.is_empty()
@@ -124,11 +124,14 @@ fn record_runtime_require_import(
             }
             collector.push(&specifier, kind, call.span.start as usize);
         } else if kind == ImportKind::Require {
+            if let Some(base) = base.filter(|_| specifier.starts_with('#')) {
+                collector.namespace.facts.created_require_redirects.push((specifier.clone(), base));
+            }
             collector.namespace.facts.created_require_specifiers.push(specifier);
         }
         return;
     }
-    if shared_edge {
+    if base.is_none() {
         let specifier = expression.map_or_else(
             || "<computed>".to_string(),
             computed_import_specifier,

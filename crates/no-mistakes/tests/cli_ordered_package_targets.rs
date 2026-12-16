@@ -161,3 +161,65 @@ fn redirected_side_effect_load_does_not_consume_star_exports() {
     assert_eq!(report["exports"][0]["name"], "*");
     assert_eq!(report["exports"][0]["importers"], json!([]));
 }
+
+#[test]
+fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
+    let fixture = gitignore_fixture::materialize_saved("../importers/created-redirect");
+    let root = fixture.path();
+    let query = |file: &str, tests: bool| {
+        let mut command = super::super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
+            .current_dir(root)
+            .args(["importers", file, "--root", ".", "--json"]);
+        if tests {
+            command.arg("--tests");
+        }
+        let output = command.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let mut reports = serde_json::Map::new();
+    for (file, expected) in [
+        (
+            "core/common.cts",
+            json!([
+                "app/ambiguous.mts",
+                "app/filename.cts",
+                "app/here.mts",
+                "app/unknown.mts"
+            ]),
+        ),
+        (
+            "core/alternate.cts",
+            json!(["app/ambiguous.mts", "app/away.mts", "app/unknown.mts"]),
+        ),
+        ("core/format.cts", json!(["app/wild.mts"])),
+        ("core/esm.cts", json!([])),
+        ("app/local.cts", json!(["app/plain.ts"])),
+    ] {
+        let plain = query(file, false);
+        let mut with_tests = query(file, true);
+        assert_eq!(plain["directImporters"], expected, "{file}");
+        assert!(with_tests
+            .as_object_mut()
+            .unwrap()
+            .remove("testImpact")
+            .is_some());
+        assert_eq!(plain, with_tests, "{file}");
+        reports.insert(file.to_owned(), plain);
+    }
+    std::fs::copy(
+        root.join("app/plain-manifest.txt"),
+        root.join("app/package.json"),
+    )
+    .unwrap();
+    assert_eq!(query("app/local.cts", false), reports["app/local.cts"]);
+    insta::assert_snapshot!(
+        "created_redirects",
+        serde_json::to_string_pretty(&reports).unwrap()
+    );
+}

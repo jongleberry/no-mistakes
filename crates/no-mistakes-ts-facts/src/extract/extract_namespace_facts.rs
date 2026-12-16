@@ -88,6 +88,9 @@ pub struct NamespaceFacts {
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,
+    /// Package imports retain the loader's resolution context for reverse queries.
+    #[doc(hidden)]
+    pub created_require_redirects: Vec<(String, RequireBase)>,
     /// A runtime load through a created require without a literal specifier.
     pub computed_created_require: bool,
     /// Literal `require.resolve()` call offsets return paths rather than module values.
@@ -129,4 +132,41 @@ struct NamespaceState {
     private_namespaces: FxHashSet<String>,
     /// Nesting depth of erased type names (`typeof X`, `implements X.I`).
     type_depth: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[doc(hidden)]
+pub enum RequireBase {
+    Module,
+    Literal(String),
+    RelativeUrl(String),
+    Unknown,
+}
+
+fn module_url(expr: &Expression<'_>) -> bool {
+    matches!(expr.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if member.property.name == "url"
+            && matches!(member.object.get_inner_expression(), Expression::ImportMeta(_)))
+}
+
+fn require_base(collector: &ImportCollector, call: &CallExpression<'_>) -> RequireBase {
+    let Some(expr) = call.arguments.first().and_then(Argument::as_expression) else {
+        return RequireBase::Unknown;
+    };
+    if module_url(expr)
+        || matches!(expr.get_inner_expression(), Expression::Identifier(id)
+            if id.name == "__filename" && collector.callee_binding_scope("__filename").is_none())
+    {
+        return RequireBase::Module;
+    }
+    if let Expression::NewExpression(new) = expr.get_inner_expression() {
+        if matches!(new.callee.get_inner_expression(), Expression::Identifier(id) if id.name == "URL")
+            && collector.callee_binding_scope("URL").is_none()
+            && new.arguments.get(1).and_then(Argument::as_expression).is_some_and(module_url)
+        {
+            return new.arguments.first().and_then(static_path_argument)
+                .map_or(RequireBase::Unknown, RequireBase::RelativeUrl);
+        }
+    }
+    static_import_specifier(expr).map_or(RequireBase::Unknown, RequireBase::Literal)
 }

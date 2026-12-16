@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "core/common.cts": {
+    "file": "core/common.cts",
+    "directImporters": [
+      "app/ambiguous.mts",
+      "app/filename.cts",
+      "app/here.mts",
+      "app/unknown.mts"
+    ],
+    "dependentsCount": 4,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/alternate.cts": {
+    "file": "core/alternate.cts",
+    "directImporters": [
+      "app/ambiguous.mts",
+      "app/away.mts",
+      "app/unknown.mts"
+    ],
+    "dependentsCount": 3,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/format.cts": {
+    "file": "core/format.cts",
+    "directImporters": [
+      "app/wild.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/esm.cts": {
+    "file": "core/esm.cts",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "app/local.cts": {
+    "file": "app/local.cts",
+    "directImporters": [
+      "app/plain.ts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  }
+}

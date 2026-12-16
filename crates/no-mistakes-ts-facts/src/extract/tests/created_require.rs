@@ -208,3 +208,36 @@ fn global_require_records_both_import_edges_and_call_sites() {
 fn offset(source: &str, token: &str) -> u32 {
     u32::try_from(source.find(token).expect("call in fixture")).expect("offset")
 }
+
+#[test]
+fn package_imports_retain_the_created_loader_base() {
+    macro_rules! loader {
+        ($file:literal) => {
+            include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../fixtures/importers/created-redirect/app/",
+                $file
+            ))
+        };
+    }
+    for (source, base) in [
+        (loader!("here.mts"), RequireBase::Module),
+        (loader!("filename.cts"), RequireBase::Module),
+        (
+            loader!("away.mts"),
+            RequireBase::RelativeUrl("../other/entry.mjs".into()),
+        ),
+        (loader!("unknown.mts"), RequireBase::Unknown),
+        (loader!("ambiguous.mts"), RequireBase::Unknown),
+    ] {
+        let facts = facts_of(source, SourceType::ts());
+        assert_eq!(
+            facts.namespaces.created_require_redirects,
+            vec![("#exact".to_owned(), base)],
+            "{source}"
+        );
+        assert!(require_imports(&facts)
+            .iter()
+            .all(|(name, _, _)| name != "#exact"));
+    }
+}

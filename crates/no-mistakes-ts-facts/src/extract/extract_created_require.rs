@@ -1,7 +1,7 @@
 #[derive(Default)]
 struct CreatedRequireState {
     parameter_scopes: Option<LoaderScopes>,
-    bindings: FxHashMap<usize, FxHashSet<String>>,
+    bindings: FxHashMap<usize, FxHashMap<String, RequireBase>>,
     factories: FxHashSet<String>,
     namespaces: FxHashSet<String>,
     scoped_factories: FxHashMap<usize, FxHashSet<String>>,
@@ -70,12 +70,13 @@ fn record_created_require_declaration(
         {
             continue;
         }
+        let base = require_base(collector, call);
         collector
             .created_requires
             .bindings
             .entry(collector.current_lexical_scope_id())
             .or_default()
-            .insert(local.name.to_string());
+            .insert(local.name.to_string(), base);
     }
 }
 
@@ -134,34 +135,23 @@ fn scoped_created_require_binding(
 fn created_require_kind(
     collector: &ImportCollector,
     callee: &Expression<'_>,
-) -> Option<ImportKind> {
-    match callee.get_inner_expression() {
-        Expression::Identifier(ident)
-            if created_require_binding(collector, ident.name.as_str()) =>
-        {
-            Some(ImportKind::Require)
-        }
+) -> Option<(ImportKind, RequireBase)> {
+    let (ident, kind) = match callee.get_inner_expression() {
+        Expression::Identifier(ident) => (ident, ImportKind::Require),
         Expression::StaticMemberExpression(member)
             if !member.optional && member.property.name == "resolve" =>
         {
             let Expression::Identifier(ident) = member.object.get_inner_expression() else {
                 return None;
             };
-            created_require_binding(collector, ident.name.as_str())
-                .then_some(ImportKind::RequireResolve)
+            (ident, ImportKind::RequireResolve)
         }
-        _ => None,
-    }
-}
-
-fn created_require_binding(collector: &ImportCollector, name: &str) -> bool {
-    collector.callee_binding_scope(name).is_some_and(|scope| {
-        collector
-            .created_requires
-            .bindings
-            .get(&scope)
-            .is_some_and(|names| names.contains(name))
-    })
+        _ => return None,
+    };
+    let name = ident.name.as_str();
+    let scope = collector.callee_binding_scope(name)?;
+    let base = collector.created_requires.bindings.get(&scope)?.get(name)?;
+    Some((kind, base.clone()))
 }
 
 fn record_require_import(collector: &mut ImportCollector, call: &CallExpression<'_>) -> bool {
@@ -188,13 +178,13 @@ fn record_require_import(collector: &mut ImportCollector, call: &CallExpression<
         } else {
             ImportKind::Require
         };
-        record_runtime_require_import(collector, call, kind, true);
+        record_runtime_require_import(collector, call, kind, None);
         return true;
     }
     collector.record_injected_require(call);
-    let Some(kind) = created_require_kind(collector, &call.callee) else {
+    let Some((kind, base)) = created_require_kind(collector, &call.callee) else {
         return false;
     };
-    record_runtime_require_import(collector, call, kind, false);
+    record_runtime_require_import(collector, call, kind, Some(base));
     false
 }

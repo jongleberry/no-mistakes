@@ -1,0 +1,12 @@
+{
+  "name": "@demo/app",
+  "type": "module",
+  "imports": {
+    "#exact": {
+      "import": "@demo/core/esm",
+      "require": "@demo/core/common"
+    },
+    "#tools/*": "@demo/core/*",
+    "#local": "./local.cts"
+  }
+}

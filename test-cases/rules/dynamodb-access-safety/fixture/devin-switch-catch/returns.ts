@@ -93,3 +93,33 @@ export async function uncaughtCancellationDoesNotReturnItems(mode, cancel) {
       return null;
   }
 }
+
+export async function catchOutsideSwitchDoesNotContaminateOtherCases(mode) {
+  const page = await client.send(query);
+  try {
+    switch (mode) {
+      case "cancel":
+        delete page.LastEvaluatedKey;
+        throw new Error("canceled");
+      default:
+        return { items: page.Items, next: page.LastEvaluatedKey };
+    }
+  } catch {
+    return null;
+  }
+}
+
+export async function catchOutsideSwitchCanReturnItemsWithoutCursor(mode) {
+  const page = await client.send(query);
+  try {
+    switch (mode) {
+      case "cancel":
+        delete page.LastEvaluatedKey;
+        throw new Error("canceled");
+      default:
+        return { items: page.Items, next: page.LastEvaluatedKey };
+    }
+  } catch {
+    return page.Items;
+  }
+}

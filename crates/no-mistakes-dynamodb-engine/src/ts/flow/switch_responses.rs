@@ -118,7 +118,7 @@ impl FlowIndex {
     fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
         for statement in statements {
             self.visit_statement(statement);
-            if leaves_case(statement, self.cursor_handler_depth == 0) {
+            if leaves_case(statement) {
                 return None;
             }
         }
@@ -126,22 +126,13 @@ impl FlowIndex {
     }
 }
 
-pub(super) fn leaves_case(statement: &Statement<'_>, throw_exits: bool) -> bool {
+pub(super) fn leaves_case(statement: &Statement<'_>) -> bool {
     match statement {
-        Statement::ReturnStatement(_) => true,
-        // A branch in a protected body can throw directly into a local catch.
-        Statement::ThrowStatement(_) => throw_exits,
+        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
         Statement::BreakStatement(statement) => statement.label.is_none(),
-        Statement::BlockStatement(block) => block
-            .body
-            .last()
-            .is_some_and(|statement| leaves_case(statement, throw_exits)),
+        Statement::BlockStatement(block) => block.body.last().is_some_and(leaves_case),
         Statement::IfStatement(branch) => {
-            leaves_case(&branch.consequent, throw_exits)
-                && branch
-                    .alternate
-                    .as_ref()
-                    .is_some_and(|arm| leaves_case(arm, throw_exits))
+            leaves_case(&branch.consequent) && branch.alternate.as_ref().is_some_and(leaves_case)
         }
         _ => false,
     }

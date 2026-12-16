@@ -46,6 +46,14 @@ impl<'a> Visit<'a> for VarDeclarations<'_> {
 }
 
 impl FlowIndex {
+    pub(super) fn visit_response_declarations<'a>(&mut self, decl: &VariableDeclaration<'a>) {
+        for item in &decl.declarations {
+            self.visit_variable_declarator(item);
+            self.declare_response(item, decl.kind.is_var());
+        }
+        self.remember_constants(decl);
+    }
+
     pub(super) fn declare_body_vars(&mut self, body: &FunctionBody<'_>) {
         let mut vars = VarDeclarations {
             flow: self,

@@ -12,8 +12,10 @@ impl FlowIndex {
         }
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
-        let handler_depth = self.cursor_handler_depth;
-        self.cursor_handler_depth += usize::from(stmt.handler.is_some());
+        let track_catch = self.current.is_none() && stmt.handler.is_some();
+        if track_catch {
+            self.begin_cursor_catch();
+        }
         let protected = self.enter_cursor_try();
         let tail = stmt.handler.is_some() && self.in_cleanup();
         if let Some((prefix, exit)) = tail.then(|| return_tail(&stmt.block.body)).flatten() {
@@ -32,9 +34,12 @@ impl FlowIndex {
         } else {
             self.visit_block_statement(&stmt.block);
         }
-        self.cursor_handler_depth = handler_depth;
         if let Some(handler) = &stmt.handler {
-            self.visit_catch_clause(handler);
+            if track_catch {
+                self.visit_cursor_catch(handler);
+            } else {
+                self.visit_catch_clause(handler);
+            }
         }
         self.leave_cursor_try(protected);
         if let Some(scope) = self.active() {

@@ -12,6 +12,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/file_modules.rs",
+          "line": 18,
+          "message": "function `json_after_select_only_module` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn json_after_select_only_module(ok: bool) -> serde_json::Value {",
+          "target": "json_after_select_only_module"
+        },
+        {
+          "file": "src/file_modules.rs",
+          "line": 23,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 23, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "select! { _ = first() => (), _ = second() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/file_modules.rs",
+          "line": 4,
+          "message": "function `json_before_modules` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn json_before_modules(ok: bool) -> serde_json::Value {",
+          "target": "json_before_modules"
+        },
+        {
+          "file": "src/file_modules.rs",
+          "line": 8,
+          "message": "function `select_before_modules` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn select_before_modules() {",
+          "target": "select_before_modules"
+        },
+        {
+          "file": "src/file_modules_missing.rs",
+          "line": 11,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 11, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/file_modules_missing.rs",
+          "line": 3,
+          "message": "function `json_before_missing` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn json_before_missing(ok: bool) -> serde_json::Value {",
+          "target": "json_before_missing"
+        },
+        {
+          "file": "src/file_modules_nested.rs",
+          "line": 11,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 11, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/file_modules_nested.rs",
+          "line": 3,
+          "message": "function `json_before_outer` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn json_before_outer(ok: bool) -> serde_json::Value {",
+          "target": "json_before_outer"
+        },
+        {
+          "file": "src/file_modules_path.rs",
+          "line": 8,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 8, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/modules.rs",
           "line": 11,
           "message": "cannot verify complexity: could not analyze Rust macro arguments on line 11, column 9; repair source syntax so this check can verify the file",
@@ -74,6 +146,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/namespaces.rs",
+          "line": 25,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 25, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "select! { _ = first() => (), _ = second() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/namespaces.rs",
+          "line": 34,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 34, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "select! { _ = first() => (), _ = second() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/namespaces.rs",
+          "line": 45,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 45, column 9; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "select! { _ = first() => (), _ = second() => () }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/namespaces.rs",
+          "line": 54,
+          "message": "function `relative_paths::super_and_crate_function_imports` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn super_and_crate_function_imports() {",
+          "target": "relative_paths::super_and_crate_function_imports"
+        },
+        {
+          "file": "src/namespaces.rs",
+          "line": 8,
+          "message": "function `function_namespace_import` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "async fn function_namespace_import() {",
+          "target": "function_namespace_import"
+        },
+        {
+          "file": "src/order.rs",
+          "line": 19,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 19, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/order.rs",
+          "line": 27,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 27, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/order.rs",
+          "line": 3,
+          "message": "function `before_declaration` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn before_declaration(ok: bool) -> serde_json::Value {",
+          "target": "before_declaration"
+        },
+        {
+          "file": "src/order.rs",
+          "line": 7,
+          "message": "function `block_call_before_local_macro` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn block_call_before_local_macro(ok: bool) -> serde_json::Value {",
+          "target": "block_call_before_local_macro"
         },
         {
           "file": "src/select.rs",

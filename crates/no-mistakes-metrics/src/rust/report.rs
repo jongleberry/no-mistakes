@@ -20,7 +20,18 @@ pub fn collect_rust_complexity_report(
     source: &str,
     file: &str,
 ) -> syn::Result<RustComplexityReport> {
-    let (functions, declarations, errors) = collect(&syn::parse_file(source)?, file);
+    collect_rust_complexity_report_at(source, file, None)
+}
+
+/// Like [`collect_rust_complexity_report`], with the file's path on disk so
+/// `#[macro_use] mod name;` modules can be read. Without it, such a module is
+/// unreadable and any function that depends on it is reported unanalyzable.
+pub fn collect_rust_complexity_report_at(
+    source: &str,
+    file: &str,
+    path: Option<&std::path::Path>,
+) -> syn::Result<RustComplexityReport> {
+    let (functions, declarations, errors) = collect(&syn::parse_file(source)?, file, path);
     let opaque_macro_owners = errors
         .iter()
         .map(|d| (d.error.span().start().line, d.owner))

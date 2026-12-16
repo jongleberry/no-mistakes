@@ -55,7 +55,11 @@ fn known(collector: &RustComplexityCollector<'_>, invocation: &Macro) -> Resolut
     match names.as_slice() {
         ["serde_json", "json"] => Resolution::Known(Known::Json),
         ["tokio", "select"] => Resolution::Known(Known::Select),
-        [name] => collector.macro_imports.resolve(name),
+        [name] => {
+            let start = invocation.path.span().start();
+            let at = (start.line, start.column);
+            collector.macro_imports.resolve(name, at)
+        }
         _ => Resolution::Unbound,
     }
 }

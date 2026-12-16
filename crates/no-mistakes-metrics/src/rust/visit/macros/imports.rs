@@ -1,10 +1,25 @@
 //! Explicit `use` imports that bring `serde_json::json` or `tokio::select`
 //! into scope, kept per module and block. An unqualified or renamed call is the
 //! known macro only when one import is visible and no `macro_rules!` of that
-//! name is in scope; otherwise the binding is ambiguous and stays opaque.
+//! name was declared before the call; otherwise the binding is ambiguous and
+//! stays opaque.
+//!
+//! Macros and values live in separate namespaces: an import that provably
+//! names a non-macro item of this file (a function, type or module) never
+//! shadows a macro. An import whose target cannot be seen stays ambiguous.
+
+mod defs;
+mod files;
+mod scope;
 
 use super::Known;
-use syn::{Attribute, File, Item, ItemMod, Stmt, UseTree};
+use defs::Defs;
+use scope::{Binding, Scope};
+use std::path::{Path, PathBuf};
+use syn::{File, Item, ItemMod, Stmt};
+
+/// A source position as `(line, column)`, ordered textually.
+pub(super) type Pos = (usize, usize);
 
 /// What an unqualified macro name means at one call site.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -17,26 +32,35 @@ pub(super) enum Resolution {
 }
 
 #[derive(Default)]
-struct Scope {
-    module: bool,
-    imports: Vec<(String, Option<Known>)>,
-    macros: Vec<String>,
+pub(in crate::rust) struct MacroImports {
+    scopes: Vec<Scope>,
+    defs: Defs,
 }
 
-#[derive(Default)]
-pub(in crate::rust) struct MacroImports(Vec<Scope>);
-
 impl MacroImports {
-    pub(in crate::rust) fn for_file(file: &File) -> Self {
-        let mut imports = Self::default();
-        imports.push(true, &file.items);
+    /// `path` is the file on disk, used to read `#[macro_use] mod name;` modules.
+    pub(in crate::rust) fn for_file(file: &File, path: Option<&Path>) -> Self {
+        let mut imports = Self {
+            scopes: Vec::new(),
+            defs: Defs::build(&file.items),
+        };
+        let dirs = path.map(files::root_dirs).unwrap_or_default();
+        let items: Vec<&Item> = file.items.iter().collect();
+        imports.push_refs(true, Vec::new(), dirs, &items);
         imports
     }
 
     pub(in crate::rust) fn push_module(&mut self, item: &ItemMod) {
-        if let Some((_, items)) = &item.content {
-            self.push(true, items);
-        }
+        let Some((_, items)) = &item.content else {
+            return;
+        };
+        let parent = self.scopes.last();
+        let name = item.ident.to_string();
+        let mut path = parent.map(|scope| scope.path.clone()).unwrap_or_default();
+        path.push(name.clone());
+        let dirs = parent.map_or_else(Vec::new, |scope| files::join(&scope.dirs, &name));
+        let items: Vec<&Item> = items.iter().collect();
+        self.push_refs(true, path, dirs, &items);
     }
 
     pub(in crate::rust) fn push_block(&mut self, stmts: &[Stmt]) {
@@ -47,37 +71,34 @@ impl MacroImports {
                 _ => None,
             })
             .collect();
-        self.push_refs(false, &items);
+        let parent = self.scopes.last();
+        let path = parent.map(|scope| scope.path.clone()).unwrap_or_default();
+        let dirs: Vec<PathBuf> = parent.map(|scope| scope.dirs.clone()).unwrap_or_default();
+        self.push_refs(false, path, dirs, &items);
     }
 
     pub(in crate::rust) fn pop(&mut self) {
-        self.0.pop();
+        self.scopes.pop();
     }
 
-    fn push(&mut self, module: bool, items: &[Item]) {
-        self.push_refs(module, &items.iter().collect::<Vec<_>>());
+    fn push_refs(&mut self, module: bool, path: Vec<String>, dirs: Vec<PathBuf>, items: &[&Item]) {
+        let scope = Scope::build(module, path, dirs, items, &self.defs);
+        self.scopes.push(scope);
     }
 
-    fn push_refs(&mut self, module: bool, items: &[&Item]) {
-        let mut scope = Scope {
-            module,
-            ..Scope::default()
-        };
-        for item in items {
-            scope.add(item);
-        }
-        self.0.push(scope);
-    }
-
-    pub(super) fn resolve(&self, name: &str) -> Resolution {
+    pub(super) fn resolve(&self, name: &str, at: Pos) -> Resolution {
         // An import is visible in nested blocks but not in child modules.
         let mut visible: Vec<Vec<Option<Known>>> = Vec::new();
-        for scope in self.0.iter().rev() {
+        for scope in self.scopes.iter().rev() {
             let kinds: Vec<_> = scope
                 .imports
                 .iter()
                 .filter(|(local, _)| local == name)
-                .map(|(_, kind)| *kind)
+                .filter_map(|(_, binding)| match binding {
+                    Binding::Known(kind) => Some(Some(*kind)),
+                    Binding::Unknown => Some(None),
+                    Binding::NonMacro => None,
+                })
                 .collect();
             if !kinds.is_empty() {
                 visible.push(kinds);
@@ -90,7 +111,14 @@ impl MacroImports {
         if !visible.iter().flatten().any(Option::is_some) {
             return Resolution::Unbound;
         }
-        if self.0.iter().any(|s| s.macros.iter().any(|m| m == name)) {
+        // `macro_rules!` is textually scoped: only earlier declarations shadow.
+        let shadowed = self.scopes.iter().any(|scope| {
+            scope
+                .shadows
+                .iter()
+                .any(|shadow| shadow.after < at && shadow.name.as_deref().is_none_or(|n| n == name))
+        });
+        if shadowed {
             return Resolution::Ambiguous;
         }
         // The innermost import wins; an unrecognized one over a recognized
@@ -103,62 +131,4 @@ impl MacroImports {
             _ => Resolution::Ambiguous,
         }
     }
-}
-
-impl Scope {
-    fn add(&mut self, item: &Item) {
-        match item {
-            Item::Use(item) => self.walk(&item.tree, &mut Vec::new()),
-            Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
-                self.macros
-                    .extend(item.ident.iter().map(ToString::to_string));
-            }
-            Item::Mod(item) if has_macro_use(&item.attrs) => {
-                for inner in item.content.iter().flat_map(|(_, items)| items) {
-                    if matches!(inner, Item::Macro(_) | Item::Mod(_)) {
-                        self.add_macros_only(inner);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
-    /// `#[macro_use]` leaks a child module's macros into this scope.
-    fn add_macros_only(&mut self, item: &Item) {
-        let mut leaked = Self::default();
-        leaked.add(item);
-        self.macros.append(&mut leaked.macros);
-    }
-
-    fn walk(&mut self, tree: &UseTree, prefix: &mut Vec<String>) {
-        match tree {
-            UseTree::Path(path) => {
-                prefix.push(path.ident.to_string());
-                self.walk(&path.tree, prefix);
-                prefix.pop();
-            }
-            UseTree::Group(group) => {
-                for item in &group.items {
-                    self.walk(item, prefix);
-                }
-            }
-            UseTree::Name(name) => self.leaf(prefix, &name.ident, &name.ident),
-            UseTree::Rename(rename) => self.leaf(prefix, &rename.ident, &rename.rename),
-            UseTree::Glob(_) => {}
-        }
-    }
-
-    fn leaf(&mut self, prefix: &[String], name: &syn::Ident, local: &syn::Ident) {
-        let kind = match (prefix, name.to_string().as_str()) {
-            ([krate], "json") if krate == "serde_json" => Some(Known::Json),
-            ([krate], "select") if krate == "tokio" => Some(Known::Select),
-            _ => None,
-        };
-        self.imports.push((local.to_string(), kind));
-    }
-}
-
-fn has_macro_use(attrs: &[Attribute]) -> bool {
-    attrs.iter().any(|attr| attr.path().is_ident("macro_use"))
 }

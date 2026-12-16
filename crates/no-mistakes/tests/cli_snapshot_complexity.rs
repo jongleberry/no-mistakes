@@ -279,4 +279,32 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
     // Scored: trailing_call, trailing_try, else_last. Opaque: else_first, else_twice.
     assert_eq!(by_file("src/select.rs", false), 3, "{rules:#?}");
     assert_eq!(by_file("src/select.rs", true), 2, "{rules:#?}");
+    // Declaration order: calls before a `macro_rules!` stay scored; later calls are opaque.
+    assert_eq!(by_file("src/order.rs", false), 2, "{rules:#?}");
+    assert_eq!(by_file("src/order.rs", true), 2, "{rules:#?}");
+    // `#[macro_use] mod name;` files shadow only after the module, and only their names.
+    assert_eq!(by_file("src/file_modules.rs", false), 3, "{rules:#?}");
+    assert_eq!(by_file("src/file_modules.rs", true), 1, "{rules:#?}");
+    // An unreadable module is unanalyzable; a nested macro_use file is followed.
+    assert_eq!(
+        by_file("src/file_modules_missing.rs", false),
+        1,
+        "{rules:#?}"
+    );
+    assert_eq!(
+        by_file("src/file_modules_missing.rs", true),
+        1,
+        "{rules:#?}"
+    );
+    assert_eq!(
+        by_file("src/file_modules_nested.rs", false),
+        1,
+        "{rules:#?}"
+    );
+    assert_eq!(by_file("src/file_modules_nested.rs", true), 1, "{rules:#?}");
+    assert_eq!(by_file("src/file_modules_path.rs", false), 0, "{rules:#?}");
+    assert_eq!(by_file("src/file_modules_path.rs", true), 1, "{rules:#?}");
+    // A function import never shadows the macro; unseen or macro-named targets stay opaque.
+    assert_eq!(by_file("src/namespaces.rs", false), 2, "{rules:#?}");
+    assert_eq!(by_file("src/namespaces.rs", true), 3, "{rules:#?}");
 }

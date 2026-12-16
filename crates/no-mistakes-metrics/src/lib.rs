@@ -8,7 +8,7 @@ pub mod ts;
 pub use model::{ComplexityOptions, DeclarationSpan, FunctionComplexity};
 pub use rust::{
     collect_rust_complexity, collect_rust_complexity_from_file, collect_rust_complexity_report,
-    RustComplexityReport,
+    collect_rust_complexity_report_at, RustComplexityReport,
 };
 pub use ts::collect_ts_complexity;
 pub use ts::declarations::collect_ts_declarations;

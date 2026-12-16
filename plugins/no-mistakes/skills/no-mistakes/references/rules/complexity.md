@@ -66,7 +66,14 @@ decisions once, and each `tokio::select!` branch adds one decision, a `, if`
 precondition another, and `else` none; futures, preconditions and handlers are
 scored as ordinary code. Both macros are recognized by their qualified path or
 an explicit `use` in the same module or block (including `as` renames); a
-name shadowed by a `macro_rules!` or imported two ways is unanalyzable, a
+name shadowed by a `macro_rules!` declared before the call (including one a
+`#[macro_use]` module leaks, read from its file when it is `mod name;`) or
+imported two ways is unanalyzable, as is any name after a `#[macro_use]` module
+that cannot be read (missing, ambiguous between `name.rs` and `name/mod.rs`,
+`#[path]`, or a parse error). An import that provably names a function, type or
+module of the same file is not a macro and shadows nothing; an import whose
+target is not in the file stays ambiguous. To fix an unanalyzable call, qualify
+it (`serde_json::json!`) or move the shadowing `macro_rules!` after it. A
 block handler may end in `.call()` or `?`, and a misplaced `else` is
 unanalyzable. A same-name macro from anywhere
 else, or a body that does not parse, stays opaque.

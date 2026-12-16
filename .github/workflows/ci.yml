@@ -2722,7 +2722,7 @@ jobs:
             --github-output "$GITHUB_OUTPUT"
 
   rust-coverage-shards:
-    name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/2)
+    name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/${{ strategy.job-total }})
     if: ${{ github.event_name == 'pull_request' }}
     needs: [changes, rust-coverage-build, rust-test-plan]
     runs-on: ubuntu-latest
@@ -2730,7 +2730,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: ${{ fromJSON(needs.changes.outputs.rust-coverage-core == 'true' && '[1, 2, 3]' || '[1, 2]') }}
     env:
       COVERAGE_GROUP: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2778,10 +2778,11 @@ jobs:
       - name: Run Rust tests for coverage
         timeout-minutes: 8
         env:
+          SHARD_TOTAL: ${{ strategy.job-total }}
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
           CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.lib-filter }}
-        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 2
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" "$SHARD_TOTAL"
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2962,7 +2963,9 @@ jobs:
         id: rust-shard-collection
         if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 2
-        run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards 2
+        env:
+          SHARD_TOTAL: ${{ needs.changes.outputs.rust-coverage-core == 'true' && '3' || '2' }}
+        run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards "$SHARD_TOTAL"
       - name: Install ast-grep for scoped snapshot audit
         if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
         timeout-minutes: 3
@@ -2980,6 +2983,9 @@ jobs:
           if [[ "$COVERAGE_SPLIT" == true ]]; then
             # shellcheck disable=SC1090
             source <(cargo llvm-cov show-env --sh)
+            LLVM_PROFDATA="$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-profdata"
+            export LLVM_PROFDATA
+            export LLVM_COV="$GITHUB_WORKSPACE/.github/scripts/rust-export-split-lcov.sh"
             cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info
           else
             node .github/scripts/export-tests-dir-lcov.mts --scoped \
@@ -2987,17 +2993,10 @@ jobs:
               target/llvm-cov/nextest-objects.json target/llvm-cov/lcov.info
           fi
 
-      - name: Export Rust tests-command patch coverage
+      - name: Require Rust tests-command patch coverage
         if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-coverage.outcome == 'success' && needs.changes.outputs.rust-coverage-core == 'true' }}
-        timeout-minutes: 5
-        run: |
-          # shellcheck disable=SC1090
-          source <(cargo llvm-cov show-env --sh)
-          node .github/scripts/export-tests-dir-lcov.mts \
-            "$CARGO_LLVM_COV_TARGET_DIR" \
-            "$GITHUB_WORKSPACE" \
-            target/llvm-cov/nextest-objects.json \
-            target/llvm-cov/tests-dir.lcov
+        timeout-minutes: 1
+        run: test -s target/llvm-cov/tests-dir.lcov
 
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

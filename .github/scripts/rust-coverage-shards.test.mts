@@ -23,6 +23,7 @@ import {
   collect,
   partition,
   reportObjects,
+  restoreSplitReport,
 } from "./rust-coverage-shards.mts";
 
 const fixtures = join(import.meta.dirname, "../../test-cases/rust-coverage-shards");
@@ -539,7 +540,10 @@ test("filtered split coverage shards skip empty shards cleanly and emit filtered
         (args, runnerEnv) => {
           assert.equal(group, "lib");
           copyFileSync(join(fixtures, "profile.fixture"), runnerEnv.LLVM_PROFILE_FILE);
-          copyFileSync(join(fixtures, "references.fixture"), runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE);
+          copyFileSync(
+            join(fixtures, "references.fixture"),
+            runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE,
+          );
           return 0;
         },
         () => (group === "integration" ? null : ["--filterset", "all()"]),
@@ -554,10 +558,9 @@ test("filtered split coverage shards skip empty shards cleanly and emit filtered
       force: true,
     });
     collect(bundle, input, 1, splitEnv);
-    assert.deepEqual(
-      JSON.parse(readFileSync(join(input, "filtered-packages.json"), "utf8")),
-      ["no-mistakes"],
-    );
+    assert.deepEqual(JSON.parse(readFileSync(join(input, "filtered-packages.json"), "utf8")), [
+      "no-mistakes",
+    ]);
     rmSync(env.CARGO_LLVM_COV_TARGET_DIR, { recursive: true, force: true });
     rmSync(join(input, "rust-coverage-shard-lib-1", "profiles"), {
       recursive: true,
@@ -565,3 +568,58 @@ test("filtered split coverage shards skip empty shards cleanly and emit filtered
     });
     assert.throws(() => collect(bundle, input, 1, splitEnv), /Shard lib-1:/);
   }));
+
+test("split restore checks both staged archives before publishing files", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "nm-split-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const target = join(root, "coverage/target");
+  const env = {
+    GITHUB_WORKSPACE: root,
+    GITHUB_SHA: "revision",
+    COVERAGE_SPLIT: "true",
+    CARGO_TARGET_DIR: target,
+    CARGO_LLVM_COV_TARGET_DIR: target,
+  };
+  for (const group of ["lib", "integration"]) {
+    const bundle = join(root, "rust-coverage-build-" + group);
+    archive(bundle, { ...env, COVERAGE_GROUP: group }, () => {
+      copyFileSync(join(fixtures, "archive.fixture"), join(bundle, "rust-tests.tar.zst"));
+      return 0;
+    });
+  }
+  const attempt = (mode) => {
+    const stages = new Set();
+    return restoreSplitReport(root, env, async (command, args) => {
+      assert.equal(command, "cargo");
+      assert.deepEqual(args.slice(0, 3), ["nextest", "list", "--archive-file"]);
+      const stage = args[args.indexOf("--extract-to") + 1];
+      const group = stage.endsWith("lib") ? "lib" : "integration";
+      stages.add(stage);
+      assert.ok(statSync(stage).isDirectory());
+      await Promise.resolve();
+      assert.equal(stages.size, 2);
+      if (mode === "failure" && group === "lib") throw new Error("extract failed");
+      const dir = join(stage, "target");
+      const metadata = binaryMetadata({ CARGO_LLVM_COV_TARGET_DIR: dir });
+      const binaries = Object.entries(metadata["rust-binaries"]);
+      const [id, binary] = binaries[group === "lib" || mode === "duplicate" ? 0 : 1];
+      binary["binary-path"] = binary["binary-path"].replace(dir, target);
+      metadata["rust-binaries"] = { [id]: binary };
+      metadata["rust-build-meta"]["target-directory"] = target;
+      mkdirSync(join(dir, "nextest"));
+      const file = join(fixtures, group === "lib" ? "archive.fixture" : "profile.fixture");
+      copyFileSync(file, join(dir, "nextest/binaries-metadata.json"));
+      if (mode === "collision") copyFileSync(file, join(dir, "debug/no-mistakes"));
+      return { stdout: JSON.stringify(metadata) };
+    });
+  };
+  await assert.rejects(attempt("failure"), /extract failed/);
+  await assert.rejects(attempt("duplicate"), /duplicate test binary/);
+  await assert.rejects(attempt("collision"), /Conflicting coverage archive entry/);
+  assert.deepEqual(readdirSync(dirname(target)), []);
+  assert.equal(await attempt("success"), "LLVM_COV_FLAGS=@target/llvm-cov/nextest-objects.rsp");
+  assert.deepEqual(
+    readFileSync(join(target, "nextest/binaries-metadata.json")),
+    readFileSync(join(fixtures, "profile.fixture")),
+  );
+});

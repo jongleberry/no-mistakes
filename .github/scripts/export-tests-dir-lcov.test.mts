@@ -208,3 +208,36 @@ test("CLI rejects missing positional arguments with usage", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /usage: export-tests-dir-lcov\.mts/);
 });
+
+test("parallel exports retain both serial LCOV reports and propagate either failure", () => {
+  const { temp, workspace, targetDir, objectsJson, merged, unrelatedBin } =
+    buildInstrumentedScenario();
+  try {
+    const script = join(import.meta.dirname, "rust-export-split-lcov.sh");
+    const args = ["export", "--format=lcov", `--instr-profile=${merged}`, unrelatedBin];
+    const env = {
+      ...process.env,
+      GITHUB_WORKSPACE: workspace,
+      CARGO_LLVM_COV_TARGET_DIR: targetDir,
+      LLVM_PROFDATA: profdata,
+    };
+    const options = { cwd: workspace, env };
+    const serial = join(temp, "serial.lcov");
+    exportTestsDirLcov(targetDir, workspace, objectsJson, serial);
+    const normal = (text) =>
+      text.replaceAll(workspace, "<workspace>").split("end_of_record\n").sort();
+    const expected = runTool(cov, args, options);
+    const actual = runTool(script, args, options);
+    assert.deepEqual(normal(actual), normal(expected));
+    assert.deepEqual(
+      normal(readFileSync(join(workspace, "target/llvm-cov/tests-dir.lcov"), "utf8")),
+      normal(readFileSync(serial, "utf8")),
+    );
+    assert.equal(runTool(script, ["--version"], options), runTool(cov, ["--version"], options));
+    assert.notEqual(spawnSync(script, [...args, "--invalid-option"], options).status, 0);
+    rmSync(objectsJson);
+    assert.notEqual(spawnSync(script, args, options).status, 0);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});

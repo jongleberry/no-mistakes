@@ -163,7 +163,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
-  assert.match(shards, /shard: \[1, 2\]/);
+  assert.match(shards, /shard: .*rust-coverage-core == 'true' && '\[1, 2, 3\]' \|\| '\[1, 2\]'/);
   assert.match(shardsIntegration, /shard: \[1, 2, 3, 4\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);

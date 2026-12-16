@@ -1,5 +1,5 @@
-import { isDeepStrictEqual } from "node:util";
-import { spawnSync } from "node:child_process";
+import { isDeepStrictEqual, promisify } from "node:util";
+import { execFile, spawnSync } from "node:child_process";
 import { parseCoveragePackages } from "./rust-crate-scope.mts";
 import { listedRunArgs } from "./rust-coverage-partition.mts";
 import { createHash } from "node:crypto";
@@ -12,6 +12,9 @@ import {
   linkSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
+  rmSync,
+  renameSync,
   openSync,
   readFileSync,
   realpathSync,
@@ -223,41 +226,86 @@ function reportObjects(directory, metadata, env = process.env) {
   return writeReportObjects(verify(directory, env), [metadata], env);
 }
 
-function restoreSplitReport(directory, env = process.env) {
-  const bundles = coverageBundles(directory, env);
-  mkdirSync(dirname(bundles[0].build.target), { recursive: true });
-  const metadata = bundles.map(({ directory: bundle, build }) => {
-    const result = spawnSync(
-      "cargo",
-      [
-        "nextest",
-        "list",
-        "--archive-file",
-        join(bundle, archiveName),
-        "--extract-to",
-        dirname(build.target),
-        "--extract-overwrite",
-        "--workspace-remap",
-        build.workspace,
-        "--list-type",
-        "binaries-only",
-        "--message-format",
-        "json",
-      ],
-      { env, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
-    );
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`Could not restore coverage archive ${bundle}`);
-    return JSON.parse(result.stdout);
-  });
-  const testIds = new Set();
-  for (const group of metadata) {
-    for (const id of Object.keys(group["rust-binaries"] || {})) {
-      if (testIds.has(id)) throw new Error(`Coverage archive has duplicate test binary ${id}`);
-      testIds.add(id);
+async function extractReport(bundle, stage, env, run) {
+  mkdirSync(stage);
+  const { stdout } = await run(
+    "cargo",
+    [
+      "nextest",
+      "list",
+      "--archive-file",
+      join(bundle.directory, archiveName),
+      "--extract-to",
+      stage,
+      "--workspace-remap",
+      bundle.build.workspace,
+      "--list-type",
+      "binaries-only",
+      "--message-format",
+      "json",
+    ],
+    { env },
+  );
+  return JSON.parse(stdout);
+}
+
+function assembleReport(stages, target) {
+  const files = new Map();
+  for (const stage of stages) {
+    const root = join(stage, "target");
+    for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+      const path = join(entry.parentPath, entry.name);
+      const name = relative(root, path);
+      if (!entry.isDirectory() && !entry.isFile())
+        throw new Error(`Unexpected archive entry: ${name}`);
+      const previous = files.get(name);
+      // Nextest embeds its own inventory in each archive. Both are checked separately.
+      if (
+        previous &&
+        (previous.directory !== entry.isDirectory() ||
+          (entry.isFile() &&
+            name !== "nextest/binaries-metadata.json" &&
+            digest(previous.path) !== digest(path)))
+      )
+        throw new Error(`Conflicting coverage archive entry: ${name}`);
+      files.set(name, { path, directory: entry.isDirectory() });
     }
   }
-  return writeReportObjects(bundles[0].build, metadata, env);
+  mkdirSync(target);
+  for (const [name, file] of files) {
+    const destination = join(target, name);
+    if (file.directory) mkdirSync(destination, { recursive: true });
+    else renameSync(file.path, destination);
+  }
+}
+
+async function restoreSplitReport(directory, env = process.env, run = promisify(execFile)) {
+  const bundles = coverageBundles(directory, env);
+  const build = bundles[0].build;
+  const parent = dirname(build.target);
+  mkdirSync(parent, { recursive: true });
+  const scratch = mkdtempSync(join(parent, "restore-"));
+  try {
+    const stages = bundles.map(({ group }) => join(scratch, group));
+    const results = await Promise.allSettled(
+      bundles.map((bundle, index) => extractReport(bundle, stages[index], env, run)),
+    );
+    const metadata = results.map((result) => {
+      if (result.status === "rejected") throw result.reason;
+      return result.value;
+    });
+    const testIds = new Set();
+    for (const group of metadata) {
+      for (const id of Object.keys(group["rust-binaries"] || {})) {
+        if (testIds.has(id)) throw new Error(`Coverage archive has duplicate test binary ${id}`);
+        testIds.add(id);
+      }
+    }
+    assembleReport(stages, build.target);
+    return writeReportObjects(build, metadata, env);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 function writeReportObjects(build, metadata, env) {
@@ -402,7 +450,9 @@ if (import.meta.main) {
     const result =
       mode === "report-objects"
         ? reportObjects(args[0], readJson(args[1]))
-        : { archive, verify, shard, collect, "restore-split": restoreSplitReport }[mode](...args);
+        : await { archive, verify, shard, collect, "restore-split": restoreSplitReport }[mode](
+            ...args,
+          );
     if (typeof result === "string") console.log(result);
     if (typeof result === "number") process.exitCode = result;
   } catch (error) {
@@ -410,4 +460,4 @@ if (import.meta.main) {
     process.exitCode = 1;
   }
 }
-export { archive, verify, shard, collect, partition, reportObjects };
+export { archive, verify, shard, collect, partition, reportObjects, restoreSplitReport };

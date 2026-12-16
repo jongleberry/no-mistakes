@@ -117,8 +117,9 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     /target\/llvm-cov/,
   );
   const testsDirExport = jobs.tests.steps.find(
-    (step) => step.name === "Export Rust tests-command patch coverage",
+    (step) => step.name === "Require Rust tests-command patch coverage",
   );
+  assert.match(report.run, /LLVM_COV=.*rust-export-split-lcov\.sh/);
   assert.ok(testsDirExport, "tests job must export crates/no-mistakes/src/tests patch LCOV");
   assert.match(testsDirExport.run, /target\/llvm-cov\/tests-dir\.lcov/);
   assert.doesNotMatch(testsDirExport.run, /--ignore-filename-regex/);
@@ -651,13 +652,17 @@ test("the shared report is mandatory on JS-only PRs and Rust-visible docs PRs", 
     /"\$SHARD_INDEX" 4$/,
   );
   const lib = jobs["rust-coverage-shards"];
-  assert.deepEqual(lib.strategy.matrix.shard, [1, 2]);
+  const collection = patch.steps.find((step) => step.id === "rust-shard-collection");
+  const run = lib.steps.find((step) => step.name === "Run Rust tests for coverage");
+  assert.equal(expr(run.env.SHARD_TOTAL), "strategy.job-total");
   assert.match(
-    lib.steps.find((step) => step.name === "Run Rust tests for coverage").run,
-    /"\$SHARD_INDEX" 2$/,
+    lib.strategy.matrix.shard,
+    /rust-coverage-core == 'true' && '\[1, 2, 3\]' \|\| '\[1, 2\]'/,
   );
+  assert.match(collection.env.SHARD_TOTAL, /rust-coverage-core == 'true' && '3' \|\| '2'/);
+  assert.match(run.run, /"\$SHARD_INDEX" "\$SHARD_TOTAL"$/);
   assert.match(
-    patch.steps.find((step) => step.id === "rust-shard-collection").run,
-    /collect target\/coverage-bundle target\/coverage-shards 2$/,
+    collection.run,
+    /collect target\/coverage-bundle target\/coverage-shards "\$SHARD_TOTAL"$/,
   );
 });

@@ -78,7 +78,11 @@ The current validation graph is organized as follows:
   reverse dependencies. Changes that select `no-mistakes` split library and
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
-  The library or combined archive feeds two shards (`rust-coverage-shards`), and
+  The library archive feeds three weighted shards. In
+  [run 49736666941](https://github.com/jongleberry/no-mistakes/actions/runs/49736666941)
+  the two library shards took 239 and 242 seconds and finished last because
+  their build finished later. A third shard divides that work further.
+  Combined archives keep two shards (`rust-coverage-shards`), and
   the integration archive feeds four independent shards
   (`rust-coverage-shards-integration`). When `rust-coverage-core` is `true` on
   `pull_request` or `merge_group`, the `rust-test-plan` job runs
@@ -99,7 +103,13 @@ The current validation graph is organized as follows:
   A stale key fails the run so a renamed test cannot silently lose its weight.
   For split archives, each shard checks its own inventory and the planner assigns the
   largest estimates first to the currently lightest shard. Unlisted cases use
-  a group default. To refresh the fixture, use
+  a group default. The PR report job extracts both archives concurrently into
+  separate directories. It checks test IDs and shared paths before assembling
+  the report tree. Only the per-archive Nextest binary inventory may differ.
+  Once Cargo merges the raw profiles, both LCOV exports read the merged profile
+  concurrently. The supplemental export retains the test and CLI objects and
+  its source filter for `crates/no-mistakes/src/tests/`.
+  To refresh the fixture, use
   `gh run view <run-id> --job <shard-job-id> --log` for all shards and
   record the 90 slowest passing cases per group in milliseconds, keyed by
   Nextest binary ID and test name. The report checks

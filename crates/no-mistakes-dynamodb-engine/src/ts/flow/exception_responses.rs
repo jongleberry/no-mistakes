@@ -1,6 +1,6 @@
 use super::{expressions::State, switch_responses::leaves_case};
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::CatchClause;
+use oxc_ast::ast::{CatchClause, Statement, TryStatement};
 use oxc_ast_visit::Visit;
 
 pub(crate) struct CursorCatch {
@@ -36,7 +36,11 @@ impl FlowIndex {
             .push(thrown);
     }
 
-    pub(in crate::ts) fn visit_cursor_catch<'a>(&mut self, handler: &CatchClause<'a>) {
+    pub(in crate::ts) fn visit_cursor_catch<'a>(
+        &mut self,
+        stmt: &TryStatement<'a>,
+        handler: &CatchClause<'a>,
+    ) {
         let frame = self.cursor_catches.pop().expect("cursor catch frame");
         if frame.thrown.is_empty() {
             self.visit_catch_clause(handler);
@@ -52,9 +56,34 @@ impl FlowIndex {
         }
         self.install_expression_state(entry.expect("cursor catch entry"));
         self.visit_catch_clause(handler);
-        let caught =
-            (!handler.body.body.last().is_some_and(leaves_case)).then(|| self.expression_state());
-        let outgoing = self.join_expression_states(Some(normal), caught);
-        self.install_expression_state(outgoing.expect("cursor catch outgoing state"));
+        // A finalizer also runs after an abrupt catch exit. Without a
+        // finalizer, only real normal completions reach the outgoing join.
+        let has_finalizer = stmt.finalizer.is_some();
+        let caught = (has_finalizer || !handler.body.body.last().is_some_and(leaves_case))
+            .then(|| self.expression_state());
+        let protected_completes =
+            has_finalizer || !stmt.block.body.last().is_some_and(returns_or_throws);
+        let outgoing =
+            self.join_expression_states(protected_completes.then(|| normal.clone()), caught);
+        self.install_expression_state(outgoing.unwrap_or(normal));
+    }
+}
+
+fn returns_or_throws(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.last().is_some_and(returns_or_throws),
+        Statement::IfStatement(branch) => {
+            returns_or_throws(&branch.consequent)
+                && branch.alternate.as_ref().is_some_and(returns_or_throws)
+        }
+        Statement::SwitchStatement(switch) => {
+            switch.cases.iter().any(|case| case.test.is_none())
+                && switch
+                    .cases
+                    .iter()
+                    .all(|case| case.consequent.last().is_some_and(returns_or_throws))
+        }
+        _ => false,
     }
 }

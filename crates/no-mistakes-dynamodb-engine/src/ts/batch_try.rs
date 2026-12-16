@@ -36,7 +36,7 @@ impl FlowIndex {
         }
         if let Some(handler) = &stmt.handler {
             if track_catch {
-                self.visit_cursor_catch(handler);
+                self.visit_cursor_catch(stmt, handler);
             } else {
                 self.visit_catch_clause(handler);
             }

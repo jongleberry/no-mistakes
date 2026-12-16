@@ -123,3 +123,55 @@ export async function catchOutsideSwitchCanReturnItemsWithoutCursor(mode) {
     return page.Items;
   }
 }
+
+export async function finalizerCanReturnItemsAfterRethrow(mode, cancel) {
+  const page = await client.send(query);
+  switch (mode) {
+    case "list":
+      try {
+        if (cancel) throw new Error("canceled");
+      } catch (error) {
+        delete page.LastEvaluatedKey;
+        throw error;
+      } finally {
+        return { items: page.Items, next: page.LastEvaluatedKey };
+      }
+    default:
+      return null;
+  }
+}
+
+export async function itemsAfterCatchHaveNoCursor(mode) {
+  const page = await client.send(query);
+  try {
+    switch (mode) {
+      case "fallback":
+        throw new Error("fallback");
+      default:
+        return null;
+    }
+  } catch {
+    if (page.LastEvaluatedKey) return { items: page.Items, next: page.LastEvaluatedKey };
+  }
+  return page.Items;
+}
+
+export async function outerCatchSeesResponseFromInnerFinalizer(mode) {
+  let page;
+  switch (mode) {
+    case "list":
+      try {
+        try {
+          throw new Error("load");
+        } finally {
+          page = await client.send(query);
+        }
+      } catch {
+        return page.Items;
+      }
+      break;
+    default:
+      return null;
+  }
+  return null;
+}

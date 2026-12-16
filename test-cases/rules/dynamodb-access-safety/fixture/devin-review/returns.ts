@@ -110,3 +110,39 @@ export async function switchCanFallThroughWithoutCursor(mode) {
   }
   return { items };
 }
+
+export async function losesCursorAfterSwitchAssignment(mode) {
+  let page;
+  switch (mode) {
+    case "list":
+      page = await client.send(query);
+      break;
+    default:
+      return null;
+  }
+  return page.Items;
+}
+
+export async function forwardsCursorAfterSwitchAssignment(mode) {
+  let page;
+  switch (mode) {
+    case "list":
+      page = await client.send(query);
+      break;
+    default:
+      return null;
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function conditionalSwitchAssignment(mode, replace) {
+  let page = await client.send(query);
+  switch (mode) {
+    case "list":
+      if (replace) page = await client.send(query);
+      break;
+    default:
+      return page;
+  }
+  return page.Items;
+}

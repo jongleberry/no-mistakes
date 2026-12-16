@@ -8,6 +8,7 @@ mod joined_responses;
 mod response;
 mod returns;
 mod switch_responses;
+pub(crate) use switch_responses::CursorSwitch;
 mod var_scope;
 
 use crate::flow_index::FlowIndex;

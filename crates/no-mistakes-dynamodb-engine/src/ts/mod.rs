@@ -17,6 +17,7 @@ mod factories;
 mod file;
 mod flow;
 pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile};
+pub(crate) use flow::CursorSwitch;
 mod imports;
 mod literals;
 mod loop_carry;

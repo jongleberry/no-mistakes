@@ -75,7 +75,7 @@ fn pagination_preserves_response_origins_and_cursor_return_evidence() {
     use Page::{ContinuationTokenDropped as Dropped, ContinuationTokenHandled as Handled};
     let operations = operations("devin-review", "returns.ts");
     assert_eq!(
-        operations
+        operations[..15]
             .iter()
             .map(|op| op.ambiguous_pagination_response)
             .collect::<Vec<_>>(),
@@ -85,7 +85,7 @@ fn pagination_preserves_response_origins_and_cursor_return_evidence() {
         ],
     );
     assert_eq!(
-        operations[4..]
+        operations[4..17]
             .iter()
             .map(|op| op.pagination)
             .collect::<Vec<_>>(),
@@ -101,6 +101,11 @@ fn pagination_preserves_response_origins_and_cursor_return_evidence() {
             Page::Unknown,
             Page::Unknown,
             Dropped,
+            Dropped,
+            Handled,
         ],
     );
+    assert!(operations[17..]
+        .iter()
+        .all(|op| op.ambiguous_pagination_response));
 }

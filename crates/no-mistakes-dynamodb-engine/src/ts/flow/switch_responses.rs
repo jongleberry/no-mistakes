@@ -1,59 +1,100 @@
-use crate::flow_index::FlowIndex;
+use super::expressions::State;
+use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_ast_visit::Visit;
 
+pub(crate) struct CursorSwitch {
+    function_base: usize,
+    breaks: Vec<State>,
+}
+
 impl FlowIndex {
+    pub(super) fn in_cursor_switch(&self) -> bool {
+        self.current.is_none()
+            && self
+                .cursor_switches
+                .last()
+                .is_some_and(|frame| frame.function_base == self.function_base)
+    }
+
+    pub(in crate::ts) fn bind_outer_switch_assignment(
+        &mut self,
+        name: &str,
+        value: Option<Binding>,
+    ) {
+        if self.in_cursor_switch() {
+            if let Some(owner) = self.enclosing_binding_scope(name) {
+                self.scopes[owner].insert(name.to_owned(), value);
+            }
+        }
+    }
+
     pub(in crate::ts) fn capture_cursor_switch_break(&mut self) {
-        if let Some(exits) = self.switch_cursor_breaks.last_mut() {
-            exits.push(self.mutations.clone());
+        if self.in_cursor_switch() {
+            let state = self.expression_state();
+            self.install_expression_state(state.clone());
+            self.cursor_switches
+                .last_mut()
+                .expect("cursor switch frame")
+                .breaks
+                .push(state);
         }
     }
 
     pub(in crate::ts) fn walk_cursor_switch<'a>(&mut self, stmt: &SwitchStatement<'a>) {
         self.visit_expression(&stmt.discriminant);
-        let mut direct = self.mutations.clone();
-        let mut fallthrough = None;
-        let mut has_default = false;
-        self.switch_cursor_breaks.push(Vec::new());
+        self.cursor_switches.push(CursorSwitch {
+            function_base: self.function_base,
+            breaks: Vec::new(),
+        });
         self.push();
-        for case in &stmt.cases {
-            self.mutations = direct.clone();
-            if let Some(test) = &case.test {
-                self.visit_expression(test);
-                direct = self.mutations.clone();
-            } else {
-                has_default = true;
-            }
-            if let Some(previous) = fallthrough.take() {
-                self.join_mutations(previous);
-            }
-            let mut reaches_next_case = true;
-            for statement in &case.consequent {
-                self.visit_statement(statement);
-                if leaves_case(statement) {
-                    reaches_next_case = false;
-                    break;
-                }
-            }
-            fallthrough = reaches_next_case.then(|| std::mem::take(&mut self.mutations));
-        }
-        self.pop();
 
-        // A case that returns has already published loss on that path, and
-        // cannot change the cursor state of another case's break or fallthrough.
-        let mut exits = self
-            .switch_cursor_breaks
-            .pop()
-            .expect("switch cursor break frame");
-        exits.extend(fallthrough);
-        if !has_default {
-            exits.push(direct);
+        // A direct entry sees the tests evaluated before its match. The
+        // default entry sees every test and fallthrough sees none of them.
+        let entries: Vec<_> = stmt
+            .cases
+            .iter()
+            .map(|case| {
+                case.test.as_ref().map(|test| {
+                    self.visit_expression(test);
+                    let state = self.expression_state();
+                    self.install_expression_state(state.clone());
+                    state
+                })
+            })
+            .collect();
+        let unmatched = self.expression_state();
+        let mut fallthrough = None;
+        for (case, direct) in stmt.cases.iter().zip(entries) {
+            let direct = direct.unwrap_or_else(|| unmatched.clone());
+            let entry = self.join_expression_states(Some(direct), fallthrough.take());
+            self.install_expression_state(entry.expect("switch case entry"));
+            fallthrough = self.walk_cursor_case(&case.consequent);
         }
-        let mut exits = exits.into_iter();
-        self.mutations = exits.next().unwrap_or_default();
-        for exit in exits {
-            self.join_mutations(exit);
+
+        // Returning cases publish their own findings. Only paths that reach
+        // the join contribute response bindings or field mutations here.
+        let frame = self.cursor_switches.pop().expect("cursor switch frame");
+        let mut outgoing = if stmt.cases.iter().all(|case| case.test.is_some()) {
+            self.join_expression_states(fallthrough, Some(unmatched.clone()))
+        } else {
+            fallthrough
+        };
+        for path in frame.breaks {
+            outgoing = self.join_expression_states(outgoing, Some(path));
         }
+        self.install_expression_state(outgoing.unwrap_or(unmatched));
+        self.pop();
+    }
+
+    fn walk_cursor_case<'a>(&mut self, statements: &[Statement<'a>]) -> Option<State> {
+        for statement in statements {
+            self.visit_statement(statement);
+            if leaves_case(statement) {
+                return None;
+            }
+        }
+        Some(self.expression_state())
     }
 }
 

@@ -123,6 +123,7 @@ impl FlowIndex {
             self.record_assignment(target.name.as_str(), value, alias.as_deref());
         }
         self.widen_nested_response_assignment(target.name.as_str(), value);
+        self.bind_outer_switch_assignment(target.name.as_str(), value);
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
         self.bind_value(target.name.to_string(), value);
     }

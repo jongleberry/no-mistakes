@@ -22,8 +22,9 @@ impl FlowIndex {
     }
 
     pub(super) fn visit_if_flow<'a>(&mut self, stmt: &IfStatement<'a>) {
-        if self.tracks_expression_paths()
-            && (has_expression_paths(&stmt.test) || self.has_joined_response())
+        if self.in_cursor_switch()
+            || (self.tracks_expression_paths()
+                && (has_expression_paths(&stmt.test) || self.has_joined_response()))
         {
             self.conditional(|flow| flow.visit_expression_branches(stmt));
         } else {
@@ -124,7 +125,7 @@ impl FlowIndex {
         self.join_mutations(then_state);
     }
 
-    pub(super) fn join_mutations(
+    fn join_mutations(
         &mut self,
         mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
     ) {

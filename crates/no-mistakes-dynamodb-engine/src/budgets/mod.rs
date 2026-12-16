@@ -25,6 +25,16 @@ pub fn evaluate_metrics_report(
     inputs: &[(String, DynamoMetricsInput)],
     options: &DynamodbAccessBudgetsOptions,
 ) -> Result<DynamodbBudgetsReport> {
+    evaluate_loaded_metrics(inputs, options, inputs.len())
+}
+
+/// A rejected file may contain an otherwise absent scenario. Only infer absence
+/// when every selected file was loaded. Recorded scenarios remain checkable.
+pub fn evaluate_loaded_metrics(
+    inputs: &[(String, DynamoMetricsInput)],
+    options: &DynamodbAccessBudgetsOptions,
+    selected_files: usize,
+) -> Result<DynamodbBudgetsReport> {
     options.validate()?;
     let mut scenarios: Vec<DynamoScenarioSummary> = Vec::new();
     for (file, input) in inputs {
@@ -44,31 +54,16 @@ pub fn evaluate_metrics_report(
     });
 
     let mut violations = Vec::new();
-    if scenarios.is_empty() && (!inputs.is_empty() || options.metrics.is_some()) {
-        let file = inputs
-            .first()
-            .map_or("<inline-options>", |(f, _)| f.as_str());
-        faults::check_empty_required_faults(file, options, &mut violations);
-    } else {
-        for summary in &scenarios {
-            evaluate_scenario(summary, options, &mut violations);
-        }
+    for summary in &scenarios {
+        evaluate_scenario(summary, options, &mut violations);
     }
-    if let Some(first) = scenarios.first() {
-        for budget in &options.budgets {
-            let Some(name) = &budget.scenario else {
-                continue;
-            };
-            if !budget.required_faults.is_empty() && !scenarios.iter().any(|s| s.scenario == *name)
-            {
-                violations.push(DynamoBudgetViolation {
-                    file: first.file.clone(),
-                    scenario: name.clone(),
-                    target: "missing-fault-scenario".to_owned(),
-                    message: format!("No DynamoDB metrics recorded for scenario `{name}`. Record the scenario with its required contention faults."),
-                });
-            }
-        }
+    if inputs.len() == selected_files && (!inputs.is_empty() || options.metrics.is_some()) {
+        let origin = if inputs.is_empty() {
+            "<inline-options>"
+        } else {
+            "<discovery>"
+        };
+        check_required_scenarios(origin, &scenarios, options, &mut violations);
     }
     violations.sort_by(|a, b| {
         a.file
@@ -81,6 +76,32 @@ pub fn evaluate_metrics_report(
         scenarios,
         violations,
     })
+}
+
+fn check_required_scenarios(
+    origin: &str,
+    scenarios: &[DynamoScenarioSummary],
+    options: &DynamodbAccessBudgetsOptions,
+    violations: &mut Vec<DynamoBudgetViolation>,
+) {
+    if scenarios.is_empty() {
+        return faults::check_empty_required_faults(origin, options, violations);
+    }
+    for budget in &options.budgets {
+        let Some(name) = &budget.scenario else {
+            continue;
+        };
+        if !budget.required_faults.is_empty() && !scenarios.iter().any(|s| s.scenario == *name) {
+            violations.push(DynamoBudgetViolation {
+                file: origin.to_owned(),
+                scenario: name.clone(),
+                target: "missing-fault-scenario".to_owned(),
+                message: format!(
+                    "No DynamoDB metrics recorded for scenario `{name}`. Record the scenario with its required contention faults."
+                ),
+            });
+        }
+    }
 }
 
 /// Convert budget report violations into deterministic `RuleFinding` entries.

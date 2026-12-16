@@ -1,0 +1,5 @@
+# no-mistakes-disable-file dynamodb-access-budgets
+scenarios:
+  - scenario: read
+    source: simulated
+    events: [{ operation: query, requests: 2 }]

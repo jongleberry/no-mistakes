@@ -9,7 +9,7 @@ use no_mistakes_dynamodb_engine::budgets::model::{
     DynamoMetricsInput, DynamodbAccessBudgetsOptions,
 };
 use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
-use no_mistakes_dynamodb_engine::budgets::{evaluate_metrics_report, violations_to_findings};
+use no_mistakes_dynamodb_engine::budgets::{evaluate_loaded_metrics, violations_to_findings};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
@@ -69,7 +69,7 @@ fn evaluate_application(
         resolve_candidate_paths(root, config, rule, &options, files, sources)?;
     let (inputs, mut diagnostics) =
         load_metrics_inputs(root, &candidate_paths, sources, session, unanalyzable)?;
-    let mut report = evaluate_metrics_report(&inputs, &options)?;
+    let mut report = evaluate_loaded_metrics(&inputs, &options, candidate_paths.len())?;
     if discovery_empty && options.metrics.is_none() && report.scenarios.is_empty() {
         discovery::report_empty(&options, &mut report.violations);
     }

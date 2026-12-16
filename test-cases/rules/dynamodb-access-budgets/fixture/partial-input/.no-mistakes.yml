@@ -1,0 +1,11 @@
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-budgets
+    scope: repository
+    options:
+      include: ["metrics-*.yml"]
+      budgets:
+        - scenario: retry
+          requiredFaults: [throttling]
+        - scenario: read
+          maxRequests: 1

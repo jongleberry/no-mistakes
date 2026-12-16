@@ -14,6 +14,16 @@ fn dynamodb_access_budgets_check_json_snapshot() {
         "dynamodb_access_budgets",
         &[
             (
+                "suppressed-input",
+                base.join("suppressed-input"),
+                base.join("suppressed-input/.no-mistakes.yml"),
+            ),
+            (
+                "partial-input",
+                base.join("partial-input"),
+                base.join("partial-input/.no-mistakes.yml"),
+            ),
+            (
                 "absent-scenario",
                 base.join("absent-scenario"),
                 base.join("absent-scenario/.no-mistakes.yml"),

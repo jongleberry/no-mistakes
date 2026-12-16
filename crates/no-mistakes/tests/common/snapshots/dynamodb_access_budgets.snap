@@ -269,6 +269,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial-input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "metrics-retry.yml",
+          "line": 1,
+          "message": "Cannot verify dynamodb-access-budgets: DynamoDB metrics input `metrics-retry.yml` contains unsanitized field `item` at `$.scenarios[0].events[0].item`; omit raw items and tenant keys.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "scenarios:",
+          "target": "sanitization-or-parse"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "metrics-read.yml",
+          "line": 1,
+          "message": "Scenario `read` (simulated) recorded 2 requests, exceeding budget 1.",
+          "rule": "dynamodb-access-budgets",
+          "sourceLine": "scenarios:",
+          "target": "budget-requests"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "sanitization-reject": {
     "exitCode": 1,
     "report": {
@@ -285,6 +315,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-budgets",
           "sourceLine": "{",
           "target": "sanitization-or-parse"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "suppressed-input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<discovery>",
+          "line": 1,
+          "message": "No DynamoDB metrics recorded for scenario `retry`. Record the scenario with its required contention faults.",
+          "rule": "dynamodb-access-budgets",
+          "target": "missing-fault-scenario"
         }
       ],
       "warnings": []

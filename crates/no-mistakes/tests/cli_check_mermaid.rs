@@ -8,7 +8,9 @@ fn bin() -> PathBuf {
 }
 
 fn fixture() -> tempfile::TempDir {
-    let fixture = saved_fixture::materialize("rules", "markdown-mermaid-validation");
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-mermaid-validation");
+    let fixture = saved_fixture::materialize_path(&source);
     assert!(git(
         fixture.path(),
         &["init", "-q", "--initial-branch=main"]

@@ -48,10 +48,9 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                 })
                 .collect::<Vec<_>>()
         })
-        // Include the destination crates' IDs without walking additional source trees.
+        // Include queue rule IDs without walking another source tree.
         .chain(
             [
-                no_mistakes_rules_quality::query_reached_per_item::RULE_ID,
                 no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID,
                 no_mistakes_rules_queues::queue_rate_limit_error_delay::RULE_ID,
             ]

@@ -19,7 +19,7 @@ fn config(options: &str, include: &[&str], exclude: &[&str]) -> NoMistakesConfig
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/rules/markdown-structure-budget")
+        .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-structure-budget")
         .join(name)
 }
 

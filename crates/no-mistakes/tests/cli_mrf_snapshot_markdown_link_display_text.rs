@@ -4,7 +4,11 @@ use std::path::PathBuf;
 const RULE: &str = "markdown-link-display-text";
 
 fn unit_root(name: &str) -> PathBuf {
-    rules_path(RULE, "unit-fixture", name)
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/no-mistakes-rules-quality/test-cases/rules")
+        .join(RULE)
+        .join("unit-fixture")
+        .join(name)
 }
 
 fn config(name: &str) -> PathBuf {

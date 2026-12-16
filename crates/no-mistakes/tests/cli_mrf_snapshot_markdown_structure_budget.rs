@@ -6,7 +6,7 @@ const RULE: &str = "markdown-structure-budget";
 fn budget_root() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/rules/markdown-structure-budget"),
+            .join("../../crates/no-mistakes-rules-quality/fixtures/rules/markdown-structure-budget"),
     )
 }
 

@@ -99,6 +99,7 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
     for rule in [
         crate::codebase::rules::agents_md_max_size::RULE_ID,
         no_mistakes_rules_quality::package_json_export_target_prefix::RULE_ID,
+        no_mistakes_rules_quality::csp_allowed_origins::RULE_ID,
         crate::codebase::rules::github_actions_pinned_hash::RULE_ID,
         crate::codebase::rules::postgres_constraint_validate::RULE_ID,
         crate::codebase::rules::RUST_MAX_LINES_PER_FILE,

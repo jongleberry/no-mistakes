@@ -108,6 +108,11 @@ impl SchemaCatalog {
 
     /// Unique keys for row-lock reasoning, including immediate migration-defined indexes.
     pub fn unique_keys_for_lock(&self, table: &str, only: bool) -> Vec<Vec<String>> {
+        self.unique_keys_including_migrations(table, only)
+    }
+
+    /// Plain immediate keys including proven, completed migration indexes.
+    pub fn unique_keys_including_migrations(&self, table: &str, only: bool) -> Vec<Vec<String>> {
         let mut keys = self.unique_keys_for_scan(table, only);
         let catalog_table = self
             .relation(table)

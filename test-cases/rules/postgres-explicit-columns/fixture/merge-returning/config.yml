@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      include: ["src/queries.ts"]
+      maxColumns: 0
+      checkReturning: true
+      unanalyzableSql: ignore

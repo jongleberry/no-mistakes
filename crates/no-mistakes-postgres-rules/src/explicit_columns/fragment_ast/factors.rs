@@ -60,7 +60,7 @@ fn collect_from(
     rels
 }
 
-fn push_factor(
+pub(super) fn push_factor(
     factor: &TableFactor,
     scope: Scope<'_>,
     rels: &mut Vec<Rel>,

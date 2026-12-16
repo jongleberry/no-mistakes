@@ -59,6 +59,17 @@ fn collect(
                 emit(&target, peers, update.returning.as_deref(), out);
             }
         }
+        Statement::Merge(merge) => {
+            if let Some(sqlparser::ast::OutputClause::Returning { select_items, .. }) =
+                &merge.output
+            {
+                let mut visible = StarScope::default();
+                // MERGE RETURNING * includes both the physical target and the source.
+                visible.rels.extend(target_factor(&merge.table));
+                visible.push_factor(&merge.source, ctes);
+                collect_items(select_items, &visible, &[], (1, 1), false, out);
+            }
+        }
         Statement::Delete(delete) => {
             if let Some(table) = delete_target(&delete.from) {
                 if let Some(target) = target_factor(&table.relation) {
@@ -97,9 +108,10 @@ fn collect_query(
 
 fn collect_set(sql: &str, expr: &SetExpr, ctes: &[String], out: &mut Vec<SqlStarProjectionFact>) {
     match expr {
-        SetExpr::Insert(statement) | SetExpr::Update(statement) | SetExpr::Delete(statement) => {
-            collect(sql, statement, ctes, out)
-        }
+        SetExpr::Insert(statement)
+        | SetExpr::Update(statement)
+        | SetExpr::Delete(statement)
+        | SetExpr::Merge(statement) => collect(sql, statement, ctes, out),
         SetExpr::Query(query) => collect_query(sql, query, ctes, out),
         SetExpr::SetOperation { left, right, .. } => {
             collect_set(sql, left, ctes, out);

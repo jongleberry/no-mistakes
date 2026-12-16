@@ -58,3 +58,18 @@ fn postgres_column_resolution_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn postgres_precision_check_json_snapshot() {
+    let cases = [
+        ("postgres-explicit-columns", "merge-returning"),
+        ("postgres-bounded-statements", "aggregate-scalar"),
+        ("postgres-bounded-statements", "standalone-index"),
+    ]
+    .map(|(rule, case)| {
+        let root = rules_path(rule, "fixture", case);
+        let config = root.join("config.yml");
+        (case, root, config)
+    });
+    assert_saved_fixture("postgres_precision", &cases);
+}

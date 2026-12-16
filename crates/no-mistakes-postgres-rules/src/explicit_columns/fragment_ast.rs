@@ -6,6 +6,7 @@ mod dml;
 mod exprs;
 mod factors;
 mod items;
+mod merge;
 mod row_wildcard;
 pub(super) mod types;
 use dml::{collect_delete, collect_insert, collect_table_expr, collect_update};
@@ -50,6 +51,7 @@ fn collect_statement(
         Statement::Query(query) => collect_query(query, scope, in_exists, out),
         Statement::Insert(insert) => collect_insert(insert, scope, out),
         Statement::Update(update) => collect_update(update, scope, out),
+        Statement::Merge(merge) => merge::collect(merge, scope, out),
         Statement::Delete(delete) => collect_delete(delete, scope, out),
         Statement::Explain { statement, .. } => collect_statement(statement, scope, false, out),
         _ => {}
@@ -133,7 +135,10 @@ fn collect_set(
         SetExpr::Query(query) => {
             collect_query_projection(query, scope, in_exists, narrowed, order, out)
         }
-        SetExpr::Insert(stmt) | SetExpr::Update(stmt) | SetExpr::Delete(stmt) => {
+        SetExpr::Insert(stmt)
+        | SetExpr::Update(stmt)
+        | SetExpr::Delete(stmt)
+        | SetExpr::Merge(stmt) => {
             collect_statement(stmt, scope, false, out);
         }
         SetExpr::SetOperation {

@@ -54,7 +54,7 @@ pub(super) fn prepare(
         );
     };
     let mut specs: Vec<domain_rows::Spec> = catalog
-        .unique_keys_for_scan(name, item.only)
+        .unique_keys_including_migrations(name, item.only)
         .into_iter()
         .filter_map(|key| domain_rows::spec(table, &item.column_aliases, key, true))
         .chain(views.keys.columns(&table.name).filter_map(|column| {

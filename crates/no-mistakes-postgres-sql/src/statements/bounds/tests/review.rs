@@ -57,8 +57,11 @@ fn order_by_all_does_not_claim_expression_cardinality() {
     let sqlparser::ast::Statement::Query(query) = statements.remove(0) else {
         panic!("expected a query")
     };
-    assert!(!orders_by_aggregate(&query));
-    assert!(!orders_can_expand(&query));
+    assert!(!orders_by_aggregate(
+        &query,
+        &super::super::Scope::default()
+    ));
+    assert!(!orders_can_expand(&query, &super::super::Scope::default()));
 }
 
 #[test]

@@ -17,6 +17,9 @@ fn order_by_all_is_not_treated_as_an_expression_list() {
         query.order_by.as_ref().map(|order| &order.kind),
         Some(OrderByKind::All(_))
     ));
-    assert!(!orders_by_aggregate(&query));
-    assert!(!orders_can_expand(&query));
+    assert!(!orders_by_aggregate(
+        &query,
+        &super::super::Scope::default()
+    ));
+    assert!(!orders_can_expand(&query, &super::super::Scope::default()));
 }

@@ -95,7 +95,7 @@ fn single_output(
 
 fn source<'a>(select: &Select, scope: &'a Scope) -> Option<Option<(String, &'a BTreeSet<String>)>> {
     if !select.named_window.is_empty()
-        || super::aggregate::distinct_on_expands(select)
+        || super::aggregate::distinct_on_expands(select, scope)
         || select.selection.is_some()
         || select.having.is_some()
         || select.qualify.is_some()

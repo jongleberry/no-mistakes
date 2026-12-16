@@ -1,4 +1,4 @@
-use super::aggregate::orders_by_aggregate;
+use super::aggregate::{order_expansion_predicates_reject, orders_by_aggregate};
 use super::{items, start, Scope};
 use crate::statements::limit::is_zero_limited;
 use crate::statements::{SqlBoundInputMode, SqlBoundItemKind, SqlBoundQuery};
@@ -61,7 +61,7 @@ fn bound_body_observed(
         || query.body.span().end,
         positions,
     );
-    if let Some(capped) = super::aggregate::order_expansion_predicates_reject(query, positions) {
+    if let Some(capped) = order_expansion_predicates_reject(query, scope, positions) {
         bound.capped = capped;
     }
     let (limited, catalog_limit) = super::limit_columns::examine(query, scope, positions);
@@ -82,7 +82,7 @@ fn bound_body_observed(
             bound.capped = true;
         }
     }
-    bound.capped |= orders_by_aggregate(query);
+    bound.capped |= orders_by_aggregate(query, scope);
     group_by::apply_order(&mut bound, query, scope);
     // Aggregate/SRF expansion may emit rows despite an empty WHERE input. Preserve its
     // existing uncapped semantics rather than converting that input predicate to a row cap.

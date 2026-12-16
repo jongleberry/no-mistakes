@@ -43,7 +43,7 @@ fn implicit_group_survives_false_where_only_for_aggregate_or_having_queries() {
             panic!("expected SELECT")
         };
         assert!(has_implicit_group(&query, select), "{sql}");
-        assert_eq!(orders_can_expand(&query), can_expand, "{sql}");
+        assert_eq!(orders_can_expand(&query, &super::super::Scope::default()), can_expand, "{sql}");
     }
 
     for sql in [
@@ -67,7 +67,7 @@ fn implicit_group_survives_false_where_only_for_aggregate_or_having_queries() {
         panic!("expected SELECT")
     };
     assert!(!has_implicit_group(&query, select));
-    assert!(!orders_can_expand(&query));
+    assert!(!orders_can_expand(&query, &super::super::Scope::default()));
 
     let mut statements = Parser::parse_sql(
         &BigQueryDialect {},

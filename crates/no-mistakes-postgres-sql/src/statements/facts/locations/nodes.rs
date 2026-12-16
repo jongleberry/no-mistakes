@@ -78,6 +78,16 @@ pub(super) fn statement(index: &mut Locations, statement: &Statement) {
                 .extend(columns::mutation(&tables, update.selection.as_ref()));
             returning(index, update.returning.as_deref(), relations(&tables));
         }
+        Statement::Merge(merge) => {
+            if let Some(sqlparser::ast::OutputClause::Returning { select_items, .. }) =
+                &merge.output
+            {
+                let mut tables = Vec::new();
+                factor(&merge.table, &mut tables);
+                factor(&merge.source, &mut tables);
+                returning(index, Some(select_items), tables);
+            }
+        }
         Statement::Delete(delete) => {
             let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
             let mut tables = from.clone();

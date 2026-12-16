@@ -13,8 +13,8 @@ pub(super) use implicit_group::has_implicit_group;
 
 /// An aggregate with no `GROUP BY` returns exactly one row, unless a set-returning function in
 /// the select list expands it. HAVING itself introduces implicit single-group grouping.
-pub(super) fn pure_aggregate(select: &Select) -> bool {
-    one_group(select)
+pub(super) fn pure_aggregate(select: &Select, scope: &super::Scope) -> bool {
+    one_group(select, scope)
         && (projected(select)
             .iter()
             .any(|expr| contains_plain_aggregate(expr))
@@ -73,22 +73,22 @@ pub(super) fn order_may_erase_input(query: &Query, scope: &super::Scope) -> bool
 
 /// An aggregate used only in `ORDER BY` (`SELECT 1 FROM t ORDER BY count(*)`) makes an ungrouped
 /// query a single row as well.
-pub(super) fn orders_by_aggregate(query: &Query) -> bool {
+pub(super) fn orders_by_aggregate(query: &Query, scope: &super::Scope) -> bool {
     let (SetExpr::Select(select), Some(order)) = (&*query.body, &query.order_by) else {
         return false;
     };
     let OrderByKind::Expressions(expressions) = &order.kind else {
         return false;
     };
-    one_group(select)
-        && !orders_can_expand(query)
+    one_group(select, scope)
+        && !orders_can_expand(query, scope)
         && expressions
             .iter()
             .any(|expression| contains_plain_aggregate(&expression.expr))
 }
 
 /// ORDER BY expressions can expand the same implicit group as SELECT-list SRFs.
-pub(super) fn orders_can_expand(query: &Query) -> bool {
+pub(super) fn orders_can_expand(query: &Query, scope: &super::Scope) -> bool {
     let Some(order) = &query.order_by else {
         return false;
     };
@@ -97,15 +97,16 @@ pub(super) fn orders_can_expand(query: &Query) -> bool {
     };
     expressions
         .iter()
-        .any(|expression| contains_projection_call(&expression.expr, &projection_can_expand))
+        .any(|expression| expands(&expression.expr, scope))
 }
 
 /// Rejecting predicates or explicit nested caps constrain an expanding ORDER BY.
 pub(super) fn order_expansion_predicates_reject(
     query: &Query,
+    scope: &super::Scope,
     positions: super::super::value::PlaceholderPositions<'_>,
 ) -> Option<bool> {
-    if !orders_can_expand(query) {
+    if !orders_can_expand(query, scope) {
         return None;
     }
     let (select, nested_capped) = select_body(&query.body, positions)?;
@@ -136,24 +137,27 @@ fn select_body<'a>(
 }
 
 /// Ungrouped, and with nothing in the select list that expands one row into many.
-fn one_group(select: &Select) -> bool {
+fn one_group(select: &Select, scope: &super::Scope) -> bool {
     implicit_group::ungrouped(select)
-        && !projected(select)
-            .iter()
-            .any(|expr| contains_projection_call(expr, &projection_can_expand))
-        && (!distinct_on_expands(select) || super::predicate::rejects_all(select.having.as_ref()))
+        && !projected(select).iter().any(|expr| expands(expr, scope))
+        && (!distinct_on_expands(select, scope)
+            || super::predicate::rejects_all(select.having.as_ref()))
 }
 
 /// DISTINCT ON evaluates its expressions against the grouped rows, including implicit groups.
 /// A set-returning call there can expand the single aggregate row just like a projected call.
-pub(super) fn distinct_on_expands(select: &Select) -> bool {
+pub(super) fn distinct_on_expands(select: &Select, scope: &super::Scope) -> bool {
     matches!(
         &select.distinct,
         Some(Distinct::On(expressions))
-            if expressions.iter().any(|expr| contains_projection_call(expr, &|function| {
-                projection_can_expand(function)
-            }))
+            if expressions.iter().any(|expr| expands(expr, scope))
     )
+}
+
+fn expands(expr: &Expr, scope: &super::Scope) -> bool {
+    contains_projection_call(expr, &|function| {
+        projection_can_expand(function) && !scope.scalar_function(&function.name)
+    })
 }
 
 fn projected(select: &Select) -> Vec<&Expr> {

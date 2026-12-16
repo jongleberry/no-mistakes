@@ -49,16 +49,12 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       exporting &&
       id === node &&
       (id.parent.type === "ExportSpecifier" || variable.identifiers.includes(id));
-    for (const ref of reachingWrites(
-      context,
-      variable,
-      id,
-      writes,
-      returns,
+    for (const ref of reachingWrites(context, variable, id, writes, returns, {
       live,
       invocations,
       iterations,
-    )) {
+      member: path[0],
+    })) {
       if (ref) {
         // Only the incoming binding value comes from the creating pass.
         // Assignments inside the active closure evaluate in the caller's pass.
@@ -70,7 +66,10 @@ function traceFactory(context, target, returns, node, exporting, writes) {
           iterations = frame.creation.slice();
         }
         try {
-          if (trace(ref.writeExpr, [...projection(ref.identifier, context), ...path])) return true;
+          const remaining = ref.memberWrite
+            ? path.slice(1)
+            : [...projection(ref.identifier, context), ...path];
+          if (trace(ref.writeExpr, remaining)) return true;
         } finally {
           iterations = current;
         }

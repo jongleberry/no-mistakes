@@ -1,6 +1,6 @@
 "use strict";
 
-const { binding, unwrap } = require("./local-policy");
+const { binding, key, unwrap } = require("./local-policy");
 
 // Only select a branch when the guard reads an unchanged parameter directly.
 function guard(context, fn, args, test) {
@@ -146,4 +146,33 @@ function resetBefore(context, assignment, variable) {
   );
 }
 
-module.exports = { beforeWrite, reachesExit, selectedReturn, resetBefore };
+// A property assignment does not appear among writes to the binding.
+// Only a straight-line replacement proves the new member origin.
+function cleanupMember(context, variable, block, member, fallback, installed) {
+  let result = installed ? "fallback" : "prior";
+  const start = installed ? fallback.range[1] : block.range[0];
+  for (const { identifier } of variable.references) {
+    if (identifier.range[0] < start || identifier.range[1] > block.range[1]) continue;
+    const access = identifier.parent;
+    if (access.type !== "MemberExpression" || access.object !== identifier) continue;
+    const write = access.parent;
+    if (
+      !(write.type === "AssignmentExpression" && write.left === access) &&
+      !(write.argument === access && ["delete", "++", "--"].includes(write.operator))
+    )
+      continue;
+    const name = key(context, access);
+    if (name != null && member != null && name !== member) continue;
+    result =
+      name != null &&
+      name === member &&
+      write.operator === "=" &&
+      write.parent.type === "ExpressionStatement" &&
+      write.parent.parent === block
+        ? { memberWrite: true, identifier, writeExpr: write.right }
+        : "unknown";
+  }
+  return result;
+}
+
+module.exports = { cleanupMember, beforeWrite, reachesExit, selectedReturn, resetBefore };

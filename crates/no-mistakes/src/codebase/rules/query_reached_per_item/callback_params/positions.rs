@@ -2,6 +2,7 @@ use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
 use super::defaults::Entry;
 use super::{node_callable_key, TsFileFacts};
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
+use crate::codebase::dependencies::graph::DefaultRun;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
@@ -92,9 +93,9 @@ impl Positions {
                         .get(&file)
                         .and_then(|ids| ids.get(&id))
                         .is_some_and(|entries| {
-                            entries
-                                .iter()
-                                .any(|entry| entry.runs(site, graph, (&file, id)))
+                            entries.iter().any(|entry| {
+                                entry.runs(site, graph, (&file, id)) == DefaultRun::Proven
+                            })
                         })
                 })
         })

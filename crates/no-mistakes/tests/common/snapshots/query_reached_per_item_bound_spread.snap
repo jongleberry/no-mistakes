@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "load",
+              "detail": "bound arguments may omit the value or supply undefined",
+              "file": "routes.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "function uncertain(page = load(write)) { return page; }"
+            }
+          ],
+          "file": "routes.mts",
+          "import": "load",
+          "line": 6,
+          "message": "per-item callback argument to `load` may run in a default initializer via load → pages → execute (pages.mts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function uncertain(page = load(write)) { return page; }"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 7,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via missing → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "function missing(page = load(write)) { return page; }",
+          "target": "postgres: missing → load → pages → execute (pages.mts:5) → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

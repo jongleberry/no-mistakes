@@ -79,7 +79,7 @@ pub(in super::super) fn project_defaults(
         for (file, owner, ranges) in targets {
             // Two defaults can select different fields of the same argument.
             for (index_in_owner, range) in ranges.iter().enumerate() {
-                if target_executes_default(
+                let execution = target_executes_default(
                     &mut flow,
                     &index,
                     site,
@@ -87,7 +87,8 @@ pub(in super::super) fn project_defaults(
                     &callee,
                     (file.as_ref(), owner),
                     (range.slot, &range.path),
-                ) {
+                );
+                if execution != DefaultRun::Skipped {
                     pass.call_execution
                         .entry(site.file.clone())
                         .or_default()
@@ -98,7 +99,7 @@ pub(in super::super) fn project_defaults(
                         .or_default()
                         .entry(file.to_path_buf())
                         .or_default()
-                        .insert((owner, index_in_owner));
+                        .insert((owner, index_in_owner), execution);
                 }
             }
         }

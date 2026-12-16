@@ -131,7 +131,21 @@ impl DepGraph {
     }
 }
 
-type DefaultExecution = FxHashMap<String, FxHashMap<PathBuf, FxHashSet<(CallableId, usize)>>>;
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum DefaultRun {
+    Skipped,
+    Possible,
+    Proven,
+}
+
+impl From<bool> for DefaultRun {
+    fn from(runs: bool) -> Self {
+        if runs { Self::Proven } else { Self::Skipped }
+    }
+}
+
+type DefaultSlots = FxHashMap<(CallableId, usize), DefaultRun>;
+type DefaultExecution = FxHashMap<String, FxHashMap<PathBuf, DefaultSlots>>;
 type CallExecution = FxHashMap<PathBuf, FileCallExecution>;
 
 #[derive(Default)]
@@ -141,13 +155,13 @@ struct FileCallExecution {
 }
 
 impl DepGraph {
-    pub(crate) fn executes_default(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> bool {
-        self.call_execution.get(&site.file).is_some_and(|entries| {
+    pub(crate) fn default_execution(&self, site: &ResolvedCallSite, target: (&Path, CallableId), index: usize) -> DefaultRun {
+        self.call_execution.get(&site.file).and_then(|entries| {
             entries.defaults.get(&(site.offset, site.invocation))
                 .and_then(|calls| calls.get(site.source_callee.as_str()))
                 .and_then(|files| files.get(target.0))
-                .is_some_and(|slots| slots.contains(&(target.1, index)))
-        })
+                .and_then(|slots| slots.get(&(target.1, index)))
+        }).copied().unwrap_or(DefaultRun::Skipped)
     }
 }
 

@@ -124,6 +124,7 @@ impl EffectParamIndex<'_> {
                         incomplete,
                         routes,
                         repeated,
+                        uncertain: self.repetition.uncertain(site),
                     });
                 }
             }

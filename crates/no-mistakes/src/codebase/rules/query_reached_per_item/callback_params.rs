@@ -78,6 +78,7 @@ type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
+    uncertain: bool,
     routes: Routes,
     repeated: bool,
     pub incomplete: ArgOutcome,

@@ -246,3 +246,15 @@ fn query_reached_per_item_fallback_default_targets_check_json_snapshot() {
     suppressed.sort_unstable();
     assert_eq!(suppressed, [24, 34, 60, 64, 93, 114, 130, 138, 180]);
 }
+
+#[test]
+fn query_reached_per_item_bound_spread_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_bound_spread",
+        &[rule(
+            "spread",
+            "query-reached-per-item/bound-spread",
+            ".no-mistakes.yml",
+        )],
+    );
+}

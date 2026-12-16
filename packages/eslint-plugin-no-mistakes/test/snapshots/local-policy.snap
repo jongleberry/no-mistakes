@@ -1,4 +1,26 @@
 {
+  "member-cleanup.ts": [
+    [
+      14,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      18,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      22,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      26,
+      1,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "cleanup.ts": [
     [
       5,

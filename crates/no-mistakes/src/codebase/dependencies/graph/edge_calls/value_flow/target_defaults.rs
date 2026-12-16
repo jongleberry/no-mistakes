@@ -1,3 +1,5 @@
+use crate::codebase::dependencies::graph::DefaultRun;
+
 include!("correlated_defaults.rs");
 
 fn target_executes_default(
@@ -8,21 +10,26 @@ fn target_executes_default(
     callee: &FlowValue,
     target: (&std::path::Path, CallableId),
     (slot, path): (usize, &[(String, Option<ValueExpression>)]),
-) -> bool {
+) -> DefaultRun {
     if supplied_on_target_branch(flow, index, site, call, callee, target, (slot, path)) {
-        return false;
+        return DefaultRun::Skipped;
     }
     let mut layouts = Vec::new();
     target_bound_arguments(callee, target, slot, flow.indexes, flow.facts, &mut layouts);
     if !layouts.is_empty() {
-        return layouts.iter().any(|layout| {
-            layout_executes_default(flow, &site.file, target.0, call, layout, path)
-        });
+        // A proven layout wins even if another bind has an opaque spread.
+        return layouts
+            .iter()
+            .map(|layout| layout_executes_default(flow, &site.file, target.0, call, layout, path))
+            .max()
+            .unwrap_or(DefaultRun::Skipped);
     }
-    path.is_empty()
-        && matches!(callee.executor(), FlowValue::Unknown)
-        && target.0 == site.file.as_path()
-        && direct_method_default(index, site, call, target.1, slot)
+    DefaultRun::from(
+        path.is_empty()
+            && matches!(callee.executor(), FlowValue::Unknown)
+            && target.0 == site.file.as_path()
+            && direct_method_default(index, site, call, target.1, slot),
+    )
 }
 
 fn layout_executes_default(
@@ -32,21 +39,21 @@ fn layout_executes_default(
     call: &ValueCall,
     layout: &BoundArgument<'_>,
     path: &[(String, Option<ValueExpression>)],
-) -> bool {
+) -> DefaultRun {
     let argument = match *layout {
-        BoundArgument::Known(_, _, true) if path.is_empty() => return false,
-        BoundArgument::Unknown => return false,
+        BoundArgument::Known(_, _, true) if path.is_empty() => return DefaultRun::Skipped,
+        BoundArgument::Unknown => return DefaultRun::Possible,
         BoundArgument::Known(file, argument, _) => Some(flow.value(file, argument)),
         BoundArgument::Written(slot) => {
             written_argument(Some(call), slot, |argument| flow.value(caller, argument))
         }
     };
-    value_executes_default(
+    DefaultRun::from(value_executes_default(
         flow,
         target_file,
         argument.unwrap_or(FlowValue::Undefined),
         path,
-    )
+    ))
 }
 
 fn value_executes_default(

@@ -1,6 +1,7 @@
 "use strict";
 
 const { position, compare } = require("./factory-timing");
+const { cleanupMember, resetBefore } = require("./factory-paths");
 const { binding, imported } = require("./local-policy");
 
 // Only a single synchronous call in the same statement list fixes the
@@ -128,9 +129,10 @@ function returnedCleanup(context, variable, read, fallback, live, prior, definit
   const source = importedValue(context, incoming);
   if (!source && !alwaysTruthy(incoming) && incoming.type !== "Literal") return "unknown";
   const installed =
-    incoming.type === "Literal" &&
-    (fallback.operator === "??=" ? incoming.value == null : !incoming.value);
-  const result = installed ? "fallback" : "prior";
+    resetBefore(context, fallback, variable) ||
+    (incoming.type === "Literal" &&
+      (fallback.operator === "??=" ? incoming.value == null : !incoming.value));
+  const result = cleanupMember(context, variable, block, read.member, fallback, installed);
   const origin = installed ? importedValue(context, fallback.right) : source;
   if (origin && simpleWrites(variable, 3)) {
     const body = closure.body;

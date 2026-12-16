@@ -1,4 +1,5 @@
 use super::{ResolvedCallSite, TsFileFacts};
+use crate::codebase::dependencies::graph::DefaultRun;
 // Each incoming call reaches the body, but only some reach a given default.
 // Keep the two separate even when several callers share a target.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -30,10 +31,10 @@ impl Entry {
             &std::path::Path,
             crate::codebase::dependencies::extract::CallableId,
         ),
-    ) -> bool {
+    ) -> DefaultRun {
         match self {
-            Self::Body => true,
-            Self::Default(index) => graph.executes_default(incoming, target, index),
+            Self::Body => DefaultRun::Proven,
+            Self::Default(index) => graph.default_execution(incoming, target, index),
         }
     }
 }

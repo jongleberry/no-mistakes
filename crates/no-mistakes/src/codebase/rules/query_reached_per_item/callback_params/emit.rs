@@ -40,10 +40,10 @@ pub(in super::super) fn emit_findings(
             continue;
         }
         let unresolved = candidate.known.unresolved || candidate.incomplete.unresolved;
-        if let Some(session) = ctx
-            .session
-            .filter(|_| ctx.effect(&candidate.site.file, candidate.incomplete).is_some())
-        {
+        if let Some(session) = ctx.session.filter(|_| {
+            ctx.effect(&candidate.site.file, candidate.incomplete)
+                .is_some()
+        }) {
             session.record_check_file_analysis_gap(super::super::RULE_ID, &candidate.site.file);
         }
         let reach = ctx.effect(&candidate.site.file, candidate.known);
@@ -72,7 +72,8 @@ pub(in super::super) fn emit_findings(
                     invocation.callee, source, invocation.line
                 ));
                 // The inner directive cannot justify an outer loop over the helper.
-                if !candidate.repeated
+                if !candidate.uncertain
+                    && !candidate.repeated
                     && !route.repeated
                     && ctx.disabled(&invocation.file, invocation.line)
                     && !ctx.disabled(&site.file, site.line)
@@ -80,7 +81,10 @@ pub(in super::super) fn emit_findings(
                     location = Some((source, invocation.line as usize));
                 }
             }
-            let mut item = if let Some(mut reach) = reach.clone() {
+            let mut item = if let Some(mut reach) = reach
+                .clone()
+                .filter(|_| !candidate.uncertain || route.repeated)
+            {
                 path.append(&mut reach.path);
                 reach.path = path;
                 build_finding(
@@ -97,7 +101,8 @@ pub(in super::super) fn emit_findings(
                     &reach,
                 )
             } else {
-                let mut finding = unresolved_finding(site, file.clone());
+                let mut finding =
+                    unresolved_finding(site, file.clone(), candidate.uncertain && !route.repeated);
                 if route.origin.is_some() {
                     finding
                         .message
@@ -115,9 +120,21 @@ pub(in super::super) fn emit_findings(
 fn unresolved_finding(
     site: &crate::codebase::dependencies::graph::ResolvedCallSite,
     file: String,
+    uncertain_default: bool,
 ) -> RuleFinding {
     let line = site.line as usize;
     let callee = &site.source_callee;
+    let (detail, message) = if uncertain_default {
+        (
+            "bound arguments may omit the value or supply undefined",
+            format!("per-item callback argument to `{callee}` may run in a default initializer"),
+        )
+    } else {
+        (
+            "a possible callback target could not be resolved",
+            format!("per-item callback argument to `{callee}` has an unresolved target"),
+        )
+    };
     RuleFinding {
         rule: super::super::RULE_ID.to_string(),
         causes: vec![FindingCause {
@@ -125,12 +142,12 @@ fn unresolved_finding(
             file: file.clone(),
             line: Some(line),
             callee: Some(callee.clone()),
-            detail: "a possible callback target could not be resolved".to_string(),
+            detail: detail.to_string(),
         }],
         uncovered_lines: Vec::new(),
         file,
         line,
-        message: format!("per-item callback argument to `{callee}` has an unresolved target"),
+        message,
         import: Some(callee.clone()),
         target: None,
     }

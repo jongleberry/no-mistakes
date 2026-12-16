@@ -5,6 +5,7 @@ use super::{
     positions::{Position, Positions},
 };
 use crate::codebase::dependencies::extract::{CallableId, InvocationKind};
+use crate::codebase::dependencies::graph::DefaultRun;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -16,6 +17,7 @@ pub(super) struct Repetition<'a> {
     positions: &'a Positions,
     exempt_capped: bool,
     roots: FxHashMap<PathBuf, FxHashSet<CallableId>>,
+    possible: FxHashMap<PathBuf, FxHashSet<Position>>,
     executed: FxHashMap<PathBuf, FxHashSet<Position>>,
 }
 
@@ -31,6 +33,7 @@ impl<'a> Repetition<'a> {
             positions,
             exempt_capped,
             roots: FxHashMap::default(),
+            possible: FxHashMap::default(),
             executed: FxHashMap::default(),
         };
         // Index the shared resolved sites by enclosing callable. Passing a
@@ -94,32 +97,59 @@ impl<'a> Repetition<'a> {
                 }
             }
         }
-        while let Some((file, id, incoming)) = pending.pop() {
-            if let Some(entries) = calls
-                .get_mut(file.as_path())
-                .and_then(|ids| ids.get_mut(&id))
-            {
-                entries.retain(|entry, sites| {
-                    if !entry.runs(incoming, graph, (&file, id)) {
-                        return true;
+        // Drain proven paths first. A possible entry must never consume a
+        // shared body before a definite caller reaches it.
+        let mut uncertain = Vec::new();
+        for possible in [false, true] {
+            while let Some((file, id, incoming)) = pending.pop() {
+                if let Some(entries) = calls
+                    .get_mut(file.as_path())
+                    .and_then(|ids| ids.get_mut(&id))
+                {
+                    let mut defer = false;
+                    entries.retain(|entry, sites| {
+                        match entry.runs(incoming, graph, (&file, id)) {
+                            DefaultRun::Skipped => return true,
+                            DefaultRun::Possible if !possible => {
+                                defer = true;
+                                return true;
+                            }
+                            _ => {}
+                        }
+                        for &site in sites.iter() {
+                            let reached = if possible {
+                                &mut result.possible
+                            } else {
+                                &mut result.executed
+                            };
+                            reached
+                                .entry(file.clone())
+                                .or_default()
+                                .insert(position(site));
+                            pending.extend(
+                                site.target_nodes()
+                                    .filter_map(|node| eager_target(facts, site, node))
+                                    .map(|(file, id)| (file, id, site)),
+                            );
+                        }
+                        false
+                    });
+                    if defer {
+                        uncertain.push((file, id, incoming));
                     }
-                    for &site in sites.iter() {
-                        result
-                            .executed
-                            .entry(file.clone())
-                            .or_default()
-                            .insert(position(site));
-                        pending.extend(
-                            site.target_nodes()
-                                .filter_map(|node| eager_target(facts, site, node))
-                                .map(|(file, id)| (file, id, site)),
-                        );
-                    }
-                    false
-                });
+                }
             }
+            pending.append(&mut uncertain);
         }
         result
+    }
+
+    pub(super) fn uncertain(&self, site: &ResolvedCallSite) -> bool {
+        !self.repeated(site)
+            && self
+                .possible
+                .get(&site.file)
+                .is_some_and(|sites| sites.contains(&position(site)))
     }
 
     pub(super) fn direct(&self, site: &ResolvedCallSite) -> bool {

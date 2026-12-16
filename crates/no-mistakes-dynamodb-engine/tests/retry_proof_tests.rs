@@ -106,3 +106,18 @@ fn only_nonempty_children_with_a_live_cursor_advance_the_parent() {
         );
     }
 }
+
+#[test]
+fn child_subset_copy_must_run_before_any_break_or_branch() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-proof/src");
+    for file in ["optional.ts", "optional.rs"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        let ops = &facts.operations;
+        assert_eq!(ops[0].unprocessed, Batch::RetriedFullBatch, "{file}");
+        assert_eq!(ops[1].unprocessed, Batch::RetriedFullBatch, "{file}");
+        assert_eq!(ops[2].retry, Retry::BoundedWithBackoff, "{file}");
+    }
+}

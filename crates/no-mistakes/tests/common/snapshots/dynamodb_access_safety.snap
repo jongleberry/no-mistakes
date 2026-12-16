@@ -694,6 +694,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "per-row-read"
         },
         {
+          "file": "src/optional.rs",
+          "line": 3,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/optional.rs",
+          "line": 8,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/optional.ts",
+          "line": 12,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/optional.ts",
+          "line": 7,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
           "file": "src/paths.rs",
           "line": 22,
           "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",

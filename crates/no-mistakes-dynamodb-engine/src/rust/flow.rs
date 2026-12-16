@@ -151,7 +151,11 @@ impl<'a> Visit<'a> for FlowIndex {
             Expr::ForLoop(f) => {
                 super::bounds::finish(self, &f.body, None);
                 if super::bounds::nonempty(&f.expr) {
-                    self.complete_child();
+                    let guaranteed = match f.body.stmts.first() {
+                        Some(Stmt::Expr(Expr::Assign(a), _)) => name(&a.left),
+                        _ => None,
+                    };
+                    self.complete_child(guaranteed.as_deref());
                 }
             }
             _ => {}

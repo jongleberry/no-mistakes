@@ -31,7 +31,21 @@ impl FlowIndex {
         if matches!(unwrap_ast(&stmt.right), Expression::ArrayExpression(a)
             if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))))
         {
-            self.complete_child();
+            use oxc_ast::ast::Statement;
+            let first = match &stmt.body {
+                Statement::BlockStatement(block) => block.body.first(),
+                statement => Some(statement),
+            };
+            let guaranteed = first.and_then(|statement| {
+                let Statement::ExpressionStatement(e) = statement else {
+                    return None;
+                };
+                let Expression::AssignmentExpression(a) = unwrap_ast(&e.expression) else {
+                    return None;
+                };
+                a.left.get_identifier_name()
+            });
+            self.complete_child(guaranteed);
         }
         self.current = outer;
     }

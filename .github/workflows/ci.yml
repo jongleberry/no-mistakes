@@ -2795,7 +2795,7 @@ jobs:
           retention-days: 7
 
   rust-coverage-shards-integration:
-    name: Rust coverage shard integration (${{ matrix.shard }}/3)
+    name: Rust coverage shard integration (${{ matrix.shard }}/4)
     if: ${{ github.event_name == 'pull_request' }}
     needs: [rust-coverage-build-integration, rust-test-plan]
     runs-on: ubuntu-latest
@@ -2803,7 +2803,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     env:
       COVERAGE_GROUP: integration
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2854,7 +2854,7 @@ jobs:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
           CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.integration-filter }}
-        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 3
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 4
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2895,7 +2895,7 @@ jobs:
       contents: read
       actions: read
     env:
-      INTEGRATION_SHARDS: "3"
+      INTEGRATION_SHARDS: "4"
       COVERAGE_SPLIT: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' }}
       COVERAGE_PACKAGES: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-packages || 'null' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target

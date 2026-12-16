@@ -648,7 +648,7 @@ test("the shared report is mandatory on JS-only PRs and Rust-visible docs PRs", 
   assert.equal(integration.strategy.matrix.shard.length, Number(patch.env.INTEGRATION_SHARDS));
   assert.match(
     integration.steps.find((step) => step.name === "Run Rust tests for coverage").run,
-    /"\$SHARD_INDEX" 3$/,
+    /"\$SHARD_INDEX" 4$/,
   );
   const lib = jobs["rust-coverage-shards"];
   assert.deepEqual(lib.strategy.matrix.shard, [1, 2]);

@@ -79,7 +79,7 @@ The current validation graph is organized as follows:
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
   The library or combined archive feeds two shards (`rust-coverage-shards`), and
-  the integration archive feeds three independent shards
+  the integration archive feeds four independent shards
   (`rust-coverage-shards-integration`). When `rust-coverage-core` is `true` on
   `pull_request` or `merge_group`, the `rust-test-plan` job runs
   [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)

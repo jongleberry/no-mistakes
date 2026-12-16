@@ -89,6 +89,10 @@ impl<'a> RustCollector<'a> {
     }
 
     pub(super) fn is_dynamo_client_receiver(&self, expr: &Expr) -> bool {
+        if matches!(expr, Expr::Path(p) if p.path.get_ident().is_some_and(|id| self.custom_wrappers.contains(&id.to_string())))
+        {
+            return true;
+        }
         self.client_ctx.is_dynamo_client_expr(
             expr,
             &|name| self.lookup_client_var(name),

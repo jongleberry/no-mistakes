@@ -81,6 +81,7 @@ export interface DynamoFileFacts {
   file: string;
   language: DynamoLanguage;
   operations: DynamoOperationFact[];
+  unresolvedSendLines?: number[];
   parseError?: string;
 }
 

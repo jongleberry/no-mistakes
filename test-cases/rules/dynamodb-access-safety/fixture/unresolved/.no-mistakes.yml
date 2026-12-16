@@ -1,0 +1,17 @@
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+      tenantKey:
+        attribute: tenantId
+        tables: [orders]
+      ttl:
+        attribute: expiresAt
+        tables: [sessions]
+      customWrappers: [gateway]

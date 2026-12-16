@@ -35,7 +35,7 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 | `maxTransactItems` | `100` | Static upper bound for `TransactWriteItems` / `TransactGetItems`. |
 | `hotKeyLiterals` | `[]` | Additional constant partition-key literals flagged on reads and writes. |
 | `customWrappers` | `[]` | Wrapper function/method callees (for example `dynamoHelper.exec`) that forward AWS SDK commands. |
-| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures on selected source files. |
+| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures, untraceable sends and dynamic inputs needed by configured policies. |
 
 Full configuration with schema, tenant isolation, TTL, and scoped scan allowances:
 
@@ -69,7 +69,7 @@ rules:
 
 ## Effort
 
-All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Unresolved dynamic table names, spread builders, and dynamic key expressions remain `unknown` and are not reported as blocking findings.
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Set top-level `unanalyzable: advise` for advisory diagnostics, `report` for findings or `ignore` to suppress them independently of `warnings`. Use direct SDK imports, a traceable client or document client, or a trusted receiver in `customWrappers`. Use static table, item/key, index and key condition inputs where policies need them. The collector does not follow arbitrary factories across files. Local SDK command names and Rust operation chains are clues, never proof of a client. A send with neither a recognizable DynamoDB shape nor a client binding is outside scope.
 
 ## Valid example
 

@@ -38,3 +38,5 @@ can still run when the root directory is unreadable.
 
 The [Node API reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/node-api.md)
 contains the CLI mapping, runtime exports, call examples and report fields.
+
+The DynamoDB report from `analyzeDynamodb` (CLI `dynamodb analyze`) lists unverified sends in each file’s optional `unresolvedSendLines` array. These lines do not contribute to `operationsCount`.

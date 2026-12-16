@@ -99,6 +99,16 @@ pub struct DynamoFileFacts {
     pub file: String,
     pub language: DynamoLanguage,
     pub operations: Vec<DynamoOperationFact>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unresolved_send_lines: Vec<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parse_error: Option<String>,
+}
+
+impl DynamoFileFacts {
+    pub fn has_evidence(&self) -> bool {
+        !self.operations.is_empty()
+            || !self.unresolved_send_lines.is_empty()
+            || self.parse_error.is_some()
+    }
 }

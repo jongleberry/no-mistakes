@@ -27,12 +27,17 @@ pub fn extract_rust_file_facts(
     custom_wrappers: &[String],
 ) -> DynamoFileFacts {
     if !source.contains("aws_sdk_dynamodb")
+        && !(source.contains("send")
+            && ["table_name", "scan", "query", "_item"]
+                .iter()
+                .any(|hint| source.contains(hint)))
         && !custom_wrappers.iter().any(|w| source.contains(w.as_str()))
     {
         return DynamoFileFacts {
             file: rel_path.to_owned(),
             language: DynamoLanguage::Rust,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: None,
         };
     }
@@ -41,6 +46,7 @@ pub fn extract_rust_file_facts(
             file: rel_path.to_owned(),
             language: DynamoLanguage::Rust,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: Some(format!("failed to parse Rust source {rel_path}")),
         };
     };
@@ -52,6 +58,7 @@ pub fn extract_rust_file_facts(
         file: rel_path.to_owned(),
         language: DynamoLanguage::Rust,
         operations: collector.operations,
+        unresolved_send_lines: collector.unresolved_send_lines,
         parse_error: None,
     }
 }
@@ -77,6 +84,7 @@ struct RustCollector<'a> {
     direct_return_call_line: Option<usize>,
     in_return_position: bool,
     operations: Vec<DynamoOperationFact>,
+    unresolved_send_lines: Vec<usize>,
 }
 
 impl<'a> RustCollector<'a> {
@@ -107,6 +115,7 @@ impl<'a> RustCollector<'a> {
             direct_return_call_line: None,
             in_return_position: false,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
         }
     }
 

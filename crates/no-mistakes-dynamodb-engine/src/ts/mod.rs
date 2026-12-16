@@ -15,6 +15,7 @@ mod loop_carry;
 mod member_mut;
 mod operations;
 mod scope;
+mod send;
 mod try_flow;
 mod visit;
 mod visit_calls;
@@ -25,12 +26,14 @@ use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use rustc_hash::FxHashMap;
+use send::is_client_init;
 use std::path::Path;
 use visit::TsCollector;
 
-/// Return whether a TS/JS source mentions the AWS DynamoDB SDK or a configured wrapper.
+/// Select direct SDK imports, possible re-exported commands and configured wrappers.
 pub fn has_ts_dynamodb_hint(source: &str, custom_wrappers: &[String]) -> bool {
     source.contains("@aws-sdk/client-dynamodb")
+        || (source.contains("send") && (source.contains("Command") || source.contains("DynamoDB")))
         || source.contains("@aws-sdk/lib-dynamodb")
         || custom_wrappers.iter().any(|w| source.contains(w.as_str()))
 }
@@ -57,6 +60,7 @@ pub fn extract_ts_file_facts(
             file: rel_path.to_owned(),
             language: DynamoLanguage::TypeScript,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: None,
         };
     }
@@ -68,6 +72,7 @@ pub fn extract_ts_file_facts(
             file: rel_path.to_owned(),
             language: DynamoLanguage::TypeScript,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: Some(format!("{error:#}")),
         },
     }
@@ -110,6 +115,7 @@ fn analyze_program(
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
         operations: operations::Operations::default(),
+        unresolved_send_lines: Vec::new(),
     };
     collector.visit_program(program);
     collector.pop_paginator_scope();
@@ -117,6 +123,7 @@ fn analyze_program(
         file: rel_path.to_owned(),
         language: DynamoLanguage::TypeScript,
         operations: collector.operations.facts,
+        unresolved_send_lines: collector.unresolved_send_lines,
         parse_error: None,
     }
 }
@@ -180,22 +187,4 @@ fn record_var_decl(
     }
 }
 
-pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -> bool {
-    match expr {
-        Expression::NewExpression(new_expr) => {
-            matches!(&new_expr.callee, Expression::Identifier(id) if imports.client_classes.contains(id.name.as_str()))
-        }
-        Expression::CallExpression(call) => {
-            if let Expression::StaticMemberExpression(member) = &call.callee {
-                if member.property.name == "from" {
-                    if let Expression::Identifier(id) = &member.object {
-                        return imports.client_classes.contains(id.name.as_str());
-                    }
-                }
-            }
-            false
-        }
-        _ => false,
-    }
-}
 pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);

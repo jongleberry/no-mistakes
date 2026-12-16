@@ -60,7 +60,12 @@ impl<'a> TsCollector<'a> {
     fn eval_command_binding(&self, init: &Expression<'_>) -> CommandVarEntry {
         self.match_command_new(init)
             .map(|(op, input)| vec![(op, input.map(|e| capture_static_expr(e, &self.consts)))])
-            .unwrap_or_default()
+            .unwrap_or_else(|| {
+                self.command_candidate(init)
+                    .then_some((DynamoOpKind::Unknown, None))
+                    .into_iter()
+                    .collect()
+            })
     }
 
     pub(super) fn record_command_binding(&mut self, name: &str, init: &Expression<'_>) {

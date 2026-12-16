@@ -1267,6 +1267,7 @@ test("catalog check options have named public declarations", () => {
 
 test("dynamodb-access-safety and analyzeDynamodb export named declarations", () => {
   const declarations = readFileSync(join(packageRoot, "dynamodb-types.d.ts"), "utf8");
+  assert.match(declarations, /unresolvedSendLines\?: number\[\];/);
   for (const name of [
     "DynamoSchema",
     "DynamoScanAllowEntry",

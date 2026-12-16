@@ -1154,7 +1154,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "rust-pass": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/lib.rs",
+          "line": 71,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -1213,6 +1222,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 14,
@@ -1340,12 +1357,284 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "ts-pass": {
     "exitCode": 0,
     "report": {
+      "advisories": [
+        {
+          "file": "src/unknowns.ts",
+          "line": 10,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "barrel.ts",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.send(new Scan({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "barrel.ts",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeClient().send(new Scan({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "barrel.ts",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.send(command);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factory.rs",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "make_client().scan().table_name(\"orders\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factory.rs",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "builder.send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "logger.scan().table_name(\"orders\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 6,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(table).key_condition_expression(\"pk = :p\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query().table_name(\"orders\").key_condition_expression(expression).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.rs",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved item or key attributes. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.put_item().table_name(\"orders\").set_item(Some(item)).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "logger.send(new ScanCommand({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 12,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "logger.send(scan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 16,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeClient().send(scan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 17,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(makeCommand());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(command);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 21,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(new QueryCommand({ TableName: table, KeyConditionExpression: \"pk = :p\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 22,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: expression }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved item or key attributes. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(new PutItemCommand({ TableName: \"orders\", Item: item }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved item or key attributes. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(new PutItemCommand({ TableName: \"sessions\", Item: item }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sends.ts",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved index name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "new DynamoDBClient({}).send(new QueryCommand({ TableName: \"orders\", IndexName: index, KeyConditionExpression: \"pk = :p\" }));",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sends.rs",
+          "line": 5,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan().table_name(\"orders\").send().await;",
+          "target": "scan"
+        },
+        {
+          "file": "sends.ts",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(scan);",
+          "target": "scan"
+        },
+        {
+          "file": "sends.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "doc.send(scan);",
+          "target": "scan"
+        },
+        {
+          "file": "sends.ts",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "gateway.send(scan);",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unresolved-ignore": {
+    "exitCode": 0,
+    "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "unresolved-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "barrel.ts",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.send(new Scan({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "barrel.ts",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeClient().send(new Scan({ TableName: \"orders\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "barrel.ts",
+          "line": 7,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.send(command);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factory.rs",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "make_client().scan().table_name(\"orders\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factory.rs",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "builder.send().await;",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": []
     }
   },
@@ -1383,6 +1672,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "invalid-index"
+        },
+        {
+          "file": "src/unknowns.ts",
+          "line": 10,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -1397,6 +1694,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 14,
@@ -1506,6 +1811,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/bad-reads.ts",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const dynamoHelper = { exec: async (cmd: unknown) => client.send(cmd as never) };",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/bad-reads.ts",
           "line": 111,

@@ -9,6 +9,7 @@ const SDK_MODULES: &[&str] = &["@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamod
 /// Resolved AWS SDK v3 DynamoDB imports and client bindings for one TS/JS file.
 #[derive(Debug, Default)]
 pub struct TsDynamoImports {
+    pub(super) possible_commands: FxHashSet<String>,
     pub has_sdk_import: bool,
     pub command_aliases: FxHashMap<String, DynamoOpKind>,
     pub paginator_aliases: FxHashMap<String, DynamoOpKind>,
@@ -29,6 +30,7 @@ impl TsDynamoImports {
                     continue;
                 };
                 if !SDK_MODULES.contains(&source) {
+                    out.collect_candidates(decl);
                     continue;
                 }
                 out.has_sdk_import = true;

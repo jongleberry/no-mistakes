@@ -72,6 +72,7 @@ pub(super) fn extract_ts_from_facts(
             file: rel.to_owned(),
             language: DynamoLanguage::TypeScript,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: None,
         });
     }
@@ -83,6 +84,7 @@ pub(super) fn extract_ts_from_facts(
             file: rel.to_owned(),
             language: DynamoLanguage::TypeScript,
             operations: Vec::new(),
+            unresolved_send_lines: Vec::new(),
             parse_error: Some(parse_err.clone()),
         });
     }

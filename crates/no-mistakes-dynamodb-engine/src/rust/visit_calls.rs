@@ -20,41 +20,20 @@ impl<'a> RustCollector<'a> {
         if has_iterator_adapter(&chain) {
             return false;
         }
-        let chain_paginator = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-        if self.is_dynamo_client_receiver(root) {
-            if let Some((op, line)) = chain
-                .iter()
-                .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
-            {
-                if is_collect && !chain_paginator {
-                    return false;
-                }
-                let base = DynamoOperationFact::new(
-                    DynamoLanguage::Rust,
-                    self.rel_path.to_owned(),
-                    line,
-                    op,
-                );
-                let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
-                self.finish_fact(built, &chain, chain_paginator, accum.cursor);
-                self.visit_chain_subexprs(root, &chain);
-                return true;
-            }
+        let Some((built, paginator, accum)) = self.resolve_builder(root, &chain) else {
+            return false;
+        };
+        if is_collect && !paginator {
+            return false;
         }
-        if let Expr::Path(p) = root {
-            if let Some(id) = p.path.get_ident() {
-                if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
-                {
-                    if !is_collect || saved_pag || chain_paginator {
-                        let (built, accum) = self.build_chain_fact(saved, accum, &chain);
-                        self.finish_fact(built, &chain, saved_pag || chain_paginator, accum.cursor);
-                        self.visit_chain_subexprs(root, &chain);
-                        return true;
-                    }
-                }
-            }
+        if built.operation == DynamoOpKind::Unknown {
+            self.unresolved_send_lines
+                .push(mc.method.span().start().line);
+        } else {
+            self.finish_fact(built, &chain, paginator, accum.cursor);
         }
-        false
+        self.visit_chain_subexprs(root, &chain);
+        true
     }
 
     fn visit_chain_subexprs(&mut self, root: &Expr, chain: &[(&syn::Ident, Vec<&Expr>, usize)]) {
@@ -157,31 +136,38 @@ impl<'a> RustCollector<'a> {
         {
             return None;
         }
+        self.resolve_builder(root, &chain)
+    }
+
+    fn resolve_builder(
+        &self,
+        root: &Expr,
+        chain: &[super::builder::ChainStep<'_>],
+    ) -> Option<super::scope::LocalBuilderEntry> {
         let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-        if self.is_dynamo_client_receiver(root) {
-            if let Some((op, line)) = chain
-                .iter()
-                .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
-            {
-                let base = DynamoOperationFact::new(
-                    DynamoLanguage::Rust,
-                    self.rel_path.to_owned(),
-                    line,
-                    op,
-                );
-                let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), &chain);
-                return Some((built, is_pag, accum));
-            }
+        if let Some((op, line)) = chain
+            .iter()
+            .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
+        {
+            // Preserve an unverified builder across assignments until a terminal send.
+            let kind = if self.is_dynamo_client_receiver(root) {
+                op
+            } else {
+                DynamoOpKind::Unknown
+            };
+            let base = DynamoOperationFact::new(
+                DynamoLanguage::Rust,
+                self.rel_path.to_owned(),
+                line,
+                kind,
+            );
+            let (built, accum) = self.build_chain_fact(base, BuilderAccum::default(), chain);
+            return Some((built, is_pag, accum));
         }
-        if let Expr::Path(p) = root {
-            if let Some(id) = p.path.get_ident() {
-                if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
-                {
-                    let (built, accum) = self.build_chain_fact(saved, accum, &chain);
-                    return Some((built, saved_pag || is_pag, accum));
-                }
-            }
-        }
-        None
+        let Expr::Path(p) = root else { return None };
+        let (saved, saved_pag, accum) =
+            self.lookup_local_builder(&p.path.get_ident()?.to_string())?;
+        let (built, accum) = self.build_chain_fact(saved, accum, chain);
+        Some((built, saved_pag || is_pag, accum))
     }
 }

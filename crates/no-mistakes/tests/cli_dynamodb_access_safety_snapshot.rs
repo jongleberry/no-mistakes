@@ -8,6 +8,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let ts_pass = base.join("fixture/ts-pass");
     let rust_fail = base.join("fixture/rust-fail");
     let rust_pass = base.join("fixture/rust-pass");
+    let unresolved = base.join("fixture/unresolved");
     let configs = base.join("configs");
     let mutations = base.join("fixture/response-mutations");
     let loops = base.join("fixture/loop-scope");
@@ -22,9 +23,24 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 mutations.join(".no-mistakes.yml"),
             ),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
-            ("retry-proof", proof.clone(), proof.join(".no-mistakes.yml")),
+            (
+                "unresolved",
+                unresolved.clone(),
+                unresolved.join(".no-mistakes.yml"),
+            ),
+            (
+                "unresolved-report",
+                unresolved.clone(),
+                configs.join("unresolved-report.yml"),
+            ),
+            (
+                "unresolved-ignore",
+                unresolved.clone(),
+                configs.join("unresolved-ignore.yml"),
+            ),
             ("ts-fail", ts_fail.clone(), ts_fail.join(".no-mistakes.yml")),
             ("ts-pass", ts_pass.clone(), ts_pass.join(".no-mistakes.yml")),
+            ("retry-proof", proof.clone(), proof.join(".no-mistakes.yml")),
             (
                 "rust-fail",
                 rust_fail.clone(),
@@ -52,6 +68,15 @@ fn dynamodb_access_safety_check_json_snapshot() {
     );
 
     assert_eq!(reports["loop-scope"]["exitCode"], 1);
+    assert_eq!(reports["unresolved-report"]["exitCode"], 1);
+    assert_eq!(reports["unresolved-ignore"]["exitCode"], 0);
+    assert_eq!(
+        reports["unresolved"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
     assert_eq!(reports["ts-fail"]["exitCode"], 1);
     assert_eq!(reports["rust-fail"]["exitCode"], 1);
     assert_eq!(reports["warnings-report"]["exitCode"], 1);

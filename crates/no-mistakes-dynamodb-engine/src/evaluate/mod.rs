@@ -2,6 +2,7 @@ mod blocking;
 pub mod options;
 mod policies;
 mod tx_duplicates;
+mod unresolved;
 mod warnings;
 
 use crate::facts::DynamoFileFacts;
@@ -17,6 +18,7 @@ use std::collections::BTreeSet;
 /// Output of evaluating static DynamoDB facts against safety options.
 #[derive(Debug, Default)]
 pub struct DynamodbEvaluationOutput {
+    pub unanalyzable: Vec<RuleFinding>,
     pub findings: Vec<RuleFinding>,
     pub advisories: Vec<RuleFinding>,
     pub used_allow_indices: BTreeSet<usize>,
@@ -37,7 +39,25 @@ pub fn evaluate_facts(
         if !options.allows_language(file.language) {
             continue;
         }
+        let mut unresolved = |line, input: &str| {
+            output.unanalyzable.push(RuleFinding {
+                rule: rule_id.to_owned(),
+                file: file.file.clone(),
+                line,
+                message: format!("Cannot verify {rule_id}: unresolved {input}. Use explicit SDK bindings and statically known inputs."),
+                import: None,
+                target: Some("unanalyzable".to_owned()),
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+            });
+        };
+        for &line in &file.unresolved_send_lines {
+            unresolved(line, "DynamoDB send receiver or command");
+        }
         for fact in &file.operations {
+            if let Some(input) = unresolved::unresolved_input(fact, schema, options) {
+                unresolved(fact.line, input);
+            }
             blocking::check_blocking(
                 rule_id,
                 fact,
@@ -59,6 +79,8 @@ pub fn evaluate_facts(
         }
     }
 
+    output.unanalyzable.sort();
+    output.unanalyzable.dedup();
     output.findings.sort();
     output.findings.dedup();
     output.advisories.sort();

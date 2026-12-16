@@ -145,6 +145,9 @@ fn evaluate_application(
     }
 
     let evaluated = evaluate_facts(RULE_ID, &extracted, schema.as_ref(), &options)?;
+    for finding in evaluated.unanalyzable {
+        diagnostics.unanalyzable(unanalyzable, finding);
+    }
     diagnostics.findings.extend(evaluated.findings);
     diagnostics.advisories.extend(evaluated.advisories);
     let audit = AllowAudit::new(

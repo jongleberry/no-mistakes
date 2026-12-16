@@ -89,6 +89,7 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
                         DynamoLanguage::TypeScript
                     },
                     operations: Vec::new(),
+                    unresolved_send_lines: Vec::new(),
                     parse_error: Some(format!("{error:#}")),
                 });
                 continue;
@@ -106,7 +107,7 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
         .map(|(rel, source)| {
             no_mistakes_dynamodb_engine::rust::extract_rust_file_facts(&rel, &source, &wrappers)
         })
-        .filter(|facts| !facts.operations.is_empty() || facts.parse_error.is_some())
+        .filter(|facts| facts.has_evidence())
         .collect();
     extracted.extend(rust_extracted);
     if !ts_scans.is_empty() {
@@ -131,10 +132,11 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
                         file: rel,
                         language: DynamoLanguage::TypeScript,
                         operations: Vec::new(),
+                        unresolved_send_lines: Vec::new(),
                         parse_error: Some(parse_error.clone()),
                     });
                 } else if let Some((_, ts_facts)) = file_facts.dynamodb_access_safety.first() {
-                    if !ts_facts.operations.is_empty() || ts_facts.parse_error.is_some() {
+                    if ts_facts.has_evidence() {
                         extracted.push(ts_facts.clone());
                     }
                 }

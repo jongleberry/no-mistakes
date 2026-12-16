@@ -22,7 +22,16 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
 
-Unresolved dynamic builders and undeclared tables remain `unknown` and are not blocked without static evidence.
+A recognized command alone cannot establish a DynamoDB operation. For example,
+`logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
+the same call on a DynamoDB client still counts as a scan. Local re-exports
+and factories can hide SDK bindings. The rule reports recognizable sends it
+cannot trace, including Rust builder chains with an unknown receiver.
+
+A dynamic table, item, key, index or query condition can prevent a configured
+tenant, TTL or schema check. The rule identifies the missing evidence so that
+an unchecked request is distinguishable from one that passed. A known table
+outside the configured policy stays outside that check.
 
 ## Valid example
 

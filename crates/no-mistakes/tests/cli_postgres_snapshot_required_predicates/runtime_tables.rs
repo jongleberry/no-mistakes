@@ -66,3 +66,14 @@ fn null_bindings_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn appended_fragments_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "appended-fragments");
+    assert_saved_fixture_report(
+        "postgres_required_predicates_appended_fragments",
+        &[("embedded", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

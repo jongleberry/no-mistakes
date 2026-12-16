@@ -84,3 +84,68 @@ pub(super) fn both(left: NullTests, right: NullTests) -> NullTests {
     }
     common
 }
+
+// A positive EXISTS needs a matching row. Restrict this proof to literal
+// projections without grouping, since aggregates can emit a row on empty input.
+pub(super) fn exists(
+    query: &sqlparser::ast::Query,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> Cols {
+    use sqlparser::ast::{GroupByExpr, SelectItem, SetExpr, TableFactor};
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return Cols::default();
+    };
+    let ([source], Some(predicate), Some(outer)) = (
+        select.from.as_slice(),
+        &select.selection,
+        &ctx.instances[ctx.index].alias,
+    ) else {
+        return Cols::default();
+    };
+    let TableFactor::Table {
+        alias: Some(local),
+        args: None,
+        ..
+    } = &source.relation
+    else {
+        return Cols::default();
+    };
+    if ident_key(&local.name) == *outer
+        || !source.joins.is_empty()
+        || !matches!(
+            select.projection.as_slice(),
+            [SelectItem::UnnamedExpr(Expr::Value(_))]
+        )
+        || !matches!(&select.group_by, GroupByExpr::Expressions(keys, _) if keys.is_empty())
+        || select.having.is_some()
+        || !select.named_window.is_empty()
+        || query.order_by.is_some()
+        || select.distinct.is_some()
+    {
+        return Cols::default();
+    }
+    correlated(predicate, outer, ctx)
+}
+
+fn correlated(expr: &Expr, outer: &str, ctx: &Ctx<'_, impl super::super::Projection>) -> Cols {
+    use sqlparser::ast::BinaryOperator;
+    match unwrap_expr(expr) {
+        Expr::BinaryOp {
+            left,
+            op: BinaryOperator::And,
+            right,
+        } => super::sets::union(correlated(left, outer, ctx), correlated(right, outer, ctx)),
+        Expr::BinaryOp {
+            left,
+            op: BinaryOperator::Or,
+            right,
+        } => super::sets::intersect(correlated(left, outer, ctx), correlated(right, outer, ctx)),
+        Expr::IsNull(value)
+            if matches!(unwrap_expr(value), Expr::CompoundIdentifier(parts)
+            if matches!(parts.as_slice(), [alias, _] if ident_key(alias) == outer)) =>
+        {
+            test(value, ctx)
+        }
+        _ => Cols::default(),
+    }
+}

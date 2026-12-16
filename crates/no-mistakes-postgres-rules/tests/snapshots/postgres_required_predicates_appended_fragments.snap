@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "embedded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 16,
+          "message": "queries.ts:16: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(linked()));",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 17,
+          "message": "queries.ts:17: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(externalFilter()));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.ts",
+          "line": 18,
+          "message": "queries.ts:18: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 20,
+          "message": "queries.ts:20: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 22,
+          "message": "queries.ts:22: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 24,
+          "message": "queries.ts:24: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 26,
+          "message": "queries.ts:26: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        },
+        {
+          "file": "queries.ts",
+          "line": 28,
+          "message": "queries.ts:28: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "query(sql`SELECT i.id FROM items i`.append(sql`",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

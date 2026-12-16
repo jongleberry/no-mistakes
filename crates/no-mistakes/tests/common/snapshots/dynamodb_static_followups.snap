@@ -2,6 +2,43 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "completion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "completion.rs",
+          "line": 19,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pending = async { q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"legacy\"); };",
+          "target": "invalid-index"
+        },
+        {
+          "file": "completion.rs",
+          "line": 2,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"legacy\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "completion.rs",
+          "line": 30,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"legacy\");",
+          "target": "invalid-index"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "conditions": {
     "exitCode": 1,
     "report": {

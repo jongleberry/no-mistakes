@@ -51,7 +51,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr_closure(&mut self, node: &'ast ExprClosure) {
-        self.push_block_scopes();
+        self.start_return_scope();
         self.bind_closure_inputs(node.inputs.iter());
         let prev_ret = self.in_return_position;
         let prev_line = self.direct_return_call_line;
@@ -93,6 +93,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         self.in_return_position = true;
         self.direct_return_call_line = node.expr.as_deref().and_then(unwrap_return_call_line);
         visit::visit_expr_return(self, node);
+        self.record_exit(None);
         self.direct_return_call_line = prev;
         self.in_return_position = prev_ret;
     }

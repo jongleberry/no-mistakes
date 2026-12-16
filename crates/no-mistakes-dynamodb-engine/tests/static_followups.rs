@@ -118,6 +118,14 @@ fn each_language_still_reports_its_own_parse_failure_and_scan() {
 #[test]
 fn review_paths_keep_only_reachable_violations() {
     assert_eq!(
+        targets("completion/completion.rs"),
+        [
+            (2, "invalid-index".into()),
+            (19, "invalid-index".into()),
+            (30, "invalid-index".into())
+        ]
+    );
+    assert_eq!(
         targets("futures/named.rs"),
         [(7, "invalid-index".into()), (20, "invalid-index".into())]
     );

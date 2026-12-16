@@ -249,6 +249,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharOperators": {},
       "visibleVarcharComparison": false
     },
     "orders": {
@@ -365,6 +366,7 @@
       },
       "triggers": {},
       "uniqueConstraints": {},
+      "varcharOperators": {},
       "visibleVarcharComparison": false
     }
   },

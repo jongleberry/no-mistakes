@@ -10,12 +10,20 @@ impl Loop {
             || self.carried.iter().any(|(_, edge)| edge.get(id) == subset)
     }
 
+    fn skipped(&self, at: usize, call: usize) -> bool {
+        at < call
+            || self.alternatives.iter().any(|(send, skip)| {
+                (send.start as usize..send.end as usize).contains(&call)
+                    && (skip.start as usize..skip.end as usize).contains(&at)
+            })
+    }
+
     pub fn reaches(&self, id: &Request, expected: Binding) -> bool {
         let mut edges = self
             .carried
             .iter()
             .filter(|(at, edge)| {
-                !matches!(expected, Binding::Subset(call) if *at < call && !edge.contains_key(id))
+                !matches!(expected, Binding::Subset(call) if self.skipped(*at, call) && !edge.contains_key(id))
             })
             .map(|(_, edge)| edge)
             .chain((!self.terminal).then_some(&self.copies))

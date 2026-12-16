@@ -178,6 +178,34 @@ export async function paths(queue, original, items) {
     }
     await pause(10);
   }
+  for (let n = 0; n < 3; n++) {
+    if (ready()) {
+      const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      queue = reply.UnprocessedItems;
+    } else { await pause(10); continue; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    if (stop()) throw new Error("cancelled");
+    else queue = reply.UnprocessedItems;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    try {
+      if (stop()) throw new Error("caught");
+      else queue = reply.UnprocessedItems;
+    } catch { queue = original; }
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    if (ready()) {
+      const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      queue = reply.UnprocessedItems;
+    } else { queue = original; await pause(10); continue; }
+    await pause(10);
+  }
 }
 
 export async function pages(cursor, original) {

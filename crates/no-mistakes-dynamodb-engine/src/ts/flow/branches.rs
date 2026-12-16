@@ -8,6 +8,38 @@ type Copies = FxHashMap<Request, Binding>;
 type Writes = FxHashMap<Request, usize>;
 
 impl Loop {
+    fn join_branches(
+        &mut self,
+        stmt: &IfStatement<'_>,
+        left: Copies,
+        before: Writes,
+        middle: Writes,
+    ) {
+        let protected = self.protected_depth > 0;
+        if let Some(other) = &stmt.alternate {
+            self.alternatives
+                .push((stmt.consequent.span(), other.span()));
+        }
+        if stmt
+            .alternate
+            .as_ref()
+            .is_some_and(|arm| exits(arm, protected))
+        {
+            self.copies = left;
+        } else if !exits(&stmt.consequent, protected) {
+            let right = std::mem::take(&mut self.copies);
+            let after = self.writes.clone();
+            let start = stmt.consequent.span().start as usize;
+            self.join_arm(&left, &right, start, &before, &after);
+            self.join_arm(&right, &left, start, &before, &middle);
+        }
+        // Only aggregate writes after each arm has saved its own continue edges.
+        for (id, count) in middle {
+            let added = count - before.get(&id).copied().unwrap_or_default();
+            *self.writes.entry(id).or_default() += added;
+        }
+    }
+
     fn join_arm(
         &mut self,
         arm: &Copies,
@@ -48,7 +80,8 @@ impl FlowIndex {
         let first = incoming.and_then(|(copies, writes)| {
             let scope = self.active()?;
             let arm = std::mem::replace(&mut scope.copies, copies);
-            Some((arm, writes, scope.writes.clone()))
+            let first_writes = std::mem::replace(&mut scope.writes, writes.clone());
+            Some((arm, writes, first_writes))
         });
         let mut then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
@@ -56,15 +89,7 @@ impl FlowIndex {
             self.arm(other);
         }
         if let (Some(scope), Some((left, before, middle))) = (self.active(), first) {
-            if stmt.alternate.as_ref().is_some_and(exits) {
-                scope.copies = left;
-            } else if !exits(&stmt.consequent) {
-                let right = std::mem::take(&mut scope.copies);
-                let after = scope.writes.clone();
-                let start = stmt.consequent.span().start as usize;
-                scope.join_arm(&left, &right, start, &middle, &after);
-                scope.join_arm(&right, &left, start, &before, &middle);
-            }
+            scope.join_branches(stmt, left, before, middle);
         }
         if stmt.alternate.as_ref().is_some_and(returns) {
             self.mutations = then_state;
@@ -92,12 +117,15 @@ fn returns(stmt: &Statement<'_>) -> bool {
     }
 }
 
-fn exits(stmt: &Statement<'_>) -> bool {
+fn exits(stmt: &Statement<'_>, protected: bool) -> bool {
     match stmt {
+        Statement::ThrowStatement(_) => !protected,
         Statement::BreakStatement(_)
         | Statement::ContinueStatement(_)
         | Statement::ReturnStatement(_) => true,
-        Statement::BlockStatement(block) => block.body.last().is_some_and(exits),
+        Statement::BlockStatement(block) => {
+            block.body.last().is_some_and(|last| exits(last, protected))
+        }
         _ => false,
     }
 }

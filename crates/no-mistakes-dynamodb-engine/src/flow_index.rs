@@ -50,6 +50,8 @@ pub(crate) struct Loop {
     parent: Option<usize>,
     pub child_writes: FxHashMap<Request, usize>,
     conditional: usize,
+    pub alternatives: Vec<(oxc_span::Span, oxc_span::Span)>,
+    pub protected_depth: usize,
     pub carried: Vec<(usize, FxHashMap<Request, Binding>)>,
     break_writes: FxHashMap<Request, Binding>,
     pub terminal: bool,

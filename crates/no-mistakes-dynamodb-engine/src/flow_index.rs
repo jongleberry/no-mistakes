@@ -17,7 +17,7 @@ pub(crate) enum Binding {
     NumericConstant,
     Token(usize),
     SavedItems(usize),
-    Subset(usize),
+    Subset(usize, u8),
 }
 
 // An inner pattern with the same spelling must not mutate the outer request.
@@ -155,7 +155,7 @@ impl FlowIndex {
 
     pub fn response_field(&self, key: usize, field: &str) -> Option<Binding> {
         let value = Binding::field(key, field)?;
-        if matches!(value, Binding::Subset(_))
+        if matches!(value, Binding::Subset(..))
             && self
                 .current
                 .and_then(|loop_key| self.loops.get(&loop_key))
@@ -186,9 +186,8 @@ impl Binding {
         match field {
             "last_evaluated_key" | "LastEvaluatedKey" => Some(Self::Token(key)),
             "Items" => Some(Self::SavedItems(key)),
-            "unprocessed_items" | "unprocessed_keys" | "UnprocessedItems" | "UnprocessedKeys" => {
-                Some(Self::Subset(key))
-            }
+            "unprocessed_items" | "UnprocessedItems" => Some(Self::Subset(key, ITEMS)),
+            "unprocessed_keys" | "UnprocessedKeys" => Some(Self::Subset(key, KEYS)),
             _ => None,
         }
     }

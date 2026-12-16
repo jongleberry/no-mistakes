@@ -5,9 +5,12 @@ impl Loop {
     // A skipped send that rewrites the request cannot preserve a subset from
     // a previous iteration. Check for a subset on a different continuing edge.
     pub fn mixed_subset(&self, id: &Request, call: usize) -> bool {
-        let subset = Some(&Binding::Subset(call));
-        (!self.terminal && self.copies.get(id) == subset)
-            || self.carried.iter().any(|(_, edge)| edge.get(id) == subset)
+        let carries_subset = |value: Option<&Binding>| matches!(value, Some(Binding::Subset(source, _)) if call == *source);
+        (!self.terminal && carries_subset(self.copies.get(id)))
+            || self
+                .carried
+                .iter()
+                .any(|(_, edge)| carries_subset(edge.get(id)))
     }
 
     fn skipped(&self, at: usize, call: usize) -> bool {
@@ -23,14 +26,15 @@ impl Loop {
             .carried
             .iter()
             .filter(|(at, edge)| {
-                !matches!(expected, Binding::Subset(call) if self.skipped(*at, call) && !edge.contains_key(id))
+                !matches!(expected, Binding::Subset(call, _) if self.skipped(*at, call) && !edge.contains_key(id))
             })
             .map(|(_, edge)| edge)
             .chain((!self.terminal).then_some(&self.copies))
             .peekable();
         // Any advancing edge can paginate. Every retry must use the subset.
-        if matches!(expected, Binding::Subset(_)) {
-            edges.peek().is_some() && edges.all(|edge| edge.get(id) == Some(&expected))
+        if let Binding::Subset(call, _) = expected {
+            edges.peek().is_some()
+                && edges.all(|edge| matches!(edge.get(id), Some(Binding::Subset(source, _)) if *source == call))
         } else {
             edges.any(|edge| edge.get(id) == Some(&expected))
         }

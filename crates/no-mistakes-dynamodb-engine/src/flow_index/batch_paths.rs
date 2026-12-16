@@ -105,10 +105,10 @@ impl BatchPaths {
 
     // A finalizer can run on several paths with different receiver bindings.
     // An exiting path must not invalidate the subset on a continuing path.
-    pub fn write_subset(&mut self, id: &Request, source: &Request, call: usize) {
+    pub fn write_subset(&mut self, id: &Request, source: &Request, call: usize, field: u8) {
         for path in &mut self.live {
             let value = (path.value(source) == Some(Some(Binding::Call(call))))
-                .then_some(Binding::Subset(call));
+                .then_some(Binding::Subset(call, field));
             path.set(id, value);
         }
     }

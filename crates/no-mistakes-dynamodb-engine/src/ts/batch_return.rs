@@ -75,14 +75,14 @@ impl FlowIndex {
     }
 
     fn forward_subset(&mut self, id: &str, stripped: &mut FxHashSet<usize>) {
-        let Some(Binding::Subset(call)) = self.binding(id) else {
+        let Some(binding @ Binding::Subset(call, _)) = self.binding(id) else {
             return;
         };
         if self
             .calls
             .get(&call)
             .is_some_and(|response| response.chunk_request)
-            && self.proves_return_binding(id, Binding::Subset(call))
+            && self.proves_return_binding(id, binding)
             && stripped.remove(&call)
         {
             self.calls.entry(call).or_default().batch_forwarded = true;

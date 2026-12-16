@@ -49,3 +49,21 @@ export async function mayRestoreLeftoversAfterTesting(pending) {
     return result;
   }
 }
+
+export async function wrongFieldAliasDoesNotProveAbsence(pending, allowExit) {
+  for (let attempt = 0; attempt < 1; attempt++) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+    const keys = result.UnprocessedKeys;
+    if (!keys && allowExit) return;
+    return result;
+  }
+}
+
+export async function itemsAliasProvesAbsence(pending, allowExit) {
+  for (let attempt = 0; attempt < 1; attempt++) {
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+    const items = result.UnprocessedItems;
+    if (!items && allowExit) return;
+    return result;
+  }
+}

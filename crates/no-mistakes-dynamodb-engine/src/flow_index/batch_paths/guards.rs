@@ -4,9 +4,10 @@ use crate::flow_index::{ITEMS, KEYS};
 impl BatchPaths {
     pub fn no_leftovers(&mut self, source: &Request) {
         for path in &mut self.live {
-            if let Some(Some(Binding::Subset(call))) = path.value(source) {
+            if let Some(Some(Binding::Subset(call, field))) = path.value(source) {
                 if path.send == Some(call) {
                     path.no_leftovers.insert(call);
+                    path.absent_leftovers |= field;
                 }
             }
         }
@@ -32,8 +33,7 @@ impl BatchPaths {
             let call = path.send?;
             // Only absence of the operation's own subset can clear a bare return.
             let possibly_lost = (ITEMS | KEYS) & !path.absent_leftovers;
-            (path.observed_leftovers && !path.no_leftovers.contains(&call))
-                .then_some((call, possibly_lost))
+            path.observed_leftovers.then_some((call, possibly_lost))
         })
     }
 

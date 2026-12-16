@@ -10,18 +10,10 @@ use rustc_hash::FxHashMap;
 struct ReturnProperty {
     bindings: Vec<Binding>,
     uncertain: bool,
+    computed_cursor: Option<(usize, bool)>,
 }
 
 impl FlowIndex {
-    pub(super) fn tracks_expression_paths(&self) -> bool {
-        self.current.is_some()
-            || self.scopes[self.function_base..].iter().any(|scope| {
-                scope
-                    .values()
-                    .any(|binding| binding.is_some_and(Binding::is_response))
-            })
-    }
-
     pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
         self.record_batch_return(stmt);
         if let Some(value) = &stmt.argument {
@@ -112,29 +104,44 @@ impl FlowIndex {
             let outcomes = self.expression_value(value, true);
             return ReturnProperty {
                 bindings: self.finish_expression(outcomes),
+                computed_cursor: None,
                 uncertain: true,
             };
-        }
-        // A literal computed token counts only when returned directly.
-        if let Expression::ComputedMemberExpression(member) = unwrap_ast(value) {
-            if member
-                .static_property_name()
-                .is_some_and(|key| key == "LastEvaluatedKey")
-            {
-                self.read_field(&member.object, "LastEvaluatedKey");
-            }
         }
         self.visit_expression(value);
         ReturnProperty {
             bindings: self.return_binding(value).into_iter().collect(),
+            computed_cursor: self.computed_return_cursor(value),
             uncertain: false,
         }
     }
 
     fn record_returned_property(&mut self, property: ReturnProperty, may_supply_cursor: bool) {
+        if let Some((call, possibly_stripped)) = property.computed_cursor {
+            let response = self.calls.entry(call).or_default();
+            if possibly_stripped || property.uncertain {
+                response.ambiguous_items |= response.items;
+            } else {
+                response.token = true;
+            }
+        }
         for binding in property.bindings {
             self.record_returned_binding(binding, property.uncertain, may_supply_cursor);
         }
+    }
+
+    fn computed_return_cursor(&self, value: &Expression<'_>) -> Option<(usize, bool)> {
+        let Expression::ComputedMemberExpression(member) = unwrap_ast(value) else {
+            return None;
+        };
+        if member.static_property_name()? != "LastEvaluatedKey" {
+            return None;
+        }
+        let Binding::Call(call) = self.binding(&name(&member.object)?)? else {
+            return None;
+        };
+        let state = self.mutations.get(&call).copied().unwrap_or_default();
+        (state.stripped & CURSOR == 0).then_some((call, state.possible_cursor_strip))
     }
 
     pub(super) fn return_binding(&self, value: &Expression<'_>) -> Option<Binding> {

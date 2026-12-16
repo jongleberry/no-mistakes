@@ -1,6 +1,6 @@
 use super::super::{batch_return::LeftoversGuard, literals::unwrap_ast};
 use super::expressions::State;
-use crate::flow_index::FlowIndex;
+use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{Expression, IfStatement, Statement};
 use oxc_ast_visit::Visit;
 
@@ -12,6 +12,15 @@ fn has_expression_paths(test: &Expression<'_>) -> bool {
 }
 
 impl FlowIndex {
+    pub(super) fn tracks_expression_paths(&self) -> bool {
+        self.current.is_some()
+            || self.scopes[self.function_base..].iter().any(|scope| {
+                scope
+                    .values()
+                    .any(|binding| binding.is_some_and(Binding::is_response))
+            })
+    }
+
     pub(super) fn visit_if_flow<'a>(&mut self, stmt: &IfStatement<'a>) {
         if self.tracks_expression_paths()
             && (has_expression_paths(&stmt.test) || self.has_joined_response())
@@ -24,7 +33,6 @@ impl FlowIndex {
     }
 
     fn has_joined_response(&self) -> bool {
-        use crate::flow_index::Binding;
         !self.response_alternatives.is_empty()
             && self.scopes[self.function_base..].iter().any(|scope| {
                 scope

@@ -43,7 +43,7 @@ impl FlowIndex {
             let proven = value.filter(|binding| {
                 nonempty
                     && match binding {
-                        Binding::Subset(_) => {
+                        Binding::Subset(..) => {
                             guaranteed == Some(name.as_str())
                                 && self.loops[&key].single_write(&name)
                         }

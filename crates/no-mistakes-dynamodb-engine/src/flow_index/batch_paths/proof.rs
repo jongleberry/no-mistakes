@@ -15,7 +15,7 @@ impl BatchPaths {
             path.send
                 .is_some_and(|other| other != call && flow.same_batch_request(other, request))
         });
-        let carries_subset = |path: &super::Path| matches!(path.after.get(request), Some(Some(Binding::Subset(source))) if *source == call);
+        let carries_subset = |path: &super::Path| matches!(path.after.get(request), Some(Some(Binding::Subset(source, _))) if *source == call);
         // A helper or object reconstruction proves a write, but neither
         // its contents nor a resend. Counted updates reunite the edges.
         if !self.unsupported

@@ -289,3 +289,13 @@ export async function returnsSameItemsWithoutSpreadingOriginalCursor() {
   !page.Count && (page = await client.send(fallback));
   return { items: original.Items, selectedCount: page.Items?.length };
 }
+
+export async function overwritesComputedCursorFromSpread() {
+  const page = await client.send(primary);
+  return { ...{ next: page["LastEvaluatedKey"] }, items: page.Items, next: undefined };
+}
+
+export async function keepsComputedCursorFromSpread() {
+  const page = await client.send(primary);
+  return { ...{ next: page["LastEvaluatedKey"] }, items: page.Items };
+}

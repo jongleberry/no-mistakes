@@ -19,7 +19,7 @@ impl FlowIndex {
             frame.copies.insert(request, value);
         } else if let Some(scope) = self.active() {
             if scope.conditional == 0
-                && matches!(value, Binding::Subset(call) if scope.child_writes.get(&request).is_some_and(|at| *at > call))
+                && matches!(value, Binding::Subset(call, _) if scope.child_writes.get(&request).is_some_and(|at| *at > call))
             {
                 scope.child_writes.remove(&request);
             }
@@ -67,7 +67,7 @@ impl FlowIndex {
                         span.contains(position) && self.pending.len() == *depth
                     })
                 {
-                    if let Some(Binding::Subset(call)) =
+                    if let Some(Binding::Subset(call, _)) =
                         edge.insert(request.clone(), Binding::Written)
                     {
                         scope.overwritten.insert((call, request.clone()));
@@ -80,7 +80,7 @@ impl FlowIndex {
                 if preserves(frame.copies.get(&request)) {
                     return;
                 }
-                if let Some(Binding::Subset(call)) =
+                if let Some(Binding::Subset(call, _)) =
                     frame.copies.insert(request.clone(), Binding::Written)
                 {
                     frame.overwritten.insert((call, request));
@@ -91,7 +91,7 @@ impl FlowIndex {
                 return;
             }
             *scope.writes.entry(request.clone()).or_default() += 1;
-            if let Some(Binding::Subset(call)) = scope.copies.remove(&request) {
+            if let Some(Binding::Subset(call, _)) = scope.copies.remove(&request) {
                 scope.overwritten.insert((call, request));
             }
         }
@@ -107,14 +107,14 @@ impl FlowIndex {
         self.record_write(request, cursor_copy);
     }
 
-    pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize) {
+    pub fn record_subset_read(&mut self, target: &str, source: &str, call: usize, field: u8) {
         let request = self.request(target);
         let receiver = self.request(source);
         if let Some(paths) = self.batch_paths() {
-            paths.write_subset(&request, &receiver, call);
+            paths.write_subset(&request, &receiver, call, field);
         }
         self.record_write(request.clone(), false);
-        self.record_copy_to(request, Binding::Subset(call));
+        self.record_copy_to(request, Binding::Subset(call, field));
     }
 
     pub fn record_assignment(&mut self, target: &str, value: Option<Binding>, alias: Option<&str>) {

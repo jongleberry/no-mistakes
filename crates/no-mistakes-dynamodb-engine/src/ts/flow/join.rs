@@ -48,7 +48,7 @@ impl Loop {
         after: &Writes,
     ) {
         for (id, &value) in arm {
-            if let Binding::Subset(call) = value {
+            if let Binding::Subset(call, _) = value {
                 // An arm that skipped this send can preserve its subset only
                 // when it also left the request untouched.
                 let skipped = call >= start && before.get(id) == after.get(id);

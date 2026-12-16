@@ -82,3 +82,36 @@ pub(super) fn fragments_requested(config: &NoMistakesConfig, rule_ids: &[&str]) 
         || rule_ids.contains(&"postgres-no-offset")
             && super::plan::projections::offset_fragments_requested(config)
 }
+
+pub(super) fn location_flags(rule_ids: &[&str]) -> (bool, bool, bool) {
+    let exact = rule_ids.contains(&"postgres-lock-ordering")
+        || rule_ids.contains(&"postgres-lock-written-rows-only")
+        || rule_ids.contains(&"postgres-lock-inventory")
+        || rule_ids.contains(&"postgres-lock-reason");
+    let conflict = rule_ids.contains(&"postgres-conflict-ordering");
+    let general = rule_ids.iter().any(|id| {
+        *id != "postgres-conflict-ordering" && super::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(id)
+    });
+    (exact, conflict, general)
+}
+
+pub(super) fn query_shape_facts(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+) -> Result<(bool, bool, bool)> {
+    let catalog_counts = rule_ids.contains(&"postgres-catalog-counts");
+    let query_complexity = rule_ids.iter().any(|id| {
+        matches!(
+            *id,
+            "postgres-sql-statement-policy" | "postgres-catalog-counts"
+        )
+    }) && super::plan::query_complexity_requested(config);
+    let embedded_query_complexity =
+        catalog_counts && super::plan::embedded_query_complexity_requested(config)?;
+    let sql_failure_lines = catalog_counts && super::plan::sql_failure_lines_requested(config);
+    Ok((
+        query_complexity,
+        embedded_query_complexity,
+        sql_failure_lines,
+    ))
+}

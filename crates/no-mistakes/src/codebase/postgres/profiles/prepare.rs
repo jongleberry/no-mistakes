@@ -1,5 +1,6 @@
 use super::prepare_requests::{
-    dml_facts_requested, fragments_requested, prepare_low_sql_plan, schema_facts_requested,
+    dml_facts_requested, fragments_requested, location_flags, prepare_low_sql_plan,
+    query_shape_facts, schema_facts_requested,
 };
 use super::{
     configured_embedded_sql_options_with_annotation, configured_schema_catalog_paths, sql_patterns,
@@ -54,6 +55,9 @@ pub(crate) fn prepare_rule_sql_facts(
     selected.sort();
     selected.dedup();
     let low_plan = low_plan.unwrap_or_default();
+    let (exact_locations, conflict_locations, general_locations) = location_flags(rule_ids);
+    let (query_complexity, embedded_query_complexity, sql_failure_lines) =
+        query_shape_facts(config, rule_ids)?;
     let mut fact_plan = crate::codebase::check_facts::CheckFactPlan {
         raw_source: low_plan.raw_source,
         sql_identifier_profiles: low_plan.sql_identifier_profiles,
@@ -77,25 +81,12 @@ pub(crate) fn prepare_rule_sql_facts(
                         | "postgres-lock-written-rows-only"
                 )
             }),
-        postgres_exact_locations: rule_ids.contains(&"postgres-lock-ordering")
-            || rule_ids.contains(&"postgres-lock-written-rows-only")
-            || rule_ids.contains(&"postgres-lock-inventory")
-            || rule_ids.contains(&"postgres-lock-reason"),
-        postgres_conflict_locations: rule_ids.contains(&"postgres-conflict-ordering"),
-        postgres_general_locations: rule_ids.iter().any(|id| {
-            *id != "postgres-conflict-ordering"
-                && super::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(id)
-        }),
-        postgres_query_complexity: rule_ids.iter().any(|id| {
-            matches!(
-                *id,
-                "postgres-sql-statement-policy" | "postgres-catalog-counts"
-            )
-        }) && super::plan::query_complexity_requested(config),
-        postgres_embedded_query_complexity: rule_ids.contains(&"postgres-catalog-counts")
-            && super::plan::embedded_query_complexity_requested(config)?,
-        postgres_sql_failure_lines: rule_ids.contains(&"postgres-catalog-counts")
-            && super::plan::sql_failure_lines_requested(config),
+        postgres_exact_locations: exact_locations,
+        postgres_conflict_locations: conflict_locations,
+        postgres_general_locations: general_locations,
+        postgres_query_complexity: query_complexity,
+        postgres_embedded_query_complexity: embedded_query_complexity,
+        postgres_sql_failure_lines: sql_failure_lines,
         postgres_bounds: rule_ids.contains(&"postgres-bounded-statements"),
         postgres_body_bounds: rule_ids.contains(&"postgres-bounded-statements")
             && super::plan::body_bounds_requested(config),

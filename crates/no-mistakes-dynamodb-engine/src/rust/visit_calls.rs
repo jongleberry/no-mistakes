@@ -97,7 +97,7 @@ impl<'a> RustCollector<'a> {
             op,
         );
         fact.via_wrapper = Some(name);
-        self.finish_fact(fact, &[], false, false);
+        self.finish_fact(fact, &[], false, None);
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
         for arg in &call.args {

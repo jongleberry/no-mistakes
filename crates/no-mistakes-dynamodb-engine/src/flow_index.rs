@@ -7,9 +7,11 @@ pub(crate) struct Response {
     pub returned: bool,
     pub unprocessed: bool,
     pub subset: Option<String>,
-    pub request: Option<String>,
+    pub requests: Vec<Option<String>>,
+    pub take: bool,
     pub fixed_request: bool,
-    pub cursor: bool,
+    pub cursor: Option<String>,
+    pub next: Option<String>,
 }
 
 #[derive(Default)]
@@ -18,7 +20,6 @@ pub(crate) struct Loop {
     pub writes: rustc_hash::FxHashSet<String>,
     pub retry: bool,
     pub backoff: bool,
-    pub cursor: bool,
 }
 
 /// The call position identifies a response even when adjacent sends share a line.
@@ -69,6 +70,19 @@ impl FlowIndex {
 }
 
 impl Response {
+    pub fn subset_retry(&self) -> bool {
+        self.subset.is_some() && self.requests.as_slice() == [self.subset.clone()]
+    }
+
+    pub fn unchanged(&self, scope: &Loop) -> bool {
+        self.fixed_request
+            || (!self.requests.is_empty()
+                && self
+                    .requests
+                    .iter()
+                    .all(|item| item.as_ref().is_some_and(|id| !scope.writes.contains(id))))
+    }
+
     pub fn observe(&mut self, field: &str) {
         match field {
             "Items" | "items" => self.items = true,

@@ -73,7 +73,6 @@ impl FlowIndex {
         if let Some(expr) = test.map(unwrap_ast) {
             scope.bounded = cap(expr, false) || update.is_some_and(|step| counted(expr, step));
             scope.retry = matches!(expr, Expression::BinaryExpression(b) if counter(&b.left) == Some("retry"));
-            scope.cursor = matches!(expr, Expression::Identifier(id) if matches!(id.name.as_str(), "cursor" | "nextKey" | "lastKey" | "ExclusiveStartKey" | "LastEvaluatedKey"));
         }
         self.current.replace(key)
     }

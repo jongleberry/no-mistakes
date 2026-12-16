@@ -125,9 +125,11 @@ impl<'a> RustCollector<'a> {
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
     ) -> (DynamoOperationFact, BuilderAccum) {
         fact.in_loop = self.loop_depth > 0;
-        accum.cursor |= chain
-            .iter()
-            .any(|(m, _, _)| *m == "set_exclusive_start_key" || *m == "exclusive_start_key");
+        for (method, args, _) in chain {
+            if *method == "set_exclusive_start_key" || *method == "exclusive_start_key" {
+                accum.cursor = args.first().and_then(|arg| flow::name(arg));
+            }
+        }
         apply_chain_setters(chain, &mut fact, &mut accum, &self.local_vec_scopes);
         (fact, accum)
     }
@@ -137,7 +139,7 @@ impl<'a> RustCollector<'a> {
         mut fact: DynamoOperationFact,
         chain: &[(&syn::Ident, Vec<&Expr>, usize)],
         saved_paginator: bool,
-        cursor: bool,
+        cursor: Option<String>,
     ) {
         let block = self
             .fn_bodies
@@ -157,8 +159,8 @@ impl<'a> RustCollector<'a> {
         let call = chain
             .last()
             .map_or(usize::MAX, |(id, _, _)| id.span().byte_range().start);
-        if cursor {
-            self.flow.calls.entry(call).or_default().cursor = true;
+        if cursor.is_some() {
+            self.flow.calls.entry(call).or_default().cursor = cursor;
         }
         self.flow.classify(
             &mut fact,

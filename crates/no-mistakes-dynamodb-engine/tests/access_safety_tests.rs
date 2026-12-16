@@ -475,6 +475,12 @@ fn loop_evidence_belongs_to_one_send_and_its_innermost_loop() {
     assert_eq!(rust[10].pagination, Page::BoundedLoop);
     assert_eq!(rust[11].pagination, Page::UnboundedPaginator);
     assert_eq!(rust[12].unprocessed, Batch::RetriedFullBatch);
+    assert_eq!(rust[13].unprocessed, Batch::Unknown);
+    assert_eq!(rust[14].unprocessed, Batch::Unknown);
+    assert_eq!(rust[15].pagination, Page::BoundedLoop);
+    assert_eq!(rust[16].pagination, Page::SinglePageExplicit);
+    assert_eq!(ts[15].retry, Retry::UnboundedLoop);
+    assert_eq!(ts[16].pagination, Page::SinglePageExplicit);
     assert_eq!(rust[5].retry, Retry::BoundedWithBackoff);
     assert_eq!(rust[6].pagination, Page::BoundedLoop);
     for ops in [&ts[..9], &rust[..9]] {

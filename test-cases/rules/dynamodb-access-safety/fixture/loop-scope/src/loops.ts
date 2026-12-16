@@ -67,3 +67,15 @@ export async function transformed(queue) {
     queue = transform(reply.UnprocessedItems);
   }
 }
+
+export async function independent(queue, keys) {
+  while (queue) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = (reply as BatchWriteItemCommandOutput).UnprocessedItems;
+  }
+  for (const key of keys) {
+    const cmd = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: key, Limit: 1 });
+    const page = await client.send(cmd);
+    consume(page.Items, page.LastEvaluatedKey);
+  }
+}

@@ -89,6 +89,19 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if let Some(Expression::Identifier(id)) =
+            call.arguments.first().and_then(|arg| arg.as_expression())
+        {
+            if let Some(cursor) = self
+                .response(id.name.as_str())
+                .and_then(|response| response.cursor.clone())
+            {
+                self.calls
+                    .entry(call.span.start as usize)
+                    .or_default()
+                    .cursor = Some(cursor);
+            }
+        }
         if let Some(input) = command_input(call) {
             for prop in &input.properties {
                 let ObjectPropertyKind::ObjectProperty(prop) = prop else {
@@ -98,11 +111,13 @@ impl<'a> Visit<'a> for FlowIndex {
                 match prop_key_name(&prop.key).as_deref() {
                     Some("RequestItems") => {
                         let response = self.calls.entry(key).or_default();
-                        response.request = name(&prop.value);
+                        response.requests = vec![name(&prop.value)];
                         response.fixed_request =
                             matches!(unwrap_ast(&prop.value), Expression::ObjectExpression(_));
                     }
-                    Some("ExclusiveStartKey") => self.calls.entry(key).or_default().cursor = true,
+                    Some("ExclusiveStartKey") => {
+                        self.calls.entry(key).or_default().cursor = name(&prop.value)
+                    }
                     _ => {}
                 }
             }

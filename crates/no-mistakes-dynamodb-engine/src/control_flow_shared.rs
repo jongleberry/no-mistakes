@@ -27,26 +27,29 @@ impl FlowIndex {
         match fact.operation {
             DynamoOpKind::PaginateQuery | DynamoOpKind::PaginateScan => {
                 fact.pagination = pagination(
-                    take || (fact.language == crate::facts::DynamoLanguage::TypeScript
-                        && scope.bounded),
+                    take || response.take
+                        || (fact.language == crate::facts::DynamoLanguage::TypeScript
+                            && scope.bounded),
                 )
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
-                fact.pagination =
-                    if fact.in_loop && response.cursor && (response.token || scope.cursor) {
-                        pagination(scope.bounded)
-                    } else if returned
-                        || matches!(fact.limit, StaticValue::Known(1))
-                        || (response.token && !matches!(fact.limit, StaticValue::Unknown))
-                    {
-                        Pagination::SinglePageExplicit
-                    } else if response.token {
-                        Pagination::ContinuationTokenHandled
-                    } else if response.items {
-                        Pagination::ContinuationTokenDropped
-                    } else {
-                        Pagination::Unknown
-                    };
+                fact.pagination = if fact.in_loop
+                    && response.cursor.is_some()
+                    && response.next == response.cursor
+                {
+                    pagination(scope.bounded)
+                } else if returned
+                    || matches!(fact.limit, StaticValue::Known(1))
+                    || (response.token && !matches!(fact.limit, StaticValue::Unknown))
+                {
+                    Pagination::SinglePageExplicit
+                } else if response.token {
+                    Pagination::ContinuationTokenHandled
+                } else if response.items {
+                    Pagination::ContinuationTokenDropped
+                } else {
+                    Pagination::Unknown
+                };
             }
             DynamoOpKind::BatchGetItem | DynamoOpKind::BatchWriteItem => {
                 fact.unprocessed = if returned {
@@ -55,15 +58,10 @@ impl FlowIndex {
                     Batch::Discarded
                 } else if !fact.in_loop {
                     Batch::Unknown
-                } else if response.request.is_some() && response.subset == response.request {
+                } else if response.subset_retry() {
                     fact.retry = retry(scope);
                     Batch::HandledOnlyUnprocessed
-                } else if response.fixed_request
-                    || response
-                        .request
-                        .as_ref()
-                        .is_some_and(|name| !scope.writes.contains(name))
-                {
+                } else if response.unchanged(scope) {
                     fact.retry = Retry::RetryingFullBatch;
                     Batch::RetriedFullBatch
                 } else {

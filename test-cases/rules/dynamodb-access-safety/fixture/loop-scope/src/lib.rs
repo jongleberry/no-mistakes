@@ -56,3 +56,23 @@ async fn nested(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, original:
         consume(reply.unprocessed_items());
     }
 }
+
+async fn independent(client: &aws_sdk_dynamodb::Client, table: &str, mut pending: Writes, batches: Vec<Queue>, keys: Vec<Key>) {
+    while !pending.is_empty() {
+        let reply = client.batch_write_item().request_items(table, pending.clone()).send().await.unwrap();
+        pending = from_table(reply.unprocessed_items(), table);
+    }
+    for batch in batches {
+        let reply = client.batch_write_item().set_request_items(batch).send().await.unwrap();
+        consume(reply.unprocessed_items());
+    }
+    for _ in 0..3 {
+        let pages = client.query().table_name("orders").key_condition_expression("pk = :pk").into_paginator().send().take(2);
+        let _ = pages.collect::<Vec<_>>().await;
+    }
+    for key in keys {
+        let builder = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(key).limit(1);
+        let page = builder.send().await.unwrap();
+        consume(page.items(), page.last_evaluated_key());
+    }
+}

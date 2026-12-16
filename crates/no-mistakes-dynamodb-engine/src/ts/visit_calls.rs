@@ -80,7 +80,6 @@ impl<'a> TsCollector<'a> {
         );
         fact.via_wrapper = via;
         if let Some(expr) = input {
-            self.flow.saved_input(span.start, &expr);
             populate_from_static_expr(expr, &mut fact);
         }
         self.finish_fact(fact, span);

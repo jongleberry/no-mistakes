@@ -3,7 +3,7 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{BinOp, Block, Expr, Local, Pat, Stmt};
 
-fn name(expr: &Expr) -> Option<String> {
+pub(super) fn name(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(path) => path.path.get_ident().map(ToString::to_string),
         Expr::MethodCall(m) if m.method == "clone" => name(&m.receiver),
@@ -79,13 +79,15 @@ impl<'a> Visit<'a> for FlowIndex {
                 let scope = self.loops.entry(key).or_default();
                 match expr {
                     Expr::ForLoop(f) => {
+                        let mut names = Vec::new();
+                        super::bindings::collect_pat_idents(&f.pat, &mut names);
+                        scope.writes.extend(names);
                         scope.retry = matches!(&*f.pat, Pat::Ident(id) if id.ident == "attempt");
                         scope.bounded = matches!(&*f.expr, Expr::Range(r) if r.end.is_some())
                             || matches!(&*f.expr, Expr::MethodCall(m) if m.method == "take")
                     }
                     Expr::While(w) => {
                         scope.bounded = cap(&w.cond, false);
-                        scope.cursor = matches!(&*w.cond, Expr::MethodCall(m) if matches!(name(&m.receiver).as_deref(), Some("cursor" | "exclusive_start_key" | "last_evaluated_key")));
                     }
                     _ => {}
                 }
@@ -100,7 +102,7 @@ impl<'a> Visit<'a> for FlowIndex {
                         );
                 }
             }
-            Expr::MethodCall(m) => self.method(expr, m),
+            Expr::MethodCall(m) => super::control_flow::method(self, expr, m),
             Expr::Field(f) => {
                 if let (Some(id), syn::Member::Named(field)) = (name(&f.base), &f.member) {
                     self.observe(&id, &field.to_string());
@@ -117,10 +119,11 @@ impl<'a> Visit<'a> for FlowIndex {
                     }
                 }
                 if let Expr::MethodCall(m) = rhs {
-                    if m.method == "unprocessed_items" || m.method == "unprocessed_keys" {
-                        if let Some(response) = name(&m.receiver).and_then(|id| self.response(&id))
-                        {
+                    if let Some(response) = name(&m.receiver).and_then(|id| self.response(&id)) {
+                        if m.method == "unprocessed_items" || m.method == "unprocessed_keys" {
                             response.subset = name(&a.left);
+                        } else if m.method == "last_evaluated_key" {
+                            response.next = name(&a.left);
                         }
                     }
                 }
@@ -154,22 +157,6 @@ impl<'a> Visit<'a> for FlowIndex {
 }
 
 impl FlowIndex {
-    fn method(&mut self, expr: &Expr, m: &syn::ExprMethodCall) {
-        if let Some(id) = name(&m.receiver) {
-            self.observe(&id, &m.method.to_string());
-        }
-        if m.method == "send" {
-            let key = m.method.span().byte_range().start;
-            let (_, chain) = super::builder::unwind_method_chain(expr);
-            for (method, args, _) in chain {
-                if method == "set_request_items" || method == "request_items" {
-                    self.calls.entry(key).or_default().request =
-                        args.first().and_then(|arg| name(arg));
-                }
-            }
-        }
-    }
-
     fn returned(&mut self, expr: &Expr) {
         let value = match expr {
             Expr::Call(c) if name(&c.func).as_deref() == Some("Ok") => {

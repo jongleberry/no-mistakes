@@ -12,3 +12,39 @@ pub(super) fn post_filter(text: &str) -> bool {
         ],
     )
 }
+
+use super::flow::name;
+use crate::flow_index::FlowIndex;
+use syn::Expr;
+
+pub(super) fn method(flow: &mut FlowIndex, expr: &Expr, m: &syn::ExprMethodCall) {
+    if let Some(id) = name(&m.receiver) {
+        flow.observe(&id, &m.method.to_string());
+    }
+    if m.method == "take" {
+        if let Expr::MethodCall(send) = &*m.receiver {
+            if send.method == "send" {
+                flow.calls
+                    .entry(send.method.span().byte_range().start)
+                    .or_default()
+                    .take = true;
+            }
+        }
+    }
+    if m.method == "send" {
+        let key = m.method.span().byte_range().start;
+        let (_, chain) = super::builder::unwind_method_chain(expr);
+        for (method, args, _) in chain {
+            if method == "set_request_items" {
+                flow.calls.entry(key).or_default().requests =
+                    vec![args.first().and_then(|arg| name(arg))];
+            } else if method == "request_items" {
+                flow.calls
+                    .entry(key)
+                    .or_default()
+                    .requests
+                    .push(args.get(1).and_then(|arg| name(arg)));
+            }
+        }
+    }
+}

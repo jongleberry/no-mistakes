@@ -412,17 +412,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
 
 #[test]
 fn postgres_held_client_captured_write_json_matches_snapshot() {
-    let root = rules_path(RULE, "fixture", "captured-write");
-    let reports = assert_saved_fixture_report(
-        "postgres_held_client_captured_write",
-        &[(
-            "captured_write",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
-        &[],
-        &[],
-    );
+    let reports = single_case("captured_write");
     let rules = reports["captured_write"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -431,17 +421,7 @@ fn postgres_held_client_captured_write_json_matches_snapshot() {
 
 #[test]
 fn postgres_held_client_binding_scopes_json_matches_snapshot() {
-    let root = rules_path(RULE, "fixture", "binding-scopes");
-    let reports = assert_saved_fixture_report(
-        "postgres_held_client_binding_scopes",
-        &[(
-            "binding_scopes",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
-        &[],
-        &[],
-    );
+    let reports = single_case("binding_scopes");
     let rules = reports["binding_scopes"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -450,17 +430,7 @@ fn postgres_held_client_binding_scopes_json_matches_snapshot() {
 
 #[test]
 fn postgres_held_client_release_matching_json_matches_snapshot() {
-    let root = rules_path(RULE, "fixture", "release-matching");
-    let reports = assert_saved_fixture_report(
-        "postgres_held_client_release_matching",
-        &[(
-            "release_matching",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
-        &[],
-        &[],
-    );
+    let reports = single_case("release_matching");
     let helpers: Vec<_> = reports["release_matching"]["report"]["rules"]
         .as_array()
         .unwrap()
@@ -490,19 +460,25 @@ fn postgres_held_client_promise_paths_json_matches_snapshot() {
 
 #[test]
 fn postgres_held_client_ordered_initializers_json_matches_snapshot() {
-    let root = rules_path(RULE, "fixture", "ordered-initializers");
-    let reports = assert_saved_fixture_report(
-        "postgres_held_client_ordered_initializers",
-        &[(
-            "ordered_initializers",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
-        &[],
-        &[],
-    );
+    let reports = single_case("ordered_initializers");
     let findings = reports["ordered_initializers"]["report"]["rules"]
         .as_array()
         .unwrap();
     assert_eq!(findings.len(), 8);
+}
+
+#[test]
+fn postgres_held_client_projection_and_release_json_matches_snapshot() {
+    let cases = ["branch-work", "helper-arguments", "projected-reads"].map(|case| {
+        let root = rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let snapshot = "postgres_held_client_projection_and_release";
+    assert_saved_fixture_report(snapshot, &cases, &[], &[]);
+}
+
+fn single_case(case: &str) -> serde_json::Value {
+    let root = rules_path(RULE, "fixture", &case.replace('_', "-"));
+    let cases = [(case, root.clone(), root.join(".no-mistakes.yml"))];
+    assert_saved_fixture_report(&format!("postgres_held_client_{case}"), &cases, &[], &[])
 }

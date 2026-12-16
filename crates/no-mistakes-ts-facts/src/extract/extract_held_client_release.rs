@@ -69,6 +69,7 @@ impl super::extract_held_client_flow::Flow<'_> {
         active: &mut Vec<super::extract_held_client_hold::Hold>,
         expr: &Expression<'_>,
         end: u32,
+        captured: Option<&[super::extract_held_client_hold::Hold]>,
     ) {
         let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(expr) else {
             return;
@@ -78,7 +79,7 @@ impl super::extract_held_client_flow::Flow<'_> {
         } else {
             unknown_assignment_projections(&assign.left)
         };
-        self.bind_projections(active, projections, end);
+        self.bind_projections(active, projections, end, captured);
     }
 }
 
@@ -98,7 +99,7 @@ fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
     Some(id.name.as_str())
 }
 
-type Release<'a> = (&'a str, bool);
+type Release<'a> = (&'a str, bool, &'a Expression<'a>);
 
 pub(super) struct ReleaseHelpers<'a>(FxHashMap<&'a str, Release<'a>>);
 
@@ -153,8 +154,11 @@ fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, Release<'a>)>
         return None;
     };
     let name = function.id.as_ref()?.name.as_str();
-    let client = release_statement(stmt)?;
-    Some((name, client))
+    let Statement::ExpressionStatement(body) = stmt else {
+        return None;
+    };
+    let (client, may_throw) = release_expression(&body.expression)?;
+    Some((name, (client, may_throw, &body.expression)))
 }
 
 // A direct call followed immediately by release leaves no intervening await.

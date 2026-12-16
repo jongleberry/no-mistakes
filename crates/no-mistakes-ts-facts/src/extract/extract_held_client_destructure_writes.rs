@@ -1,4 +1,5 @@
 use super::extract_binding_names::assignment_target_names;
+use super::extract_held_client_hold::Hold;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
@@ -95,4 +96,26 @@ impl<'a> Visit<'a> for WriteVisitor {
     fn visit_function(&mut self, _: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {}
 
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
+}
+
+// Literal projection already excludes reads after a write. Capture the
+// earlier reads before detaching names and installing assignment targets.
+pub(super) fn capture_operand_writes(
+    active: &mut [Hold],
+    expr: &Expression<'_>,
+) -> Option<Vec<Hold>> {
+    let nested = match expr {
+        Expression::AssignmentExpression(assign) => &assign.right,
+        other => other,
+    };
+    let writes = written_identifiers(nested);
+    let captured = (!writes.is_empty()
+        && matches!(unwrap_ts_wrappers(nested), Expression::ArrayExpression(_)))
+    .then(|| active.to_vec());
+    for name in writes {
+        for hold in active.iter_mut() {
+            hold.names.retain(|alias| alias != &name);
+        }
+    }
+    captured
 }

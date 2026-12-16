@@ -31,11 +31,12 @@ impl Flow<'_> {
         self.seen.insert(statements.as_ptr() as usize);
         let helpers = ReleaseHelpers::new(statements);
         for stmt in statements {
-            if let Some((name, may_throw)) = helpers.released_client(stmt) {
+            if let Some((name, may_throw, release)) = helpers.released_client(stmt) {
                 if may_throw && self.track_throws {
                     exits.add(Exit::Throw, active, stmt.span().start);
                 }
                 extend(active, stmt.span().end);
+                self.release_writes(active, name, release);
                 close_name(active, name, stmt.span().end, self.owner, self.out);
                 continue;
             }
@@ -93,7 +94,7 @@ impl Flow<'_> {
             Statement::ExpressionStatement(expr) => {
                 extend(active, stmt.span().end);
                 invalidate_expression_writes(&mut self.write_counts, active, &expr.expression);
-                self.apply_assignment(active, &expr.expression, stmt.span().end);
+                self.apply_assignment(active, &expr.expression, stmt.span().end, None);
             }
             Statement::ReturnStatement(_)
             | Statement::ThrowStatement(_)

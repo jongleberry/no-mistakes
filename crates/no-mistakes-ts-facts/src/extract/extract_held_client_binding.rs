@@ -23,6 +23,25 @@ fn assigned_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
 }
 
 impl Flow<'_> {
+    pub(super) fn release_writes(
+        &mut self,
+        active: &mut [Hold],
+        receiver: &str,
+        expression: &Expression<'_>,
+    ) {
+        // The receiver was evaluated before the arguments. Keep it until
+        // close_name consumes it, but detach any other overwritten aliases.
+        for name in written_identifiers(expression) {
+            if name != receiver {
+                for hold in active.iter_mut().filter(|h| h.names.contains(&name)) {
+                    flush(std::slice::from_mut(hold), self.owner, self.out);
+                    hold.names.retain(|alias| alias != &name);
+                }
+            }
+            invalidate_write(&mut self.write_counts, active, name);
+        }
+    }
+
     pub(super) fn bind_declaration<'a>(
         &mut self,
         pattern: &'a BindingPattern<'a>,
@@ -31,11 +50,11 @@ impl Flow<'_> {
         exits: &mut Exits,
         end: u32,
     ) {
-        let value = if matches!(
+        let (value, captured) = if matches!(
             crate::syntax_helpers::unwrap_ts_wrappers(init),
             Expression::SequenceExpression(_)
         ) {
-            let value = self.ordered_expression(init, active, exits);
+            let (value, captured) = self.ordered_expression(init, active, exits);
             extend(active, end);
             // A simple assignment returns the value just bound to its target.
             // Reuse that identity instead of creating a second checkout.
@@ -45,13 +64,18 @@ impl Flow<'_> {
                 self.rebind_name(active, id.name.as_str(), Some(target), None);
                 return;
             }
-            value
+            (value, captured)
         } else {
             extend(active, end);
             invalidate_expression_writes(&mut self.write_counts, active, init);
-            init
+            (init, None)
         };
-        self.bind_projections(active, binding_projections(pattern, value), end);
+        self.bind_projections(
+            active,
+            binding_projections(pattern, value),
+            end,
+            captured.as_deref(),
+        );
     }
 
     pub(super) fn bind_projections(
@@ -59,15 +83,16 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         projections: Vec<ProjectedBinding<'_>>,
         start: u32,
+        captured: Option<&[Hold]>,
     ) {
-        let prior = (projections.len() > 1).then(|| active.clone());
+        let prior = (captured.is_none() && projections.len() > 1).then(|| active.clone());
         for projection in projections {
             self.bind_inner(
                 active,
                 &projection.name,
                 projection.init,
                 start,
-                prior.as_deref(),
+                captured.or(prior.as_deref()),
             );
         }
     }
@@ -136,24 +161,7 @@ impl Flow<'_> {
                 hold.names.push(name.to_owned());
             }
         }
-        clear_name(active, name);
-        invalidate_key(active, name);
-        *self.write_counts.entry(name.to_owned()).or_insert(0) += 1;
-    }
-
-    // The outer assignment is projected separately. A nested write can
-    // invalidate a definite alias before the next comma operand runs.
-    pub(super) fn forget_operand_writes(&mut self, active: &mut [Hold], expr: &Expression<'_>) {
-        let nested = match expr {
-            Expression::SequenceExpression(_) => return,
-            Expression::AssignmentExpression(assign) => &assign.right,
-            other => other,
-        };
-        for name in written_identifiers(nested) {
-            for hold in active.iter_mut() {
-                hold.names.retain(|alias| alias != &name);
-            }
-        }
+        invalidate_write(&mut self.write_counts, active, name.to_owned());
     }
 }
 
@@ -170,8 +178,16 @@ pub(super) fn invalidate_expression_writes(
     expression: &Expression<'_>,
 ) {
     for name in written_identifiers(expression) {
-        clear_name(active, &name);
-        invalidate_key(active, &name);
-        *write_counts.entry(name).or_insert(0) += 1;
+        invalidate_write(write_counts, active, name);
     }
+}
+
+fn invalidate_write(
+    write_counts: &mut crate::fx::FxHashMap<String, u32>,
+    active: &mut [Hold],
+    name: String,
+) {
+    clear_name(active, &name);
+    invalidate_key(active, &name);
+    *write_counts.entry(name).or_insert(0) += 1;
 }

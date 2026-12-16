@@ -37,6 +37,12 @@ impl ImportCollector {
         if !self.value_flow.held_client.enabled {
             return;
         }
+        JoinScan::run(self, statements, || {});
+    }
+}
+
+impl JoinScan<'_> {
+    fn run(collector: &mut ImportCollector, statements: &[Statement<'_>], visit_branch: impl Fn()) {
         let mut scan = JoinScan {
             uses: Default::default(),
             finalizers: Vec::new(),
@@ -46,18 +52,18 @@ impl ImportCollector {
             loops: Vec::new(),
             produced: FxHashSet::default(),
             suspensions: Vec::new(),
-            promise_is_global: self.callee_binding_scope("Promise").is_none(),
+            promise_is_global: collector.callee_binding_scope("Promise").is_none(),
         };
         for statement in statements {
             scan.visit_statement(statement);
         }
         scan.uses.collect(
             statements,
-            &mut self.value_flow.held_client.detached_results,
+            &mut collector.value_flow.held_client.detached_results,
         );
-        let owner = self.current_function_id();
-        let checkouts = &self.value_flow.held_client.checkouts;
-        let awaited = &mut self.value_flow.held_client.awaited_calls;
+        let owner = collector.current_function_id();
+        let checkouts = &collector.value_flow.held_client.checkouts;
+        let awaited = &mut collector.value_flow.held_client.awaited_calls;
         for call in scan.produced {
             // Only discard a suspension when the AST proves the two sites
             // are in opposite arms. A join on even one possible path counts.
@@ -68,7 +74,10 @@ impl ImportCollector {
             let excluded: Vec<_> = scan
                 .branches
                 .iter()
-                .filter(|(yes, _)| (yes.start..yes.end).contains(&call.0))
+                .filter(|(yes, _)| {
+                    visit_branch();
+                    (yes.start..yes.end).contains(&call.0)
+                })
                 .map(|(_, no)| no.start..no.end)
                 .collect();
             let possible = scan
@@ -87,7 +96,7 @@ impl ImportCollector {
             // The transaction helper is resolved later. Its hold spans the
             // callback even if an unrelated local checkout ends earlier.
             if possible.clone().next().is_some() {
-                self.value_flow.held_client.callback_joins.insert(call);
+                collector.value_flow.held_client.callback_joins.insert(call);
             }
             if suspension_while_held(
                 call.0,
@@ -99,7 +108,7 @@ impl ImportCollector {
                     scan.loops.iter().any(|span| {
                         span.start <= at
                             && call.0 < span.end
-                            && self
+                            && collector
                                 .held_client_back_edges
                                 .get(&(span.end, connect))
                                 .is_some_and(|edge| {
@@ -166,3 +175,7 @@ pub(super) fn suspension_while_held(
         })
     })
 }
+
+#[cfg(test)]
+#[path = "extract_held_client_promise_join/tests.rs"]
+mod branch_work_tests;

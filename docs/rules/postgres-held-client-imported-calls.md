@@ -112,11 +112,18 @@ array can invalidate later identifier projections; a replacement value,
 uncertain default, nested non-match, or position made uncertain by a spread
 stays conservative.
 
+In a comma initializer, `const [saved] = (check(), [client, (client = other)])`
+captures the checkout before the reassignment. Calling `saved.release()` closes
+it. Calling `client.release()` releases only the replacement. Destructuring
+assignment also installs its targets after the right-hand side finishes.
+
 When opposite branches of a conditional on a bare identifier clear opposite
 aliases of one checkout, the join remembers which side each surviving alias
 belongs to. A later conditional on the same condition can release the checkout
 through the surviving alias on each path, as long as nothing reassigns the
-condition identifier in between; a path that never releases still reports.
+condition identifier in between. A write in a loop test or a release argument
+can change the next branch, even when an awaited local helper performs the
+release. A path that never releases still reports.
 
 Inside an awaited helper, a `break` or `continue` can skip the release in a
 `do` loop.

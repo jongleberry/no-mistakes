@@ -44,7 +44,7 @@ impl FlowIndex {
         Some((source, on_true))
     }
 
-    fn absence_literal(&self, expr: &Expression<'_>) -> bool {
+    pub(super) fn absence_literal(&self, expr: &Expression<'_>) -> bool {
         match unwrap_ast(expr) {
             Expression::NullLiteral(_) => true,
             Expression::Identifier(id) => self.timers.global_undefined(id),

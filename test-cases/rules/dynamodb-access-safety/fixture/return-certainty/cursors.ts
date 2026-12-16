@@ -27,3 +27,13 @@ export async function forwardsCursorOnDefiniteExit(strip) {
   }
   return { items, next: original.LastEvaluatedKey };
 }
+
+export async function computedNullCannotSupplyCursor(label) {
+  const page = await client.send(primary);
+  return { [label]: null, items: page.Items };
+}
+
+export async function computedValueMaySupplyCursor(label, value) {
+  const page = await client.send(primary);
+  return { [label]: value, items: page.Items };
+}

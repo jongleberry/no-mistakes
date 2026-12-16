@@ -41,11 +41,11 @@ impl FlowIndex {
             return;
         };
         let mut properties = FxHashMap::default();
-        let opaque_keys = self.capture_return_properties(object, &mut properties);
+        let may_supply_cursor = self.capture_return_properties(object, &mut properties);
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         for property in properties.into_values() {
-            self.record_returned_property(property, opaque_keys);
+            self.record_returned_property(property, may_supply_cursor);
         }
     }
 
@@ -54,11 +54,11 @@ impl FlowIndex {
         object: &ObjectExpression<'a>,
         properties: &mut FxHashMap<String, ReturnProperty>,
     ) -> bool {
-        let mut opaque_keys = false;
+        let mut may_supply_cursor = false;
         for entry in &object.properties {
             if let ObjectPropertyKind::SpreadProperty(spread) = entry {
                 if let Expression::ObjectExpression(source) = unwrap_ast(&spread.argument) {
-                    opaque_keys |= self.capture_return_properties(source, properties);
+                    may_supply_cursor |= self.capture_return_properties(source, properties);
                     continue;
                 }
             }
@@ -72,6 +72,15 @@ impl FlowIndex {
                         }
                         continue;
                     }
+                    may_supply_cursor |= !self.absence_literal(&prop.value)
+                        && !matches!(
+                            unwrap_ast(&prop.value),
+                            Expression::BooleanLiteral(_)
+                                | Expression::NumericLiteral(_)
+                                | Expression::StringLiteral(_)
+                                | Expression::BigIntLiteral(_)
+                                | Expression::ArrayExpression(_)
+                        );
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
                     self.visit_object_property_kind(entry);
@@ -79,17 +88,20 @@ impl FlowIndex {
                         properties.remove(&key);
                         continue;
                     }
+                    may_supply_cursor = true;
                 }
-                ObjectPropertyKind::SpreadProperty(_) => self.visit_object_property_kind(entry),
+                ObjectPropertyKind::SpreadProperty(_) => {
+                    self.visit_object_property_kind(entry);
+                    may_supply_cursor = true;
+                }
             }
             // An unknown key may overwrite a capture. Keep its name so
             // a later known property can still prove the overwrite.
-            opaque_keys = true;
             for property in properties.values_mut() {
                 property.uncertain = true;
             }
         }
-        opaque_keys
+        may_supply_cursor
     }
 
     fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
@@ -111,9 +123,9 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_property(&mut self, property: ReturnProperty, opaque_keys: bool) {
+    fn record_returned_property(&mut self, property: ReturnProperty, may_supply_cursor: bool) {
         for binding in property.bindings {
-            self.record_returned_binding(binding, property.uncertain, opaque_keys);
+            self.record_returned_binding(binding, property.uncertain, may_supply_cursor);
         }
     }
 
@@ -129,7 +141,12 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_binding(&mut self, binding: Binding, uncertain: bool, opaque_keys: bool) {
+    fn record_returned_binding(
+        &mut self,
+        binding: Binding,
+        uncertain: bool,
+        may_supply_cursor: bool,
+    ) {
         match binding {
             Binding::Call(key) if !uncertain => {
                 let response = self.calls.entry(key).or_default();
@@ -149,9 +166,9 @@ impl FlowIndex {
                     return;
                 }
                 let response = self.calls.entry(key).or_default();
-                if opaque_keys || uncertain {
+                if may_supply_cursor || uncertain {
                     // Unknown return keys may themselves carry the cursor.
-                    response.ambiguous_items |= opaque_keys || state.possible_cursor_strip;
+                    response.ambiguous_items |= may_supply_cursor || state.possible_cursor_strip;
                 } else {
                     response.definite_items_return = true;
                     if state.possible_cursor_strip {

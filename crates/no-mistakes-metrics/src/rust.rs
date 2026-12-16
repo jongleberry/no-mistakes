@@ -182,7 +182,7 @@ fn collect(
         finished: Vec::new(),
         declarations: Vec::new(),
         opaque_macros: Vec::new(),
-        macro_imports: visit::collect_macro_imports(ast),
+        macro_imports: visit::MacroImports::for_file(ast),
     };
     collector.visit_file(ast);
     collector.finished.sort_by(|(a, _), (b, _)| {

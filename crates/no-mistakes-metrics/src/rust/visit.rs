@@ -4,7 +4,7 @@ mod impl_names;
 mod macros;
 use impl_names::{impl_scope, qualified_receiver};
 use macros::visit_macro_arguments;
-pub(super) use macros::{collect_macro_imports, MacroImports};
+pub(super) use macros::MacroImports;
 
 use super::{impl_type_name, unwrap_paren_pat, RustComplexityCollector};
 use syn::spanned::Spanned;
@@ -24,6 +24,12 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
 
     fn visit_macro(&mut self, invocation: &'ast syn::Macro) {
         visit_macro_arguments(self, invocation);
+    }
+
+    fn visit_block(&mut self, block: &'ast syn::Block) {
+        self.macro_imports.push_block(&block.stmts);
+        visit::visit_block(self, block);
+        self.macro_imports.pop();
     }
 
     fn visit_const_param(&mut self, param: &'ast ConstParam) {
@@ -65,7 +71,9 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     fn visit_item_mod(&mut self, item: &'ast ItemMod) {
         if item.content.is_some() {
             self.scope_stack.push(item.ident.to_string());
+            self.macro_imports.push_module(item);
             self.with_isolated_frame(|this| visit::visit_item_mod(this, item));
+            self.macro_imports.pop();
             self.scope_stack.pop();
         }
     }

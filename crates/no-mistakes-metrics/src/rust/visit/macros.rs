@@ -2,7 +2,8 @@ mod imports;
 mod json;
 mod select;
 
-pub(in crate::rust) use imports::{collect_macro_imports, MacroImports};
+pub(in crate::rust) use imports::MacroImports;
+use imports::Resolution;
 
 use super::RustComplexityCollector;
 use syn::parse::{ParseStream, Parser};
@@ -43,7 +44,7 @@ enum Known {
     Select,
 }
 
-fn known(collector: &RustComplexityCollector<'_>, invocation: &Macro) -> Option<Known> {
+fn known(collector: &RustComplexityCollector<'_>, invocation: &Macro) -> Resolution {
     let names: Vec<String> = invocation
         .path
         .segments
@@ -52,10 +53,10 @@ fn known(collector: &RustComplexityCollector<'_>, invocation: &Macro) -> Option<
         .collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     match names.as_slice() {
-        ["serde_json", "json"] => Some(Known::Json),
-        ["tokio", "select"] => Some(Known::Select),
+        ["serde_json", "json"] => Resolution::Known(Known::Json),
+        ["tokio", "select"] => Resolution::Known(Known::Select),
         [name] => collector.macro_imports.resolve(name),
-        _ => None,
+        _ => Resolution::Unbound,
     }
 }
 
@@ -71,10 +72,15 @@ pub(super) fn visit_macro_arguments(
     collector: &mut RustComplexityCollector<'_>,
     invocation: &Macro,
 ) {
-    if let Some(parsed) =
-        known(collector, invocation).and_then(|kind| parse_known(kind, invocation))
-    {
-        parsed.apply(collector);
+    let resolution = known(collector, invocation);
+    if let Resolution::Known(kind) = resolution {
+        if let Some(parsed) = parse_known(kind, invocation) {
+            parsed.apply(collector);
+            return;
+        }
+    }
+    if resolution == Resolution::Ambiguous {
+        mark_opaque(collector, invocation);
         return;
     }
     let arguments = Punctuated::<Expr, Token![,]>::parse_terminated;
@@ -103,6 +109,10 @@ pub(super) fn visit_macro_arguments(
         }
     }
 
+    mark_opaque(collector, invocation);
+}
+
+fn mark_opaque(collector: &mut RustComplexityCollector<'_>, invocation: &Macro) {
     let owner = collector.stack.last_mut().map(|frame| {
         frame.incomplete = true;
         (frame.start_line, frame.end_line)

@@ -18,14 +18,19 @@ pub(super) fn parse(input: ParseStream<'_>) -> syn::Result<Parsed> {
     if input.is_empty() {
         return Err(input.error("select needs a branch"));
     }
+    let mut seen_else = false;
     while !input.is_empty() {
-        branch(input, &mut parsed)?;
+        if seen_else {
+            return Err(input.error("select `else` must be the last branch"));
+        }
+        seen_else = branch(input, &mut parsed)?;
     }
     Ok(parsed)
 }
 
-fn branch(input: ParseStream<'_>, out: &mut Parsed) -> syn::Result<()> {
-    if input.peek(Token![else]) {
+fn branch(input: ParseStream<'_>, out: &mut Parsed) -> syn::Result<bool> {
+    let is_else = input.peek(Token![else]);
+    if is_else {
         input.parse::<Token![else]>()?;
     } else {
         out.decisions += 1;
@@ -41,7 +46,7 @@ fn branch(input: ParseStream<'_>, out: &mut Parsed) -> syn::Result<()> {
         }
     }
     input.parse::<Token![=>]>()?;
-    if input.peek(token::Brace) {
+    if input.peek(token::Brace) && !block_continues(input) {
         let block: ExprBlock = input.parse()?;
         out.nodes.push(Node::Expr(Expr::Block(block)));
         if input.peek(Token![,]) {
@@ -53,5 +58,11 @@ fn branch(input: ParseStream<'_>, out: &mut Parsed) -> syn::Result<()> {
             input.parse::<Token![,]>()?;
         }
     }
-    Ok(())
+    Ok(is_else)
+}
+
+/// A block handler followed by `.call()` or `?` is one expression.
+fn block_continues(input: ParseStream<'_>) -> bool {
+    let fork = input.fork();
+    fork.parse::<ExprBlock>().is_ok() && (fork.peek(Token![.]) || fork.peek(Token![?]))
 }

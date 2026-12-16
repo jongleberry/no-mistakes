@@ -251,3 +251,32 @@ fn complexity_programmatic_report_preserves_partial_rust_scores() {
         .iter()
         .all(|finding| finding.file == "src/opaque.rs"));
 }
+
+#[test]
+fn complexity_rust_macro_scoping_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "rust-macro-scoping");
+    let result = assert_saved_fixture_report(
+        "complexity_rust_macro_scoping",
+        &[("report", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = result["report"]["report"]["rules"].as_array().unwrap();
+    let by_file = |file: &str, unanalyzable: bool| {
+        rules
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .filter(|finding| (finding["target"] == "unanalyzable") == unanalyzable)
+            .count()
+    };
+    // Scored: imported::scored, nested::block_import.
+    assert_eq!(by_file("src/modules.rs", false), 2, "{rules:#?}");
+    // Opaque: sibling, nested::child, conflicting.
+    assert_eq!(by_file("src/modules.rs", true), 3, "{rules:#?}");
+    // Scored: qualified. Opaque: shadowed, macro_use shadow.
+    assert_eq!(by_file("src/shadow.rs", false), 1, "{rules:#?}");
+    assert_eq!(by_file("src/shadow.rs", true), 2, "{rules:#?}");
+    // Scored: trailing_call, trailing_try, else_last. Opaque: else_first, else_twice.
+    assert_eq!(by_file("src/select.rs", false), 3, "{rules:#?}");
+    assert_eq!(by_file("src/select.rs", true), 2, "{rules:#?}");
+}

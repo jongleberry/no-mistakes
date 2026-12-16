@@ -157,6 +157,20 @@ fn opaque_item_can_define_the_only_library_test_and_hide_its_input() {
 }
 
 #[test]
+fn glob_imports_preserve_fallback_only_in_their_scope() {
+    for (fixture, fallback) in [
+        ("glob-include-item", true),
+        ("glob-include-block", true),
+        ("glob-include-unrelated", false),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
+        assert_eq!(plan["fallback_triggered"], fallback, "{fixture}: {plan:#}");
+        insta::assert_snapshot!(fixture, serde_json::to_string_pretty(&plan).unwrap());
+    }
+}
+
+#[test]
 fn qualified_include_keeps_the_library_target_when_only_the_fragment_is_allowed() {
     let fragment = "src/included_part.rs";
     let plan = plan_cargo_in(

@@ -54,8 +54,10 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
         }
         return;
     }
-    if standard_name(&item.mac).is_some_and(|name| name == "include") {
-        parsed.item_include |= item.mac.path.is_ident("include");
+    parsed.item_include |= item.mac.path.is_ident("include");
+    if standard_name(&item.mac).is_some_and(|name| name == "include")
+        && !could_shadow_include(parsed, &item.mac)
+    {
         record_include(parsed, &item.mac);
         return;
     }
@@ -68,6 +70,10 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     let last = standard_name(mac).map(ToString::to_string);
     match last.as_deref() {
+        Some("include" | "include_str" | "include_bytes") if could_shadow_include(parsed, mac) => {
+            parsed.unjudgeable_test_macro = true;
+            parsed.unresolved_fixture_read = true;
+        }
         Some("include") => record_include(parsed, mac),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
@@ -83,6 +89,12 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
         }
         _ => {}
     }
+}
+
+// A glob can provide an unqualified macro anywhere in its lexical scope,
+// including before the import. Its expansion can read a different file.
+fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
+    parsed.include_glob && mac.path.get_ident().is_some()
 }
 
 fn record_include(parsed: &mut Parsed, mac: &Macro) {

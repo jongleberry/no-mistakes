@@ -85,3 +85,33 @@ pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
         parsed.paths.push(path);
     }
 }
+
+pub(super) fn is_glob_import(item: &syn::Item) -> bool {
+    matches!(item, syn::Item::Use(usage) if contains_glob(&usage.tree))
+}
+
+fn contains_glob(tree: &syn::UseTree) -> bool {
+    match tree {
+        syn::UseTree::Glob(_) => true,
+        syn::UseTree::Path(path) => contains_glob(&path.tree),
+        syn::UseTree::Group(group) => group.items.iter().any(contains_glob),
+        _ => false,
+    }
+}
+
+pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
+    let parent = parsed.block.replace(parsed.blocks.len());
+    parsed.blocks.push(super::Block {
+        parent,
+        bindings: Vec::new(),
+        type_names: Vec::new(),
+    });
+    let enclosing_glob = parsed.include_glob;
+    parsed.include_glob |= block
+        .stmts
+        .iter()
+        .any(|stmt| matches!(stmt, syn::Stmt::Item(item) if is_glob_import(item)));
+    syn::visit::visit_block(parsed, block);
+    parsed.include_glob = enclosing_glob;
+    parsed.block = parent;
+}

@@ -225,7 +225,7 @@ fn package_imports_retain_the_created_loader_base() {
         (loader!("filename.cts"), RequireBase::Module),
         (
             loader!("away.mts"),
-            RequireBase::RelativeUrl("../other/entry.mjs".into()),
+            RequireBase::RelativeUrl("../other/[tenant]/entry.mjs".into()),
         ),
         (loader!("unknown.mts"), RequireBase::Unknown),
         (loader!("ambiguous.mts"), RequireBase::Unknown),

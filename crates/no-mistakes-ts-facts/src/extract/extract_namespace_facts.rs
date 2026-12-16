@@ -164,7 +164,9 @@ fn require_base(collector: &ImportCollector, call: &CallExpression<'_>) -> Requi
             && collector.callee_binding_scope("URL").is_none()
             && new.arguments.get(1).and_then(Argument::as_expression).is_some_and(module_url)
         {
-            return new.arguments.first().and_then(static_path_argument)
+            return new.arguments.first()
+                .and_then(Argument::as_expression)
+                .and_then(static_import_specifier)
                 .map_or(RequireBase::Unknown, RequireBase::RelativeUrl);
         }
     }

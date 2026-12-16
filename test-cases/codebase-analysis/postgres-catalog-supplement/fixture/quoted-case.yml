@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [quoted-case.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: quoted-ops.json

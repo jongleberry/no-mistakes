@@ -216,6 +216,33 @@ fn postgres_supplement_index_predicate_aliases_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_supplement_quoted_operators_check_json_snapshot() {
+    let root = fixture();
+    let cases = [
+        "quoted-ops",
+        "quoted-public",
+        "quoted-escaped",
+        "quoted-shadow",
+        "quoted-case",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_quoted_operators",
+        &cases,
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    for name in ["quoted-ops", "quoted-public", "quoted-escaped"] {
+        assert_eq!(reports[name]["exitCode"], 0, "{name}");
+    }
+    for name in ["quoted-shadow", "quoted-case"] {
+        let report = reports[name].to_string();
+        assert!(report.contains("constraint:public.orders.paid "), "{name}");
+        assert!(report.contains("index:public.orders.paid_idx "), "{name}");
+    }
+}
+
+#[test]
 fn postgres_supplement_operator_history_check_json_snapshot() {
     let root = fixture();
     let reports = super::super::check_json_snapshot::assert_saved_fixture_report(

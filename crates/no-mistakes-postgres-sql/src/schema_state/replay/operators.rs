@@ -1,5 +1,8 @@
 use super::{SchemaProvenance, SchemaState, SqlSchemaFileFacts};
+use crate::idents::ident_key;
 use sqlparser::ast::{DataType, Statement};
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
 
 impl SqlSchemaFileFacts {
     pub(crate) fn record_operator(
@@ -26,14 +29,22 @@ impl SqlSchemaFileFacts {
                         Some(DataType::Varchar(None) | DataType::CharacterVarying(None))
                     )
                 };
-                if varchar(&op.left_arg) && varchar(&op.right_arg) {
+                // sqlparser keeps the SQL spelling of each operator name token.
+                // Decode the owner like a search-path identifier, leaving the symbol alone.
+                let owner = Parser::new(&PostgreSqlDialect {})
+                    .try_with_sql(&owner.to_string())
+                    .ok()
+                    .and_then(|mut parser| parser.parse_identifier().ok());
+                if let (Some(owner), true, true) =
+                    (owner, varchar(&op.left_arg), varchar(&op.right_arg))
+                {
                     self.varchar_operators.push((
                         order.to_vec(),
-                        owner.to_string().to_ascii_lowercase(),
+                        ident_key(&owner),
                         symbol.to_string(),
                     ));
                 } else {
-                    // A mixed signature can beat text equality for an unknown literal.
+                    // An unknown owner or mixed signature can change overload selection.
                     self.operator_history_unknown = true;
                 }
             }

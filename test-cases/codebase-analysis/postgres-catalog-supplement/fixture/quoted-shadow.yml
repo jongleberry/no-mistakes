@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [quoted-shadow.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: quoted-ops.json

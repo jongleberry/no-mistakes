@@ -76,14 +76,14 @@ impl TemporaryRelations {
             parent,
             attached,
             sequence,
+            history_len: pending.changes.len(),
             path: (!self.state.unknown_path)
                 .then(|| self.state.search_path.clone().unwrap_or_default()),
             presence,
         };
         let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
-            // A qualified pg_temp declaration can supply a LIKE copy, but it never
-            // creates permanent presence or ancestry.
+            // Qualified pg_temp can supply a LIKE copy but no permanent ancestry.
             Statement::CreateTable(table)
                 if !table.temporary && !super::temporary_name(&table.name) =>
             {

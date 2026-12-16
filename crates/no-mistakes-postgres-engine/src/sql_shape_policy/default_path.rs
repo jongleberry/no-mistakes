@@ -25,7 +25,11 @@ pub(super) fn default_input<'a>(
             })
             .and_then(|map| map.get(&name));
         if pending.presence.get(&name) == Some(&Presence::Absent)
-            || (local == Some(&Presence::Absent) && !pending.presence.contains_key(&name))
+            || (local == Some(&Presence::Absent)
+                && matches!(
+                    pending.presence.get(&name),
+                    None | Some(Presence::RenameCandidate)
+                ))
         {
             // A view can fill a vacancy, but an attempted CREATE cannot evict
             // a table. Consult only surviving permanent views, then settle

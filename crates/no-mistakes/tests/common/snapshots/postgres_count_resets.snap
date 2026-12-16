@@ -231,6 +231,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rename-edge": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "replace": {
     "exitCode": 1,
     "report": {
@@ -278,6 +290,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         }
       ],
+      "warnings": []
+    }
+  },
+  "skipped-edge": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

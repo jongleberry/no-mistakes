@@ -1,7 +1,9 @@
 //! Bind both endpoints at the edge statement, before comparing spellings.
 use super::{relation_part_key, relation_suffix_key, SchemaCatalog};
 use crate::sql_shape_policy::binding;
-use no_mistakes_postgres_sql::statement_facts::{SqlParentEdge, SqlParentLinks};
+use no_mistakes_postgres_sql::statement_facts::{
+    PendingChange, SqlParentEdge, SqlParentLinks, SqlRelationPresence,
+};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -15,6 +17,7 @@ fn endpoint(
     name: &str,
     edge: &SqlParentEdge,
     defaults: &[String],
+    history: &[PendingChange],
 ) -> Option<String> {
     if relation_suffix_key(name) != name {
         return Some(name.to_owned());
@@ -23,7 +26,16 @@ fn endpoint(
         [] => defaults,
         path => path,
     };
-    let owner = binding::lookup(catalog, &edge.presence, path, name, &BTreeMap::new()).ok()??;
+    // A later DROP or recreation cannot change an existing inheritance edge.
+    let local = if path.iter().any(|schema| {
+        let key = format!("{}.{name}", relation_part_key(schema));
+        edge.presence.get(&key) == Some(&SqlRelationPresence::RenameCandidate)
+    }) {
+        binding::replay(catalog, history.get(..edge.history_len)?, defaults)
+    } else {
+        BTreeMap::new()
+    };
+    let owner = binding::lookup(catalog, &edge.presence, path, name, &local).ok()??;
     Some(format!("{}.{name}", relation_part_key(owner)))
 }
 
@@ -37,6 +49,7 @@ pub(super) fn resolve(
     catalog: &SchemaCatalog,
     links: &BTreeMap<String, SqlParentLinks>,
     defaults: &[String],
+    history: &[PendingChange],
 ) -> Ancestry {
     let mut result = Ancestry::default();
     let mut actions = Vec::new();
@@ -50,8 +63,8 @@ pub(super) fn resolve(
     actions.sort_by_key(|(_, edge)| edge.sequence);
     for (child, edge) in actions {
         let (Some(child), Some(parent)) = (
-            endpoint(catalog, child, edge, defaults),
-            endpoint(catalog, &edge.parent, edge, defaults),
+            endpoint(catalog, child, edge, defaults, history),
+            endpoint(catalog, &edge.parent, edge, defaults, history),
         ) else {
             // A role-dependent path may have attached or detached a namesake.
             // A suffix can weaken proof, never establish a link.

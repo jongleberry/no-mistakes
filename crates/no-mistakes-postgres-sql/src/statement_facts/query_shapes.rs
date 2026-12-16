@@ -13,6 +13,7 @@ pub struct SqlParentEdge {
     pub parent: String,
     pub attached: bool,
     pub sequence: usize,
+    pub history_len: usize,
     pub path: Option<Vec<String>>,
     pub presence: Arc<BTreeMap<String, SqlRelationPresence>>,
 }

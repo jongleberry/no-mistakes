@@ -161,7 +161,7 @@ impl History<'_> {
                 &source,
                 item,
                 owner,
-                (self.defaults, false),
+                (self.defaults, false, self.earlier),
                 !self.replayed,
             ) {
                 return definite

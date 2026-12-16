@@ -1,0 +1,11 @@
+CREATE TABLE analyst.src(active boolean);
+DROP TABLE analyst.source;
+DISCARD ALL;
+ALTER TABLE IF EXISTS src RENAME TO source;
+SET search_path TO analyst, public;
+BEGIN;
+ALTER TABLE public.source ALTER COLUMN active TYPE boolean USING active <> 0;
+ALTER TABLE public.child INHERIT source;
+ALTER TABLE source ALTER COLUMN active TYPE integer USING active::integer;
+SELECT COUNT(active) FROM public.child;
+ROLLBACK;

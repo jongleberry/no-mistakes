@@ -45,8 +45,9 @@ fn pending_ancestor(
     defaults: &[String],
     owner: Option<&str>,
     trust_catalog_edges: bool,
+    history: &[PendingChange],
 ) -> Option<bool> {
-    let links = edges::resolve(catalog, change.recursive.as_ref()?, defaults);
+    let links = edges::resolve(catalog, change.recursive.as_ref()?, defaults, history);
     let mut matched = None;
     let mut work = vec![(table, true)];
     let mut visited = BTreeSet::new();
@@ -104,7 +105,7 @@ pub(super) fn target(
     name: &str,
     change: &PendingChange,
     owner: Option<&str>,
-    (defaults, implicit): (&[String], bool),
+    (defaults, implicit, history): (&[String], bool, &[PendingChange]),
     use_catalog_edges: bool,
 ) -> Option<bool> {
     // Two bare references on the unchanged implicit path bind alike.
@@ -114,8 +115,15 @@ pub(super) fn target(
     matches_relation(catalog, name, change, owner)
         .map(|known| known || same_path)
         .or_else(|| {
-            let ancestor =
-                pending_ancestor(catalog, table, change, defaults, owner, use_catalog_edges)?;
+            let ancestor = pending_ancestor(
+                catalog,
+                table,
+                change,
+                defaults,
+                owner,
+                use_catalog_edges,
+                history,
+            )?;
             // Local and multiply inherited columns can survive a parent DROP.
             Some(ancestor && change.action != ColumnAction::Drop)
         })

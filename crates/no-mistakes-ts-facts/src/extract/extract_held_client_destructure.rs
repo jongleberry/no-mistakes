@@ -59,10 +59,7 @@ fn binding_pattern<'a>(
             out.push(ProjectedBinding::new(id.name.to_string(), source));
         }
         BindingPattern::AssignmentPattern(default) => {
-            let source = match source {
-                Source::Undefined => default_source(&default.right, mutated),
-                present => present,
-            };
+            let source = default_source(source, &default.right, mutated, out);
             binding_pattern(&default.left, source, mutated, out, inherited_writes);
         }
         BindingPattern::ArrayPattern(array) => {

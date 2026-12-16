@@ -86,10 +86,7 @@ fn assignment_maybe_target<'a>(
 ) {
     match target {
         AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) => {
-            let source = match source {
-                Source::Undefined => default_source(&default.init, mutated),
-                present => present,
-            };
+            let source = default_source(source, &default.init, mutated, out);
             assignment_target(&default.binding, source, mutated, out, inherited_writes);
         }
         _ => {

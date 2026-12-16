@@ -61,6 +61,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "src/scopes.ts",
+          "import": "pool.query",
+          "line": 30,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"captured write\");",
+          "target": "held-pool-query"
+        },
+        {
           "file": "src/writes.ts",
           "import": "fetch",
           "line": 13,
@@ -100,6 +109,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/defaults.ts",
+          "import": "pool.query",
+          "line": 16,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"assigned default\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/defaults.ts",
+          "import": "pool.query",
+          "line": 8,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"declared default\");",
+          "target": "held-pool-query"
+        },
         {
           "file": "src/example.ts",
           "import": "pool.query",

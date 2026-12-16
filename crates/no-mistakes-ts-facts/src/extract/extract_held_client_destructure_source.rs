@@ -27,7 +27,28 @@ enum LiteralArrayElement<'a> {
     UnknownPosition,
 }
 
-pub(super) fn default_source<'a>(expr: &'a Expression<'a>, mutated: &[String]) -> Source<'a> {
+pub(super) fn default_source<'a>(
+    source: Source<'a>,
+    expr: &'a Expression<'a>,
+    mutated: &[String],
+    out: &mut Vec<super::ProjectedBinding<'a>>,
+) -> Source<'a> {
+    // A selected default runs after earlier targets and before its own
+    // binding. Literal values and arrays definitely skip the default.
+    if let Source::Expression(value) = source {
+        let value = unwrap_ts_wrappers(value);
+        if value.is_literal() || matches!(value, Expression::ArrayExpression(_)) {
+            return source;
+        }
+    }
+    out.extend(
+        written_identifiers(expr)
+            .into_iter()
+            .map(|name| super::ProjectedBinding { name, init: None }),
+    );
+    if !matches!(source, Source::Undefined) {
+        return source;
+    }
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) if !mutated.iter().any(|name| name == id.name.as_str()) => {
             Source::Expression(expr)

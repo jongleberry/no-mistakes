@@ -3,7 +3,7 @@ use super::extract_held_client_hold::Hold;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern,
-    CallExpression, Expression, Function, UpdateExpression,
+    CallExpression, Expression, FormalParameters, Function, FunctionBody, UpdateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -76,21 +76,22 @@ impl<'a> Visit<'a> for WriteVisitor {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         walk::walk_call_expression(self, call);
-        match call.callee.without_parentheses() {
-            Expression::FunctionExpression(function) => {
-                if let Some(body) = &function.body {
-                    walk::walk_function_body(self, body);
-                }
-            }
-            Expression::ArrowFunctionExpression(arrow) => {
-                if let Some(body) = crate::ast::arrow_function_body(&arrow.body) {
-                    walk::walk_function_body(self, body);
-                } else if let Some(expression) = arrow.body.as_expression() {
-                    self.visit_expression(expression);
-                }
-            }
-            _ => {}
-        }
+        let (params, body, expression, name) = match unwrap_ts_wrappers(&call.callee) {
+            Expression::FunctionExpression(function) => (
+                &function.params,
+                function.body.as_deref(),
+                None,
+                function.id.as_ref().map(|id| id.name.as_str()),
+            ),
+            Expression::ArrowFunctionExpression(arrow) => (
+                &arrow.params,
+                crate::ast::arrow_function_body(&arrow.body),
+                arrow.body.as_expression(),
+                None,
+            ),
+            _ => return,
+        };
+        self.iife_writes(params, body, expression, name);
     }
 
     fn visit_function(&mut self, _: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {}
@@ -118,4 +119,47 @@ pub(super) fn capture_operand_writes(
         }
     }
     captured
+}
+
+impl WriteVisitor {
+    // Call arguments have already run in the caller. Only writes from the
+    // invoked body that escape its local bindings can change caller aliases.
+    fn iife_writes<'a>(
+        &mut self,
+        params: &FormalParameters<'a>,
+        body: Option<&FunctionBody<'a>>,
+        expression: Option<&Expression<'a>>,
+        name: Option<&str>,
+    ) {
+        let mut nested = Self::default();
+        let mut locals = crate::fx::FxHashSet::default();
+        locals.extend(name);
+        for id in params
+            .items
+            .iter()
+            .flat_map(|p| p.pattern.get_binding_identifiers())
+            .chain(
+                params
+                    .rest
+                    .iter()
+                    .flat_map(|p| p.rest.argument.get_binding_identifiers()),
+            )
+        {
+            locals.insert(id.name.as_str());
+        }
+        if let Some(body) = body {
+            locals.extend(super::extract_held_client_flow::statement_locals(
+                &body.statements,
+            ));
+            walk::walk_function_body(&mut nested, body);
+        } else if let Some(expression) = expression {
+            nested.visit_expression(expression);
+        }
+        self.names.extend(
+            nested
+                .names
+                .into_iter()
+                .filter(|name| !locals.contains(name.as_str())),
+        );
+    }
 }

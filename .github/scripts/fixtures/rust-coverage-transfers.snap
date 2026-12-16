@@ -1,0 +1,19 @@
+[
+  [
+    "verified",
+    2,
+    [
+      "target/coverage-bundle/suite.tar.zst"
+    ]
+  ],
+  [
+    "stall",
+    2,
+    []
+  ],
+  [
+    "digest mismatch",
+    1,
+    []
+  ]
+]

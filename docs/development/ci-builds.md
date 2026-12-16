@@ -93,7 +93,12 @@ The current validation graph is organized as follows:
   their build finished later. A third shard divides that work further.
   Combined archives keep two shards (`rust-coverage-shards`), and
   the integration archive feeds four independent shards
-  (`rust-coverage-shards-integration`). When `rust-coverage-core` is `true` on
+  (`rust-coverage-shards-integration`).
+  Each PR shard downloads its producer’s artifact by ID and verifies its SHA-256
+  digest before extraction. A transfer below 512 KiB/s for 15 seconds triggers
+  one fresh attempt within the shared 285-second budget. This uses the same
+  downloader as the merge queue and keeps the two builds independent.
+  When `rust-coverage-core` is `true` on
   `pull_request` or `merge_group`, the `rust-test-plan` job runs
   [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)
   using the Linux CLI artifact from `linux-runtime` (`no-mistakes tests plan cargo`)

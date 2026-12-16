@@ -2330,6 +2330,8 @@ jobs:
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
       artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2515,6 +2517,7 @@ jobs:
           key: ${{ steps.stage-coverage-library.outputs.key }}
           path: ${{ runner.temp }}/nm-coverage-library-executable
       - name: Upload instrumented Rust tests
+        id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -2544,6 +2547,8 @@ jobs:
       CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
     outputs:
       artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2601,6 +2606,7 @@ jobs:
           printf 'Instrumented RUSTFLAGS=%s\n' "$RUSTFLAGS"
           bash .github/scripts/with-resource-samples.sh node .github/scripts/rust-coverage-shards.mts archive target/coverage-bundle
       - name: Upload instrumented Rust tests
+        id: upload
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -2699,32 +2705,14 @@ jobs:
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest@0.9.151
-      - name: Download instrumented Rust tests (attempt 1 of 2)
-        id: coverage-download
-        continue-on-error: true
-        timeout-minutes: 4
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          run-id: ${{ needs.rust-coverage-build.outputs.artifact-run-id }}
-          github-token: ${{ github.token }}
-          name: rust-coverage-build${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
-          path: target/coverage-bundle
-      - name: Back off before coverage download attempt 2 of 2
-        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          echo "Coverage download attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
-          sleep 5
-      - name: Retry instrumented Rust test download
-        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
-        timeout-minutes: 4
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          run-id: ${{ needs.rust-coverage-build.outputs.artifact-run-id }}
-          github-token: ${{ github.token }}
-          name: rust-coverage-build${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && '-lib' || '' }}
-          path: target/coverage-bundle
+      - name: Download instrumented Rust tests
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-coverage-build.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-coverage-build.outputs.artifact-digest }}
+          RUST_TEST_BUNDLE: coverage
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
@@ -2773,32 +2761,14 @@ jobs:
         uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
         with:
           tool: cargo-nextest@0.9.151
-      - name: Download instrumented Rust tests (attempt 1 of 2)
-        id: coverage-download
-        continue-on-error: true
-        timeout-minutes: 4
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          run-id: ${{ needs.rust-coverage-build-integration.outputs.artifact-run-id }}
-          github-token: ${{ github.token }}
-          name: rust-coverage-build-integration
-          path: target/coverage-bundle
-      - name: Back off before coverage download attempt 2 of 2
-        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          echo "Coverage download attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
-          sleep 5
-      - name: Retry instrumented Rust test download
-        if: ${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}
-        timeout-minutes: 4
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          run-id: ${{ needs.rust-coverage-build-integration.outputs.artifact-run-id }}
-          github-token: ${{ github.token }}
-          name: rust-coverage-build-integration
-          path: target/coverage-bundle
+      - name: Download instrumented Rust tests
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.rust-coverage-build-integration.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ needs.rust-coverage-build-integration.outputs.artifact-digest }}
+          RUST_TEST_BUNDLE: coverage
+        run: python3 .github/scripts/download-rust-test-bundle.py
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres

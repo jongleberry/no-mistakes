@@ -6,7 +6,6 @@ import { parse } from "yaml";
 
 const workflow = parse(readFileSync(path.join(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
 const retryCondition = "${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}";
-const downloadCondition = "${{ !cancelled() && steps.coverage-download.outcome == 'failure' }}";
 
 function assertRetryPair(
   job,
@@ -88,26 +87,31 @@ test("every pnpm Node setup in CI has a bounded, fatal-on-exhaustion retry", () 
   );
 });
 
-test("Rust coverage shard artifact download retries within a bounded fatal sequence", () => {
-  for (const name of ["rust-coverage-shards", "rust-coverage-shards-integration"]) {
-    const job = workflow.jobs[name];
-    assert.ok(job, `${name} job must exist`);
-    const index = job.steps.findIndex(
-      (step) =>
-        step.uses?.startsWith("actions/download-artifact@") &&
-        step.with?.name?.startsWith("rust-coverage-build"),
-    );
-    assert.notEqual(index, -1, `${name}: coverage build artifact download must exist`);
-    assertRetryPair(job, index, {
-      id: "coverage-download",
-      firstName: "Download instrumented Rust tests (attempt 1 of 2)",
-      condition: downloadCondition,
-      retryName: "Retry instrumented Rust test download",
-      action: "actions/download-artifact@",
-      firstTimeout: 4,
-      retryTimeout: 4,
+test("PR coverage shards verify their own producer's bundle before starting PostgreSQL", () => {
+  for (const suffix of ["", "-integration"]) {
+    const producer = `rust-coverage-build${suffix}`;
+    const build = workflow.jobs[producer];
+    const upload = build.steps.find((step) => step.id === "upload");
+    assert.ok(upload.uses.startsWith("actions/upload-artifact@"));
+    assert.equal(upload.with.path, "target/coverage-bundle");
+    assert.equal(build.outputs["artifact-id"], "${{ steps.upload.outputs.artifact-id }}");
+    assert.equal(build.outputs["artifact-digest"], "${{ steps.upload.outputs.artifact-digest }}");
+
+    const job = workflow.jobs[`rust-coverage-shards${suffix}`];
+    assert.equal(job.if, "${{ github.event_name == 'pull_request' }}");
+    const index = job.steps.findIndex((step) => step.name === "Download instrumented Rust tests");
+    assert.deepEqual(job.steps[index], {
+      name: "Download instrumented Rust tests",
+      "timeout-minutes": 5,
+      env: {
+        GH_TOKEN: "${{ github.token }}",
+        ARTIFACT_ID: `\${{ needs.${producer}.outputs.artifact-id }}`,
+        ARTIFACT_DIGEST: `\${{ needs.${producer}.outputs.artifact-digest }}`,
+        RUST_TEST_BUNDLE: "coverage",
+      },
+      run: "python3 .github/scripts/download-rust-test-bundle.py",
     });
-    assert.equal(job.steps[index + 3].name, "Start isolated PostgreSQL for catalog fixtures");
-    assert.equal(job.steps[index + 3].if, undefined);
+    assert.equal(job.steps[index + 1].name, "Start isolated PostgreSQL for catalog fixtures");
+    assert.equal(job.steps[index + 1].if, undefined);
   }
 });

@@ -1,4 +1,4 @@
-"""Fetch the exact artifact uploaded by the merge-queue Rust build job."""
+"""Fetch the exact artifact uploaded by a Rust test or coverage build job."""
 
 import json
 import os
@@ -69,6 +69,10 @@ def download_archive(url, config, archive, deadline):
 
 
 def download():
+    destination = {
+        "merge-queue": Path("target/merge-queue-bundle"),
+        "coverage": Path("target/coverage-bundle"),
+    }[os.environ.get("RUST_TEST_BUNDLE", "merge-queue")]
     artifact_id = os.environ["ARTIFACT_ID"]
     digest = os.environ["ARTIFACT_DIGEST"]
     token = os.environ["GH_TOKEN"]
@@ -89,7 +93,7 @@ def download():
         downloaded = time.monotonic()
         verify(archive, f"sha256:{digest}", deadline)
         verified = time.monotonic()
-        extract(archive, Path("target/merge-queue-bundle"), deadline)
+        extract(archive, destination, deadline)
         extracted = time.monotonic()
         print(f"Rust test artifact {artifact_id}: checksum {verified - downloaded:.3f}s, "
               f"extraction {extracted - verified:.3f}s, "

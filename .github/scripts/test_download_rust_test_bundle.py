@@ -5,6 +5,7 @@ from contextlib import chdir, redirect_stdout
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
+import json
 from io import StringIO
 from pathlib import Path
 import subprocess
@@ -28,6 +29,7 @@ DIGEST = hashlib.sha256(ARCHIVE).hexdigest()
 class RustTestBundleDownloadTests(unittest.TestCase):
     def setUp(self):
         self.archive = Path(self.enterContext(TemporaryDirectory())) / "bundle.zip"
+        self.enterContext(chdir(self.archive.parent))
         self.output = self.enterContext(redirect_stdout(StringIO()))
         self.enterContext(patch.object(bundle, "STALL_SECONDS", 1))
         # A missing stall option should fail this test without waiting 285 seconds.
@@ -106,7 +108,6 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertNotIn("Retrying", self.output.getvalue())
 
     def download(self, respond, digest=DIGEST):
-        self.enterContext(chdir(self.archive.parent))
         self.enterContext(patch.dict("os.environ", {
             "ARTIFACT_ID": "123", "ARTIFACT_DIGEST": digest,
             "GH_TOKEN": "fixture", "GITHUB_REPOSITORY": "fixture/repo",
@@ -120,6 +121,35 @@ class RustTestBundleDownloadTests(unittest.TestCase):
 
         with patch.object(bundle, "download_archive", redirect):
             bundle.download()
+
+    def coverage_results(self):
+        cases = json.loads(FIXTURE.with_name("rust-coverage-transfers.json").read_text())
+        results = []
+        for case in cases:
+            self.attempts.clear()
+            with TemporaryDirectory() as directory, chdir(directory):
+                results.append(self.coverage_case(case))
+        return results
+
+    def coverage_case(self, case):
+        self.enterContext(patch.dict("os.environ", {"RUST_TEST_BUNDLE": "coverage"}))
+        try:
+            self.download(lambda handler, attempt: self.respond(
+                handler, stall=attempt <= case["stalls"]),
+                DIGEST if case["validDigest"] else "0" * 64)
+            outcome = "verified"
+        except bundle.DownloadError as error:
+            self.assertIn("SHA256 mismatch", str(error))
+            outcome = "digest mismatch"
+        except subprocess.CalledProcessError as error:
+            self.assertEqual(error.returncode, 28)
+            outcome = "stall"
+        files = sorted(str(path) for path in Path("target").rglob("suite.tar.zst"))
+        return [outcome, len(self.attempts), files]
+
+    def test_coverage_transfers(self):
+        expected = FIXTURE.with_name("rust-coverage-transfers.snap").read_text()
+        self.assertEqual(json.dumps(self.coverage_results(), indent=2) + "\n", expected)
 
     def test_verified_bundle_is_extracted(self):
         self.download(lambda handler, _: self.respond(handler, stall=False))

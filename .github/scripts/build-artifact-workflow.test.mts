@@ -16,8 +16,6 @@ const consumers = {
   "ast-analysis": "linux-runtime",
   "rust-test-plan": "linux-runtime",
   "native-rust-tests": "native-test-build",
-  "rust-coverage-shards": "rust-coverage-build",
-  "rust-coverage-shards-integration": "rust-coverage-build-integration",
   tests: "rust-coverage-build",
 };
 const steps = (body) => body.split("      - name: ").slice(1);

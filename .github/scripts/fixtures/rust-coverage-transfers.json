@@ -1,0 +1,5 @@
+[
+  { "stalls": 1, "validDigest": true },
+  { "stalls": 2, "validDigest": true },
+  { "stalls": 0, "validDigest": false }
+]

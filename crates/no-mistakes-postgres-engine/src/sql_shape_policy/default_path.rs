@@ -168,7 +168,6 @@ pub(super) fn replacement_view(
     match local.get(name) {
         None => Some(pending.views.contains(&parts)),
         Some(Presence::Possible) => None,
-        Some(Presence::Absent) => Some(false),
-        _ => Some(true),
+        Some(status) => Some(*status == Presence::View),
     }
 }

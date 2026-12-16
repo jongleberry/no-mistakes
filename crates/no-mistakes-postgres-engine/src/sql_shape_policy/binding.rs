@@ -50,7 +50,7 @@ pub(super) fn lookup<'a>(
             .or_else(|| presence.get(&key))
         {
             Some(Presence::Absent) => continue,
-            Some(Presence::Present | Presence::Occupied) => {}
+            Some(Presence::Present | Presence::View | Presence::Occupied) => {}
             Some(Presence::IfPresent(from)) => {
                 let source = super::relation_suffix_key(from);
                 match catalog.resolve_before_temp(std::slice::from_ref(schema), source) {

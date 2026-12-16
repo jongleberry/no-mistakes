@@ -78,6 +78,8 @@ pub struct PendingDdl {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlRelationPresence {
     Present,
+    /// Replay resolved a permanent view at this exact schema-qualified name.
+    View,
     /// IF NOT EXISTS proves occupancy but can leave a view in place.
     Occupied,
     Absent,
@@ -101,7 +103,7 @@ impl SqlRelationPresence {
     }
 
     pub(crate) fn occupied(&self) -> bool {
-        matches!(self, Self::Present | Self::Occupied)
+        matches!(self, Self::Present | Self::View | Self::Occupied)
     }
 }
 

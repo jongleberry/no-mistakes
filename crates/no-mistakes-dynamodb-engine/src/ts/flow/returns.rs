@@ -5,11 +5,12 @@ use super::super::{
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, ReturnStatement};
 use oxc_ast_visit::Visit;
+use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashMap;
 
 struct ReturnProperty {
-    binding: Binding,
-    may_be_overwritten: bool,
+    bindings: Vec<Binding>,
+    uncertain: bool,
 }
 
 impl FlowIndex {
@@ -28,9 +29,7 @@ impl FlowIndex {
     fn visit_return_value<'a>(&mut self, value: &Expression<'a>) {
         let Expression::ObjectExpression(object) = unwrap_ast(value) else {
             self.visit_expression(value);
-            if let Some(binding) = self.return_binding(value) {
-                self.record_returned_binding(binding, false);
-            }
+            self.record_returned_property(self.returned_property(value));
             return;
         };
         let mut properties = FxHashMap::default();
@@ -38,7 +37,7 @@ impl FlowIndex {
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         for property in properties.into_values() {
-            self.record_returned_binding(property.binding, property.may_be_overwritten);
+            self.record_returned_property(property);
         }
     }
 
@@ -59,17 +58,7 @@ impl FlowIndex {
                 ObjectPropertyKind::ObjectProperty(prop) => {
                     if let Some(key) = prop_key_name(&prop.key) {
                         if key != "__proto__" || prop.shorthand || prop.key.is_computed() {
-                            if let Some(binding) = self.return_binding(&prop.value) {
-                                properties.insert(
-                                    key,
-                                    ReturnProperty {
-                                        binding,
-                                        may_be_overwritten: false,
-                                    },
-                                );
-                            } else {
-                                properties.remove(&key);
-                            }
+                            properties.insert(key, self.returned_property(&prop.value));
                         }
                         continue;
                     }
@@ -85,8 +74,51 @@ impl FlowIndex {
             // An unknown key may overwrite a capture. Keep its name so
             // a later known property can still prove the overwrite.
             for property in properties.values_mut() {
-                property.may_be_overwritten = true;
+                property.uncertain = true;
             }
+        }
+    }
+
+    fn returned_property(&self, value: &Expression<'_>) -> ReturnProperty {
+        if let Some(binding) = self.return_binding(value) {
+            return ReturnProperty {
+                bindings: vec![binding],
+                uncertain: false,
+            };
+        }
+        let mut bindings = Vec::new();
+        self.collect_possible_items(value, &mut bindings);
+        ReturnProperty {
+            bindings,
+            uncertain: true,
+        }
+    }
+
+    fn collect_possible_items(&self, value: &Expression<'_>, bindings: &mut Vec<Binding>) {
+        match unwrap_ast(value) {
+            Expression::LogicalExpression(expr) => {
+                // A DynamoDB Items array is truthy. The left operand of &&
+                // cannot return that array, since a truthy value evaluates the right.
+                if expr.operator != LogicalOperator::And {
+                    self.collect_possible_items(&expr.left, bindings);
+                }
+                self.collect_possible_items(&expr.right, bindings);
+            }
+            Expression::ConditionalExpression(expr) => {
+                self.collect_possible_items(&expr.consequent, bindings);
+                self.collect_possible_items(&expr.alternate, bindings);
+            }
+            _ => {
+                if let Some(binding @ Binding::SavedItems(_)) = self.return_binding(value) {
+                    bindings.push(binding);
+                }
+            }
+        }
+    }
+
+    fn record_returned_property(&mut self, property: ReturnProperty) {
+        for binding in property.bindings {
+            self.record_returned_binding(binding, property.uncertain);
         }
     }
 
@@ -102,9 +134,9 @@ impl FlowIndex {
         }
     }
 
-    fn record_returned_binding(&mut self, binding: Binding, may_be_overwritten: bool) {
+    fn record_returned_binding(&mut self, binding: Binding, uncertain: bool) {
         match binding {
-            Binding::Call(key) if !may_be_overwritten => {
+            Binding::Call(key) if !uncertain => {
                 let response = self.calls.entry(key).or_default();
                 response.returned = true;
                 if let Some(state) = self.mutations.get(&key) {
@@ -116,7 +148,7 @@ impl FlowIndex {
             }
             Binding::SavedItems(key) if self.saved_items_lack_cursor(key) => {
                 let response = self.calls.entry(key).or_default();
-                if may_be_overwritten {
+                if uncertain {
                     response.ambiguous_items = true;
                 } else {
                     response.loss.unread |= CURSOR;

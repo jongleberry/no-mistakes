@@ -227,3 +227,39 @@ export async function overwritesSavedItemsAfterUnknownSpread(strip, metadata) {
   }
   return { items, next: original.LastEvaluatedKey };
 }
+
+export async function returnsDefaultedSavedItemsAfterUnknownSpread(strip, metadata) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items, ...metadata, ...{ items: items ?? [] } };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}
+
+export async function returnsSelectedSavedItems(strip, keepItems) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items: keepItems ? items : [] };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}
+
+export async function usesTruthyItemsWithoutReturningThem(strip) {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  const items = original.Items;
+  if (strip) {
+    delete page.LastEvaluatedKey;
+    return { items: items && [] };
+  }
+  return { items, next: original.LastEvaluatedKey };
+}

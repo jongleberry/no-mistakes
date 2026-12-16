@@ -372,6 +372,7 @@ fn forbidden_workspace_closure_cargo_source_precision() {
         "external-include",
         "external-optional",
         "external-inaccessible",
+        "external-required-parent",
         "external-present",
         "split",
         "registry-patch",

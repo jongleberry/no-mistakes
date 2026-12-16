@@ -147,8 +147,9 @@ missing or ambiguous, the rule reports incomplete resolution so that a broken
 check cannot look like a clean build.
 
 For includes outside the repository, the rule checks file metadata only.
-A missing optional include preserves inherited settings. A missing required
-include or a failed metadata lookup makes the closure incomplete. A present
+A missing optional include preserves inherited settings, even when a regular
+file blocks the path to it. A missing required include or a lookup that cannot
+establish whether the file exists makes the closure incomplete. A present
 file can override inherited settings, but a later inline registry index still
 proves a direct match. Reproducing the result requires the same external path
 availability, regardless of file contents.

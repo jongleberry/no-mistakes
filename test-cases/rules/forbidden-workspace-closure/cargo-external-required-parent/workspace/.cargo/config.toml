@@ -1,0 +1,4 @@
+include = [{ path = "../../../opaque.toml/nested.toml", optional = false }]
+
+[registries.inline]
+index = "https://inline.example.invalid/index"

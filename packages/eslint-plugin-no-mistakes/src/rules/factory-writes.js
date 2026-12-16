@@ -63,12 +63,8 @@ function immutableFunction(context, value) {
   // source offsets also bound the walk without recursion or a visited set.
   while (value.type === "Identifier") {
     const source = binding(context, value);
-    if (
-      !source ||
-      source.defs.length !== 1 ||
-      source.references.some((ref) => ref.isWrite() && !ref.init)
-    )
-      return false;
+    if (source?.defs.length !== 1) return false;
+    if (source.references.some((ref) => ref.isWrite() && !ref.init)) return false;
     const def = source.defs[0];
     if (def.type === "FunctionName") return def.node.type === "FunctionDeclaration";
     if (

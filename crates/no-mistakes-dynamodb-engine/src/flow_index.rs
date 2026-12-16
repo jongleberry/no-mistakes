@@ -43,6 +43,7 @@ struct ExitFrame {
 /// Loop facts are keyed separately so a deferred paginator uses its consumer's bounds.
 #[derive(Default)]
 pub(crate) struct FlowIndex {
+    pub function_base: usize,
     pub mutations: FxHashMap<usize, u8>,
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
@@ -96,7 +97,8 @@ impl FlowIndex {
     }
 
     pub fn binding(&self, name: &str) -> Option<Binding> {
-        *self.scopes.iter().rev().find_map(|scope| scope.get(name))?
+        let local = &self.scopes[self.function_base..];
+        *local.iter().rev().find_map(|scope| scope.get(name))?
     }
 
     pub fn field(&self, name: &str, field: &str) -> Option<Binding> {

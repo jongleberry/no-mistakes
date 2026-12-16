@@ -4,10 +4,11 @@ use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
-    AssignmentExpression, BlockStatement, CallExpression, DoWhileStatement, Expression,
-    ForInStatement, ForOfStatement, ForStatement, FunctionBody, IfStatement, ObjectPropertyKind,
-    Program, ReturnStatement, StaticMemberExpression, SwitchStatement, TryStatement,
-    UnaryExpression, VariableDeclaration, VariableDeclarator, WhileStatement,
+    ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression,
+    DoWhileStatement, Expression, ForInStatement, ForOfStatement, ForStatement, Function,
+    IfStatement, ObjectPropertyKind, Program, ReturnStatement, StaticMemberExpression,
+    SwitchStatement, TryStatement, UnaryExpression, VariableDeclaration, VariableDeclarator,
+    WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -19,14 +20,19 @@ pub(super) fn index(program: &Program<'_>) -> FlowIndex {
 }
 
 impl<'a> Visit<'a> for FlowIndex {
-    fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+    fn visit_function(&mut self, func: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
+        self.response_scope(&func.params, |flow| walk::walk_function(flow, func, flags));
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.response_scope(&arrow.params, |flow| {
+            walk::walk_arrow_function_expression(flow, arrow)
+        });
+    }
+
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         let outer = self.current.take();
-        let mutations = std::mem::take(&mut self.mutations);
-        let bindings = std::mem::take(&mut self.scopes);
-        self.push();
         walk::walk_function_body(self, body);
-        self.mutations = mutations;
-        self.scopes = bindings;
         self.current = outer;
     }
 
@@ -154,14 +160,7 @@ impl<'a> Visit<'a> for FlowIndex {
                 && super::bounds::cap(&stmt.test, true);
         }
         self.visit_expression(&stmt.test);
-        self.push();
-        self.visit_branch(&stmt.consequent);
-        self.pop();
-        if let Some(other) = &stmt.alternate {
-            self.push();
-            self.visit_branch(other);
-            self.pop();
-        }
+        self.visit_branches(stmt);
     }
 
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {

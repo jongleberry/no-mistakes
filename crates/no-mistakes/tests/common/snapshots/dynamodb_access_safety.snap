@@ -407,6 +407,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(query);",
           "target": "dropped-continuation-token"
+        },
+        {
+          "file": "pages.ts",
+          "line": 93,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand(input));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "pages.ts",
+          "line": 99,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
         }
       ],
       "warnings": []

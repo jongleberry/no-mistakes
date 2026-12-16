@@ -11,7 +11,7 @@ fn mutations_only_invalidate_unconsumed_response_fields() {
     let source = std::fs::read_to_string(&path).unwrap();
     let facts = extract_file_facts(&path, "pages.ts", &source, &[]).unwrap();
     let ops = facts.operations;
-    assert_eq!(ops.len(), 9);
+    assert_eq!(ops.len(), 14);
     assert_eq!(ops[0].pagination, Page::SinglePageExplicit);
     assert_eq!(ops[1].pagination, Page::ContinuationTokenHandled);
     assert_eq!(ops[2].pagination, Page::ContinuationTokenDropped);
@@ -21,4 +21,9 @@ fn mutations_only_invalidate_unconsumed_response_fields() {
     assert_eq!(ops[6].unprocessed, Batch::Discarded);
     assert_eq!(ops[7].unprocessed, Batch::ReturnedToCaller);
     assert_eq!(ops[8].pagination, Page::ContinuationTokenDropped);
+    assert_eq!(ops[9].pagination, Page::SinglePageExplicit);
+    assert_eq!(ops[10].unprocessed, Batch::ReturnedToCaller);
+    assert_eq!(ops[11].unprocessed, Batch::ReturnedToCaller);
+    assert_eq!(ops[12].unprocessed, Batch::Discarded);
+    assert_eq!(ops[13].pagination, Page::ContinuationTokenDropped);
 }

@@ -4,9 +4,9 @@ use crate::{
     flow_index::{Binding, FlowIndex, Response},
 };
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BindingPattern, Expression, ObjectPropertyKind,
-    ReturnStatement, Statement, StaticMemberExpression, VariableDeclaration,
-    VariableDeclarationKind,
+    AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
+    IfStatement, ObjectPropertyKind, ReturnStatement, Statement, StaticMemberExpression,
+    VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -52,7 +52,14 @@ impl FlowIndex {
     fn computed(&self, expr: &Expression<'_>) -> u8 {
         match unwrap_ast(expr) {
             Expression::StringLiteral(key) => mask(key.value.as_str().unwrap_or_default()),
-            Expression::Identifier(id) => match self.binding(&id.name) {
+            Expression::Identifier(id) => match self
+                .scopes
+                .iter()
+                .rev()
+                .find_map(|scope| scope.get(id.name.as_str()))
+                .copied()
+                .flatten()
+            {
                 Some(Binding::PropertyKey(field)) => field,
                 _ => CURSOR | KEYS | ITEMS,
             },
@@ -97,7 +104,11 @@ impl FlowIndex {
         });
         // The original value is still readable while the RHS is evaluated.
         self.visit_expression(&expr.right);
-        self.remove(object, fields);
+        // Defaulting cannot overwrite an existing map or continuation key.
+        use oxc_syntax::operator::AssignmentOperator::{LogicalNullish, LogicalOr};
+        if !matches!(expr.operator, LogicalNullish | LogicalOr) {
+            self.remove(object, fields);
+        }
         true
     }
 
@@ -131,12 +142,56 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn visit_branch<'a>(&mut self, stmt: &Statement<'a>) {
-        // A returning branch cannot change the response on the fallthrough path.
-        let saved = super::super::bounds::exits(stmt, false).then(|| self.mutations.clone());
+    pub(super) fn response_scope(
+        &mut self,
+        params: &FormalParameters<'_>,
+        walk: impl FnOnce(&mut Self),
+    ) {
+        let mutations = std::mem::take(&mut self.mutations);
+        // Only computed property keys may refer to constants outside this function.
+        let base = std::mem::replace(&mut self.function_base, self.scopes.len());
+        self.push();
+        let patterns = params
+            .items
+            .iter()
+            .map(|p| &p.pattern)
+            .chain(params.rest.iter().map(|rest| &rest.rest.argument));
+        for id in patterns.flat_map(|p| p.get_binding_identifiers()) {
+            self.bind_value(id.name.to_string(), None);
+        }
+        walk(self);
+        self.pop();
+        self.function_base = base;
+        self.mutations = mutations;
+    }
+
+    fn arm<'a>(&mut self, stmt: &Statement<'a>) {
+        self.push();
         self.visit_statement(stmt);
-        if let Some(previous) = saved {
-            self.mutations = previous;
+        self.pop();
+    }
+
+    pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
+        use super::super::bounds::exits;
+        // Both arms start from the same writes. Only fallthrough paths join.
+        let returns = exits(&stmt.consequent, false);
+        let before = (returns || stmt.alternate.is_some()).then(|| self.mutations.clone());
+        self.arm(&stmt.consequent);
+        let Some(before) = before else {
+            return;
+        };
+        let then_writes = std::mem::replace(&mut self.mutations, before);
+        if let Some(other) = &stmt.alternate {
+            let previous = exits(other, false).then(|| self.mutations.clone());
+            self.arm(other);
+            if let Some(saved) = previous {
+                self.mutations = saved;
+            }
+        }
+        if !returns {
+            for (key, fields) in then_writes {
+                *self.mutations.entry(key).or_default() |= fields;
+            }
         }
     }
 }

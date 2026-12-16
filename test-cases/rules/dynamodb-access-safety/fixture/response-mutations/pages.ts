@@ -64,3 +64,41 @@ export async function removedBeforeRead() {
   consume(page.LastEvaluatedKey);
   return page.Items;
 }
+
+export async function oppositeArm(summaryOnly) {
+  const page = await client.send(query);
+  if (summaryOnly) {
+    delete page.LastEvaluatedKey;
+  } else {
+    consume(page.Items);
+    return page;
+  }
+  return { count: page.Count };
+}
+
+const metadataKey = "ConsumedCapacity";
+export async function defaulted(input) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  result.UnprocessedItems ??= {};
+  return result;
+}
+
+export const sharedMetadata = async (input) => {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  delete result[metadataKey];
+  return result;
+};
+
+export async function shadowed(input, metadataKey) {
+  const result = await client.send(new BatchWriteItemCommand(input));
+  delete result[metadataKey];
+  return result;
+}
+
+export async function joined(flag) {
+  const page = await client.send(query);
+  if (flag) consume(page.Count);
+  else delete page.LastEvaluatedKey;
+  consume(page.Items);
+  return page;
+}

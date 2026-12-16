@@ -143,6 +143,7 @@ pub fn project<T>(
                                 bind_values: Default::default(),
                                 tokens: Some(statement_sources),
                                 statement_locations: locs,
+                                recovery_failures: failures,
                                 schema: schema
                                     .as_ref()
                                     .and_then(|entry| entry.as_ref().ok())

@@ -57,7 +57,8 @@ fn record(
             // qualified statement can override this only for its own key.
             // CREATE cannot replace an occupied namesake. A prior bare
             // mutation overrides any stale qualified snapshot.
-            if item.creates_table && !local.contains_key(source) {
+            let preserve = item.creates_table && !item.incomplete_history;
+            if preserve && !local.contains_key(source) {
                 for (key, status) in item.presence.iter() {
                     if matches!(status, Present | Presence::Occupied)
                         && relation_suffix_key(key) == source
@@ -69,7 +70,7 @@ fn record(
             local.retain(|name, status| {
                 let suffix = relation_suffix_key(name);
                 (suffix != dest && suffix != source)
-                    || (item.creates_table && matches!(status, Present | Presence::Occupied))
+                    || (preserve && matches!(status, Present | Presence::Occupied))
             });
             local.insert(source.to_owned(), Possible);
             local.insert(dest, Possible);

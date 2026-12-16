@@ -36,6 +36,13 @@ pub(super) fn collect(
     {
         return Vec::new();
     }
+    let first_gap = sources
+        .parse_failures
+        .iter()
+        .chain(sources.policy.recovery_failures)
+        .filter(|failure| failure.statement_unanalyzable)
+        .map(|failure| (failure.line as u64, failure.column as u64))
+        .min();
     let mut out = Vec::new();
     let mut temporary = TemporaryRelations::for_catalog_reads();
     let mut prepared = PreparedStatements::default();
@@ -57,7 +64,11 @@ pub(super) fn collect(
                 });
             }
             let reads = temporary.view_relation_reads(executed);
-            temporary.track_pending_ddl(executed, tokens);
+            let incomplete = first_gap.is_some_and(|gap| {
+                let start = executed.span().start;
+                (start.line, start.column) >= gap || start.line == 0
+            });
+            temporary.track_pending_ddl(executed, tokens, incomplete);
             prepared.apply(
                 statement,
                 executed,

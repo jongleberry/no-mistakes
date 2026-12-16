@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 #[derive(Clone, Default)]
 pub struct StatementPolicySources<'a> {
+    pub recovery_failures: &'a [crate::SqlUnanalyzableStatement],
     pub bind_values: super::super::bounds::BindValues,
     pub collect_lock_inventory: bool,
     pub sql_batch: bool,

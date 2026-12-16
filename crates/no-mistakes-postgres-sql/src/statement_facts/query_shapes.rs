@@ -30,6 +30,8 @@ pub enum ColumnAction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingChange {
     pub creates_table: bool,
+    /// Recovery can omit namespace changes such as ALTER TABLE SET SCHEMA.
+    pub incomplete_history: bool,
     /// All columns of a guarded CREATE see the same pre-statement inventory.
     pub guarded_create_start: Option<usize>,
     pub action: ColumnAction,

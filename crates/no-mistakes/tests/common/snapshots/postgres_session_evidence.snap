@@ -1289,6 +1289,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(flag) FROM public.items;",
           "target": "count-boolean-expression"
+        },
+        {
+          "file": "proof.sql",
+          "line": 72,
+          "message": "proof.sql:72: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE public.items SET SCHEMA archive2;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "proof.sql",
+          "line": 76,
+          "message": "proof.sql:76: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "proof.sql",
+          "line": 80,
+          "message": "proof.sql:80: SQL could not be analyzed for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "ALTER TABLE first.seed SET SCHEMA archive2;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "proof.sql",
+          "line": 86,
+          "message": "proof.sql:86: COUNT may include false values. Pending DDL leaves the column type uncertain at this statement. Verify the type before counting.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(flag) FROM public.items;",
+          "target": "count-boolean-expression"
         }
       ],
       "warnings": []

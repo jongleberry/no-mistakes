@@ -10,6 +10,7 @@ impl TemporaryRelations {
         &mut self,
         statement: &Statement,
         tokens: &[sqlparser::tokenizer::TokenWithSpan],
+        incomplete_history: bool,
     ) {
         use sqlparser::ast::{AlterTableOperation, RenameTableNameKind};
         if self.blocked_rename(statement) {
@@ -72,6 +73,7 @@ impl TemporaryRelations {
                 let pending = &mut self.state.pending_ddl;
                 std::sync::Arc::make_mut(&mut pending.changes).push(PendingChange {
                     creates_table,
+                    incomplete_history,
                     guarded_create_start: guarded_create.then_some(start),
                     copy_temporary,
                     table: table.clone(),

@@ -23,6 +23,7 @@ impl History<'_> {
             return matches!(parts.as_slice(), [.., schema, _] if !targets::on_path(change, self.defaults, schema));
         }
         change.creates_table
+            && !change.incomplete_history
             && change.path.is_none()
             && super::super::binding::already_present(
                 self.catalog,

@@ -121,3 +121,62 @@ fn child_subset_copy_must_run_before_any_break_or_branch() {
         assert_eq!(ops[2].retry, Retry::BoundedWithBackoff, "{file}");
     }
 }
+
+#[test]
+fn retry_effects_follow_executed_edges_and_captured_declarations() {
+    use no_mistakes_dynamodb_engine::facts::DynamoOpKind;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-effects");
+    let operations = |file: &str| {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        extract_file_facts(&path, file, &source, &[])
+            .unwrap()
+            .operations
+    };
+    let retries = operations("retry.ts");
+    assert_eq!(retries[0].retry, Retry::BoundedWithBackoff);
+    assert_eq!(retries[1].retry, Retry::BoundedImmediate);
+    assert_eq!(retries[2].unprocessed, Batch::Unknown);
+    assert_eq!(retries[3].unprocessed, Batch::RetriedFullBatch);
+    assert_eq!(retries[4].unprocessed, Batch::HandledOnlyUnprocessed);
+
+    assert_eq!(retries[5].unprocessed, Batch::Unknown);
+    assert_eq!(retries[6].retry, Retry::BoundedImmediate);
+    assert!(operations("paginator.ts")
+        .iter()
+        .any(|op| op.operation == DynamoOpKind::Scan));
+    let conditions = operations("conditions.ts");
+    assert_eq!(
+        conditions
+            .iter()
+            .filter(|op| op.operation == DynamoOpKind::Scan)
+            .map(|op| op.line)
+            .collect::<Vec<_>>(),
+        [8, 14, 32, 38]
+    );
+
+    let builders = operations("effects.rs");
+    assert_eq!(
+        builders[..8]
+            .iter()
+            .map(|op| op.index_name.known().map(String::as_str))
+            .collect::<Vec<_>>(),
+        [
+            Some("byDate"),
+            Some("byDate"),
+            Some("legacy"),
+            Some("byDate"),
+            Some("legacy"),
+            Some("byDate"),
+            Some("byDate"),
+            Some("legacy")
+        ]
+    );
+    assert!(builders[5..7]
+        .iter()
+        .any(|op| op.consistent_read.known() == Some(&true)));
+    assert!(builders[8..]
+        .iter()
+        .any(|op| op.index_name.known().map(String::as_str) == Some("legacy")));
+}

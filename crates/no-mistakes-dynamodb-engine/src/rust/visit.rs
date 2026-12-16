@@ -139,6 +139,9 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr_assign(&mut self, node: &'ast ExprAssign) {
+        if self.assign_future(node) {
+            return;
+        }
         visit::visit_expr_assign(self, node);
         self.record_assign_binding(node);
     }
@@ -188,7 +191,6 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
                 | Expr::Unsafe(_)
                 | Expr::Await(_)
                 | Expr::Try(_)
-                | Expr::Async(_)
         ) {
             self.in_return_position = false;
         }

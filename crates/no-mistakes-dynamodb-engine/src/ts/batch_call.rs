@@ -97,7 +97,10 @@ impl FlowIndex {
             return;
         };
         let alias = name(&expr.right);
-        let value = self.value(&expr.right);
+        let value = self.value(&expr.right).or_else(|| {
+            matches!(unwrap_ast(&expr.right), Expression::ObjectExpression(_))
+                .then_some(Binding::Written)
+        });
         let receiver = match unwrap_ast(&expr.right) {
             Expression::StaticMemberExpression(member) => name(&member.object),
             _ => None,

@@ -52,6 +52,16 @@ pub(super) fn delayed(
     timer: &impl Fn(&Expression<'_>) -> bool,
 ) -> bool {
     for stmt in statements(body) {
+        // A protected continue runs finally before leaving. A continue
+        // inside cleanup itself may bypass the timer.
+        if let Statement::TryStatement(t) = stmt {
+            if t.span.start as usize <= edge && t.finalizer.as_ref().is_some_and(|block| {
+                (edge < block.span.start as usize || edge >= block.span.end as usize)
+                    && matches!(block.body.first(), Some(Statement::ExpressionStatement(e)) if timer(&e.expression))
+            }) {
+                return true;
+            }
+        }
         if stmt.span().end as usize <= edge {
             if matches!(stmt, Statement::ExpressionStatement(e) if timer(&e.expression)) {
                 return true;

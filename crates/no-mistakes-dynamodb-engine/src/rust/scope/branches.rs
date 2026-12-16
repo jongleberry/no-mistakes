@@ -2,49 +2,91 @@ use super::super::scope_merge::merge_local_builder;
 use super::{LocalBuilderEntry, RustCollector};
 use rustc_hash::FxHashMap;
 
-pub(in crate::rust) type Bindings = FxHashMap<String, Option<LocalBuilderEntry>>;
+// Resolve names when the write is captured. Replaying the resulting key
+// must not look up a shadowing declaration at the await site.
+#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+pub(in crate::rust) struct Key(usize, usize);
+
+#[derive(Clone, Default)]
+pub(in crate::rust) struct Value {
+    pub(super) builder: Option<LocalBuilderEntry>,
+    pub(super) future: Option<super::futures::Effects>,
+}
+
+pub(in crate::rust) type Bindings = FxHashMap<Key, Value>;
 
 #[derive(Default)]
 pub(in crate::rust) struct BuilderScope {
     pub(super) exits: Option<super::exits::LoopExits>,
     pub(super) stopped: bool,
     pub(super) returns: Option<Vec<(bool, Bindings)>>,
-    pub(super) futures: FxHashMap<String, super::futures::Effects>,
+    names: FxHashMap<String, Key>,
     pub(super) locals: Bindings,
     // Keep writes to outer bindings even if a later let shadows the name.
     pub(super) writes: Bindings,
 }
 
 impl RustCollector<'_> {
-    pub(in crate::rust) fn lookup_local_builder(&self, name: &str) -> Option<LocalBuilderEntry> {
+    pub(super) fn builder_key(&self, name: &str) -> Option<Key> {
         self.local_builder_scopes
             .iter()
             .rev()
-            .find_map(|scope| scope.locals.get(name).or_else(|| scope.writes.get(name)))
+            .find_map(|s| s.names.get(name).copied())
+    }
+
+    pub(super) fn value_at(&self, key: Key) -> Value {
+        self.local_builder_scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.locals.get(&key).or_else(|| scope.writes.get(&key)))
             .cloned()
-            .flatten()
+            .unwrap_or_default()
+    }
+
+    pub(in crate::rust) fn lookup_local_builder(&self, name: &str) -> Option<LocalBuilderEntry> {
+        self.value_at(self.builder_key(name)?).builder
     }
 
     pub(in crate::rust) fn bind_local_builder(
         &mut self,
         name: String,
-        entry: Option<LocalBuilderEntry>,
+        builder: Option<LocalBuilderEntry>,
     ) {
+        let depth = self.local_builder_scopes.len();
         let scope = self.local_builder_scopes.last_mut().expect("builder scope");
-        scope.futures.remove(&name);
-        scope.locals.insert(name, entry);
+        let key = Key(depth, scope.locals.len());
+        scope.names.insert(name, key);
+        scope.locals.insert(
+            key,
+            Value {
+                builder,
+                future: None,
+            },
+        );
     }
 
     pub(in crate::rust) fn assign_local_builder(
         &mut self,
         name: &str,
-        entry: Option<LocalBuilderEntry>,
+        builder: Option<LocalBuilderEntry>,
     ) {
+        if let Some(key) = self.builder_key(name) {
+            self.write_value(
+                key,
+                Value {
+                    builder,
+                    future: None,
+                },
+            );
+        }
+    }
+
+    pub(super) fn write_value(&mut self, key: Key, value: Value) {
         let scope = self.local_builder_scopes.last_mut().expect("builder scope");
-        if let Some(local) = scope.locals.get_mut(name) {
-            *local = entry;
+        if let Some(local) = scope.locals.get_mut(&key) {
+            *local = value;
         } else {
-            scope.writes.insert(name.to_owned(), entry);
+            scope.writes.insert(key, value);
         }
     }
 
@@ -68,7 +110,7 @@ impl RustCollector<'_> {
 
     pub(super) fn apply_writes(&mut self, writes: Bindings) {
         for (name, entry) in writes {
-            self.assign_local_builder(&name, entry);
+            self.write_value(name, entry);
         }
     }
 
@@ -79,18 +121,19 @@ impl RustCollector<'_> {
 
     // Only a path without a write can carry the incoming builder to the join.
     pub(in crate::rust) fn join_builder_branches(&mut self, left: Bindings, mut right: Bindings) {
-        for (name, a) in left {
-            let b = right
-                .remove(&name)
-                .unwrap_or_else(|| self.lookup_local_builder(&name));
-            let merged = merge_local_builder(b.as_ref(), a.as_ref());
-            self.assign_local_builder(&name, merged);
+        for (key, a) in left {
+            let b = right.remove(&key).unwrap_or_else(|| self.value_at(key));
+            self.join_values(key, b, a);
         }
-        for (name, b) in right {
-            let a = self.lookup_local_builder(&name);
-            let merged = merge_local_builder(a.as_ref(), b.as_ref());
-            self.assign_local_builder(&name, merged);
+        for (key, b) in right {
+            self.join_values(key, self.value_at(key), b);
         }
+    }
+
+    fn join_values(&mut self, key: Key, a: Value, b: Value) {
+        let builder = merge_local_builder(a.builder.as_ref(), b.builder.as_ref());
+        let future = self.join_futures(a.future, b.future);
+        self.write_value(key, Value { builder, future });
     }
 }
 

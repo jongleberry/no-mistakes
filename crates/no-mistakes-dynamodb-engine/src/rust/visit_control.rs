@@ -2,6 +2,20 @@ use super::RustCollector;
 use syn::{visit::Visit, Expr};
 
 impl RustCollector<'_> {
+    pub(super) fn assign_future(&mut self, node: &syn::ExprAssign) -> bool {
+        let Expr::Path(path) = &*node.left else {
+            return false;
+        };
+        let Some(id) = path.path.get_ident() else {
+            return false;
+        };
+        let Some(effects) = self.future_writes(&node.right) else {
+            return false;
+        };
+        self.bind_future(id.to_string(), effects);
+        true
+    }
+
     pub(super) fn visit_control_boundary(&mut self, expr: &Expr) -> bool {
         match expr {
             Expr::Try(node) => {
@@ -28,7 +42,7 @@ impl RustCollector<'_> {
                 // Creating a future does not guarantee it will be polled.
                 self.start_return_scope();
                 self.visit_block(&node.block);
-                self.pop_block_scopes();
+                self.take_branch();
             }
             Expr::Await(_) => return self.apply_await(expr, false),
             _ => return false,

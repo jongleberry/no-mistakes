@@ -31,7 +31,7 @@ impl RustCollector<'_> {
         for scope in self.local_builder_scopes.iter_mut().rev() {
             writes.retain(|name, _| !scope.locals.contains_key(name));
             for (name, entry) in &scope.writes {
-                writes.entry(name.clone()).or_insert_with(|| entry.clone());
+                writes.entry(*name).or_insert_with(|| entry.clone());
             }
             let Some(label) = target else {
                 if let Some(paths) = &mut scope.returns {

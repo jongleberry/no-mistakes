@@ -1465,6 +1465,251 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "retry-effects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditions.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 26,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 32,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 38,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 38,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 8,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "conditions.ts",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pending = async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 13,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pending = async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); };",
+          "target": "invalid-index"
+        },
+        {
+          "file": "effects.rs",
+          "line": 15,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 30,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pending = async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 30,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pending = async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); };",
+          "target": "invalid-index"
+        },
+        {
+          "file": "effects.rs",
+          "line": 36,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 36,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byDate` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "effects.rs",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 48,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); }.await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 48,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "async { q = client.query().table_name(\"orders\").index_name(\"legacy\"); }.await;",
+          "target": "invalid-index"
+        },
+        {
+          "file": "effects.rs",
+          "line": 53,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "effects.rs",
+          "line": 53,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").index_name(\"byDate\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "paginator.ts",
+          "line": 5,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "var pages = paginateQuery({ client, extra: (x) => x, nested: client.send(new ScanCommand(input)) }, input);",
+          "target": "scan"
+        },
+        {
+          "file": "paginator.ts",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition expression. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "var pages = paginateQuery({ client, extra: (x) => x, nested: client.send(new ScanCommand(input)) }, input);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "retry.ts",
+          "line": 19,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "retry.ts",
+          "line": 31,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 43,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 66,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 77,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "retry-proof": {
     "exitCode": 1,
     "report": {

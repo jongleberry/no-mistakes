@@ -21,6 +21,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let loops = base.join("fixture/loop-scope");
     let proof = base.join("fixture/retry-proof");
 
+    let effects = base.join("fixture/retry-effects");
     let alternate_subsets = base.join("fixture/alternate-subsets");
     let guarded_backoff = base.join("fixture/guarded-backoff");
     let labeled_block = base.join("fixture/labeled-block-retry");
@@ -29,6 +30,11 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_access_safety",
         &[
+            (
+                "retry-effects",
+                effects.clone(),
+                effects.join(".no-mistakes.yml"),
+            ),
             (
                 "alternate-subsets",
                 alternate_subsets.clone(),

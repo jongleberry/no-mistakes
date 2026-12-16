@@ -16,21 +16,42 @@ fn union(a: Outcome, b: Outcome) -> Outcome {
 }
 
 impl<'a> TsCollector<'a> {
+    fn on_path(&mut self, state: Outcome, expr: &Expression<'a>) -> (Outcome, Outcome) {
+        let Some(state) = state else {
+            return (None, None);
+        };
+        self.swap_snapshot(state);
+        self.do_test(expr)
+    }
+
     // Return the bindings on truthy and falsy paths separately. Only falsy
     // outcomes fall through the loop, even when the RHS changes a command.
     pub(in crate::ts) fn do_test(&mut self, test: &Expression<'a>) -> (Outcome, Outcome) {
         let test = unwrap_ast(test);
         match test {
-            Expression::LogicalExpression(expr) if expr.operator != LogicalOperator::Coalesce => {
+            Expression::ConditionalExpression(expr) => {
+                let (yes, no) = self.do_test(&expr.test);
+                let (a, b) = self.on_path(yes, &expr.consequent);
+                let (c, d) = self.on_path(no, &expr.alternate);
+                (union(a, c), union(b, d))
+            }
+            Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::Coalesce => {
+                let (yes, no) = self.do_test(&expr.left);
+                match unwrap_ast(&expr.left) {
+                    Expression::NullLiteral(_) => self.on_path(no, &expr.right),
+                    e if e.is_literal() => (yes, no),
+                    _ => {
+                        // A falsy left value may be non-nullish and skip the RHS.
+                        let (a, b) = self.on_path(no.clone(), &expr.right);
+                        (union(yes, a), union(no, b))
+                    }
+                }
+            }
+            Expression::LogicalExpression(expr) => {
                 let (yes, no) = self.do_test(&expr.left);
                 let and = expr.operator == LogicalOperator::And;
                 let (run, skip) = if and { (yes, no) } else { (no, yes) };
-                let (right_yes, right_no) = if let Some(run) = run {
-                    self.swap_snapshot(run);
-                    self.do_test(&expr.right)
-                } else {
-                    (None, None)
-                };
+                let (right_yes, right_no) = self.on_path(run, &expr.right);
                 if and {
                     (right_yes, union(skip, right_no))
                 } else {
@@ -64,6 +85,7 @@ impl<'a> TsCollector<'a> {
 
 fn truth(expr: &Expression<'_>) -> Option<bool> {
     match unwrap_ast(expr) {
+        Expression::NullLiteral(_) => Some(false),
         Expression::BooleanLiteral(b) => Some(b.value),
         Expression::NewExpression(_) => Some(true),
         Expression::AssignmentExpression(a) if a.operator == AssignmentOperator::Assign => {

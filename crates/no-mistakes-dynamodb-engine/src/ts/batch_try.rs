@@ -39,12 +39,14 @@ impl FlowIndex {
         if let Some(finalizer) = &stmt.finalizer {
             // Straight-line assignments preserve path order and count. Run just
             // the protected continues through them alongside normal fallthrough.
+            let straight = finalizer.body.iter().all(|stmt| direct_assignment(stmt)
+                || matches!(stmt, Statement::ExpressionStatement(e) if self.timers.awaited(&e.expression)));
             let split = self.batch_paths().and_then(|paths| {
                 paths.unsupported |= crossed_switch && !finalizer.body.is_empty();
                 if paths.continuing.len() <= continues || paths.unsupported {
                     return None;
                 }
-                if !finalizer.body.iter().all(direct_assignment) {
+                if !straight {
                     paths.unsupported = true;
                     return None;
                 }

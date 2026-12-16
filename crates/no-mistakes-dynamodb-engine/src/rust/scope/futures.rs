@@ -118,12 +118,7 @@ impl RustCollector<'_> {
             }
             Expr::Path(path) => {
                 let name = path.path.get_ident()?.to_string();
-                let scope = self
-                    .local_builder_scopes
-                    .iter()
-                    .rev()
-                    .find(|s| s.locals.contains_key(&name))?;
-                scope.futures.get(&name).cloned()
+                self.value_at(self.builder_key(&name)?).future
             }
             _ => None,
         }
@@ -144,7 +139,7 @@ impl RustCollector<'_> {
             if propagate {
                 self.push_block_scopes();
                 for (name, entry) in path {
-                    self.assign_local_builder(&name, entry);
+                    self.write_value(name, entry);
                 }
                 self.record_exit(None, true);
                 self.take_branch();
@@ -156,16 +151,43 @@ impl RustCollector<'_> {
             self.stop_path();
         }
         for (name, entry) in success.into_iter().flatten() {
-            self.assign_local_builder(&name, entry);
+            self.write_value(name, entry);
         }
         true
     }
 
     pub(in crate::rust) fn bind_future(&mut self, name: String, writes: Effects) {
-        self.local_builder_scopes
-            .last_mut()
-            .expect("binding scope")
-            .futures
-            .insert(name, writes);
+        if let Some(key) = self.builder_key(&name) {
+            self.write_value(
+                key,
+                super::branches::Value {
+                    builder: None,
+                    future: Some(writes),
+                },
+            );
+        }
+    }
+
+    pub(super) fn join_futures(
+        &mut self,
+        a: Option<Effects>,
+        b: Option<Effects>,
+    ) -> Option<Effects> {
+        let (mut a, mut b) = match (a, b) {
+            (None, None) => return None,
+            (Some(a), Some(b)) => (a, b),
+            (Some(one), None) | (None, Some(one)) => (
+                one,
+                Effects {
+                    success: Some(Bindings::default()),
+                    errors: Vec::new(),
+                },
+            ),
+        };
+        if let Some(path) = b.success {
+            a.success = Some(self.join_writes(a.success, path));
+        }
+        a.errors.append(&mut b.errors);
+        Some(a)
     }
 }

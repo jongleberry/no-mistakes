@@ -12,6 +12,22 @@ impl BatchPaths {
             path.send
                 .is_some_and(|other| other != call && flow.same_batch_request(other, request))
         });
+        // A helper or object reconstruction proves a write, but neither
+        // its contents nor a resend. Counted updates reunite the edges.
+        if !self.unsupported
+            && !alternate
+            && outgoing().any(|path| path.after.get(request) == Some(&Some(Binding::Subset(call))))
+            && outgoing().any(|path| {
+                matches!(
+                    path.after.get(request),
+                    Some(Some(Binding::Call(_) | Binding::Written))
+                )
+            })
+            && edges().all(|path| !path.before.contains_key(request))
+            && outgoing().all(|path| path.after.contains_key(request))
+        {
+            return Some(BatchProof::Unproven);
+        }
         if !self.guard && !self.labeled && !alternate {
             return None;
         }

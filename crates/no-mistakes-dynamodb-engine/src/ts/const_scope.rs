@@ -78,8 +78,7 @@ impl<'a> TsCollector<'a> {
                     StaticExpr::Undefined
                 };
                 self.bind_local_const(name, val);
-                let prev_var = self.in_var_decl;
-                self.in_var_decl = false;
+                let prev_var = std::mem::take(&mut self.in_var_decl);
                 walk::walk_variable_declarator(self, decl);
                 self.in_var_decl = prev_var;
                 return;
@@ -95,7 +94,9 @@ impl<'a> TsCollector<'a> {
                         .get(1)
                         .and_then(|a| a.as_expression())
                         .map(|e| capture_static_expr(e, &self.consts));
+                    let previous = std::mem::take(&mut self.in_var_decl);
                     self.walk_nested_call_args(call);
+                    self.in_var_decl = previous;
                     self.insert_local_paginator(name, (op, call.span, captured));
                     return;
                 }
@@ -110,8 +111,7 @@ impl<'a> TsCollector<'a> {
             ) {
                 self.current_fn = Some(name);
             }
-            let prev_var = self.in_var_decl;
-            self.in_var_decl = false;
+            let prev_var = std::mem::take(&mut self.in_var_decl);
             walk::walk_variable_declarator(self, decl);
             self.in_var_decl = prev_var;
             self.current_fn = prev;
@@ -123,8 +123,7 @@ impl<'a> TsCollector<'a> {
             self.bind_command_var(name.to_owned(), Vec::new());
             self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
         }
-        let prev_var = self.in_var_decl;
-        self.in_var_decl = false;
+        let prev_var = std::mem::take(&mut self.in_var_decl);
         walk::walk_variable_declarator(self, decl);
         self.in_var_decl = prev_var;
     }

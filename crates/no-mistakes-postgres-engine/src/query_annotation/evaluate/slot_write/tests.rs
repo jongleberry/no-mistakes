@@ -1,4 +1,4 @@
-use super::super::{Evaluator, File, Value};
+use super::super::{slot_write, Evaluator, File, Value};
 use crate::fx::{fx_map, FxHashMap};
 use crate::query_annotation::evaluate::ArgumentObjects;
 use crate::query_annotation::modules::Module;
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 fn test_evaluator<'a>(
     files: &'a FxHashMap<PathBuf, File<'a>>,
 ) -> Evaluator<'a, fn(&str, &std::path::Path) -> Option<PathBuf>> {
-    Evaluator {
+    slot_write::Evaluator {
         files,
         resolve: |_: &str, _: &std::path::Path| -> Option<PathBuf> { None },
         events: Default::default(),

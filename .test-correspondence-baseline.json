@@ -1060,7 +1060,6 @@
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/run/snapshot_reexport_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/scope/binding_scan_count/tests.rs","check":"test-subject","target":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/scope.rs"},
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/scope/tests/references.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/slot_write/tests.rs","check":"test-subject","target":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/slot_write.rs"},
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/slot_write/tests/collection.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/slot_write/tests/replacement.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-postgres-engine/src/query_annotation/evaluate/slot_write/tests/sparse_aliases.rs","check":"test-location","target":null},

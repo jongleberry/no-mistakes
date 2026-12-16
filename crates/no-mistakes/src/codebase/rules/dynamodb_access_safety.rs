@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 pub(crate) mod factories;
 mod scans;
+pub(crate) use scans::normalized_wrappers;
 pub use scans::required_scans;
 
 pub const RULE_ID: &str = "dynamodb-access-safety";
@@ -106,7 +107,7 @@ fn evaluate_application(
         &mut selected,
     )?;
 
-    let resolver = factories::resolver(&selected, session);
+    let resolver = factories::resolver(files, session);
     let read_results: Vec<_> = selected
         .into_par_iter()
         .map(|file| {

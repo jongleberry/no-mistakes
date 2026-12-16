@@ -1,7 +1,10 @@
 use super::literals::{line_for_offset, unwrap_ast};
 use super::{is_client_init, TsCollector};
 use crate::facts::DynamoFileFacts;
-use oxc_ast::ast::{BindingPattern, CallExpression, Declaration, Expression, Program, Statement};
+use oxc_ast::ast::{
+    BindingPattern, CallExpression, Declaration, ExportDefaultDeclarationKind, Expression,
+    FunctionBody, Program, Statement,
+};
 use rustc_hash::FxHashSet;
 
 type Origin = (String, String);
@@ -66,29 +69,60 @@ impl TsCollector<'_> {
     }
 }
 
+fn returned<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
+    let [Statement::ReturnStatement(ret)] = body.statements.as_slice() else {
+        return None;
+    };
+    ret.argument.as_ref()
+}
+
+fn factory<'a>(expr: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
+    match unwrap_ast(expr) {
+        Expression::ArrowFunctionExpression(f) => f
+            .body
+            .as_expression()
+            .or_else(|| f.body.as_function_body().and_then(returned)),
+        Expression::FunctionExpression(f) => f.body.as_deref().and_then(returned),
+        _ => None,
+    }
+}
+
 pub(super) fn exports(program: &Program<'_>, collector: &TsCollector<'_>) -> FxHashSet<String> {
     let mut names = FxHashSet::default();
-    let sdk = |expr: &Expression<'_>| {
-        is_client_init(expr, &collector.imports) || collector.match_command_new(expr).is_some()
+    let mut record = |name: &str, value: Option<&Expression<'_>>| {
+        if value.is_some_and(|expr| {
+            is_client_init(expr, &collector.imports) || collector.match_command_new(expr).is_some()
+        }) {
+            names.insert(name.to_owned());
+        }
     };
     for stmt in &program.body {
-        let Statement::ExportDeclaration(export) = stmt else {
-            continue;
-        };
-        let Declaration::VariableDeclaration(vars) = &export.declaration else {
-            continue;
-        };
-        for var in &vars.declarations {
-            let (
-                BindingPattern::BindingIdentifier(id),
-                Some(Expression::ArrowFunctionExpression(arrow)),
-            ) = (&var.id, &var.init)
-            else {
-                continue;
-            };
-            if arrow.body.as_expression().is_some_and(sdk) {
-                names.insert(id.name.to_string());
+        match stmt {
+            Statement::ExportDefaultDeclaration(export) => {
+                let result = match &export.declaration {
+                    ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
+                        f.body.as_deref().and_then(returned)
+                    }
+                    other => other.as_expression().and_then(factory),
+                };
+                record("default", result);
             }
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::FunctionDeclaration(f) => {
+                    if let Some(id) = &f.id {
+                        record(id.name.as_str(), f.body.as_deref().and_then(returned));
+                    }
+                }
+                Declaration::VariableDeclaration(vars) => {
+                    for var in &vars.declarations {
+                        if let BindingPattern::BindingIdentifier(id) = &var.id {
+                            record(id.name.as_str(), var.init.as_ref().and_then(factory));
+                        }
+                    }
+                }
+                _ => {}
+            },
+            _ => {}
         }
     }
     names

@@ -34,3 +34,33 @@ pub(crate) fn project(
     };
     Some(prepared(file)?.project(|source| prepared(&resolver.resolve(source, file)?)))
 }
+
+// Scope limits findings, not the evidence for a selected sender. Prepare SDK
+// exports in the same fact pass, never evaluate support files as rule targets.
+pub(crate) fn include_providers(
+    files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    wrappers: &[String],
+    scans: &mut std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>,
+) {
+    for file in files
+        .iter()
+        .filter(|p| super::is_dynamodb_source(p) && !p.extension().is_some_and(|e| e == "rs"))
+    {
+        if scans
+            .get(file)
+            .is_some_and(|sets| sets.iter().any(|w| w == wrappers))
+        {
+            continue;
+        }
+        if sources.read_source_path(file).is_ok_and(|s| {
+            s.contains("export")
+                && (s.contains("@aws-sdk/client-dynamodb") || s.contains("@aws-sdk/lib-dynamodb"))
+        }) {
+            scans
+                .entry(file.clone())
+                .or_default()
+                .push(wrappers.to_vec());
+        }
+    }
+}

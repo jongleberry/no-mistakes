@@ -311,3 +311,23 @@ fn dynamodb_typed_client_is_not_query_input() {
     assert_eq!(query["line"], 3);
     assert_eq!(query["table"]["value"], "orders");
 }
+
+#[test]
+fn dynamodb_filtered_sender_keeps_provider_evidence() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/factory-scope");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "dynamodb", "analyze", "--root"])
+        .arg(root)
+        .args(["--include", "combined.ts", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["files"].as_array().unwrap().len(), 1);
+    assert_eq!(json["files"][0]["file"], "combined.ts");
+    assert_eq!(
+        json["files"][0]["unresolvedSendLines"],
+        serde_json::json!([3])
+    );
+}

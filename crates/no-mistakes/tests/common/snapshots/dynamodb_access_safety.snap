@@ -2,6 +2,59 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "factory-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "blocks.ts",
+          "line": 2,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeClient().send(makeCommand());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "blocks.ts",
+          "line": 3,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client().send(command());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callback.ts",
+          "line": 4,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return withClient((client: DynamoDB) => client.query(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callback.ts",
+          "line": 6,
+          "message": "KeyConditionExpression references `wrong`, expected `pk` (no sort key declared)",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "load({ TableName: \"orders\", KeyConditionExpression: \"wrong = :v\", ExpressionAttributeValues: { \":v\": { S: \"x\" } }, Limit: 1 });",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "combined.ts",
+          "line": 3,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeClient().send(makeCommand());",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "helper-controls": {
     "exitCode": 0,
     "report": {

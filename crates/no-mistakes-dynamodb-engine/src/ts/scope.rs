@@ -101,13 +101,14 @@ impl<'a> TsCollector<'a> {
 
     pub(super) fn with_function_scope(
         &mut self,
+        named: bool,
         params: &FormalParameters<'a>,
         propagate: bool,
         walk_fn: impl FnOnce(&mut Self),
     ) {
         self.with_fn_scope_inner(propagate, |this| {
             let enclosing = this.current_fn.clone();
-            this.bind_parameters(params);
+            this.bind_parameters(params, named);
             walk_fn(this);
             this.current_fn = enclosing;
         });

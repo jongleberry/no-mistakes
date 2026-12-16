@@ -52,7 +52,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
             self.current_fn = Some(id.name.as_str().to_owned());
         }
         let propagate = self.immediate_callee_start.take() == Some(func.span.start);
-        self.with_function_scope(&func.params, propagate, |this| {
+        self.with_function_scope(func.id.is_some(), &func.params, propagate, |this| {
             walk::walk_function(this, func, flags);
         });
         self.current_fn = prev;
@@ -64,7 +64,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
             self.direct_return_call_start = unwrap_call_start(expr);
         }
         let propagate = self.immediate_callee_start.take() == Some(arrow.span.start);
-        self.with_function_scope(&arrow.params, propagate, |this| {
+        self.with_function_scope(false, &arrow.params, propagate, |this| {
             walk::walk_arrow_function_expression(this, arrow);
         });
         self.direct_return_call_start = prev;

@@ -7,6 +7,14 @@ use oxc_ast::ast::{CallExpression, Expression, ImportDeclaration, ImportDeclarat
 impl TsDynamoImports {
     pub(super) fn collect_candidates(&mut self, decl: &ImportDeclaration<'_>) {
         for spec in decl.specifiers.iter().flatten() {
+            if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = spec {
+                if let Some(source) = decl.source.value.as_str().filter(|s| s.starts_with('.')) {
+                    self.local_factories.insert(
+                        default.local.name.to_string(),
+                        (source.to_owned(), "default".to_owned()),
+                    );
+                }
+            }
             if let ImportDeclarationSpecifier::ImportSpecifier(named) = spec {
                 let name = named.imported.name();
                 if let Some(source) = decl.source.value.as_str().filter(|s| s.starts_with('.')) {
@@ -57,7 +65,11 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
 }
 
 impl<'a> TsCollector<'a> {
-    pub(super) fn bind_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
+    pub(super) fn bind_parameters(
+        &mut self,
+        params: &oxc_ast::ast::FormalParameters<'_>,
+        named: bool,
+    ) {
         use oxc_ast::ast::{BindingPattern, TSType, TSTypeName};
         let patterns = params
             .items
@@ -85,7 +97,7 @@ impl<'a> TsCollector<'a> {
                 self.bind_client_var(id.name.to_string(), true);
                 // Inferred wrappers interpret argument zero as request input.
                 // An injected SDK client cannot supply that input.
-                if position == 0 {
+                if named && position == 0 {
                     self.current_fn = None;
                 }
             }

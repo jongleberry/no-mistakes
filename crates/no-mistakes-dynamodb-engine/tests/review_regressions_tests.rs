@@ -358,3 +358,28 @@ fn devin_review_fixes_cover_initializers_branches_loops_modules_and_aliases() {
     }));
     assert_eq!(ts_ops[10].table, StaticValue::Unknown);
 }
+
+#[test]
+fn outer_loop_and_spread_preserve_only_proven_evidence() {
+    use no_mistakes_dynamodb_engine::facts::{
+        DynamoBatchUnprocessedState::{HandledOnlyUnprocessed, Unknown},
+        DynamoPaginationState::{
+            BoundedLoop, ContinuationTokenDropped, SinglePageExplicit, UnboundedPaginator,
+        },
+    };
+    let root = regressions_root().with_file_name("followups");
+    let facts = load_facts(&root, &[]);
+    let ops = &facts
+        .iter()
+        .find(|file| file.file == "src/outer.ts")
+        .unwrap()
+        .operations;
+    assert_eq!(ops.len(), 7);
+    assert_eq!(ops[0].pagination, SinglePageExplicit);
+    assert_eq!(ops[1].pagination, ContinuationTokenDropped);
+    assert_eq!(ops[2].unprocessed, Unknown);
+    assert_eq!(ops[3].unprocessed, HandledOnlyUnprocessed);
+    assert_eq!(ops[4].pagination, UnboundedPaginator);
+    assert_eq!(ops[5].pagination, BoundedLoop);
+    assert_eq!(ops[6].pagination, UnboundedPaginator);
+}

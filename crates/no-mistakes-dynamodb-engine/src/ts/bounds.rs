@@ -9,7 +9,7 @@ pub(super) fn has_counter_break(body: &Statement<'_>) -> bool {
         return false;
     };
     let mut counters = rustc_hash::FxHashSet::default();
-    for stmt in &block.body {
+    for (index, stmt) in block.body.iter().enumerate() {
         if let Statement::ExpressionStatement(s) = stmt {
             match &s.expression {
                 Expression::AssignmentExpression(a)
@@ -49,7 +49,7 @@ pub(super) fn has_counter_break(body: &Statement<'_>) -> bool {
             )
             && matches!(&test.consequent,Statement::BreakStatement(br) if br.label.is_none())
         {
-            return true;
+            return !can_skip_cap(&block.body[..index]);
         }
     }
     false
@@ -128,4 +128,41 @@ fn shadows(decl: &oxc_ast::ast::VariableDeclaration<'_>, name: &str) -> bool {
             d.id.get_binding_identifier()
                 .is_some_and(|id| id.name == name)
         })
+}
+
+// Only a continue leaving this prefix can skip the cap. A label declared
+// within the prefix necessarily belongs to an inner statement.
+fn can_skip_cap(prefix: &[Statement<'_>]) -> bool {
+    use oxc_ast::ast::{ContinueStatement, LabeledStatement};
+    use oxc_ast_visit::{walk, Visit};
+    #[derive(Default)]
+    struct Jumps<'a> {
+        nested: usize,
+        labels: Vec<&'a str>,
+        escapes: bool,
+    }
+    impl<'a> Visit<'a> for Jumps<'a> {
+        fn visit_statement(&mut self, stmt: &Statement<'a>) {
+            let nested = usize::from(stmt.is_iteration_statement());
+            self.nested += nested;
+            walk::walk_statement(self, stmt);
+            self.nested -= nested;
+        }
+        fn visit_labeled_statement(&mut self, stmt: &LabeledStatement<'a>) {
+            self.labels.push(stmt.label.name.as_str());
+            walk::walk_labeled_statement(self, stmt);
+            self.labels.pop();
+        }
+        fn visit_continue_statement(&mut self, stmt: &ContinueStatement<'a>) {
+            self.escapes |= match &stmt.label {
+                Some(label) => !self.labels.contains(&label.name.as_str()),
+                None => self.nested == 0,
+            };
+        }
+    }
+    let mut jumps = Jumps::default();
+    for stmt in prefix {
+        jumps.visit_statement(stmt);
+    }
+    jumps.escapes
 }

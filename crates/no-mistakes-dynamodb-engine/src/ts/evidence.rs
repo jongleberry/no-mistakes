@@ -6,12 +6,13 @@ use oxc_ast::ast::{
     StaticMemberExpression, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
+mod response;
 use rustc_hash::FxHashMap;
 
 #[derive(Default)]
 pub(super) struct Evidence {
     pub responses: FxHashMap<u32, Response>,
+    in_loop: bool,
     subsets: FxHashMap<String, u32>,
     bindings: FxHashMap<String, u32>,
     pub bounded: rustc_hash::FxHashSet<u32>,
@@ -89,20 +90,23 @@ fn request_items(expr: &Expression<'_>) -> Option<String> {
 
 impl<'a> Visit<'a> for Evidence {
     fn visit_statement(&mut self, stmt: &oxc_ast::ast::Statement<'a>) {
+        let outermost = !self.in_loop && stmt.is_iteration_statement();
+        self.in_loop |= outermost;
         walk::walk_statement(self, stmt);
-        // A later write can only affect retries of operations still in a loop.
-        if stmt.is_iteration_statement() {
-            let span = stmt.span();
-            self.subsets
-                .retain(|_, call| *call < span.start || *call >= span.end);
+        // An outer iteration can re-enter a completed inner retry loop.
+        if outermost {
+            self.in_loop = false;
+            self.subsets.clear();
         }
     }
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+        let in_loop = std::mem::take(&mut self.in_loop);
         let subsets = std::mem::take(&mut self.subsets);
         let outer = std::mem::take(&mut self.bindings);
         walk::walk_function_body(self, body);
         self.bindings = outer;
         self.subsets = subsets;
+        self.in_loop = in_loop;
     }
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         let saved = self.bindings.clone();
@@ -151,7 +155,9 @@ impl<'a> Visit<'a> for Evidence {
                 self.responses.entry(start).or_default().subset = true;
                 self.subsets.insert(name.to_owned(), start);
             }
-            self.bindings.remove(name);
+            if !response::preserves_cursor(a, name) {
+                self.bindings.remove(name);
+            }
         }
     }
     fn visit_return_statement(&mut self, s: &ReturnStatement<'a>) {

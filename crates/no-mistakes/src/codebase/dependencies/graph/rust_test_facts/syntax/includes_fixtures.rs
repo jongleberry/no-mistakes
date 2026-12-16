@@ -54,12 +54,12 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
         }
         return;
     }
-    parsed.item_include |= item.mac.path.is_ident("include");
-    if standard_name(&item.mac).is_some_and(|name| name == "include")
-        && !could_shadow_include(parsed, &item.mac)
-    {
+    if standard_name(&item.mac).is_some_and(|name| name == "include") {
+        parsed.item_include |= item.mac.path.is_ident("include");
         record_include(parsed, &item.mac);
-        return;
+        if !could_shadow_include(parsed, &item.mac) {
+            return;
+        }
     }
     // Item tokens can declare the only test in an otherwise ordinary module.
     // Recognizing a macro name does not establish what its expansion reads.
@@ -69,11 +69,15 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     let last = standard_name(mac).map(ToString::to_string);
+    if matches!(
+        last.as_deref(),
+        Some("include" | "include_str" | "include_bytes")
+    ) && could_shadow_include(parsed, mac)
+    {
+        parsed.unjudgeable_test_macro = true;
+        parsed.unresolved_fixture_read = true;
+    }
     match last.as_deref() {
-        Some("include" | "include_str" | "include_bytes") if could_shadow_include(parsed, mac) => {
-            parsed.unjudgeable_test_macro = true;
-            parsed.unresolved_fixture_read = true;
-        }
         Some("include") => record_include(parsed, mac),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
@@ -98,6 +102,8 @@ fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
 }
 
 fn record_include(parsed: &mut Parsed, mac: &Macro) {
+    // Keep a possible attachment even when a glob leaves the macro unresolved.
+    // A plan scoped to the fragment may exclude its enclosing source file.
     if let Some((rel, manifest_relative)) = extract_include_path(&mac.tokens) {
         parsed.includes.push(IncludeDecl {
             scope: parsed.scope.clone(),

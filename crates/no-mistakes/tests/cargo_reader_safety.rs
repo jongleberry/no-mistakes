@@ -171,6 +171,19 @@ fn glob_imports_preserve_fallback_only_in_their_scope() {
 }
 
 #[test]
+fn glob_import_keeps_a_literal_fragment_in_a_fragment_only_plan() {
+    let root = cargo_workspace_fixture().with_file_name("glob-include-fragment");
+    let fragment = "src/fragment.rs";
+    let plan = plan_cargo_in(
+        &root,
+        &["--include-glob", fragment, "--changed-file", fragment],
+    );
+    assert_eq!(selected_files(&plan), [fragment], "{plan:#}");
+    assert_eq!(plan["execution_targets"][0]["runner_args"][4], "--lib");
+    insta::assert_snapshot!(serde_json::to_string_pretty(&plan).unwrap());
+}
+
+#[test]
 fn qualified_include_keeps_the_library_target_when_only_the_fragment_is_allowed() {
     let fragment = "src/included_part.rs";
     let plan = plan_cargo_in(

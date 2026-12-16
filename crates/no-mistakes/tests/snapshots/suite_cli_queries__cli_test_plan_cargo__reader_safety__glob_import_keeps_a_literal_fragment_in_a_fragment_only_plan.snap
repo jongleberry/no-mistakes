@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "src/fragment.rs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "src/fragment.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "",
+          "path": [
+            "",
+            "src/fragment.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        },
+        {
+          "changed_file": "src/fragment.rs",
+          "path": [
+            "src/fragment.rs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "include-fragment",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "include-fragment",
+            "--lib"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [
+        "src/fragment.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "`src/lib.rs` contains unjudgeable Cargo syntax",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "include-fragment",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "include-fragment",
+        "--lib"
+      ],
+      "test_files": [
+        "src/fragment.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 3,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 3,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

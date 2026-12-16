@@ -1,8 +1,10 @@
 use super::literals::StaticExpr;
 use super::metadata::CommandKind;
 use super::visit::TsCollector;
+use crate::facts::DynamoOpKind;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, FormalParameters};
 use oxc_ast_visit::Visit;
+use oxc_syntax::operator::AssignmentOperator;
 use rustc_hash::FxHashMap;
 
 pub(super) type CommandAlternative = (CommandKind, Option<StaticExpr>);
@@ -66,6 +68,20 @@ impl<'a> TsCollector<'a> {
         match &assign.left {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
                 let name = id.name.as_str();
+                if matches!(
+                    assign.operator,
+                    AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr
+                ) {
+                    // Every known SDK command object is truthy and non-null.
+                    let prior = self.lookup_command_var(name);
+                    if !prior.is_empty()
+                        && prior
+                            .iter()
+                            .all(|(kind, _)| *kind != CommandKind::Item(DynamoOpKind::Unknown))
+                    {
+                        return;
+                    }
+                }
                 self.consts.remove(name);
                 let entry = self.eval_command_binding(&assign.right);
                 self.assign_command_var(name, entry);

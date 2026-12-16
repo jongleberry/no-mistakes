@@ -22,9 +22,17 @@ impl TsCollector<'_> {
             // cannot justify a table-specific exception through another name.
             let mut entries = self.lookup_command_var(id.name.as_str());
             if !entries.is_empty() {
-                for (_, input) in &mut entries {
+                // Scan is prohibited independently of its input. Other
+                // item checks require evidence that the alias cannot supply.
+                for (kind, input) in &mut entries {
+                    if let CommandKind::Item(op) = kind {
+                        if !matches!(op, DynamoOpKind::Scan | DynamoOpKind::PaginateScan) {
+                            *op = DynamoOpKind::Unknown;
+                        }
+                    }
                     *input = None;
                 }
+                entries.dedup();
                 return entries;
             }
         }

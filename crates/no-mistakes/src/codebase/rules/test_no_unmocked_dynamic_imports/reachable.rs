@@ -6,7 +6,6 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
 use dashmap::DashMap;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

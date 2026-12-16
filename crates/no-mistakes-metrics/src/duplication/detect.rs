@@ -5,6 +5,7 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 
 mod gaps;
+mod overlap;
 
 pub struct DuplicationSource<'a> {
     pub file: &'a str,
@@ -91,7 +92,8 @@ fn candidates(
     if prepared.is_empty() {
         return Vec::new();
     }
-    let clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
+    let mut clones = detect_prepared(vec![prepared], min_tokens, 0, &PathFilters::default());
+    clones.retain_mut(|matched| overlap::trim(matched, &tokens_by_id, min_tokens));
     let project = |matched: &cpd_core::models::CpdClone| {
         let mut first = clone_span(&matched.fragment_a, &file_by_id, matched.unmatched_lines[0]);
         let mut second = clone_span(&matched.fragment_b, &file_by_id, matched.unmatched_lines[1]);

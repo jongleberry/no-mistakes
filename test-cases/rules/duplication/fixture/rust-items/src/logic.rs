@@ -18,4 +18,8 @@ mod billing {
         }
         total + 5
     }
+
+    fn count(values: &[i32]) -> i32 {
+        values.len() as i32
+    }
 }

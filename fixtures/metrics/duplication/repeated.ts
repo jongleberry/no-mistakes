@@ -15,3 +15,7 @@ export function refundOrder(order: Order) {
   }
   return { id, amount };
 }
+
+export function previewOrder(order: Order) {
+  return order.id;
+}

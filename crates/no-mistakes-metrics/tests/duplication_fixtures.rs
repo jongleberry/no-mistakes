@@ -111,7 +111,9 @@ fn reports_distinct_clones_in_one_file() {
     assert!(result
         .iter()
         .any(|clone| clone.first.file == clone.second.file
-            && clone.first.end_line < clone.second.start_line));
+            && clone.first.end_line == 8
+            && clone.second.start_line == 10
+            && clone.second.end_line == 17));
 }
 
 #[test]

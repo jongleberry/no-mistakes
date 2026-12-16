@@ -81,11 +81,16 @@ impl<'a> Projector<'a, '_> {
                         unknown = true;
                         continue;
                     };
-                    if key == "__proto__" || key.contains('.') {
+                    // A computed ["__proto__"] is an own data key. Only the
+                    // noncomputed form can change the object's prototype.
+                    if key == "__proto__" && !property.key.is_computed() {
                         return (FxHashMap::default(), true);
                     }
                     if requested.is_some_and(|name| name != key) {
                         continue;
+                    }
+                    if key.contains('.') {
+                        return (FxHashMap::default(), true);
                     }
                     let mut origin = self.origin(&property.value, depth + 1);
                     if object.span.start < self.call_offset

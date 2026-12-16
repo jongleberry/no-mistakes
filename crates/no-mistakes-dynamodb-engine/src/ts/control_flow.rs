@@ -114,7 +114,7 @@ impl FlowIndex {
                 let Expression::Identifier(id) = unwrap_ast(&m.object) else {
                     return None;
                 };
-                self.field(id.name.as_str(), m.property.name.as_str())
+                self.path_field(id.name.as_str(), m.property.name.as_str())
             }
             _ => self.binding_source(expr).map(Binding::Call),
         }

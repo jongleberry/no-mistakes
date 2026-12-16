@@ -2,6 +2,9 @@ use super::{BatchPaths, BatchProof, Binding, FlowIndex, Request};
 
 impl BatchPaths {
     pub fn proof(&self, flow: &FlowIndex, call: usize, request: &Request) -> Option<BatchProof> {
+        if self.unproven_update {
+            return Some(BatchProof::Unproven);
+        }
         let edges = || self.live.iter().chain(&self.continuing);
         let outgoing = || edges().filter(|path| path.send == Some(call));
         outgoing().next()?;

@@ -105,6 +105,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 52,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 56,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
         }
       ],
       "warnings": []

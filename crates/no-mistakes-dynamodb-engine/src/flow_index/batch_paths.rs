@@ -29,6 +29,7 @@ pub(crate) struct BatchPaths {
     pub guard: bool,
     pub labeled: bool,
     pub unsupported: bool,
+    pub unproven_update: bool,
 }
 
 pub(crate) enum BatchProof {
@@ -48,6 +49,7 @@ impl Default for BatchPaths {
             guard: false,
             labeled: false,
             unsupported: false,
+            unproven_update: false,
         }
     }
 }

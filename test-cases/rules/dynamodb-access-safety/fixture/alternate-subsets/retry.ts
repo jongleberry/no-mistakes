@@ -43,3 +43,33 @@ export async function sharedLeftovers(queue, choose) {
     queue = leftovers;
   }
 }
+
+export async function skipsUpdate(queue, choose) {
+  let next;
+  for (let attempt = 0; attempt++ < 3; queue ||= next) {
+    await delay(10);
+    if (choose(attempt)) {
+      const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      next = result.UnprocessedItems;
+      continue;
+    }
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    next = result.UnprocessedItems;
+    continue;
+  }
+}
+
+export async function assignsInUpdate(queue, choose) {
+  let next;
+  for (let attempt = 0; attempt++ < 3; queue = next) {
+    await delay(10);
+    if (choose(attempt)) {
+      const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      next = result.UnprocessedItems;
+      continue;
+    }
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    next = result.UnprocessedItems;
+    continue;
+  }
+}

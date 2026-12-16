@@ -26,3 +26,78 @@ pub(super) fn preserves_cursor(assignment: &AssignmentExpression<'_>, name: &str
     }
     false
 }
+
+pub(super) fn request_items(expr: &Expression<'_>) -> Option<String> {
+    let Expression::AwaitExpression(a) = unwrap_ast(expr) else {
+        return None;
+    };
+    let Expression::CallExpression(c) = unwrap_ast(&a.argument) else {
+        return None;
+    };
+    let Expression::NewExpression(n) = c.arguments.first()?.as_expression()? else {
+        return None;
+    };
+    let Expression::ObjectExpression(obj) = n.arguments.first()?.as_expression()? else {
+        return None;
+    };
+    obj.properties.iter().find_map(|prop| {
+        let ObjectPropertyKind::ObjectProperty(p) = prop else {
+            return None;
+        };
+        if p.key.static_name()?.as_str() != Some("RequestItems") {
+            return None;
+        }
+        let Expression::Identifier(id) = unwrap_ast(&p.value) else {
+            return None;
+        };
+        Some(id.name.to_string())
+    })
+}
+
+impl super::Evidence {
+    // A write target does not read the original cursor. Once replaced, the
+    // current object no longer proves that returning it propagates the key.
+    pub(super) fn cursor_write(&mut self, member: &oxc_ast::ast::MemberExpression<'_>) -> bool {
+        if member
+            .static_property_name()
+            .is_some_and(|key| key.as_str() != Some("LastEvaluatedKey"))
+        {
+            return false;
+        }
+        let Some(r) = self.response(member.object()) else {
+            return false;
+        };
+        r.cursor_removed = true;
+        true
+    }
+}
+
+// Save only names declared by this block. Assignments to outer bindings
+// must still invalidate their retry evidence after this block exits.
+pub(super) fn enter_block(
+    block: &oxc_ast::ast::BlockStatement<'_>,
+    subsets: &mut rustc_hash::FxHashMap<String, u32>,
+) -> Vec<(String, Option<u32>)> {
+    let mut shadowed = Vec::new();
+    for stmt in &block.body {
+        if let oxc_ast::ast::Statement::VariableDeclaration(decl) = stmt {
+            if decl.kind.is_lexical() {
+                for binding in &decl.declarations {
+                    for id in binding.id.get_binding_identifiers() {
+                        shadowed.push((id.name.to_string(), subsets.remove(id.name.as_str())));
+                    }
+                }
+            }
+        }
+    }
+    shadowed
+}
+
+pub(super) fn mark_read(r: &mut super::Response, property: &str) {
+    match property {
+        "Items" => r.items = true,
+        "LastEvaluatedKey" if !r.cursor_removed => r.token = true,
+        "UnprocessedItems" | "UnprocessedKeys" => r.unprocessed = true,
+        _ => {}
+    }
+}

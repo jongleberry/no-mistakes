@@ -69,7 +69,7 @@ rules:
 
 ## Effort
 
-All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Use a visible command constructor and statically traceable table, item and key condition. Set `unanalyzable: advise` for advisory migration or `ignore` for intentional gaps. A counted loop must compare and advance the same counter without resetting it in the body. Keep the retry subset intact until the next send. Assign the response’s `UnprocessedItems` back to the variable passed as `RequestItems`. Inspect each query’s own continuation token.
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Use a visible command constructor and statically traceable table, item and key condition. Set `unanalyzable: advise` for advisory migration or `ignore` for intentional gaps. A counted loop must compare and advance the same counter without resetting it in the body. Keep the retry subset intact until the next send. Assign the response’s `UnprocessedItems` back to the variable passed as `RequestItems`. Inspect each query’s own continuation token. When returning a transformed response, preserve its cursor through the return. A continue that skips the page counter must leave the paginator or the page cap is ineffective.
 
 ## Valid example
 

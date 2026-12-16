@@ -6,6 +6,7 @@ use crate::facts::{
 pub(crate) struct Response {
     pub items: bool,
     pub token: bool,
+    pub cursor_removed: bool,
     pub unprocessed: bool,
     pub returned: bool,
     pub request: Option<String>,

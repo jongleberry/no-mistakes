@@ -141,6 +141,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-paginator"
         },
         {
+          "file": "src/mutations.ts",
+          "line": 10,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/mutations.ts",
+          "line": 10,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand(input));",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/mutations.ts",
+          "line": 18,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages: inner: for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/mutations.ts",
+          "line": 4,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = await client.send(new QueryCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/mutations.ts",
+          "line": 4,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = await client.send(new QueryCommand(input));",
+          "target": "dropped-continuation-token"
+        },
+        {
           "file": "src/outer.ts",
           "line": 17,
           "message": "Cannot verify DynamoDB safety because the retry subset is dynamic. Use a statically traceable command and input.",

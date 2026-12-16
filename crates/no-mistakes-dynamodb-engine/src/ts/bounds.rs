@@ -4,7 +4,7 @@ use oxc_ast::ast::{
 };
 
 // A nested loop's break cannot stop this paginator.
-pub(super) fn has_counter_break(body: &Statement<'_>) -> bool {
+pub(super) fn has_counter_break(body: &Statement<'_>, labels: Vec<String>) -> bool {
     let Statement::BlockStatement(block) = body else {
         return false;
     };
@@ -49,7 +49,7 @@ pub(super) fn has_counter_break(body: &Statement<'_>) -> bool {
             )
             && matches!(&test.consequent,Statement::BreakStatement(br) if br.label.is_none())
         {
-            return !can_skip_cap(&block.body[..index]);
+            return !can_skip_cap(&block.body[..index], labels);
         }
     }
     false
@@ -130,37 +130,51 @@ fn shadows(decl: &oxc_ast::ast::VariableDeclaration<'_>, name: &str) -> bool {
         })
 }
 
-// Only a continue leaving this prefix can skip the cap. A label declared
-// within the prefix necessarily belongs to an inner statement.
-fn can_skip_cap(prefix: &[Statement<'_>]) -> bool {
-    use oxc_ast::ast::{ContinueStatement, LabeledStatement};
+// Only labels attached directly to this loop can target it. A jump to
+// an enclosing loop exits the paginator rather than requesting another page.
+pub(super) fn record_label(
+    labels: &mut rustc_hash::FxHashMap<u32, Vec<String>>,
+    label: &oxc_ast::ast::LabeledStatement<'_>,
+) {
+    use oxc_span::GetSpan;
+    let mut target = &label.body;
+    while let Statement::LabeledStatement(inner) = target {
+        target = &inner.body;
+    }
+    if target.is_iteration_statement() {
+        labels
+            .entry(target.span().start)
+            .or_default()
+            .push(label.label.name.to_string());
+    }
+}
+fn can_skip_cap(prefix: &[Statement<'_>], labels: Vec<String>) -> bool {
+    use oxc_ast::ast::ContinueStatement;
     use oxc_ast_visit::{walk, Visit};
     #[derive(Default)]
-    struct Jumps<'a> {
+    struct Jumps {
         nested: usize,
-        labels: Vec<&'a str>,
+        labels: Vec<String>,
         escapes: bool,
     }
-    impl<'a> Visit<'a> for Jumps<'a> {
+    impl<'a> Visit<'a> for Jumps {
         fn visit_statement(&mut self, stmt: &Statement<'a>) {
             let nested = usize::from(stmt.is_iteration_statement());
             self.nested += nested;
             walk::walk_statement(self, stmt);
             self.nested -= nested;
         }
-        fn visit_labeled_statement(&mut self, stmt: &LabeledStatement<'a>) {
-            self.labels.push(stmt.label.name.as_str());
-            walk::walk_labeled_statement(self, stmt);
-            self.labels.pop();
-        }
         fn visit_continue_statement(&mut self, stmt: &ContinueStatement<'a>) {
             self.escapes |= match &stmt.label {
-                Some(label) => !self.labels.contains(&label.name.as_str()),
+                Some(label) => self.labels.iter().any(|name| name == label.name.as_str()),
                 None => self.nested == 0,
             };
         }
     }
-    let mut jumps = Jumps::default();
+    let mut jumps = Jumps {
+        labels,
+        ..Default::default()
+    };
     for stmt in prefix {
         jumps.visit_statement(stmt);
     }

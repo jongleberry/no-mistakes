@@ -383,3 +383,24 @@ fn outer_loop_and_spread_preserve_only_proven_evidence() {
     assert_eq!(ops[5].pagination, BoundedLoop);
     assert_eq!(ops[6].pagination, UnboundedPaginator);
 }
+
+#[test]
+fn cursor_mutations_and_distinct_block_queues() {
+    use no_mistakes_dynamodb_engine::facts::{
+        DynamoBatchUnprocessedState::HandledOnlyUnprocessed,
+        DynamoPaginationState::{BoundedLoop, ContinuationTokenDropped},
+    };
+    let root = regressions_root().with_file_name("followups");
+    let facts = load_facts(&root, &[]);
+    let ops = &facts
+        .iter()
+        .find(|file| file.file == "src/mutations.ts")
+        .unwrap()
+        .operations;
+    assert_eq!(ops.len(), 5);
+    assert_eq!(ops[0].pagination, ContinuationTokenDropped);
+    assert_eq!(ops[1].pagination, ContinuationTokenDropped);
+    assert_eq!(ops[2].pagination, BoundedLoop);
+    assert_eq!(ops[3].unprocessed, HandledOnlyUnprocessed);
+    assert_eq!(ops[4].unprocessed, HandledOnlyUnprocessed);
+}

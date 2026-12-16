@@ -79,7 +79,6 @@ impl FlowIndex {
                                 | Expression::NumericLiteral(_)
                                 | Expression::StringLiteral(_)
                                 | Expression::BigIntLiteral(_)
-                                | Expression::ArrayExpression(_)
                         );
                 }
                 ObjectPropertyKind::MethodProperty(method) => {

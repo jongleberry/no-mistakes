@@ -37,3 +37,8 @@ export async function computedValueMaySupplyCursor(label, value) {
   const page = await client.send(primary);
   return { [label]: value, items: page.Items };
 }
+
+export async function computedArrayMaySupplyCursor(label) {
+  const page = await client.send(primary);
+  return { [label]: [page], items: page.Items };
+}

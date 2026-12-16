@@ -2,6 +2,7 @@
 
 const { memberPropertyName } = require("./async-target-bindings");
 const { completionMayThrow } = require("./pagination-completion");
+const { isLoop, sharedLoops } = require("./pagination-control-flow");
 const { staticPath } = require("./pagination-bounds");
 const {
   containingStatement,
@@ -24,11 +25,20 @@ function memberMethodCalls(variable, path) {
     let object = identifier;
     while (object.parent?.type === "MemberExpression" && object.parent.object === object) {
       const member = object.parent;
-      const call = member.parent;
+      let callee = member;
+      let call = member.parent;
+      if (
+        call?.type === "ChainExpression" &&
+        call.parent?.type === "CallExpression" &&
+        call.parent.callee === call
+      ) {
+        callee = call;
+        call = call.parent;
+      }
       if (
         staticPath(object) === path &&
         call?.type === "CallExpression" &&
-        call.callee === member
+        call.callee === callee
       ) {
         calls.push({ call, method: memberPropertyName(member) });
       }
@@ -65,6 +75,24 @@ function finallyReachesTarget(exit, target) {
   return false;
 }
 
+// Evaluate the mutation statement apart from the mutation call itself: a later comma or
+// property read can throw after rows were inserted but before the adjacent exit runs.
+function completionMayThrowOutside(node, excluded) {
+  if (!node || typeof node.type !== "string") return false;
+  if (node === excluded) return false;
+  if (!containsNode(node, excluded)) {
+    if (/Function/.test(node.type)) return false;
+    return completionMayThrow(node);
+  }
+  return Object.keys(node).some((key) => {
+    if (key === "parent") return false;
+    const value = node[key];
+    return Array.isArray(value)
+      ? value.some((child) => completionMayThrowOutside(child, excluded))
+      : completionMayThrowOutside(value, excluded);
+  });
+}
+
 // A mutation cannot reach a later comparison when the statement immediately after it exits
 // the function. Only an adjacent exit is used: an exception in an intervening statement could
 // otherwise be caught and still reach the comparison.
@@ -78,7 +106,7 @@ function exitsBeforeTarget(call, target) {
   }
   if (list === null) return false;
   const containing = containingStatement(call, list);
-  if (containing === null) return false;
+  if (containing === null || isLoop(containing)) return false;
   const statements = listStatements(list);
   const next = statements[statements.indexOf(containing) + 1];
   if (
@@ -90,9 +118,12 @@ function exitsBeforeTarget(call, target) {
   const abruptExit =
     next.type === "ThrowStatement" ||
     (next.type === "ReturnStatement" && completionMayThrow(next.argument));
+  const mutationThrows =
+    completionMayThrowOutside(containing, call) && throwCanReachTarget(call, target);
   const reachesTarget =
     finallyReachesTarget(next, target) ||
-    finalizerMayOverrideExit(next) ||
+    finalizerMayOverrideExit(next, target) ||
+    mutationThrows ||
     (abruptExit && throwCanReachTarget(next, target));
   return !reachesTarget;
 }
@@ -105,7 +136,7 @@ function repeatsInLoop(call) {
     node && node.type !== "Program" && !/Function/.test(node.type);
     node = node.parent
   ) {
-    if (/^(For|ForIn|ForOf|While|DoWhile)Statement$/.test(node.type)) return true;
+    if (isLoop(node)) return true;
   }
   return false;
 }
@@ -119,13 +150,13 @@ function growthBetween(calls, start, end) {
     const inserted = insertedRows(growth);
     if (inserted === 0) continue;
     if (scopeOwner(growth.call) !== scopeOwner(end)) return null;
-    if (
-      growth.call.range[0] <= start.range[1] ||
-      growth.call.range[0] >= end.range[0] ||
-      exitsBeforeTarget(growth.call, end)
-    ) {
+    const inSourceRange =
+      growth.call.range[0] > start.range[1] && growth.call.range[0] < end.range[0];
+    if (!inSourceRange) {
+      if (sharedLoops(growth.call, end).length > 0) return null;
       continue;
     }
+    if (exitsBeforeTarget(growth.call, end)) continue;
     if (inserted === null || repeatsInLoop(growth.call)) return null;
     rows += inserted;
   }

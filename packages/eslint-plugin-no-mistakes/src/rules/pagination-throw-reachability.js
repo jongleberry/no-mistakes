@@ -2,25 +2,30 @@
 
 const { thrownCompletionCanReachMatcher } = require("./test-no-delayed-rejects-transfers");
 const { catchMayRepeatLoop, continuationExitPrevents } = require("./pagination-catch-continuation");
+const { statementCompletionMayThrow } = require("./pagination-completion");
 const {
   catchingTry,
   containsNode,
-  hasStatement,
   jumpMayReachTarget,
   scopeOwner,
 } = require("./pagination-control-flow");
 
-// A break, continue, or throw in a finalizer can override a pending return or throw. Where
-// that completion lands is control-flow dependent, so keep the growth unless no finalizer can
-// interrupt the exit.
-function finalizerMayOverrideExit(exit) {
+// A break, continue, or throw in a finalizer can override a pending return or throw. Keep
+// the growth only when that overriding jump or recovered throw can still reach the comparison.
+function finalizerMayOverrideExit(exit, target) {
   const owner = scopeOwner(exit);
   for (let node = exit.parent; node && node !== owner; node = node.parent) {
     if (
-      node.type === "TryStatement" &&
-      node.finalizer !== null &&
-      (containsNode(node.block, exit) || containsNode(node.handler, exit)) &&
-      (jumpMayReachTarget(node.finalizer) || hasStatement(node.finalizer, "ThrowStatement"))
+      node.type !== "TryStatement" ||
+      node.finalizer === null ||
+      (!containsNode(node.block, exit) && !containsNode(node.handler, exit))
+    ) {
+      continue;
+    }
+    if (jumpMayReachTarget(node.finalizer)) return true;
+    if (
+      statementCompletionMayThrow(node.finalizer) &&
+      throwCanReachTarget(node.finalizer, target)
     ) {
       return true;
     }
@@ -57,7 +62,8 @@ function throwCanReachTarget(exit, target) {
   const caught = catchingTry(exit);
   const continuationBlocked = caught !== null && continuationExitPrevents(caught, [], target);
   return (
-    (thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit)) && !continuationBlocked) ||
+    (thrownCompletionCanReachMatcher(exit, target, scopeOwner(exit), statementCompletionMayThrow) &&
+      !continuationBlocked) ||
     catchMayRepeatLoop(exit, target) ||
     controlJumpMayReachTarget(exit)
   );

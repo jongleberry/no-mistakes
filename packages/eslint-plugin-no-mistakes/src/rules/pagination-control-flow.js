@@ -97,6 +97,7 @@ module.exports = {
   catchingTry,
   containsNode,
   hasStatement,
+  isLoop,
   jumpEscapesSubtree,
   jumpMayReachTarget,
   scopeOwner,

@@ -896,3 +896,60 @@ async function appendFinalizerCaughtThrowLocalLabeledBreak(preview) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendFinalizerCleanupCall() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      return { hasNext: false };
+    } finally {
+      cleanup();
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendFinalizerNormalCompletion() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      return { hasNext: false };
+    } finally {
+      0;
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendPropertyAccessReturn() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    page.rows.push({ summary: true });
+    return result.value;
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendMutationStatementThrows() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    (page.rows.push({ summary: true }), fail());
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function appendRecoveringHandlerReturnThrows() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    try {
+      page.rows.push({ summary: true });
+      throw failure;
+    } catch {
+      return recover();
+    }
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}

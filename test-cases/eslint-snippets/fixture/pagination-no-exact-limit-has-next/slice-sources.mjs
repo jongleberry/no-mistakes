@@ -138,3 +138,43 @@ async function removingSpliceClosure() {
   remove();
   return { hasNext: page.rows.length === 25 };
 }
+async function capThenParenthesizedOptionalPush() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  (page.rows?.push)({ summary: true });
+  return { hasNext: page.rows.length === 25 };
+}
+async function capThenParenthesizedOptionalPushSmallCap() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  (page.rows?.push)({ summary: true });
+  return { hasNext: page.rows.length === 25 };
+}
+async function loopMutationBeforeOuterReturn(items) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  try {
+    for (const item of items) page.rows.push(item);
+    return { hasNext: false };
+  } catch {}
+  return { hasNext: page.rows.length === 25 };
+}
+async function laterLoopMutationReadsNextIteration() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (let index = 0; index < 2; index++) {
+    const hasNext = page.rows.length === 25;
+    page.rows.push({ summary: true });
+    consume(hasNext);
+  }
+  return { hasNext: false };
+}
+async function laterLoopMutationAfterComparison() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  const hasNext = page.rows.length === 25;
+  for (let index = 0; index < 2; index++) {
+    page.rows.push({ summary: true });
+  }
+  return { hasNext };
+}

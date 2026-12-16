@@ -57,7 +57,12 @@ function possibleCaughtThrowCanContinue(node, matcher) {
   );
 }
 
-function thrownCompletionCanReachMatcher(origin, matcher, boundary = null) {
+function thrownCompletionCanReachMatcher(
+  origin,
+  matcher,
+  boundary = null,
+  mayCompleteThrow = mayThrow,
+) {
   let current = origin;
   while (current.parent) {
     if (boundary !== null && current === boundary) return false;
@@ -79,13 +84,13 @@ function thrownCompletionCanReachMatcher(origin, matcher, boundary = null) {
       }
       if (current !== parent.block) {
         if (current === parent.handler && parent.finalizer && alwaysExits(parent.finalizer)) {
-          if (!mayThrow(parent.finalizer)) return false;
+          if (!mayCompleteThrow(parent.finalizer)) return false;
         }
         current = parent;
         continue;
       }
       if (parent.finalizer && alwaysExits(parent.finalizer)) {
-        if (!mayThrow(parent.finalizer)) return false;
+        if (!mayCompleteThrow(parent.finalizer)) return false;
         current = parent;
         continue;
       }
@@ -94,7 +99,7 @@ function thrownCompletionCanReachMatcher(origin, matcher, boundary = null) {
         if (breakSkipsMatcher(parent.handler.body, matcher)) return false;
         if (continueSkipsMatcher(parent.handler.body, matcher)) return false;
         if (!alwaysExits(parent.handler.body)) return true;
-        if (!mayThrow(parent.handler.body)) return false;
+        if (!mayCompleteThrow(parent.handler.body)) return false;
         current = parent;
         continue;
       }

@@ -117,14 +117,15 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr_if(&mut self, node: &'ast ExprIf) {
-        self.push_block_scopes();
         let prev_ret = self.in_return_position;
         self.in_return_position = false;
         if let Expr::Let(expr_let) = &*node.cond {
             self.visit_expr(&expr_let.expr);
+            self.push_block_scopes();
             self.shadow_pat(&expr_let.pat);
         } else {
             self.visit_expr(&node.cond);
+            self.push_block_scopes();
         }
         self.in_return_position = prev_ret;
         self.visit_block(&node.then_branch);
@@ -165,12 +166,15 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr_loop(&mut self, node: &'ast ExprLoop) {
-        self.push_block_scopes();
+        self.begin_loop(node);
         self.with_loop(node.span(), |this| visit::visit_expr_loop(this, node));
-        self.pop_block_scopes();
+        self.finish_loop();
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {
+        if self.visit_control_boundary(expr) {
+            return;
+        }
         self.invalidate_mutated_vec(expr);
         if self.visit_send_collect(expr) || self.visit_wrapper_call(expr) {
             return;

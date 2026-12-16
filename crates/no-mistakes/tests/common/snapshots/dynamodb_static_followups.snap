@@ -111,6 +111,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "exits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "paths.rs",
+          "line": 25,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"byDate\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "paths.rs",
+          "line": 32,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"legacy\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "paths.rs",
+          "line": 6,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut q = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"byDate\");",
+          "target": "invalid-index"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "joins": {
     "exitCode": 1,
     "report": {

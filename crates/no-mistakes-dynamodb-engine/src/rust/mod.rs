@@ -12,6 +12,7 @@ mod scope;
 mod scope_merge;
 mod visit;
 mod visit_calls;
+mod visit_control;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperationFact};
 use builder::apply_chain_setters;

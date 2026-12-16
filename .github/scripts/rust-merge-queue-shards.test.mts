@@ -198,7 +198,18 @@ test("archive, verify, weightedPartition, and shard run weighted filtersets and 
         return JSON.stringify(inventory);
       },
     );
-    await started.promise;
+    const runnerStartDeadlineMs = 2_000;
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`Shard runner did not start within ${runnerStartDeadlineMs} ms`));
+      }, runnerStartDeadlineMs);
+    });
+    try {
+      await Promise.race([started.promise, deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
     const args = shardRuns[0].args;
     assert.equal(args[args.indexOf("--retries") + 1], "0");
     run.resolve(5);

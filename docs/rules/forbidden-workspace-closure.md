@@ -146,6 +146,13 @@ lockfile's unused-patch records. When the evidence needed to resolve a path is
 missing or ambiguous, the rule reports incomplete resolution so that a broken
 check cannot look like a clean build.
 
+For includes outside the repository, the rule checks file metadata only.
+A missing optional include preserves inherited settings. A missing required
+include or a failed metadata lookup makes the closure incomplete. A present
+file can override inherited settings, but a later inline registry index still
+proves a direct match. Reproducing the result requires the same external path
+availability, regardless of file contents.
+
 A misspelled feature can leave the very dependency under review disabled.
 The rule validates feature requests before traversal so a configuration
 error cannot produce a misleading clean result. Direct-dependency permission

@@ -1,0 +1,4 @@
+include = [{ path = "../../../outside.toml", optional = true }]
+
+[registries.inline]
+index = "https://inline.example.invalid/index"

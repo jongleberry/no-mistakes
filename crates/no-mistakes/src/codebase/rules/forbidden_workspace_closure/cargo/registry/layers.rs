@@ -89,6 +89,16 @@ impl Layers {
             let include =
                 crate::codebase::ts_resolver::normalize_path(&path.with_file_name(include));
             if !include.starts_with(root) {
+                // Only metadata crosses the repository boundary. Only NotFound
+                // proves an optional layer cannot override inherited values.
+                match std::fs::metadata(&include) {
+                    Ok(metadata) if metadata.is_file() => {}
+                    Err(error) if optional && error.kind() == ErrorKind::NotFound => continue,
+                    _ => {
+                        self.known.unreadable = true;
+                        continue;
+                    }
+                }
                 // Unknown values can replace any earlier key. Later inline indexes
                 // still prove direct registry matches, but patch selectors may be inherited.
                 self.known.unknown = true;

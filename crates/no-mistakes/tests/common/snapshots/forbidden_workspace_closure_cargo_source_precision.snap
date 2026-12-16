@@ -51,7 +51,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "external-inaccessible": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: incomplete Cargo closure: unreadable Cargo config",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "external-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: incomplete Cargo closure: unreadable Cargo config",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "external-optional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "workspace/Cargo.lock",
+          "import": "worker -> correct@1.0.0 (registry+https://inline.example.invalid/index) -> forbidden@1.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'forbidden' through Cargo dependency chain: worker -> correct@1.0.0 (registry+https://inline.example.invalid/index) -> forbidden@1.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "forbidden"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "external-present": {
     "exitCode": 1,
     "report": {
       "advisories": [],

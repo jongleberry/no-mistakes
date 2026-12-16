@@ -9,7 +9,7 @@ const SDK_MODULES: &[&str] = &["@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamod
 /// AWS SDK v3 bindings and local import candidates.
 #[derive(Debug, Default)]
 pub struct TsDynamoImports {
-    pub(super) local_factories: FxHashSet<String>,
+    pub(super) local_factories: FxHashMap<String, (String, String)>,
     pub(super) metadata_commands: FxHashSet<String>,
     pub(super) possible_commands: FxHashSet<String>,
     pub has_sdk_import: bool,

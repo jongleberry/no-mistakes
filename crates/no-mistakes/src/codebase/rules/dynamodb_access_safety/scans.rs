@@ -66,6 +66,7 @@ pub(super) fn extract_ts_from_facts(
     source: &str,
     wrappers: &[String],
     facts: Option<&CheckFactMap>,
+    resolver: &crate::codebase::ts_resolver::ImportResolver<'_>,
 ) -> anyhow::Result<DynamoFileFacts> {
     if !has_ts_dynamodb_hint(source, wrappers) {
         return Ok(DynamoFileFacts {
@@ -88,14 +89,8 @@ pub(super) fn extract_ts_from_facts(
             parse_error: Some(parse_err.clone()),
         });
     }
-    let Some((_, extracted)) = file_facts
-        .dynamodb_access_safety
-        .iter()
-        .find(|(w, _)| w.as_slice() == wrappers)
-    else {
-        anyhow::bail!("{RULE_ID}: missing prepared DynamoDB scan for {rel}");
-    };
-    Ok(extracted.clone())
+    facts.and_then(|map| super::factories::project(map, file, wrappers, resolver))
+        .with_context(|| format!("{RULE_ID}: missing prepared DynamoDB scan for {rel}"))
 }
 
 pub(super) fn rust_facts_from_source(rel: &str, source: &str, wrappers: &[String]) -> DynamoFileFacts {

@@ -41,6 +41,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
     pub(super) operations: super::operations::Operations,
+    pub(super) factory_pairs: Vec<super::factories::Pair>,
     pub(super) unresolved_send_lines: Vec<usize>,
 }
 

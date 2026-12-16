@@ -454,7 +454,6 @@ fn dynamodb_unresolved_sends_are_not_operations() {
     let root = fixture_dir("unresolved");
     let wrappers = vec!["gateway".to_owned()];
     for (name, unresolved, scans) in [
-        ("combined.ts", vec![3], vec![]),
         ("review.ts", vec![], vec![4]),
         ("barrel.ts", vec![4, 5, 7], vec![]),
         ("factory.rs", vec![4, 9], vec![]),
@@ -474,5 +473,26 @@ fn dynamodb_unresolved_sends_are_not_operations() {
             .map(|op| op.line)
             .collect();
         assert_eq!(actual, scans, "{name}");
+    }
+}
+
+#[test]
+fn dynamodb_factory_sends_require_sdk_evidence() {
+    for (fixture, sender, provider, lines) in [
+        ("unresolved", "combined.ts", "local.ts", vec![3]),
+        ("helper-controls", "bus.ts", "messages.ts", vec![]),
+    ] {
+        let prepare = |name: &str| {
+            let path = fixture_dir(fixture).join(name);
+            let source = std::fs::read_to_string(&path).unwrap();
+            no_mistakes_ts_facts::ast::with_program(&path, &source, |program, src| {
+                no_mistakes_dynamodb_engine::ts::extract_ts_program_facts(name, program, src, &[])
+            })
+            .unwrap()
+        };
+        let producer = prepare(provider);
+        let facts = prepare(sender).project(|_| Some(&producer));
+        assert_eq!(facts.unresolved_send_lines, lines);
+        assert!(facts.operations.is_empty());
     }
 }

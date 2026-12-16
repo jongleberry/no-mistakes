@@ -9,6 +9,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let rust_fail = base.join("fixture/rust-fail");
     let rust_pass = base.join("fixture/rust-pass");
     let unresolved = base.join("fixture/unresolved");
+    let controls = base.join("fixture/helper-controls");
     let configs = base.join("configs");
     let mutations = base.join("fixture/response-mutations");
     let loops = base.join("fixture/loop-scope");
@@ -23,6 +24,11 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 mutations.join(".no-mistakes.yml"),
             ),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
+            (
+                "helper-controls",
+                controls.clone(),
+                controls.join(".no-mistakes.yml"),
+            ),
             (
                 "unresolved",
                 unresolved.clone(),
@@ -68,6 +74,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     );
 
     assert_eq!(reports["loop-scope"]["exitCode"], 1);
+    assert_eq!(reports["helper-controls"]["exitCode"], 0);
     assert_eq!(reports["unresolved-report"]["exitCode"], 1);
     assert_eq!(reports["unresolved-ignore"]["exitCode"], 0);
     assert_eq!(

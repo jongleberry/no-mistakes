@@ -7,16 +7,14 @@ use oxc_ast::ast::{CallExpression, Expression, ImportDeclaration, ImportDeclarat
 impl TsDynamoImports {
     pub(super) fn collect_candidates(&mut self, decl: &ImportDeclaration<'_>) {
         for spec in decl.specifiers.iter().flatten() {
-            if decl.source.value.starts_with('.') {
-                let local = match spec {
-                    ImportDeclarationSpecifier::ImportSpecifier(s) => &s.local,
-                    ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => &s.local,
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => continue,
-                };
-                self.local_factories.insert(local.name.to_string());
-            }
             if let ImportDeclarationSpecifier::ImportSpecifier(named) = spec {
                 let name = named.imported.name();
+                if let Some(source) = decl.source.value.as_str().filter(|s| s.starts_with('.')) {
+                    self.local_factories.insert(
+                        named.local.name.to_string(),
+                        (source.to_owned(), name.to_string()),
+                    );
+                }
                 if map_command_symbol(&name).is_some() {
                     self.possible_commands.insert(named.local.name.to_string());
                 }
@@ -72,7 +70,7 @@ impl<'a> TsCollector<'a> {
             self.bind_command_var(name.clone(), Vec::new());
             self.bind_client_var(name, false);
         }
-        for param in &params.items {
+        for (position, param) in params.items.iter().enumerate() {
             let BindingPattern::BindingIdentifier(id) = &param.pattern else {
                 continue;
             };
@@ -85,6 +83,11 @@ impl<'a> TsCollector<'a> {
                 if self.imports.client_classes.contains(name.name.as_str()))
             {
                 self.bind_client_var(id.name.to_string(), true);
+                // Inferred wrappers interpret argument zero as request input.
+                // An injected SDK client cannot supply that input.
+                if position == 0 {
+                    self.current_fn = None;
+                }
             }
         }
     }
@@ -132,12 +135,11 @@ impl<'a> TsCollector<'a> {
         if trusted && arg.is_some_and(|arg| self.record_command_arg(call, arg, wrapper)) {
             return true;
         }
-        let factory_pair = matches!(receiver, Expression::CallExpression(make)
-            if matches!(&make.callee, Expression::Identifier(id) if self.imports.local_factories.contains(id.name.as_str())))
-            && arg.is_some_and(|arg| matches!(unwrap_ast(arg), Expression::CallExpression(_)));
-        if trusted || factory_pair || arg.is_some_and(|arg| self.command_candidate(arg)) {
+        if trusted || arg.is_some_and(|arg| self.command_candidate(arg)) {
             self.unresolved_send_lines
                 .push(line_for_offset(self.source, call.span.start as usize));
+        } else if let Some(arg) = arg {
+            self.record_factory_pair(call, receiver, arg);
         }
         false
     }

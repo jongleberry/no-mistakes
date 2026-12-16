@@ -4,7 +4,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use crate::codebase::rules::dynamodb_access_safety::is_dynamodb_source;
+use crate::codebase::rules::dynamodb_access_safety::{factories, is_dynamodb_source};
 use crate::codebase::rules::path_filter::retain_scoped;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path};
@@ -124,21 +124,20 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
             None,
             sources,
         );
+        let resolver = factories::resolver(&ts_files, Some(&session));
         for path in ts_files {
             let rel = relative_slash_path(&root, &path);
-            if let Some(file_facts) = fact_map.ts.get(&path) {
-                if let Some(parse_error) = &file_facts.parse_error {
-                    extracted.push(DynamoFileFacts {
-                        file: rel,
-                        language: DynamoLanguage::TypeScript,
-                        operations: Vec::new(),
-                        unresolved_send_lines: Vec::new(),
-                        parse_error: Some(parse_error.clone()),
-                    });
-                } else if let Some((_, ts_facts)) = file_facts.dynamodb_access_safety.first() {
-                    if ts_facts.has_evidence() {
-                        extracted.push(ts_facts.clone());
-                    }
+            if let Some(error) = fact_map.ts.get(&path).and_then(|f| f.parse_error.as_ref()) {
+                extracted.push(DynamoFileFacts {
+                    file: rel,
+                    language: DynamoLanguage::TypeScript,
+                    operations: Vec::new(),
+                    unresolved_send_lines: Vec::new(),
+                    parse_error: Some(error.clone()),
+                });
+            } else if let Some(scan) = factories::project(&fact_map, &path, &wrappers, &resolver) {
+                if scan.has_evidence() {
+                    extracted.push(scan);
                 }
             }
         }

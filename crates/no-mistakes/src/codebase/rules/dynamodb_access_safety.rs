@@ -12,6 +12,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub(crate) mod factories;
 mod scans;
 pub use scans::required_scans;
 
@@ -105,6 +106,7 @@ fn evaluate_application(
         &mut selected,
     )?;
 
+    let resolver = factories::resolver(&selected, session);
     let read_results: Vec<_> = selected
         .into_par_iter()
         .map(|file| {
@@ -118,7 +120,7 @@ fn evaluate_application(
             let fact = if file.extension().and_then(|e| e.to_str()) == Some("rs") {
                 Ok(scans::rust_facts_from_source(&rel, &source, &wrappers))
             } else {
-                scans::extract_ts_from_facts(&file, &rel, &source, &wrappers, facts)
+                scans::extract_ts_from_facts(&file, &rel, &source, &wrappers, facts, &resolver)
             };
             Ok::<_, CheckInputFailure>((file, fact))
         })

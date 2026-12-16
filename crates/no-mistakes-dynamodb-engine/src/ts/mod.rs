@@ -9,6 +9,8 @@ pub(crate) mod delay;
 mod exit_frames;
 mod expr;
 mod flow;
+mod factories;
+pub use factories::PreparedDynamoFile;
 mod imports;
 mod literals;
 mod loop_carry;
@@ -44,7 +46,7 @@ pub fn extract_ts_program_facts(
     program: &Program<'_>,
     source: &str,
     custom_wrappers: &[String],
-) -> DynamoFileFacts {
+) -> PreparedDynamoFile {
     analyze_program(rel_path, program, source, custom_wrappers)
 }
 
@@ -65,7 +67,7 @@ pub fn extract_ts_file_facts(
         };
     }
     match no_mistakes_ts_facts::ast::with_program(path, source, |program, src| {
-        analyze_program(rel_path, program, src, custom_wrappers)
+        analyze_program(rel_path, program, src, custom_wrappers).facts
     }) {
         Ok(facts) => facts,
         Err(error) => DynamoFileFacts {
@@ -83,7 +85,7 @@ fn analyze_program(
     program: &Program<'_>,
     source: &str,
     custom_wrappers: &[String],
-) -> DynamoFileFacts {
+) -> PreparedDynamoFile {
     let imports = TsDynamoImports::collect(program, custom_wrappers);
     let mut consts = ConstBindings::default();
     let mut top_clients = FxHashMap::default();
@@ -115,16 +117,21 @@ fn analyze_program(
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
         operations: operations::Operations::default(),
+        factory_pairs: Vec::new(),
         unresolved_send_lines: Vec::new(),
     };
     collector.visit_program(program);
     collector.pop_paginator_scope();
-    DynamoFileFacts {
-        file: rel_path.to_owned(),
-        language: DynamoLanguage::TypeScript,
-        operations: collector.operations.facts,
-        unresolved_send_lines: collector.unresolved_send_lines,
-        parse_error: None,
+    PreparedDynamoFile {
+        exports: factories::exports(program, &collector),
+        pairs: collector.factory_pairs,
+        facts: DynamoFileFacts {
+            file: rel_path.to_owned(),
+            language: DynamoLanguage::TypeScript,
+            operations: collector.operations.facts,
+            unresolved_send_lines: collector.unresolved_send_lines,
+            parse_error: None,
+        },
     }
 }
 

@@ -26,7 +26,7 @@ pub(super) struct PreparedProgramFacts<'a> {
     pub playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub dynamodb_access_safety: Vec<(
         Vec<String>,
-        no_mistakes_dynamodb_engine::facts::DynamoFileFacts,
+        no_mistakes_dynamodb_engine::ts::PreparedDynamoFile,
     )>,
 }
 

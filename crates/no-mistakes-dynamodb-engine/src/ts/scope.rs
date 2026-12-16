@@ -106,8 +106,10 @@ impl<'a> TsCollector<'a> {
         walk_fn: impl FnOnce(&mut Self),
     ) {
         self.with_fn_scope_inner(propagate, |this| {
+            let enclosing = this.current_fn.clone();
             this.bind_parameters(params);
             walk_fn(this);
+            this.current_fn = enclosing;
         });
     }
 

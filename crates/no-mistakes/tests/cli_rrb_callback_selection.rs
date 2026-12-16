@@ -136,7 +136,7 @@ fn query_reached_per_item_projection_check_json_snapshot() {
         &["--include-suppressed"],
     );
     for (case, expected) in [
-        ("captures", [13, 24, 56, 91, 106].as_slice()),
+        ("captures", [13, 24, 56, 91, 106, 148].as_slice()),
         ("members", &[16, 18, 38, 40, 42]),
         ("defaults", &[7]),
     ] {

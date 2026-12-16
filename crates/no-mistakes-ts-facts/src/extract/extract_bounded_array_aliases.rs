@@ -153,15 +153,20 @@ impl CursorGuards<'_> {
         call: &CallExpression<'_>,
     ) -> bool {
         let method = member.static_property_name().and_then(|name| name.as_str());
-        if matches!(member.object().get_inner_expression(), Expression::Identifier(id) if self.is_source(id.name.as_str())) {
-            match method {
-                Some("slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at") => return false,
-                Some("some" | "filter" | "every" | "find" | "findIndex" | "map")
-                    if matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some_and(bounded_callback_hides_source)) =>
-                {
-                    return true;
-                }
-                _ => {}
+        if let Expression::Identifier(id) = member.object().get_inner_expression() {
+            let name = id.name.as_str();
+            let source = self.is_source(name);
+            // A pending capture only matters if it later binds to the source.
+            // Its read-only methods still visit every argument for escapes.
+            if matches!(method, Some("slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at"))
+                && (source || matches!(self.chunk_binding(name), Some(ChunkSourceBinding::Pending { .. })))
+            {
+                return false;
+            }
+            if source && matches!(method, Some("some" | "filter" | "every" | "find" | "findIndex" | "map"))
+                && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some_and(bounded_callback_hides_source))
+            {
+                return true;
             }
         }
         self.record_escape(member.object());

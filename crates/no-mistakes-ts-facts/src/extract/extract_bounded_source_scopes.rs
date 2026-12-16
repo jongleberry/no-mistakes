@@ -98,13 +98,12 @@ impl CursorGuards<'_> {
         }
     }
 
+    fn chunk_binding(&self, name: &str) -> Option<ChunkSourceBinding> {
+        self.source_alias_scopes.iter().rev().find_map(|scope| scope.get(name).copied())
+    }
+
     fn is_source(&self, name: &str) -> bool {
-        if let Some(&alias) = self
-            .source_alias_scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.get(name))
-        {
+        if let Some(alias) = self.chunk_binding(name) {
             return matches!(alias, ChunkSourceBinding::Source);
         }
         self.chunk_source
@@ -130,11 +129,7 @@ impl CursorGuards<'_> {
     }
 
     fn is_lexically_shadowed(&self, name: &str) -> bool {
-        self.source_alias_scopes
-            .iter()
-            .rev()
-            .find_map(|scope| scope.get(name))
-            .is_some_and(|binding| !matches!(binding, ChunkSourceBinding::Source))
+        self.chunk_binding(name).is_some_and(|binding| !matches!(binding, ChunkSourceBinding::Source))
     }
 
     fn note_source_write(&mut self, target: &str) {

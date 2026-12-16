@@ -122,3 +122,29 @@ export async function unrelated(ids: string[], other: string[], mode: number) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function readOnly(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    {
+      ids.map(async () => {
+        await Promise.resolve();
+        alias.includes('x');
+      });
+      const alias = ids;
+    }
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function exposedArgument(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    {
+      ids.map(async () => {
+        await Promise.resolve();
+        alias.includes((replaceSlice(alias), 'x'));
+      });
+      const alias = ids;
+    }
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: materialized.json
+      defaultSearchPath: [public, middle, last_schema]
+      sqlInclude: [materialized-reset.sql]
+      bannedShapes: [count-boolean-expression]

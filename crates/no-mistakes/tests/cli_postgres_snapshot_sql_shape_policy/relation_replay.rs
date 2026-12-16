@@ -11,6 +11,7 @@ fn postgres_relation_replay_check_json_snapshot() {
         "off-path",
         "on-path",
         "materialized",
+        "materialized-reset",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))))
     .to_vec();

@@ -6,7 +6,6 @@ use crate::catalog::{bounded::nulls_not_distinct, expression_matches};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaIndex, SchemaRelation,
 };
-use predicate::predicate_matches;
 
 use std::collections::BTreeMap;
 
@@ -41,15 +40,18 @@ pub(super) fn merge<'a>(
             index
         });
         let supplied = candidate.get(&key);
-        let Some(supplied) = supplied.filter(|supplied| {
-            equivalent(
-                index,
-                known,
-                supplied,
-                &column_type,
-                table.map(|t| (relation, t)),
-            )
-        }) else {
+        let Some((supplied, reprinted)) = supplied
+            .filter(|supplied| equivalent(index, known, supplied))
+            .and_then(|supplied| {
+                predicate::compare(
+                    index,
+                    &supplied.predicate,
+                    &column_type,
+                    table.map(|t| (relation, t)),
+                )
+                .map(|reprinted| (supplied, reprinted))
+            })
+        else {
             context.record(
                 ("index", Some(&key)),
                 Some(Category::Indexes),
@@ -74,6 +76,11 @@ pub(super) fn merge<'a>(
                 &supplied.attached_partition,
             );
             continue;
+        }
+        // Identical migration text can bind different operators across CREATE.
+        // Downstream prefix checks must see the casts that distinguish them.
+        if reprinted {
+            known.predicate.clone_from(&supplied.predicate);
         }
         known.valid = supplied.valid;
         known.ready = supplied.ready;
@@ -112,13 +119,7 @@ pub(super) fn merge<'a>(
     }
 }
 
-fn equivalent<'a>(
-    index: &SchemaIndex,
-    known: &SnapshotIndex,
-    supplied: &SnapshotIndex,
-    column_type: &impl Fn(&str) -> Option<(&'a str, bool)>,
-    table: Option<(&SchemaRelation, &crate::catalog::snapshot::SnapshotTable)>,
-) -> bool {
+fn equivalent(index: &SchemaIndex, known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
         && known.primary == supplied.primary
@@ -130,7 +131,6 @@ fn equivalent<'a>(
             .zip(supplied.immediate)
             .is_none_or(|(left, right)| left == right)
         && known.include_columns == supplied.include_columns
-        && predicate_matches(index, &supplied.predicate, column_type, table)
         && known.keys.len() == supplied.keys.len()
         && known
             .keys

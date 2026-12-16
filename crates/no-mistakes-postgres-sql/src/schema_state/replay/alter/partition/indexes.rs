@@ -162,7 +162,11 @@ fn copy_index(
         target.unique_constraints.insert(new_name.clone(), unique);
     }
     index.name.clone_from(&new_name);
-    index.provenance = provenance.clone();
+    // Copies retain the analyzed predicate even when their reporting site changes.
+    index.provenance = SchemaProvenance {
+        varchar_binding: index.provenance.varchar_binding.take(),
+        ..provenance.clone()
+    };
     if !matches!(mode, CopyMode::Like { comments: true }) {
         index.comment = None;
     }

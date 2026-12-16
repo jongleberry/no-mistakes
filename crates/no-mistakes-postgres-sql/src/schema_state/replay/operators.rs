@@ -32,6 +32,9 @@ impl SqlSchemaFileFacts {
                         owner.to_string().to_ascii_lowercase(),
                         symbol.to_string(),
                     ));
+                } else {
+                    // A mixed signature can beat text equality for an unknown literal.
+                    self.operator_history_unknown = true;
                 }
             }
             _ => self.operator_history_unknown = true,

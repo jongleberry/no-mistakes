@@ -254,3 +254,26 @@ fn postgres_supplement_operator_history_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_supplement_operator_drift_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_operator_drift",
+        &[
+            ("indexes", root.clone(), root.join("operator-indexes.yml")),
+            ("mixed", root.clone(), root.join("operator-mixed.yml")),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    let indexes = &reports["indexes"]["report"];
+    assert!(indexes["rules"].as_array().unwrap().is_empty());
+    let conflicts = indexes["incomplete"].to_string();
+    assert!(conflicts.contains("public.cloned.cloned_tenant_id_order_id_idx"));
+    assert!(!conflicts.contains("public.sales."));
+    assert!(!conflicts.contains("public.saved."));
+    let mixed = reports["mixed"]["report"]["incomplete"].to_string();
+    assert!(mixed.contains("public.sales.early"));
+    assert!(mixed.contains("public.sales.wide"));
+}

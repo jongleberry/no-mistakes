@@ -15,7 +15,7 @@ use factors::{collect_rels, collect_select_rels, extend_outer, order_subqueries}
 use items::collect_select_items;
 pub(super) use types::{FragmentStar, Rel, Scope};
 
-pub(super) const SYNTHETIC_TARGET: &str = "__nm_frag_target";
+pub(super) use no_mistakes_postgres_sql::star_projection::SYNTHETIC_TARGET;
 
 pub(super) fn collect_statements(
     statements: &[Statement],

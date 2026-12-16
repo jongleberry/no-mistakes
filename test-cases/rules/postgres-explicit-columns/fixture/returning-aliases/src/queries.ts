@@ -29,3 +29,13 @@ export function fragment(extra: SQLStatement) {
   q.append(extra);
   return query(q);
 }
+
+query(`UPDATE widgets SET id = u.id FROM unnest(ARRAY[1]) AS u(id) RETURNING new.*`);
+query(`DELETE FROM widgets USING (SELECT 1) RETURNING old.*`);
+export function appended(extra: SQLStatement) {
+  const q = sql`UPDATE widgets SET id = 1 FROM incoming AS old WHERE `;
+  q.append(extra);
+  q.append(sql` RETURNING old.*,
+    new.*`);
+  return query(q);
+}

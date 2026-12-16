@@ -271,6 +271,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 33,
+          "message": "src/queries.ts:33: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`UPDATE widgets SET id = u.id FROM unnest(ARRAY[1]) AS u(id) RETURNING new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 34,
+          "message": "src/queries.ts:34: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`DELETE FROM widgets USING (SELECT 1) RETURNING old.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 38,
+          "message": "src/queries.ts:38: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING old.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 39,
+          "message": "src/queries.ts:39: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 4,
           "message": "src/queries.ts:4: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",

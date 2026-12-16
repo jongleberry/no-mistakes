@@ -124,7 +124,11 @@ impl Outputs {
             };
             let key = ident_key(id);
             if names.map_or_else(
-                || matches!(key.as_str(), "old" | "new"),
+                // A wrapped fragment must resolve its peer aliases in the outer context first.
+                || {
+                    target.value != crate::star_projection::SYNTHETIC_TARGET
+                        && matches!(key.as_str(), "old" | "new")
+                },
                 |names| names.contains(&key),
             ) && !shadowed(&key)
             {
@@ -163,9 +167,22 @@ fn visible(factor: &TableFactor, key: &str) -> bool {
         | TableFactor::Derived {
             alias: Some(alias), ..
         }
+        | TableFactor::UNNEST {
+            alias: Some(alias), ..
+        }
+        | TableFactor::XmlTable {
+            alias: Some(alias), ..
+        }
+        | TableFactor::JsonTable {
+            alias: Some(alias), ..
+        }
+        | TableFactor::TableFunction {
+            alias: Some(alias), ..
+        }
         | TableFactor::Function {
             alias: Some(alias), ..
         } => ident_key(&alias.name) == key,
+        TableFactor::Derived { alias: None, .. } | TableFactor::UNNEST { alias: None, .. } => false,
         _ => true,
     }
 }

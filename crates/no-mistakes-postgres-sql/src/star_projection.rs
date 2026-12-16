@@ -3,6 +3,9 @@ use sqlparser::ast::{
     SetQuantifier,
 };
 
+/// Temporary target for parsing RETURNING fragments before the outer scope is known.
+pub const SYNTHETIC_TARGET: &str = "__nm_frag_target";
+
 mod ctes;
 mod qualified;
 mod shadow;

@@ -80,6 +80,11 @@ pub(super) fn resolved_relations(
             if ctx.ctes.iter().any(|cte| cte == q) || ctx.derived_aliases.iter().any(|a| a == q) {
                 return vec![(q.clone(), false)];
             }
+            if matches!(q.as_str(), "old" | "new") {
+                if let Some((target, _)) = &ctx.mutation_target {
+                    return vec![(target.clone(), true)];
+                }
+            }
             return Vec::new();
         }
         return ctx

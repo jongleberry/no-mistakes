@@ -4,7 +4,8 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 use super::workspace_resolution::{
-    exports_to_entry_path, has_pattern_target, resolve_workspace_path, workspace_path_is_file,
+    exports_to_entry_path, has_pattern_target, resolve_require_workspace_path,
+    resolve_workspace_path, workspace_path_is_file,
 };
 pub use super::workspace_resolution::{IndexedWorkspaceMap, WorkspaceMap, WorkspacePackage};
 use crate::codebase::ts_resolver::VisiblePathLookup;

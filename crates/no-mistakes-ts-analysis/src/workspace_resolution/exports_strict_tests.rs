@@ -165,3 +165,79 @@ fn created_require_redirects_use_strict_imports_and_legacy_entries() {
         Some(main)
     );
 }
+
+#[test]
+fn strict_require_file_probe_uses_commonjs_order_without_typescript_extensions() {
+    let entry_ts = PathBuf::from("/repo/pkg/entry.ts");
+    let entry_js = PathBuf::from("/repo/pkg/entry.js");
+    let exact_cts = PathBuf::from("/repo/exact/main.cts");
+    let json_entry = PathBuf::from("/repo/json/entry.json");
+    let index_js = PathBuf::from("/repo/index-order/index.js");
+    let index_json = PathBuf::from("/repo/index-order/index.json");
+    let json_index = PathBuf::from("/repo/indexed/index.json");
+    let visible = std::collections::HashSet::from([
+        entry_ts,
+        entry_js.clone(),
+        exact_cts.clone(),
+        json_entry.clone(),
+        index_js.clone(),
+        index_json,
+        json_index.clone(),
+    ]);
+
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/pkg/entry"), Some(&visible)),
+        Some(entry_js)
+    );
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/exact/main.cts"), Some(&visible)),
+        Some(exact_cts)
+    );
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/ts-only/entry"), Some(&visible)),
+        None
+    );
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/json/entry"), Some(&visible)),
+        Some(json_entry)
+    );
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/index-order"), Some(&visible)),
+        Some(index_js)
+    );
+    assert_eq!(
+        resolve_require_workspace_path(Path::new("/repo/indexed"), Some(&visible)),
+        Some(json_index)
+    );
+}
+
+#[test]
+fn strict_require_exports_resolution_does_not_probe_extensions() {
+    let feature_ts = PathBuf::from("/repo/packages/api/feature.ts");
+    let visible = std::collections::HashSet::from([feature_ts]);
+    let map = IndexedWorkspaceMap::from_packages(vec![
+        WorkspacePackage {
+            name: "@x/app".to_string(),
+            dir: PathBuf::from("/repo/packages/app"),
+            entry: None,
+            exports: None,
+            imports: Some(serde_json::json!({"#feature": "@x/api/feature"})),
+        },
+        WorkspacePackage {
+            name: "@x/api".to_string(),
+            dir: PathBuf::from("/repo/packages/api"),
+            entry: None,
+            exports: Some(serde_json::json!({"./feature": "./feature"})),
+            imports: None,
+        },
+    ]);
+
+    assert_eq!(
+        map.resolve_created_require_redirect_from_file_visible(
+            "#feature",
+            Path::new("/repo/packages/app/src/loader.mts"),
+            &visible,
+        ),
+        None
+    );
+}

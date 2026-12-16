@@ -22,8 +22,10 @@ Literal `#...` loads through a recognized `createRequire` use the loader's
 package scope and Node's runtime `require` conditions, including ordered array
 alternatives. This loader projection does not use TypeScript `paths` aliases.
 An `import`-only export is not a `require` match, and a package without
-`exports` resolves through its CommonJS `main` or legacy `index.js` entry rather
-than a bundler-oriented `module` entry. `createRequire(import.meta.url)`,
+`exports` resolves through Node's legacy CommonJS probe—exact `main`, then its
+`.js`, `.json`, or `.node` variant, or a matching legacy index file—rather than
+a bundler-oriented `module` entry or a TypeScript extension probe.
+`createRequire(import.meta.url)`,
 `createRequire(import.meta.filename)`, and `createRequire(__filename)` use the
 declaring module as their base; a static `new URL(..., import.meta.url)` uses
 that URL. When the base cannot be proven, the reverse scan conservatively

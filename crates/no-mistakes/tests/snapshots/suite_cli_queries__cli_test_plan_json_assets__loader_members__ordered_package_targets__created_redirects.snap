@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
-assertion_line: 246
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
@@ -135,6 +134,22 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
   },
   "legacy/module.mts": {
     "file": "legacy/module.mts",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "legacy-shadow/entry.js": {
+    "file": "legacy-shadow/entry.js",
+    "directImporters": [
+      "app/node-legacy-shadow.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "legacy-shadow/entry.ts": {
+    "file": "legacy-shadow/entry.ts",
     "directImporters": [],
     "dependentsCount": 0,
     "partial": false,

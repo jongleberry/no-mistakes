@@ -69,3 +69,37 @@ pub fn resolve_workspace_path(
         None => try_resolve(path),
     }
 }
+
+pub fn resolve_require_workspace_path(
+    path: &Path,
+    visible_files: Option<&dyn VisiblePathLookup>,
+) -> Option<PathBuf> {
+    let path = normalize_path(path);
+    let accepts = |candidate: &Path| workspace_path_is_file(candidate, visible_files);
+    if accepts(&path) {
+        return Some(path);
+    }
+    for ext in &[".js", ".json", ".node"] {
+        let mut candidate = path.as_os_str().to_os_string();
+        candidate.push(ext);
+        let candidate = PathBuf::from(candidate);
+        if accepts(&candidate) {
+            return Some(candidate);
+        }
+    }
+    for name in &["index.js", "index.json", "index.node"] {
+        let candidate = path.join(name);
+        if accepts(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+pub fn resolve_exact_workspace_path(
+    path: &Path,
+    visible_files: Option<&dyn VisiblePathLookup>,
+) -> Option<PathBuf> {
+    let path = normalize_path(path);
+    workspace_path_is_file(&path, visible_files).then_some(path)
+}

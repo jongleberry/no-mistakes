@@ -20,6 +20,10 @@
       "require": "@demo/legacy",
       "default": "@demo/core/common"
     },
+    "#legacy-shadow": {
+      "require": "@demo/legacy-shadow",
+      "default": "@demo/core/common"
+    },
     "#ts-alias": {
       "require": "@demo/core/ts-target",
       "default": "@demo/core/common"

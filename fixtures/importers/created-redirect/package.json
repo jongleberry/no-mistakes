@@ -4,6 +4,7 @@
     "app",
     "other",
     "core",
-    "legacy"
+    "legacy",
+    "legacy-shadow"
   ]
 }

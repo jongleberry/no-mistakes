@@ -223,6 +223,11 @@ fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
         ("app/ts-stub.mts", json!(["app/static-ts-alias.mts"])),
         ("legacy/main.cts", json!(["app/node-legacy.mts"])),
         ("legacy/module.mts", json!([])),
+        (
+            "legacy-shadow/entry.js",
+            json!(["app/node-legacy-shadow.mts"]),
+        ),
+        ("legacy-shadow/entry.ts", json!([])),
         ("core/import-only.mts", json!([])),
         ("app/local.cts", json!(["app/plain.ts"])),
     ] {

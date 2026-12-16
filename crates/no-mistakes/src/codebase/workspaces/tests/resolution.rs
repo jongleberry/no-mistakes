@@ -107,6 +107,44 @@ fn resolve_entry_continues_when_exports_have_no_entry_path() {
 }
 
 #[test]
+fn resolve_require_entry_uses_commonjs_candidates() {
+    let dir = super::materialize_workspace_fixture("require-entry-resolution");
+    let root = dir.path();
+    let require_entry = |name: &str, main: Option<&str>| {
+        resolve_require_entry_with_visibility(
+            &root.join(name),
+            &PackageJson {
+                main: main.map(str::to_string),
+                ..Default::default()
+            },
+            None,
+        )
+    };
+
+    assert_eq!(
+        require_entry("exact", Some("./main.cts")),
+        Some(root.join("exact/main.cts"))
+    );
+    assert_eq!(
+        require_entry("extensionless", Some("./entry")),
+        Some(root.join("extensionless/entry.js"))
+    );
+    assert_eq!(
+        require_entry("missing-main", Some("./missing")),
+        Some(root.join("missing-main/index.js"))
+    );
+    assert_eq!(
+        require_entry("json-only", None),
+        Some(root.join("json-only/index.json"))
+    );
+    assert_eq!(
+        require_entry("node-only", None),
+        Some(root.join("node-only/index.node"))
+    );
+    assert_eq!(require_entry("ts-only", Some("./entry")), None);
+}
+
+#[test]
 fn load_package_ignores_invalid_json_and_missing_name() {
     let invalid = super::materialize_workspace_fixture("invalid-package-json");
     assert!(load_package(invalid.path(), None).unwrap().is_none());

@@ -2,6 +2,18 @@
 use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
 
 #[test]
+fn forwarded_features_select_runnable_tests_and_binaries() {
+    for fixture in ["optional-deps", "forward-bins"] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "Cargo.toml"]);
+        insta::assert_snapshot!(
+            fixture,
+            serde_json::to_string_pretty(&plan["execution_targets"]).unwrap()
+        );
+    }
+}
+
+#[test]
 fn opaque_includes_cannot_hide_behind_an_exact_reader() {
     let root = cargo_workspace_fixture().with_file_name("opaque");
     let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);

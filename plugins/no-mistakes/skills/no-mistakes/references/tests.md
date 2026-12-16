@@ -470,6 +470,15 @@ without changed-code hits are investigation candidates. Missing or incomplete
 traces remain unknown. No observed misses, and passing test outcomes, never prove
 completeness. Async `testsAudit()` and `analyzeProject()` expose the same comparison.
 
+To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
+Compare the selected `--test` and `--bin` targets with the package's resolved
+features in `cargo metadata --offline --format-version 1` from that workspace.
+For example, the saved `test-cases/test-plan/cargo-workspace-plan/optional-deps`
+fixture selects `enabled` and `explicit`. Strong forwarding through
+`image/png` and `hidden/png` enables those gates, while `weak?/png` alone
+leaves `disabled` out. Check with `cargo test --offline --test explicit`
+when a package feature shares its name with a dependency.
+
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally
 have empty `targets`. Package-wide fallback requires `tests.rust.packages`.

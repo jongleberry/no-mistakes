@@ -1,0 +1,28 @@
+[package]
+name = "forward-bins"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+image = { path = "image", optional = true }
+weak = { path = "weak", optional = true }
+hidden = { path = "hidden", optional = true }
+
+[features]
+default = ["formats"]
+formats = ["image/png", "weak?/png", "hidden/png"]
+hidden = ["dep:hidden"]
+
+[[bin]]
+name = "enabled"
+required-features = ["image"]
+
+[[bin]]
+name = "disabled"
+required-features = ["weak"]
+
+[[bin]]
+name = "explicit"
+required-features = ["hidden"]

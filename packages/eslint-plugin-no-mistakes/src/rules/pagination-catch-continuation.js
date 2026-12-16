@@ -13,6 +13,43 @@ const {
 
 // Awaited or called expressions can complete abruptly even without a literal throw. That
 // matters only when an enclosing catch can recover the completion before a fallback return.
+function mayCompleteNormally(statement) {
+  if (!statement || typeof statement.type !== "string") return true;
+  if (statement.type === "ReturnStatement" || statement.type === "ThrowStatement") return false;
+  if (statement.type === "BreakStatement" || statement.type === "ContinueStatement") return false;
+  if (statement.type === "BlockStatement") {
+    return statement.body.every((child) => mayCompleteNormally(child));
+  }
+  if (statement.type === "IfStatement") {
+    return (
+      statement.alternate === null ||
+      mayCompleteNormally(statement.consequent) ||
+      mayCompleteNormally(statement.alternate)
+    );
+  }
+  if (statement.type === "TryStatement") {
+    if (statement.finalizer && !mayCompleteNormally(statement.finalizer)) return false;
+    if (mayCompleteNormally(statement.block)) return true;
+    return (
+      statement.handler !== null &&
+      statementCompletionMayThrow(statement.block) &&
+      mayCompleteNormally(statement.handler.body)
+    );
+  }
+  if (statement.type === "WhileStatement" || statement.type === "ForStatement") {
+    const infinite =
+      statement.test === null ||
+      (statement.test.type === "Literal" && statement.test.value === true);
+    return !infinite || hasStatement(statement.body, "BreakStatement");
+  }
+  if (statement.type === "DoWhileStatement") {
+    if (hasStatement(statement.body, "BreakStatement")) return true;
+    if (statement.test.type === "Literal" && statement.test.value === true) return false;
+    return mayCompleteNormally(statement.body);
+  }
+  return true;
+}
+
 function completionMayThrow(statement) {
   if (!statement || typeof statement.type !== "string" || /Function/.test(statement.type)) {
     return false;
@@ -25,9 +62,14 @@ function completionMayThrow(statement) {
     return true;
   }
   if (statement.type === "TryStatement") {
+    if (statement.finalizer && !mayCompleteNormally(statement.finalizer)) {
+      return completionMayThrow(statement.finalizer);
+    }
     if (completionMayThrow(statement.finalizer)) return true;
     if (statement.handler === null) return completionMayThrow(statement.block);
-    return completionMayThrow(statement.handler.body);
+    return (
+      statementCompletionMayThrow(statement.block) && completionMayThrow(statement.handler.body)
+    );
   }
   return Object.keys(statement).some((key) => {
     if (key === "parent") return false;
@@ -49,9 +91,9 @@ function catchMayCompleteNormally(statement) {
   if (
     statement.type === "TryStatement" &&
     statement.handler !== null &&
-    (!statement.finalizer || !alwaysExits(statement.finalizer)) &&
+    (!statement.finalizer || mayCompleteNormally(statement.finalizer)) &&
     statementCompletionMayThrow(statement.block) &&
-    !alwaysExits(statement.handler.body)
+    mayCompleteNormally(statement.handler.body)
   ) {
     return true;
   }

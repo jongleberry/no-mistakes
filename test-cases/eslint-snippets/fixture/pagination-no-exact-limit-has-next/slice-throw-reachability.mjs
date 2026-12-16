@@ -508,3 +508,125 @@ async function appendThrowIntermediateFinallyWithoutRecovery(groups) {
     }
   }
 }
+async function appendThrowFinallyCleanupMaskedReturn(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            JSON.parse(mode);
+          } finally {
+            return { hasNext: false };
+          }
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowFinallyCleanupPartiallyMasked(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            JSON.parse(mode);
+          } finally {
+            try {
+              return await cleanup();
+            } catch {}
+          }
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowFinallyCleanupRethrowingCatch(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            JSON.parse(mode);
+          } catch {
+            JSON.parse("recovery");
+          }
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowFinallyCleanupUnreachableCatch(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            mode;
+          } catch {
+            JSON.parse(mode);
+          }
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}
+async function appendThrowFinallyCleanupMaskedLoop(groups) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const group of groups)
+    try {
+      for (const mode of group) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {
+        } finally {
+          try {
+            JSON.parse(mode);
+          } finally {
+            while (true) return { hasNext: false };
+          }
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+}

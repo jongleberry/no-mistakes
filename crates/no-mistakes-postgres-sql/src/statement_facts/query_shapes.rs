@@ -85,6 +85,8 @@ pub enum SqlRelationPresence {
     Possible,
     /// A bare rename might have filled a qualified vacancy on the default path.
     RenameCandidate,
+    /// A bare permanent view refills this vacancy only in the default creation schema.
+    DefaultViewCandidate,
     /// A guarded rename depends on the input inventory at this source.
     IfPresent(String),
 }

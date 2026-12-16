@@ -30,6 +30,10 @@ impl ImportCollector {
         if let Some(id) = self.current_function_id() {
             let at = self.value_flow.callbacks.first_await_end.entry(id).or_insert(end);
             *at = (*at).min(end);
+            // An optional suspension still permits a synchronous write.
+            if !self.conditional_execution && !self.receiver_write_is_conditional && self.repeat_depth == 0 {
+                self.value_flow.callbacks.suspended_installers.insert(id);
+            }
         }
         if !self.is_top_level_scope() {
             return;
@@ -58,7 +62,7 @@ impl ImportCollector {
         let top_level = self.is_top_level_scope();
         if let Some(id) = self.current_function_id() {
             let callbacks = &mut self.value_flow.callbacks;
-            if callbacks.first_await_end.get(&id).is_none_or(|end| offset < *end) {
+            if !callbacks.suspended_installers.contains(&id) {
                 callbacks.promise_writers.insert(id);
             }
         }

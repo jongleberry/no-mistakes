@@ -126,7 +126,7 @@ fn passive_promise_fallback(
 fn startup_arrows<'a>(program: &'a Program<'_>) -> FxHashSet<&'a str> {
     let mut arrows = FxHashSet::default();
     for statement in &program.body {
-        let Statement::VariableDeclaration(decl) = statement else { continue };
+        let Some(decl) = startup_declaration(statement) else { continue };
         if decl.kind == VariableDeclarationKind::Const {
             for item in &decl.declarations {
                 if let (BindingPattern::BindingIdentifier(id), Some(Expression::ArrowFunctionExpression(_))) =
@@ -140,15 +140,19 @@ fn startup_arrows<'a>(program: &'a Program<'_>) -> FxHashSet<&'a str> {
     arrows
 }
 
+fn startup_declaration<'a, 'b>(stmt: &'a Statement<'b>) -> Option<&'a VariableDeclaration<'b>> {
+    match stmt {
+        Statement::VariableDeclaration(decl) => Some(decl),
+        Statement::ExportDeclaration(export) => match &export.declaration {
+            Declaration::VariableDeclaration(decl) => Some(decl),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 fn passive_registry(stmt: &Statement<'_>, arrows: &FxHashSet<&str>) -> bool {
-    let decl = match stmt {
-        Statement::VariableDeclaration(decl) => decl,
-        Statement::ExportDeclaration(export) => {
-            let Declaration::VariableDeclaration(decl) = &export.declaration else { return false };
-            decl
-        }
-        _ => return false,
-    };
+    let Some(decl) = startup_declaration(stmt) else { return false };
     decl.kind == VariableDeclarationKind::Const && decl.declarations.iter().all(|item| {
         matches!(item.id, BindingPattern::BindingIdentifier(_)) &&
         matches!(&item.init, Some(Expression::ObjectExpression(obj)) if obj.properties.iter().all(|prop| {

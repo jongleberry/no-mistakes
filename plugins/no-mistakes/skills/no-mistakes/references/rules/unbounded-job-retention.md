@@ -22,8 +22,10 @@ and aggregate `no-mistakes check` report `unbounded-job-retention` for:
 - A producer whose effective options (call options merged over queue
   `defaultJobOptions`) leave a required retention key unset.
 
-`true`, a non-negative number, or an object with a `count` or `age` property
-counts as bounded. The check emits a not-judged warning at the producer
+`true`, a non-negative number, or an object with a known numeric
+`count` or `age` counts as bounded. A later unknown spread can overwrite either
+key. For example, `{ count: 100, ...options }` leaves the bound uncertain,
+while `{ ...options, count: 100 }` establishes it. The check emits a not-judged warning at the producer
 when a required retention value is unknown or a spread or computed property
 leaves that value uncertain. An explicit value after a spread can still prove
 the retention setting. A producer on a locally constructed queue reports

@@ -100,94 +100,40 @@ fn classify_value(
             }
         }
         Expression::NumericLiteral(_) => RetentionValue::Bounded,
-        Expression::ObjectExpression(object) => classify_keep_object(object, bindings, active),
-        Expression::Identifier(id) => with_const_init(id, bindings, active, classify_value),
+        Expression::ObjectExpression(object) => keep::classify(object, bindings, active),
+        Expression::Identifier(id) => with_const_init(
+            id,
+            bindings,
+            active,
+            classify_value,
+            RetentionValue::Unknown,
+        ),
         _ => RetentionValue::Unknown,
     }
 }
 
-fn classify_keep_object(
-    object: &ObjectExpression<'_>,
-    bindings: &ObjectBindings<'_>,
-    active: &mut FxHashSet<u32>,
-) -> RetentionValue {
-    let mut has_bound = false;
-    let mut has_unknown = false;
-    for property in &object.properties {
-        match property {
-            ObjectPropertyKind::ObjectProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                    Some("count" | "age") => {
-                        if !is_explicitly_absent(&property.value) {
-                            has_bound = true;
-                        }
-                    }
-                    Some(_) => {}
-                    None => has_unknown = true,
-                }
-            }
-            ObjectPropertyKind::MethodProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {
-                    Some("count" | "age") | None => has_unknown = true,
-                    Some(_) => {}
-                }
-            }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                match classify_spread_keep(&spread.argument, bindings, active) {
-                    RetentionValue::Bounded => has_bound = true,
-                    RetentionValue::Unknown => has_unknown = true,
-                    RetentionValue::Unbounded => {}
-                }
-            }
-        }
-    }
-    if has_bound {
-        RetentionValue::Bounded
-    } else if has_unknown {
-        RetentionValue::Unknown
-    } else {
-        RetentionValue::Unbounded
-    }
-}
+#[path = "job_options_keep.rs"]
+mod keep;
 
-fn classify_spread_keep(
-    expr: &Expression<'_>,
-    bindings: &ObjectBindings<'_>,
-    active: &mut FxHashSet<u32>,
-) -> RetentionValue {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ObjectExpression(object) => classify_keep_object(object, bindings, active),
-        Expression::Identifier(id) => with_const_init(id, bindings, active, classify_spread_keep),
-        _ => RetentionValue::Unknown,
-    }
-}
-
-fn with_const_init(
+fn with_const_init<T>(
     id: &oxc_ast::ast::IdentifierReference<'_>,
     bindings: &ObjectBindings<'_>,
     active: &mut FxHashSet<u32>,
-    classify: fn(&Expression<'_>, &ObjectBindings<'_>, &mut FxHashSet<u32>) -> RetentionValue,
-) -> RetentionValue {
+    classify: fn(&Expression<'_>, &ObjectBindings<'_>, &mut FxHashSet<u32>) -> T,
+    unknown: T,
+) -> T {
     let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
-        return RetentionValue::Unknown;
+        return unknown;
     };
     let Some(value) = binding.init else {
-        return RetentionValue::Unknown;
+        return unknown;
     };
     if !active.insert(binding.resolve_at) {
-        return RetentionValue::Unknown;
+        return unknown;
     }
     let result = classify(value, bindings, active);
     active.remove(&binding.resolve_at);
     result
-}
-
-fn is_explicitly_absent(expr: &Expression<'_>) -> bool {
-    match unwrap_ts_wrappers(expr) {
-        Expression::NullLiteral(_) => true,
-        Expression::Identifier(id) => id.name == "undefined",
-        _ => false,
-    }
 }
 
 #[cfg(test)]

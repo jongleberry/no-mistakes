@@ -17,7 +17,7 @@ use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind, DynamoOperatio
 use builder::apply_chain_setters;
 use receivers::{ImportScope, RustClientContext};
 use rustc_hash::{FxHashMap, FxHashSet};
-use scope::{BuilderAccum, BuilderSlot};
+use scope::{BuilderAccum, BuilderScope};
 use syn::Expr;
 
 mod prepared;
@@ -39,7 +39,7 @@ struct RustCollector<'a> {
     local_vec_scopes: Vec<FxHashMap<String, Option<usize>>>,
     client_var_scopes: Vec<FxHashMap<String, bool>>,
     var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
-    local_builder_scopes: Vec<FxHashMap<String, BuilderSlot>>,
+    local_builder_scopes: Vec<BuilderScope>,
     block_use_scopes: Vec<ImportScope>,
     direct_return_call_line: Option<usize>,
     in_return_position: bool,
@@ -70,7 +70,7 @@ impl<'a> RustCollector<'a> {
             local_vec_scopes: vec![FxHashMap::default()],
             client_var_scopes: vec![FxHashMap::default()],
             var_struct_scopes: vec![FxHashMap::default()],
-            local_builder_scopes: vec![FxHashMap::default()],
+            local_builder_scopes: vec![BuilderScope::default()],
             block_use_scopes: Vec::new(),
             direct_return_call_line: None,
             in_return_position: false,

@@ -1,0 +1,18 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      warnings: ignore
+      unanalyzable: report
+      allowScans:
+        - table: sandbox
+          reason: Disposable test data
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+            lsis:
+              byDate: { partitionKey: pk, sortKey: date }
+            gsis:
+              byStatus: { partitionKey: pk, sortKey: status }

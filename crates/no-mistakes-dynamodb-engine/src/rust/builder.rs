@@ -74,9 +74,6 @@ pub(super) fn apply_chain_setters(
 
     for step in chain {
         let name = step.0.to_string();
-        if matches!(name.as_str(), "index_name" | "set_index_name") {
-            accum.indexes.clear();
-        }
         if !apply_scalar_setter(&name, &step.1, fact) {
             apply_structured_setter(
                 &name,
@@ -87,6 +84,31 @@ pub(super) fn apply_chain_setters(
                 accum,
                 local_vecs,
             );
+        }
+        if !accum.indexes.is_empty() {
+            match name.as_str() {
+                "index_name" | "set_index_name" => {
+                    accum.indexes = fact
+                        .index_name
+                        .known()
+                        .into_iter()
+                        .flat_map(|index| {
+                            accum
+                                .indexes
+                                .iter()
+                                .map(move |(_, mode)| (index.clone(), mode.clone()))
+                        })
+                        .collect();
+                }
+                "consistent_read" | "set_consistent_read" => {
+                    accum.indexes = accum
+                        .indexes
+                        .iter()
+                        .map(|(index, _)| (index.clone(), fact.consistent_read.clone()))
+                        .collect();
+                }
+                _ => {}
+            }
         }
     }
 
@@ -148,13 +170,13 @@ pub(super) fn joined_indexes(
     a: &BuilderAccum,
     right: &DynamoOperationFact,
     b: &BuilderAccum,
-) -> BTreeSet<String> {
+) -> BTreeSet<(String, StaticValue<bool>)> {
     let mut names = BTreeSet::new();
     for (fact, state) in [(left, a), (right, b)] {
-        if let Some(name) = fact.index_name.known() {
-            names.insert(name.clone());
-        } else if !state.indexes.is_empty() {
+        if !state.indexes.is_empty() {
             names.extend(state.indexes.iter().cloned());
+        } else if let Some(name) = fact.index_name.known() {
+            names.insert((name.clone(), fact.consistent_read.clone()));
         } else {
             return BTreeSet::new();
         }

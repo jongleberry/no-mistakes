@@ -219,7 +219,7 @@ fn dynamodb_static_followups_match_at_both_job_counts() {
         let root = base.join("languages");
         cases.push((language, root.clone(), root.join(format!("{language}.yml"))));
     }
-    for name in ["conditions", "shared", "joins", "paginators"] {
+    for name in ["conditions", "shared", "joins", "paginators", "review"] {
         let root = base.join(name);
         cases.push((name, root.clone(), root.join(".no-mistakes.yml")));
     }

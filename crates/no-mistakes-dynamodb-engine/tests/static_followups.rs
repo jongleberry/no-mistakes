@@ -114,3 +114,24 @@ fn each_language_still_reports_its_own_parse_failure_and_scan() {
         );
     }
 }
+
+#[test]
+fn review_paths_keep_only_reachable_violations() {
+    assert_eq!(
+        targets("review/builders.rs"),
+        [
+            (6, "invalid-index".into()),
+            (14, "gsi-strong-read".into()),
+            (28, "gsi-strong-read".into()),
+        ]
+    );
+    assert_eq!(
+        targets("review/commands.ts"),
+        [
+            (8, "scan".into()),
+            (24, "scan".into()),
+            (30, "scan".into()),
+            (51, "scan".into()),
+        ]
+    );
+}

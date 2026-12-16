@@ -84,7 +84,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
             self.direct_return_call_line = prev;
         }
         self.in_return_position = block_in_return;
-        self.pop_block_scopes();
+        self.finish_block();
     }
 
     fn visit_expr_return(&mut self, node: &'ast ExprReturn) {
@@ -128,11 +128,14 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
         }
         self.in_return_position = prev_ret;
         self.visit_block(&node.then_branch);
-        self.pop_block_scopes();
+        let then_writes = self.take_branch();
+        self.push_block_scopes();
         if let Some((_, else_branch)) = &node.else_branch {
             self.in_return_position = prev_ret;
             self.visit_expr(else_branch);
         }
+        let else_writes = self.take_branch();
+        self.finish_if(node, then_writes, else_writes);
         self.in_return_position = prev_ret;
     }
 
@@ -162,7 +165,9 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
     }
 
     fn visit_expr_loop(&mut self, node: &'ast ExprLoop) {
+        self.push_block_scopes();
         self.with_loop(node.span(), |this| visit::visit_expr_loop(this, node));
+        self.pop_block_scopes();
     }
 
     fn visit_expr(&mut self, expr: &'ast Expr) {

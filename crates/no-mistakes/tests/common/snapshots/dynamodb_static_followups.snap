@@ -305,6 +305,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "builders.rs",
+          "line": 14,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut strong = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"byDate\").consistent_read(false);",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "builders.rs",
+          "line": 28,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut changed = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"byDate\").consistent_read(true);",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "builders.rs",
+          "line": 6,
+          "message": "Index `legacy` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let mut optional = client.query().table_name(\"orders\").key_condition_expression(\"pk = :p\").index_name(\"legacy\");",
+          "target": "invalid-index"
+        },
+        {
+          "file": "commands.ts",
+          "line": 24,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "commands.ts",
+          "line": 30,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(reverse);",
+          "target": "scan"
+        },
+        {
+          "file": "commands.ts",
+          "line": 51,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(cmd);",
+          "target": "scan"
+        },
+        {
+          "file": "commands.ts",
+          "line": 8,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(skipped);",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "rust": {
     "exitCode": 1,
     "report": {

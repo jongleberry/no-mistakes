@@ -1,13 +1,15 @@
 use super::bindings::collect_pat_idents;
 use super::RustCollector;
+mod branches;
 use crate::facts::DynamoOperationFact;
+pub(super) use branches::BuilderScope;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use syn::{Expr, FnArg, Pat, Signature};
 
 #[derive(Clone, Default)]
 pub(super) struct BuilderAccum {
-    pub(super) indexes: std::collections::BTreeSet<String>,
+    pub(super) indexes: std::collections::BTreeSet<(String, crate::facts::StaticValue<bool>)>,
     pub(super) cursor: Option<crate::flow_index::Request>,
     pub(super) request_item_tables: BTreeMap<String, Option<usize>>,
     pub(super) dynamic_request_items: bool,
@@ -15,12 +17,6 @@ pub(super) struct BuilderAccum {
 }
 
 pub(super) type LocalBuilderEntry = (DynamoOperationFact, bool, BuilderAccum);
-
-#[derive(Clone, Default)]
-pub(super) struct BuilderSlot {
-    pub(super) entry: Option<LocalBuilderEntry>,
-    pub(super) declared: bool,
-}
 
 fn assign_in_scopes<T>(scopes: &mut [FxHashMap<String, Option<T>>], name: &str, value: Option<T>) {
     let last = scopes.len().saturating_sub(1);
@@ -34,15 +30,14 @@ fn assign_in_scopes<T>(scopes: &mut [FxHashMap<String, Option<T>>], name: &str, 
 
 impl<'a> RustCollector<'a> {
     pub(super) fn push_block_scopes(&mut self) {
-        self.local_builder_scopes.push(FxHashMap::default());
+        self.local_builder_scopes.push(BuilderScope::default());
         self.local_vec_scopes.push(FxHashMap::default());
         self.client_var_scopes.push(FxHashMap::default());
         self.var_struct_scopes.push(FxHashMap::default());
         self.block_use_scopes.push(super::ImportScope::default());
     }
 
-    pub(super) fn pop_block_scopes(&mut self) {
-        self.local_builder_scopes.pop();
+    fn pop_other_scopes(&mut self) {
         self.local_vec_scopes.pop();
         self.client_var_scopes.pop();
         self.var_struct_scopes.pop();
@@ -151,8 +146,10 @@ impl<'a> RustCollector<'a> {
         walk_fn: impl FnOnce(&mut Self),
     ) {
         let prev_fn = self.current_fn.clone();
-        let prev_builders =
-            std::mem::replace(&mut self.local_builder_scopes, vec![FxHashMap::default()]);
+        let prev_builders = std::mem::replace(
+            &mut self.local_builder_scopes,
+            vec![BuilderScope::default()],
+        );
         let prev_vecs = std::mem::replace(&mut self.local_vec_scopes, vec![FxHashMap::default()]);
         let prev_clients =
             std::mem::replace(&mut self.client_var_scopes, vec![FxHashMap::default()]);
@@ -171,26 +168,5 @@ impl<'a> RustCollector<'a> {
         self.client_var_scopes = prev_clients;
         self.var_struct_scopes = prev_structs;
         self.current_fn = prev_fn;
-    }
-
-    pub(super) fn lookup_local_builder(&self, name: &str) -> Option<LocalBuilderEntry> {
-        for scope in self.local_builder_scopes.iter().rev() {
-            if let Some(slot) = scope.get(name) {
-                return slot.entry.clone();
-            }
-        }
-        None
-    }
-
-    pub(super) fn bind_local_builder(&mut self, name: String, entry: Option<LocalBuilderEntry>) {
-        if let Some(scope) = self.local_builder_scopes.last_mut() {
-            scope.insert(
-                name,
-                BuilderSlot {
-                    entry,
-                    declared: true,
-                },
-            );
-        }
     }
 }

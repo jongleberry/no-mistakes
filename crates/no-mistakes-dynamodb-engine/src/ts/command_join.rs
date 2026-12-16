@@ -21,12 +21,7 @@ pub(super) fn join_command_scopes(
                 continue;
             };
             if slot.is_empty() || other_entries.is_empty() {
-                slot.retain(|(op, _)| is_scan_op(*op));
-                for (op_b, in_b) in other_entries {
-                    if is_scan_op(*op_b) && !slot.iter().any(|(op_a, _)| op_a == op_b) {
-                        slot.push((*op_b, in_b.clone()));
-                    }
-                }
+                merge_alternatives(slot, other_entries);
                 retain_possible_scans(slot);
                 continue;
             }

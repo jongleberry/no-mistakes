@@ -140,7 +140,7 @@ fn compute_pk_literal(entries: &[ObjectEntry]) -> Option<String> {
     pk
 }
 
-pub(super) fn unwrap_ast<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
+pub(super) fn unwrap_ast<'s, 'a>(mut expr: &'s Expression<'a>) -> &'s Expression<'a> {
     for _ in 0..8 {
         match expr {
             Expression::ParenthesizedExpression(p) => expr = &p.expression,

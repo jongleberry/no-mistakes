@@ -30,8 +30,9 @@ impl<'a> RustCollector<'a> {
             self.unresolved_send_lines
                 .push(mc.method.span().start().line);
         } else if accum.indexes.len() > 1 && built.table.known().is_some() {
-            for name in accum.indexes {
+            for (name, mode) in accum.indexes {
                 let mut alternative = built.clone();
+                alternative.consistent_read = mode;
                 alternative.index_name = crate::facts::StaticValue::Known(name);
                 self.finish_fact(alternative, &chain, paginator, accum.cursor.clone());
             }

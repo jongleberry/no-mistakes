@@ -1,3 +1,4 @@
+mod condition;
 use super::client_scope::BranchSnapshot;
 use super::visit::TsCollector;
 use oxc_ast::ast::{Expression, ForStatement};
@@ -46,12 +47,15 @@ impl<'a> TsCollector<'a> {
         if !self.reachable {
             return;
         }
-        self.visit_expression(&stmt.test);
-        let test = super::literals::unwrap_ast(&stmt.test);
-        if !matches!(test, Expression::BooleanLiteral(b) if b.value) {
+        let (repeat, exit) = self.do_test(&stmt.test);
+        if let Some(exit) = exit {
+            self.swap_snapshot(exit);
             self.record_break_exit(None);
         }
-        self.reachable = !matches!(test, Expression::BooleanLiteral(b) if !b.value);
+        self.reachable = repeat.is_some();
+        if let Some(repeat) = repeat {
+            self.swap_snapshot(repeat);
+        }
     }
 
     fn walk_for_iteration(&mut self, stmt: &ForStatement<'a>) {

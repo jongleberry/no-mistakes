@@ -263,22 +263,26 @@ fn resolve_specifier_does_not_fallback_when_exports_are_defined() {
 }
 
 #[test]
-fn resolve_specifier_continues_after_unsupported_matching_pattern() {
-    let dir = super::materialize_workspace_fixture(
-        "resolve-specifier-continues-after-unsupported-matching-pattern",
-    );
-    let target = dir.path().join("src/foo/value.mts");
-    let map = WorkspaceMap::from_packages(vec![WorkspacePackage {
-        name: "@x/api".to_string(),
-        dir: dir.path().to_path_buf(),
-        entry: None,
-        exports: Some(serde_json::json!({
-            "./foo/*": null,
-            "./*": "./src/*.mts"
-        })),
-        imports: None,
-    }]);
-    assert_eq!(map.resolve_specifier("@x/api/foo/value"), Some(target));
+fn resolve_specifier_respects_a_blocked_wildcard_before_a_broader_pattern() {
+    let dir = super::materialize_workspace_fixture("blocked-wildcard");
+    let package = load_root_package(dir.path()).unwrap().unwrap();
+    let map = WorkspaceMap::from_packages(vec![package]);
+    // Node chooses the most specific key before resolving its target.
+    // The broader pattern still works for files outside the blocked subtree.
+    assert!(dir.path().join("src/foo/value.mts").is_file());
+    for load in [
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
+        crate::codebase::workspace_resolution::WorkspaceLoadKind::Require,
+    ] {
+        assert_eq!(
+            map.resolve_specifier_for_load("@x/api/foo/value", load),
+            None
+        );
+        assert_eq!(
+            map.resolve_specifier_for_load("@x/api/bar/value", load),
+            Some(dir.path().join("src/bar/value.mts"))
+        );
+    }
 }
 
 #[test]

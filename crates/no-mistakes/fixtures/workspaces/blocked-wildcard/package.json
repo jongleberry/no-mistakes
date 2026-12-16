@@ -1,0 +1,7 @@
+{
+  "name": "@x/api",
+  "exports": {
+    "./foo/*": null,
+    "./*": "./src/*.mts"
+  }
+}

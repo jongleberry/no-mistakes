@@ -269,10 +269,10 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
             .filter(|finding| (finding["target"] == "unanalyzable") == unanalyzable)
             .count()
     };
-    // Scored: imported::scored, nested::block_import.
-    assert_eq!(by_file("src/modules.rs", false), 2, "{rules:#?}");
-    // Opaque: sibling, nested::child, conflicting.
-    assert_eq!(by_file("src/modules.rs", true), 3, "{rules:#?}");
+    // Scored: imported::scored, nested::block_import, local_import.
+    assert_eq!(by_file("src/modules.rs", false), 3, "{rules:#?}");
+    // Opaque: sibling, nested::child, conflicting, local_shadow.
+    assert_eq!(by_file("src/modules.rs", true), 4, "{rules:#?}");
     // Scored: qualified. Opaque: shadowed, macro_use shadow.
     assert_eq!(by_file("src/shadow.rs", false), 1, "{rules:#?}");
     assert_eq!(by_file("src/shadow.rs", true), 2, "{rules:#?}");

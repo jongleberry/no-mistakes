@@ -36,3 +36,16 @@ mod conflicting {
         json!({"value": if ok { 1 } else { 2 }})
     }
 }
+
+fn local_import(ok: bool) -> serde_json::Value {
+    use serde_json::json;
+    json!({"value": if ok { 1 } else { 2 }})
+}
+
+fn local_shadow(ok: bool) -> i32 {
+    use serde_json::json;
+    macro_rules! json {
+        ($($tokens:tt)*) => { 0 };
+    }
+    json!({"value": if ok { 1 } else { 2 }})
+}

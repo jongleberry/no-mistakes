@@ -102,7 +102,7 @@ impl RustComplexityCollector<'_> {
         if let Some(frame) = self.stack.last_mut() {
             frame.start_line = start_line;
         }
-        syn_visit::visit_block(self, block);
+        self.visit_block(block);
         self.exit();
         self.scope_stack.pop();
     }

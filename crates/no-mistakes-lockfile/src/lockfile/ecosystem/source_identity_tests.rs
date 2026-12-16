@@ -1,4 +1,22 @@
 #[test]
+fn cargo_unused_patch_metadata_is_exposed() {
+    let dependencies = crate::lockfile::parse_cargo_dependencies(&fixture(
+        "cargo",
+        "unused-patch.lock",
+    ))
+    .unwrap();
+    assert_eq!(dependencies.unused_patches.len(), 2);
+    assert_eq!(dependencies.unused_patches[0].name, "unicode-segmentation");
+    assert_eq!(dependencies.unused_patches[0].version, "1.0.0");
+    assert!(dependencies.unused_patches[0]
+        .source
+        .as_deref()
+        .is_some_and(|source| source.starts_with("git+https://example.invalid/unicode-segmentation?rev=")));
+    assert_eq!(dependencies.unused_patches[1].name, "z-last");
+    assert_eq!(dependencies.unused_patches[1].version, "0.5.0");
+}
+
+#[test]
 fn cargo_versions_are_semver_and_git_queries_are_decoded_once() {
     assert!(
         packages_for_diff(PackageManager::Cargo, &fixture("cargo", "bad-version.lock")).is_err()

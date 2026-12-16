@@ -1,5 +1,6 @@
-pub use cargo::{parse_cargo_dependencies, CargoDependencies, CargoRecord};
+pub use cargo::{parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch};
 mod cargo;
+mod cargo_identity;
 mod poetry;
 mod uv;
 

@@ -10,6 +10,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let rust_pass = base.join("fixture/rust-pass");
     let unresolved = base.join("fixture/unresolved");
     let scope = base.join("fixture/factory-scope");
+    let shadow = base.join("fixture/metadata-scope");
     let metadata = base.join("fixture/metadata");
     let controls = base.join("fixture/helper-controls");
     let configs = base.join("configs");
@@ -24,6 +25,11 @@ fn dynamodb_access_safety_check_json_snapshot() {
                 "metadata",
                 metadata.clone(),
                 metadata.join(".no-mistakes.yml"),
+            ),
+            (
+                "metadata-scope",
+                shadow.clone(),
+                shadow.join(".no-mistakes.yml"),
             ),
             ("loop-scope", loops.clone(), loops.join(".no-mistakes.yml")),
             (

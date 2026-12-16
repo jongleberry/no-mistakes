@@ -14,11 +14,18 @@ pub(super) enum CommandKind {
 
 impl TsCollector<'_> {
     pub(super) fn eval_command_binding(&self, init: &Expression<'_>) -> CommandVarEntry {
-        if self.imports.metadata_command(init) {
+        if self.metadata_command(init) {
             return vec![(CommandKind::NonItem, None)];
         }
         if let Expression::Identifier(id) = unwrap_ast(init) {
-            return self.lookup_command_var(id.name.as_str());
+            // Only command identity survives aliasing. A mutable item input
+            // cannot justify a table-specific exception through another name.
+            if matches!(
+                self.lookup_command_var(id.name.as_str()).as_slice(),
+                [(CommandKind::NonItem, _)]
+            ) {
+                return vec![(CommandKind::NonItem, None)];
+            }
         }
         if let Some((op, input)) = self.match_command_new(init) {
             return vec![(

@@ -3,7 +3,7 @@ use super::value::Value;
 use crate::fx::FxHashMap;
 
 #[derive(Clone, Default)]
-pub(super) struct State {
+pub struct State {
     pub env: FxHashMap<String, Value>,
     pub excluded_text: FxHashMap<String, Vec<String>>,
     pub heap: Vec<SqlText>,

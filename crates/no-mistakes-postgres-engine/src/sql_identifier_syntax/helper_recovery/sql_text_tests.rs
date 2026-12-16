@@ -1,5 +1,5 @@
 use super::{coordinate, RecoveredSql, SqlText};
-use crate::codebase::postgres::EmbeddedSqlSourcePosition;
+use crate::EmbeddedSqlSourcePosition;
 
 fn fragment(name: &str, site: u32) -> SqlText {
     let sql = std::fs::read_to_string(

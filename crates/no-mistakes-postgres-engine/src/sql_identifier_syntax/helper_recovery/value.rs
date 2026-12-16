@@ -3,7 +3,7 @@ use super::sql_text::SqlText;
 use std::hash::{Hash, Hasher};
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) enum Value {
+pub enum Value {
     Scalar,
     OpaqueMember,
     Constrained { truth: bool, executor_payload: bool },

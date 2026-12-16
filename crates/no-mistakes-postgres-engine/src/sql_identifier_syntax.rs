@@ -3,6 +3,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, SimpleAssignmentTarget};
 
 pub mod freeze;
+pub mod helper_recovery;
 
 pub type Span = (u32, u32);
 pub fn span(value: oxc_span::Span) -> Span {

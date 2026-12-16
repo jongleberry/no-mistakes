@@ -1,6 +1,6 @@
 //! Per-root semantic limits, independent of memoization and worker scheduling.
 #[derive(Clone, Copy)]
-pub(super) struct Limits {
+pub struct Limits {
     pub depth: usize,
     pub variants: usize,
     pub work: usize,
@@ -17,19 +17,19 @@ impl Default for Limits {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Exhausted {
+pub enum Exhausted {
     Depth,
     Variants,
     Work,
     SqlBytes,
 }
 #[derive(Clone, Copy, Default)]
-pub(super) struct Cost {
+pub struct Cost {
     pub work: usize,
     pub depth: usize,
     pub sql_bytes: usize,
 }
-pub(super) struct Budget {
+pub struct Budget {
     limits: Limits,
     used: usize,
     bytes: usize,

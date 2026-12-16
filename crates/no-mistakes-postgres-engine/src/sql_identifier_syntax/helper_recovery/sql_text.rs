@@ -1,5 +1,5 @@
 //! Generated bind ranges are structural; authored `$1` or marker text is untouched.
-use crate::codebase::postgres::{
+use crate::{
     embedded::{helpers::program::Mark, walk::resolve::functions::provenance::RecoveredSql},
     EmbeddedSqlSourcePosition,
 };
@@ -7,7 +7,7 @@ use std::path::Path;
 mod binds;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct SqlText {
+pub struct SqlText {
     pub raw: RecoveredSql,
     pub binds: Vec<(usize, usize)>,
     pub executor_payload: bool,

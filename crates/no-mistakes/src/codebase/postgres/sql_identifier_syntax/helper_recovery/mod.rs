@@ -1,7 +1,6 @@
 //! Bounded low-only helper facts, collected in the existing parsed-program walk.
 mod application;
 mod body_demand;
-mod budget;
 pub(crate) use application::ApplicationKey;
 mod catalog;
 mod construction;
@@ -15,15 +14,15 @@ pub(crate) use project::project;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod prerequisite_tests;
 mod recovered;
-mod sql_text;
-mod state;
-mod value;
 mod values;
 pub(crate) use recovered::{ExecutionSite, Recovered};
 pub(crate) mod lower;
 use super::{span, Span};
 use crate::codebase::dependencies::extract::CallableId;
 use crate::fx::FxHashMap;
+use no_mistakes_postgres_engine::sql_identifier_syntax::helper_recovery::{
+    budget, sql_text, state, value,
+};
 use oxc_ast::ast::{Argument, CallExpression};
 
 #[derive(Clone)]

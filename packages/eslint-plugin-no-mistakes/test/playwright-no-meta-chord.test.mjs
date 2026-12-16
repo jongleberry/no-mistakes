@@ -52,3 +52,18 @@ it("defaults to Playwright and locally known async operations", async () => {
     "snapshots/portable-assertions-defaults.snap",
   );
 });
+
+it("tracks conditional locator chains and distinguishes XPath frame indices", async () => {
+  const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture");
+  const rules = {
+    "no-mistakes/playwright-no-meta-chord": "error",
+    "no-mistakes/playwright-assert-after-navigation": "error",
+  };
+  const eslint = [
+    "portable-assertions/conditional-locators.spec.ts",
+    "playwright-assert-after-navigation/parenthesized-xpath.spec.ts",
+  ].flatMap((file) => configuredFindings(fixture(file), rules, resolve(root, file)));
+  await expect(snapshotDocument({ eslint })).toMatchFileSnapshot(
+    "snapshots/conditional-locators.snap",
+  );
+});

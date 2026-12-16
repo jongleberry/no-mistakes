@@ -101,8 +101,8 @@ function parseSegment(tokens, text, chained) {
   ) {
     return undefined;
   }
-  // An unchained `//path` or `..` selector means `xpath=//path`.
-  const xpath = !chained && /^(?:\/\/|\.\.)/.test(raw);
+  // Playwright infers XPath for standalone // paths, including (//iframe)[1].
+  const xpath = !chained && /^(?:\(*\/\/|\.\.)/.test(raw);
   return JSON.stringify(["locator", xpath ? "xpath=" + raw : raw]);
 }
 

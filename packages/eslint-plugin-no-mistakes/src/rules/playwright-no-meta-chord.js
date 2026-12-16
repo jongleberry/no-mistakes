@@ -5,7 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
 const { findContainingFunction, unwrapExpression } = require("./async-ast");
 const { createBrowserBindings } = require("./playwright-browser-bindings");
-const { isNavigationLocator } = require("./playwright-locator-catalog");
+const { isLocatorMethod } = require("./playwright-locator-catalog");
 const {
   fixtureBindings,
   navigationMemberName,
@@ -24,54 +24,58 @@ function keyArgument(call, context, fixtures) {
   for (let fn = findContainingFunction(call); fn; fn = findContainingFunction(fn)) {
     for (const [variable, value] of fixtures.get(fn) ?? []) bindings.set(variable, value);
   }
-  const positions = new Map();
-  function position(expression) {
+  const kinds = new Map();
+  function receiverKind(expression) {
     const node = unwrapExpression(expression);
     if (!node) return undefined;
     if (node.type === "ConditionalExpression") {
-      const left = position(node.consequent);
-      return left === position(node.alternate) ? left : undefined;
+      const left = receiverKind(node.consequent);
+      const right = receiverKind(node.alternate);
+      if (left === right) return left;
+      // Keyboard and locator share press(key), but only a locator can chain.
+      if (left && right && left !== "page" && right !== "page") return "keyOnly";
+      return undefined;
     }
     if (node.type === "Identifier") {
       const variable = variableFor(node, context);
-      if (positions.has(variable)) return positions.get(variable);
+      if (kinds.has(variable)) return kinds.get(variable);
       const alias = resolveAlias(node, context, new Set());
       if (alias && unwrapExpression(alias.init)?.type !== "AwaitExpression") {
         // Break cycles and avoid expanding shared conditional branches repeatedly.
-        positions.set(variable, undefined);
-        const index = aliasPosition(alias);
-        positions.set(variable, index);
-        return index;
+        kinds.set(variable, undefined);
+        const kind = aliasKind(alias);
+        kinds.set(variable, kind);
+        return kind;
       }
     }
     const receiver = valueOf(node, context, bindings);
-    if (receiver?.kind === "page") return 1;
-    if (receiver?.kind === "locator" || receiver?.device === "keyboard") return 0;
-    return derivedPosition(node);
+    if (receiver?.kind === "page") return "page";
+    if (receiver?.kind === "locator") return "locator";
+    if (receiver?.device === "keyboard") return "keyboard";
+    return derivedKind(node);
   }
   // A conditional of two traced pages is not a value, so derive keyboards
-  // and locators from it here. Mixed or unknown branches have no position.
-  function derivedPosition(node) {
+  // and locators from it here. Only proven locators support further chaining.
+  function derivedKind(node) {
     if (node.type === "MemberExpression" && !node.optional) {
-      return navigationMemberName(node, context) === "keyboard" && position(node.object) === 1
-        ? 0
+      return navigationMemberName(node, context) === "keyboard" &&
+        receiverKind(node.object) === "page"
+        ? "keyboard"
         : undefined;
     }
     if (node.type !== "CallExpression" || node.optional) return undefined;
     const callee = unwrapExpression(node.callee);
     if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
-    if (!isNavigationLocator(navigationMemberName(callee, context), "page")) return undefined;
-    const object = unwrapExpression(callee.object);
-    const from = position(object);
-    if (from === 1) return 0;
-    return from === 0 && object.type === "CallExpression" ? 0 : undefined;
+    const kind = receiverKind(callee.object);
+    return isLocatorMethod(navigationMemberName(callee, context), kind) ? "locator" : undefined;
   }
-  function aliasPosition(alias) {
-    if (alias.kind === "init") return position(alias.init);
-    if (alias.key === "keyboard" && position(alias.declarator.init) === 1) return 0;
+  function aliasKind(alias) {
+    if (alias.kind === "init") return receiverKind(alias.init);
+    if (alias.key === "keyboard" && receiverKind(alias.declarator.init) === "page")
+      return "keyboard";
   }
-  const index = position(unwrapExpression(call.callee).object);
-  return call.arguments[index];
+  const kind = receiverKind(unwrapExpression(call.callee).object);
+  if (kind) return call.arguments[kind === "page" ? 1 : 0];
 }
 
 module.exports = rule(

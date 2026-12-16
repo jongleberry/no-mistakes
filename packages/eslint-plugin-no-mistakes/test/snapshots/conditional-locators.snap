@@ -1,0 +1,37 @@
+{
+  "eslint": [
+    {
+      "column": 28,
+      "endColumn": 36,
+      "endLine": 7,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-locators.spec.ts",
+      "line": 7,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 56,
+      "endColumn": 64,
+      "endLine": 8,
+      "file": "test-cases/eslint-snippets/fixture/portable-assertions/conditional-locators.spec.ts",
+      "line": 8,
+      "message": "Use ControlOrMeta instead of Meta in portable Playwright shortcuts.",
+      "messageId": "portable",
+      "ruleId": "no-mistakes/playwright-no-meta-chord",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 23,
+      "endLine": 14,
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/parenthesized-xpath.spec.ts",
+      "line": 14,
+      "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+      "messageId": "missingAssertion",
+      "ruleId": "no-mistakes/playwright-assert-after-navigation",
+      "severity": 2
+    }
+  ]
+}

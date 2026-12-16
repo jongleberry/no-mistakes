@@ -12,7 +12,15 @@ impl FlowIndex {
         }
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
-        self.visit_block_statement(&stmt.block);
+        if stmt.handler.is_some() && self.in_cleanup() {
+            // A local catch can resume cleanup before a trailing return runs.
+            // Keep the block scope, but do not treat its writes as exit-only.
+            self.push();
+            oxc_ast_visit::walk::walk_block_statement(self, &stmt.block);
+            self.pop();
+        } else {
+            self.visit_block_statement(&stmt.block);
+        }
         if let Some(handler) = &stmt.handler {
             self.visit_catch_clause(handler);
         }

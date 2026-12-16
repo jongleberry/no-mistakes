@@ -89,6 +89,10 @@ impl FlowIndex {
         }
     }
 
+    pub fn in_cleanup(&self) -> bool {
+        !self.cleanup.is_empty()
+    }
+
     pub fn with_cleanup(&mut self, span: oxc_span::Span, walk: impl FnOnce(&mut Self)) {
         // An exit frame opened inside cleanup supersedes the saved continue.
         // Frames already active at entry can still be bypassed by that continue.

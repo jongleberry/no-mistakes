@@ -344,4 +344,14 @@ export async function cursorCopies(cursor, fallback, key) {
     if (!cursor) break;
     cursor[`${key}`] = { ...cursor.sk };
   }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    try { if (collectAll()) continue; }
+    finally {
+      try { cursor = null; await saveCheckpoint(); return page; }
+      catch { recordFailure(); }
+    }
+    break;
+  }
 }

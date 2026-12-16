@@ -143,6 +143,18 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
+  "member-loop.ts": [
+    [
+      4,
+      74,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      12,
+      74,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "loop-exits.ts": [
     [
       20,

@@ -163,7 +163,8 @@ function cleanupMember(context, variable, block, read, fallback, installed) {
       !(write.argument === access && ["delete", "++", "--"].includes(write.operator))
     )
       continue;
-    if (!read.beforeRead(write)) continue;
+    // The replayed cleanup completed before the current pass began.
+    if (!read.previous && !read.beforeRead(write)) continue;
     const name = key(context, access);
     if (name != null && member != null && name !== member) continue;
     result =

@@ -186,7 +186,7 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
       const result = returnedCleanup(
         context,
         variable,
-        read,
+        previous ? { ...read, previous } : read,
         ref.writeExpr.parent,
         live,
         prior,
@@ -195,23 +195,28 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
       if (result === "unknown") return;
       if (result === "prior") continue;
       if (result === "fallback" || result?.memberWrite) {
-        yield result === "fallback" ? ref : result;
+        yield* inIteration(result === "fallback" ? ref : result, previous, iterations);
         return;
       }
     }
     if (!cleanup && skippedFallback(entries, index, context, variable)) continue;
-    if (previous) iterations.push(previous);
-    try {
-      yield ref;
-    } finally {
-      if (previous) iterations.pop();
-    }
+    yield* inIteration(ref, previous, iterations);
     if (cleanup) return;
     if (future && !live) continue;
     if (definite(ref, ancestors)) return;
   }
   // Only fall back to a hoisted function or import if no write replaced it.
   yield null;
+}
+
+// An alias on the RHS must use the same pass as the write that selected it.
+function* inIteration(ref, previous, iterations) {
+  if (previous) iterations.push(previous);
+  try {
+    yield ref;
+  } finally {
+    if (previous) iterations.pop();
+  }
 }
 
 module.exports = { reachingWrites };

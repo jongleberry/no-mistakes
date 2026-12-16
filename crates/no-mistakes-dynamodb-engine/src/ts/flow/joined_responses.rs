@@ -61,7 +61,7 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn strip_joined_cursor(&mut self, binding: Binding) {
+    pub(super) fn strip_joined_cursor(&mut self, binding: Binding, known_target: bool) {
         let (calls, _) = response_origins(
             &self.response_alternatives,
             binding,
@@ -69,10 +69,10 @@ impl FlowIndex {
         );
         for call in calls {
             if Some(call) != self.excluded_cursor_origin {
-                self.mutations
-                    .entry(call)
-                    .or_default()
-                    .possible_cursor_strip = true;
+                let state = self.mutations.entry(call).or_default();
+                state.possible_cursor_strip = true;
+                state.known_cursor_target |= known_target;
+                state.cursor_absent = false;
             }
         }
     }

@@ -96,12 +96,7 @@ impl FlowIndex {
             Expression::ConditionalExpression(expr) => {
                 return self.conditional_outcomes(expr, capture_items)
             }
-            _ => {
-                if self.branch_test {
-                    self.inspect_computed_cursor_test(expr);
-                }
-                self.visit_expression(expr);
-            }
+            _ => self.visit_expression(expr),
         }
         let items = capture_items
             .then(|| self.return_binding(expr))

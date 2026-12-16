@@ -1,3 +1,7 @@
+mod outcomes;
+
+pub(in crate::ts) use outcomes::LeftoversGuard;
+
 use super::{name, unwrap_ast};
 use crate::flow_index::{subset_mask, FlowIndex, Request};
 use oxc_ast::ast::Expression;
@@ -8,92 +12,12 @@ use rustc_hash::FxHashSet;
 enum LeftoversSource {
     Alias(Request),
     Field(Request, u8),
-}
-
-// An absent outcome is unreachable. An empty set is reachable without proving absence.
-type Outcome = Option<FxHashSet<LeftoversSource>>;
-
-pub(in crate::ts) struct LeftoversGuard {
-    when_true: Outcome,
-    when_false: Outcome,
-    may_change_leftovers: bool,
-}
-
-impl LeftoversGuard {
-    fn unknown(may_change_leftovers: bool) -> Self {
-        Self {
-            when_true: Some(FxHashSet::default()),
-            when_false: Some(FxHashSet::default()),
-            may_change_leftovers,
-        }
-    }
-
-    fn literal(value: bool) -> Self {
-        Self {
-            when_true: value.then(FxHashSet::default),
-            when_false: (!value).then(FxHashSet::default),
-            may_change_leftovers: false,
-        }
-    }
-
-    fn and(self, right: Self) -> Self {
-        Self {
-            when_false: alternatives(
-                self.when_false,
-                sequence(
-                    self.when_true.clone(),
-                    right.when_false,
-                    right.may_change_leftovers,
-                ),
-            ),
-            when_true: sequence(self.when_true, right.when_true, right.may_change_leftovers),
-            may_change_leftovers: self.may_change_leftovers || right.may_change_leftovers,
-        }
-    }
-
-    fn or(self, right: Self) -> Self {
-        Self {
-            when_true: alternatives(
-                self.when_true,
-                sequence(
-                    self.when_false.clone(),
-                    right.when_true,
-                    right.may_change_leftovers,
-                ),
-            ),
-            when_false: sequence(
-                self.when_false,
-                right.when_false,
-                right.may_change_leftovers,
-            ),
-            may_change_leftovers: self.may_change_leftovers || right.may_change_leftovers,
-        }
-    }
-}
-
-fn sequence(left: Outcome, right: Outcome, right_may_write: bool) -> Outcome {
-    let mut left = left?;
-    if right_may_write {
-        // An unmodeled later effect could refill an absent field or replace its receiver.
-        left.clear();
-    }
-    left.extend(right?);
-    Some(left)
-}
-
-fn alternatives(left: Outcome, right: Outcome) -> Outcome {
-    match (left, right) {
-        (Some(mut left), Some(right)) => {
-            left.retain(|source| right.contains(source));
-            Some(left)
-        }
-        (outcome, None) | (None, outcome) => outcome,
-    }
+    Cursor(Request),
 }
 
 impl FlowIndex {
-    pub(in crate::ts) fn leftovers_guard(&self, test: &Expression<'_>) -> Option<LeftoversGuard> {
-        self.current.map(|_| self.leftovers_outcomes(test))
+    pub(in crate::ts) fn leftovers_guard(&self, test: &Expression<'_>) -> LeftoversGuard {
+        self.leftovers_outcomes(test)
     }
 
     fn leftovers_outcomes(&self, test: &Expression<'_>) -> LeftoversGuard {
@@ -130,7 +54,9 @@ impl FlowIndex {
         use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
         let test = unwrap_ast(test);
         let (value, on_true) = match test {
-            Expression::Identifier(_) | Expression::StaticMemberExpression(_) => (test, false),
+            Expression::Identifier(_)
+            | Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_) => (test, false),
             Expression::UnaryExpression(expr) if expr.operator.is_not() => (&expr.argument, true),
             Expression::BinaryExpression(expr)
                 if matches!(expr.operator, StrictEquality | StrictInequality) =>
@@ -155,6 +81,13 @@ impl FlowIndex {
                 }
                 LeftoversSource::Field(self.request(&name(&member.object)?), mask)
             }
+            Expression::ComputedMemberExpression(member)
+                if member
+                    .static_property_name()
+                    .is_some_and(|key| key == "LastEvaluatedKey") =>
+            {
+                LeftoversSource::Cursor(self.request(&name(&member.object)?))
+            }
             _ => return None,
         };
         Some((source, on_true))
@@ -168,25 +101,27 @@ impl FlowIndex {
         }
     }
 
-    pub(in crate::ts) fn apply_leftovers_guard(
-        &mut self,
-        guard: Option<&LeftoversGuard>,
-        branch: bool,
-    ) {
-        let Some(guard) = guard else {
-            return;
-        };
+    pub(in crate::ts) fn apply_leftovers_guard(&mut self, guard: &LeftoversGuard, branch: bool) {
         let outcome = if branch {
             &guard.when_true
         } else {
             &guard.when_false
         };
-        if let (Some(sources), Some(paths)) = (outcome, self.batch_paths()) {
-            for source in sources {
-                match source {
-                    LeftoversSource::Alias(source) => paths.no_leftovers(source),
-                    LeftoversSource::Field(source, field) => {
-                        paths.no_leftovers_field(source, *field)
+        for source in outcome.iter().flatten() {
+            match source {
+                LeftoversSource::Cursor((id, _)) => {
+                    if let Some(crate::flow_index::Binding::Call(call)) = self.binding(id) {
+                        self.mutations.entry(call).or_default().cursor_absent = true;
+                    }
+                }
+                LeftoversSource::Alias(source) => {
+                    if let Some(paths) = self.batch_paths() {
+                        paths.no_leftovers(source);
+                    }
+                }
+                LeftoversSource::Field(source, field) => {
+                    if let Some(paths) = self.batch_paths() {
+                        paths.no_leftovers_field(source, *field);
                     }
                 }
             }

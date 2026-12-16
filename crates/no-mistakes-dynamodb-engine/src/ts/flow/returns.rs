@@ -42,7 +42,7 @@ impl FlowIndex {
         // Each property keeps the binding it captured, but later properties
         // may have mutated the object behind that binding.
         self.reconcile_computed_cursors(properties.values());
-        let forwarded_responses = self.intact_returned_responses(properties.values());
+        let forwarded_responses = self.responses_without_known_cursor_loss(properties.values());
         for property in properties.into_values() {
             self.record_returned_property(property, may_supply_cursor, &forwarded_responses);
         }
@@ -170,7 +170,7 @@ impl FlowIndex {
                 let Some(state) = self.mutations.get(&key) else {
                     return;
                 };
-                if state.read & CURSOR != 0 || state.attempted_cursor_read {
+                if state.read & CURSOR != 0 || state.attempted_cursor_read || state.cursor_absent {
                     return;
                 }
                 let response = self.calls.entry(key).or_default();

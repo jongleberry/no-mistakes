@@ -55,3 +55,19 @@ export async function returnsIntactPageWithItems() {
   const original = await client.send(primary);
   return { page: original, items: original.Items };
 }
+
+export async function deletesMetadataFromSelectedPage(includeCount) {
+  const original = await client.send(primary);
+  let selected = original;
+  !original.Count && (selected = await client.send(fallback));
+  delete selected[includeCount ? "Count" : "ScannedCount"];
+  return { page: original, items: original.Items };
+}
+
+export async function deletesUnknownKeyFromSelectedPage(key) {
+  const original = await client.send(primary);
+  let selected = original;
+  !original.Count && (selected = await client.send(fallback));
+  delete selected[key];
+  return { page: original, items: original.Items };
+}

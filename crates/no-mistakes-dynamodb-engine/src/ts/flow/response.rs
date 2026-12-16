@@ -35,9 +35,12 @@ impl FlowIndex {
         }
     }
 
-    fn computed(&self, expr: &Expression<'_>) -> u8 {
+    fn computed(&self, expr: &Expression<'_>) -> Option<u8> {
         match unwrap_ast(expr) {
-            Expression::StringLiteral(key) => mask(key.value.as_str().unwrap_or_default()),
+            Expression::StringLiteral(key) => Some(mask(key.value.as_str().unwrap_or_default())),
+            Expression::ConditionalExpression(expr) => {
+                Some(self.computed(&expr.consequent)? | self.computed(&expr.alternate)?)
+            }
             Expression::Identifier(id) => match self
                 .scopes
                 .iter()
@@ -46,18 +49,20 @@ impl FlowIndex {
                 .copied()
                 .flatten()
             {
-                Some(Binding::PropertyKey(field)) => field,
-                _ => CURSOR | KEYS | ITEMS,
+                Some(Binding::PropertyKey(field)) => Some(field),
+                _ => None,
             },
-            _ => CURSOR | KEYS | ITEMS,
+            _ => None,
         }
     }
 
-    fn remove(&mut self, object: &Expression<'_>, fields: u8) {
+    fn remove(&mut self, object: &Expression<'_>, fields: Option<u8>) {
+        let known_target = fields.is_some();
+        let fields = fields.unwrap_or(CURSOR | KEYS | ITEMS);
         let binding = name(object).and_then(|id| self.binding(&id));
         if let Some(binding @ Binding::ResponseAlternatives(_)) = binding {
             if fields & CURSOR != 0 {
-                self.strip_joined_cursor(binding);
+                self.strip_joined_cursor(binding, known_target);
             }
         }
         if let Some(Binding::Call(key)) = binding {
@@ -67,6 +72,7 @@ impl FlowIndex {
             let state = self.mutations.entry(key).or_default();
             state.removed |= fields & !state.read;
             state.stripped |= fields;
+            state.cursor_absent &= fields & CURSOR == 0;
             if state.pending_items {
                 self.calls.entry(key).or_default().loss.unread |= state.removed & CURSOR;
             }
@@ -77,7 +83,7 @@ impl FlowIndex {
         match unwrap_ast(expr) {
             Expression::StaticMemberExpression(m) => {
                 self.visit_expression(&m.object);
-                self.remove(&m.object, mask(&m.property.name));
+                self.remove(&m.object, Some(mask(&m.property.name)));
             }
             Expression::ComputedMemberExpression(m) => {
                 self.visit_expression(&m.object);
@@ -98,7 +104,7 @@ impl FlowIndex {
             _ => return false,
         };
         self.visit_expression(object);
-        let fields = computed.map_or(field, |key| {
+        let fields = computed.map_or(Some(field), |key| {
             self.visit_expression(key);
             self.computed(key)
         });

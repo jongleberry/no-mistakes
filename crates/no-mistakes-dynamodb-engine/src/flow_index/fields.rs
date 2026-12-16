@@ -29,6 +29,8 @@ pub(crate) struct Fields {
     pub removed: u8,
     pub stripped: u8,
     pub possible_cursor_strip: bool,
+    pub known_cursor_target: bool,
+    pub cursor_absent: bool,
     pub attempted_cursor_read: bool,
     /// Some path consumed items without reading the corresponding cursor yet.
     pub pending_items: bool,
@@ -40,6 +42,8 @@ impl Fields {
         self.removed |= other.removed;
         self.stripped |= other.stripped;
         self.possible_cursor_strip |= other.possible_cursor_strip;
+        self.known_cursor_target |= other.known_cursor_target;
+        self.cursor_absent &= other.cursor_absent;
         self.attempted_cursor_read &= other.attempted_cursor_read;
         self.pending_items |= other.pending_items;
     }

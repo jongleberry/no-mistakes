@@ -81,7 +81,6 @@ struct ExitFrame {
 /// Loop facts are keyed separately so a deferred paginator uses its consumer's bounds.
 #[derive(Default)]
 pub(crate) struct FlowIndex {
-    pub branch_test: bool,
     pub function_base: usize,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,

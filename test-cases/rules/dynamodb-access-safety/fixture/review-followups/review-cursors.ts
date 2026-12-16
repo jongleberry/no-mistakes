@@ -364,3 +364,15 @@ export async function maySkipComputedCursorInspection(force) {
   if (force || !page["LastEvaluatedKey"]) return page.Items;
   return page;
 }
+
+export async function mayReturnItemsAfterCheckingCursor(force) {
+  const page = await client.send(primary);
+  if (!page["LastEvaluatedKey"] || force) return page.Items;
+  return page;
+}
+
+export async function returnsItemsOnlyWhenCursorIsPresent() {
+  const page = await client.send(primary);
+  if (page["LastEvaluatedKey"]) return page.Items;
+  return page;
+}

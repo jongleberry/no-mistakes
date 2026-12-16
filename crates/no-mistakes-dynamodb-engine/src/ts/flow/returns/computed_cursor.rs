@@ -21,7 +21,7 @@ impl FlowIndex {
         items
     }
 
-    pub(super) fn intact_returned_responses<'a>(
+    pub(super) fn responses_without_known_cursor_loss<'a>(
         &self,
         properties: impl Iterator<Item = &'a ReturnProperty>,
     ) -> FxHashSet<usize> {
@@ -34,9 +34,7 @@ impl FlowIndex {
                 };
                 self.mutations
                     .get(&call)
-                    .is_none_or(|state| {
-                        !state.possible_cursor_strip && state.stripped & CURSOR == 0
-                    })
+                    .is_none_or(|state| !state.known_cursor_target && state.stripped & CURSOR == 0)
                     .then_some(call)
             })
             .collect()

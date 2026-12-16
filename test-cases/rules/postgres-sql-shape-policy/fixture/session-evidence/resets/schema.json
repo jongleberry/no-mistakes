@@ -4,6 +4,7 @@
   "schema": "public",
   "searchPathEvidence": {
     "pg_catalog": [],
+    "pg_temp": [],
     "analyst": [
       "items",
       "b",

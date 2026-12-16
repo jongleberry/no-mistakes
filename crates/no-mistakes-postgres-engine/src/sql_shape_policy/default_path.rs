@@ -27,6 +27,13 @@ pub(super) fn default_input<'a>(
         if pending.presence.get(&name) == Some(&Presence::Absent)
             || (local == Some(&Presence::Absent) && !pending.presence.contains_key(&name))
         {
+            // A surviving view occupies the slot but has no base-table column proof.
+            if pending
+                .views
+                .contains(&no_mistakes_postgres_sql::decoded_parts(&name))
+            {
+                return None;
+            }
             continue;
         }
         if let Some(input) = catalog.bounded_relation(&name) {

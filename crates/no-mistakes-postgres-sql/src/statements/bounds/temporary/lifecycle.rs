@@ -5,7 +5,6 @@ use super::{state, TemporaryRelations};
 use crate::idents::ident_key;
 pub(super) use alter_table::partition_relation;
 use sqlparser::ast::{ContextModifier, ObjectType, Reset, Set, Statement};
-
 impl TemporaryRelations {
     pub(super) fn lifecycle(
         &mut self,
@@ -75,6 +74,7 @@ impl TemporaryRelations {
             } => {
                 self.state = super::state::State {
                     pending_ddl: std::mem::take(&mut self.state.pending_ddl),
+                    physical_views: std::mem::take(&mut self.state.physical_views),
                     retain_uncertain_shadows: self.state.retain_uncertain_shadows,
                     ..super::state::State::default()
                 };

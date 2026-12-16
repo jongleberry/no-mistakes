@@ -59,6 +59,7 @@ pub struct PendingChange {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PendingDdl {
+    pub views: std::collections::BTreeSet<Vec<String>>,
     pub restored_default: bool,
     pub implicit_path: bool,
     pub changes: Arc<Vec<PendingChange>>,

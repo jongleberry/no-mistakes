@@ -20,7 +20,7 @@ impl TemporaryRelations {
         let mut guarded_create = false;
         let creates_table = matches!(statement, Statement::CreateTable(_));
         if let Statement::CreateTable(table) = statement {
-            if table.temporary {
+            if table.temporary || super::temporary_name(&table.name) {
                 return;
             }
             if table.if_not_exists {

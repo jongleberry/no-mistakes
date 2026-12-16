@@ -1,12 +1,14 @@
-use super::{collect_awaited_calls, JoinScan};
+use super::JoinScan;
 use crate::extract::extract_held_client_release::{call_before_release, release_statement};
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AwaitExpression, Expression, ForOfStatement, FunctionBody,
+    ArrowFunctionExpression, AwaitExpression, BindingIdentifier, ForOfStatement, FunctionBody,
     IfStatement, ReturnStatement, Statement, VariableDeclaration, YieldExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
+use oxc_syntax::scope::{ScopeFlags, ScopeId};
+use std::cell::Cell;
 
 // A different arm can reach the next poll with the same checkout. Only
 // exclude an adjacent release when flow closed this checkout at that site.
@@ -23,7 +25,19 @@ fn note_releases(statements: &[Statement<'_>], releases: &mut FxHashSet<(u32, u3
     }
 }
 
-impl<'a> Visit<'a> for JoinScan {
+impl<'a> Visit<'a> for JoinScan<'a> {
+    fn enter_scope(&mut self, _: ScopeFlags, _: &Cell<Option<ScopeId>>) {
+        self.returns.enter();
+    }
+
+    fn leave_scope(&mut self) {
+        self.returns.leave();
+    }
+
+    fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
+        self.returns.shadow(id.name.as_str());
+    }
+
     fn visit_function_body(&mut self, _: &FunctionBody<'a>) {}
 
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
@@ -67,35 +81,18 @@ impl<'a> Visit<'a> for JoinScan {
     }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        walk::walk_variable_declaration(self, decl);
         if decl.kind.is_const() {
             for item in &decl.declarations {
-                if let Some(init) = &item.init {
-                    collect_awaited_calls(init, self.promise_is_global, &mut self.produced);
-                }
+                self.returns
+                    .save(item, self.promise_is_global, &mut self.produced);
             }
         }
-        walk::walk_variable_declaration(self, decl);
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
-        // An async return adopts the saved promise or its chained result
-        // even when the caller never writes an explicit await.
         if let Some(value) = &stmt.argument {
-            let adopts = match value.get_inner_expression() {
-                Expression::Identifier(_) => true,
-                Expression::CallExpression(call) => {
-                    call.callee.as_member_expression().is_some_and(|member| {
-                        matches!(
-                            member.static_property_name().and_then(|name| name.as_str()),
-                            Some("then" | "catch" | "finally")
-                        )
-                    })
-                }
-                _ => false,
-            };
-            if adopts {
-                self.suspensions.push(value.span().end - 1);
-            }
+            self.returns.record(value, self.promise_is_global);
         }
         walk::walk_return_statement(self, stmt);
     }

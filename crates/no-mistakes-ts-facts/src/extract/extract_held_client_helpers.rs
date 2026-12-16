@@ -56,20 +56,18 @@ pub(super) fn collect_awaited_calls(
     }
 }
 
-fn collect_promise_combinator_calls(call: &CallExpression<'_>, out: &mut FxHashSet<(u32, u32)>) {
+pub(super) fn promise_combinator(call: &CallExpression<'_>) -> bool {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return;
+        return false;
     };
-    if !matches!(
+    matches!(
         member.property.name.as_str(),
         "all" | "allSettled" | "any" | "race"
-    ) {
-        return;
-    }
-    if !matches!(
-        unwrap_ts_wrappers(&member.object),
-        Expression::Identifier(id) if id.name == "Promise"
-    ) {
+    ) && matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(id) if id.name == "Promise")
+}
+
+fn collect_promise_combinator_calls(call: &CallExpression<'_>, out: &mut FxHashSet<(u32, u32)>) {
+    if !promise_combinator(call) {
         return;
     }
     let Some(first_arg) = call.arguments.first().and_then(|arg| arg.as_expression()) else {

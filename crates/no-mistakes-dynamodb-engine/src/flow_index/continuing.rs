@@ -56,6 +56,13 @@ impl FlowIndex {
                     reaching.entry(id.clone()).or_insert(*value);
                 }
             }
+            // A write before the exit block shadows an enclosing pending copy.
+            let scope = &self.loops[&at];
+            for id in scope.writes.keys() {
+                reaching
+                    .entry(id.clone())
+                    .or_insert_with(|| scope.copies.get(id).copied().unwrap_or(Binding::Written));
+            }
             if at == key {
                 break;
             }

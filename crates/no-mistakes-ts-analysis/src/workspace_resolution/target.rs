@@ -139,6 +139,12 @@ impl IndexedWorkspaceMap {
                     PackageTarget::Selected(raw) => mapped_path(raw, capture),
                     _ => None,
                 })
+                // CommonJS converts imports redirects to file paths. A builtin
+                // produces a node: URL, which only the ESM loader accepts here.
+                .filter(|target| {
+                    load != WorkspaceLoadKind::Require
+                        || !crate::ts_resolver::is_bare_node_builtin(target)
+                })
                 .and_then(|target| external_package_name(&target))
                 .is_some_and(|name| self.package_by_name(&name).is_none())
     }

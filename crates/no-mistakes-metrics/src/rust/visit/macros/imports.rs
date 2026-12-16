@@ -19,7 +19,7 @@ pub(super) enum Resolution {
 #[derive(Default)]
 struct Scope {
     module: bool,
-    imports: Vec<(String, Known)>,
+    imports: Vec<(String, Option<Known>)>,
     macros: Vec<String>,
 }
 
@@ -70,34 +70,37 @@ impl MacroImports {
     }
 
     pub(super) fn resolve(&self, name: &str) -> Resolution {
-        let imported = |scope: &&Scope| scope.imports.iter().any(|(local, _)| local == name);
         // An import is visible in nested blocks but not in child modules.
-        let mut visible = None;
+        let mut visible: Vec<Vec<Option<Known>>> = Vec::new();
         for scope in self.0.iter().rev() {
-            if imported(&scope) {
-                visible = Some(scope);
-                break;
+            let kinds: Vec<_> = scope
+                .imports
+                .iter()
+                .filter(|(local, _)| local == name)
+                .map(|(_, kind)| *kind)
+                .collect();
+            if !kinds.is_empty() {
+                visible.push(kinds);
             }
             if scope.module {
                 break;
             }
         }
-        let Some(scope) = visible else {
+        // Without a recognized import the name is an ordinary macro.
+        if !visible.iter().flatten().any(Option::is_some) {
             return Resolution::Unbound;
-        };
+        }
         if self.0.iter().any(|s| s.macros.iter().any(|m| m == name)) {
             return Resolution::Ambiguous;
         }
-        let mut kinds = scope
-            .imports
-            .iter()
-            .filter(|(local, _)| local == name)
-            .map(|(_, kind)| *kind);
-        let first = kinds.next().expect("name was imported");
-        if kinds.all(|kind| kind == first) {
-            Resolution::Known(first)
-        } else {
-            Resolution::Ambiguous
+        // The innermost import wins; an unrecognized one over a recognized
+        // import, or two different ones, cannot be resolved.
+        let innermost = &visible[0];
+        match innermost[0] {
+            Some(first) if innermost.iter().all(|kind| *kind == Some(first)) => {
+                Resolution::Known(first)
+            }
+            _ => Resolution::Ambiguous,
         }
     }
 }
@@ -148,9 +151,9 @@ impl Scope {
 
     fn leaf(&mut self, prefix: &[String], name: &syn::Ident, local: &syn::Ident) {
         let kind = match (prefix, name.to_string().as_str()) {
-            ([krate], "json") if krate == "serde_json" => Known::Json,
-            ([krate], "select") if krate == "tokio" => Known::Select,
-            _ => return,
+            ([krate], "json") if krate == "serde_json" => Some(Known::Json),
+            ([krate], "select") if krate == "tokio" => Some(Known::Select),
+            _ => None,
         };
         self.imports.push((local.to_string(), kind));
     }

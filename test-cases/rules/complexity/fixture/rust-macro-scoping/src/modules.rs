@@ -49,3 +49,11 @@ fn local_shadow(ok: bool) -> i32 {
     }
     json!({"value": if ok { 1 } else { 2 }})
 }
+
+fn rebound(ok: bool) -> i32 {
+    use serde_json::json;
+    {
+        use other::json;
+        json!({"value": if ok { 1 } else { 2 }})
+    }
+}

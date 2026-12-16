@@ -1,0 +1,7 @@
+unanalyzable: advise
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      schemaPath: ./schema.json
+      warnings: ignore

@@ -1,8 +1,9 @@
+mod batch;
+
 use crate::facts::{
-    DynamoBatchUnprocessedState as Batch, DynamoOpKind, DynamoOperationFact,
-    DynamoPaginationState as Pagination, DynamoRetryState as Retry, StaticValue,
+    DynamoOpKind, DynamoOperationFact, DynamoPaginationState as Pagination,
+    DynamoRetryState as Retry, StaticValue,
 };
-use crate::flow_index::batch_paths::BatchProof;
 use crate::flow_index::{Binding, FlowIndex, Loop, Response};
 
 pub(crate) fn has_any(text: &str, patterns: &[&str]) -> bool {
@@ -10,13 +11,6 @@ pub(crate) fn has_any(text: &str, patterns: &[&str]) -> bool {
 }
 
 impl FlowIndex {
-    fn batch_proof(&self, scope: &Loop, response: &Response, call: usize) -> Option<BatchProof> {
-        match response.requests.as_slice() {
-            [Some(request)] => scope.batch_paths.proof(self, call, request),
-            _ => None,
-        }
-    }
-
     pub fn classify(
         &self,
         fact: &mut DynamoOperationFact,
@@ -72,58 +66,6 @@ impl FlowIndex {
         }
         if fact.in_loop && scope.retry {
             fact.retry = retry(scope);
-        }
-    }
-
-    fn classify_batch(
-        &self,
-        fact: &mut DynamoOperationFact,
-        response: &Response,
-        call: usize,
-        scope: &Loop,
-        returned: bool,
-        (lost, stripped): (bool, bool),
-    ) -> Batch {
-        let dropped = response.batch_lost
-            || (response.chunk_request && scope.batch_paths.drops_leftovers(call));
-        let returned = if response.chunk_request {
-            (returned || response.returned || response.batch_forwarded) && !dropped
-        } else {
-            returned && !(fact.in_loop && stripped)
-        };
-        if returned {
-            Batch::ReturnedToCaller
-        } else if lost
-            || !response.unprocessed
-            || (response.chunk_request && response.batch_stripped)
-        {
-            Batch::Discarded
-        } else if !fact.in_loop {
-            Batch::Unknown
-        } else if let Some(proof) = self.batch_proof(scope, response, call) {
-            match proof {
-                BatchProof::Subset { backoff } => {
-                    fact.retry = retry_with_backoff(scope, backoff);
-                    Batch::HandledOnlyUnprocessed
-                }
-                BatchProof::Unproven => {
-                    fact.retry = Retry::Unknown;
-                    Batch::Unknown
-                }
-                BatchProof::FullBatch => {
-                    fact.retry = Retry::RetryingFullBatch;
-                    Batch::RetriedFullBatch
-                }
-            }
-        } else if response.subset_retry(scope, call) {
-            fact.retry = retry(scope);
-            Batch::HandledOnlyUnprocessed
-        } else if response.full_batch(scope, call) {
-            fact.retry = Retry::RetryingFullBatch;
-            Batch::RetriedFullBatch
-        } else {
-            // A helper or alias may transform the subset before the next send.
-            Batch::Unknown
         }
     }
 }

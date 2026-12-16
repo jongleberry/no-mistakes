@@ -79,22 +79,23 @@ fn merge_command_input(a: Option<&StaticExpr>, b: Option<&StaticExpr>) -> Option
     let mut entries = vec![ObjectEntry::DynamicSpread];
     if let (Some(oa), Some(ob)) = (a, b) {
         for &key in SHARED_SCALAR_FIELDS {
-            if let (Some(Some(va)), Some(Some(vb))) =
-                (prop_or_absent(oa, key), prop_or_absent(ob, key))
-            {
-                if va == vb && !matches!(va, StaticExpr::Dynamic) {
-                    entries.push(ObjectEntry::Prop(key.to_owned(), va.clone()));
+            let value = match (prop_or_absent(oa, key), prop_or_absent(ob, key)) {
+                (Some(Some(a)), Some(Some(b))) if a == b && !matches!(a, StaticExpr::Dynamic) => a,
+                (Some(None), Some(None)) if key == "IndexName" => &StaticExpr::Undefined,
+                (Some(a), Some(b))
+                    if key == "ConsistentRead"
+                        && [a, b].iter().all(|value| {
+                            matches!(
+                                value,
+                                None | Some(StaticExpr::Undefined | StaticExpr::Bool(false))
+                            )
+                        }) =>
+                {
+                    &StaticExpr::Undefined
                 }
-            }
-        }
-        if let (Some(None), Some(None)) = (
-            prop_or_absent(oa, "IndexName"),
-            prop_or_absent(ob, "IndexName"),
-        ) {
-            entries.push(ObjectEntry::Prop(
-                "IndexName".to_owned(),
-                StaticExpr::Undefined,
-            ));
+                _ => continue,
+            };
+            entries.push(ObjectEntry::Prop(key.to_owned(), value.clone()));
         }
         match (
             prop_or_absent(oa, "ExpressionAttributeNames"),

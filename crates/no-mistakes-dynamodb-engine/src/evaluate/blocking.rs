@@ -103,6 +103,11 @@ fn check_batch_and_retry(
     }
 
     match fact.unprocessed {
+        DynamoBatchUnprocessedState::Discarded if fact.unproven_counted_retry => emit(
+            "discarded-unprocessed-items",
+            fact.line,
+            "Cannot verify that the counted loop retries UnprocessedKeys/UnprocessedItems after its update; return the leftovers or retry only those entries in a bounded backoff loop.".to_owned(),
+        ),
         DynamoBatchUnprocessedState::Discarded => emit(
             "discarded-unprocessed-items",
             fact.line,

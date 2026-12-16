@@ -149,3 +149,54 @@ fn dynamodb_access_safety_check_json_snapshot() {
     assert_eq!(reports["ts-pass"]["exitCode"], 0);
     assert_eq!(reports["rust-pass"]["exitCode"], 0);
 }
+
+#[test]
+fn dynamodb_access_safety_followups_check_json_snapshot() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture");
+    let cursor = fixtures.join("conditional-cursor");
+    let consistency = fixtures.join("gsi-consistency");
+    let retry = fixtures.join("retry-loop-exit");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "dynamodb_access_safety_followups",
+        &[
+            (
+                "conditional-cursor",
+                cursor.clone(),
+                cursor.join(".no-mistakes.yml"),
+            ),
+            (
+                "gsi-report",
+                consistency.clone(),
+                consistency.join("report.yml"),
+            ),
+            (
+                "gsi-advise",
+                consistency.clone(),
+                consistency.join("advise.yml"),
+            ),
+            (
+                "gsi-ignore",
+                consistency.clone(),
+                consistency.join("ignore.yml"),
+            ),
+            (
+                "retry-loop-exit",
+                retry.clone(),
+                retry.join(".no-mistakes.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+
+    for label in [
+        "conditional-cursor",
+        "gsi-report",
+        "gsi-advise",
+        "gsi-ignore",
+        "retry-loop-exit",
+    ] {
+        assert_eq!(reports[label]["exitCode"], 1, "{label}");
+    }
+}

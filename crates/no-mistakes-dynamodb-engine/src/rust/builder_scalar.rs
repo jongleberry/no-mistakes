@@ -128,9 +128,12 @@ pub(super) fn apply_scalar_setter(
             fact.consistent_read = first
                 .and_then(eval_rust_bool)
                 .map_or(StaticValue::Unknown, StaticValue::Known);
+            fact.consistent_read_uncertain = fact.consistent_read.known().is_none();
         }
         "set_consistent_read" => {
-            fact.consistent_read = match eval_rust_opt(first, eval_rust_bool) {
+            let value = eval_rust_opt(first, eval_rust_bool);
+            fact.consistent_read_uncertain = matches!(value, OptEval::Dynamic);
+            fact.consistent_read = match value {
                 OptEval::Some(b) => StaticValue::Known(b),
                 OptEval::None | OptEval::Dynamic => StaticValue::Unknown,
             };

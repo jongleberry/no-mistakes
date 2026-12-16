@@ -1,0 +1,279 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conditional-cursor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pages.ts",
+          "line": 11,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "pages.ts",
+          "line": 23,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "pages.ts",
+          "line": 41,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(query);",
+          "target": "dropped-continuation-token"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "gsi-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "query.rs",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.rs",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.rs",
+          "line": 62,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 12,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: flag }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...options, ...indexed }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 44,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(uncertain);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.rs",
+          "line": 23,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.ts",
+          "line": 13,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: true }));",
+          "target": "gsi-strong-read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "gsi-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.rs",
+          "line": 23,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.ts",
+          "line": 13,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: true }));",
+          "target": "gsi-strong-read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "gsi-report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.rs",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.rs",
+          "line": 23,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.rs",
+          "line": 5,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.rs",
+          "line": 62,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": ".query()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 12,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: flag }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 13,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `by-customer` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...indexed, ConsistentRead: true }));",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "query.ts",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(new QueryCommand({ ...options, ...indexed }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "query.ts",
+          "line": 44,
+          "message": "Cannot verify dynamodb-access-safety: unresolved ConsistentRead on a Global Secondary Index. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await client.send(uncertain);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "retry-loop-exit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "retry.ts",
+          "line": 17,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 25,
+          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 33,
+          "message": "Cannot verify that the counted loop retries UnprocessedKeys/UnprocessedItems after its update; return the leftovers or retry only those entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 41,
+          "message": "Cannot verify that the counted loop retries UnprocessedKeys/UnprocessedItems after its update; return the leftovers or retry only those entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 9,
+          "message": "Cannot verify that the counted loop retries UnprocessedKeys/UnprocessedItems after its update; return the leftovers or retry only those entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

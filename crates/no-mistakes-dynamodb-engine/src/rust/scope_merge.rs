@@ -89,6 +89,10 @@ pub(super) fn merge_local_builder(
     fact.index_name_specified &= new_fact.index_name_specified;
     fact.index_name_uncertain |= new_fact.index_name_uncertain
         || (ex_fact.index_name_specified != new_fact.index_name_specified);
+    fact.consistent_read_uncertain |= new_fact.consistent_read_uncertain
+        || (fact.consistent_read != new_fact.consistent_read
+            && [&fact.consistent_read, &new_fact.consistent_read]
+                .contains(&&StaticValue::Known(true)));
     keep_if_eq(&mut fact.consistent_read, &new_fact.consistent_read);
     keep_if_eq(
         &mut fact.key_condition_expression,

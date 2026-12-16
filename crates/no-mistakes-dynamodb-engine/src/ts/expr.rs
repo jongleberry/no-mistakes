@@ -60,6 +60,7 @@ fn reset_fact_fields(fact: &mut DynamoOperationFact, written_attrs: &mut BTreeSe
     fact.index_name_specified = false;
     fact.index_name_uncertain = true;
     fact.consistent_read = StaticValue::Unknown;
+    fact.consistent_read_uncertain = true;
     fact.key_condition_expression = StaticValue::Unknown;
     fact.filter_expression = StaticValue::Unknown;
     fact.expression_attribute_names.clear();
@@ -91,6 +92,8 @@ fn apply_scalar_field(key: &str, val: &StaticExpr, fact: &mut DynamoOperationFac
             }
         }
         "ConsistentRead" => {
+            fact.consistent_read_uncertain =
+                !matches!(val, StaticExpr::Bool(_) | StaticExpr::Undefined);
             fact.consistent_read = match val {
                 StaticExpr::Bool(b) => StaticValue::Known(*b),
                 _ => StaticValue::Unknown,

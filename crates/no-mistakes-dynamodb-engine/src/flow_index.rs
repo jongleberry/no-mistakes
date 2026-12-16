@@ -3,6 +3,8 @@ pub(crate) mod batch_paths;
 mod continuing;
 mod fields;
 
+pub(crate) use fields::Fields;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,9 +36,16 @@ pub(crate) struct Response {
     pub cursor: Option<Request>,
 }
 
+pub(crate) struct CountedUpdate {
+    pub request: Request,
+    pub restores_original: bool,
+}
+
 #[derive(Default)]
 pub(crate) struct Loop {
     pub batch_paths: batch_paths::BatchPaths,
+    pub exits_after_update: bool,
+    pub counted_update: Option<CountedUpdate>,
     parent: Option<usize>,
     carried: Vec<(usize, FxHashMap<Request, Binding>)>,
     break_writes: FxHashMap<Request, Binding>,

@@ -1,6 +1,17 @@
 use super::options::{table_covered, DynamodbAccessSafetyOptions};
 use crate::facts::{DynamoOpKind, DynamoOperationFact};
-use crate::schema::DynamoSchema;
+use crate::schema::{DynamoIndexKind, DynamoSchema};
+
+pub(super) fn unresolved_gsi_consistency(
+    fact: &DynamoOperationFact,
+    schema: Option<&DynamoSchema>,
+) -> bool {
+    fact.consistent_read_uncertain
+        && matches!(
+            schema.and_then(|s| s.resolve_index(fact.table.known()?, fact.index_name.known()?)),
+            Some((DynamoIndexKind::Gsi, _))
+        )
+}
 
 pub(super) fn unresolved_input(
     fact: &DynamoOperationFact,

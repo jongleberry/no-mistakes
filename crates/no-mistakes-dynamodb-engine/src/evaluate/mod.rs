@@ -55,6 +55,9 @@ pub fn evaluate_facts(
             unresolved(line, "DynamoDB send receiver or command");
         }
         for fact in &file.operations {
+            if unresolved::unresolved_gsi_consistency(fact, schema) {
+                unresolved(fact.line, "ConsistentRead on a Global Secondary Index");
+            }
             if let Some(input) = unresolved::unresolved_input(fact, schema, options) {
                 unresolved(fact.line, input);
             }

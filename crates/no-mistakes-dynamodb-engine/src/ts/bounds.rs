@@ -1,3 +1,5 @@
+mod counted_update;
+
 use super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{Expression, ForStatement, Statement};
@@ -108,6 +110,7 @@ impl FlowIndex {
             self.with_cleanup(stmt.span, |flow| flow.visit_expression(update));
         }
         self.finish_loop(&stmt.body, stmt.test.as_ref(), stmt.update.as_ref());
+        self.record_counted_update(stmt);
         self.current = outer;
         self.pop();
     }

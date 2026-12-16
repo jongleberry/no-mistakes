@@ -1,6 +1,8 @@
+use super::super::literals::unwrap_ast;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{IfStatement, Statement};
+use oxc_ast::ast::{ConditionalExpression, Expression, IfStatement, LogicalExpression, Statement};
 use oxc_ast_visit::Visit;
+use oxc_syntax::operator::LogicalOperator;
 
 impl FlowIndex {
     fn arm<'a>(&mut self, stmt: &Statement<'a>) {
@@ -18,7 +20,7 @@ impl FlowIndex {
         self.arm(&stmt.consequent);
         let consequent = self.batch_switch(incoming);
         self.apply_leftovers_guard(guard.as_ref(), false);
-        let mut then_state = std::mem::replace(&mut self.mutations, before);
+        let then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
@@ -31,6 +33,57 @@ impl FlowIndex {
         if then_returns {
             return;
         }
+        self.join_mutations(then_state);
+    }
+
+    pub(super) fn visit_logical_arms<'a>(&mut self, expr: &LogicalExpression<'a>) {
+        self.visit_expression(&expr.left);
+        let runs_right = match unwrap_ast(&expr.left) {
+            Expression::BooleanLiteral(value) => Some(match expr.operator {
+                LogicalOperator::And => value.value,
+                LogicalOperator::Or => !value.value,
+                LogicalOperator::Coalesce => false,
+            }),
+            Expression::NullLiteral(_) => Some(expr.operator != LogicalOperator::And),
+            _ => None,
+        };
+        match runs_right {
+            Some(true) => self.visit_expression(&expr.right),
+            Some(false) => {}
+            None => {
+                let skipped = self.mutations.clone();
+                let skipped_batch = self.batch_entry();
+                self.visit_expression(&expr.right);
+                self.batch_join(skipped_batch);
+                self.join_mutations(skipped);
+            }
+        }
+    }
+
+    pub(super) fn visit_conditional_arms<'a>(&mut self, expr: &ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+        if let Expression::BooleanLiteral(test) = unwrap_ast(&expr.test) {
+            self.visit_expression(if test.value {
+                &expr.consequent
+            } else {
+                &expr.alternate
+            });
+            return;
+        }
+        let before = self.mutations.clone();
+        let incoming = self.batch_entry();
+        self.visit_expression(&expr.consequent);
+        let consequent = self.batch_switch(incoming);
+        let then_state = std::mem::replace(&mut self.mutations, before);
+        self.visit_expression(&expr.alternate);
+        self.batch_join(consequent);
+        self.join_mutations(then_state);
+    }
+
+    fn join_mutations(
+        &mut self,
+        mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
+    ) {
         // Absent entries represent paths with no reads or writes.
         for (key, state) in &mut self.mutations {
             state.join(then_state.remove(key).unwrap_or_default());

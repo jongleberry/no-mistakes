@@ -1,6 +1,10 @@
 import { DynamoDBClient, QueryCommand, BatchWriteItemCommand } from "@aws-sdk/client-dynamodb";
 const client = new DynamoDBClient({});
-const query = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+const query = new QueryCommand({
+  TableName: "orders",
+  KeyConditionExpression: "pk = :pk",
+  ExpressionAttributeValues: { ":pk": { S: "order-1" } },
+});
 
 export async function summary(summaryOnly) {
   const page = await client.send(query);

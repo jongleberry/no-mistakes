@@ -49,6 +49,8 @@ pub struct DynamoOperationFact {
     #[serde(skip)]
     pub index_name_uncertain: bool,
     pub consistent_read: StaticValue<bool>,
+    #[serde(skip)]
+    pub consistent_read_uncertain: bool,
     pub key_condition_expression: StaticValue<String>,
     pub filter_expression: StaticValue<String>,
     pub expression_attribute_names: BTreeMap<String, String>,
@@ -70,6 +72,8 @@ pub struct DynamoOperationFact {
     pub post_read_filter: bool,
     pub pagination: DynamoPaginationState,
     pub unprocessed: DynamoBatchUnprocessedState,
+    #[serde(skip)]
+    pub unproven_counted_retry: bool,
     pub retry: DynamoRetryState,
     pub via_wrapper: Option<String>,
     pub unresolved_builder: bool,

@@ -19,7 +19,7 @@ pub(in super::super::super) fn has_tracked_temporary_tables(
     file: &SqlSchemaFileFacts,
     opts: &CompiledOptions,
 ) -> bool {
-    if super::permanent::has_moves(file) && transient::tracks_permanent(permanent, file, opts) {
+    if permanent.is_some() && transient::tracks_permanent(permanent, file, opts) {
         return true;
     }
     if !has_temporary_tables(file) {
@@ -75,8 +75,6 @@ impl<'a> TemporaryCursor<'a> {
             tables,
             temp_keys: BTreeSet::new(),
             columns: ColumnIndex {
-                // For moves, the permanent index is rebuilt at the query position,
-                // including any transient DDL that will later roll back.
                 live_permanent: (!super::permanent::has_moves(file)).then_some(live_permanent),
                 ..ColumnIndex::default()
             },
@@ -84,6 +82,12 @@ impl<'a> TemporaryCursor<'a> {
             tracked: Vec::new(),
             tracked_dirty: false,
         }
+    }
+
+    pub(in super::super::super) fn at_position(mut self) -> Self {
+        self.moves = true;
+        self.columns.live_permanent = None;
+        self
     }
 
     pub(in super::super::super) fn advance_before(&mut self, pos: (usize, usize)) {

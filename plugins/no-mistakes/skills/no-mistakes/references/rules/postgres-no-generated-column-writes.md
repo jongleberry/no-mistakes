@@ -1,5 +1,9 @@
 # `postgres-no-generated-column-writes`
 
+After `ALTER TABLE public.items SET SCHEMA archive`, a write to the generated
+`archive.items.created_at` can newly report. Omit the assignment and update
+the source column to let PostgreSQL compute the value.
+
 For positional `VALUES`, use bare `DEFAULT` in every row at a known generated
 slot. Omit trigger-maintained columns with an explicit column list. If a
 guarded drop can miss a table created on an ordered search path, qualify

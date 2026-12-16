@@ -7,7 +7,7 @@ mod possible_relations;
 pub(super) use possible_relations::invalidate as invalidate_possible_relation_dependencies;
 mod incoming;
 mod partitions;
-pub(super) use incoming::invalidate_matching_constraints;
+pub(super) use incoming::{incoming_by_target, invalidate_matching_constraints};
 pub(super) use partitions::possible_partition_descendants;
 
 pub(super) fn invalidate_referencing_constraints(

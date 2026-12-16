@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/01.sql",
+          "import": "t.g",
+          "line": 8,
+          "message": "sql/01.sql:8: do not write generated column `t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.t SET g = now();",
+          "target": "g"
+        },
+        {
+          "file": "sql/01.sql",
+          "line": 4,
+          "message": "sql/01.sql:4: WHERE filters public.t.g, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.t WHERE g > now();",
+          "target": "g"
+        },
+        {
+          "file": "sql/01.sql",
+          "line": 5,
+          "message": "sql/01.sql:5: WHERE filters public.r.g, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.r WHERE g > now();",
+          "target": "g"
+        },
+        {
+          "file": "sql/01.sql",
+          "line": 6,
+          "message": "sql/01.sql:6: WHERE filters public.d.g, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.d WHERE g > now();",
+          "target": "g"
+        },
+        {
+          "file": "sql/02.sql",
+          "line": 5,
+          "message": "sql/02.sql:5: WHERE filters audit.t.g, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM audit.t WHERE g > now();",
+          "target": "g"
+        },
+        {
+          "file": "sql/03.sql",
+          "import": "items.created_at",
+          "line": 4,
+          "message": "sql/03.sql:4: do not write generated column `items.created_at`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE archive.items SET created_at = now();",
+          "target": "created_at"
+        },
+        {
+          "file": "sql/03.sql",
+          "line": 3,
+          "message": "sql/03.sql:3: WHERE filters archive.items.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM archive.items WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

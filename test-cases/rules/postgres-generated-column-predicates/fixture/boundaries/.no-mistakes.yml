@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: ["sql/**/*.sql"]
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      sqlInclude: ["sql/**/*.sql"]

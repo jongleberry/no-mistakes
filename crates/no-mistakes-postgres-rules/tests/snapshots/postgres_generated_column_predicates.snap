@@ -149,6 +149,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "temporary_derived"
         },
         {
+          "file": "sql/active-mutations.sql",
+          "line": 8,
+          "message": "sql/active-mutations.sql:8: WHERE filters public.mutation_items.public_derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT * FROM public.mutation_items WHERE public_derived = 'value';",
+          "target": "public_derived"
+        },
+        {
           "file": "sql/schema.sql",
           "line": 33,
           "message": "sql/schema.sql:33: WHERE filters scoped_items.derived, which is generated from lower(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",

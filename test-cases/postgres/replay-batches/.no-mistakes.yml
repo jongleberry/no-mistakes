@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [cascade.sql, rename.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      defaultSearchPath: [public]
+      sqlInclude: [rename.sql]
+      bannedShapes: [count-boolean-expression]

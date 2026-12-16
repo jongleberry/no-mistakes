@@ -96,6 +96,7 @@ pub(super) fn invalidate(
             );
         }
     }
+    let mut incoming = dependencies::incoming_by_target(state, affected.keys());
     for key in affected.keys() {
         let target = SqlQualifiedName {
             schema: Some(key.0.clone()),
@@ -114,7 +115,7 @@ pub(super) fn invalidate(
             REASON,
             at,
         );
-        dependencies::invalidate_referencing_constraints(state, Some(key.clone()), REASON, at);
+        incoming(state, key, REASON, at);
     }
     if !partition_roots.is_empty() {
         withhold_partition_trees(state, partition_roots, at, visited);

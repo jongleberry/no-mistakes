@@ -1,5 +1,9 @@
 # `postgres-generated-column-predicates`
 
+Keep migration filenames in execution order. A later move, rename or drop
+does not suppress an earlier predicate. After `SET SCHEMA archive`, check
+new findings on `archive.items.created_at` against the moved definition.
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement

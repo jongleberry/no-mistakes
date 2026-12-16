@@ -9,7 +9,11 @@ fn postgres_generated_column_predicates_external_extra_search_path_snapshot() {
     );
     assert_saved_fixture(
         "postgres_generated_column_predicates_external_extra_search_path",
-        &[("external_extra", root.clone(), root.join(".no-mistakes.yml"))],
+        &[(
+            "external_extra",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
     );
 }
 
@@ -116,7 +120,11 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
         ("history_drop", "history-drop", "sql.yml"),
         ("history_recreate", "history-recreate", "sql.yml"),
         ("history_same_file", "history-same-file", "sql.yml"),
-        ("creation_namespace", "creation-namespace", "creation-namespace.yml"),
+        (
+            "creation_namespace",
+            "creation-namespace",
+            "creation-namespace.yml",
+        ),
         ("prepared_reuse", "prepared-reuse", "prepared-reuse.yml"),
     ]
     .map(|(label, fixture, config)| {
@@ -137,4 +145,17 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
     stale.1 = stale_root.clone();
     stale.2 = stale_root.join("stale.yml");
     assert_saved_fixture("postgres_generated_column_predicates", &cases);
+}
+
+#[test]
+fn generated_column_file_boundaries_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-generated-column-predicates",
+        "fixture",
+        "boundaries",
+    );
+    assert_saved_fixture(
+        "generated_column_file_boundaries",
+        &[("boundaries", root.clone(), root.join(".no-mistakes.yml"))],
+    );
 }

@@ -61,6 +61,7 @@ impl TemporaryRelations {
                     let path = self.state.search_path.as_deref().unwrap_or_default();
                     let name = resolve(&pending.presence, path, name);
                     Arc::make_mut(&mut pending.parents).remove(&name);
+                    rename::index(&mut self.state.namesakes, &name);
                     Arc::make_mut(&mut pending.presence).insert(name, Presence::Absent);
                 }
             }
@@ -92,6 +93,7 @@ impl TemporaryRelations {
                     return;
                 }
                 let status = Presence::created(bare, table.if_not_exists, previous);
+                rename::index(&mut self.state.namesakes, &name);
                 let previous = presence.insert(name.clone(), status);
                 if !table.if_not_exists || previous == Some(Presence::Absent) {
                     Arc::make_mut(parents).insert(name, SqlParentLinks { local: true, edges });
@@ -107,7 +109,7 @@ impl TemporaryRelations {
                             let (To(new) | As(new)) = table_name;
                             let presence = Arc::make_mut(&mut pending.presence);
                             let new = destination(&name, object_name_identity(new));
-                            rename::candidates(presence, &name, &new, path);
+                            rename::candidates(&self.state.namesakes, presence, &name, &new, path);
                             let status = match (table.if_exists, presence.get(&name)) {
                                 (true, Some(Presence::Absent)) => continue,
                                 (true, None) => Presence::IfPresent(name.clone()),
@@ -120,6 +122,7 @@ impl TemporaryRelations {
                             }
                             rename(Arc::make_mut(parents), &name, &new);
                             presence.insert(name.clone(), Presence::Absent);
+                            rename::index(&mut self.state.namesakes, &new);
                             presence.insert(new, status);
                             continue;
                         }
@@ -188,3 +191,6 @@ fn destination(old: &str, new: String) -> String {
         None => new,
     }
 }
+
+#[cfg(test)]
+mod tests;

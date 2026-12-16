@@ -86,17 +86,34 @@ fn live_columns_internal<'a>(
 ) -> (LiveColumns, BTreeMap<&'a Path, BTreeMap<String, LiveEntry>>) {
     let mut tables: BTreeMap<String, LiveEntry> = BTreeMap::new();
     let mut prefixes = BTreeMap::new();
-    for file in schema {
-        tables.retain(|key, _| !key.starts_with("pg_temp."));
-        let moves = has_moves(file);
-        if collect_prefixes && (moves || has_temporary_tables(file)) {
-            prefixes.entry(file.path.as_path()).or_insert_with(|| {
-                let mut snapshot = tables.clone();
-                for entry in snapshot.values_mut().filter(|_| !moves) {
-                    entry.columns.clear();
+    // Query-only inputs before any DDL use the completed schema. Once
+    // replay starts, later destructive changes must not erase earlier uses.
+    let last_change = schema.iter().rposition(|file| {
+        file.table_events.iter().any(|event| {
+            matches!(
+                event,
+                SqlTableSchemaEvent::SetSchema { .. }
+                    | SqlTableSchemaEvent::Drop { .. }
+                    | SqlTableSchemaEvent::DropColumn { .. }
+            )
+        }) || file.schema_events.iter().any(|event| {
+            matches!(
+                event.kind,
+                SqlSchemaEventKind::AlterTable {
+                    mutation: SqlSchemaTableMutation::RenameTable { .. },
+                    ..
                 }
-                snapshot
-            });
+            )
+        })
+    });
+    for (index, file) in schema.iter().enumerate() {
+        tables.retain(|key, _| !key.starts_with("pg_temp."));
+        let earlier = last_change.is_some_and(|last| index < last)
+            && (!tables.is_empty() || !file.table_events.is_empty());
+        if collect_prefixes && (earlier || has_moves(file) || has_temporary_tables(file)) {
+            prefixes
+                .entry(file.path.as_path())
+                .or_insert_with(|| tables.clone());
         }
         apply_file_tables(&mut tables, file, applied);
     }

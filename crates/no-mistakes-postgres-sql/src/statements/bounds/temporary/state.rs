@@ -18,11 +18,11 @@ pub(super) enum Dependency {
     PossibleTemporary(String),
     Physical(Vec<String>),
 }
-
 #[derive(Clone)]
 pub(super) struct State {
     /// Catalog type proof must retain possible temporary names after ambiguous DDL.
     pub retain_uncertain_shadows: bool,
+    pub namesakes: BTreeMap<String, BTreeSet<String>>,
     pub pending_ddl: crate::statement_facts::PendingDdl,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
     // Permanent-only views are dependency nodes, never temporary identities.
@@ -46,6 +46,7 @@ pub(super) struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
+            namesakes: BTreeMap::new(),
             pending_ddl: Default::default(),
             retain_uncertain_shadows: false,
             relations: BTreeMap::new(),

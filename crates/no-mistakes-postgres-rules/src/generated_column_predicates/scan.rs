@@ -123,18 +123,13 @@ impl<'a> Evaluation<'a> {
             }
         }
         let schema_file = self.schema_by_path.get(file.path.as_path()).copied();
-        let mut temp_cursor = schema_file
-            .filter(|file_facts| self.temp_prefixes.contains_key(file_facts.path.as_path()))
-            .map(|file_facts| {
-                catalog::TemporaryCursor::with_permanent(
-                    self.temp_prefixes
-                        .get(file_facts.path.as_path())
-                        .cloned()
-                        .unwrap_or_default(),
-                    file_facts,
-                    opts,
-                )
-            });
+        let mut temp_cursor = schema_file.and_then(|schema| {
+            let prefix = self.temp_prefixes.get(schema.path.as_path())?;
+            Some(
+                catalog::TemporaryCursor::with_permanent(prefix.clone(), schema, opts)
+                    .at_position(),
+            )
+        });
         let mut uses: Vec<_> = file
             .selects
             .iter()

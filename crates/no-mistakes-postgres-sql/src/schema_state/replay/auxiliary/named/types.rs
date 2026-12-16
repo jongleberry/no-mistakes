@@ -1,11 +1,10 @@
-use super::resolve;
+use super::{super::super::dependencies, resolve};
 use crate::schema_state::type_identity::{canonical_type_name, qualified_type_identity};
 use crate::schema_state::{
     may_name_generated_array, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
     SqlQualifiedName,
 };
 use std::collections::BTreeSet;
-
 mod array_candidates;
 pub(in crate::schema_state::replay::auxiliary) use array_candidates::invalidate_possible_domain_cascade;
 
@@ -172,7 +171,8 @@ fn invalidate_untracked_type_dependents(
         })
         .map(|(key, _)| key.clone())
         .collect();
-    for key in affected {
+    let mut incoming = dependencies::incoming_by_target(state, &affected);
+    for key in &affected {
         let target = SqlQualifiedName {
             schema: Some(key.0.clone()),
             name: key.1.clone(),
@@ -190,9 +190,9 @@ fn invalidate_untracked_type_dependents(
             "column may depend on an untracked dropped type",
             at,
         );
-        super::super::super::dependencies::invalidate_referencing_constraints(
+        incoming(
             state,
-            Some(key),
+            key,
             "foreign key may depend on an untracked dropped type",
             at,
         );

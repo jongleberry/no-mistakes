@@ -24,13 +24,9 @@ pub(super) fn invalidate_possible_dependents(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
+    let mut incoming = dependencies::incoming_by_target(state, targets);
     for target in targets {
-        dependencies::invalidate_referencing_constraints(
-            state,
-            Some(target.clone()),
-            reason,
-            provenance,
-        );
+        incoming(state, target, reason, provenance);
     }
     if cascade {
         auxiliary::invalidate_possible_removals(state, targets, true, reason, provenance);

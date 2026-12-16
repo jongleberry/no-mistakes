@@ -8,6 +8,17 @@ table with the same name earlier in the search path. When the final catalog
 shows a destination but a bare or guarded move leaves its source uncertain,
 the rule can flag earlier writes whose target definition it cannot establish.
 
+After an upgrade, an existing check can report a write that previously
+went unresolved. If `items.created_at` is generated, the move below lets
+the rule identify the assignment at the destination. Updating only the source
+column still lets PostgreSQL compute the value.
+
+```sql
+ALTER TABLE public.items SET SCHEMA archive;
+UPDATE archive.items SET created_at = now(); -- reported
+UPDATE archive.items SET id = $1; -- allowed
+```
+
 Use this rule when PostgreSQL generated columns are maintained by the database
 and application writes must not try to supply their computed values.
 

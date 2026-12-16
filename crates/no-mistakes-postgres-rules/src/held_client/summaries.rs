@@ -104,6 +104,7 @@ impl<'a> SummaryIndex<'a> {
     ) -> (CallableSummary, bool) {
         let mut summary = CallableSummary::default();
         let mut hit_cycle = false;
+        let file = self.project.file(key.file);
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
                 if prop == "query" || prop == "connect" {
@@ -122,16 +123,16 @@ impl<'a> SummaryIndex<'a> {
                 }
             }
 
-            if is_direct_external_call(self.project, self.options, key.file, site) {
-                summary.has_external_call = true;
-            }
-
+            let synchronous = window.synchronous(site.offset);
+            let overlap = site.callback_join && !synchronous;
             let waits_for_site =
-                waited && super::local_sites::joins_result(self.project.file(key.file), site);
+                waited && (overlap || super::local_sites::joins_result(file, site));
+            let external = !file.detached_results.contains(&site.offset);
+            summary.has_external_call |=
+                external && is_direct_external_call(self.project, self.options, key.file, site);
             if let Some((target, joined)) =
                 super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
             {
-                let synchronous = window.synchronous(site.offset);
                 let cutoff = self
                     .project
                     .file(target.file)
@@ -164,14 +165,14 @@ impl<'a> SummaryIndex<'a> {
                 };
                 hit_cycle |= cycle;
                 summary.queried_pools.extend(effects.queried_pools);
-                summary.has_external_call |= effects.has_external_call;
+                summary.has_external_call |= external && effects.has_external_call;
             }
             if let CallTarget::RepoCallable { callee, .. } = &site.target {
                 let (callee_summary, callee_cycle) =
                     self.summarize_inner(*callee, waits_for_site, active);
                 hit_cycle |= callee_cycle;
                 summary.queried_pools.extend(&callee_summary.queried_pools);
-                summary.has_external_call |= callee_summary.has_external_call;
+                summary.has_external_call |= external && callee_summary.has_external_call;
                 for &param_idx in &callee_summary.queried_params {
                     if site.spread_at.is_some_and(|spread| spread <= param_idx) {
                         continue;

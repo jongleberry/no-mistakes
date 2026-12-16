@@ -144,3 +144,145 @@ async function appendThrowInOwnFinalizer(preview) {
   }
   return { hasNext: page.rows.length === 25 };
 }
+async function appendThrowCatchNestedRecovery(modes, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      try {
+        if (mode === "preview") {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        }
+        return { hasNext: page.rows.length === 25 };
+      } catch (error) {
+        if (retry) throw error;
+      }
+      const fallback = { hasNext: false };
+      return fallback;
+    } catch {}
+  }
+}
+async function appendThrowOuterCatchFallbackReturn(modes, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      try {
+        if (mode === "preview") {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        }
+        return { hasNext: page.rows.length === 25 };
+      } catch (error) {
+        if (retry) throw error;
+      }
+    } catch {}
+    const fallback = { hasNext: false };
+    return fallback;
+  }
+}
+async function appendThrowAwaitFallbackNestedRecovery(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      try {
+        if (mode === "preview") {
+          page.rows.push({ summary: true });
+          throw new Error("preview");
+        }
+        return { hasNext: page.rows.length === 25 };
+      } catch {}
+      return await recover();
+    } catch {}
+  }
+}
+async function appendThrowAwaitFallbackWithoutRecovery(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      if (mode === "preview") {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      }
+      return { hasNext: page.rows.length === 25 };
+    } catch {}
+    return await recover();
+  }
+}
+async function appendThrowCatchRethrowWithoutRecovery(modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const mode of modes) {
+    try {
+      if (mode === "preview") {
+        page.rows.push({ summary: true });
+        throw new Error("preview");
+      }
+      return { hasNext: page.rows.length === 25 };
+    } catch (error) {
+      throw error;
+    }
+  }
+}
+async function appendThrowCatchNestedLoopRecovery(outerModes, modes, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const outerMode of outerModes) {
+    try {
+      for (const mode of modes) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch (error) {
+          if (retry) throw error;
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+  }
+}
+async function appendThrowCatchNestedLoopFallbackReturn(outerModes, modes, retry) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const outerMode of outerModes) {
+    try {
+      for (const mode of modes) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch (error) {
+          if (retry) throw error;
+        }
+        return { hasNext: false };
+      }
+    } catch {}
+    return { hasNext: false };
+  }
+}
+async function appendThrowInnerLoopRepeatBeforeOuterReturn(outerModes, modes) {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 24);
+  for (const outerMode of outerModes) {
+    try {
+      for (const mode of modes) {
+        try {
+          if (mode === "preview") {
+            page.rows.push({ summary: true });
+            throw new Error("preview");
+          }
+          return { hasNext: page.rows.length === 25 };
+        } catch {}
+      }
+      return { hasNext: false };
+    } catch {}
+  }
+}

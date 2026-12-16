@@ -28,3 +28,23 @@ async function sameSourceTrim() {
   page.rows = page.rows.slice(0, 25);
   return { hasNext: page.rows.length === 25 };
 }
+async function successiveSlicesTightestCap() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 10);
+  page.rows = page.rows.slice(0, 30);
+  return { hasNext: page.rows.length === 25 };
+}
+async function successiveLargerCaps() {
+  const page = await read({ limit: 25 });
+  page.rows = page.rows.slice(0, 30);
+  page.rows = page.rows.slice(0, 40);
+  return { hasNext: page.rows.length === 25 };
+}
+async function conditionalSmallerCap(narrow) {
+  const page = await read({ limit: 25 });
+  if (narrow) {
+    page.rows = page.rows.slice(0, 10);
+  }
+  page.rows = page.rows.slice(0, 30);
+  return { hasNext: page.rows.length === 25 };
+}

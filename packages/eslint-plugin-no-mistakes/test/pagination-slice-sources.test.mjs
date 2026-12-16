@@ -10,8 +10,9 @@ const options = { rowProperties: ["rows"], literalFetchSizes: true };
 it("snapshots slice caps and slice sources after an exact fetch", async () => {
   const file = `test-cases/eslint-snippets/fixture/${rule}/${name}`;
   const findings = pluginFindings(fixture(`${rule}/${name}`), rule, options, file);
-  // A larger cap and the same row property report; a smaller cap and a foreign list stay silent.
-  expect(findings.map(({ line }) => line)).toEqual([4, 29]);
+  // A larger cap, successive larger caps and a conditional smaller cap report; a smaller cap,
+  // the tightest of successive caps and a foreign list stay silent.
+  expect(findings.map(({ line }) => line)).toEqual([4, 29, 41, 49]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-slices.snap`,
   );

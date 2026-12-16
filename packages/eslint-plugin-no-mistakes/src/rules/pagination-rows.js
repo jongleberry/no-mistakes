@@ -49,7 +49,29 @@ function fetchedListCall(rows, context, bounds) {
   // `slice(0)` copies the list, so it leaves the fetch untrimmed.
   const trims = writes.map(({ assignment }) => sliceTrim(unwrapExpression(assignment.right)));
   const last = trims.filter(Boolean).at(-1);
-  return { call, trimmed: Boolean(last), size: last?.size ?? null };
+  // A later slice cannot restore rows an earlier one removed, so the page is at most the
+  // tightest cap among the slices that always run before the comparison.
+  const caps = writes
+    .map(({ assignment }, index) => (always(assignment, target) ? trims[index]?.size : null))
+    .filter((size) => typeof size === "number");
+  return {
+    call,
+    trimmed: Boolean(last),
+    size: caps.length > 0 ? Math.min(...caps) : (last?.size ?? null),
+  };
+}
+
+// True when the assignment is a statement of a block that also holds `later`, so it runs
+// whenever `later` does. A write inside an `if`, loop or other nested block may not.
+function always(assignment, later) {
+  const statement = assignment.parent;
+  const block = statement?.parent;
+  return (
+    statement?.type === "ExpressionStatement" &&
+    (block?.type === "BlockStatement" || block?.type === "Program") &&
+    block.range[0] <= later.range[0] &&
+    later.range[1] <= block.range[1]
+  );
 }
 
 function numberValue(node) {

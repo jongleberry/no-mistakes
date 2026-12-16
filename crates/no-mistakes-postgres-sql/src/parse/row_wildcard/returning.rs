@@ -114,8 +114,10 @@ impl Outputs {
         };
         let names = self.names.get(&first.span().start);
         for item in items {
-            let SelectItem::QualifiedWildcard(SelectItemQualifiedWildcardKind::ObjectName(name), _) =
-                item
+            let SelectItem::QualifiedWildcard(
+                SelectItemQualifiedWildcardKind::ObjectName(name),
+                options,
+            ) = item
             else {
                 continue;
             };
@@ -123,12 +125,20 @@ impl Outputs {
                 continue;
             };
             let key = ident_key(id);
-            if names.map_or_else(
-                // A wrapped fragment must resolve its peer aliases in the outer context first.
-                || {
-                    target.value != crate::star_projection::SYNTHETIC_TARGET
-                        && matches!(key.as_str(), "old" | "new")
-                },
+            if target.value == crate::star_projection::SYNTHETIC_TARGET {
+                // Default names still need the outer peer scope. Only an
+                // explicit output alias proves the enclosing mutation here.
+                if names.is_some_and(|names| {
+                    names
+                        .iter()
+                        .zip(["old", "new"])
+                        .any(|(alias, default)| alias == &key && alias != default)
+                }) {
+                    options.wildcard_token.0.span.start = id.span.start;
+                    *item = SelectItem::Wildcard(std::mem::take(options));
+                }
+            } else if names.map_or_else(
+                || matches!(key.as_str(), "old" | "new"),
                 |names| names.contains(&key),
             ) && !shadowed(&key)
             {

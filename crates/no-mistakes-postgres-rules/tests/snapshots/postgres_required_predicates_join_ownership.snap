@@ -28,6 +28,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN LATERAL (SELECT j.tenant_id AS copied) t ON j.tenant_id = t.copied) AS k;",
           "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "import": "i.tenant_id",
+          "line": 5,
+          "message": "queries.sql:5: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j LEFT JOIN tags t ON j.tenant_id = $1) AS k;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "import": "i.tenant_id",
+          "line": 6,
+          "message": "queries.sql:6: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN tags t ON j.tenant_id = $1 OR t.tag_id = 1) AS k;",
+          "target": "items"
         }
       ],
       "warnings": []
@@ -125,6 +143,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "queries.sql:3: queries against items must include `deleted_at IS NULL`",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j LEFT JOIN tags t ON j.deleted_at IS NULL) AS k;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN tags t ON j.deleted_at IS NULL OR t.id = j.log_id) AS k;",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: queries against items must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN history h) AS j JOIN tags t ON j.deleted_at IS NULL AND t.id = 1) AS k;",
           "target": "items"
         }
       ],

@@ -143,6 +143,7 @@ pub(super) fn walk_nested<'a>(
                 for instance in &mut gathered.instances[start..end] {
                     instance.extra_on.push(super::constrain::ExtraOn {
                         expr,
+                        requires_plain_layout: false,
                         alias_hidden: true,
                         join_alias: Some(own_name.clone()),
                         join_members: members.clone(),

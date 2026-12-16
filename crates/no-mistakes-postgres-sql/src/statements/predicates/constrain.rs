@@ -63,7 +63,7 @@ pub(super) fn constrain_projected(
                 cols.null_columns = std::mem::take(&mut local.null_columns);
                 inner_scope = build_inner_scope(local);
             }
-            for extra in &instance.extra_on {
+            for extra in instance.visible_clauses() {
                 let extra_ctx = Ctx {
                     outer_scope: true,
                     alias_hidden: extra.alias_hidden,

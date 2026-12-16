@@ -18,6 +18,7 @@ pub(in super::super) struct ProjectedColumns {
 
 pub(in super::super) struct ExtraOn<'a> {
     pub expr: &'a Expr,
+    pub requires_plain_layout: bool,
     pub alias_hidden: bool,
     pub join_alias: Option<String>,
     pub join_members: Vec<usize>,
@@ -85,4 +86,15 @@ pub(super) fn collect_pending(
             })
         })
         .collect()
+}
+
+impl<'a> Instance<'a> {
+    // The comparison resolver uses the final layout. Never reinterpret an
+    // earlier qualifier through later positional aliases or merged columns.
+    pub(super) fn visible_clauses(&self) -> impl Iterator<Item = &ExtraOn<'a>> {
+        let plain = self.outer_join_column_aliases.is_none() && self.using_merged_peers.is_empty();
+        self.extra_on
+            .iter()
+            .filter(move |on| plain || !on.requires_plain_layout)
+    }
 }

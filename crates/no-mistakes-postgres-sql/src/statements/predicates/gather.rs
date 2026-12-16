@@ -133,24 +133,61 @@ fn record_nested_on<'a>(
             for instance in &mut instances[start..right] {
                 if !instance.outer_alias_hidden {
                     instance.local_on.push(on);
-                } else if matches!(crate::idents::unwrap_expr(on), Expr::IsNull(_)) {
-                    // Only null tests retain the pre-rename layout. Comparisons
-                    // also need lateral dependencies hidden by the next alias.
-                    record_visible_on(instance, on);
+                } else {
+                    nested_conjunct(instance, on);
                 }
             }
         }
     }
 }
 
+// Retain only independent conjuncts. A peer expression can be a
+// lateral copy of this same column, even when its qualifier differs.
+fn nested_conjunct<'a>(instance: &mut Instance<'a>, expr: &'a Expr) {
+    use crate::idents::unwrap_expr;
+    use sqlparser::ast::{BinaryOperator, Value};
+    let parameter = |e: &Expr| matches!(unwrap_expr(e), Expr::Value(v) if matches!(v.value, Value::Placeholder(_)));
+    match unwrap_expr(expr) {
+        Expr::BinaryOp {
+            op: BinaryOperator::And,
+            left,
+            right,
+        } => {
+            nested_conjunct(instance, left);
+            nested_conjunct(instance, right);
+        }
+        Expr::IsNull(_) => record_visible_on(instance, expr),
+        Expr::BinaryOp { left, right, .. } if !instance.outer_join_has_column_aliases => {
+            let column = if parameter(right) {
+                left
+            } else if parameter(left) {
+                right
+            } else {
+                return;
+            };
+            if matches!(unwrap_expr(column), Expr::CompoundIdentifier(parts) if parts.len() == 2) {
+                let mut scope = visible_on(instance, expr);
+                scope.requires_plain_layout = true;
+                instance.extra_on.push(scope);
+            }
+        }
+        _ => {}
+    }
+}
+
 // Capture the current alias before an enclosing join replaces its members.
 pub(super) fn record_visible_on<'a>(instance: &mut Instance<'a>, on: &'a sqlparser::ast::Expr) {
-    instance.extra_on.push(super::constrain::ExtraOn {
+    instance.extra_on.push(visible_on(instance, on));
+}
+
+fn visible_on<'a>(instance: &Instance<'a>, on: &'a Expr) -> constrain::ExtraOn<'a> {
+    constrain::ExtraOn {
+        requires_plain_layout: false,
         expr: on,
         alias_hidden: instance.outer_alias_hidden,
         join_alias: instance.outer_join_alias.clone(),
         join_members: instance.outer_join_members.clone(),
         join_all_base: instance.outer_join_all_base,
         join_has_column_aliases: instance.outer_join_has_column_aliases,
-    });
+    }
 }

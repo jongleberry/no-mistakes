@@ -48,3 +48,20 @@ export function mergeAppend(extra: SQLStatement) {
     new.*`);
   return query(q);
 }
+
+export function appendedAliases(extra: SQLStatement) {
+  const q = sql`UPDATE widgets SET id = 1 WHERE `;
+  q.append(extra);
+  q.append(sql` RETURNING WITH (OLD AS prior) prior.*,
+    new.*,
+    unrelated.*`);
+  return query(q);
+}
+
+export function appendedPeer(extra: SQLStatement) {
+  const q = sql`UPDATE widgets SET id = 1 FROM incoming AS new WHERE `;
+  q.append(extra);
+  q.append(sql` RETURNING WITH (OLD AS prior) prior.*,
+    new.*`);
+  return query(q);
+}

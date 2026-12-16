@@ -135,7 +135,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "returning-aliases": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/queries.ts",
+          "line": 57,
+          "message": "src/queries.ts:57: postgres-explicit-columns has unresolved SQL for returning-star: unresolved relation `unrelated` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "unrelated.*`);",
+          "target": "returning-star"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -335,6 +344,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries.ts",
+          "line": 55,
+          "message": "src/queries.ts:55: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING WITH (OLD AS prior) prior.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 56,
+          "message": "src/queries.ts:56: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
           "line": 6,
           "message": "src/queries.ts:6: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
           "rule": "postgres-explicit-columns",
@@ -348,6 +373,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "*`);",
           "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 64,
+          "message": "src/queries.ts:64: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING WITH (OLD AS prior) prior.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 65,
+          "message": "src/queries.ts:65: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "incoming"
         },
         {
           "file": "src/queries.ts",

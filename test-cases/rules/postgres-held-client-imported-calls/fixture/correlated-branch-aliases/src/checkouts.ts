@@ -70,6 +70,26 @@ export async function shadowedWriteControl(x: boolean) {
   await fetch("https://example.invalid/shadowed-control");
 }
 
+export async function shadowedKeyControl(x: boolean) {
+  const client = await pool.connect();
+  let a = client;
+  let b = client;
+  if (x) {
+    a = null;
+  } else {
+    b = null;
+  }
+  {
+    let x = false;
+  }
+  if (x) {
+    client.release();
+  } else {
+    a.release();
+  }
+  await fetch("https://example.invalid/shadowed-key-control");
+}
+
 export async function shadowedWriteLeak(x: boolean) {
   const client = await pool.connect();
   let a = client;

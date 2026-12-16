@@ -332,7 +332,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         .iter()
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
-    assert_eq!(correlated_lines, [129, 165, 32, 50, 91]);
+    assert_eq!(correlated_lines, [111, 149, 185, 32, 50]);
 
     let same_file_ext = &reports["same_file_external_fetch"];
     assert_eq!(same_file_ext["exitCode"], 1);
@@ -426,7 +426,7 @@ fn postgres_held_client_captured_write_json_matches_snapshot() {
     let rules = reports["captured_write"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(rules.len(), 24);
+    assert_eq!(rules.len(), 25);
 }
 
 #[test]

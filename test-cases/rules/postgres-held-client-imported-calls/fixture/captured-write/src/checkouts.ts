@@ -427,6 +427,49 @@ export async function breakingBeforeWrite(items, other, url) {
   await finish();
 }
 
+export async function finalizerWriteAfterBreakLeak(items, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    for (const item of items) {
+      if (item) {
+        if (item.skip) {
+          try {
+            break;
+          } finally {
+            client = other;
+          }
+        }
+        return;
+      }
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
+export async function finalizerWriteAfterBreakControl(items, other, url) {
+  let client = await pool.connect();
+  async function finish() {
+    for (const item of items) {
+      if (item) {
+        if (item.skip) {
+          try {
+            break;
+          } finally {
+            noop();
+          }
+        }
+        client = other;
+        return;
+      }
+    }
+    client.release();
+    await fetch(url);
+  }
+  await finish();
+}
+
 export async function nestedArrayWrite(replacement) {
   let client = await pool.connect();
   const [, [alias]] = [(client = replacement), [client]];

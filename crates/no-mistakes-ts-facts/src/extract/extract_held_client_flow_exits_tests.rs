@@ -48,3 +48,21 @@ fn shadowed_condition_binding_breaks_the_correlation() {
         )],
     );
 }
+
+#[test]
+fn shadowed_condition_initialization_preserves_the_outer_correlation() {
+    let source = branch_scenarios(&[(
+        "shadowed_key_control",
+        &format!(
+            "{{\n    let x = false;\n  }}\n  {BOTH_RELEASE}await pool.query(\"SHADOWED_KEY_CONTROL\");"
+        ),
+    )]);
+    check_branch_coverage(
+        &source,
+        &[(
+            "SHADOWED_KEY_CONTROL",
+            false,
+            "initializing a shadowing condition binding does not write the outer condition",
+        )],
+    );
+}

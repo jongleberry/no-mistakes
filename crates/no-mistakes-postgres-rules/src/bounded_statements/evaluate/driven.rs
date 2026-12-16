@@ -34,7 +34,7 @@ fn explained(item: &SqlBoundItem, query: &SqlBoundQuery, catalog: &SchemaCatalog
         return false;
     };
     catalog
-        .unique_keys_including_migrations(name, item.only)
+        .unique_keys_for_scan(name, item.only)
         .into_iter()
         .any(|key| {
             !key.is_empty()

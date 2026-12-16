@@ -34,6 +34,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT count(*), public.unknown_fn(count(*)) FROM public.items;",
           "target": "table:items"
+        },
+        {
+          "file": "query.sql",
+          "line": 8,
+          "message": "query.sql:8: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT count(*), public.make_pair(count(*)), generate_series(1::bigint, count(*)) FROM public.items;",
+          "target": "table:items"
         }
       ],
       "warnings": []
@@ -156,6 +164,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.subset WHERE id = $1;",
           "target": "table:subset"
+        },
+        {
+          "file": "query.sql",
+          "line": 9,
+          "message": "query.sql:9: UPDATE can change every row of lookup; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE public.lookup l SET id = req.id FROM req",
+          "target": "table:lookup"
         }
       ],
       "warnings": []

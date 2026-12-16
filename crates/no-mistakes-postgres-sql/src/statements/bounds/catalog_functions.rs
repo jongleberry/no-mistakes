@@ -23,6 +23,10 @@ impl Scope {
     }
 
     pub(super) fn scalar_function(&self, name: &ObjectName) -> bool {
+        // A same-named scalar overload cannot rule out a built-in set-returning call.
+        if functions::is_set_returning(name) {
+            return false;
+        }
         let names = name
             .0
             .iter()

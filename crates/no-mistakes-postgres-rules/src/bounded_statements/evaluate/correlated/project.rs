@@ -78,7 +78,7 @@ fn project_table(
             _ => None,
         });
     let unique_columns: Vec<String> = catalog
-        .unique_keys_including_migrations(name, item.only)
+        .unique_keys_for_scan(name, item.only)
         .into_iter()
         .flatten()
         .chain(partial)

@@ -6,3 +6,4 @@ CREATE TABLE public.pending (id integer);
 CREATE UNIQUE INDEX CONCURRENTLY pending_id ON public.pending (id);
 CREATE TABLE public.subset (id integer, active boolean);
 CREATE UNIQUE INDEX active_id ON public.subset (id) WHERE active;
+CREATE TABLE public.events (payload jsonb);

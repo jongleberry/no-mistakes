@@ -7,3 +7,6 @@ rules:
     options:
       executorNames: []
       sqlInclude: [query.sql]
+      allow:
+        - object: "table:events"
+          reason: The caller accepts the full event stream.

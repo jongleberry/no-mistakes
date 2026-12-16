@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [quoted-adjacent.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: quoted-adjacent.json

@@ -222,6 +222,8 @@ fn postgres_supplement_quoted_operators_check_json_snapshot() {
         "quoted-ops",
         "quoted-public",
         "quoted-escaped",
+        "quoted-adjacent",
+        "quoted-lookalike",
         "quoted-shadow",
         "quoted-case",
     ]
@@ -232,10 +234,15 @@ fn postgres_supplement_quoted_operators_check_json_snapshot() {
         &[],
         &["--catalog-conflicts", "error"],
     );
-    for name in ["quoted-ops", "quoted-public", "quoted-escaped"] {
+    for name in [
+        "quoted-ops",
+        "quoted-public",
+        "quoted-escaped",
+        "quoted-adjacent",
+    ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
     }
-    for name in ["quoted-shadow", "quoted-case"] {
+    for name in ["quoted-shadow", "quoted-case", "quoted-lookalike"] {
         let report = reports[name].to_string();
         assert!(report.contains("constraint:public.orders.paid "), "{name}");
         assert!(report.contains("index:public.orders.paid_idx "), "{name}");

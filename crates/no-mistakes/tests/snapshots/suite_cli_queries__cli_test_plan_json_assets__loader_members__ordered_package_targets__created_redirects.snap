@@ -155,6 +155,22 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     "partial": false,
     "incompleteFiles": []
   },
+  "legacy/settings.json": {
+    "file": "legacy/settings.json",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "legacy/explicit.json": {
+    "file": "legacy/explicit.json",
+    "directImporters": [
+      "app/node-legacy-explicit.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
   "core/import-only.mts": {
     "file": "core/import-only.mts",
     "directImporters": [],

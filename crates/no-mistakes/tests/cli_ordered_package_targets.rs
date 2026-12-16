@@ -228,6 +228,11 @@ fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
             json!(["app/node-legacy-shadow.mts"]),
         ),
         ("legacy-shadow/entry.ts", json!([])),
+        ("legacy/settings.json", json!([])),
+        (
+            "legacy/explicit.json",
+            json!(["app/node-legacy-explicit.mts"]),
+        ),
         ("core/import-only.mts", json!([])),
         ("app/local.cts", json!(["app/plain.ts"])),
     ] {

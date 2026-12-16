@@ -9,8 +9,10 @@ conditions and ordered array alternatives in the loader's package scope. That
 loader does not use TypeScript `paths` aliases, an `import`-only export, or a
 bundler-oriented `module` entry. A package without `exports` uses Node's legacy
 CommonJS lookup: an exact `main`, its `.js`, `.json`, or `.node` variant, or a
-matching legacy index file, never a TypeScript extension probe. A proven module
-or URL base narrows that scope; an unproven base stays conservative. External
-redirects add no workspace importer.
+matching legacy index file, never a TypeScript extension probe. A package-import
+redirect that names a subpath must name the exact file; Node does not probe
+extensions for that aliased subpath. A proven module or URL base narrows that
+scope; an unproven base stays conservative. External redirects add no workspace
+importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)

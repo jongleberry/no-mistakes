@@ -39,10 +39,6 @@ impl IndexedWorkspaceMap {
                     .map(PathBuf::as_path),
             )?,
         };
-        if package.exports.is_some() {
-            resolve_exact_workspace_path(&base, Some(visible_files))
-        } else {
-            resolve_require_workspace_path(&base, Some(visible_files))
-        }
+        resolve_exact_workspace_path(&base, Some(visible_files))
     }
 }

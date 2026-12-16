@@ -24,6 +24,14 @@
       "require": "@demo/legacy-shadow",
       "default": "@demo/core/common"
     },
+    "#legacy-subpath": {
+      "require": "@demo/legacy/settings",
+      "default": "@demo/core/common"
+    },
+    "#legacy-explicit": {
+      "require": "@demo/legacy/explicit.json",
+      "default": "@demo/core/common"
+    },
     "#ts-alias": {
       "require": "@demo/core/ts-target",
       "default": "@demo/core/common"

@@ -87,7 +87,7 @@ fn strict_require_root_uses_the_legacy_entry_instead_of_package_entry() {
 }
 
 #[test]
-fn strict_require_subpaths_without_exports_use_legacy_file_resolution() {
+fn strict_require_subpaths_without_exports_use_package_relative_bases() {
     let package = WorkspacePackage {
         name: "@x/api".to_string(),
         dir: PathBuf::from("/repo/packages/api"),
@@ -239,5 +239,41 @@ fn strict_require_exports_resolution_does_not_probe_extensions() {
             &visible,
         ),
         None
+    );
+}
+
+#[test]
+fn created_require_redirects_do_not_probe_legacy_subpath_extensions() {
+    let settings_json = PathBuf::from("/repo/packages/api/settings.json");
+    let explicit_json = PathBuf::from("/repo/packages/api/explicit.json");
+    let visible = std::collections::HashSet::from([settings_json.clone(), explicit_json.clone()]);
+    let map = IndexedWorkspaceMap::from_packages(vec![
+        WorkspacePackage {
+            name: "@x/app".to_string(),
+            dir: PathBuf::from("/repo/packages/app"),
+            entry: None,
+            exports: None,
+            imports: Some(serde_json::json!({
+                "#settings": "@x/api/settings",
+                "#explicit": "@x/api/explicit.json"
+            })),
+        },
+        WorkspacePackage {
+            name: "@x/api".to_string(),
+            dir: PathBuf::from("/repo/packages/api"),
+            entry: None,
+            exports: None,
+            imports: None,
+        },
+    ]);
+    let importer = Path::new("/repo/packages/app/src/loader.mts");
+
+    assert_eq!(
+        map.resolve_created_require_redirect_from_file_visible("#settings", importer, &visible),
+        None
+    );
+    assert_eq!(
+        map.resolve_created_require_redirect_from_file_visible("#explicit", importer, &visible),
+        Some(explicit_json)
     );
 }

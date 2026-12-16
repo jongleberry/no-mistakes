@@ -24,7 +24,9 @@ alternatives. This loader projection does not use TypeScript `paths` aliases.
 An `import`-only export is not a `require` match, and a package without
 `exports` resolves through Node's legacy CommonJS probe—exact `main`, then its
 `.js`, `.json`, or `.node` variant, or a matching legacy index file—rather than
-a bundler-oriented `module` entry or a TypeScript extension probe.
+a bundler-oriented `module` entry or a TypeScript extension probe. A redirect
+that names a package subpath must name the exact file; Node does not probe
+extensions for that aliased subpath.
 `createRequire(import.meta.url)`,
 `createRequire(import.meta.filename)`, and `createRequire(__filename)` use the
 declaring module as their base; a static `new URL(..., import.meta.url)` uses

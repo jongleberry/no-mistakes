@@ -34,9 +34,11 @@ Literal `#...` loads through a recognized `createRequire` use Node's runtime
 scope. This projection bypasses TypeScript `paths` aliases, rejects an
 `import`-only export for `require`, and uses the CommonJS `main` or legacy
 `index.js` entry for a package without `exports` rather than its bundler-oriented
-`module` entry. `import.meta.url`, `import.meta.filename`, and `__filename`
-narrow that base to the declaring module; an unproven base conservatively
-considers every workspace package scope rather than dropping the load.
+`module` entry. A redirect that names a package subpath must name the exact
+file; Node does not probe extensions for that aliased subpath. `import.meta.url`,
+`import.meta.filename`, and `__filename` narrow that base to the declaring
+module; an unproven base conservatively considers every workspace package scope
+rather than dropping the load.
 
 ## Collection gaps
 

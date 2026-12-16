@@ -161,7 +161,9 @@ fn grouping_identity(
 ) -> Option<Vec<u32>> {
     if !matches!(
         site,
-        SqlFactSite::BoundStatement(_) | SqlFactSite::TransformedExpression(_)
+        SqlFactSite::BoundStatement(_)
+            | SqlFactSite::TransformedExpression(_)
+            | SqlFactSite::PlanQuery(_)
     ) {
         return None;
     }

@@ -139,7 +139,16 @@ impl ScopeVisitor<'_> {
         }
         let mut suffix =
             self.recover_append_variants(super::super::super::first_call_argument(call)?)?;
-        self.mark_append(&mut suffix, call.span.start);
+        self.mark_append_call(&mut suffix, call);
         combine(prefix, suffix)
+    }
+
+    pub(super) fn mark_append_call(&self, suffix: &mut [Recovered], call: &CallExpression<'_>) {
+        // Fluent links share a receiver start, but their closing offsets
+        // distinguish each expansion of a reused declaration.
+        for value in suffix.iter_mut() {
+            value.invocations.record(value.sql.len(), call.span.end);
+        }
+        self.mark_append(suffix, call.span.start);
     }
 }

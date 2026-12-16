@@ -39,7 +39,7 @@ pub(super) fn recover(
                 )
             })
             .or_else(|| super::relation_name(visitor, arg, &versions))?;
-        visitor.mark_append(&mut suffix, link.span.start);
+        visitor.mark_append_call(&mut suffix, link);
         versions = combine(versions, suffix)?;
     }
     Some(versions)

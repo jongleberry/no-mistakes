@@ -89,9 +89,19 @@ fn embedded_query_rows(
                 .unwrap_or(&file.path);
             let start = locations.zip(position).and_then(|(sites, p)| {
                 let offset = p.source_offset?;
-                let occurrence = uses.entry((path, offset)).or_default();
+                let expansion = sites
+                    .grouping_invocations
+                    .get(&SqlFactSite::PlanQuery(index));
+                let occurrence = uses.entry((path, offset, expansion)).or_default();
                 *occurrence += 1;
-                Some((&file.path, sites.call_index, path, offset, *occurrence))
+                Some((
+                    &file.path,
+                    sites.call_index,
+                    path,
+                    offset,
+                    expansion,
+                    *occurrence,
+                ))
             });
             let ordinal = match start {
                 Some(key) => *starts

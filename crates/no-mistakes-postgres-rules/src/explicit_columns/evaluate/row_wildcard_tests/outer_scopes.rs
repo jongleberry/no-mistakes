@@ -1,5 +1,5 @@
+use super::super::evaluate_statement_file;
 use super::super::tests::{compile, fixture, load_catalog, FsSources};
-use super::evaluate_statement_file;
 use crate::explicit_columns::verdict;
 use no_mistakes_postgres_engine::{extract_sql_statement_facts, SqlVerdictStatus};
 

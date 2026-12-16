@@ -100,6 +100,7 @@ pub(crate) struct FlowIndex {
     pub block_labels: Vec<(String, std::ops::Range<usize>)>,
     pub switch_loop: Option<usize>,
     pub(crate) cursor_catches: Vec<crate::ts::CursorCatch>,
+    pub(crate) terminal_cursor_switches: FxHashSet<u32>,
     pub(crate) cursor_switches: Vec<crate::ts::CursorSwitch>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,

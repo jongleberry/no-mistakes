@@ -97,6 +97,11 @@ impl FlowIndex {
         for path in frame.breaks {
             outgoing = self.join_expression_states(outgoing, Some(path));
         }
+        if outgoing.is_none() {
+            self.terminal_cursor_switches.insert(stmt.span.start);
+        } else {
+            self.terminal_cursor_switches.remove(&stmt.span.start);
+        }
         self.install_expression_state(outgoing.unwrap_or(unmatched));
         self.pop();
     }

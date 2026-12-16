@@ -175,3 +175,37 @@ export async function outerCatchSeesResponseFromInnerFinalizer(mode) {
   }
   return null;
 }
+
+export async function conditionalBreakCanSkipCursorCheck(mode, useCachedPage) {
+  const page = await client.send(query);
+  try {
+    switch (mode) {
+      case "fallback":
+        if (useCachedPage) break;
+        throw new Error("fallback");
+      default:
+        return null;
+    }
+  } catch {
+    if (page.LastEvaluatedKey) return { items: page.Items, next: page.LastEvaluatedKey };
+  }
+  return page.Items;
+}
+
+export async function cleanupAfterRethrowDoesNotAffectSuccessfulReturn(mode, cancel) {
+  const page = await client.send(query);
+  switch (mode) {
+    case "list":
+      try {
+        if (cancel) throw new Error("canceled");
+      } catch (error) {
+        delete page.LastEvaluatedKey;
+        throw error;
+      } finally {
+        audit();
+      }
+      return { items: page.Items, next: page.LastEvaluatedKey };
+    default:
+      return null;
+  }
+}

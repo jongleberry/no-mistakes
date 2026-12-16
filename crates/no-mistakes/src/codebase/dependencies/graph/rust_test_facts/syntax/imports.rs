@@ -49,7 +49,34 @@ fn record(prefix: &[String], ident: &syn::Ident) -> Vec<String> {
     path
 }
 
+// An extern crate can supply a prelude macro to every file in the target.
+// Conditional imports remain possible unless the list rules out format.
+fn imports_format(meta: &syn::Meta) -> bool {
+    use syn::{punctuated::Punctuated, Meta, Token};
+    let conditional = meta.path().is_ident("cfg_attr");
+    if !conditional && !meta.path().is_ident("macro_use") {
+        return false;
+    }
+    let Meta::List(list) = meta else {
+        return true;
+    };
+    let Ok(items) = list.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated) else {
+        return true;
+    };
+    if conditional {
+        return items.iter().skip(1).any(imports_format);
+    }
+    items.iter().any(|item| {
+        item.path()
+            .get_ident()
+            .is_none_or(|name| name.unraw() == "format")
+    })
+}
+
 pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCrate) {
+    if item.attrs.iter().any(|attr| imports_format(&attr.meta)) {
+        parsed.macro_defs.push("format".to_owned());
+    }
     let library = item.ident.unraw().to_string();
     let path = ScopedPath {
         block: parsed.block,

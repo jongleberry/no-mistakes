@@ -142,7 +142,16 @@ fn postgres_count_resets_check_json_snapshot() {
     let root =
         rules_path("postgres-sql-shape-policy", "fixture", "session-evidence").join("resets");
     let cases = [
-        "drop", "temp", "rename", "replace", "columns", "edges", "discard", "view",
+        "drop",
+        "temp",
+        "rename",
+        "replace",
+        "columns",
+        "edges",
+        "discard",
+        "view",
+        "candidate",
+        "skipped",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture("postgres_count_resets", &cases);

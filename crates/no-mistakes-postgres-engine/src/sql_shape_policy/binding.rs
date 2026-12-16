@@ -102,6 +102,24 @@ pub(super) fn binding_at<'a>(
     defaults: &'a [String],
     earlier: &[PendingChange],
 ) -> Option<&'a str> {
+    // A candidate can be a vacancy when the earlier rename skipped.
+    // Settle that rename on its own path before binding this column change.
+    if change.schema.is_none() && change.column.is_some() && !change.creates_table {
+        let path = match change.path.as_deref()? {
+            [] => defaults,
+            explicit => explicit,
+        };
+        let name = relation_part_key(&change.table);
+        if path.iter().any(|schema| {
+            let key = format!("{}.{name}", relation_part_key(schema));
+            change.presence.get(&key) == Some(&Presence::RenameCandidate)
+        }) {
+            let local = replay(catalog, earlier, defaults);
+            return lookup(catalog, &change.presence, path, &name, &local)
+                .ok()
+                .flatten();
+        }
+    }
     let Some(rename) = change
         .rename
         .as_ref()

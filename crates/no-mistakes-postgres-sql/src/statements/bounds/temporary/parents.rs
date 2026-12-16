@@ -187,6 +187,7 @@ pub(super) fn resolve(
         let key = format!("{}.{name}", relation_part_key(schema));
         match presence.get(&key) {
             Some(Presence::Absent) => continue,
+            Some(Presence::RenameCandidate) => break,
             Some(_) => return key,
             // A later local namesake cannot rule out a catalog-only table here.
             None if path.len() == 1 => return key,
@@ -195,6 +196,5 @@ pub(super) fn resolve(
     }
     name
 }
-
 #[cfg(test)]
 mod tests;

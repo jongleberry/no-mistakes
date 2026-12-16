@@ -385,3 +385,25 @@ fn mixed_commands_preserve_native_groups() {
         insta::assert_snapshot!(report, super::stdout(&output));
     }
 }
+
+#[test]
+fn unchanged_cargo_readers_preserve_indirect_tests_and_selective_controls() {
+    for (fixture, fallback) in [
+        ("item-shadow", true),
+        ("item-builtin", false),
+        ("macro-input", true),
+        ("macro-pure", false),
+        ("std-alias-reader", true),
+        ("config-patch", true),
+    ] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
+        let mut expected = vec!["tests/exact.rs"];
+        if fallback {
+            expected.push("tests/indirect.rs");
+        }
+        assert_eq!(selected_files(&plan), expected, "{fixture}: {plan:#}");
+        assert_eq!(plan["fallback_triggered"], fallback, "{fixture}: {plan:#}");
+        insta::assert_snapshot!(fixture, serde_json::to_string_pretty(&plan).unwrap());
+    }
+}

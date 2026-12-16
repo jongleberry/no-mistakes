@@ -129,6 +129,10 @@ pub(super) fn owned_files<'a>(
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
                 // Only modern editions resolve absolute paths via the extern prelude.
                 if package.legacy(|| Some(file))
+                    || source
+                        .bindings
+                        .iter()
+                        .any(|binding| binding.name == "std" && binding.path.import.is_none())
                     || raw
                         .get(owner)
                         .is_none_or(super::manifests::workspace_deps::binds_std)

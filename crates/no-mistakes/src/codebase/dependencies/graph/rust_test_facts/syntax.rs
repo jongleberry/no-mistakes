@@ -33,6 +33,7 @@ pub(super) struct Parsed {
     pub(super) bindings: Vec<Binding>,
     macro_names: crate::fx::FxHashSet<String>,
     macro_defs: Vec<String>,
+    item_include: bool,
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,

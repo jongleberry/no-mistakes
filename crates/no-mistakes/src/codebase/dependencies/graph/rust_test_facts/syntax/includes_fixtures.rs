@@ -10,15 +10,52 @@ mod refs;
 pub(in super::super) use refs::IncludeDecl;
 pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 
+// Imports can appear after the invocation. A binding in either namespace
+// could be a macro, and its expansion may introduce tests of its own.
+pub(super) fn check_item_include(parsed: &mut Parsed) {
+    if !parsed.item_include {
+        return;
+    }
+    let bindings = parsed
+        .bindings
+        .iter()
+        .chain(parsed.blocks.iter().flat_map(|block| &block.bindings));
+    if bindings
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .any(|name| name == "include")
+    {
+        parsed.opaque_item = true;
+        parsed.unjudgeable_test_macro = true;
+    }
+}
+
+// syn leaves macro_rules! bodies as token trees. An include in a nested
+// expansion reads relative to the invocation, not necessarily this file.
+fn contains_include(tokens: proc_macro2::TokenStream) -> bool {
+    use proc_macro2::TokenTree;
+    use syn::ext::IdentExt;
+    tokens.into_iter().any(|token| match token {
+        TokenTree::Group(group) => contains_include(group.stream()),
+        TokenTree::Ident(name) => matches!(
+            name.unraw().to_string().as_str(),
+            "include" | "include_str" | "include_bytes"
+        ),
+        _ => false,
+    })
+}
+
 pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
         parsed.has_macro_def = true;
+        parsed.unresolved_fixture_read |= contains_include(item.mac.tokens.clone());
         if item.attrs.iter().any(|a| a.path().is_ident("macro_export")) {
             parsed.has_macro_export = true;
         }
         return;
     }
     if standard_name(&item.mac).is_some_and(|name| name == "include") {
+        parsed.item_include |= item.mac.path.is_ident("include");
         record_include(parsed, &item.mac);
         return;
     }

@@ -137,6 +137,7 @@ impl Parse for Matches {
 // Imports can follow a call. Check once after visiting the whole file, including
 // block-local bindings, before trusting the standard argument grammar.
 pub(super) fn check_shadowing(parsed: &mut Parsed) {
+    super::includes_fixtures::check_item_include(parsed);
     let bindings = parsed
         .bindings
         .iter()

@@ -114,7 +114,7 @@ pub(super) fn collect(
         }
     }
     let workspace_deps = if plan_mode {
-        WorkspaceDepGraph::collect(&prep.raw, &prep.crates, &prep.rust_inventory)
+        prep.dependencies(root, sources)
     } else {
         WorkspaceDepGraph::default()
     };

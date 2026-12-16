@@ -3,6 +3,7 @@ mod expressions;
 mod guarded_cursor;
 mod guards;
 mod join;
+mod joined_responses;
 mod response;
 
 use crate::flow_index::FlowIndex;
@@ -91,7 +92,7 @@ impl<'a> Visit<'a> for FlowIndex {
             self.visit_variable_declarator(item);
             self.declare_response(item, decl.kind.is_var());
         }
-        self.remember_properties(decl);
+        self.remember_constants(decl);
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
@@ -156,8 +157,7 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
-        self.visit_expression(&stmt.test);
-        self.conditional(|flow| flow.visit_branches(stmt));
+        self.visit_if_flow(stmt);
     }
 
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {

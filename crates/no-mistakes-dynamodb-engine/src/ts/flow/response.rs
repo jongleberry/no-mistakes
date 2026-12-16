@@ -1,52 +1,37 @@
 use super::super::{control_flow::name, literals::unwrap_ast};
-use crate::{
-    facts::DynamoOpKind,
-    flow_index::{Binding, FlowIndex, Response},
-};
+use crate::flow_index::{subset_mask, Binding, FlowIndex, CURSOR, ITEMS, KEYS};
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
     ObjectPropertyKind, ReturnStatement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
-const CURSOR: u8 = 1;
-const KEYS: u8 = 2;
-const ITEMS: u8 = 4;
 
 fn mask(field: &str) -> u8 {
     match field {
         "LastEvaluatedKey" => CURSOR,
-        "UnprocessedKeys" => KEYS,
-        "UnprocessedItems" => ITEMS,
-        _ => 0,
-    }
-}
-
-impl Response {
-    pub(crate) fn field_loss(&self, op: DynamoOpKind) -> (bool, bool) {
-        let relevant = match op {
-            DynamoOpKind::BatchGetItem => KEYS,
-            DynamoOpKind::BatchWriteItem => ITEMS,
-            _ => CURSOR,
-        };
-        (
-            self.loss.unread & relevant != 0,
-            self.loss.stripped & relevant != 0,
-        )
+        _ => subset_mask(field),
     }
 }
 
 impl FlowIndex {
-    pub(super) fn remember_properties(&mut self, decl: &VariableDeclaration<'_>) {
+    pub(super) fn remember_constants(&mut self, decl: &VariableDeclaration<'_>) {
         if decl.kind != VariableDeclarationKind::Const {
             return;
         }
         for var in &decl.declarations {
-            if let (BindingPattern::BindingIdentifier(id), Some(Expression::StringLiteral(key))) =
+            let (BindingPattern::BindingIdentifier(id), Some(value)) =
                 (&var.id, var.init.as_ref().map(unwrap_ast))
-            {
-                let field = mask(key.value.as_str().unwrap_or_default());
-                self.bind_value(id.name.to_string(), Some(Binding::PropertyKey(field)));
-            }
+            else {
+                continue;
+            };
+            let binding = match value {
+                Expression::StringLiteral(key) => {
+                    Binding::PropertyKey(mask(key.value.as_str().unwrap_or_default()))
+                }
+                Expression::NumericLiteral(_) => Binding::NumericConstant,
+                _ => continue,
+            };
+            self.bind_value(id.name.to_string(), Some(binding));
         }
     }
 
@@ -122,8 +107,12 @@ impl FlowIndex {
     }
 
     pub(super) fn read_field(&mut self, object: &Expression<'_>, field: &str) {
-        if let Some(Binding::Call(key)) = name(object).and_then(|id| self.binding(&id)) {
-            self.observe_response_field(key, field);
+        match name(object).and_then(|id| self.binding(&id)) {
+            Some(Binding::Call(key)) => self.observe_response_field(key, field),
+            Some(binding @ Binding::ResponseAlternatives(_)) if field == "Items" => {
+                self.flag_ambiguous_items(binding);
+            }
+            _ => {}
         }
     }
 

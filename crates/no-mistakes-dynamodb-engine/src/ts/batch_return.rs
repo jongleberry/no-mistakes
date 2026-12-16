@@ -1,17 +1,21 @@
 use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
-use crate::flow_index::{Binding, FlowIndex, Request};
+use crate::flow_index::{subset_mask, Binding, FlowIndex, Request};
 use oxc_ast::ast::{Expression, ObjectPropertyKind, ReturnStatement};
 use rustc_hash::FxHashSet;
 
+pub(super) enum LeftoversSource {
+    Alias(Request),
+    Field(Request, u8),
+}
+
 impl FlowIndex {
-    pub(super) fn leftovers_guard(&self, test: &Expression<'_>) -> Option<(Request, bool)> {
+    pub(super) fn leftovers_guard(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {
         use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
-        let (id, on_true) = match unwrap_ast(test) {
-            Expression::Identifier(id) => (id.name.to_string(), false),
-            Expression::UnaryExpression(expr) if expr.operator.is_not() => {
-                (name(&expr.argument)?, true)
-            }
+        let test = unwrap_ast(test);
+        let (value, on_true) = match test {
+            Expression::Identifier(_) | Expression::StaticMemberExpression(_) => (test, false),
+            Expression::UnaryExpression(expr) if expr.operator.is_not() => (&expr.argument, true),
             Expression::BinaryExpression(expr)
                 if matches!(expr.operator, StrictEquality | StrictInequality) =>
             {
@@ -22,11 +26,22 @@ impl FlowIndex {
                 } else {
                     return None;
                 };
-                (name(other)?, expr.operator == StrictEquality)
+                (other, expr.operator == StrictEquality)
             }
             _ => return None,
         };
-        Some((self.request(&id), on_true))
+        let source = match unwrap_ast(value) {
+            Expression::Identifier(id) => LeftoversSource::Alias(self.request(id.name.as_str())),
+            Expression::StaticMemberExpression(member) => {
+                let mask = subset_mask(member.property.name.as_str());
+                if mask == 0 {
+                    return None;
+                }
+                LeftoversSource::Field(self.request(&name(&member.object)?), mask)
+            }
+            _ => return None,
+        };
+        Some((source, on_true))
     }
 
     fn absence_literal(&self, expr: &Expression<'_>) -> bool {
@@ -37,10 +52,19 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn apply_leftovers_guard(&mut self, guard: Option<&(Request, bool)>, branch: bool) {
+    pub(super) fn apply_leftovers_guard(
+        &mut self,
+        guard: Option<&(LeftoversSource, bool)>,
+        branch: bool,
+    ) {
         if let Some((source, on_true)) = guard {
             if let Some(paths) = self.batch_paths().filter(|_| *on_true == branch) {
-                paths.no_leftovers(source);
+                match source {
+                    LeftoversSource::Alias(source) => paths.no_leftovers(source),
+                    LeftoversSource::Field(source, field) => {
+                        paths.no_leftovers_field(source, *field)
+                    }
+                }
             }
         }
     }
@@ -68,8 +92,8 @@ impl FlowIndex {
                 .into_iter()
                 .flat_map(|paths| paths.observed_leftovers())
                 .collect();
-            for call in calls {
-                self.calls.entry(call).or_default().bare_return_drops_batch = true;
+            for (call, fields) in calls {
+                self.calls.entry(call).or_default().bare_return_loss |= fields;
             }
         }
         if let Some(id) = stmt.argument.as_ref().and_then(name) {

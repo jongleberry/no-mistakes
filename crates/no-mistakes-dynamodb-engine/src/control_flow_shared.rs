@@ -37,6 +37,8 @@ impl FlowIndex {
                 )
             }
             DynamoOpKind::Query | DynamoOpKind::Scan => {
+                fact.ambiguous_pagination_response =
+                    response.ambiguous_items && !matches!(fact.limit, StaticValue::Known(1));
                 fact.pagination = if fact.in_loop
                     && response
                         .cursor

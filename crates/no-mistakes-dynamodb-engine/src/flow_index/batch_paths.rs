@@ -1,6 +1,7 @@
+mod guards;
 mod proof;
 
-use super::{Binding, FlowIndex, Request};
+use super::{Binding, FlowIndex, Request, ITEMS, KEYS};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub(crate) struct Path {
     after: FxHashMap<Request, Option<Binding>>,
     stripped: FxHashSet<usize>,
     observed_leftovers: bool,
+    absent_leftovers: u8,
     no_leftovers: FxHashSet<usize>,
     delayed_before: bool,
     delayed_after: bool,
@@ -90,6 +92,7 @@ impl BatchPaths {
         for path in &mut self.live {
             self.unsupported |= path.send.replace(call).is_some();
             path.observed_leftovers = false;
+            path.absent_leftovers = 0;
         }
     }
 
@@ -116,26 +119,19 @@ impl BatchPaths {
         }
     }
 
-    pub fn observed_leftovers(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn observed_leftovers(&self) -> impl Iterator<Item = (usize, u8)> + '_ {
         self.live.iter().filter_map(|path| {
             let call = path.send?;
-            (path.observed_leftovers && !path.no_leftovers.contains(&call)).then_some(call)
+            // Only absence of the operation's own subset can clear a bare return.
+            let possibly_lost = (ITEMS | KEYS) & !path.absent_leftovers;
+            (path.observed_leftovers && !path.no_leftovers.contains(&call))
+                .then_some((call, possibly_lost))
         })
     }
 
     pub fn strip(&mut self, call: usize) {
         for path in &mut self.live {
             path.stripped.insert(call);
-        }
-    }
-
-    pub fn no_leftovers(&mut self, source: &Request) {
-        for path in &mut self.live {
-            if let Some(Some(Binding::Subset(call))) = path.value(source) {
-                if path.send == Some(call) {
-                    path.no_leftovers.insert(call);
-                }
-            }
         }
     }
 

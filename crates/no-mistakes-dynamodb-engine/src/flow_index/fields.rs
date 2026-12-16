@@ -1,3 +1,26 @@
+use super::Response;
+use crate::facts::DynamoOpKind;
+
+pub(crate) const CURSOR: u8 = 1;
+pub(crate) const KEYS: u8 = 2;
+pub(crate) const ITEMS: u8 = 4;
+
+pub(crate) fn subset_mask(field: &str) -> u8 {
+    match field {
+        "UnprocessedKeys" => KEYS,
+        "UnprocessedItems" => ITEMS,
+        _ => 0,
+    }
+}
+
+pub(crate) fn response_mask(operation: DynamoOpKind) -> u8 {
+    match operation {
+        DynamoOpKind::BatchGetItem => KEYS,
+        DynamoOpKind::BatchWriteItem => ITEMS,
+        _ => CURSOR,
+    }
+}
+
 /// A read only handles a later deletion when it occurs on every path
 /// reaching that deletion. Loss on any surviving path is still relevant.
 #[derive(Clone, Copy, Default)]
@@ -24,4 +47,14 @@ impl Fields {
 pub(crate) struct Loss {
     pub unread: u8,
     pub stripped: u8,
+}
+
+impl Response {
+    pub(crate) fn field_loss(&self, op: DynamoOpKind) -> (bool, bool) {
+        let relevant = response_mask(op);
+        (
+            self.loss.unread & relevant != 0,
+            self.loss.stripped & relevant != 0,
+        )
+    }
 }

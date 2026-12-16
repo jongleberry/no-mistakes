@@ -59,7 +59,7 @@ fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool
     }
 }
 
-fn increment<'a>(expr: &'a Expression<'_>) -> Option<&'a str> {
+pub(super) fn increment<'a>(expr: &'a Expression<'_>) -> Option<&'a str> {
     match expr {
         Expression::UpdateExpression(step) if step.operator == UpdateOperator::Increment => {
             step.argument.get_identifier_name()

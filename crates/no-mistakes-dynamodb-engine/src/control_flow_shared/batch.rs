@@ -3,7 +3,7 @@ use crate::facts::{
     DynamoBatchUnprocessedState as Batch, DynamoOperationFact, DynamoRetryState as Retry,
 };
 use crate::flow_index::batch_paths::BatchProof;
-use crate::flow_index::{CountedUpdate, FlowIndex, Loop, Response};
+use crate::flow_index::{response_mask, CountedUpdate, FlowIndex, Loop, Response};
 
 impl FlowIndex {
     fn batch_proof(&self, scope: &Loop, response: &Response, call: usize) -> Option<BatchProof> {
@@ -29,7 +29,7 @@ impl FlowIndex {
         } else {
             returned && !(fact.in_loop && stripped)
         };
-        if response.bare_return_drops_batch {
+        if response.bare_return_loss & response_mask(fact.operation) != 0 {
             Batch::Discarded
         } else if returned {
             Batch::ReturnedToCaller

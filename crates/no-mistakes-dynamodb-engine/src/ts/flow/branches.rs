@@ -1,8 +1,58 @@
+use super::super::literals::unwrap_ast;
+use super::expressions::State;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{IfStatement, Statement};
+use oxc_ast::ast::{Expression, IfStatement, Statement};
 use oxc_ast_visit::Visit;
 
+fn has_expression_paths(test: &Expression<'_>) -> bool {
+    matches!(
+        unwrap_ast(test),
+        Expression::LogicalExpression(_) | Expression::ConditionalExpression(_)
+    )
+}
+
 impl FlowIndex {
+    pub(super) fn visit_if_flow<'a>(&mut self, stmt: &IfStatement<'a>) {
+        if self.tracks_expression_paths() && has_expression_paths(&stmt.test) {
+            self.visit_expression_branches(stmt);
+        } else {
+            self.visit_expression(&stmt.test);
+            self.conditional(|flow| flow.visit_branches(stmt));
+        }
+    }
+
+    pub(super) fn visit_expression_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
+        let mut test = self.expression_outcomes(&stmt.test);
+        let on_false = self.false_outcome(&mut test);
+        let consequent = self.expression_arm(test.truthy, Some(&stmt.consequent));
+        let alternate = self.expression_arm(on_false, stmt.alternate.as_ref());
+        let mut consequent = consequent;
+        let mut alternate = alternate;
+        let then_returns = returns(&stmt.consequent);
+        let else_returns = stmt.alternate.as_ref().is_some_and(returns);
+        // Keep scope depth intact even after a fully terminal statement.
+        let outgoing = match (then_returns, else_returns) {
+            (true, false) => alternate.take().or_else(|| consequent.take()),
+            (false, true) => consequent.take().or_else(|| alternate.take()),
+            _ => self.join_expression_states(consequent, alternate),
+        };
+        if let Some(outgoing) = outgoing {
+            self.install_expression_state(outgoing);
+        }
+    }
+
+    fn expression_arm<'a>(
+        &mut self,
+        incoming: Option<State>,
+        stmt: Option<&Statement<'a>>,
+    ) -> Option<State> {
+        self.install_expression_state(incoming?);
+        if let Some(stmt) = stmt {
+            self.arm(stmt);
+        }
+        Some(self.expression_state())
+    }
+
     fn arm<'a>(&mut self, stmt: &Statement<'a>) {
         self.push();
         self.visit_statement(stmt);

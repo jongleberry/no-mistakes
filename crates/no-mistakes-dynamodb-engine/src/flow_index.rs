@@ -4,7 +4,7 @@ mod children;
 mod continuing;
 mod fields;
 
-pub(crate) use fields::Fields;
+pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -12,7 +12,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub(crate) enum Binding {
     Written,
     Call(usize),
+    ResponseAlternatives(usize),
     PropertyKey(u8),
+    NumericConstant,
     Token(usize),
     Subset(usize),
 }
@@ -23,6 +25,7 @@ pub(crate) type Request = (String, Option<usize>);
 #[derive(Default)]
 pub(crate) struct Response {
     pub items: bool,
+    pub ambiguous_items: bool,
     pub token: bool,
     pub returned: bool,
     pub loss: fields::Loss,
@@ -31,7 +34,7 @@ pub(crate) struct Response {
     pub batch_forwarded: bool,
     pub chunk_request: bool,
     pub batch_lost: bool,
-    pub bare_return_drops_batch: bool,
+    pub bare_return_loss: u8,
     pub requests: Vec<Option<Request>>,
     pub take: bool,
     pub fixed_request: bool,
@@ -81,6 +84,8 @@ pub(crate) struct FlowIndex {
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,
     pub calls: FxHashMap<usize, Response>,
+    pub response_alternatives: Vec<(Binding, Option<Binding>)>,
+    pub visited_ambiguous_items: FxHashSet<usize>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
     pub labels: Vec<(String, usize)>,

@@ -7,7 +7,7 @@ use rustc_hash::FxHashMap;
 
 // Keep read evidence separate by result until all short-circuit successors run.
 #[derive(Clone)]
-struct State {
+pub(super) struct State {
     mutations: FxHashMap<usize, crate::flow_index::Fields>,
     bindings: Vec<FxHashMap<String, Option<Binding>>>,
     paths: Vec<Path>,
@@ -15,7 +15,7 @@ struct State {
 
 #[derive(Default)]
 pub(super) struct Outcomes {
-    truthy: Option<State>,
+    pub(super) truthy: Option<State>,
     falsy: Option<State>,
     nullish: Option<State>,
 }
@@ -26,11 +26,11 @@ impl FlowIndex {
             || self.scopes[self.function_base..].iter().any(|scope| {
                 scope
                     .values()
-                    .any(|binding| matches!(binding, Some(Binding::Call(_))))
+                    .any(|binding| binding.is_some_and(Binding::is_response))
             })
     }
 
-    fn expression_state(&mut self) -> State {
+    pub(super) fn expression_state(&mut self) -> State {
         State {
             mutations: std::mem::take(&mut self.mutations),
             bindings: std::mem::take(&mut self.scopes),
@@ -38,13 +38,13 @@ impl FlowIndex {
         }
     }
 
-    fn install_expression_state(&mut self, state: State) {
+    pub(super) fn install_expression_state(&mut self, state: State) {
         self.mutations = state.mutations;
         self.scopes = state.bindings;
         self.batch_switch(state.paths);
     }
 
-    fn join_expression_states(
+    pub(super) fn join_expression_states(
         &mut self,
         left: Option<State>,
         right: Option<State>,
@@ -62,13 +62,13 @@ impl FlowIndex {
         for (left, right) in left.bindings.iter_mut().zip(right.bindings) {
             for (id, binding) in left.iter_mut() {
                 if !right.contains_key(id) {
-                    *binding = None;
+                    *binding = self.join_response_bindings(*binding, None);
                 }
             }
             for (id, binding) in right {
                 let common = left.entry(id).or_default();
                 if *common != binding {
-                    *common = None;
+                    *common = self.join_response_bindings(*common, binding);
                 }
             }
         }
@@ -85,7 +85,7 @@ impl FlowIndex {
         Some(left)
     }
 
-    fn false_outcome(&mut self, outcomes: &mut Outcomes) -> Option<State> {
+    pub(super) fn false_outcome(&mut self, outcomes: &mut Outcomes) -> Option<State> {
         self.join_expression_states(outcomes.falsy.take(), outcomes.nullish.take())
     }
 
@@ -96,7 +96,7 @@ impl FlowIndex {
         }
     }
 
-    fn expression_outcomes<'a>(&mut self, expr: &Expression<'a>) -> Outcomes {
+    pub(super) fn expression_outcomes<'a>(&mut self, expr: &Expression<'a>) -> Outcomes {
         let expr = unwrap_ast(expr);
         match expr {
             Expression::LogicalExpression(expr) => return self.logical_outcomes(expr),

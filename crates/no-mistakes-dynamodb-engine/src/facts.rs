@@ -71,6 +71,8 @@ pub struct DynamoOperationFact {
     pub in_loop: bool,
     pub post_read_filter: bool,
     pub pagination: DynamoPaginationState,
+    #[serde(skip)]
+    pub ambiguous_pagination_response: bool,
     pub unprocessed: DynamoBatchUnprocessedState,
     #[serde(skip)]
     pub unproven_counted_retry: bool,

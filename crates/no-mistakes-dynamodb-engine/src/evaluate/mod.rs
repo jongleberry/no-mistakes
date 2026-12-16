@@ -65,6 +65,12 @@ pub fn evaluate_fact_refs<'a>(
             unresolved(line, "DynamoDB send receiver or command");
         }
         for fact in &file.operations {
+            if fact.ambiguous_pagination_response {
+                unresolved(
+                    fact.line,
+                    "response supplying DynamoDB Items and LastEvaluatedKey",
+                );
+            }
             if unresolved::unresolved_gsi_consistency(fact, schema) {
                 unresolved(fact.line, "ConsistentRead on a Global Secondary Index");
             }

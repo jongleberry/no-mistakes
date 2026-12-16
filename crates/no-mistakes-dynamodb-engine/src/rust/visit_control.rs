@@ -36,3 +36,28 @@ impl RustCollector<'_> {
         true
     }
 }
+
+// These standard macros cannot transfer control when their arguments
+// contain only literals. Expressions may themselves break the loop.
+pub(super) fn literal_output(node: &syn::Macro) -> bool {
+    let mut segments = node.path.segments.iter();
+    if !segments
+        .next()
+        .is_some_and(|s| s.ident == "std" || s.ident == "core")
+    {
+        return false;
+    }
+    let Some(name) = segments.next() else {
+        return false;
+    };
+    segments.next().is_none()
+        && matches!(
+            name.ident.to_string().as_str(),
+            "println" | "print" | "eprint" | "eprintln" | "dbg" | "format" | "format_args"
+        )
+        && node
+            .parse_body_with(
+                syn::punctuated::Punctuated::<syn::Lit, syn::Token![,]>::parse_terminated,
+            )
+            .is_ok()
+}

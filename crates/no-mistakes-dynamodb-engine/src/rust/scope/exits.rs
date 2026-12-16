@@ -81,15 +81,25 @@ impl RustCollector<'_> {
             }
             self.visit_block(&node.body);
         }
+        if constant == Some(true) {
+            self.finish_loop(false);
+            return;
+        }
         let scope = self.local_builder_scopes.last_mut().expect("while");
         let mut exits = scope.exits.take().expect("while exits");
         exits.back_edges.extend(self.take_arm());
-        if !diverged && constant != Some(true) {
+        if !diverged {
             // A failed test still executes all of its assignments. Only
             // fallthrough and continue retest; a break exits immediately.
             if (!first.is_empty() || start != end) && !self.retesting {
                 if let Some(prior) = self.join_paths(exits.back_edges) {
                     self.push_block_scopes();
+                    self.local_builder_scopes.last_mut().expect("retest").exits = Some(LoopExits {
+                        depth: Some(self.loop_depth),
+                        label: exits.label.clone(),
+                        paths: Vec::new(),
+                        back_edges: Vec::new(),
+                    });
                     self.apply_writes(prior);
                     // Reuse the AST for one bounded transfer, preserving
                     // any newly reachable operation on the next test.
@@ -103,6 +113,14 @@ impl RustCollector<'_> {
                             self.operations.push(fact);
                         }
                     }
+                    let repeated = self
+                        .local_builder_scopes
+                        .last_mut()
+                        .expect("retest")
+                        .exits
+                        .take()
+                        .expect("retest exits");
+                    exits.paths.extend(repeated.paths);
                     exits.paths.extend(self.take_arm());
                 }
             } else {

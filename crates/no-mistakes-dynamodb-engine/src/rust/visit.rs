@@ -158,7 +158,7 @@ impl<'ast, 'a> Visit<'ast> for RustCollector<'a> {
 
     fn visit_macro(&mut self, node: &'ast syn::Macro) {
         // An unexpanded macro may contain the loop's only break.
-        if self.loop_depth > 0 {
+        if self.loop_depth > 0 && !super::visit_control::literal_output(node) {
             self.record_exit(Some(None), false);
         }
         visit::visit_macro(self, node);

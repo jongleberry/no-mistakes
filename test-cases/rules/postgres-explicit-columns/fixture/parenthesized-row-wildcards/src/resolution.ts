@@ -72,3 +72,21 @@ export function wrappedIndependent(extra: SQLStatement) {
   if (extra) q.append(extra);
   return query(q);
 }
+
+export function wrappedJoinedInput(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM (envelopes CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function wrappedJoinedLateral(extra: SQLStatement) {
+  const q = sql`SELECT p.id FROM (envelopes CROSS JOIN LATERAL ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}
+
+export function wrappedJoinedOuter(extra: SQLStatement) {
+  const q = sql`SELECT (SELECT p.id FROM (widgets CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) LIMIT 1) FROM envelopes WHERE `;
+  if (extra) q.append(extra);
+  return query(q);
+}

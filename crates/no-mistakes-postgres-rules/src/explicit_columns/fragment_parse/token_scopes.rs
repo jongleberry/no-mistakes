@@ -39,14 +39,14 @@ fn collect_ancestors(
     outer: &FragmentContext,
     inner: &mut FragmentContext,
 ) {
-    let child = tokens[cursor].span.start;
+    let mut boundary = tokens[cursor].span.start;
     let mut hidden_outputs = Vec::new();
     while let Some(open) = enclosing_open_paren(tokens, cursor) {
         let close = matching_close_paren(tokens, open);
         let slice = &tokens[open + 1..close];
         let join = join_output::is_join_parenthesis(tokens, open, slice);
         let mut parent = local_context(slice, join);
-        if let Some(prefix) = visible_prefix(slice, &parent, child, tokens[cursor].span.start) {
+        if let Some(prefix) = visible_prefix(slice, &parent, boundary) {
             parent = local_context(prefix, join);
         }
         let mut scope: OuterScope = parent.into();
@@ -56,12 +56,17 @@ fn collect_ancestors(
             .push(join_output::visible(scope, &hidden_outputs));
         if join {
             hidden_outputs.extend(join_output::alias_after(tokens, close));
-        } else if super::starts_with_query(slice) {
-            hidden_outputs.clear();
+        } else {
+            // Joins share their query level. Keep the derived input's opening
+            // parenthesis across them, including any redundant query wrapper.
+            boundary = tokens[open].span.start;
+            if super::starts_with_query(slice) {
+                hidden_outputs.clear();
+            }
         }
         cursor = open;
     }
-    let root = visible_prefix(tokens, outer, child, tokens[cursor].span.start);
+    let root = visible_prefix(tokens, outer, boundary);
     let mut scope: OuterScope = match root {
         Some(prefix) => local_context(prefix, false).into(),
         None => OuterScope {
@@ -91,27 +96,21 @@ fn local_context(tokens: &[TokenWithSpan], join: bool) -> FragmentContext {
 fn visible_prefix<'a>(
     tokens: &'a [TokenWithSpan],
     context: &FragmentContext,
-    child: Location,
-    immediate: Location,
+    boundary: Location,
 ) -> Option<&'a [TokenWithSpan]> {
-    let immediate = if context.derived_queries.contains(&child) {
-        child
-    } else {
-        immediate
-    };
-    let open = tokens.partition_point(|t| t.span.start < immediate);
+    let open = tokens.partition_point(|t| t.span.start < boundary);
     if let Some(i) = prev_code_index(tokens, open).filter(|&i| is_kw(&tokens[i], Keyword::LATERAL))
     {
         return Some(&tokens[..i]);
     }
     // Non-lateral FROM queries skip only this level, keeping farther correlations.
-    if context.derived_queries.contains(&immediate) {
+    if context.derived_queries.contains(&boundary) {
         return Some(&[]);
     }
     let (start, _) = context
         .function_arguments
         .iter()
-        .find(|(_, args)| args.start <= child && child < args.end)?;
+        .find(|(_, args)| args.start <= boundary && boundary < args.end)?;
     let end = tokens.partition_point(|token| token.span.start < *start);
     Some(&tokens[..end])
 }

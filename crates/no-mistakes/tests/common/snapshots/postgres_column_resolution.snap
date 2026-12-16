@@ -278,8 +278,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/resolution.ts",
+          "line": 77,
+          "message": "src/resolution.ts:77: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM (envelopes CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 79,
+          "message": "src/resolution.ts:79: executed SQL is not statically recoverable for explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
           "line": 8,
           "message": "src/resolution.ts:8: executed SQL is not statically recoverable for explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 83,
+          "message": "src/resolution.ts:83: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM (envelopes CROSS JOIN LATERAL ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 85,
+          "message": "src/resolution.ts:85: executed SQL is not statically recoverable for explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 89,
+          "message": "src/resolution.ts:89: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (SELECT p.id FROM (widgets CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) LIMIT 1) FROM envelopes WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 91,
+          "message": "src/resolution.ts:91: executed SQL is not statically recoverable for explicit columns",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(q);",
           "target": "unanalyzable"

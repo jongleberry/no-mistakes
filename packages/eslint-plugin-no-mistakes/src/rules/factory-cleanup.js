@@ -82,12 +82,12 @@ function sameImport(context, variable, ref, prior) {
 
 // A closure returned from try is constructed before cleanup. Its write
 // matters only when the caller invokes it before reading the binding.
-function deferredReset(context, variable, id, fallback) {
+function deferredReset(context, variable, read, fallback) {
   const block = fallback.parent.parent;
   const owner = block.parent;
   if (owner?.finalizer !== block) return false;
   const fn = owner.parent.parent;
-  const declaration = fn.parent?.parent;
+  const declaration = fn?.parent?.parent;
   if (
     declaration?.type !== "VariableDeclarator" ||
     declaration.id.type !== "Identifier" ||
@@ -95,14 +95,31 @@ function deferredReset(context, variable, id, fallback) {
     fn.parent.callee !== fn
   )
     return false;
-  const closure = owner.block.body[0]?.argument;
+  const exit = owner.block.body[0];
+  if (exit?.type !== "ReturnStatement") return false;
+  const closure = exit.argument;
   if (closure?.type !== "ArrowFunctionExpression" && closure?.type !== "FunctionExpression")
     return false;
-  if (!variable.references.some((ref) => ref.isWrite() && ref.from.variableScope.block === closure))
+  const writes = variable.references.filter(
+    (ref) => ref.isWrite() && ref.from.variableScope.block === closure,
+  );
+  if (!writes.length) return false;
+  // Repeating the same fallback cannot replace the import just installed.
+  if (
+    importedValue(context, fallback.right) &&
+    writes.every((ref) => ref.identifier.parent.operator === fallback.operator)
+  )
     return false;
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);
-  return !call || call.range[0] < id.range[1];
+  if (!call) return true;
+  const scope = context.sourceCode.getScope(fallback).variableScope;
+  if (scope.upper?.variableScope === read.scope) return call.range[0] < read.order[0];
+  const reader = read.scope.block;
+  if (reader.type !== "FunctionDeclaration" || !reader.id || reader.async || reader.generator)
+    return true;
+  const use = directCall(context, reader.id, declaration.parent.parent);
+  return !use || call.range[0] < use.range[0];
 }
 
 // A conditional IIFE or a return before the try can bypass both writes.

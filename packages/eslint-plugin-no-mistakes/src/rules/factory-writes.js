@@ -141,7 +141,6 @@ function* reachingWrites(context, variable, id, cache, returns, live, invocation
         .map((entry) => atInvocation(context, entry, invocations, variable.scope.block))
         .sort((a, b) => compare(b.order, a.order))
     : original.filter((entry) => visible(use.scope, entry.scope));
-  read.id = id;
   const ancestors = [...context.sourceCode.getAncestors(id), ...read.callerBlocks];
   yield* candidates(entries, read, live, context, ancestors, variable, iterations);
   const site = read.site ?? id;
@@ -181,7 +180,7 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
     if (cleanup && cleanup !== "active") return;
     if (
       ["??=", "||="].includes(ref.writeExpr.parent.operator) &&
-      deferredReset(context, variable, read.id, ref.writeExpr.parent)
+      deferredReset(context, variable, read, ref.writeExpr.parent)
     )
       return;
     if (!cleanup && skippedFallback(entries, index, context, variable)) continue;

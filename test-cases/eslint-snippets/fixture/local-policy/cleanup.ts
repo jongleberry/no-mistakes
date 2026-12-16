@@ -86,3 +86,24 @@ let optionalReset = local;
 function runOptional() { optionalReset(); }
 if (unknown) (() => { try { optionalReset = null; } finally { optionalReset ??= spin; } })();
 runOptional();
+
+let installed = null;
+const preserve = (() => { try { return () => { installed ??= local; }; } finally { installed ??= spin; } })();
+preserve();
+installed();
+
+let hoisted = spin;
+const erase = (() => { try { return () => { hoisted = local; }; } finally { hoisted ??= local; } })();
+runHoisted();
+erase();
+function runHoisted() { hoisted(); }
+
+let hoistedLate = spin;
+const eraseFirst = (() => { try { return () => { hoistedLate = local; }; } finally { hoistedLate ??= local; } })();
+function runAfter() { hoistedLate(); }
+eraseFirst();
+runAfter();
+
+let topLevel = spin;
+try {} finally { topLevel ??= local; }
+topLevel();

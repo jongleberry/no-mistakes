@@ -17,3 +17,7 @@ const unresolved = flag ? 42 : unknownName;
 search.query(unresolved);
 const statement = flag ? null : 'SELECT id FROM users';
 search.query(statement);
+
+search.query('SELECT id FROM orders'); search.query(42); // no-mistakes-unanalyzable: number only
+// no-mistakes-unanalyzable: search term only
+search.query(term); search.query('SELECT id FROM accounts');

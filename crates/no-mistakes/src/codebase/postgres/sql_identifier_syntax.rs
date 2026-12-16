@@ -44,6 +44,7 @@ pub(crate) struct FileFacts {
     pub member_imports: Vec<(usize, String)>,
     pub member_literals: FxHashMap<String, String>,
     pub ratchet_members: Vec<(Span, u32, Option<String>)>,
+    pub literal_member_spans: Vec<Span>,
     pub initializer_members: Vec<(Span, u32)>,
     pub ratchet_call_inits: std::collections::BTreeMap<Span, Vec<Span>>,
     pub recovery: helper_recovery::FileModels,
@@ -85,6 +86,8 @@ struct Syntax<'source> {
     member_literals: FxHashMap<Span, String>,
     ratchet_members: Option<Vec<(Span, Input)>>,
     ratchet_constant_aliases: FxHashMap<Span, Vec<Span>>,
+    literal_member_spans: Vec<Span>,
+    literal_bindings: FxHashSet<Span>,
     initializer_sql: FxHashSet<Span>,
     ratchet_constants: FxHashMap<Span, Vec<Input>>,
     ratchet_init_spans: FxHashMap<Span, Span>,
@@ -146,14 +149,12 @@ pub(crate) mod plan;
 #[cfg(test)]
 pub(crate) mod tests;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod template_bind_tests;
-
 #[cfg(test)]
 mod metadata_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod runtime_span_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod template_bind_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod escape_site_tests;

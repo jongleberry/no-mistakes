@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "unproven-query": {
             "baselined": 0,
             "exempted": 0,
-            "new": 3,
+            "new": 5,
             "stale": 0
           }
         },
@@ -38,10 +38,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           {
             "file": "src/client.ts",
+            "fingerprint": "7c7f5100d8c2237edb3ef89c223b6662",
+            "kind": "unproven-query",
+            "line": 21,
+            "sourceLine": "search.query('SELECT id FROM orders'); search.query(42); // no-mistakes-unanalyzable: number only"
+          },
+          {
+            "file": "src/client.ts",
             "fingerprint": "a43bb074d013c84ccaccec74f2e6389d",
             "kind": "unproven-query",
             "line": 19,
             "sourceLine": "search.query(statement);"
+          },
+          {
+            "file": "src/client.ts",
+            "fingerprint": "ceb6e9ab40c508bdf8cf820e98bffd8d",
+            "kind": "unproven-query",
+            "line": 23,
+            "sourceLine": "search.query(term); search.query('SELECT id FROM accounts');"
           }
         ],
         "stale": []

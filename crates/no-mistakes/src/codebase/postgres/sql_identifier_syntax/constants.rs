@@ -53,9 +53,11 @@ impl<'a> Visit<'a> for Constants<'_, '_> {
                             let safe_options = self.syntax.non_query_objects.remove(&binding);
                             let mut alternatives = Vec::new();
                             super::super::embedded::query_text_alternatives(init, |branch| {
-                                if input::non_string_literal(branch)
-                                    || (safe_options && input::non_query_object(branch))
-                                {
+                                if input::non_string_literal(branch) {
+                                    self.syntax.literal_bindings.insert(binding);
+                                    return;
+                                }
+                                if safe_options && input::non_query_object(branch) {
                                     return;
                                 }
                                 let item = input(

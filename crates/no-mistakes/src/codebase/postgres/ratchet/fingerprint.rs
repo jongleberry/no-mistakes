@@ -50,6 +50,7 @@ pub(crate) fn fingerprints(
                         .values()
                         .flat_map(|calls| calls.iter().map(|call| call.span)),
                 )
+                .chain(facts.literal_member_spans.iter().copied())
                 .chain(facts.initializer_members.iter().map(|(span, _)| *span))
                 .chain(facts.ratchet_members.iter().map(|(span, _, _)| *span))
         }))

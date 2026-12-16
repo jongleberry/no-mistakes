@@ -45,7 +45,11 @@ impl Syntax<'_> {
             return;
         }
         let record = |argument| {
-            if non_string_literal(argument) || non_query_object(argument) {
+            if non_string_literal(argument) {
+                self.literal_member_spans.push(span(call.span));
+                return;
+            }
+            if non_query_object(argument) {
                 return;
             }
             let value = if let Expression::CallExpression(builder) = unwrap_ts_wrappers(argument) {

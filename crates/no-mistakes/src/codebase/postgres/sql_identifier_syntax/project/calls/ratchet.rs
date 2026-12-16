@@ -1,4 +1,6 @@
 pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: &mut FileFacts) {
+    // A filtered literal still owns its exemption, even beside another query.
+    output.literal_member_spans = std::mem::take(&mut syntax.literal_member_spans);
     for (span, input) in syntax.ratchet_members.take().into_iter().flatten() {
         if syntax
             .recovery
@@ -29,6 +31,9 @@ pub(super) fn ratchet_members(syntax: &mut Syntax, owners: &Owners<'_>, output: 
                         // The binding describes the function, not its return value.
                         out.push((span, line, None));
                         continue;
+                    }
+                    if syntax.literal_bindings.contains(&binding) {
+                        output.literal_member_spans.push(span);
                     }
                     if syntax.non_query_objects.contains(&binding) {
                         continue;

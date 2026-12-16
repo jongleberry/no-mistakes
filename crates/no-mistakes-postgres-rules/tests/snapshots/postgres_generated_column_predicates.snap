@@ -1107,6 +1107,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "scratch_rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/01.sql",
+          "line": 3,
+          "message": "sql/01.sql:3: WHERE filters public.events.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE created_at > now();",
+          "target": "created_at"
+        },
+        {
+          "file": "sql/01.sql",
+          "line": 6,
+          "message": "sql/01.sql:6: WHERE filters public.events.created_at, which is generated from uuid_extract_timestamp(id); consider using id directly with a bound or ordering that preserves the generation expression's semantics and uses an appropriate index",
+          "rule": "postgres-generated-column-predicates",
+          "sourceLine": "SELECT id FROM public.events WHERE created_at > now();",
+          "target": "created_at"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "stale_extra_column": {
     "exitCode": 1,
     "report": {

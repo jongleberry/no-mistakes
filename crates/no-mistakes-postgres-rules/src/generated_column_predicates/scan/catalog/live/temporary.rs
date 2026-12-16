@@ -61,7 +61,10 @@ impl<'a> TemporaryCursor<'a> {
         file: &'a SqlSchemaFileFacts,
         opts: &'a CompiledOptions,
     ) -> Self {
-        let history = super::permanent::has_transient(file) || super::permanent::has_moves(file);
+        // Rolling back scratch work alone does not start permanent history.
+        let history = super::permanent::has_moves(file)
+            || (super::permanent::has_transient(file)
+                && (!tables.is_empty() || transient::creates_permanent(file)));
         let live_permanent = tables.keys().cloned().collect();
         Self {
             file,

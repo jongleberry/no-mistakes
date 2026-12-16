@@ -1,0 +1,12 @@
+CREATE SCHEMA app;
+CREATE TABLE public.items (id int, g int);
+ALTER TABLE IF EXISTS legacy.items SET SCHEMA app;
+SET search_path TO app, public;
+ALTER TABLE IF EXISTS items ADD COLUMN IF NOT EXISTS g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE items SET g = 1;
+UPDATE items SET id = 2;
+ALTER TABLE legacy.events SET SCHEMA app;
+ALTER TABLE IF EXISTS app.events ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE app.events SET g = 1;
+ALTER TABLE IF EXISTS app.other ADD COLUMN g int GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE app.other SET g = 1;

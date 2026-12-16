@@ -11,7 +11,8 @@ impl LiveTables<'_> {
                 name,
                 conditional: false,
             } => {
-                self.fresh_schemas.insert(relation_part_key(name));
+                self.fresh_schemas
+                    .insert(relation_part_key(name), Default::default());
             }
             SqlSchemaEventKind::CreateSchema { name, .. } => {
                 self.fresh_schemas.remove(&relation_part_key(name));

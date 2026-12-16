@@ -1400,6 +1400,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "incoming_move": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql:10: write to `app.events` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE app.events SET g = 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql:6: write to `items` cannot be checked because ALTER TABLE IF EXISTS may have added a column to an untracked table. Include the original CREATE TABLE, supply a complete catalog or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE items SET g = 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "invalid_schema_markers": {
     "exitCode": 1,
     "report": {
@@ -2560,6 +2589,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "001_same_line.sql:2: do not write generated column `t.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
           "rule": "postgres-no-generated-column-writes",
           "sourceLine": "CREATE TABLE t (id int, g int GENERATED ALWAYS AS (id) STORED); INSERT INTO t (g) VALUES (1);",
+          "target": "g"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "same_schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "import": "events.g",
+          "line": 8,
+          "message": "schema.sql:8: do not write generated column `events.g`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.events SET g = 1;",
           "target": "g"
         }
       ],

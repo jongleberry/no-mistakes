@@ -42,6 +42,7 @@ fn postgres_generated_column_predicates_check_json_snapshot() {
     let cases = [
         ("final_drop", "final-drop", "sql.yml"),
         ("final_rename", "final-rename", "sql.yml"),
+        ("scratch_rollback", "scratch-rollback", "sql.yml"),
         ("rollback_temp", "rollback-temp", "sql.yml"),
         ("rollback_move_rename", "rollback-move-rename", "sql.yml"),
         ("invalid_examples", "reported", "sql.yml"),

@@ -117,8 +117,8 @@ pub(super) fn schema(tables: &mut LiveTables<'_>, old: &str, new: &str) {
     let old = relation_part_key(old);
     let new = relation_part_key(new);
     tables.fresh_schemas.remove(&new);
-    if tables.fresh_schemas.remove(&old) {
-        tables.fresh_schemas.insert(new.clone());
+    if let Some(incoming) = tables.fresh_schemas.remove(&old) {
+        tables.fresh_schemas.insert(new.clone(), incoming);
     }
     // Compare whole schema keys, including quoted identifiers containing dots.
     let renamed = |key: &str| {

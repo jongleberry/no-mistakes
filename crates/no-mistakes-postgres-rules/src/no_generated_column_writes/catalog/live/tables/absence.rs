@@ -118,19 +118,21 @@ impl LiveTables<'_> {
     // separate from known tables so it cannot establish a definite violation.
     pub(in super::super) fn missing_add(&mut self, key: &str, column: &str, generated: bool) {
         let target = self.baseline_key(key);
+        let bare = relation_suffix_key(&target);
+        let schema = &target[..target.len() - bare.len() - 1];
         if self.complete_baseline
             || self
                 .fresh_schemas
-                .contains(&target[..target.len() - relation_suffix_key(&target).len() - 1])
+                .get(schema)
+                .is_some_and(|incoming| !incoming.contains(bare))
             || self.absent.contains(&target)
             || self.occupied_views.contains(&target)
         {
             return;
         }
-        let bare = relation_suffix_key(&target);
         self.unresolved_adds.push(UnresolvedAdd {
             bare: bare.to_owned(),
-            schemas: Some(vec![target[..target.len() - bare.len() - 1].to_owned()]),
+            schemas: Some(vec![schema.to_owned()]),
             retired_schemas: Default::default(),
             column: column.to_owned(),
             generated,

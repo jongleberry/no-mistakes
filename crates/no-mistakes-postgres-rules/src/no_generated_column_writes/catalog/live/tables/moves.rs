@@ -54,6 +54,11 @@ impl LiveTables<'_> {
         if self.relations.contains_key(&destination) {
             return;
         }
+        // The source can predate the selected files even without a prior ADD.
+        self.absent.remove(&destination);
+        if let Some(incoming) = self.fresh_schemas.get_mut(&relation_part_key(schema)) {
+            incoming.insert(bare.to_owned());
+        }
         if key != bare {
             self.transfer_adds(key, &destination, None);
         } else if let Some(SqlCreationNamespace::Single(source)) = scope {
@@ -118,10 +123,10 @@ impl LiveTables<'_> {
             schema,
             if_exists,
         ) {
-            if let Some(source) = source {
-                self.copy_earlier(scope, relation_key, &source, Some(&destination), None);
-            }
             if moved {
+                if let Some(source) = source {
+                    self.copy_earlier(scope, relation_key, &source, Some(&destination), None);
+                }
                 self.get_mut(&destination)
                     .expect("moved relation")
                     .moved_from(relation_key);

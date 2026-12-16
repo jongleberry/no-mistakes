@@ -2,6 +2,13 @@ use super::{
     apply_event, Arc, ColumnIndex, ReplayEvent, ReplayEventKind, TemporaryCursor, Tracked,
 };
 
+pub(super) fn creates_permanent(file: &super::SqlSchemaFileFacts) -> bool {
+    file.rolled_back_table_events.iter().any(|(event, _)| {
+        matches!(event, super::super::SqlTableSchemaEvent::Create { .. })
+            && !super::generated_replay::creates_temporary(event)
+    })
+}
+
 pub(in super::super) fn active_events(
     file: &super::SqlSchemaFileFacts,
     pos: (usize, usize),

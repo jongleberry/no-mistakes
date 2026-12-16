@@ -307,7 +307,7 @@ jobs:
         uses: ./.github/actions/install-ast-grep
       - name: Build checkout CLI
         timeout-minutes: 18
-        run: cargo build --locked -p no-mistakes --bin no-mistakes
+        run: cargo build --locked -p no-mistakes --bin no-mistakes --config .github/ast-cli.toml
       - name: Check repository
         timeout-minutes: 5
         run: target/debug/no-mistakes check --timeout 90

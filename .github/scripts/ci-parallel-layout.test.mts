@@ -329,7 +329,11 @@ test("Linux CLI and addon producers preserve their commands and publish separate
     cli,
     /if: \$\{\{ \(matrix.role == 'cli'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,
   );
-  assert.match(cli, /run: cargo build --locked -p no-mistakes --bin no-mistakes\s*$/);
+  assert.match(
+    cli,
+    /run: cargo build --locked -p no-mistakes --bin no-mistakes --config \.github\/ast-cli\.toml\s*$/,
+  );
+  assert.match(body, /matrix\.role == 'cli' && .*hashFiles\('\.github\/ast-cli\.toml'\)/);
   assert.match(
     addon,
     /if: \$\{\{ \(matrix.role == 'addon'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,

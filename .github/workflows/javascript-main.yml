@@ -101,7 +101,7 @@ jobs:
       - name: Build Linux CLI
         if: ${{ matrix.role == 'cli' }}
         timeout-minutes: 20
-        run: cargo build --locked -p no-mistakes --bin no-mistakes
+        run: cargo build --locked -p no-mistakes --bin no-mistakes --config .github/ast-cli.toml
       - name: Build Linux N-API addon
         if: ${{ matrix.role == 'addon' }}
         timeout-minutes: 20

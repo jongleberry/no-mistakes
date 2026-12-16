@@ -1,0 +1,9 @@
+# Speed up Rust test graph construction without optimizing the whole CLI.
+[profile.dev.package."syn@3"]
+opt-level = 2
+
+[profile.dev.package.proc-macro2]
+opt-level = 2
+
+[profile.dev.package.quote]
+opt-level = 2

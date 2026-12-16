@@ -148,8 +148,10 @@ function resetBefore(context, assignment, variable) {
 
 // A property assignment does not appear among writes to the binding.
 // Only a straight-line replacement proves the new member origin.
-function cleanupMember(context, variable, block, member, fallback, installed) {
+function cleanupMember(context, variable, block, read, fallback, installed) {
   let result = installed ? "fallback" : "prior";
+  const [member] = read.path;
+  if (!read.path.length || member?.call) return result;
   const start = installed ? fallback.range[1] : block.range[0];
   for (const { identifier } of variable.references) {
     if (identifier.range[0] < start || identifier.range[1] > block.range[1]) continue;
@@ -161,6 +163,7 @@ function cleanupMember(context, variable, block, member, fallback, installed) {
       !(write.argument === access && ["delete", "++", "--"].includes(write.operator))
     )
       continue;
+    if (!read.beforeRead(write)) continue;
     const name = key(context, access);
     if (name != null && member != null && name !== member) continue;
     result =

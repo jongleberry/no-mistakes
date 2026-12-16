@@ -53,7 +53,7 @@ function traceFactory(context, target, returns, node, exporting, writes) {
       live,
       invocations,
       iterations,
-      member: path[0],
+      path,
     })) {
       if (ref) {
         // Only the incoming binding value comes from the creating pass.

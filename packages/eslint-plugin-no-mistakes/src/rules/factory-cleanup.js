@@ -132,7 +132,7 @@ function returnedCleanup(context, variable, read, fallback, live, prior, definit
     resetBefore(context, fallback, variable) ||
     (incoming.type === "Literal" &&
       (fallback.operator === "??=" ? incoming.value == null : !incoming.value));
-  const result = cleanupMember(context, variable, block, read.member, fallback, installed);
+  const result = cleanupMember(context, variable, block, read, fallback, installed);
   const origin = installed ? importedValue(context, fallback.right) : source;
   if (origin && simpleWrites(variable, 3)) {
     const body = closure.body;

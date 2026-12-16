@@ -33,3 +33,15 @@ let later = { run: local };
 function clearLater() { later = null; }
 const resetLater = (() => { try { return () => { later = {}; }; } finally { clearLater(); later ??= { run: spin }; later.run = local; } })();
 later.run();
+
+let late = { run: local };
+const resetLate = (() => { try { return () => { late = {}; }; } finally { late ??= {}; late.run(); late.run = spin; } })();
+late.run();
+
+let early = { run: spin };
+const resetEarly = (() => { try { return () => { early = {}; }; } finally { early ??= {}; early.run(); early.run = local; } })();
+early.run();
+
+let factory = spin;
+const resetFactory = (() => { try { return () => { factory = local; }; } finally { factory.label = "configured"; factory ??= local; } })();
+factory();

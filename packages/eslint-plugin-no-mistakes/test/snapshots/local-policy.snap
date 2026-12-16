@@ -19,6 +19,21 @@
       26,
       1,
       "Invoke or export this factory only from its owner."
+    ],
+    [
+      39,
+      1,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      42,
+      91,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      47,
+      1,
+      "Invoke or export this factory only from its owner."
     ]
   ],
   "cleanup.ts": [

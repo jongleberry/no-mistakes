@@ -109,7 +109,7 @@ function skippedFallback(entries, index, context, variable) {
 }
 
 function* reachingWrites(context, variable, id, cache, returns, request) {
-  const { live, invocations, iterations, member } = request;
+  const { live, invocations, iterations, path } = request;
   if (!cache.has(variable)) {
     const entries = variable.references
       .filter((ref) => ref.writeExpr)
@@ -126,7 +126,12 @@ function* reachingWrites(context, variable, id, cache, returns, request) {
   const original = cache.get(variable);
   const use = position(context, id, id.range[0]);
   const read = atInvocation(context, use, invocations, variable.scope.block);
-  read.member = member;
+  read.path = path;
+  read.beforeRead = (write) => {
+    const event = position(context, write, write.range[1]);
+    const end = atInvocation(context, event, invocations, variable.scope.block);
+    return end.scope !== read.scope || compare(end.order, read.order) < 0;
+  };
   const entries = invocations.length
     ? original
         .filter(
@@ -185,13 +190,9 @@ function* candidates(entries, read, live, context, ancestors, variable, iteratio
         definite,
       );
       if (result === "unknown") return;
-      if (result?.memberWrite) {
-        yield result;
-        return;
-      }
       if (result === "prior") continue;
-      if (result === "fallback") {
-        yield ref;
+      if (result === "fallback" || result?.memberWrite) {
+        yield result === "fallback" ? ref : result;
         return;
       }
     }

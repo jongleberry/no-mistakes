@@ -251,3 +251,36 @@ fn every_scoped_configuration_error_is_rejected() {
         );
     }
 }
+
+#[test]
+fn untrusted_tag_reports_the_executor_line_only_in_fail_mode() {
+    let name = "imported-sql-untrusted-default.ts";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/embedded")
+        .join(name);
+    let mut options = Options {
+        import_specifier: "@example/db".into(),
+        executor_names: vec!["query".into()],
+        ..Options::default()
+    };
+    let policy = compile_options::<()>(&options).unwrap();
+    let facts = no_mistakes_postgres_engine::extract_embedded_sql_from_source(
+        &path,
+        &std::fs::read_to_string(&path).unwrap(),
+        &policy.embedded,
+    );
+    let mut findings = Vec::new();
+    unknown::record(name, |finding| findings.push(finding), &facts, &policy);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].line, 5);
+    assert_eq!(findings[0].rule, RULE_ID);
+
+    options.unanalyzable_sql = "ignore".into();
+    let ignored = compile_options::<()>(&options).unwrap();
+    unknown::record(
+        name,
+        |_| panic!("ignored call was reported"),
+        &facts,
+        &ignored,
+    );
+}

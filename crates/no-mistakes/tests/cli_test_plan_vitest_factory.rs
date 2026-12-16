@@ -143,6 +143,30 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
     let mut reports = serde_json::Map::new();
     for (sub, changed, expect_fallback, expect_selected) in [
         (
+            "star-ambient",
+            "backend/good.test.mts",
+            false,
+            vec!["backend/good.test.mts"],
+        ),
+        (
+            "star-runtime",
+            "backend/good.test.mts",
+            true,
+            vec!["backend/good.test.mts"],
+        ),
+        (
+            "star-type-alias",
+            "backend/good.test.mts",
+            false,
+            vec!["backend/good.test.mts"],
+        ),
+        (
+            "star-value-alias",
+            "backend/good.test.mts",
+            true,
+            vec!["backend/good.test.mts"],
+        ),
+        (
             "star-binding",
             "backend/good.test.mts",
             true,

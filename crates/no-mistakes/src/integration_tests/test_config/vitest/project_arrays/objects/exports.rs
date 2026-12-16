@@ -34,6 +34,7 @@ fn explicit_export(statement: &Statement<'_>, name: &str) -> bool {
                 })
         }
         Statement::ExportDeclaration(export) => match &export.declaration {
+            Declaration::VariableDeclaration(vars) if vars.declare => false,
             Declaration::VariableDeclaration(vars) => vars
                 .declarations
                 .iter()

@@ -29,7 +29,10 @@ pub(crate) struct Target {
 pub(crate) struct ReversePrepared {
     pub graph_files: crate::codebase::dependencies::graph::GraphFiles,
     pub tsconfig_catalog: crate::codebase::ts_resolver::TsConfigCatalog,
+    /// Compatibility projection used by ordinary reverse results.
     pub workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
+    /// Runtime projection used only for created-require redirects.
+    pub runtime_workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
 }
 
 pub(crate) fn resolve_target(
@@ -123,7 +126,8 @@ impl Target {
                     .as_ref()
                     .clone(),
             );
-        let workspace = self.dataset.workspace().for_reverse_queries();
+        let runtime_workspace = self.dataset.workspace();
+        let workspace = runtime_workspace.for_reverse_queries();
         let tsconfig_catalog = match &self.explicit_tsconfig {
             Some(path) => crate::codebase::ts_resolver::TsConfigCatalog::forced(
                 &self.root,
@@ -142,6 +146,7 @@ impl Target {
             graph_files,
             tsconfig_catalog,
             workspace,
+            runtime_workspace,
         })
     }
 }

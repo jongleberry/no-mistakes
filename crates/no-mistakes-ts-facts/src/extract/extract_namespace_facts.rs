@@ -143,17 +143,25 @@ pub enum RequireBase {
     Unknown,
 }
 
-fn module_url(expr: &Expression<'_>) -> bool {
+fn import_meta_member(expr: &Expression<'_>, property: &str) -> bool {
     matches!(expr.get_inner_expression(), Expression::StaticMemberExpression(member)
-        if member.property.name == "url"
+        if member.property.name == property
             && matches!(member.object.get_inner_expression(), Expression::ImportMeta(_)))
+}
+
+fn module_url(expr: &Expression<'_>) -> bool {
+    import_meta_member(expr, "url")
+}
+
+fn module_file_reference(expr: &Expression<'_>) -> bool {
+    import_meta_member(expr, "url") || import_meta_member(expr, "filename")
 }
 
 fn require_base(collector: &ImportCollector, call: &CallExpression<'_>) -> RequireBase {
     let Some(expr) = call.arguments.first().and_then(Argument::as_expression) else {
         return RequireBase::Unknown;
     };
-    if module_url(expr)
+    if module_file_reference(expr)
         || matches!(expr.get_inner_expression(), Expression::Identifier(id)
             if id.name == "__filename" && collector.callee_binding_scope("__filename").is_none())
     {

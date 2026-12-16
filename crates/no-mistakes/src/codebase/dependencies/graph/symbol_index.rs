@@ -68,6 +68,7 @@ impl SymbolIndex {
         graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
@@ -79,7 +80,13 @@ impl SymbolIndex {
             session,
         );
         session.record_work("symbol_index.builds", 1);
-        Self::build_index(&resolver, graph_files, facts, workspace)
+        Self::build_index(
+            &resolver,
+            graph_files,
+            facts,
+            workspace,
+            created_require_workspace,
+        )
     }
 
     pub(crate) fn build_from_facts_with_session(
@@ -99,6 +106,7 @@ impl SymbolIndex {
             None,
             graph_files,
             facts,
+            &workspace,
             &workspace,
             None,
             session,

@@ -18,6 +18,14 @@ work too. Check both entry files when `import` and `require` select different
 exports. External packages contribute no workspace match. Adding `--tests`
 preserves `directImporters` and `dependentsCount`.
 
+Literal `#...` loads through a recognized `createRequire` use the loader's
+package scope and Node's runtime `require` conditions, including ordered array
+alternatives. `createRequire(import.meta.url)`,
+`createRequire(import.meta.filename)`, and `createRequire(__filename)` use the
+declaring module as their base; a static `new URL(..., import.meta.url)` uses
+that URL. When the base cannot be proven, the reverse scan conservatively
+considers each workspace package scope instead of dropping the load.
+
 `--tests` additionally computes the transitive impacted-test set (this builds the
 dependency graph, so it is the slower path) and reports it as `testImpact`.
 
@@ -38,8 +46,9 @@ Node API: `importers(options)`.
 
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
-(`operational-error`, `parse-error`, `missing-facts`, or `missing-symbols`), and a
-`message`. The list covers the prepared TS/JS candidate inventory: a failed file
+(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`, or
+`computed-created-require`), and a `message`. The list covers the prepared
+TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
 Recovered imports may still contribute results when a parser diagnostic exists.
 `partial: false` means no recorded collection gaps; it does not guarantee that

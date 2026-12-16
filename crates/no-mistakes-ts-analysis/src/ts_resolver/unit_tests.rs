@@ -18,6 +18,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
         load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        workspace: crate::workspace_resolution::IndexedWorkspaceMap::default().projection_key(),
     };
     cache.final_entries.insert(
         classification_key.clone(),
@@ -32,6 +33,25 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
 
     assert!(cache.raw_entries.get(&key).is_none());
     assert!(cache.final_entries.get(&classification_key).is_none());
+}
+
+#[test]
+fn classification_keys_include_workspace_projection() {
+    let workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
+    let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
+    let key = ClassificationKey {
+        importing_file: Arc::from(Path::new("src/a.ts")),
+        specifier: Arc::from("./b"),
+        policy: ClassificationPolicy::Standard,
+        load: crate::workspace_resolution::WorkspaceLoadKind::Import,
+        workspace: workspace.projection_key(),
+    };
+    let other = ClassificationKey {
+        workspace: other_workspace.projection_key(),
+        ..key.clone()
+    };
+
+    assert_ne!(key, other);
 }
 
 #[test]

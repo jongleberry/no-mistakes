@@ -79,6 +79,7 @@ fn scoped_symbol_index_keeps_symlink_root_importers_in_visible_namespace() {
         &graph_files,
         &facts,
         &workspace,
+        &workspace,
         None,
         &session,
     );

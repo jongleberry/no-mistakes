@@ -76,6 +76,7 @@ impl SharedTraversalContext {
                     &self.graph_files,
                     self.prepared_facts(),
                     &workspace,
+                    &workspace,
                     Some(&self.import_resolution_cache),
                     &self.session,
                 ),

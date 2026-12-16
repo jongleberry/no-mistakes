@@ -82,6 +82,7 @@ struct ClassificationKey {
     specifier: Arc<str>,
     policy: ClassificationPolicy,
     load: crate::workspace_resolution::WorkspaceLoadKind,
+    workspace: crate::workspace_resolution::WorkspaceProjectionKey,
 }
 
 pub type ResolverResultCache =

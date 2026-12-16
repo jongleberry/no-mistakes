@@ -81,6 +81,7 @@ pub(crate) fn build_reverse_index_from_prepared(
         &prepared.graph_files,
         facts,
         &prepared.workspace,
+        &prepared.runtime_workspace,
         None,
         &target.session,
     )

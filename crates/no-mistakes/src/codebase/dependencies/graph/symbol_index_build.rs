@@ -4,6 +4,7 @@ impl SymbolIndex {
         graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> Self {
         let source_buckets = graph_files
             .indexable()
@@ -34,6 +35,16 @@ impl SymbolIndex {
                     let resolve = |key: &str, kind, from: &Path| {
                         redirected_file_import(key, kind, from, workspace, resolver, graph_files)
                     };
+                    let resolve_created = |key: &str, kind, from: &Path| {
+                        redirected_file_import(
+                            key,
+                            kind,
+                            from,
+                            created_require_workspace,
+                            resolver,
+                            graph_files,
+                        )
+                    };
                     let mut record = |target: &Path| {
                         buckets
                             .entry(intern.path(target))
@@ -46,7 +57,7 @@ impl SymbolIndex {
                         }
                     }
                     for (key, base) in &file.namespaces.created_require_redirects {
-                        let require = |from: &Path| resolve(key, ImportKind::Require, from);
+                        let require = |from: &Path| resolve_created(key, ImportKind::Require, from);
                         if let Some(from) = loader_path(base, path) {
                             if let Some(target) = require(&from) {
                                 record(target);
@@ -54,7 +65,7 @@ impl SymbolIndex {
                         } else {
                             // A dynamic base may select any workspace scope. Only
                             // include package redirects matching this literal key.
-                            for package in &workspace.packages {
+                            for package in &created_require_workspace.packages {
                                 if let Some(target) = require(&package.dir) {
                                     record(target);
                                 }

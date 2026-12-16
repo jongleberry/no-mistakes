@@ -6,6 +6,14 @@
       "import": "@demo/core/esm",
       "require": "@demo/core/alternate"
     },
+    "#node-array": {
+      "node": [
+        { "import": "@demo/core/node-esm" },
+        { "require": "@demo/core/node-alternate" }
+      ],
+      "default": "@demo/core/node-default"
+    },
+    "#export-array": "@demo/core/conditional",
     "#tools/*": "@demo/core/*",
     "#local": "./local.cts"
   }

@@ -188,6 +188,8 @@ fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
             "core/common.cts",
             json!([
                 "app/ambiguous.mts",
+                "app/filename-meta.mts",
+                "app/filename-url-base.mts",
                 "app/filename.cts",
                 "app/here.mts",
                 "app/unknown.mts"
@@ -195,8 +197,26 @@ fn created_require_redirects_use_loader_scope_and_preserve_ordinary_queries() {
         ),
         (
             "core/alternate.cts",
-            json!(["app/ambiguous.mts", "app/away.mts", "app/unknown.mts"]),
+            json!([
+                "app/ambiguous.mts",
+                "app/away.mts",
+                "app/filename-url-base.mts",
+                "app/unknown.mts"
+            ]),
         ),
+        ("core/node-common.cts", json!(["app/node-here.mts"])),
+        ("core/node-alternate.cts", json!(["app/node-away.mts"])),
+        ("core/node-default.cts", json!(["app/node-direct.cts"])),
+        ("core/node-esm.cts", json!([])),
+        (
+            "core/conditional-common.cts",
+            json!(["app/node-away.mts", "app/node-here.mts"]),
+        ),
+        (
+            "core/conditional-default.cts",
+            json!(["app/node-direct.cts"]),
+        ),
+        ("core/conditional-esm.cts", json!([])),
         ("core/format.cts", json!(["app/wild.mts"])),
         ("core/esm.cts", json!([])),
         ("app/local.cts", json!(["app/plain.ts"])),

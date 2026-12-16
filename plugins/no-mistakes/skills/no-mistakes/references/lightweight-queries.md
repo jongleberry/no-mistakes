@@ -29,6 +29,12 @@ resolved.) When a module ships a runtime `.js` and a `.d.ts` side by
 side at the same path, resolution prefers the runtime file, so a type-only
 import may attach to the `.js` rather than the `.d.ts`.
 
+Literal `#...` loads through a recognized `createRequire` use Node's runtime
+`require` conditions and ordered array alternatives in the loader's package
+scope. `import.meta.url`, `import.meta.filename`, and `__filename` narrow that
+base to the declaring module; an unproven base conservatively considers every
+workspace package scope rather than dropping the load.
+
 ## Collection gaps
 
 Reverse query JSON includes `partial` and `incompleteFiles`; each file has a

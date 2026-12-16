@@ -1,6 +1,13 @@
 {
   "name": "@demo/core",
   "exports": {
+    "./conditional": {
+      "node": [
+        { "import": "./conditional-esm.cts" },
+        { "require": "./conditional-common.cts" }
+      ],
+      "default": "./conditional-default.cts"
+    },
     "./*": "./*.cts"
   }
 }

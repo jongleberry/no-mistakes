@@ -223,6 +223,8 @@ fn package_imports_retain_the_created_loader_base() {
     for (source, base) in [
         (loader!("here.mts"), RequireBase::Module),
         (loader!("filename.cts"), RequireBase::Module),
+        (loader!("filename-meta.mts"), RequireBase::Module),
+        (loader!("filename-url-base.mts"), RequireBase::Unknown),
         (
             loader!("away.mts"),
             RequireBase::RelativeUrl("../other/[tenant]/entry.mjs".into()),

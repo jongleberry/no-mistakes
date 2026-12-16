@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
+assertion_line: 241
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
@@ -7,11 +8,13 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     "file": "core/common.cts",
     "directImporters": [
       "app/ambiguous.mts",
+      "app/filename-meta.mts",
+      "app/filename-url-base.mts",
       "app/filename.cts",
       "app/here.mts",
       "app/unknown.mts"
     ],
-    "dependentsCount": 4,
+    "dependentsCount": 6,
     "partial": false,
     "incompleteFiles": []
   },
@@ -20,9 +23,70 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     "directImporters": [
       "app/ambiguous.mts",
       "app/away.mts",
+      "app/filename-url-base.mts",
       "app/unknown.mts"
     ],
-    "dependentsCount": 3,
+    "dependentsCount": 4,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/node-common.cts": {
+    "file": "core/node-common.cts",
+    "directImporters": [
+      "app/node-here.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/node-alternate.cts": {
+    "file": "core/node-alternate.cts",
+    "directImporters": [
+      "app/node-away.mts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/node-default.cts": {
+    "file": "core/node-default.cts",
+    "directImporters": [
+      "app/node-direct.cts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/node-esm.cts": {
+    "file": "core/node-esm.cts",
+    "directImporters": [],
+    "dependentsCount": 0,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/conditional-common.cts": {
+    "file": "core/conditional-common.cts",
+    "directImporters": [
+      "app/node-away.mts",
+      "app/node-here.mts"
+    ],
+    "dependentsCount": 2,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/conditional-default.cts": {
+    "file": "core/conditional-default.cts",
+    "directImporters": [
+      "app/node-direct.cts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  },
+  "core/conditional-esm.cts": {
+    "file": "core/conditional-esm.cts",
+    "directImporters": [],
+    "dependentsCount": 0,
     "partial": false,
     "incompleteFiles": []
   },

@@ -1,6 +1,6 @@
 /// Retain the immutable catalog owner so invocation-local addresses cannot be
 /// recycled while supplemental resolver projections still refer to them.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct WorkspaceProjectionKey(std::sync::Arc<WorkspaceMap>);
 
 impl PartialEq for WorkspaceProjectionKey {

@@ -16,8 +16,8 @@ use super::const_scope::unwrap_call_start;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::{Binding, FlowIndex};
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BindingPattern, Expression, ObjectPropertyKind,
-    VariableDeclarator,
+    AssignmentExpression, AssignmentTarget, BindingPattern, CallExpression, Expression,
+    ObjectExpression, ObjectPropertyKind, VariableDeclarator,
 };
 
 impl FlowIndex {
@@ -97,5 +97,17 @@ impl FlowIndex {
         }
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
         self.bind_value(target.name.to_string(), value);
+    }
+}
+
+pub(super) fn command_input<'a>(call: &'a CallExpression<'a>) -> Option<&'a ObjectExpression<'a>> {
+    let arg = call.arguments.first()?.as_expression()?;
+    let input = match unwrap_ast(arg) {
+        Expression::NewExpression(new) => new.arguments.first()?.as_expression()?,
+        other => other,
+    };
+    match unwrap_ast(input) {
+        Expression::ObjectExpression(obj) => Some(obj),
+        _ => None,
     }
 }

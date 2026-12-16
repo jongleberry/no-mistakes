@@ -12,7 +12,7 @@ pub(super) fn name(expr: &Expr) -> Option<String> {
     }
 }
 
-fn send(mut expr: &Expr) -> Option<usize> {
+pub(super) fn send(mut expr: &Expr) -> Option<usize> {
     loop {
         match expr {
             Expr::Await(a) => expr = &a.base,
@@ -52,15 +52,7 @@ fn cap(expr: &Expr, exit: bool) -> bool {
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_block(&mut self, block: &'a Block) {
         self.push();
-        let terminal = self.terminal;
-        if matches!(
-            block.stmts.last(),
-            Some(Stmt::Expr(Expr::Return(_) | Expr::Break(_), _))
-        ) {
-            self.terminal = self.current;
-        }
-        visit::visit_block(self, block);
-        self.terminal = terminal;
+        super::control_flow::statements(self, block);
         if let Some(Stmt::Expr(expr, None)) = block.stmts.last() {
             self.returned(expr);
         }
@@ -69,7 +61,9 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_local(&mut self, local: &'a Local) {
         visit::visit_local(self, local);
-        if let Pat::Ident(id) = &local.pat {
+        if let (Pat::TupleStruct(_), Some(init)) = (&local.pat, &local.init) {
+            super::control_flow::bind_match(self, &local.pat, &init.expr);
+        } else if let Pat::Ident(id) = &local.pat {
             self.declare(&id.ident.to_string(), id.ident.span().byte_range().start);
             let value = local.init.as_ref().and_then(|i| {
                 send(&i.expr)
@@ -92,7 +86,7 @@ impl<'a> Visit<'a> for FlowIndex {
         self.visit_expr(&branch.cond);
         self.push();
         if let Expr::Let(binding) = &*branch.cond {
-            super::control_flow::pattern(self, &binding.pat);
+            super::control_flow::bind_match(self, &binding.pat, &binding.expr);
         }
         self.visit_block(&branch.then_branch);
         self.pop();

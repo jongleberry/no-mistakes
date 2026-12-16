@@ -2,8 +2,8 @@ use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
     AssignmentExpression, BlockStatement, CallExpression, DoWhileStatement, Expression,
-    ForInStatement, ForOfStatement, ForStatement, FunctionBody, IfStatement, ObjectExpression,
-    ObjectPropertyKind, Program, ReturnStatement, StaticMemberExpression, TryStatement,
+    ForInStatement, ForOfStatement, ForStatement, FunctionBody, IfStatement, ObjectPropertyKind,
+    Program, ReturnStatement, StaticMemberExpression, SwitchStatement, TryStatement,
     VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -22,18 +22,6 @@ fn name(expr: &Expression<'_>) -> Option<String> {
     }
 }
 
-fn command_input<'a>(call: &'a CallExpression<'a>) -> Option<&'a ObjectExpression<'a>> {
-    let arg = call.arguments.first()?.as_expression()?;
-    let input = match unwrap_ast(arg) {
-        Expression::NewExpression(new) => new.arguments.first()?.as_expression()?,
-        other => other,
-    };
-    match unwrap_ast(input) {
-        Expression::ObjectExpression(obj) => Some(obj),
-        _ => None,
-    }
-}
-
 impl<'a> Visit<'a> for FlowIndex {
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
         let outer = self.current.take();
@@ -46,13 +34,15 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.push();
-        let terminal = self.terminal;
-        if block.body.last().is_some_and(super::bounds::exits) {
-            self.terminal = self.current;
-        }
-        walk::walk_block_statement(self, block);
-        self.terminal = terminal;
+        super::bounds::visit_block(self, block);
         self.pop();
+    }
+
+    fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
+        let outer = self.switch_loop;
+        self.switch_loop = self.current;
+        walk::walk_switch_statement(self, stmt);
+        self.switch_loop = outer;
     }
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
@@ -107,7 +97,7 @@ impl<'a> Visit<'a> for FlowIndex {
                     .cursor = Some(cursor);
             }
         }
-        if let Some(input) = command_input(call) {
+        if let Some(input) = super::control_flow::command_input(call) {
             for prop in &input.properties {
                 let ObjectPropertyKind::ObjectProperty(prop) = prop else {
                     continue;
@@ -149,9 +139,10 @@ impl<'a> Visit<'a> for FlowIndex {
     }
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
+        let loop_break = self.switch_loop != self.current;
         if let Some(scope) = self.active() {
-            scope.bounded |=
-                super::bounds::exits(&stmt.consequent) && super::bounds::cap(&stmt.test, true);
+            scope.bounded |= super::bounds::exits(&stmt.consequent, loop_break)
+                && super::bounds::cap(&stmt.test, true);
         }
         self.visit_expression(&stmt.test);
         self.push();

@@ -16,3 +16,19 @@ async fn shadow(client: &aws_sdk_dynamodb::Client, pending: Queue) {
         }
     }
 }
+
+async fn unwrap_batch(client: &aws_sdk_dynamodb::Client, pending: Queue) {
+    let reply = client.batch_write_item().set_request_items(pending).send().await;
+    if let Ok(reply) = reply {
+        consume(reply.unprocessed_items());
+    }
+}
+
+async fn continue_pages(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) {
+    loop {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        if cursor.is_some() { continue; }
+        break;
+    }
+}

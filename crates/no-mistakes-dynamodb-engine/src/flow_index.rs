@@ -40,6 +40,7 @@ pub(crate) struct FlowIndex {
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
     pub terminal: Option<usize>,
+    pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
 }

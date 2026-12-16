@@ -11,3 +11,22 @@ export async function firstPage(keys, cursor) {
     }
   }
 }
+
+export async function continuePages(cursor, mode) {
+  while (true) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    if (cursor) continue;
+    break;
+  }
+  while (cursor) {
+    switch (mode) {
+      case "next": {
+        const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+        cursor = page.LastEvaluatedKey;
+        break;
+      }
+      default: return;
+    }
+  }
+}

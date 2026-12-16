@@ -111,6 +111,7 @@ topLevel();
 function namedLocal() {}
 let alreadySet = namedLocal;
 const keepLocal = (() => { try { return () => { alreadySet ??= namedLocal; }; } finally { alreadySet ??= spin; } })();
+alreadySet();
 keepLocal();
 alreadySet();
 
@@ -125,4 +126,23 @@ let inner = spin;
   inner();
   resetInner();
   inner();
+})();
+
+let original = spin;
+const clearOriginal = (() => { try { return () => { original = local; }; } finally { original ??= spin; } })();
+original();
+clearOriginal();
+original();
+
+let published = null;
+export { published };
+(() => {
+  const hide = (() => { try { return () => { published = local; }; } finally { published ??= spin; } })();
+  hide();
+})();
+
+let exposed = null;
+export { exposed };
+(() => {
+  const unusedReset = (() => { try { return () => { exposed = local; }; } finally { exposed ??= spin; } })();
 })();

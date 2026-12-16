@@ -83,7 +83,7 @@ function sameImport(context, variable, ref, prior) {
 
 // A closure returned from try is constructed before cleanup. Its write
 // matters only when the caller invokes it before reading the binding.
-function deferredReset(context, variable, read, fallback) {
+function deferredReset(context, variable, read, fallback, live) {
   const block = fallback.parent.parent;
   const owner = block.parent;
   if (owner?.finalizer !== block) return false;
@@ -112,6 +112,7 @@ function deferredReset(context, variable, read, fallback) {
     // A repeated fallback is harmless only if cleanup installed the import
     // and the closure does nothing else that could replace it.
     const initial = variable.defs[0]?.node.init;
+    if (initial?.type !== "Literal" && (!initial || !importedValue(context, initial))) return true;
     if (
       simpleWrites(variable, 3) &&
       initial?.type === "Literal" &&
@@ -125,7 +126,7 @@ function deferredReset(context, variable, read, fallback) {
   }
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);
-  if (!call) return true;
+  if (live || !call) return true;
   const reset = position(context, call, call.range[1]);
   if (reset.scope === read.scope) return compare(reset.order, read.order) < 0;
   const reader = read.scope.block;

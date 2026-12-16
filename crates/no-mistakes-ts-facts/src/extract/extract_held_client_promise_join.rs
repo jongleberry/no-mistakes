@@ -57,7 +57,13 @@ impl ImportCollector {
             if possible.clone().next().is_some() {
                 self.value_flow.held_client.callback_joins.insert(call);
             }
-            if suspension_while_held(call.0, owner, checkouts, possible) {
+            if suspension_while_held(call.0, owner, checkouts, possible, |at, connect| {
+                scan.loops.iter().any(|span| {
+                    span.start <= at
+                        && call.0 < span.end
+                        && self.held_client_back_edges.contains(&(span.end, connect))
+                })
+            }) {
                 awaited.insert(call);
             }
         }
@@ -69,6 +75,7 @@ pub(super) fn suspension_while_held(
     owner: Option<crate::extract::CallableId>,
     checkouts: &[HeldClientCheckout],
     mut suspensions: impl Iterator<Item = u32>,
+    carried: impl Fn(u32, u32) -> bool,
 ) -> bool {
     let mut connects = Vec::new();
     for checkout in checkouts {
@@ -89,6 +96,7 @@ pub(super) fn suspension_while_held(
                 && connects.contains(&checkout.connect_call_start)
                 && checkout.hold_start <= at
                 && at < checkout.hold_end
+                && (at > call_at || carried(at, checkout.connect_call_start))
         })
     })
 }
@@ -174,12 +182,12 @@ impl<'a> Visit<'a> for JoinScan {
     }
 
     fn visit_await_expression(&mut self, expr: &AwaitExpression<'a>) {
-        self.suspensions.push(expr.span.start);
+        self.suspensions.push(expr.span.end - 1);
         walk::walk_await_expression(self, expr);
     }
 
     fn visit_yield_expression(&mut self, expr: &YieldExpression<'a>) {
-        self.suspensions.push(expr.span.start);
+        self.suspensions.push(expr.span.end - 1);
         walk::walk_yield_expression(self, expr);
     }
 

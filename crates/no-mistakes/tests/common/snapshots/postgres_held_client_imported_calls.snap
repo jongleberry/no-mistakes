@@ -1183,6 +1183,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "later_iterations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 13,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 22,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 30,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 48,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "mapper_suspension": {
     "exitCode": 1,
     "report": {
@@ -1350,6 +1400,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "release_operands": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/example.ts",
+          "import": "schedule",
+          "line": 32,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const pending = schedule();",
+          "target": "held-pool-query"
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }

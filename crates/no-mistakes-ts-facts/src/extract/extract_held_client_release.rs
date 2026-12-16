@@ -18,7 +18,24 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
     release_expression(&expr_stmt.expression)
 }
 
+// The closing parenthesis separates argument evaluation (still held)
+// from suspension of an enclosing await or yield (already released).
+pub(super) fn release_point<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, bool, u32)> {
+    let Statement::ExpressionStatement(stmt) = stmt else {
+        return None;
+    };
+    let expr = match unwrap_ts_wrappers(&stmt.expression) {
+        Expression::YieldExpression(y) => y.argument.as_ref()?,
+        other => other,
+    };
+    release_call(expr)
+}
+
 pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool)> {
+    release_call(expr).map(|(name, throws, _)| (name, throws))
+}
+
+fn release_call<'a>(expr: &'a Expression<'a>) -> Option<(&'a str, bool, u32)> {
     let expr = match unwrap_ts_wrappers(expr) {
         Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
         other => other,
@@ -31,7 +48,7 @@ pub(super) fn release_expression<'a>(expr: &'a Expression<'a>) -> Option<(&'a st
         arg.as_expression()
             .is_none_or(|expr| !unwrap_ts_wrappers(expr).is_literal())
     });
-    Some((name, may_throw))
+    Some((name, may_throw, call.span.end - 1))
 }
 
 impl super::extract_held_client_flow::Flow<'_> {
@@ -39,9 +56,8 @@ impl super::extract_held_client_flow::Flow<'_> {
         &mut self,
         active: &mut Vec<super::extract_held_client_hold::Hold>,
         expr: &Expression<'_>,
-        end: u32,
     ) -> bool {
-        let Some((name, _)) = release_expression(expr) else {
+        let Some((name, _, end)) = release_call(expr) else {
             return false;
         };
         super::extract_held_client_hold::close_name(active, name, end, self.owner, self.out);

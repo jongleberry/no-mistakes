@@ -13,8 +13,7 @@ use oxc_ast::ast::{BindingPattern, Expression, Statement};
 pub struct HeldClientCheckout {
     pub owner: Option<CallableId>,
     pub client_names: Vec<String>,
-    /// Declaring lexical scope of each entry in `client_names`, in the same order.
-    /// `None` when the name does not resolve to a local lexical binding.
+    /// Declaring scopes in `client_names` order, or `None` for unresolved names.
     pub client_scopes: Vec<Option<usize>>,
     /// Aliases hidden by a nested redeclaration (only closed-over helpers release them)
     /// and their declaring scopes.
@@ -169,6 +168,7 @@ impl ImportCollector {
             bindings: Default::default(),
             owner: self.current_function_id(),
             out: &mut self.value_flow.held_client.checkouts,
+            back_edges: &mut self.held_client_back_edges,
             seen: &mut self.held_client_covered,
             track_throws: false,
             replaying_finalizer: false,

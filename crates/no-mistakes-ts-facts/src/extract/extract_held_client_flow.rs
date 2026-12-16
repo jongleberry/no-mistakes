@@ -3,7 +3,7 @@ use super::extract_held_client_binding::invalidate_expression_writes;
 use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
-use super::extract_held_client_release::release_statement;
+use super::extract_held_client_release::release_point;
 use super::extract_held_client_release::ReleaseHelpers;
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -14,6 +14,7 @@ pub(super) struct Flow<'a> {
     pub(super) owner: Option<CallableId>,
     pub(super) out: &'a mut Vec<HeldClientCheckout>,
     pub(super) bindings: super::extract_held_client_block_scopes::Bindings,
+    pub(super) back_edges: &'a mut FxHashSet<(u32, u32)>,
     pub(super) seen: &'a mut FxHashSet<usize>,
     pub(super) track_throws: bool,
     pub(super) replaying_finalizer: bool,
@@ -65,14 +66,14 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        if let Some((name, arguments_may_throw)) = release_statement(stmt) {
+        if let Some((name, arguments_may_throw, point)) = release_point(stmt) {
             // Argument evaluation precedes release and can throw with the checkout held.
             let at = if arguments_may_throw {
                 if self.track_throws {
                     exits.add(Exit::Throw, active, stmt.span().start);
                 }
                 extend(active, stmt.span().end);
-                stmt.span().end
+                point
             } else {
                 stmt.span().start
             };

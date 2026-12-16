@@ -50,6 +50,9 @@ impl Flow<'_> {
         if let Some(decl) = initializer(stmt) {
             self.declaration(active, decl, exits);
         }
+        if let Statement::ForOfStatement(iter) = stmt {
+            self.loop_expression(&iter.right, active, exits);
+        }
         let mut end = body_start;
         if let Statement::ForStatement(stmt) = stmt {
             if let Some(init) = stmt.init.as_ref().and_then(ForStatementInit::as_expression) {
@@ -122,8 +125,9 @@ impl Flow<'_> {
             exits.add(Exit::Throw, active, expr.span().start);
         }
         let end = expr.span().end;
+        let released = self.apply_release_expression(active, expr);
         self.cover_until(active, end);
-        if !self.apply_release_expression(active, expr, end) {
+        if !released {
             self.apply_assignment(active, expr, end);
         }
     }

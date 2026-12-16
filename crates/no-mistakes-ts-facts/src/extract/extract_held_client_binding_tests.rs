@@ -30,6 +30,7 @@ fn invalidate_expression_writes_clears_names_and_counts_each_write() {
         bindings: Default::default(),
         owner: None,
         out: &mut out,
+        back_edges: &mut FxHashSet::default(),
         seen: &mut seen,
         track_throws: false,
         replaying_finalizer: false,

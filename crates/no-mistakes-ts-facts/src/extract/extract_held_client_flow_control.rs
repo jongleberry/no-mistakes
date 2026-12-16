@@ -102,8 +102,18 @@ impl Flow<'_> {
         });
         let repeats = completed || continued || continued_label;
         if repeats {
+            self.back_edges
+                .extend(next.iter().map(|hold| (end, hold.connect_call_start)));
             self.loop_update(stmt, &mut next, exits);
             self.repeat_test(stmt, &mut next, exits);
+            // A client acquired in the body can first reach the implicit
+            // iterator suspension on the next request for a value.
+            if let Statement::ForOfStatement(iter) = stmt {
+                if iter.r#await {
+                    let at = iter.right.span().end;
+                    self.cover_until(&mut clone_at(&next, at), at + 1);
+                }
+            }
             self.revisit_loop(stmt, body, active, &next, &mut paths);
             paths.take(Exit::Continue(None));
             if let Some(name) = label {

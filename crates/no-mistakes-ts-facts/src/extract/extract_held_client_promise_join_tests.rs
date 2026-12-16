@@ -3,7 +3,8 @@ use super::extract_held_client_tests::extract_held_client;
 
 fn schedule_call(source: &str, fn_name: &str) -> (u32, u32) {
     let start = source
-        .find(&format!("function {fn_name}"))
+        .find(&format!("function {fn_name}("))
+        .or_else(|| source.find(&format!("function* {fn_name}(")))
         .unwrap_or_else(|| panic!("missing {fn_name}"));
     let rel = source[start..]
         .find("schedule()")
@@ -43,9 +44,7 @@ async function releasedFirst(pool: any) {
     client.release();
     await pending;
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(!awaits_schedule(source, "releasedFirst"));
 }
@@ -58,9 +57,7 @@ async function detached(pool: any) {
     schedule();
     client.release();
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(!awaits_schedule(source, "detached"));
 }
@@ -76,9 +73,7 @@ async function suspended(pool: any) {
     await pending;
 }
 async function other() {}
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(awaits_schedule(source, "suspended"));
 }
@@ -96,9 +91,7 @@ async function branchJoins(pool: any, cond: boolean) {
         client.release();
     }
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(awaits_schedule(source, "branchJoins"));
 }
@@ -116,9 +109,7 @@ async function branchReleases(pool: any, cond: boolean) {
     }
     await pending;
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(!awaits_schedule(source, "branchReleases"));
 }
@@ -133,9 +124,7 @@ async function opaque(pool: any, cond: boolean) {
     client.release();
 }
 async function other() {}
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(awaits_schedule(source, "opaque"));
 }
@@ -150,9 +139,7 @@ async function aliasDuring(pool: any) {
     await alias;
     client.release();
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     let after = r#"
 async function aliasAfter(pool: any) {
@@ -162,9 +149,7 @@ async function aliasAfter(pool: any) {
     client.release();
     await alias;
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(awaits_schedule(during, "aliasDuring"));
     assert!(!awaits_schedule(after, "aliasAfter"));
@@ -182,14 +167,37 @@ async function nested(pool: any) {
     client.release();
     return run;
 }
-async function schedule() {
-    return Promise.resolve();
-}
+async function schedule() { return Promise.resolve(); }
 "#;
     assert!(!awaits_schedule(source, "nested"));
 }
 
 #[test]
 fn suspension_without_a_checkout_is_not_a_join() {
-    assert!(!suspension_while_held(10, None, &[], std::iter::once(20)));
+    assert!(!suspension_while_held(
+        10,
+        None,
+        &[],
+        std::iter::once(20),
+        |_, _| unreachable!()
+    ));
+}
+
+#[test]
+fn release_operands_suspend_only_after_argument_evaluation() {
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/release-operands/src/example.ts");
+    assert!(!awaits_schedule(source, "released"));
+    assert!(!awaits_schedule(source, "iterated"));
+    assert!(!awaits_schedule(source, "yielded"));
+    assert!(awaits_schedule(source, "stillHeld"));
+}
+
+#[test]
+fn loop_joins_require_a_checkout_carried_to_the_next_iteration() {
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/later-iterations/src/example.ts");
+    assert!(awaits_schedule(source, "repeated"));
+    assert!(awaits_schedule(source, "yielded"));
+    assert!(awaits_schedule(source, "iterated"));
+    assert!(!awaits_schedule(source, "released"));
+    assert!(awaits_schedule(source, "acquiredInside"));
 }

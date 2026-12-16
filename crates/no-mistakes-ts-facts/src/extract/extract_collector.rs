@@ -183,6 +183,8 @@ struct ImportCollector {
     runtime_reachable_base_depth: Option<usize>,
     later_exported_type_names: FxHashSet<String>,
     held_client_slots: extract_held_client_block_scopes::PendingScopes,
+    // (loop end, connect start) for checkouts carried into another iteration.
+    held_client_back_edges: FxHashSet<(u32, u32)>,
     held_client_covered: FxHashSet<usize>,
     held_client_guarded: FxHashSet<CallableId>,
 }

@@ -1,0 +1,14 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      minAdditionalIndexes: 0
+      allowBaseTables:
+        - { table: events, reason: Size capped at ingestion }
+        - { table: records, reason: Streaming range }
+      allow:
+        - { object: "materialized-view:whole_view", reason: Legacy index }
+        - { object: "materialized-view:quiet_view", reason: Previous index }

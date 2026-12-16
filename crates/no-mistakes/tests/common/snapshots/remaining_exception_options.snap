@@ -1,0 +1,248 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "dependabot-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 8,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `cargo` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exemptEcosystems: [npm, cargo]",
+          "target": "cargo"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "duplication-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "duplication",
+          "line": 15,
+          "message": "stale duplication exceptions entry `src/refund.ts#src/send.ts#fixed` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- file: src/refund.ts",
+          "target": "src/refund.ts#src/send.ts#fixed"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplication-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "fixture-size-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "test-fixture-size-cap",
+          "line": 8,
+          "message": "stale test-fixture-size-cap exemptions entry `50` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exemptions: [30, 40, 50]",
+          "target": "50"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fixture-size-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "held-client-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-held-client-imported-calls",
+          "line": 8,
+          "message": "stale postgres-held-client-imported-calls allowModules entry `bullmq` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowModules: [ioredis, \"@example/metrics\", redis, openai, \"@example/notifier\", bullmq]",
+          "target": "bullmq"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-held-client-imported-calls",
+          "line": 8,
+          "message": "stale postgres-held-client-imported-calls allowModules entry `openai` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowModules: [ioredis, \"@example/metrics\", redis, openai, \"@example/notifier\", bullmq]",
+          "target": "openai"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "held-client-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "materialized-view-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 11,
+          "message": "stale postgres-materialized-view-shape allowBaseTables entry `records` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { table: records, reason: Streaming range }",
+          "target": "records"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 14,
+          "message": "stale postgres-materialized-view-shape allow entry `materialized-view:quiet_view` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { object: \"materialized-view:quiet_view\", reason: Previous index }",
+          "target": "materialized-view:quiet_view"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "materialized-view-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "relative-imports-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "no-cross-package-relative-imports",
+          "line": 10,
+          "message": "stale no-cross-package-relative-imports allow entry `@sample/app -> @sample/app` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { importer: \"@sample/app\", target: \"@sample/app\" }",
+          "target": "@sample/app -> @sample/app"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "relative-imports-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "relative-imports-uncertain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/unknown.ts",
+          "import": "<computed>",
+          "line": 2,
+          "message": "Unanalyzable import: the specifier is computed. Use a literal import specifier.",
+          "rule": "no-cross-package-relative-imports",
+          "sourceLine": "export const pending = import(\"../\" + suffix);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

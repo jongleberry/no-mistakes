@@ -40,9 +40,9 @@ fn a_baseline_entry_only_exempts_its_original_occurrence() {
             similarity: 1.0,
         })
         .collect::<Vec<_>>();
-    assert!(findings_for_matches(&matches[..1], &[], &baseline, None).is_empty());
+    assert!(findings_for_matches(&matches[..1], &[], &baseline, None, None).is_empty());
     let reversed = matches.iter().rev().cloned().collect::<Vec<_>>();
-    let findings = findings_for_matches(&reversed, &[], &baseline, None);
+    let findings = findings_for_matches(&reversed, &[], &baseline, None, None);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].0.line, 20);
     assert_eq!(findings[0].0.target.as_deref(), Some("b.ts#same:same#2"));
@@ -56,7 +56,7 @@ fn a_baseline_entry_only_exempts_its_original_occurrence() {
         .cloned()
         .collect::<Vec<_>>();
     assert_eq!(
-        findings_for_matches(&active, &matches, &baseline, None),
+        findings_for_matches(&active, &matches, &baseline, None, None),
         findings
     );
     insta::assert_snapshot!(

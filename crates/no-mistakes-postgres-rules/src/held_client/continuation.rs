@@ -1,5 +1,6 @@
 use super::super::model::ClosureGuard;
-use super::{ArgExpr, CallableKey, CallableSummary, PoolId, SummaryIndex};
+use super::{ArgExpr, CallableKey, CallableSummary, SummaryIndex};
+use crate::held_client::local_sites_guards::Effect;
 use rustc_hash::FxHashSet;
 
 impl SummaryIndex<'_> {
@@ -32,7 +33,7 @@ impl SummaryIndex<'_> {
         &mut self,
         key: CallableKey,
         guard: &ClosureGuard,
-        pool: Option<PoolId>,
+        effect: Effect,
     ) -> bool {
         let Some(sites) = self.calls_by_callable.get(&key) else {
             return false;
@@ -62,10 +63,7 @@ impl SummaryIndex<'_> {
             },
             guard,
         );
-        match pool {
-            Some(id) => !outside.queried_pools.contains(&id) && !inside.queried_pools.contains(&id),
-            None => !outside.has_external_call && !inside.has_external_call,
-        }
+        !effect.present(&outside) && !effect.present(&inside)
     }
 }
 

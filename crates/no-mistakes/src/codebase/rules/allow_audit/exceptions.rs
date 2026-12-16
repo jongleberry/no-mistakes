@@ -19,23 +19,43 @@ impl ExceptionAudit {
         option: &str,
         selectors: &[String],
     ) -> Self {
+        let audit = AllowAudit::new(root, config, rule, Some(sources), option, selectors.len());
+        let universe =
+            (!selectors.is_empty() && audit.reports_unused()).then(|| sources.inventory().paths());
         Self {
-            audit: AllowAudit::new(root, config, rule, Some(sources), option, selectors.len()),
+            audit,
             selectors: selectors.to_vec(),
-            universe: if selectors.is_empty() {
-                None
-            } else {
-                Some(sources.inventory().paths())
-            },
+            universe,
             checked: dashmap::DashSet::new(),
         }
     }
 
     pub(crate) fn checked(&self, path: &Path) {
-        if !self.selectors.is_empty() {
+        if self.universe.is_some() {
             self.checked
                 .insert(crate::codebase::ts_resolver::normalize_path(path));
         }
+    }
+
+    pub(crate) fn finish_application(
+        &self,
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        sources: &SourceStore,
+        session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+        domain: impl Fn(&Path) -> bool,
+    ) -> anyhow::Result<Vec<RuleFinding>> {
+        let Some(session) = session else {
+            return Ok(Vec::new());
+        };
+        self.finish_scoped(
+            sources,
+            || super::super::selected_files::coverage_scope(root, config, rule, sources),
+            || session.visible_paths(root).git_index_paths_for(root),
+            domain,
+            |_, _| true,
+        )
     }
 
     pub(crate) fn finish(

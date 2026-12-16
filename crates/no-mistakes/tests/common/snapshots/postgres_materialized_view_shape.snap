@@ -530,6 +530,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "<repo>/test-cases/rules/postgres-materialized-view-shape/configs/advisory.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 11,
+          "message": "stale postgres-materialized-view-shape allowBaseTables entry `countries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { table: countries, reason: catalogue-sized }",
+          "target": "countries"
+        },
+        {
           "file": "schema.json",
           "line": 1,
           "message": "schema.json: materialized-view:summary_one: has 0 additional indexes, needs at least 1; add read indexes for ranking queries",
@@ -1096,7 +1105,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "line_disable": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-materialized-view-shape/configs/advisory.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 11,
+          "message": "stale postgres-materialized-view-shape allowBaseTables entry `countries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { table: countries, reason: catalogue-sized }",
+          "target": "countries"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -1109,6 +1128,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-materialized-view-shape/configs/advisory.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 11,
+          "message": "stale postgres-materialized-view-shape allowBaseTables entry `countries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { table: countries, reason: catalogue-sized }",
+          "target": "countries"
+        },
         {
           "file": "schema.json",
           "line": 1,
@@ -2377,6 +2405,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-materialized-view-shape/configs/advisory.yml",
+          "import": "postgres-materialized-view-shape",
+          "line": 11,
+          "message": "stale postgres-materialized-view-shape allowBaseTables entry `countries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- { table: countries, reason: catalogue-sized }",
+          "target": "countries"
+        },
         {
           "file": "schema.json",
           "line": 1,

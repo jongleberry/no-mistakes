@@ -110,3 +110,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 `pnpm-release-age-policy` checks pnpm release-age
 configuration. `finite-set-consistency` compares
 values across sources, such as mirroring cooldown exclusions in a registry list.
+
+## Stale exceptions
+
+An `exemptEcosystems` entry is used when it suppresses a policy finding for that
+ecosystem. An update that already meets the cooldown policy leaves its exception
+unused. A stale exception is reported as `unused-allow-entry` when every
+Dependabot config in scope was checked successfully. Set
+`reportUnusedAllowEntries: report` to fail the check on stale entries.

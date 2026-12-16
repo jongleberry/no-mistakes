@@ -98,7 +98,10 @@ fn workspace_relative_imports_reports_missing_prepared_import_facts() {
         workspace: &workspace,
     };
     let error = inputs
-        .check_file(&file, "", &[], crate::config::v2::Unanalyzable::Report)
+        .check_file(
+            &file, "", (&[], &super::super::allow_audit::AllowUsage::new(0)),
+            crate::config::v2::Unanalyzable::Report, &std::cell::Cell::new(false),
+        )
         .err()
         .unwrap();
     assert_eq!(
@@ -334,6 +337,8 @@ fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_retur
         owner,
         message: "crossing",
         allow: &[],
+        usage: &super::super::allow_audit::AllowUsage::new(0),
+        uncertain: &std::cell::Cell::new(false),
         policy: Unanalyzable::Report,
     };
     let mut diagnostics = AnalysisDiagnostics::default();

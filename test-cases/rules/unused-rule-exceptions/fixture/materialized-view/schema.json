@@ -1,0 +1,83 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "events": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1,
+          "nullable": false
+        }
+      },
+      "indexes": {
+        "lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    },
+    "records": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1,
+          "nullable": false
+        }
+      },
+      "indexes": {
+        "lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "views": {
+    "whole_view": {
+      "materialized": true,
+      "definition": "SELECT id FROM events",
+      "indexes": {}
+    },
+    "quiet_view": {
+      "materialized": true,
+      "definition": "SELECT id FROM records WHERE id BETWEEN 1 AND 2",
+      "indexes": {
+        "unique_id": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

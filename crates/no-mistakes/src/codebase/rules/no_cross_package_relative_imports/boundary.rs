@@ -15,6 +15,8 @@ pub(super) struct SpecifierCheck<'a> {
     pub(super) owner: &'a WorkspacePackage,
     pub(super) message: &'a str,
     pub(super) allow: &'a [PackagePair],
+    pub(super) usage: &'a no_mistakes_rule_kernel::allow_usage::AllowUsage,
+    pub(super) uncertain: &'a std::cell::Cell<bool>,
     pub(super) policy: Unanalyzable,
 }
 
@@ -51,6 +53,7 @@ pub(super) fn check_resolved_or_relative_target(
     if stays_in_owner_package(ctx.file, specifier, ctx.owner, workspace) {
         return;
     }
+    ctx.uncertain.set(true);
     diagnostics.unanalyzable(
         ctx.policy,
         unanalyzable(
@@ -74,12 +77,9 @@ fn report_resolved_target(
     let target_owner = workspace.nearest_package(target);
     let crosses_boundary = !target.starts_with(&ctx.owner.dir)
         || target_owner.is_some_and(|pkg| pkg.dir != ctx.owner.dir);
-    let allowed = target_owner.is_some_and(|pkg| {
-        ctx.allow
-            .iter()
-            .any(|pair| pair.matches(&ctx.owner.name, &pkg.name))
-    });
-    if crosses_boundary && !allowed {
+    if crosses_boundary && !ctx.usage.suppress(ctx.allow.iter().map(|pair| {
+        target_owner.is_some_and(|pkg| pair.matches(&ctx.owner.name, &pkg.name))
+    })) {
         diagnostics.findings.push(finding(
             ctx.relative_file,
             line,

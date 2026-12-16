@@ -345,3 +345,71 @@ fn queue_allow_paths_imported_runtime_name_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn remaining_exception_options_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+    let mut cases = [
+        "dependabot",
+        "duplication",
+        "fixture-size",
+        "held-client",
+        "materialized-view",
+        "relative-imports",
+    ]
+    .into_iter()
+    .flat_map(|fixture| {
+        let root = rules_path("unused-rule-exceptions", "fixture", fixture);
+        [
+            (format!("{fixture}-full"), root.clone(), PathBuf::new()),
+            (
+                format!("{fixture}-partial"),
+                root.clone(),
+                root.join("partial.yml"),
+            ),
+        ]
+    })
+    .collect::<Vec<_>>();
+    let root = rules_path("unused-rule-exceptions", "fixture", "relative-imports");
+    cases.push((
+        "relative-imports-uncertain".to_owned(),
+        root.clone(),
+        root.join("uncertain.yml"),
+    ));
+    let inputs = cases
+        .iter()
+        .map(|(name, root, config)| (name.as_str(), root.clone(), config.clone()))
+        .collect::<Vec<_>>();
+    let report = assert_saved_fixture_report("remaining_exception_options", &inputs, &[], &[]);
+    for (name, _, _) in cases {
+        let case = &report[&name];
+        if name.ends_with("-partial") {
+            assert_eq!(case["exitCode"], 0, "{name}: {case}");
+            continue;
+        }
+        if name.ends_with("-uncertain") {
+            assert_eq!(case["exitCode"], 1, "{name}: {case}");
+            let findings = case["report"]["rules"].as_array().unwrap();
+            assert_eq!(findings.len(), 1, "{name}: {case}");
+            assert_eq!(findings[0]["rule"], "no-cross-package-relative-imports");
+            continue;
+        }
+        assert_eq!(case["exitCode"], 1, "{name}: {case}");
+        let rules = case["report"]["rules"].as_array().unwrap();
+        assert_eq!(
+            rules.len(),
+            if name.starts_with("materialized-view") || name.starts_with("held-client") {
+                2
+            } else {
+                1
+            },
+            "{name}: {case}"
+        );
+        assert!(
+            rules
+                .iter()
+                .all(|finding| finding["rule"] == "unused-allow-entry"),
+            "{name}: {case}"
+        );
+    }
+}

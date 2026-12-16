@@ -1,0 +1,10 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: no-cross-package-relative-imports
+    scope: repository
+    options:
+      unanalyzable: report
+      allow:
+        - { importer: "@sample/app", target: "@sample/lib" }
+        - { importer: "@sample/app", target: "@sample/app" }

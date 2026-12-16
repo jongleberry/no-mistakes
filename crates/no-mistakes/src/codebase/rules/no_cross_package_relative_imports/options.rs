@@ -24,8 +24,9 @@ struct AllowEntry {
 }
 
 pub(super) struct PackagePair {
-    importer: GlobMatcher,
+    pub(super) importer: GlobMatcher,
     target: GlobMatcher,
+    pub(super) selector: String,
 }
 
 impl PackagePair {
@@ -42,6 +43,7 @@ pub(super) fn compile(rule: &RuleDef, workspace: &IndexedWorkspaceMap) -> Result
         .enumerate()
         .map(|(index, entry)| {
             Ok(PackagePair {
+                selector: format!("{} -> {}", entry.importer, entry.target),
                 importer: package_glob(&entry.importer, index, "importer", workspace)?,
                 target: package_glob(&entry.target, index, "target", workspace)?,
             })

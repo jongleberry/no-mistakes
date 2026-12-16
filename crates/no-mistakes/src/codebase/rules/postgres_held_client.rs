@@ -39,6 +39,8 @@ pub(crate) fn check(
         return Ok(diagnostics);
     }
     let root = normalize_path(root);
+    let sources = session.and_then(|session| session.existing_sources_for(&root))
+        .unwrap_or_else(|| super::source_store_for_files(facts.graph_file_universe()));
     let projected = project::project_graph(&root, graph, facts);
     for application in applications {
         let options = application.try_rule_options::<Options>()?;
@@ -48,17 +50,33 @@ pub(crate) fn check(
         if let Some(session) = session {
             register_failed_helper_inputs(graph, facts, &selected_paths, session);
         }
+        let audit = super::allow_audit::ExceptionAudit::new(
+            &root, config, application, &sources, "allowModules", &options.allow_modules,
+        );
         let selected_ids: FxHashSet<_> = selected_paths
             .iter()
             .filter_map(|path| projected.file_id(&normalize_path(path)))
             .collect();
-        let findings = no_mistakes_postgres_rules::held_client::check(
+        let findings = no_mistakes_postgres_rules::held_client::check_audited(
             &projected.project,
             &compiled,
             &selected_ids,
             application.message.as_deref(),
+            (!options.allow_modules.is_empty() && audit.audit.reports_unused())
+                .then_some(&audit.audit.usage),
         );
         diagnostics.findings.extend(findings);
+        if graph.parse_errors().next().is_none() {
+            for path in &selected_paths {
+                if projected.file_id(&normalize_path(path)).is_some() {
+                    audit.checked(path);
+                }
+            }
+            diagnostics.findings.extend(audit.finish_application(
+                &root, config, application, &sources, session,
+                crate::codebase::dependencies::extract::is_indexable,
+            )?);
+        }
     }
     diagnostics.findings.sort();
     Ok(diagnostics)

@@ -1,0 +1,9 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: ["src/orders.ts"]
+    options:
+      externalModules: ["@example/metrics", "@example/notifier"]
+      allowModules: [ioredis, "@example/metrics", redis, openai, "@example/notifier", bullmq]

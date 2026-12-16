@@ -18,18 +18,11 @@ pub(super) fn check(
     options: &Options,
     minimum_days: u64,
     allowed: Option<&GlobSet>,
-    message: Option<&str>,
+    (message, usage): (Option<&str>, &no_mistakes_rule_kernel::allow_usage::AllowUsage),
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for (index, entry) in updates.into_iter().flatten().enumerate() {
         let ecosystem = entry.get("package-ecosystem").and_then(Value::as_str);
-        if options
-            .exempt_ecosystems
-            .iter()
-            .any(|exempt| ecosystem == Some(exempt.as_str()))
-        {
-            continue;
-        }
         let update = Update {
             file,
             path: ConfigPath::default().key("updates").index(index),
@@ -41,6 +34,7 @@ pub(super) fn check(
             locations,
             message,
         };
+        let first = findings.len();
         let cooldown = entry.get("cooldown");
         for key in DAYS {
             let days = cooldown.and_then(|value| value.get(key));
@@ -70,6 +64,13 @@ pub(super) fn check(
             (allowed, cooldown.and_then(|value| value.get("exclude")))
         {
             update.check_excludes(allowed, excludes, &mut findings);
+        }
+        if findings.len() > first
+            && usage.suppress(
+                options.exempt_ecosystems.iter().map(|exempt| ecosystem == Some(exempt.as_str())),
+            )
+        {
+            findings.truncate(first);
         }
     }
     findings

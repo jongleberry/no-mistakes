@@ -96,3 +96,10 @@ boundaries and [`production-dependency-declarations`](production-dependency-decl
 checks manifest declarations for production-reachable package imports.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-cross-package-relative-imports.md).
+
+## Stale exceptions
+
+An `allow` entry is used when a resolved import crosses the matching package
+boundary. Same-package imports leave the entry unused. The rule reports `unused-
+allow-entry` only after all candidate importers for that pair are checked
+successfully.

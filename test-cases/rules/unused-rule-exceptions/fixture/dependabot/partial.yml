@@ -1,0 +1,9 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: dependabot-cooldown-policy
+    scope: repository
+    include: [".github/dependabot.yml"]
+    options:
+      minimumDays: 7
+      exemptEcosystems: [npm, cargo]

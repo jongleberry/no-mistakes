@@ -96,7 +96,7 @@ pub(super) fn numeric_list(array: &ArrayExpression) -> Vec<(f64, Span)> {
 
 pub(super) fn count_oversized_table_cells(
     array: &ArrayExpression,
-    is_oversized: impl Fn(f64) -> bool,
+    mut is_oversized: impl FnMut(f64) -> bool,
 ) -> Option<usize> {
     let mut elements = present_cells(array).peekable();
     let first = unwrap_ts_wrappers(elements.peek()?.as_expression()?);
@@ -106,10 +106,12 @@ pub(super) fn count_oversized_table_cells(
             else {
                 return None;
             };
-            present_cells(row).try_fold(count, |count, cell| count_cell(cell, &is_oversized, count))
+            present_cells(row).try_fold(count, |count, cell| {
+                count_cell(cell, &mut is_oversized, count)
+            })
         })
     } else {
-        elements.try_fold(0, |count, cell| count_cell(cell, &is_oversized, count))
+        elements.try_fold(0, |count, cell| count_cell(cell, &mut is_oversized, count))
     }
 }
 
@@ -124,7 +126,7 @@ fn present_cells<'a>(
 
 fn count_cell(
     element: &ArrayExpressionElement,
-    is_oversized: &impl Fn(f64) -> bool,
+    is_oversized: &mut impl FnMut(f64) -> bool,
     count: usize,
 ) -> Option<usize> {
     let Expression::NumericLiteral(literal) = unwrap_ts_wrappers(element.as_expression()?) else {

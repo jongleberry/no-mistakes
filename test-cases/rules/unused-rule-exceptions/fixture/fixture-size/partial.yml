@@ -1,0 +1,13 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: test-fixture-size-cap
+    scope: repository
+    include: ["covered.test.ts"]
+    options:
+      threshold: 10
+      exemptions: [30, 40, 50]
+      eachCalls: [test.each]
+      eachTableMode: all-elements
+      scopes:
+        tests: ["*.test.ts"]

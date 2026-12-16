@@ -20,6 +20,7 @@ pub(super) fn run(
     files: &[PathBuf],
     sources: &SourceStore,
     defer_suppression: bool,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Option<Result<Vec<RuleFinding>>> {
     if let Some(found) =
         super::sourced_actions::run(rule_id, root, config, files, sources, defer_suppression)
@@ -77,6 +78,7 @@ pub(super) fn run(
             files,
             sources,
             defer_suppression,
+            session,
         ),
         NO_EMPTY_OR_COMMENTS_ONLY_FILES => {
             no_empty_or_comments_only_files::check_with_files_and_sources(

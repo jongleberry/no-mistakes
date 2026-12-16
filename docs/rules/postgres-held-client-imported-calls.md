@@ -287,3 +287,10 @@ export async function loadOrder(id: string) {
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-held-client-imported-calls.md).
+
+## Stale exceptions
+
+An `allowModules` entry is used when it suppresses a proven external-call
+finding while a pooled client is held, including calls reached through a helper.
+Calls outside the held window leave the entry unused. A complete check reports
+stale entries as `unused-allow-entry`.

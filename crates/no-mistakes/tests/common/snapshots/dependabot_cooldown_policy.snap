@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "anchors": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -17,7 +27,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "both-paths": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -46,7 +66,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "chained-merges": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -137,7 +167,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "low-explicit": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -177,7 +217,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "sequence-merges": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -189,7 +239,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "violations": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependabot-cooldown-policy/configs/policy.yml",
+          "import": "dependabot-cooldown-policy",
+          "line": 10,
+          "message": "stale dependabot-cooldown-policy exemptEcosystems entry `docker` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- docker",
+          "target": "docker"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

@@ -142,3 +142,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 The rule runs through CLI `check`, async Node `check()`, and
 `analyzeProject()`.
+
+## Stale exceptions
+
+An inline `exceptions` entry is used when its file, clone fingerprint, and line
+ceiling suppress a duplicate. A stale entry is reported as `unused-allow-entry`
+after a complete scan of the configured clone scope. A partial or failed scan
+can miss the other half of a clone pair and leaves the exception unaudited. Set
+`reportUnusedAllowEntries: report` to fail the check on stale entries.

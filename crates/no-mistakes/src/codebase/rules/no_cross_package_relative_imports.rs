@@ -37,9 +37,15 @@ pub(super) fn check(
         graph,
         workspace,
     };
+    let sources = session.existing_sources_for(root)
+        .unwrap_or_else(|| super::source_store_for_files(shared.graph_file_universe()));
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let allow = options::compile(rule, workspace)?;
+        let selectors: Vec<_> = allow.iter().map(|pair| pair.selector.clone()).collect();
+        let audit = super::allow_audit::ExceptionAudit::new(
+            root, config, rule, &sources, "allow", &selectors,
+        );
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let files = super::selected_rule_files(root, config, rule, shared.graph_file_universe())?;
         let message = rule
@@ -49,13 +55,30 @@ pub(super) fn check(
         let results: Vec<_> = files
             .par_iter()
             .filter(|file| is_indexable(file))
-            .map(|file| inputs.check_file(file, &message, &allow, policy))
+            .map(|file| {
+                let uncertain = std::cell::Cell::new(false);
+                let result = inputs.check_file(
+                    file, &message, (&allow, &audit.audit.usage), policy, &uncertain,
+                );
+                if result.is_ok() && !uncertain.get() {
+                    audit.checked(file);
+                }
+                result
+            })
             .collect();
         for result in results {
             if let Some(output) = session.capture_check_result(RULE_ID, result)? {
                 diagnostics.append(output);
             }
         }
+        diagnostics.findings.extend(audit.finish_scoped(
+            &sources,
+            || super::selected_files::coverage_scope(root, config, rule, &sources),
+            || session.visible_paths(root).git_index_paths_for(root),
+            is_indexable,
+            |index, path| workspace.nearest_package(path)
+                .is_some_and(|owner| allow[index].importer.is_match(&owner.name)),
+        )?);
     }
     super::sort_findings(&mut diagnostics.findings);
     super::sort_findings(&mut diagnostics.advisories);
@@ -74,8 +97,9 @@ impl Inputs<'_> {
         &self,
         file: &Path,
         message: &str,
-        allow: &[PackagePair],
+        (allow, usage): (&[PackagePair], &no_mistakes_rule_kernel::allow_usage::AllowUsage),
         policy: Unanalyzable,
+        uncertain: &std::cell::Cell<bool>,
     ) -> Result<AnalysisDiagnostics> {
         let Some(owner) = self.workspace.nearest_package(file) else {
             return Ok(AnalysisDiagnostics::default());
@@ -101,6 +125,8 @@ impl Inputs<'_> {
             owner,
             message,
             allow,
+            usage,
+            uncertain,
             policy,
         };
         let mut diagnostics = AnalysisDiagnostics::default();
@@ -131,6 +157,7 @@ impl Inputs<'_> {
         diagnostics: &mut AnalysisDiagnostics,
     ) {
         if computed {
+            ctx.uncertain.set(true);
             diagnostics.unanalyzable(
                 ctx.policy,
                 unanalyzable(

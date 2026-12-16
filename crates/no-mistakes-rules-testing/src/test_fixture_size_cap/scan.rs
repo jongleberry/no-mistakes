@@ -2,53 +2,44 @@ use super::literals::{
     count_oversized_table_cells, integer_cardinality, is_named_member, length_expression,
     member_names, numeric_list,
 };
-use super::{in_scope, is_script, relative_file, Compiled, EachTableMode, RULE_ID};
+use super::{Compiled, EachTableMode, RULE_ID};
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Argument, CallExpression, Expression, NewExpression};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::Span;
 use std::path::Path;
 
-pub fn scan_file(
-    root: &Path,
-    path: &Path,
+pub(super) fn scan_source_audited(
+    file: &str,
+    source: &str,
     policy: &Compiled,
-    sources: &impl RuleSources,
-) -> Vec<RuleFinding> {
-    let rel = relative_file(root, path);
-    if !is_script(&rel) || !in_scope(policy, &rel) {
-        return Vec::new();
-    }
-    let Some(source) = read_language_source(sources, path) else {
-        return Vec::new();
-    };
-    scan_source(&rel, &source, policy)
-}
-
-pub fn scan_source(file: &str, source: &str, policy: &Compiled) -> Vec<RuleFinding> {
+    usage: Option<&AllowUsage>,
+) -> Option<Vec<RuleFinding>> {
     let Some(threshold) = policy.threshold else {
-        return Vec::new();
+        return Some(Vec::new());
     };
     no_mistakes_ts_facts::ast::with_program(Path::new(file), source, |program, source| {
         let mut visitor = Scanner {
             file,
             source,
             policy,
+            usage,
             threshold,
             findings: Vec::new(),
         };
         visitor.visit_program(program);
         visitor.findings
     })
-    .unwrap_or_default()
+    .ok()
 }
 
 struct Scanner<'a> {
     file: &'a str,
     source: &'a str,
     policy: &'a Compiled,
+    usage: Option<&'a AllowUsage>,
     threshold: u64,
     findings: Vec<RuleFinding>,
 }
@@ -129,12 +120,19 @@ impl Scanner<'_> {
                 }
             }
             EachTableMode::AllElements => {
+                let mut exempt_sizes = Vec::new();
                 let Some(count) = count_oversized_table_cells(array, |value| {
-                    integer_cardinality(value).is_some_and(|size| self.is_oversized(size))
+                    let Some(size) = integer_cardinality(value) else {
+                        return false;
+                    };
+                    if self.policy.exemptions.contains(&size) {
+                        exempt_sizes.push(size);
+                    }
+                    size > self.threshold
                 }) else {
                     return;
                 };
-                if count > 0 {
+                if count > 0 && !self.suppress(|size| exempt_sizes.contains(size)) {
                     let threshold = self.threshold;
                     self.note_finding(
                         format!(
@@ -169,7 +167,7 @@ impl Scanner<'_> {
         let Some(cardinality) = integer_cardinality(value) else {
             return;
         };
-        if self.is_oversized(cardinality) {
+        if cardinality > self.threshold && !self.suppress(|size| *size == cardinality) {
             let threshold = self.threshold;
             self.note_finding(
                 format!("{kind} {cardinality} exceeds threshold {threshold}"),
@@ -178,8 +176,12 @@ impl Scanner<'_> {
         }
     }
 
-    fn is_oversized(&self, cardinality: u64) -> bool {
-        cardinality > self.threshold && !self.policy.exemptions.contains(&cardinality)
+    fn suppress(&self, matches: impl Fn(&u64) -> bool) -> bool {
+        let matching = self.policy.exemptions.iter().map(matches);
+        match self.usage {
+            Some(usage) => usage.suppress(matching),
+            None => matching.into_iter().any(|matched| matched),
+        }
     }
 
     fn note_finding(&mut self, message: String, span: Span) {

@@ -131,7 +131,15 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     if let Some(out) = deferred::run(rule_id, root, config, files, sources, defer_suppression) {
         return out;
     }
-    if let Some(out) = sourced::run(rule_id, root, config, files, sources, defer_suppression) {
+    if let Some(out) = sourced::run(
+        rule_id,
+        root,
+        config,
+        files,
+        sources,
+        defer_suppression,
+        session,
+    ) {
         return out;
     }
     fallback(root, config, files)

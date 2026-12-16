@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 mod scan;
 
-pub use scan::{evaluate, usable};
+pub use scan::{evaluate, evaluate_audited, usable};
 
 pub const RULE_ID: &str = "postgres-materialized-view-shape";
 

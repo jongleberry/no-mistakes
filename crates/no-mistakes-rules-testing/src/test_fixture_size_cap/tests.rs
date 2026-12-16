@@ -31,7 +31,7 @@ fn standard() -> super::Compiled {
 }
 
 fn expect_with(source: &str, policy: &super::Compiled, expected: &[&str]) {
-    let actual: Vec<_> = super::scan::scan_source("widgets.test.ts", source, policy)
+    let actual: Vec<_> = super::scan_source("widgets.test.ts", source, policy)
         .into_iter()
         .map(|finding| finding.message)
         .collect();
@@ -121,21 +121,21 @@ fn scopes_match_configured_globs_only() {
 fn scan_file_skips_missing_out_of_scope_and_non_scripts() {
     let policy = standard();
     let root = Path::new("/tmp/widgets");
-    assert!(super::scan::scan_file(
+    assert!(super::scan_file(
         root,
         &root.join("widgets.test.ts"),
         &policy,
         &FsSources::default()
     )
     .is_empty());
-    assert!(super::scan::scan_file(
+    assert!(super::scan_file(
         root,
         &root.join("src/orders.ts"),
         &policy,
         &FsSources::default()
     )
     .is_empty());
-    assert!(super::scan::scan_file(
+    assert!(super::scan_file(
         root,
         &root.join("helpers/notes.md"),
         &policy,

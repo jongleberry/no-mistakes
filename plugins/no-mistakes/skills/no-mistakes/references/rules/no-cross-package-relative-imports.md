@@ -159,3 +159,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 [`forbidden-dependencies`](forbidden-dependencies.md) checks configured graph
 boundaries and `production-dependency-declarations`
 checks manifest declarations for production-reachable package imports.
+
+## Stale exceptions
+
+An `allow` entry is used when a resolved import crosses the matching package
+boundary. Same-package imports leave the entry unused. The rule reports `unused-
+allow-entry` only after all candidate importers for that pair are checked
+successfully. Set `reportUnusedAllowEntries: report` to fail the check on stale
+entries.

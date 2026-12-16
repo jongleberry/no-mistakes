@@ -55,3 +55,10 @@ updates:
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/dependabot-cooldown-policy.md).
+
+## Stale exceptions
+
+An `exemptEcosystems` entry is used when it suppresses a policy finding for that
+ecosystem. An update that already meets the cooldown policy leaves its exception
+unused. A stale exception is reported as `unused-allow-entry` when every
+Dependabot config in scope was checked successfully.

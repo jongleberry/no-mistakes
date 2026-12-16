@@ -43,6 +43,7 @@ mod pool_factory_tests;
 #[path = "held_client/holds_tests.rs"]
 mod holds_tests;
 
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;
 
@@ -56,18 +57,29 @@ pub fn check(
     selected_files: &FxHashSet<model::FileId>,
     custom_message: Option<&str>,
 ) -> Vec<RuleFinding> {
+    check_audited(project, compiled, selected_files, custom_message, None)
+}
+
+pub fn check_audited(
+    project: &model::ProjectProjection,
+    compiled: &options::CompiledOptions,
+    selected_files: &FxHashSet<model::FileId>,
+    custom_message: Option<&str>,
+    usage: Option<&AllowUsage>,
+) -> Vec<RuleFinding> {
     if selected_files.is_empty() {
         return Vec::new();
     }
     let pool_resolver = pools::PoolResolver::build(project, compiled);
-    let mut summary_index = summaries::SummaryIndex::build(project, compiled, &pool_resolver);
+    let mut summary_index =
+        summaries::SummaryIndex::build(project, compiled, &pool_resolver, usage.is_some());
     let mut findings = analyze::collect_findings(
         project,
         compiled,
         &pool_resolver,
         &mut summary_index,
         selected_files,
-        custom_message,
+        (custom_message, usage),
     );
     findings.sort();
     findings

@@ -317,3 +317,11 @@ rule and honor the same application `severity`. The package exports
 - [`postgres-required-predicates`](postgres-required-predicates.md) checks query predicates.
 - [`postgres-bounded-statements`](postgres-bounded-statements.md) checks statement cardinality.
 - [`postgres-required-comments`](postgres-required-comments.md) checks catalog object documentation.
+
+## Stale exceptions
+
+An `allowBaseTables` entry is used when it suppresses an unbounded-table
+finding. A predicate that already bounds the table leaves the entry unused. The
+rule also checks `allow` entries for materialized-view findings. With complete
+catalog evidence, stale entries are reported as `unused-allow-entry`. Set
+`reportUnusedAllowEntries: report` to fail the check on stale entries.

@@ -191,3 +191,10 @@ also remains unbounded because it does not lead that key's index. Joining a
 lookup on only `id` does not complete the composite key either.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-materialized-view-shape.md).
+
+## Stale exceptions
+
+An `allowBaseTables` entry is used when it suppresses an unbounded-table
+finding. A predicate that already bounds the table leaves the entry unused. The
+rule also checks `allow` entries for materialized-view findings. With complete
+catalog evidence, stale entries are reported as `unused-allow-entry`.

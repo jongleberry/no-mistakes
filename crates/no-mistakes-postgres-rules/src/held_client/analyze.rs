@@ -1,3 +1,4 @@
+use super::external::allowed_external_calls;
 use super::helpers::HelperResolver;
 use super::holds::{
     active_client_names, active_held_pools, collect_held_callbacks, collect_held_checkouts,
@@ -5,11 +6,13 @@ use super::holds::{
 use super::local_sites::{
     direct_hit, guard_suppresses, MSG_SAME_FILE_EXTERNAL, MSG_SAME_FILE_POOL,
 };
+use super::local_sites_guards::Effect;
 use super::model::{CallSite, CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use super::summaries::SummaryIndex;
 use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;
 
@@ -23,7 +26,7 @@ pub(super) fn collect_findings(
     pools: &PoolResolver<'_>,
     summaries: &mut SummaryIndex<'_>,
     selected_files: &FxHashSet<FileId>,
-    custom_message: Option<&str>,
+    (custom_message, usage): (Option<&str>, Option<&AllowUsage>),
 ) -> Vec<RuleFinding> {
     let helpers = HelperResolver::build(project, options);
     let mut findings = Vec::new();
@@ -50,14 +53,22 @@ pub(super) fn collect_findings(
                 || (callback_pools.is_some()
                     && site.callback_join
                     && !file.detached_results.contains(&site.offset));
-            if let Some((target, body)) =
-                direct_hit(project, options, pools, file_id, site, &held_pools, joined)
-            {
+            let direct = direct_hit(project, options, pools, file_id, site, &held_pools, joined);
+            if let Some((target, body)) = direct {
                 if reported.insert((site.offset, target)) {
                     findings.push(make_finding(&file.path, site, target, body, custom_message));
                 }
             }
             let CallTarget::RepoCallable { callee, .. } = &site.target else {
+                if let Some(usage) = usage.filter(|_| {
+                    joined
+                        && direct.is_none()
+                        && !reported.contains(&(site.offset, TARGET_EXTERNAL_CALL))
+                }) {
+                    for index in allowed_external_calls(project, options, file_id, site) {
+                        usage.mark(index);
+                    }
+                }
                 continue;
             };
             let same_file = callee.file == file_id;
@@ -92,7 +103,7 @@ pub(super) fn collect_findings(
                             &names,
                             &held_checkouts,
                             summaries,
-                            Some(held_pool),
+                            Effect::Pool(held_pool),
                         )
                     })
                 {
@@ -121,29 +132,37 @@ pub(super) fn collect_findings(
             } else {
                 MSG_EXTERNAL_CALL
             };
-            let suppress_external = same_file
-                && callback_pools.is_none()
-                && guard_suppresses(
-                    file,
-                    site,
-                    *callee,
-                    &all_names,
-                    &held_checkouts,
-                    summaries,
-                    None,
-                );
-            if joined
-                && summaries.summarize(*callee, true).has_external_call
-                && !suppress_external
-                && reported.insert((site.offset, TARGET_EXTERNAL_CALL))
-            {
-                findings.push(make_finding(
-                    &file.path,
-                    site,
-                    TARGET_EXTERNAL_CALL,
-                    external_body,
-                    custom_message,
-                ));
+            if joined && !reported.contains(&(site.offset, TARGET_EXTERNAL_CALL)) {
+                let summary = summaries.summarize(*callee, true);
+                let mut guarded = |effect| {
+                    same_file
+                        && callback_pools.is_none()
+                        && guard_suppresses(
+                            file,
+                            site,
+                            *callee,
+                            &all_names,
+                            &held_checkouts,
+                            summaries,
+                            effect,
+                        )
+                };
+                if summary.has_external_call && !guarded(Effect::External) {
+                    reported.insert((site.offset, TARGET_EXTERNAL_CALL));
+                    findings.push(make_finding(
+                        &file.path,
+                        site,
+                        TARGET_EXTERNAL_CALL,
+                        external_body,
+                        custom_message,
+                    ));
+                } else if let Some(usage) = usage {
+                    for index in summary.allowed_external_calls {
+                        if !guarded(Effect::AllowedExternal(index)) {
+                            usage.mark(index);
+                        }
+                    }
+                }
             }
         }
     }

@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "all_elements": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/test-fixture-size-cap/configs/all-elements.yml",
+          "import": "test-fixture-size-cap",
+          "line": 7,
+          "message": "stale test-fixture-size-cap exemptions entry `1024` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- 1024",
+          "target": "1024"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

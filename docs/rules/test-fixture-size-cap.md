@@ -72,3 +72,10 @@ assertions in tests. [`rust-max-lines-per-file`](rust-max-lines-per-file.md)
 caps Rust source length. This rule does not cap file bytes.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-fixture-size-cap.md).
+
+## Stale exceptions
+
+An `exemptions` entry is used when the literal size would otherwise produce a
+finding. In `all-elements` mode, the table must consist entirely of oversized
+sizes before exemptions apply. The rule reports `unused-allow-entry` after all
+relevant files in scope are checked successfully.

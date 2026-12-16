@@ -102,6 +102,10 @@ impl AllowAudit {
         audit
     }
 
+    pub(crate) fn reports_unused(&self) -> bool {
+        self.policy != DisableDirectivePolicy::Ignore
+    }
+
     pub(crate) fn audits_missing_files(&self) -> bool {
         self.missing.is_some()
     }
@@ -135,7 +139,7 @@ impl AllowAudit {
         eligible: impl Fn(usize) -> bool,
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
-        if self.policy == DisableDirectivePolicy::Ignore {
+        if !self.reports_unused() {
             return Vec::new();
         }
         self.usage

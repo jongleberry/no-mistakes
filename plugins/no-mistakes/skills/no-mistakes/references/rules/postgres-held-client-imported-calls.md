@@ -403,3 +403,11 @@ summaries are computed once bottom-up and memoized across the request.
   awaited external call in one ESLint file.
 - [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
   rejects durable queue publishes inside a transaction callback.
+
+## Stale exceptions
+
+An `allowModules` entry is used when it suppresses a proven external-call
+finding while a pooled client is held, including calls reached through a helper.
+Calls outside the held window leave the entry unused. A complete check reports
+stale entries as `unused-allow-entry`. Set `reportUnusedAllowEntries: report` to
+fail the check on stale entries.

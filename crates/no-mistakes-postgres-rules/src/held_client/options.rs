@@ -41,6 +41,7 @@ pub struct CompiledOptions {
     pub transaction_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
     pub pool_modules: FxHashSet<String>,
     pub external_modules: FxHashSet<String>,
+    pub(super) exempt_external_modules: Vec<Option<String>>,
 }
 
 impl CompiledOptions {
@@ -102,18 +103,26 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
         let trimmed = validate_module_entry(module, "externalModules")?;
         external_modules.insert(trimmed.to_owned());
     }
-    for module in &options.allow_modules {
-        let trimmed = validate_module_entry(module, "allowModules")?;
-        external_modules.remove(trimmed);
-    }
     for pool_mod in &pool_modules {
         external_modules.remove(pool_mod);
+    }
+    let exempt_external_modules = options
+        .allow_modules
+        .iter()
+        .map(|module| {
+            let module = validate_module_entry(module, "allowModules")?;
+            Ok(external_modules.contains(module).then(|| module.to_owned()))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    for module in exempt_external_modules.iter().flatten() {
+        external_modules.remove(module);
     }
 
     Ok(CompiledOptions {
         transaction_helpers,
         pool_modules,
         external_modules,
+        exempt_external_modules,
     })
 }
 

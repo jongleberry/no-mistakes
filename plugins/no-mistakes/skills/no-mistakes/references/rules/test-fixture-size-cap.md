@@ -153,3 +153,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 [`test-no-dependency-pins`](test-no-dependency-pins.md) rejects exact version
 assertions in tests. `rust-max-lines-per-file`
 caps Rust source length. This rule does not cap file bytes.
+
+## Stale exceptions
+
+An `exemptions` entry is used when the literal size would otherwise produce a
+finding. In `all-elements` mode, the table must consist entirely of oversized
+sizes before exemptions apply. The rule reports `unused-allow-entry` after all
+relevant files in scope are checked successfully. Set `reportUnusedAllowEntries:
+report` to fail the check on stale entries.

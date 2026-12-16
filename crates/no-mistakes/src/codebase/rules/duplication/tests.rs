@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use super::*;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,

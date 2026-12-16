@@ -47,6 +47,7 @@ impl Inputs<'_> {
                     {
                         continue;
                     }
+                    ctx.uncertain.set(true);
                     diagnostics.unanalyzable(
                         ctx.policy,
                         unanalyzable(

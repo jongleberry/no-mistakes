@@ -1,5 +1,23 @@
 use super::holds::Alias;
 use super::model::{ArgExpr, CallSite, CallableKey, FileProjection, PoolId};
+use super::summaries::CallableSummary;
+
+#[derive(Clone, Copy)]
+pub(super) enum Effect {
+    Pool(PoolId),
+    External,
+    AllowedExternal(usize),
+}
+
+impl Effect {
+    pub(super) fn present(self, summary: &CallableSummary) -> bool {
+        match self {
+            Self::Pool(pool) => summary.queried_pools.contains(&pool),
+            Self::External => summary.has_external_call,
+            Self::AllowedExternal(index) => summary.allowed_external_calls.contains(&index),
+        }
+    }
+}
 
 pub(super) fn guard_suppresses(
     file: &FileProjection,
@@ -8,7 +26,7 @@ pub(super) fn guard_suppresses(
     names: &[Vec<Alias>],
     checkouts: &[super::holds::ResolvedCheckout],
     summaries: &mut super::summaries::SummaryIndex<'_>,
-    pool: Option<PoolId>,
+    effect: Effect,
 ) -> bool {
     !names.is_empty()
         && names.iter().all(|aliases| {
@@ -28,7 +46,7 @@ pub(super) fn guard_suppresses(
                 if guard.owner != callee.callable_id {
                     return guard.parameter.is_none()
                         && releases_closed_over(aliases, &guard.name, guard.name_scope)
-                        && summaries.continuation_releases(callee, guard, pool);
+                        && summaries.continuation_releases(callee, guard, effect);
                 }
                 let released = match guard.parameter {
                     Some(index) => {
@@ -62,11 +80,7 @@ pub(super) fn guard_suppresses(
                 } else if !releases_closed_over(aliases, released, guard.name_scope) {
                     return false;
                 }
-                let before = summaries.before_release(callee, guard);
-                match pool {
-                    Some(id) => !before.queried_pools.contains(&id),
-                    None => !before.has_external_call,
-                }
+                !effect.present(&summaries.before_release(callee, guard))
             })
         })
 }

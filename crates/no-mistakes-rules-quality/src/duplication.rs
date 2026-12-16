@@ -3,7 +3,8 @@
 mod options;
 
 use no_mistakes_metrics::duplication::{detect_selected, CloneMatch, CloneSpan, DuplicationSource};
-use no_mistakes_rule_kernel::baseline::BaselineIndex;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::baseline::{BaselineEntry, BaselineIndex, BaselineSource};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{CompiledDuplicationOptions, DuplicationRuleOptions};
 use std::collections::BTreeMap;
@@ -21,6 +22,16 @@ pub fn evaluate(
     baseline: &BaselineIndex,
     message: Option<&str>,
 ) -> DuplicationFindings {
+    evaluate_audited(sources, options, baseline, message, None)
+}
+
+pub fn evaluate_audited(
+    sources: &[DuplicationSource<'_>],
+    options: &CompiledDuplicationOptions,
+    baseline: &BaselineIndex,
+    message: Option<&str>,
+    audit: Option<(&[BaselineEntry], &AllowUsage)>,
+) -> DuplicationFindings {
     let matches = eligible_matches(sources, options);
     let unfiltered = if sources.iter().any(|source| !source.suppressed.is_empty()) {
         let sources: Vec<_> = sources
@@ -36,8 +47,8 @@ pub fn evaluate(
         Vec::new()
     };
     DuplicationFindings {
-        active: findings_for_matches(&matches, &unfiltered, baseline, message),
-        before_suppression: findings_for_matches(&unfiltered, &[], baseline, message),
+        active: findings_for_matches(&matches, &unfiltered, baseline, message, audit),
+        before_suppression: findings_for_matches(&unfiltered, &[], baseline, message, None),
     }
 }
 
@@ -46,6 +57,7 @@ fn findings_for_matches(
     unfiltered: &[CloneMatch],
     baseline: &BaselineIndex,
     message: Option<&str>,
+    audit: Option<(&[BaselineEntry], &AllowUsage)>,
 ) -> Vec<(RuleFinding, [CloneSpan; 2])> {
     let mut matches: Vec<_> = matches.iter().collect();
     let mut unfiltered: Vec<_> = unfiltered.iter().collect();
@@ -73,10 +85,13 @@ fn findings_for_matches(
         let symbol = &symbols[&location(matched)];
         let first = &matched.first;
         let second = &matched.second;
-        if baseline
+        if let Some(saved) = baseline
             .get(&first.file, symbol)
-            .is_some_and(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
+            .filter(|saved| first.matched_lines.max(second.matched_lines) <= saved.entry.max)
         {
+            if let (BaselineSource::Inline, Some((entries, usage))) = (saved.source, audit) {
+                usage.suppress(entries.iter().map(|entry| entry == &saved.entry));
+            }
             continue;
         }
         let finding = RuleFinding {

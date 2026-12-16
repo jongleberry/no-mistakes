@@ -2,11 +2,13 @@ mod literals;
 mod scan;
 
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-pub use scan::{scan_file, scan_source};
+use no_mistakes_rule_kernel::source_access::{read_language_source, RuleSources};
+use scan::scan_source_audited;
 use serde::Deserialize;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 pub const RULE_ID: &str = "test-fixture-size-cap";
@@ -40,7 +42,7 @@ pub struct Scopes {
 
 pub struct Compiled {
     pub threshold: Option<u64>,
-    pub(super) exemptions: BTreeSet<u64>,
+    pub(super) exemptions: Vec<u64>,
     pub(super) each_calls: Vec<(String, String)>,
     pub(super) each_table_mode: EachTableMode,
     tests: GlobMatcher,
@@ -55,12 +57,19 @@ pub fn compile_options(opts: &Options) -> Result<Compiled> {
         .collect::<Result<Vec<_>>>()?;
     Ok(Compiled {
         threshold: opts.threshold,
-        exemptions: opts.exemptions.iter().copied().collect(),
+        exemptions: opts.exemptions.clone(),
         each_calls,
         each_table_mode: opts.each_table_mode,
         tests: GlobMatcher::new(&opts.scopes.tests, &format!("{RULE_ID} scopes.tests"))?,
         helpers: GlobMatcher::new(&opts.scopes.helpers, &format!("{RULE_ID} scopes.helpers"))?,
     })
+}
+
+impl Compiled {
+    pub fn includes(&self, root: &Path, path: &Path) -> bool {
+        let file = relative_file(root, path);
+        is_script(&file) && in_scope(self, &file)
+    }
 }
 
 fn split_each_call(call: &str) -> Result<(String, String)> {
@@ -94,6 +103,34 @@ pub(super) fn is_script(rel: &str) -> bool {
 
 pub(super) fn relative_file(root: &Path, path: &Path) -> String {
     relative_slash_path(root, path)
+}
+
+pub fn scan_file(
+    root: &Path,
+    path: &Path,
+    policy: &Compiled,
+    sources: &impl RuleSources,
+) -> Vec<RuleFinding> {
+    scan_file_audited(root, path, policy, sources, None).unwrap_or_default()
+}
+
+pub fn scan_file_audited(
+    root: &Path,
+    path: &Path,
+    policy: &Compiled,
+    sources: &impl RuleSources,
+    usage: Option<&AllowUsage>,
+) -> Option<Vec<RuleFinding>> {
+    let rel = relative_file(root, path);
+    if !is_script(&rel) || !in_scope(policy, &rel) {
+        return Some(Vec::new());
+    }
+    let source = read_language_source(sources, path)?;
+    scan_source_audited(&rel, &source, policy, usage)
+}
+
+pub fn scan_source(file: &str, source: &str, policy: &Compiled) -> Vec<RuleFinding> {
+    scan_source_audited(file, source, policy, None).unwrap_or_default()
 }
 
 #[cfg(test)]

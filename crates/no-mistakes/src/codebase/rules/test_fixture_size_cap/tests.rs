@@ -82,9 +82,9 @@ fn configured_each_calls_message_and_suppression() {
     let files = discover_files(&root, &[]);
     let sources = super::super::source_store_for_files(&files);
     let deferred =
-        super::check_with_files_and_sources(&root, &config, &files, &sources, true).unwrap();
+        super::check_with_files_and_sources(&root, &config, &files, &sources, true, None).unwrap();
     let applied =
-        super::check_with_files_and_sources(&root, &config, &files, &sources, false).unwrap();
+        super::check_with_files_and_sources(&root, &config, &files, &sources, false, None).unwrap();
     assert_eq!(deferred.len(), 3, "{deferred:?}");
     assert_eq!(
         sorted_messages(&applied),

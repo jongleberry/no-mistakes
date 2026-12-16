@@ -20,6 +20,10 @@ impl AllowUsage {
         suppressed
     }
 
+    pub fn mark(&self, index: usize) {
+        self.0[index].store(true, Ordering::Relaxed);
+    }
+
     pub fn unused(&self) -> impl Iterator<Item = usize> + '_ {
         self.0
             .iter()

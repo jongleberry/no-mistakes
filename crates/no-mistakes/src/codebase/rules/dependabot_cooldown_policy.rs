@@ -46,6 +46,9 @@ pub(crate) fn check_prepared(
     rules::run_rule_applications(config, RULE_ID, |rule| {
         let options: Options = rule.try_rule_options()?;
         let (minimum_days, allowed) = compile_options(&options)?;
+        let audit = super::allow_audit::ExceptionAudit::new(
+            root, config, rule, sources, "exemptEcosystems", &options.exempt_ecosystems,
+        );
         let selected = rules::selected_rule_files_matching_with_sources(
             root,
             config,
@@ -78,6 +81,7 @@ pub(crate) fn check_prepared(
                     continue;
                 }
             };
+            audit.checked(path);
             findings.extend(scan::check(
                 file,
                 value
@@ -88,9 +92,12 @@ pub(crate) fn check_prepared(
                 &options,
                 minimum_days,
                 allowed.as_ref(),
-                rule.message.as_deref(),
+                (rule.message.as_deref(), &audit.audit.usage),
             ));
         }
+        findings.extend(audit.finish_application(
+            root, config, rule, sources, session, |path| paths.iter().any(|known| known == path),
+        )?);
         Ok(findings)
     })
 }

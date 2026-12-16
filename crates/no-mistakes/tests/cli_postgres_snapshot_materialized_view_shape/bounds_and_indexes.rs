@@ -22,7 +22,10 @@ fn materialized_view_missing_index_data_requires_one_catalog_regeneration_findin
     assert!(!message.contains("missing a usable"));
     let explicit = report("empty-index-data", "advisory.yml");
     let findings = explicit["advisories"].as_array().unwrap();
-    assert_eq!(findings.len(), 4, "{explicit}");
+    assert_eq!(findings.len(), 5, "{explicit}");
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "unused-allow-entry" && finding["target"] == "countries"
+    }));
     for name in ["summary_one", "summary_two"] {
         assert_eq!(
             findings
@@ -39,7 +42,10 @@ fn materialized_view_missing_index_data_requires_one_catalog_regeneration_findin
 fn materialized_view_unbounded_reads_retain_each_referenced_view_path() {
     let checked = report("view-read-path", "advisory.yml");
     let findings = checked["advisories"].as_array().unwrap();
-    assert_eq!(findings.len(), 5, "{checked}");
+    assert_eq!(findings.len(), 6, "{checked}");
+    assert!(findings.iter().any(|finding| {
+        finding["rule"] == "unused-allow-entry" && finding["target"] == "countries"
+    }));
     for (target, expected) in [
         ("nested_read", "records via view some_view;"),
         (
@@ -74,7 +80,10 @@ fn materialized_view_lookup_windows_preserve_unbounded_controls() {
         .filter(|name| name.starts_with("bad_"))
         .map(|name| format!("materialized-view:{name}"))
         .collect();
-    let actual: BTreeSet<_> = targets(&checked).into_iter().map(str::to_owned).collect();
+    let actual: BTreeSet<_> = checked["advisories"].as_array().unwrap().iter()
+        .filter(|finding| finding["rule"] == RULE)
+        .filter_map(|finding| finding["target"].as_str().map(str::to_owned))
+        .collect();
     assert_eq!(actual, expected, "{checked}");
     let off = run("lookup-windows", "off.yml");
     let empty = run("lookup-windows", "empty.yml");

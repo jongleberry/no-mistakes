@@ -349,6 +349,12 @@ use the same finding-based accounting:
 | `postgres-finite-text-columns` | `ignoreTablePatterns` | The applicable catalog is complete. Only otherwise reportable finite-text findings use each overlapping table pattern. |
 | `postgres-object-naming` | `plural.ignorePatterns` | Plural checks are enabled and the applicable catalog is complete. Only otherwise reportable pluralization findings use each overlapping pattern. |
 | `postgres-sql-shape-policy` | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness. |
+| `dependabot-cooldown-policy` | `exemptEcosystems` | Every in-scope Dependabot config was checked successfully. |
+| `duplication` | `exceptions` | The clone scope was fully checked, including both sides of potential clone pairs. |
+| `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
+| `postgres-held-client-imported-calls` | `allowModules` | The TypeScript call analysis covers the whole configured scope and its available supporting graph facts. |
+| `postgres-materialized-view-shape` | `allowBaseTables`, `allow` | The catalog and view-analysis evidence are complete. |
+| `test-fixture-size-cap` | `exemptions` | All matching fixture files were analyzed successfully. |
 
 For example, a table ignore pattern matching only compliant columns is stale;
 matching a table name alone does not use the exception. Every overlapping

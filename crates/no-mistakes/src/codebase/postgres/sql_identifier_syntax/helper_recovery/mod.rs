@@ -4,7 +4,7 @@ mod body_demand;
 pub(crate) use application::ApplicationKey;
 mod catalog;
 mod construction;
-pub(super) mod iterator;
+pub(super) use no_mistakes_postgres_engine::sql_identifier_syntax::helper_recovery::iterator;
 mod locals;
 mod project;
 mod signatures;

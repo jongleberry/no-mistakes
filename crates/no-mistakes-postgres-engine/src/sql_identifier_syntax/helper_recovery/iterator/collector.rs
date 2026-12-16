@@ -1,8 +1,6 @@
-use crate::codebase::{
-    dependencies::extract::CallableId,
-    postgres::embedded::walk::resolve::functions::provenance::RecoveredSql,
-};
+use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::extract::CallableId;
 use oxc_ast::ast::{ArrowFunctionBody, BindingPattern, CallExpression, Expression, WithStatement};
 use oxc_ast_visit::{walk, Visit};
 
@@ -88,12 +86,12 @@ impl Collector<'_> {
                 let raw = self
                     .source
                     .get(literal.span.start as usize + 1..literal.span.end as usize - 1)?;
-                let sql = crate::ast::js_literal(literal).into_owned();
+                let sql = no_mistakes_ts_facts::ast::js_literal(literal).into_owned();
                 // Escape decoding would need a separate exact source map.
                 if raw != sql || sql.contains(['\n', '\r']) {
                     return None;
                 }
-                let line = crate::codebase::ts_source::byte_offset_to_line(
+                let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
                     self.source,
                     literal.span.start as usize,
                 );
@@ -101,14 +99,12 @@ impl Collector<'_> {
                     invocations: Default::default(),
                     sql: sql.to_owned(),
                     line,
-                    positions: vec![
-                        crate::codebase::postgres::embedded::EmbeddedSqlSourcePosition {
-                            sql_line: 1,
-                            sql_column: 1,
-                            source_line: line,
-                            source_path: None,
-                        },
-                    ],
+                    positions: vec![crate::EmbeddedSqlSourcePosition {
+                        sql_line: 1,
+                        sql_column: 1,
+                        source_line: line,
+                        source_path: None,
+                    }],
                     origins: (0..sql.len())
                         .map(|offset| literal.span.start + 1 + offset as u32)
                         .collect(),

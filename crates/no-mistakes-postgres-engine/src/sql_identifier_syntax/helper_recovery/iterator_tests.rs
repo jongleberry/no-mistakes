@@ -1,60 +1,24 @@
 use super::collect;
-use crate::codebase::{
-    dependencies::extract::CallableId,
-    postgres::embedded::walk::resolve::functions::provenance::RecoveredSql,
-    ts_source::facts::{collect_file_facts_from_program, TsFactContext, TsFactPlan},
-};
+use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::extract::CallableId;
 use std::path::PathBuf;
 
 fn fixture(file: &str) -> (String, FxHashMap<CallableId, Vec<RecoveredSql>>) {
-    let path = fixture_root().join(file);
-    let source = std::fs::read_to_string(&path).unwrap();
-    let sites = crate::ast::with_program(&path, &source, |program, _| {
-        let ts = collect_file_facts_from_program(
-            &path,
-            TsFactPlan {
-                module_bindings: true,
-                ..Default::default()
-            },
-            &TsFactContext::default(),
-            &source,
-            program,
-            None,
-            None,
-        );
-        let Some(module) = ts.module_bindings.as_deref() else {
-            return FxHashMap::default();
-        };
-        collect(program, module, &source)
-    })
-    .unwrap();
-    (source, sites)
-}
-
-fn fixture_root() -> PathBuf {
-    crate::test_support::rule_fixture_root("postgres-no-offset").join("low-helper-recovery/src")
+    let root = crate::test_support::rule_fixture_root("postgres-no-offset");
+    collect_fixture(root.join("low-helper-recovery/src").join(file))
 }
 
 fn edge_fixture(file: &str) -> (String, FxHashMap<CallableId, Vec<RecoveredSql>>) {
-    let path = crate::test_support::rule_fixture_root("postgres-no-test-state-mutation")
-        .join("variants/coverage-proof-edges")
-        .join(file);
+    let root = crate::test_support::rule_fixture_root("postgres-no-test-state-mutation");
+    collect_fixture(root.join("variants/coverage-proof-edges").join(file))
+}
+
+fn collect_fixture(path: PathBuf) -> (String, FxHashMap<CallableId, Vec<RecoveredSql>>) {
     let source = std::fs::read_to_string(&path).unwrap();
-    let sites = crate::ast::with_program(&path, &source, |program, _| {
-        let ts = collect_file_facts_from_program(
-            &path,
-            TsFactPlan {
-                module_bindings: true,
-                ..Default::default()
-            },
-            &TsFactContext::default(),
-            &source,
-            program,
-            None,
-            None,
-        );
-        collect(program, ts.module_bindings.as_deref().unwrap(), &source)
+    let sites = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+        let module = no_mistakes_ts_facts::module_facts::extract_with_arguments(program, false);
+        collect(program, &module, &source)
     })
     .unwrap();
     (source, sites)
@@ -135,7 +99,7 @@ fn dynamic_with_scope_invalidates_runner_proofs() {
     let path = crate::test_support::rule_fixture_root("postgres-no-test-state-mutation")
         .join("variants/coverage-proof-edges/iterator-with.cjs");
     let source = std::fs::read_to_string(&path).unwrap();
-    let unsafe_file = crate::ast::with_program(&path, &source, |program, _| {
+    let unsafe_file = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
         let mut collector = super::collector::Collector {
             source: &source,
             slots: FxHashMap::default(),

@@ -1,17 +1,15 @@
 //! Finite callback inputs supplied by the configured Vitest `it.each`/`test.each` API.
 mod collector;
-use crate::codebase::{
-    dependencies::extract::CallableId,
-    postgres::embedded::walk::resolve::functions::provenance::RecoveredSql,
-    ts_source::module_facts::TypeScriptModuleFacts,
-};
+use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::fx::{FxHashMap, FxHashSet};
 use collector::Collector;
+use no_mistakes_ts_facts::extract::CallableId;
+use no_mistakes_ts_facts::module_facts::TypeScriptModuleFacts;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
 /// Map each inline callback to its finite rows, retaining the authored literal positions.
-pub(crate) fn collect(
+pub fn collect(
     program: &Program<'_>,
     module: &TypeScriptModuleFacts,
     source: &str,
@@ -86,6 +84,6 @@ fn binding_slots(module: &TypeScriptModuleFacts) -> FxHashMap<(u32, u32), usize>
     slots
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "iterator_tests.rs"]
 mod tests;

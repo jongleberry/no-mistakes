@@ -72,7 +72,7 @@ pub(in super::super) fn record_method_chain(
             .collect::<Vec<_>>();
         let path = super::portable_fixture_path(&prefix.join("/"));
         let name = path.trim_start_matches("../");
-        if manifest
+        if (manifest && crosses_into_fixture_root(&path))
             || matches!(name, "fixtures" | "test-cases")
             || strip_dotdot_fixture(name).is_some()
         {
@@ -87,6 +87,11 @@ pub(in super::super) fn record_method_chain(
         }
     }
     true
+}
+
+fn crosses_into_fixture_root(path: &str) -> bool {
+    path.split('/')
+        .any(|part| matches!(part, "fixtures" | "test-cases"))
 }
 
 fn path_constructor(func: &Expr) -> bool {

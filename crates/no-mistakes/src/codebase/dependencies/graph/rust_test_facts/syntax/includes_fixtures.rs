@@ -67,16 +67,6 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     let last = standard_name(mac).map(ToString::to_string);
-    let shadowed = could_shadow_include(parsed, mac);
-    if shadowed
-        && matches!(
-            last.as_deref(),
-            Some("include" | "include_str" | "include_bytes")
-        )
-    {
-        parsed.unjudgeable_test_macro = true;
-        parsed.unresolved_fixture_read = true;
-    }
     match last.as_deref() {
         Some("include") => record_include(parsed, mac),
         Some("include_str") | Some("include_bytes") => {
@@ -86,20 +76,13 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                 } else {
                     "file:"
                 };
-                let certainty = if shadowed { "computed:" } else { "" };
-                parsed
-                    .fixture_refs
-                    .push(format!("{certainty}{prefix}{path}"));
+                parsed.fixture_refs.push(format!("{prefix}{path}"));
             } else {
                 parsed.unresolved_fixture_read = true;
             }
         }
         _ => {}
     }
-}
-
-fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
-    parsed.include_glob && mac.path.get_ident().is_some()
 }
 
 fn record_include(parsed: &mut Parsed, mac: &Macro) {

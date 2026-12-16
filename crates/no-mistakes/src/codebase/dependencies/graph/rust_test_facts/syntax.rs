@@ -38,7 +38,6 @@ pub(super) struct Parsed {
     directory: PathBuf,
     source_relative: bool,
     block: Option<usize>,
-    include_glob: bool,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
     generic_types: Vec<String>,
@@ -79,7 +78,6 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
     let syntax = syn::parse_file(source)?;
     let mut parsed = Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
-        include_glob: syntax.items.iter().any(imports::is_glob_import),
         ..Parsed::default()
     };
     parsed.visit_file(&syntax);
@@ -124,7 +122,14 @@ impl<'ast> Visit<'ast> for Parsed {
         });
     }
     fn visit_block(&mut self, block: &'ast syn::Block) {
-        imports::visit_block(self, block);
+        let parent = self.block.replace(self.blocks.len());
+        self.blocks.push(Block {
+            parent,
+            bindings: Vec::new(),
+            type_names: Vec::new(),
+        });
+        visit::visit_block(self, block);
+        self.block = parent;
     }
     fn visit_pat_struct(&mut self, p: &'ast syn::PatStruct) {
         self.record_path(&p.path, p.qself.as_ref());

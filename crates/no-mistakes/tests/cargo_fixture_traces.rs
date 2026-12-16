@@ -54,7 +54,7 @@ fn confirmed_helper_path_accounts_for_fixture_despite_possible_short_read() {
 }
 
 #[test]
-fn uncertain_glob_include_read_keeps_reader_and_owner_fallbacks() {
+fn uncertain_computed_read_keeps_reader_and_owner_fallbacks() {
     let plan = plan_cargo_in(
         &glob_include_cross_package_fixture(),
         &["--changed-file", "owner/fixtures/possible-only.txt"],

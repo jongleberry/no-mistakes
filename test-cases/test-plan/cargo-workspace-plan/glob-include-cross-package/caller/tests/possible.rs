@@ -1,14 +1,7 @@
 mod helper;
 
-enum Switch {
-    On,
-}
-
-use Switch::*;
-
 #[test]
 fn possible() {
-    let _ = On;
     let name = if std::env::var("POSSIBLE_FIXTURE").is_ok() {
         "data.txt"
     } else {

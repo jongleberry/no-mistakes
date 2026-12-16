@@ -6,16 +6,6 @@ use syn::visit;
 
 impl Parsed {
     pub(super) fn record_module(&mut self, module: &syn::ItemMod) {
-        let enclosing_glob = self.include_glob;
-        self.include_glob = module
-            .content
-            .as_ref()
-            .is_some_and(|(_, items)| items.iter().any(super::imports::is_glob_import));
-        self.visit_module(module);
-        self.include_glob = enclosing_glob;
-    }
-
-    fn visit_module(&mut self, module: &syn::ItemMod) {
         let name = module.ident.unraw().to_string();
         let path = module_path(module);
         if let Some(index) = self.block {

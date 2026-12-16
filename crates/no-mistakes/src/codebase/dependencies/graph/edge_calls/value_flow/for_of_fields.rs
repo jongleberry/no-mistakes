@@ -50,6 +50,7 @@ impl ValueFlowResolution<'_, '_> {
                     || matches!(
                         value,
                         ValueExpression::Unknown
+                            | ValueExpression::Scalar(_)
                             | ValueExpression::Undefined
                             | ValueExpression::Null
                     )

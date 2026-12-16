@@ -1,6 +1,15 @@
 use super::{Binding, FlowIndex, Request};
 
 impl FlowIndex {
+    pub(crate) fn enclosing_binding_scope(&self, name: &str) -> Option<usize> {
+        let last = self.scopes.len().checked_sub(1)?;
+        let scope = self
+            .declarations
+            .iter()
+            .rposition(|scope| scope.contains_key(name))?;
+        (scope >= self.function_base && scope < last).then_some(scope)
+    }
+
     pub(super) fn record_copy_to(&mut self, request: Request, value: Binding) {
         if let Some(frame) = self
             .pending

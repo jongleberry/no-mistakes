@@ -68,7 +68,10 @@ impl FlowIndex {
         let paths = self.batch_entry();
         let guard = self.leftovers_guard(&stmt.test);
         self.apply_leftovers_guard(guard.as_ref(), true);
+        let excluded = self.excluded_origin_for_delete(stmt);
+        let previous = std::mem::replace(&mut self.excluded_cursor_origin, excluded);
         self.arm(&stmt.consequent);
+        self.excluded_cursor_origin = previous;
         let consequent = self.batch_switch(paths);
         self.apply_leftovers_guard(guard.as_ref(), false);
         let first = incoming.and_then(|(copies, writes)| {

@@ -14,6 +14,25 @@ impl Binding {
 }
 
 impl FlowIndex {
+    pub(in crate::ts) fn widen_nested_response_assignment(
+        &mut self,
+        id: &str,
+        value: Option<Binding>,
+    ) {
+        let Some(owner) = self.enclosing_binding_scope(id) else {
+            return;
+        };
+        let previous = self.scopes[owner].get(id).copied().flatten();
+        if matches!(previous, Some(Binding::ResponseAlternatives(_))) && previous != value {
+            // The write might survive a conditional block. Keep it as an
+            // alternative on the declaring scope and the exact value locally.
+            let joined = self.join_response_bindings(previous, value);
+            self.scopes[owner].insert(id.to_owned(), joined);
+        }
+    }
+}
+
+impl FlowIndex {
     pub(super) fn visit_flow_return<'a>(&mut self, stmt: &ReturnStatement<'a>) {
         self.return_response(stmt);
         self.record_batch_return(stmt);
@@ -27,7 +46,7 @@ impl FlowIndex {
         }
     }
 
-    pub(super) fn join_response_bindings(
+    pub(in crate::ts) fn join_response_bindings(
         &mut self,
         left: Option<Binding>,
         right: Option<Binding>,
@@ -39,9 +58,6 @@ impl FlowIndex {
             (None, Some(first)) => (first, None),
             (None, None) => return None,
         };
-        if second.is_none() && matches!(first, Binding::ResponseAlternatives(_)) {
-            return Some(first);
-        }
         // Share prior alternatives instead of copying the full list at each join.
         let index = self.response_alternatives.len();
         self.response_alternatives.push((first, second));
@@ -49,7 +65,7 @@ impl FlowIndex {
     }
 
     pub(super) fn flag_ambiguous_items(&mut self, binding: Binding) {
-        let calls = response_origins(
+        let (calls, _) = response_origins(
             &self.response_alternatives,
             binding,
             &mut self.visited_ambiguous_items,
@@ -60,13 +76,16 @@ impl FlowIndex {
     }
 
     pub(super) fn strip_joined_cursor(&mut self, binding: Binding) {
-        for call in response_origins(
+        let (calls, _) = response_origins(
             &self.response_alternatives,
             binding,
             &mut FxHashSet::default(),
-        ) {
-            self.mutations.entry(call).or_default().stripped |= CURSOR;
-        }
+        );
+        self.possible_cursor_strips.extend(
+            calls
+                .into_iter()
+                .filter(|call| Some(*call) != self.excluded_cursor_origin),
+        );
     }
 
     fn forwards_selected_cursor(&self, value: &Expression<'_>) -> bool {
@@ -112,17 +131,19 @@ impl FlowIndex {
         items
             && cursor
             && selected.is_some_and(|binding| {
-                response_origins(
+                let (calls, complete) = response_origins(
                     &self.response_alternatives,
                     binding,
                     &mut FxHashSet::default(),
-                )
-                .into_iter()
-                .all(|call| {
-                    self.mutations
-                        .get(&call)
-                        .is_none_or(|state| state.stripped & CURSOR == 0)
-                })
+                );
+                complete
+                    && calls.into_iter().all(|call| {
+                        !self.possible_cursor_strips.contains(&call)
+                            && self
+                                .mutations
+                                .get(&call)
+                                .is_none_or(|state| state.stripped & CURSOR == 0)
+                    })
             })
     }
 }
@@ -131,8 +152,9 @@ fn response_origins(
     alternatives: &[(Binding, Option<Binding>)],
     binding: Binding,
     visited: &mut FxHashSet<usize>,
-) -> FxHashSet<usize> {
+) -> (FxHashSet<usize>, bool) {
     let mut calls = FxHashSet::default();
+    let mut complete = true;
     let mut pending = vec![binding];
     while let Some(binding) = pending.pop() {
         match binding {
@@ -140,6 +162,7 @@ fn response_origins(
                 let (first, second) = alternatives[index];
                 pending.push(first);
                 pending.extend(second);
+                complete &= second.is_some();
             }
             Binding::Call(call) => {
                 calls.insert(call);
@@ -147,5 +170,5 @@ fn response_origins(
             _ => {}
         }
     }
-    calls
+    (calls, complete)
 }

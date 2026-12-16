@@ -46,3 +46,36 @@ export async function forwardsClearedCursor() {
   delete page.LastEvaluatedKey;
   return { items: page.Items, next: page.LastEvaluatedKey };
 }
+
+export async function conditionallyCopiesWithoutCursor(omitCursor) {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  omitCursor && (page = { ...page, LastEvaluatedKey: undefined });
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function conditionallyPairsOldCursor(refresh) {
+  let page = await client.send(primary);
+  !page.Count && (page = await client.send(fallback));
+  const saved = page;
+  if (refresh) {
+    page = await client.send(primary);
+  }
+  return { items: page.Items, next: saved.LastEvaluatedKey };
+}
+
+export async function onlyClearsFallbackCursor() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  if (page !== original) delete page.LastEvaluatedKey;
+  return { items: original.Items, next: original.LastEvaluatedKey };
+}
+
+export async function canClearOriginalCursor() {
+  const original = await client.send(primary);
+  let page = original;
+  !page.Count && (page = await client.send(fallback));
+  delete page.LastEvaluatedKey;
+  return { items: original.Items, next: original.LastEvaluatedKey };
+}

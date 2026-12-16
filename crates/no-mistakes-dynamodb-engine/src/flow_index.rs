@@ -86,6 +86,8 @@ pub(crate) struct FlowIndex {
     pub calls: FxHashMap<usize, Response>,
     pub response_alternatives: Vec<(Binding, Option<Binding>)>,
     pub visited_ambiguous_items: FxHashSet<usize>,
+    pub possible_cursor_strips: FxHashSet<usize>,
+    pub excluded_cursor_origin: Option<usize>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
     pub labels: Vec<(String, usize)>,

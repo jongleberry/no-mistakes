@@ -2,6 +2,7 @@ mod branches;
 mod expressions;
 mod guarded_cursor;
 mod guards;
+mod identity_guard;
 mod join;
 mod joined_responses;
 mod response;

@@ -32,12 +32,14 @@ fn package_target(
         }
         serde_json::Value::Object(map) => {
             for (key, item) in map {
-                let applies = matches!(key.as_str(), "node" | "default")
-                    || match load {
-                        WorkspaceLoadKind::Import => key == "import",
-                        WorkspaceLoadKind::Require => key == "require",
-                        WorkspaceLoadKind::Type => key == "types" || key == "import",
-                    };
+                let applies = matches!(
+                    key.as_str(),
+                    "node" | "node-addons" | "module-sync" | "default"
+                ) || match load {
+                    WorkspaceLoadKind::Import => key == "import",
+                    WorkspaceLoadKind::Require => key == "require",
+                    WorkspaceLoadKind::Type => key == "types" || key == "import",
+                };
                 if applies {
                     let result = package_target(item, load, internal);
                     if result != Unmatched {
@@ -64,4 +66,24 @@ fn valid_target(path: &str, internal: bool) -> bool {
         let decoded = percent_encoding::percent_decode_str(segment).decode_utf8_lossy();
         !matches!(decoded.as_ref(), "." | "..") && !decoded.eq_ignore_ascii_case("node_modules")
     })
+}
+
+// Selection precedes URL-to-file conversion. An encoded separator fails
+// conversion and must not cause an array to try another alternative.
+fn target_path(path: &str) -> Option<String> {
+    if !path.starts_with("./") {
+        return Some(path.to_owned());
+    }
+    let relative = path.split(['?', '#']).next()?;
+    let mut parts = Vec::new();
+    for segment in relative.split('/') {
+        let decoded = percent_encoding::percent_decode_str(segment)
+            .decode_utf8()
+            .ok()?;
+        if decoded.contains(['/', '\\']) {
+            return None;
+        }
+        parts.push(decoded);
+    }
+    Some(parts.join("/"))
 }

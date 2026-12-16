@@ -143,8 +143,13 @@ fn reverse_target(value: &serde_json::Value) -> serde_json::Value {
     match value {
         Value::Object(map) => Value::Object(
             map.iter()
-                .filter(|(key, _)| *key != "node")
+                .filter(|(key, _)| !matches!(key.as_str(), "node" | "module-sync" | "node-addons"))
                 .map(|(key, value)| (key.clone(), reverse_target(value)))
+                // The ordinary index tried broader patterns after a miss.
+                // An exact key still shadows any matching wildcard.
+                .filter(|(key, target)| {
+                    !key.contains('*') || exports_to_entry_path(target).is_some()
+                })
                 .collect(),
         ),
         Value::String(_) => value.clone(),

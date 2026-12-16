@@ -1,0 +1,129 @@
+---
+source: crates/no-mistakes/tests/cli_ordered_package_targets.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "import": {
+    "file": "catalog/import.ts",
+    "allResolve": false,
+    "imports": [
+      {
+        "specifier": "#sync",
+        "kind": "static",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#addons",
+        "kind": "static",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#escaped",
+        "kind": "static",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#blocked",
+        "kind": "static",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "#invalid",
+        "kind": "static",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "#denied/test",
+        "kind": "static",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "@fixture/dual-catalog/specific/x",
+        "kind": "static",
+        "status": "resolved",
+        "resolved": "catalog/unrelated.ts",
+        "computed": false
+      }
+    ],
+    "unresolved": [
+      "#blocked",
+      "#invalid",
+      "#denied/test"
+    ]
+  },
+  "require": {
+    "file": "catalog/require.ts",
+    "allResolve": false,
+    "imports": [
+      {
+        "specifier": "#sync",
+        "kind": "require",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#addons",
+        "kind": "require",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#escaped",
+        "kind": "require",
+        "status": "resolved",
+        "resolved": "catalog/normalize.ts",
+        "computed": false
+      },
+      {
+        "specifier": "#blocked",
+        "kind": "require",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "#invalid",
+        "kind": "require",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "#denied/test",
+        "kind": "require",
+        "status": "unresolved",
+        "computed": false
+      },
+      {
+        "specifier": "@fixture/dual-catalog/specific/x",
+        "kind": "require",
+        "status": "resolved",
+        "resolved": "catalog/unrelated.ts",
+        "computed": false
+      }
+    ],
+    "unresolved": [
+      "#blocked",
+      "#invalid",
+      "#denied/test"
+    ]
+  },
+  "reverse": {
+    "file": "catalog/normalize.ts",
+    "directImporters": [
+      "catalog/import.ts"
+    ],
+    "dependentsCount": 1,
+    "partial": false,
+    "incompleteFiles": []
+  }
+}

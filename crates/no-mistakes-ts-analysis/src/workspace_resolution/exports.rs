@@ -17,7 +17,7 @@ fn entry_for_load(
     internal: bool,
 ) -> Option<String> {
     match package_target(value, load, internal) {
-        PackageTarget::Selected(path) => Some(path.to_owned()),
+        PackageTarget::Selected(path) => target_path(path),
         // Preserve the workspace compatibility fallback only after a miss.
         PackageTarget::Unmatched => fallback_export_entry(value, load),
         PackageTarget::Blocked | PackageTarget::Invalid => None,
@@ -59,12 +59,30 @@ pub fn resolve_export_subpath_for_load(
     subpath: &str,
     load: WorkspaceLoadKind,
 ) -> Option<String> {
+    let (value, capture) = matching_subpath(exports, subpath)?;
+    let target = entry_for_load(value, load, subpath.starts_with('#'))?;
+    match capture {
+        None => Some(target),
+        Some(segment) => match target.matches('*').count() {
+            0 => Some(target),
+            1 => Some(target.replacen('*', segment, 1)),
+            _ => None,
+        },
+    }
+}
+
+// Recognition is independent of whether the matched key resolves. A blocked
+// imports key is a known unresolved dependency, never an external package.
+fn matching_subpath<'a, 'b>(
+    exports: &'a serde_json::Value,
+    subpath: &'b str,
+) -> Option<(&'a serde_json::Value, Option<&'b str>)> {
     let serde_json::Value::Object(map) = exports else {
         return None;
     };
 
     if let Some(value) = map.get(subpath) {
-        return entry_for_load(value, load, subpath.starts_with('#'));
+        return Some((value, None));
     }
 
     let mut patterns = Vec::new();
@@ -90,12 +108,7 @@ pub fn resolve_export_subpath_for_load(
         if capture.is_empty() {
             continue;
         }
-        let target = entry_for_load(value, load, subpath.starts_with('#'))?;
-        match target.matches('*').count() {
-            0 => return Some(target),
-            1 => return Some(target.replacen('*', capture, 1)),
-            _ => {}
-        }
+        return Some((value, Some(capture)));
     }
 
     None

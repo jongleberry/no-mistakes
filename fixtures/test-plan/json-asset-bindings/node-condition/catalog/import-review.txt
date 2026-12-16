@@ -1,0 +1,7 @@
+import '#sync';
+import '#addons';
+import '#escaped';
+import '#blocked';
+import '#invalid';
+import '#denied/test';
+import { normalize } from '@fixture/dual-catalog/specific/x';

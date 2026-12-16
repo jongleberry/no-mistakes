@@ -129,7 +129,7 @@ impl IndexedWorkspaceMap {
                 package
                     .imports
                     .as_ref()
-                    .is_some_and(|imports| resolve_export_subpath(imports, specifier).is_some())
+                    .is_some_and(|imports| matching_subpath(imports, specifier).is_some())
             });
         }
         package_name_and_subpath(specifier)

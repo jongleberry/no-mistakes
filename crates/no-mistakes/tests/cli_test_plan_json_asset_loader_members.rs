@@ -462,3 +462,6 @@ fn json_asset_ordered_exports_preserve_ordinary_direct_importers() {
         }
     }
 }
+
+#[path = "cli_ordered_package_targets.rs"]
+mod ordered_package_targets;

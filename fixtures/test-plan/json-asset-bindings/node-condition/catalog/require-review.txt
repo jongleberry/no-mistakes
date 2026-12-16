@@ -1,0 +1,7 @@
+require('#sync');
+require('#addons');
+require('#escaped');
+require('#blocked');
+require('#invalid');
+require('#denied/test');
+require('@fixture/dual-catalog/specific/x');

@@ -17,16 +17,60 @@
         "import": "./normalize.ts",
         "require": "./unrelated.ts"
       }
-    ]
+    ],
+    "./specific/*": [
+      "./unrelated.ts"
+    ],
+    "./*": "./normalize.ts"
   },
   "imports": {
-    "#local": [null, "./%6eode_modules/bad.ts", "./normalize.ts"],
-    "#unmatched": { "node": [{ "custom": "./phrases.json" }], "default": "./normalize.ts" },
-    "#blocked": { "node": ["../bad", null], "default": "./normalize.ts" },
-    "#invalid": { "node": [null, "../bad"], "default": "./normalize.ts" },
+    "#local": [
+      null,
+      "./%6eode_modules/bad.ts",
+      "./normalize.ts"
+    ],
+    "#unmatched": {
+      "node": [
+        {
+          "custom": "./phrases.json"
+        }
+      ],
+      "default": "./normalize.ts"
+    },
+    "#blocked": {
+      "node": [
+        "../bad",
+        null
+      ],
+      "default": "./normalize.ts"
+    },
+    "#invalid": {
+      "node": [
+        null,
+        "../bad"
+      ],
+      "default": "./normalize.ts"
+    },
     "#raw": [
       "@fixture/dual-catalog",
       "./phrases.json"
-    ]
+    ],
+    "#sync": {
+      "node": {
+        "module-sync": "./normalize.ts",
+        "default": "./phrases.json"
+      }
+    },
+    "#addons": {
+      "node": {
+        "node-addons": "./normalize.ts",
+        "default": "./phrases.json"
+      }
+    },
+    "#escaped": [
+      "./normal%69ze.ts",
+      "./unrelated.ts"
+    ],
+    "#denied/*": []
   }
 }

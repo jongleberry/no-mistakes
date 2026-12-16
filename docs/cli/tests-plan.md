@@ -68,6 +68,8 @@ also enables the optional `image` dependency. A target requiring its implicit
 `image` feature belongs in the plan. Weak forwarding such as `weak?/png`
 leaves an otherwise inactive dependency disabled. Missing this distinction
 can skip a runnable test or schedule one that Cargo refuses to run.
+If a target gate depends on a platform-specific dependency, the plan keeps
+the package and lets Cargo select runnable targets for the build platform.
 
 An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could

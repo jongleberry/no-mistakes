@@ -120,13 +120,13 @@ pub(super) fn build_cargo_plan_view(
         }
         let unfiltered: Vec<TestExecutionTarget> = scoped
             .iter()
-            .map(|target| build_cargo_target(root, runner, target, false))
+            .map(|target| build_cargo_target(root, runner, facts, target, false))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
         let filtered: Vec<TestExecutionTarget> = scoped
             .iter()
-            .map(|target| build_cargo_target(root, runner, target, true))
+            .map(|target| build_cargo_target(root, runner, facts, target, true))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();

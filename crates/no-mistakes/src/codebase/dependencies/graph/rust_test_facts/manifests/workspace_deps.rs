@@ -16,6 +16,7 @@ pub struct RustPackageMeta {
     pub proc_macro: bool,
     pub dep_aliases: FxHashMap<String, PathBuf>,
     pub targets: Vec<RustManifestTarget>,
+    pub package_only: bool,
 }
 
 #[derive(Clone)]
@@ -73,7 +74,7 @@ impl WorkspaceDepGraph {
                         .and_then(|l| l.get("proc-macro"))
                         .and_then(toml::Value::as_bool)
                         == Some(true);
-                    let targets = super::targets_extract::extract_manifest_targets(
+                    let (targets, package_only) = super::targets_extract::extract_manifest_targets(
                         dir,
                         name,
                         packages.get(dir),
@@ -90,6 +91,7 @@ impl WorkspaceDepGraph {
                             proc_macro,
                             dep_aliases: fx_map(),
                             targets,
+                            package_only,
                         },
                     );
                 }

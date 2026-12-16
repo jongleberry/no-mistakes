@@ -4,11 +4,17 @@ use std::path::{Path, PathBuf};
 pub(super) struct Package {
     pub name: String,
     pub targets: Vec<Target>,
+    pub package_only: bool,
     entries: BTreeMap<PathBuf, Vec<usize>>,
     scopes: BTreeMap<PathBuf, Vec<usize>>,
 }
 impl Package {
-    pub(super) fn new(name: String, targets: Vec<Target>, directory: &Path) -> Self {
+    pub(super) fn new(
+        name: String,
+        targets: Vec<Target>,
+        directory: &Path,
+        package_only: bool,
+    ) -> Self {
         let mut entries: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
         let mut scopes: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
         for (id, target) in targets.iter().enumerate() {
@@ -29,6 +35,7 @@ impl Package {
         Self {
             name,
             targets,
+            package_only,
             entries,
             scopes,
         }

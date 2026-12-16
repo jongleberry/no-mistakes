@@ -10,7 +10,7 @@ pub(super) struct CargoTargetSpec<'a> {
     pub(super) pkg_dir: &'a Path,
     pub(super) pkg_name: &'a str,
     pub(super) manifest_path: &'a Path,
-    pub(super) flag: &'static str,
+    pub(super) flag: Option<&'static str>,
     pub(super) target_name: &'a str,
     pub(super) module_path: Option<&'a str>,
 }
@@ -28,10 +28,12 @@ pub(super) fn build_cargo_target_entry(
         manifest,
         "-p".into(),
         spec.pkg_name.to_string(),
-        spec.flag.into(),
     ];
-    if spec.flag != "--lib" {
-        runner_args.push(spec.target_name.to_string());
+    if let Some(flag) = spec.flag {
+        runner_args.push(flag.into());
+        if flag != "--lib" {
+            runner_args.push(spec.target_name.to_string());
+        }
     }
     if let Some(mod_path) = spec.module_path {
         match runner {
@@ -56,9 +58,15 @@ pub(super) fn build_cargo_target_entry(
 pub(super) fn build_cargo_target(
     root: &Path,
     runner: CargoTestRunner,
+    facts: &RustTestFacts,
     target: &RustTestModuleTarget,
     with_filter: bool,
 ) -> TestExecutionTarget {
+    let package_only = facts
+        .workspace_deps
+        .packages
+        .get(&target.package_dir)
+        .is_some_and(|meta| meta.package_only);
     build_cargo_target_entry(
         root,
         runner,
@@ -66,9 +74,9 @@ pub(super) fn build_cargo_target(
             pkg_dir: &target.package_dir,
             pkg_name: &target.package_name,
             manifest_path: &target.manifest_path,
-            flag: target.target_flag,
+            flag: (!package_only).then_some(target.target_flag),
             target_name: &target.target_name,
-            module_path: with_filter
+            module_path: (with_filter && !package_only)
                 .then_some(target.module_path.as_deref())
                 .flatten()
                 .filter(|_| !target.unjudgeable_macro),
@@ -93,7 +101,7 @@ pub(super) fn entry_targets_for_path(
                         pkg_dir: dir,
                         pkg_name: &meta.name,
                         manifest_path: &meta.manifest_path,
-                        flag: target.flag,
+                        flag: (!meta.package_only).then_some(target.flag),
                         target_name: &target.name,
                         module_path: None,
                     },

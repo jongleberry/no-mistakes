@@ -3,7 +3,13 @@ use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
 
 #[test]
 fn forwarded_features_select_runnable_tests_and_binaries() {
-    for fixture in ["optional-deps", "forward-bins"] {
+    for fixture in [
+        "optional-deps",
+        "forward-bins",
+        "forward-extras",
+        "conditional-forward",
+        "conditional-bins",
+    ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);
         let plan = plan_cargo_in(&root, &["--changed-file", "Cargo.toml"]);
         insta::assert_snapshot!(

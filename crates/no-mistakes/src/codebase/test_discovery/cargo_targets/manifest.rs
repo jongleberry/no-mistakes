@@ -14,7 +14,7 @@ pub(super) fn parse(
     let package = value.get("package")?;
     let name = package.get("name")?.as_str()?.to_string();
     let mut targets = Vec::new();
-    let active = default_features(value);
+    let (active, package_only) = default_features(value);
     if enabled(package, "autolib") || value.get("lib").is_some() {
         let lib = value.get("lib");
         {
@@ -137,7 +137,7 @@ pub(super) fn parse(
             }
         }
     }
-    Some(Package::new(name, targets, directory))
+    Some(Package::new(name, targets, directory, package_only))
 }
 
 fn autodiscover(manifest: &toml::Value, field: &str, table: &str, edition: Option<&str>) -> bool {

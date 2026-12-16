@@ -160,10 +160,12 @@ impl CargoTargets {
                     manifest.clone(),
                     "-p".into(),
                     package.name.clone(),
-                    target.flag.into(),
                 ];
-                if target.flag != "--lib" {
-                    args.push(target.name.clone());
+                if !package.package_only {
+                    args.push(target.flag.into());
+                    if target.flag != "--lib" {
+                        args.push(target.name.clone());
+                    }
                 }
                 TestExecutionTarget {
                     runner: "cargo".into(),

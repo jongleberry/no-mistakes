@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&plan[\"execution_targets\"]).unwrap()"
+---
+[
+  {
+    "runner": "cargo",
+    "config": ".",
+    "project": "forward-extras",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "Cargo.toml",
+      "-p",
+      "forward-extras",
+      "--bench",
+      "enabled"
+    ],
+    "test_files": [
+      "benches/enabled.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": ".",
+    "project": "forward-extras",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "Cargo.toml",
+      "-p",
+      "forward-extras",
+      "--bench",
+      "explicit"
+    ],
+    "test_files": [
+      "benches/explicit.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": ".",
+    "project": "forward-extras",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "Cargo.toml",
+      "-p",
+      "forward-extras",
+      "--example",
+      "enabled"
+    ],
+    "test_files": [
+      "examples/enabled.rs"
+    ]
+  },
+  {
+    "runner": "cargo",
+    "config": ".",
+    "project": "forward-extras",
+    "base_command": [
+      "cargo",
+      "test"
+    ],
+    "runner_args": [
+      "--manifest-path",
+      "Cargo.toml",
+      "-p",
+      "forward-extras",
+      "--example",
+      "explicit"
+    ],
+    "test_files": [
+      "examples/explicit.rs"
+    ]
+  }
+]

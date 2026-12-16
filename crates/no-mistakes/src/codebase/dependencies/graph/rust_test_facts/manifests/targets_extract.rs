@@ -11,9 +11,9 @@ pub(super) fn extract_manifest_targets(
     package: Option<&Package>,
     files: &PathSet,
     raw: &toml::Value,
-) -> Vec<RustManifestTarget> {
+) -> (Vec<RustManifestTarget>, bool) {
     let mut out = Vec::new();
-    let active = default_features(raw);
+    let (active, package_only) = default_features(raw);
     if let Some(lib) = package
         .and_then(|pkg| pkg.library.as_ref())
         .filter(|lib| files.contains(*lib))
@@ -82,5 +82,5 @@ pub(super) fn extract_manifest_targets(
             enabled: true,
         });
     }
-    out
+    (out, package_only)
 }

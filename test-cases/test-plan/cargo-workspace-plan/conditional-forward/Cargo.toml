@@ -1,0 +1,31 @@
+[package]
+name = "optional-deps"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+resolver = "2"
+
+[dependencies]
+weak = { path = "weak", optional = true }
+hidden = { path = "hidden", optional = true }
+
+[features]
+default = ["formats"]
+formats = ["image/png", "weak?/png", "hidden/png"]
+hidden = ["dep:hidden"]
+
+[[test]]
+name = "enabled"
+required-features = ["image"]
+
+[[test]]
+name = "disabled"
+required-features = ["weak"]
+
+[[test]]
+name = "explicit"
+required-features = ["hidden"]
+
+[target.'cfg(windows)'.dependencies]
+image = { path = "image", optional = true }

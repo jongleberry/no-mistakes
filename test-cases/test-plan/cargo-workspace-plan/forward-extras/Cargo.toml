@@ -1,0 +1,46 @@
+[package]
+name = "forward-extras"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+image = { path = "image", optional = true }
+weak = { path = "weak", optional = true }
+hidden = { path = "hidden", optional = true }
+
+[features]
+default = ["formats"]
+formats = ["image/png", "weak?/png", "hidden/png"]
+hidden = ["dep:hidden"]
+
+[[example]]
+name = "enabled"
+test = true
+required-features = ["image"]
+
+[[bench]]
+name = "enabled"
+test = true
+required-features = ["image"]
+
+[[example]]
+name = "explicit"
+test = true
+required-features = ["hidden"]
+
+[[bench]]
+name = "explicit"
+test = true
+required-features = ["hidden"]
+
+[[example]]
+name = "disabled"
+test = true
+required-features = ["weak"]
+
+[[bench]]
+name = "disabled"
+test = true
+required-features = ["weak"]

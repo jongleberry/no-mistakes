@@ -97,10 +97,12 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_expr(&mut self, expr: &'a Expr) {
         let outer = self.current;
+        let depth = self.labels.len();
         match expr {
             Expr::Loop(_) | Expr::While(_) | Expr::ForLoop(_) => {
                 let key = expr.span().byte_range().start;
                 self.current = Some(key);
+                super::control_flow::register_label(self, expr, key);
                 let scope = self.loops.entry(key).or_default();
                 match expr {
                     Expr::ForLoop(f) => {
@@ -114,7 +116,9 @@ impl<'a> Visit<'a> for FlowIndex {
                     _ => {}
                 }
             }
-            Expr::Continue(_) => self.carry_pending(),
+            Expr::Continue(c) => {
+                self.carry_pending(c.label.as_ref().map(|id| id.ident.to_string()).as_deref())
+            }
             Expr::Closure(_) => self.current = None,
             Expr::If(i) => {
                 if let Some(scope) = self.active() {
@@ -169,6 +173,7 @@ impl<'a> Visit<'a> for FlowIndex {
             _ => {}
         }
         visit::visit_expr(self, expr);
+        self.labels.truncate(depth);
         self.current = outer;
     }
 }

@@ -43,3 +43,23 @@ async fn first_page(client: &aws_sdk_dynamodb::Client, keys: Vec<Key>, mut curso
         }
     }
 }
+
+async fn carry(client: &aws_sdk_dynamodb::Client, mut pending: Queue, mut cursor: Cursor) {
+    loop {
+        let reply = client.batch_write_item().set_request_items(pending.clone()).send().await.unwrap();
+        pending = reply.unprocessed_items().cloned();
+        if let Some(pending) = &pending {
+            if !pending.is_empty() { continue; }
+        }
+        break;
+    }
+    'pages: loop {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        for row in page.items() {
+            if more(row) { continue 'pages; }
+            break;
+        }
+        break;
+    }
+}

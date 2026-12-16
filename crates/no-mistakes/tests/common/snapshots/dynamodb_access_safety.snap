@@ -52,6 +52,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "per-row-read"
         },
         {
+          "file": "src/bindings.rs",
+          "line": 49,
+          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let reply = client.batch_write_item().set_request_items(pending.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/bindings.rs",
+          "line": 57,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).send().await.unwrap();",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/bindings.rs",
+          "line": 57,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).send().await.unwrap();",
+          "target": "unbounded-paginator"
+        },
+        {
           "file": "src/exits.ts",
           "line": 18,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
@@ -78,6 +102,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits.ts",
           "line": 26,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/exits.ts",
+          "line": 37,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/exits.ts",
+          "line": 37,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",

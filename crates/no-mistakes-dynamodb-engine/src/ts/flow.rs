@@ -1,3 +1,4 @@
+use super::control_flow::name;
 use super::literals::{prop_key_name, unwrap_ast};
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
@@ -13,13 +14,6 @@ pub(super) fn index(program: &Program<'_>) -> FlowIndex {
     flow.push();
     flow.visit_program(program);
     flow
-}
-
-fn name(expr: &Expression<'_>) -> Option<String> {
-    match unwrap_ast(expr) {
-        Expression::Identifier(id) => Some(id.name.to_string()),
-        _ => None,
-    }
 }
 
 impl<'a> Visit<'a> for FlowIndex {
@@ -42,8 +36,16 @@ impl<'a> Visit<'a> for FlowIndex {
         self.pop();
     }
 
-    fn visit_continue_statement(&mut self, _: &oxc_ast::ast::ContinueStatement<'a>) {
-        self.carry_pending();
+    fn visit_continue_statement(&mut self, stmt: &oxc_ast::ast::ContinueStatement<'a>) {
+        self.carry_pending(stmt.label.as_ref().map(|id| id.name.as_str()));
+    }
+
+    fn visit_labeled_statement(&mut self, stmt: &oxc_ast::ast::LabeledStatement<'a>) {
+        use oxc_span::GetSpan;
+        self.labels
+            .push((stmt.label.name.to_string(), stmt.body.span().start as usize));
+        walk::walk_labeled_statement(self, stmt);
+        self.labels.pop();
     }
 
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {

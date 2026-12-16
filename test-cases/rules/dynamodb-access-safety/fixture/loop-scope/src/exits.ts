@@ -31,3 +31,24 @@ export async function continuePages(cursor, mode) {
     }
   }
 }
+
+export async function labels(cursor) {
+  pages: while (true) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    for (const row of page.Items) {
+      if (more(row)) continue pages;
+      break;
+    }
+    break;
+  }
+  while (true) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    for (const row of page.Items) {
+      if (more(row)) continue;
+      break;
+    }
+    break;
+  }
+}

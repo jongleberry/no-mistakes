@@ -116,3 +116,15 @@ pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
     );
     flow.with_exit(exits, |flow| syn::visit::visit_block(flow, block));
 }
+
+pub(super) fn register_label(flow: &mut FlowIndex, expr: &Expr, key: usize) {
+    let label = match expr {
+        Expr::Loop(node) => &node.label,
+        Expr::While(node) => &node.label,
+        Expr::ForLoop(node) => &node.label,
+        _ => return,
+    };
+    if let Some(label) = label {
+        flow.labels.push((label.name.ident.to_string(), key));
+    }
+}

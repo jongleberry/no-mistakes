@@ -197,5 +197,4 @@ pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -
         _ => false,
     }
 }
-
 pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);

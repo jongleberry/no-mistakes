@@ -111,3 +111,10 @@ pub(super) fn command_input<'a>(call: &'a CallExpression<'a>) -> Option<&'a Obje
         _ => None,
     }
 }
+
+pub(super) fn name(expr: &Expression<'_>) -> Option<String> {
+    match unwrap_ast(expr) {
+        Expression::Identifier(id) => Some(id.name.to_string()),
+        _ => None,
+    }
+}

@@ -32,6 +32,11 @@ pub(crate) struct Loop {
     pub backoff: bool,
 }
 
+struct ExitFrame {
+    destination: usize,
+    copies: Vec<(Request, Binding)>,
+}
+
 /// The call position identifies a response even when adjacent sends share a line.
 /// Loop facts are keyed separately so a deferred paginator uses its consumer's bounds.
 #[derive(Default)]
@@ -39,8 +44,8 @@ pub(crate) struct FlowIndex {
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
-    terminal: Option<usize>,
-    pending: Vec<(String, Binding)>,
+    pub labels: Vec<(String, usize)>,
+    pending: Vec<ExitFrame>,
     pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
@@ -101,53 +106,58 @@ impl FlowIndex {
     // A block ending in return/break cannot carry a copy unless an earlier
     // continue bypasses that exit. Keep nested loops' pending copies separate.
     pub fn with_exit(&mut self, exits: bool, walk: impl FnOnce(&mut Self)) {
-        let outer = self.terminal;
-        let mut saved = Vec::new();
-        if exits {
-            self.terminal = self.current;
-        }
-        if outer != self.terminal {
-            saved = std::mem::take(&mut self.pending);
-        }
-        let start = self.pending.len();
-        walk(self);
-        if exits {
-            self.pending.truncate(start);
-        }
-        if outer != self.terminal {
-            self.pending = saved;
-            self.terminal = outer;
+        if let Some(destination) = self.current.filter(|_| exits) {
+            self.pending.push(ExitFrame {
+                destination,
+                copies: Vec::new(),
+            });
+            walk(self);
+            self.pending.pop();
+        } else {
+            walk(self);
         }
     }
 
-    pub fn carry_pending(&mut self) {
-        if self.current == self.terminal {
-            for (target, value) in std::mem::take(&mut self.pending) {
-                self.record_copy(&target, value);
+    pub fn carry_pending(&mut self, label: Option<&str>) {
+        let destination = match label {
+            Some(id) => self
+                .labels
+                .iter()
+                .rev()
+                .find(|(name, _)| name == id)
+                .map(|(_, key)| *key),
+            None => self.current,
+        };
+        for frame in &mut self.pending {
+            if Some(frame.destination) == destination {
+                for (target, value) in frame.copies.drain(..) {
+                    Self::record_copy(&mut self.calls, target, value);
+                }
             }
         }
     }
 
     pub fn copy_field(&mut self, target: &str, value: Binding) {
-        if self.current.is_some() && self.current == self.terminal {
-            self.pending.push((target.to_string(), value));
+        // Resolve the name before a pattern inside the continue branch can shadow it.
+        let request = self.request(target);
+        if let Some(frame) = self
+            .pending
+            .last_mut()
+            .filter(|f| Some(f.destination) == self.current)
+        {
+            frame.copies.push((request, value));
         } else {
-            self.record_copy(target, value);
+            Self::record_copy(&mut self.calls, request, value);
         }
     }
 
-    fn record_copy(&mut self, target: &str, value: Binding) {
+    fn record_copy(calls: &mut FxHashMap<usize, Response>, request: Request, value: Binding) {
         match value {
             Binding::Token(key) => {
-                self.calls
-                    .entry(key)
-                    .or_default()
-                    .next
-                    .insert(target.to_string());
+                calls.entry(key).or_default().next.insert(request.0);
             }
             Binding::Subset(key) => {
-                let request = self.request(target);
-                self.calls.entry(key).or_default().subset.insert(request);
+                calls.entry(key).or_default().subset.insert(request);
             }
             Binding::Call(_) => {}
         }

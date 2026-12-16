@@ -1,0 +1,11 @@
+BEGIN;
+ALTER TABLE public.source ALTER COLUMN active TYPE boolean USING active <> 0;
+SELECT COUNT(active) FROM public.source;
+ALTER TABLE public.source ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.source;
+ALTER TABLE public.source RENAME COLUMN active TO enabled;
+SELECT COUNT(enabled) FROM public.source;
+ALTER TABLE public.source ADD COLUMN IF NOT EXISTS active integer;
+SELECT COUNT(active) FROM public.source;
+ROLLBACK;
+SELECT COUNT(active) FROM public.source;

@@ -47,7 +47,13 @@ pub fn count_message(
         default_input(catalog, table, default_path, pending_ddl)?
     } else {
         (
-            std::borrow::Cow::Borrowed(count_input(catalog, table, possible_temporary.as_ref())?),
+            std::borrow::Cow::Borrowed(count_input(
+                catalog,
+                table,
+                possible_temporary.as_ref(),
+                pending_ddl,
+                default_path,
+            )?),
             BOOLEAN,
         )
     };
@@ -90,9 +96,25 @@ fn count_input<'a>(
     catalog: &'a SchemaCatalog,
     table: &str,
     temporary: Option<&SqlPossibleTemporary>,
+    pending: &PendingDdl,
+    defaults: &[String],
 ) -> Option<&'a CatalogTable> {
+    let mut configured;
     let earlier = match temporary {
         Some(temp) if temp.uncertain_lifetime => return None,
+        Some(_) if pending.implicit_path && relation_suffix_key(table) == table => {
+            let index = defaults.iter().position(|schema| schema == "pg_temp")?;
+            configured = defaults[..index].to_vec();
+            if !defaults.iter().any(|schema| schema == "pg_catalog") {
+                configured.insert(0, "pg_catalog".into());
+            }
+            configured.retain(|schema| {
+                let key = format!("{}.{table}", relation_part_key(schema));
+                pending.presence.get(&key)
+                    != Some(&no_mistakes_postgres_sql::statement_facts::SqlRelationPresence::Absent)
+            });
+            &configured[..]
+        }
         Some(temp) => &temp.earlier_schemas[..],
         None => return catalog.bounded_relation(table),
     };

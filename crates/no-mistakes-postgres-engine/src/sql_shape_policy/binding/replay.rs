@@ -2,7 +2,7 @@ use super::super::relation_suffix_key;
 use super::{binding, lookup, relation_part_key, BTreeMap, PendingChange, Presence, SchemaCatalog};
 use no_mistakes_postgres_sql::statement_facts::ColumnAction;
 
-pub(super) fn replay(
+pub(in super::super) fn replay(
     catalog: &SchemaCatalog,
     earlier: &[PendingChange],
     defaults: &[String],
@@ -80,7 +80,7 @@ fn record(
     let resolution = if item.creates_table || (item.schema.is_some() && item.rename.is_none()) {
         binding(catalog, item, defaults).map(Some).ok_or(())
     } else {
-        lookup(catalog, item, path, source, local)
+        lookup(catalog, &item.presence, path, source, local)
     };
     match resolution {
         Ok(Some(owner)) => {
@@ -97,7 +97,13 @@ fn record(
                 // An unknown later schema cannot make a vacant earlier
                 // schema the owner of either side of a rename.
                 if !item.creates_table
-                    && lookup(catalog, item, std::slice::from_ref(owner), source, local) == Ok(None)
+                    && lookup(
+                        catalog,
+                        &item.presence,
+                        std::slice::from_ref(owner),
+                        source,
+                        local,
+                    ) == Ok(None)
                 {
                     continue;
                 }

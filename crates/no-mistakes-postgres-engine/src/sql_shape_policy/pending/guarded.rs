@@ -85,7 +85,7 @@ impl GuardedAdd {
                         relation_part_key(schema),
                         relation_part_key(&change.table)
                     );
-                    if links.edges.get(&key) == Some(&true) {
+                    if links.edges[0].parent == key && links.edges[0].attached {
                         self.dropped_parent = Some(key);
                     }
                 }

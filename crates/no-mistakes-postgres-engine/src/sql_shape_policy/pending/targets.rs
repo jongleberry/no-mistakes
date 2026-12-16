@@ -1,6 +1,7 @@
 use super::{relation_part_key, relation_suffix_key, CatalogTable, SchemaCatalog};
-use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange, SqlParentLinks};
-use std::collections::{BTreeMap, BTreeSet};
+use no_mistakes_postgres_sql::statement_facts::{ColumnAction, PendingChange};
+use std::collections::BTreeSet;
+mod edges;
 
 fn matches_relation(
     catalog: &SchemaCatalog,
@@ -41,17 +42,20 @@ fn pending_ancestor(
     catalog: &SchemaCatalog,
     table: &CatalogTable,
     change: &PendingChange,
-    links: &BTreeMap<String, SqlParentLinks>,
+    defaults: &[String],
     owner: Option<&str>,
     trust_catalog_edges: bool,
 ) -> Option<bool> {
+    let links = edges::resolve(catalog, change.recursive.as_ref()?, defaults);
     let mut matched = None;
     let mut work = vec![(table, true)];
     let mut visited = BTreeSet::new();
     while let Some((child, proven)) = work.pop() {
+        let uncertain = links.uncertain.get(relation_suffix_key(&child.name));
         let local = links
+            .known
             .get(&qualified(catalog, &child.name))
-            .or_else(|| links.get(&child.name));
+            .or_else(|| links.known.get(&child.name));
         let existing = child
             .partition_of
             .iter()
@@ -71,7 +75,12 @@ fn pending_ancestor(
         // disprove a finding. Local edges reflect the ALTER snapshot.
         let existing = existing.map(|name| (name, proven && trust_catalog_edges));
         let attached = attached.map(|name| (name, proven));
+        if uncertain.is_some_and(|parents| parents.contains(&relation_part_key(&change.table))) {
+            matched = Some(false);
+        }
         for (name, certain) in existing.chain(attached) {
+            let certain = certain
+                && !uncertain.is_some_and(|parents| parents.contains(relation_suffix_key(name)));
             if !visited.insert((name, certain)) {
                 continue;
             }
@@ -95,7 +104,7 @@ pub(super) fn target(
     name: &str,
     change: &PendingChange,
     owner: Option<&str>,
-    implicit: bool,
+    (defaults, implicit): (&[String], bool),
     use_catalog_edges: bool,
 ) -> Option<bool> {
     // Two bare references on the unchanged implicit path bind alike.
@@ -105,14 +114,8 @@ pub(super) fn target(
     matches_relation(catalog, name, change, owner)
         .map(|known| known || same_path)
         .or_else(|| {
-            let ancestor = pending_ancestor(
-                catalog,
-                table,
-                change,
-                change.recursive.as_ref()?,
-                owner,
-                use_catalog_edges,
-            )?;
+            let ancestor =
+                pending_ancestor(catalog, table, change, defaults, owner, use_catalog_edges)?;
             // Local and multiply inherited columns can survive a parent DROP.
             Some(ancestor && change.action != ColumnAction::Drop)
         })

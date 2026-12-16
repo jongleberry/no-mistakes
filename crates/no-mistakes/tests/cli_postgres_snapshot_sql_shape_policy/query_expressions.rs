@@ -132,3 +132,12 @@ fn postgres_session_evidence_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_count_resets_check_json_snapshot() {
+    let root =
+        rules_path("postgres-sql-shape-policy", "fixture", "session-evidence").join("resets");
+    let cases = ["drop", "temp", "rename", "replace", "columns", "edges"]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    assert_saved_fixture("postgres_count_resets", &cases);
+}

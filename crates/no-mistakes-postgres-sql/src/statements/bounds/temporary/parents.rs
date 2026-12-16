@@ -6,7 +6,8 @@ use sqlparser::ast::{AlterTableOperation as Op, Statement};
 use std::{collections::BTreeMap, sync::Arc};
 
 mod rename;
-use rename::rename;
+use crate::statement_facts::SqlParentEdge;
+use rename::{destination, rename};
 
 impl TemporaryRelations {
     pub(super) fn blocked_rename(&self, statement: &Statement) -> bool {
@@ -71,6 +72,14 @@ impl TemporaryRelations {
             if self.temp_can_bind(&object_name_identity(&table.name)));
         let pending = &mut self.state.pending_ddl;
         let parents = &mut pending.parents;
+        let edge = |parent, attached, sequence, presence| SqlParentEdge {
+            parent,
+            attached,
+            sequence,
+            path: (!self.state.unknown_path)
+                .then(|| self.state.search_path.clone().unwrap_or_default()),
+            presence,
+        };
         let path = self.state.search_path.as_deref().unwrap_or_default();
         match statement {
             Statement::CreateTable(table) if !table.temporary => {
@@ -80,7 +89,7 @@ impl TemporaryRelations {
                     .flatten()
                     .chain(&table.partition_of)
                     .map(|name| resolve(&pending.presence, path, object_name_identity(name)))
-                    .map(|name| (name, true))
+                    .map(|name| edge(name, true, pending.edge_sequence, pending.presence.clone()))
                     .collect();
                 let mut name = object_name_identity(&table.name);
                 let bare = relation_suffix_key(&name) == name;
@@ -147,21 +156,19 @@ impl TemporaryRelations {
                     };
                     let child = resolve(&pending.presence, path, child);
                     let parent = resolve(&pending.presence, path, parent);
-                    Arc::make_mut(parents)
-                        .entry(child)
-                        .or_default()
-                        .edges
-                        .insert(parent, attach);
+                    pending.edge_sequence += 1;
+                    let links = Arc::make_mut(parents).entry(child).or_default();
+                    links.edges.push(edge(
+                        parent,
+                        attach,
+                        pending.edge_sequence,
+                        pending.presence.clone(),
+                    ));
                 }
             }
             _ => {}
         }
     }
-}
-
-fn relation_key(name: &str) -> (String, Option<String>) {
-    let mut parts = crate::decoded_parts(name).into_iter().rev();
-    (parts.next().unwrap_or_default(), parts.next())
 }
 
 pub(super) fn resolve(
@@ -183,13 +190,6 @@ pub(super) fn resolve(
         }
     }
     name
-}
-
-fn destination(old: &str, new: String) -> String {
-    match relation_key(old).1 {
-        Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
-        None => new,
-    }
 }
 
 #[cfg(test)]

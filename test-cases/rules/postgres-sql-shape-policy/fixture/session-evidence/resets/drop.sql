@@ -1,0 +1,16 @@
+RESET search_path;
+SELECT COUNT(active) FROM items;
+BEGIN;
+DROP TABLE items;
+SELECT COUNT(active) FROM items;
+ROLLBACK;
+SELECT COUNT(active) FROM items;
+DROP TABLE analyst.items;
+SELECT COUNT(active) FROM items;
+DISCARD ALL;
+SELECT COUNT(active) FROM items;
+BEGIN;
+SET LOCAL search_path TO public, analyst;
+DROP TABLE items;
+ROLLBACK;
+SELECT COUNT(active) FROM items;

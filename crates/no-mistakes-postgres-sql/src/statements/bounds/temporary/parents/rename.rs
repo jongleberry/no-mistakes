@@ -1,4 +1,5 @@
-use super::{destination, relation_suffix_key, BTreeMap, Presence, SqlParentLinks};
+use super::{relation_suffix_key, BTreeMap, Presence, SqlParentLinks};
+use crate::idents::relation_part_key;
 
 type Namesakes = BTreeMap<String, std::collections::BTreeSet<String>>;
 
@@ -31,7 +32,7 @@ pub(super) fn candidates(
             .filter(|key| presence.get(*key) != Some(&Presence::Absent))
             .filter(|key| {
                 path.is_empty()
-                    || super::relation_key(key)
+                    || relation_key(key)
                         .1
                         .is_some_and(|schema| path.contains(&schema))
             })
@@ -50,8 +51,22 @@ pub(super) fn rename(parents: &mut BTreeMap<String, SqlParentLinks>, old: &str, 
         parents.insert(new.to_owned(), links);
     }
     for links in parents.values_mut() {
-        if let Some(attached) = links.edges.remove(old) {
-            links.edges.insert(new.to_owned(), attached);
+        for edge in &mut links.edges {
+            if edge.parent == old {
+                edge.parent = new.to_owned();
+            }
         }
+    }
+}
+
+fn relation_key(name: &str) -> (String, Option<String>) {
+    let mut parts = crate::decoded_parts(name).into_iter().rev();
+    (parts.next().unwrap_or_default(), parts.next())
+}
+
+pub(super) fn destination(old: &str, new: String) -> String {
+    match relation_key(old).1 {
+        Some(schema) => format!("{}.{}", relation_part_key(&schema), new),
+        None => new,
     }
 }

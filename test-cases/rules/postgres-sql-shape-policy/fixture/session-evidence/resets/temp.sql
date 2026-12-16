@@ -1,0 +1,14 @@
+CREATE TEMP TABLE orders(active integer);
+SELECT COUNT(active) FROM orders;
+SET search_path TO pg_temp, public;
+SELECT COUNT(active) FROM orders;
+RESET search_path;
+SELECT COUNT(active) FROM orders;
+SET search_path TO DEFAULT;
+SELECT COUNT(active) FROM orders;
+SET search_path TO public, pg_temp;
+SELECT COUNT(active) FROM orders;
+RESET search_path;
+SELECT COUNT(active) FROM pg_temp.orders;
+DISCARD ALL;
+SELECT COUNT(active) FROM orders;

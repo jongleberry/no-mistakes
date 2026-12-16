@@ -1,0 +1,11 @@
+BEGIN;
+DROP TABLE public.orders;
+CREATE TABLE public.orders(active integer);
+SELECT COUNT(active) FROM public.orders;
+ROLLBACK;
+SELECT COUNT(active) FROM public.orders;
+CREATE TABLE IF NOT EXISTS public.orders(active integer);
+SELECT COUNT(active) FROM orders;
+DROP TABLE public.orders;
+CREATE TABLE public.orders(active integer);
+SELECT COUNT(active) FROM orders;

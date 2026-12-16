@@ -2,7 +2,7 @@ use super::{relation_part_key, SchemaCatalog};
 mod replay;
 use no_mistakes_postgres_sql::statement_facts::{PendingChange, SqlRelationPresence as Presence};
 pub(super) use replay::already_present;
-use replay::replay;
+pub(super) use replay::replay;
 use std::collections::BTreeMap;
 
 /// Resolve against the inventories at ALTER, even if the read uses another path.
@@ -31,15 +31,15 @@ pub(super) fn binding<'a>(
         (Some(rename), None) => rename.source.clone(),
         _ => relation_part_key(&change.table),
     };
-    lookup(catalog, change, path, &name, &Default::default())
+    lookup(catalog, &change.presence, path, &name, &Default::default())
         .ok()
         .flatten()
 }
 
 // Ok(None) proves vacancy. An incomplete inventory cannot prove a guard skipped.
-fn lookup<'a>(
+pub(super) fn lookup<'a>(
     catalog: &SchemaCatalog,
-    change: &PendingChange,
+    presence: &BTreeMap<String, Presence>,
     path: &'a [String],
     name: &str,
     local: &BTreeMap<String, Presence>,
@@ -50,7 +50,7 @@ fn lookup<'a>(
         match local
             .get(&key)
             .or_else(|| local.get(name))
-            .or_else(|| change.presence.get(&key))
+            .or_else(|| presence.get(&key))
         {
             Some(Presence::Absent) => continue,
             Some(Presence::Present | Presence::Occupied) => {}
@@ -91,7 +91,9 @@ pub(super) fn source_owner<'a>(
     } else {
         BTreeMap::new()
     };
-    lookup(catalog, change, path, source, &local).ok().flatten()
+    lookup(catalog, &change.presence, path, source, &local)
+        .ok()
+        .flatten()
 }
 
 pub(super) fn binding_at<'a>(

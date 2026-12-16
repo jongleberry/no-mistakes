@@ -68,9 +68,11 @@ dropped. A replacement view that exposes `1 AS active` leaves the earlier
 finding intact. Counting that integer after the replacement passes.
 
 
-Recursive changes follow inheritance and partition links visible at the
-read. A later attachment or an `ALTER TABLE ONLY` on a parent leaves an
-independent child’s boolean evidence intact.
+Recursive changes use committed inheritance and partition links from the
+catalog at read time. Replay captures pending links when the parent ALTER
+runs. Detaching a child later does not undo a type change it already received.
+A later attachment or an `ALTER TABLE ONLY` on a parent leaves an independent
+child’s boolean evidence intact.
 Unrelated changes in a different known schema leave the read eligible.
 Rollback restores the prior evidence, including at a savepoint.
 `SET search_path TO DEFAULT` restores the same lookup as `RESET search_path`.

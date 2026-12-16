@@ -1,0 +1,5 @@
+SELECT COUNT(active) FROM c;
+ALTER TABLE IF EXISTS analyst.a RENAME TO b;
+ALTER TABLE IF EXISTS analyst.b RENAME TO c;
+SELECT COUNT(active) FROM c;
+SELECT COUNT(active) FROM public.c;

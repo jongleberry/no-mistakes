@@ -1,0 +1,97 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "searchPathEvidence": {
+    "pg_catalog": [],
+    "analyst": [
+      "items",
+      "b",
+      "parent"
+    ],
+    "public": [
+      "items",
+      "orders",
+      "c",
+      "source",
+      "parent",
+      "child",
+      "events",
+      "archive"
+    ]
+  },
+  "tables": {
+    "items": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "orders": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "c": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "source": {
+      "columns": {
+        "active": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "parent": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "child": {
+      "columns": {
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "events": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "archive": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        },
+        "active": {
+          "dataType": "boolean",
+          "ordinalPosition": 2
+        }
+      }
+    }
+  }
+}

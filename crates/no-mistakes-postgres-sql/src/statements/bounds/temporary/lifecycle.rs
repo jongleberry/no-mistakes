@@ -74,6 +74,7 @@ impl TemporaryRelations {
                 object_type: sqlparser::ast::DiscardObject::ALL,
             } => {
                 self.state = super::state::State {
+                    pending_ddl: std::mem::take(&mut self.state.pending_ddl),
                     retain_uncertain_shadows: self.state.retain_uncertain_shadows,
                     ..super::state::State::default()
                 };

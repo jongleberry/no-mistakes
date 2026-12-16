@@ -1,0 +1,12 @@
+CREATE SCHEMA analyst;
+CREATE TABLE analyst.items(active integer);
+CREATE TABLE analyst.b(active integer);
+CREATE TABLE analyst.parent(active boolean);
+CREATE TABLE public.items(active boolean);
+CREATE TABLE public.orders(active boolean);
+CREATE TABLE public.c(active boolean);
+CREATE TABLE public.source(active integer);
+CREATE TABLE public.parent(active boolean);
+CREATE TABLE public.child(active boolean);
+CREATE TABLE public.events(id integer, active boolean) PARTITION BY RANGE(id);
+CREATE TABLE public.archive(id integer, active boolean);

@@ -83,3 +83,14 @@ export async function aliasesRestore(queue, original, skip, restore) {
     queue = next;
   }
 }
+
+export async function resetsRequestInForUpdate(queue, original, skip) {
+  for (let attempt = 0; attempt++ < 3; queue = original) {
+    if (skip(attempt)) continue;
+    await delay(10);
+    const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    queue = result.UnprocessedItems;
+    if (queue) continue;
+    break;
+  }
+}

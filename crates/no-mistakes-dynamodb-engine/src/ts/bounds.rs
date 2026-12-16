@@ -98,6 +98,10 @@ impl FlowIndex {
         }
         self.visit_statement(&stmt.body);
         if let Some(update) = &stmt.update {
+            // A for update runs after both fallthrough and continue.
+            if let Some(paths) = self.batch_paths() {
+                paths.live.append(&mut paths.continuing);
+            }
             self.with_cleanup(stmt.span, |flow| flow.visit_expression(update));
         }
         self.finish_loop(&stmt.body, stmt.test.as_ref(), stmt.update.as_ref());

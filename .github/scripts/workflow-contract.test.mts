@@ -211,6 +211,13 @@ test("source and quality suites include the checks that main cache warming skips
     assert.equal(jobs[job].if, undefined);
 });
 
+test("main builds the repository check with the PR analysis profile", () => {
+  const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs;
+  const producer = ci["linux-runtime"].steps.find((step) => step.name === "Build Linux CLI");
+  const { steps } = workflows.get("quality-main").jobs["ast-analysis"];
+  assert.equal(steps.find((step) => step.name === "Build checkout CLI").run, producer.run);
+});
+
 test("main checks the whole tree even when a pending quality run was replaced", () => {
   const { steps } = workflows.get("quality-main").jobs["ast-analysis"];
   const repository = steps.find((step) => step.name === "Check repository");

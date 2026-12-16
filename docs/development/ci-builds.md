@@ -1963,6 +1963,8 @@ collection for test correspondence and the live-repository scan uses those
 parsers. The CLI's workspace cache key includes the profile file so warm builds
 can reuse the optimized dependencies. AST analysis and Rust test planning
 consume the same CLI from this producer.
+The main branch quality job builds its own checkout CLI with the same profile
+so its repository check gets the same parser optimizations.
 The API consumer’s explicit CLI/addon names share the existing 110-second deadline across
 metadata, transfer, checksum, and extraction; the workflow step remains bounded
 at three minutes. Missing, expired, ambiguous, or invalid-digest artifacts fail

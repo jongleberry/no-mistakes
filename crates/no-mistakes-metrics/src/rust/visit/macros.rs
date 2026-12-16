@@ -2,8 +2,8 @@ mod imports;
 mod json;
 mod select;
 
-pub(in crate::rust) use imports::MacroImports;
 use imports::Resolution;
+pub(in crate::rust) use imports::{MacroImports, ModuleReader};
 
 use super::RustComplexityCollector;
 use syn::parse::{ParseStream, Parser};

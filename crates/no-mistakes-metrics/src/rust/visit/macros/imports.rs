@@ -14,8 +14,9 @@ mod scope;
 
 use super::Known;
 use defs::Defs;
+pub(in crate::rust) use files::ModuleReader;
 use scope::{Binding, Scope};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use syn::{File, Item, ItemMod, Stmt};
 
 /// A source position as `(line, column)`, ordered textually.
@@ -32,19 +33,27 @@ pub(super) enum Resolution {
 }
 
 #[derive(Default)]
-pub(in crate::rust) struct MacroImports {
+pub(in crate::rust) struct MacroImports<'a> {
     scopes: Vec<Scope>,
     defs: Defs,
+    read: Option<ModuleReader<'a>>,
 }
 
-impl MacroImports {
-    /// `path` is the file on disk, used to read `#[macro_use] mod name;` modules.
-    pub(in crate::rust) fn for_file(file: &File, path: Option<&Path>) -> Self {
+impl<'a> MacroImports<'a> {
+    /// `modules` is the file's path and the reader for `#[macro_use] mod name;`
+    /// files; without it every such module is unreadable.
+    pub(in crate::rust) fn for_file(
+        file: &File,
+        modules: Option<(&std::path::Path, ModuleReader<'a>)>,
+    ) -> Self {
         let mut imports = Self {
             scopes: Vec::new(),
             defs: Defs::build(&file.items),
+            read: modules.map(|(_, read)| read),
         };
-        let dirs = path.map(files::root_dirs).unwrap_or_default();
+        let dirs = modules
+            .map(|(path, _)| files::root_dirs(path))
+            .unwrap_or_default();
         let items: Vec<&Item> = file.items.iter().collect();
         imports.push_refs(true, Vec::new(), dirs, &items);
         imports
@@ -82,7 +91,8 @@ impl MacroImports {
     }
 
     fn push_refs(&mut self, module: bool, path: Vec<String>, dirs: Vec<PathBuf>, items: &[&Item]) {
-        let scope = Scope::build(module, path, dirs, items, &self.defs);
+        let read = self.read.unwrap_or(&files::no_reader);
+        let scope = Scope::build(module, path, dirs, items, &self.defs, read);
         self.scopes.push(scope);
     }
 

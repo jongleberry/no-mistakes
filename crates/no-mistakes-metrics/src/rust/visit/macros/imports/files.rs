@@ -1,18 +1,46 @@
 //! Reads the macros a `#[macro_use]` module leaks into its parent, including
 //! modules declared as `mod name;` whose body lives in another file.
+//!
+//! Module files are read only through the caller's reader (the request's
+//! source store); without one, a file module is unreadable and unknown.
 
+use proc_macro2::{TokenStream, TokenTree};
 use std::path::{Path, PathBuf};
 use syn::{Attribute, Item, ItemMod};
 
+/// Reads one source file as text; `None` when it is missing or unreadable.
+pub(in crate::rust) type ModuleReader<'a> = &'a dyn Fn(&Path) -> Option<String>;
+
 /// Deepest chain of `#[macro_use] mod` files followed before giving up.
 const MAX_DEPTH: u8 = 16;
+
+pub(super) fn no_reader(_: &Path) -> Option<String> {
+    None
+}
 
 pub(super) fn has_macro_use(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|attr| attr.path().is_ident("macro_use"))
 }
 
+/// A `#[path]`, or a `#[cfg_attr(..., path = ...)]` that may set one, makes the
+/// module's location unknown.
 fn has_path_attr(item: &ItemMod) -> bool {
-    item.attrs.iter().any(|attr| attr.path().is_ident("path"))
+    item.attrs.iter().any(|attr| {
+        attr.path().is_ident("path")
+            || (attr.path().is_ident("cfg_attr")
+                && attr
+                    .meta
+                    .require_list()
+                    .map_or(true, |list| mentions_path(list.tokens.clone())))
+    })
+}
+
+fn mentions_path(tokens: TokenStream) -> bool {
+    tokens.into_iter().any(|token| match token {
+        TokenTree::Ident(ident) => ident == "path",
+        TokenTree::Group(group) => mentions_path(group.stream()),
+        _ => false,
+    })
 }
 
 /// Directories that may hold the `mod name;` files of the file at `path`. A
@@ -38,30 +66,42 @@ pub(super) fn join(dirs: &[PathBuf], name: &str) -> Vec<PathBuf> {
 
 /// Names of the `macro_rules!` a `#[macro_use]` module leaks. `None` stands
 /// for macros that could not be read, which may shadow any name.
-pub(super) fn leaked_from_mod(item: &ItemMod, dirs: &[PathBuf], depth: u8) -> Vec<Option<String>> {
+pub(super) fn leaked_from_mod(
+    item: &ItemMod,
+    dirs: &[PathBuf],
+    depth: u8,
+    read: ModuleReader<'_>,
+) -> Vec<Option<String>> {
     let name = item.ident.to_string();
-    // A `#[path]` module is not read, inline or not: its directory is unknown.
+    // A relocated module is not read, inline or not: its directory is unknown.
     if has_path_attr(item) {
         return vec![None];
     }
     if let Some((_, items)) = &item.content {
-        return leaked(items, &join(dirs, &name), depth);
+        return leaked(items, &join(dirs, &name), depth, read);
     }
-    match read_module(item, dirs) {
-        Some((items, own_dir)) if depth < MAX_DEPTH => leaked(&items, &[own_dir], depth + 1),
+    match read_module(item, dirs, read) {
+        Some((items, own_dir)) if depth < MAX_DEPTH => leaked(&items, &[own_dir], depth + 1, read),
         _ => vec![None],
     }
 }
 
-fn leaked(items: &[Item], dirs: &[PathBuf], depth: u8) -> Vec<Option<String>> {
+fn leaked(
+    items: &[Item],
+    dirs: &[PathBuf],
+    depth: u8,
+    read: ModuleReader<'_>,
+) -> Vec<Option<String>> {
     let mut names = Vec::new();
     for item in items {
         match item {
             Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
                 names.extend(item.ident.iter().map(|name| Some(name.to_string())));
             }
+            // An item-position macro call may expand to any `macro_rules!`.
+            Item::Macro(_) | Item::Verbatim(_) => names.push(None),
             Item::Mod(item) if has_macro_use(&item.attrs) => {
-                names.extend(leaked_from_mod(item, dirs, depth));
+                names.extend(leaked_from_mod(item, dirs, depth, read));
             }
             _ => {}
         }
@@ -70,8 +110,12 @@ fn leaked(items: &[Item], dirs: &[PathBuf], depth: u8) -> Vec<Option<String>> {
 }
 
 /// The parsed items and child directory of `mod name;`, when exactly one of
-/// `name.rs` or `name/mod.rs` exists and parses.
-fn read_module(item: &ItemMod, dirs: &[PathBuf]) -> Option<(Vec<Item>, PathBuf)> {
+/// `name.rs` or `name/mod.rs` can be read and parses.
+fn read_module(
+    item: &ItemMod,
+    dirs: &[PathBuf],
+    read: ModuleReader<'_>,
+) -> Option<(Vec<Item>, PathBuf)> {
     let name = item.ident.to_string();
     let mut found = dirs.iter().flat_map(|dir| {
         [
@@ -79,14 +123,12 @@ fn read_module(item: &ItemMod, dirs: &[PathBuf]) -> Option<(Vec<Item>, PathBuf)>
             dir.join(&name).join("mod.rs"),
         ]
         .into_iter()
-        .filter(|file| file.is_file())
-        .map(|file| (file, dir.join(&name)))
+        .filter_map(|file| read(&file).map(|source| (source, dir.join(&name))))
         .collect::<Vec<_>>()
     });
-    let (file, own_dir) = found.next()?;
+    let (source, own_dir) = found.next()?;
     if found.next().is_some() {
         return None;
     }
-    let source = std::fs::read_to_string(file).ok()?;
     Some((syn::parse_file(&source).ok()?.items, own_dir))
 }

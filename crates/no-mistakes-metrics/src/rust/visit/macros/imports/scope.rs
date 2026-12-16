@@ -1,4 +1,5 @@
 use super::defs::Defs;
+use super::files::ModuleReader;
 use super::{files, Pos};
 use crate::rust::visit::macros::Known;
 use proc_macro2::LineColumn;
@@ -43,6 +44,7 @@ impl Scope {
         dirs: Vec<PathBuf>,
         items: &[&Item],
         defs: &Defs,
+        read: ModuleReader<'_>,
     ) -> Self {
         let mut scope = Self {
             module,
@@ -52,12 +54,12 @@ impl Scope {
             shadows: Vec::new(),
         };
         for item in items {
-            scope.add(item, defs);
+            scope.add(item, defs, read);
         }
         scope
     }
 
-    fn add(&mut self, item: &Item, defs: &Defs) {
+    fn add(&mut self, item: &Item, defs: &Defs, read: ModuleReader<'_>) {
         match item {
             Item::Use(item) => self.walk(&item.tree, &mut Vec::new(), defs),
             Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
@@ -70,7 +72,7 @@ impl Scope {
             // `#[macro_use]` leaks a child module's macros after the module.
             Item::Mod(item) if files::has_macro_use(&item.attrs) => {
                 let after = pos(item.span().end());
-                let leaked = files::leaked_from_mod(item, &self.dirs, 0);
+                let leaked = files::leaked_from_mod(item, &self.dirs, 0, read);
                 self.shadows
                     .extend(leaked.into_iter().map(|name| Shadow { name, after }));
             }

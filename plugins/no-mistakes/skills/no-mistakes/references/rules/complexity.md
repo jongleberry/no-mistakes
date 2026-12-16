@@ -70,7 +70,9 @@ name shadowed by a `macro_rules!` declared before the call (including one a
 `#[macro_use]` module leaks, read from its file when it is `mod name;`) or
 imported two ways is unanalyzable, as is any name after a `#[macro_use]` module
 that cannot be read (missing, ambiguous between `name.rs` and `name/mod.rs`,
-`#[path]`, or a parse error). An import that provably names a function, type or
+`#[path]` or a `cfg_attr` that may set one, or a parse error); a macro call in
+a `#[macro_use]` module is treated the same, since it may expand to a
+`macro_rules!`. Module files are read through the request's source store. An import that provably names a function, type or
 module of the same file is not a macro and shadows nothing; an import whose
 target is not in the file stays ambiguous. To fix an unanalyzable call, qualify
 it (`serde_json::json!`) or move the shadowing `macro_rules!` after it. A

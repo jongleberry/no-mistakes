@@ -39,7 +39,7 @@ pub(super) struct RustComplexityCollector<'s> {
     pub(super) finished: Vec<(FunctionComplexity, (bool, proc_macro2::Span))>,
     declarations: Vec<DeclarationSpan>,
     opaque_macros: Vec<OpaqueMacro>,
-    macro_imports: visit::MacroImports,
+    macro_imports: visit::MacroImports<'s>,
 }
 
 impl RustComplexityCollector<'_> {
@@ -168,10 +168,10 @@ pub fn collect_rust_complexity_from_file(
     }
 }
 
-fn collect(
+fn collect<'a>(
     ast: &File,
-    file: &str,
-    path: Option<&std::path::Path>,
+    file: &'a str,
+    modules: Option<(&std::path::Path, visit::ModuleReader<'a>)>,
 ) -> (
     Vec<FunctionComplexity>,
     Vec<DeclarationSpan>,
@@ -186,7 +186,7 @@ fn collect(
         finished: Vec::new(),
         declarations: Vec::new(),
         opaque_macros: Vec::new(),
-        macro_imports: visit::MacroImports::for_file(ast, path),
+        macro_imports: visit::MacroImports::for_file(ast, modules),
     };
     collector.visit_file(ast);
     collector.finished.sort_by(|(a, _), (b, _)| {

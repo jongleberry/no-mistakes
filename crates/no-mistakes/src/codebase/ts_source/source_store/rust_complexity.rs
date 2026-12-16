@@ -14,7 +14,9 @@ impl SourceStore {
             (path.to_path_buf(), file.to_owned()),
         );
         slot.get_or_init(|| {
-            collect_rust_complexity_report_at(source, file, Some(path))
+            // Macro module files are read through this store, never the filesystem.
+            let read = |module: &Path| self.read_path(module).ok().map(|text| text.to_string());
+            collect_rust_complexity_report_at(source, file, path, &read)
                 .map_err(|error| error.to_string())
         })
         .clone()

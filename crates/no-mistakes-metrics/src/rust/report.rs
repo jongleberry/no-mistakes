@@ -20,18 +20,28 @@ pub fn collect_rust_complexity_report(
     source: &str,
     file: &str,
 ) -> syn::Result<RustComplexityReport> {
-    collect_rust_complexity_report_at(source, file, None)
+    report(source, file, None)
 }
 
-/// Like [`collect_rust_complexity_report`], with the file's path on disk so
-/// `#[macro_use] mod name;` modules can be read. Without it, such a module is
-/// unreadable and any function that depends on it is reported unanalyzable.
-pub fn collect_rust_complexity_report_at(
+/// Like [`collect_rust_complexity_report`], with the file's `path` and a
+/// `read` function for `#[macro_use] mod name;` module files, so the caller's
+/// source store owns every read. A module `read` cannot supply is unknown, and
+/// any function that depends on it is reported unanalyzable.
+pub fn collect_rust_complexity_report_at<'a>(
     source: &str,
-    file: &str,
-    path: Option<&std::path::Path>,
+    file: &'a str,
+    path: &std::path::Path,
+    read: &'a dyn Fn(&std::path::Path) -> Option<String>,
 ) -> syn::Result<RustComplexityReport> {
-    let (functions, declarations, errors) = collect(&syn::parse_file(source)?, file, path);
+    report(source, file, Some((path, read)))
+}
+
+fn report<'a>(
+    source: &str,
+    file: &'a str,
+    modules: Option<(&std::path::Path, super::visit::ModuleReader<'a>)>,
+) -> syn::Result<RustComplexityReport> {
+    let (functions, declarations, errors) = collect(&syn::parse_file(source)?, file, modules);
     let opaque_macro_owners = errors
         .iter()
         .map(|d| (d.error.span().start().line, d.owner))

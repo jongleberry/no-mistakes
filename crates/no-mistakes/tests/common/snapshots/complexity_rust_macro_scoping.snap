@@ -44,6 +44,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "select_before_modules"
         },
         {
+          "file": "src/file_modules_cfg_attr.rs",
+          "line": 8,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 8, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/file_modules_generated.rs",
+          "line": 7,
+          "message": "cannot verify complexity: could not analyze Rust macro arguments on line 7, column 5; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "json!({\"value\": if ok { 1 } else { 2 }})",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/file_modules_inline_path.rs",
           "line": 16,
           "message": "cannot verify complexity: could not analyze Rust macro arguments on line 16, column 5; repair source syntax so this check can verify the file",

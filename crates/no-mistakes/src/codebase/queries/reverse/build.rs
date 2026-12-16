@@ -80,8 +80,10 @@ pub(crate) fn build_reverse_index_from_prepared(
         Some(&prepared.tsconfig_catalog),
         &prepared.graph_files,
         facts,
-        &prepared.workspace,
-        &prepared.runtime_workspace,
+        crate::codebase::dependencies::graph::SymbolIndexWorkspaceProjections {
+            workspace: &prepared.workspace,
+            created_require: &prepared.runtime_workspace,
+        },
         None,
         &target.session,
     )

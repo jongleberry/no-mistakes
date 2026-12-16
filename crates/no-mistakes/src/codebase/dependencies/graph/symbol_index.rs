@@ -12,6 +12,11 @@ struct SourceIndex {
     file_importers: Vec<Arc<Path>>,
 }
 
+pub(crate) struct SymbolIndexWorkspaceProjections<'a> {
+    pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pub created_require: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+}
+
 impl SymbolIndex {
     pub fn build(symbols_by_file: &HashMap<PathBuf, Vec<(PathBuf, String, String, bool)>>) -> Self {
         let mut intern = SymbolIndexInterner::default();
@@ -67,8 +72,7 @@ impl SymbolIndex {
         tsconfig_catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
         graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
-        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-        created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        workspaces: SymbolIndexWorkspaceProjections<'_>,
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
@@ -84,8 +88,8 @@ impl SymbolIndex {
             &resolver,
             graph_files,
             facts,
-            workspace,
-            created_require_workspace,
+            workspaces.workspace,
+            workspaces.created_require,
         )
     }
 
@@ -106,8 +110,10 @@ impl SymbolIndex {
             None,
             graph_files,
             facts,
-            &workspace,
-            &workspace,
+            SymbolIndexWorkspaceProjections {
+                workspace: &workspace,
+                created_require: &workspace,
+            },
             None,
             session,
         )

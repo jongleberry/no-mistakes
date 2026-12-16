@@ -35,7 +35,14 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
     ) {
         return true;
     }
-    if *name == "cfg" && first.ident == "std" && invocation.path.leading_colon.is_some() {
+    if *name == "cfg"
+        && invocation.path.leading_colon.is_some()
+        && invocation
+            .path
+            .segments
+            .first()
+            .is_some_and(|s| s.ident == "std")
+    {
         let Ok(predicate) = syn::parse2::<syn::MetaNameValue>(invocation.tokens.clone()) else {
             return false;
         };

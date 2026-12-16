@@ -14,10 +14,7 @@ impl CargoTriggerContext<'_> {
             && owner.is_some_and(|dir| path.parent() != Some(dir))
     }
 
-    pub(in super::super) fn uncertain_readers(
-        &self,
-        changed: bool,
-    ) -> impl Iterator<Item = &PathBuf> {
+    pub(in super::super) fn uncertain_readers(&self) -> impl Iterator<Item = &PathBuf> {
         let packages = &self.view.configured_packages;
         let graph = &self.facts.workspace_deps;
         let mut reachable = FxHashMap::default();
@@ -27,19 +24,18 @@ impl CargoTriggerContext<'_> {
             .unresolved_fixture_readers
             .iter()
             .filter(move |file| {
-                changed
-                    && self.facts.owner(file).is_none_or(|dir| {
-                        *reachable.entry(dir).or_insert_with(|| {
-                            graph.dependency_overrides
-                                || packages.is_empty()
-                                || packages.contains(dir)
-                                || !graph.packages.contains_key(dir)
-                                || graph
-                                    .transitive_dependents(dir)
-                                    .iter()
-                                    .any(|dep| packages.contains(dep))
-                        })
+                self.facts.owner(file).is_none_or(|dir| {
+                    *reachable.entry(dir).or_insert_with(|| {
+                        graph.dependency_overrides
+                            || packages.is_empty()
+                            || packages.contains(dir)
+                            || !graph.packages.contains_key(dir)
+                            || graph
+                                .transitive_dependents(dir)
+                                .iter()
+                                .any(|dep| packages.contains(dep))
                     })
+                })
             })
     }
 }

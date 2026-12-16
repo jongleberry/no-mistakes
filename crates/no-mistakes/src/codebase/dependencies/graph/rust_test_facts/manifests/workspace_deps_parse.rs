@@ -130,3 +130,15 @@ pub(super) fn detect_build_script(
         }
     }
 }
+
+pub(super) fn empty_virtual(raw: &toml::Value, ws: &toml::Value) -> bool {
+    raw.get("package").is_none()
+        && ws
+            .get("members")
+            .is_none_or(|members| members.as_array().is_some_and(Vec::is_empty))
+}
+
+// A renamed dependency can replace the standard crate in the extern prelude.
+pub(in super::super::super) fn binds_std(manifest: &toml::Value) -> bool {
+    dep_entries(manifest).iter().any(|(name, _)| *name == "std")
+}

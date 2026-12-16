@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "workspace_deps_parse.rs"]
 mod parse;
-pub(in super::super) use parse::dep_entries;
+pub(in super::super) use parse::{binds_std, dep_entries};
 use parse::{detect_build_script, find_workspace_root, parse_ws_dep, resolve_dep_dirs};
 
 #[derive(Clone, Default)]
@@ -58,18 +58,11 @@ impl WorkspaceDepGraph {
             graph.dependency_overrides |=
                 raw.get("patch").is_some() || raw.get("replace").is_some();
             if let Some(ws) = raw.get("workspace") {
-                if raw.get("package").is_none()
-                    && ws
-                        .get("members")
-                        .is_none_or(|members| members.as_array().is_some_and(Vec::is_empty))
-                {
-                    graph
-                        .empty_virtual_workspaces
-                        .insert(crate::config::resolve(dir, Path::new("Cargo.toml")));
+                let manifest = crate::config::resolve(dir, Path::new("Cargo.toml"));
+                if parse::empty_virtual(raw, ws) {
+                    graph.empty_virtual_workspaces.insert(manifest.clone());
                 }
-                graph
-                    .workspace_manifests
-                    .insert(crate::config::resolve(dir, Path::new("Cargo.toml")));
+                graph.workspace_manifests.insert(manifest);
                 if let Some(deps) = ws.get("dependencies").and_then(toml::Value::as_table) {
                     let map = deps
                         .iter()
@@ -204,9 +197,4 @@ pub(in super::super) fn member_paths(
             }
         })
         .collect()
-}
-
-// A renamed dependency can replace the standard crate in the extern prelude.
-pub(in super::super) fn binds_std(manifest: &toml::Value) -> bool {
-    dep_entries(manifest).iter().any(|(name, _)| *name == "std")
 }

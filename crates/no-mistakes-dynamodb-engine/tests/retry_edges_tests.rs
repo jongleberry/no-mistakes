@@ -19,7 +19,7 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
         let source = std::fs::read_to_string(&path).unwrap();
         let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
         let ops = &facts.operations;
-        assert_eq!(ops.len(), if file.ends_with(".ts") { 26 } else { 10 });
+        assert_eq!(ops.len(), if file.ends_with(".ts") { 30 } else { 10 });
         let (batches, pages) = ops.split_at(ops.len() - 2);
         for op in batches {
             if safe.contains(&op.line) {
@@ -30,8 +30,11 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
                     "{file}:{}",
                     op.line
                 );
-            } else if file.ends_with(".ts") && op.line == 85 {
+            } else if file.ends_with(".ts") && matches!(op.line, 85 | 163) {
                 assert_eq!(op.retry, Retry::BoundedImmediate);
+            } else if file.ends_with(".ts") && op.line == 169 {
+                assert_eq!(op.retry, Retry::UnboundedLoop);
+                assert_eq!(op.unprocessed, Batch::HandledOnlyUnprocessed);
             } else {
                 assert_eq!(
                     op.unprocessed,

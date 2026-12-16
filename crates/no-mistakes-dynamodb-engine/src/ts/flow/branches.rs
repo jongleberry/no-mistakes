@@ -1,6 +1,35 @@
-use crate::flow_index::{Binding, FlowIndex};
+use crate::flow_index::{Binding, FlowIndex, Loop, Request};
 use oxc_ast::ast::{IfStatement, Statement};
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
+use rustc_hash::FxHashMap;
+
+type Copies = FxHashMap<Request, Binding>;
+type Writes = FxHashMap<Request, usize>;
+
+impl Loop {
+    fn join_arm(
+        &mut self,
+        arm: &Copies,
+        sibling: &Copies,
+        start: usize,
+        before: &Writes,
+        after: &Writes,
+    ) {
+        for (id, &value) in arm {
+            if let Binding::Subset(call) = value {
+                // An arm that skipped this send can preserve its subset only
+                // when it also left the request untouched.
+                let skipped = call >= start && before.get(id) == after.get(id);
+                if !skipped && sibling.get(id) != Some(&value) {
+                    self.overwritten.insert((call, id.clone()));
+                    continue;
+                }
+            }
+            self.copies.insert(id.clone(), value);
+        }
+    }
+}
 
 impl FlowIndex {
     fn arm<'a>(&mut self, stmt: &Statement<'a>) {
@@ -12,37 +41,37 @@ impl FlowIndex {
     pub(super) fn visit_branches<'a>(&mut self, stmt: &IfStatement<'a>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
-        let incoming = self.active().map(|scope| scope.copies.clone());
+        let incoming = self
+            .active()
+            .map(|scope| (scope.copies.clone(), scope.writes.clone()));
         self.arm(&stmt.consequent);
-        let then_copies = incoming.and_then(|copies| {
-            self.active()
-                .map(|scope| std::mem::replace(&mut scope.copies, copies))
+        let first = incoming.and_then(|(copies, writes)| {
+            let scope = self.active()?;
+            let arm = std::mem::replace(&mut scope.copies, copies);
+            Some((arm, writes, scope.writes.clone()))
         });
         let mut then_state = std::mem::replace(&mut self.mutations, before);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
-            if returns(other) {
-                if let (Some(scope), Some(copies)) = (self.active(), then_copies) {
-                    scope.copies = copies;
-                }
-                self.mutations = then_state;
-                return;
+        }
+        if let (Some(scope), Some((left, before, middle))) = (self.active(), first) {
+            if stmt.alternate.as_ref().is_some_and(exits) {
+                scope.copies = left;
+            } else if !exits(&stmt.consequent) {
+                let right = std::mem::take(&mut scope.copies);
+                let after = scope.writes.clone();
+                let start = stmt.consequent.span().start as usize;
+                scope.join_arm(&left, &right, start, &middle, &after);
+                scope.join_arm(&right, &left, start, &before, &middle);
             }
+        }
+        if stmt.alternate.as_ref().is_some_and(returns) {
+            self.mutations = then_state;
+            return;
         }
         if then_returns {
             return;
-        }
-        if let (Some(scope), Some(copies)) = (self.active(), then_copies) {
-            // Pagination needs one advancing path. A retry subset needs both.
-            scope.copies.retain(|id, value| {
-                !matches!(value, Binding::Subset(_)) || copies.get(id) == Some(value)
-            });
-            for (id, value) in copies {
-                if matches!(value, Binding::Token(_)) {
-                    scope.copies.entry(id).or_insert(value);
-                }
-            }
         }
         // Absent entries represent paths with no reads or writes.
         for (key, state) in &mut self.mutations {
@@ -59,6 +88,16 @@ fn returns(stmt: &Statement<'_>) -> bool {
     match stmt {
         Statement::ReturnStatement(_) => true,
         Statement::BlockStatement(block) => block.body.last().is_some_and(returns),
+        _ => false,
+    }
+}
+
+fn exits(stmt: &Statement<'_>) -> bool {
+    match stmt {
+        Statement::BreakStatement(_)
+        | Statement::ContinueStatement(_)
+        | Statement::ReturnStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.last().is_some_and(exits),
         _ => false,
     }
 }

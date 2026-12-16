@@ -814,7 +814,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
-          "line": 160,
+          "line": 157,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 163,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 169,
+          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 176,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 185,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
@@ -822,7 +854,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
-          "line": 160,
+          "line": 185,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
@@ -830,7 +862,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
-          "line": 164,
+          "line": 189,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",

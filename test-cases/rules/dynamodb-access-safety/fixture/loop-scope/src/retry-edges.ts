@@ -153,6 +153,31 @@ export async function paths(queue, original, items) {
       queue = reply.UnprocessedItems;
     }
   }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    if (ready()) queue = reply.UnprocessedItems;
+    else queue = original;
+    await pause(10);
+  }
+  for (let n = 0; n < 3; n++) {
+    const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+    if (stop()) break;
+    else queue = reply.UnprocessedItems;
+  }
+  while (ready()) {
+    if (skip()) {
+      const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      queue = reply.UnprocessedItems;
+    }
+  }
+  for (let n = 0; n < 3; n++) {
+    if (skip()) queue = original;
+    else {
+      const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));
+      queue = reply.UnprocessedItems;
+    }
+    await pause(10);
+  }
 }
 
 export async function pages(cursor, original) {

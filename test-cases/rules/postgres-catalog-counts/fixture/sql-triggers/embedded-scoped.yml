@@ -1,0 +1,13 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: embedded-only-baseline.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: embeddedMaterialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: tables, select: {kind: tables}}

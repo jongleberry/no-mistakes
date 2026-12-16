@@ -88,6 +88,11 @@ fn sql_and_trigger_body_catalog_counts_check_json_snapshot() {
                 root.clone(),
                 root.join("embedded-project.yml"),
             ),
+            (
+                "embedded-scoped",
+                root.clone(),
+                root.join("embedded-scoped.yml"),
+            ),
         ],
         &[],
         &[],

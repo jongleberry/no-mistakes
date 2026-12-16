@@ -62,9 +62,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             facts.for_sql_application_with_advice(application_index, rule.name.as_deref());
         let configured = options::compile(rule)?;
         let path = &configured.schema_catalog_path;
-        let Some(catalog) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
+        let catalog = super::selected_schema_catalog(root, config, rule, facts, path)?;
+        if catalog.is_none() && configured.sql.is_none() {
             continue;
-        };
+        }
         let (sql, embedded_scan) = if let Some(options) = &configured.sql {
             let mut files =
                 super::selected_rule_files_with_sources(root, config, rule, files, sources)?;

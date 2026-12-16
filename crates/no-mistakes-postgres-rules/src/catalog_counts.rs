@@ -52,7 +52,7 @@ fn catalog_inputs_skipped(catalog: &SchemaCatalog, shape: &options::Shape) -> bo
 
 pub struct CompareInputs<'a> {
     pub root: &'a Path,
-    pub catalog: &'a SchemaCatalog,
+    pub catalog: Option<&'a SchemaCatalog>,
     pub sql: &'a [&'a SqlSchemaFileFacts],
     pub embedded_sql: &'a [&'a SqlStatementFileFacts],
     pub shapes: Vec<options::Shape>,
@@ -79,12 +79,15 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
         let sql_shape = sql_objects.is_some();
         let after = match sql_objects {
             Some(objects) => objects,
-            None if catalog_inputs_skipped(catalog, &shape)
-                || !count::complete(catalog, &shape)? =>
-            {
-                continue;
+            None => {
+                let Some(catalog) = catalog else {
+                    continue;
+                };
+                if catalog_inputs_skipped(catalog, &shape) || !count::complete(catalog, &shape)? {
+                    continue;
+                }
+                count::objects(catalog, &shape)?
             }
-            None => count::objects(catalog, &shape)?,
         };
         let message = match after.len().cmp(&before.len()) {
             std::cmp::Ordering::Greater => format!(
@@ -114,13 +117,15 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
                 .difference(&before)
                 .find_map(|object| sql_counts::location(object))
         } else {
-            count::location(catalog, &shape, after.difference(&before))
+            catalog.and_then(|catalog| count::location(catalog, &shape, after.difference(&before)))
         };
         let (file, line) = location
             .or_else(|| {
-                catalog
-                    .migration_anchor()
-                    .map(|origin| (origin.file.clone(), origin.line))
+                catalog.and_then(|catalog| {
+                    catalog
+                        .migration_anchor()
+                        .map(|origin| (origin.file.clone(), origin.line))
+                })
             })
             .unwrap_or_else(|| (schema_catalog_path.to_owned(), 1));
         findings.push(RuleFinding {
@@ -136,7 +141,7 @@ pub fn compare(inputs: CompareInputs<'_>) -> Result<Vec<RuleFinding>> {
     }
     findings.extend(previous.into_keys().map(|name| RuleFinding {
         rule: RULE_ID.to_string(),
-        file: if catalog.migration_anchor().is_some() {
+        file: if catalog.and_then(|catalog| catalog.migration_anchor()).is_some() {
             no_mistakes_invocation::RepoPath::slash_os_display(baseline_file)
         } else {
             schema_catalog_path.to_owned()

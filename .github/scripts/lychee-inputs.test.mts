@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -105,6 +105,7 @@ test("PR link sources come from the merge checkout's changes", (context) => {
 });
 
 for (const [patch, expected] of [
+  ...Object.entries(JSON.parse(readFileSync(path.join(fixture, "scope.snap.json"), "utf8"))),
   ["unrelated-workflow.patch", []],
   ["lychee-args.patch", fullPatterns],
   ["lychee-step-args.patch", fullPatterns],

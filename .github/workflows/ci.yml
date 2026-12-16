@@ -270,11 +270,24 @@ jobs:
   quality-source:
     name: Source policy and tooling tests
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
+    env:
+      LYCHEE_REPORT: lychee/out.md
+      LYCHEE_GATEWAY_WAIT: "10,20"
+      # docs/performance/2238/39488578982/README.md and tables.md are hash-locked by checksums.json.
+      LYCHEE_ARGS: >-
+        --no-progress
+        --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
+        --exclude-path ^fixtures/
+        --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
+        --files-from "$RUNNER_TEMP/lychee-inputs.txt"
     steps:
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - name: Check committed binary files
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -447,6 +460,79 @@ jobs:
           overwrite: true
           if-no-files-found: error
           retention-days: 1
+      - name: Check JavaScript formatting
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: pnpm run fmt:js:check
+      - name: Run JavaScript lint
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 2
+        run: pnpm run lint:js
+      - name: Check JavaScript duplication
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: pnpm run lint:duplicates
+      - name: Check spelling
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: pnpm run lint:spell
+      - name: Select link sources
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        id: link-inputs
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          node .github/scripts/lychee-inputs.mts > "$RUNNER_TEMP/lychee-inputs.txt"
+          node .github/scripts/lychee-inputs.mts --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          if [[ -s "$RUNNER_TEMP/lychee-inputs.txt" ]]; then
+            echo "has-inputs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changed documentation link sources."
+          fi
+          if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
+            echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Run Lychee (internal links)
+        id: internal-links
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}
+        timeout-minutes: 2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --offline
+            --no-progress
+            --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
+            --exclude-path ^fixtures/
+            --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
+            --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
+          fail: true
+          failIfEmpty: true
+          output: lychee/internal-out.md
+      - name: Run Lychee
+        id: links
+        if: ${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: ${{ env.LYCHEE_ARGS }}
+          fail: true
+          failIfEmpty: ${{ github.event_name != 'pull_request' }}
+          token: ${{ github.token }}
+          output: lychee/out.md
+      - name: Retry transient gateway errors
+        if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/lychee-gateway.mts
+      - name: Preserve final documentation link report
+        if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
+        timeout-minutes: 1
+        run: |
+          if [ -f "$LYCHEE_REPORT" ]; then
+            cat "$LYCHEE_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          fi
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   quality-rust:
     name: Rust quality (${{ matrix.name }})
@@ -526,144 +612,9 @@ jobs:
         if: ${{ failure() || cancelled() }}
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "quality job failure"
-  quality-js:
-    name: JavaScript policy
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up pnpm and Node.js (attempt 1 of 2)
-        id: pnpm-setup
-        continue-on-error: true
-        timeout-minutes: 3
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          runtime: node@24
-          cache: true
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
-          install: false
-      - name: Back off before Node.js setup attempt 2 of 2
-        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          # A timed-out cache restore can leave a partial store; the retry skips the cache.
-          rm -rf "$HOME/setup-pnpm/store"
-          echo "Node.js setup attempt 1 failed; retrying attempt 2 of 2 in 5 seconds"
-          sleep 5
-      - name: Retry pnpm and Node.js setup
-        if: ${{ !cancelled() && steps.pnpm-setup.outcome == 'failure' }}
-        timeout-minutes: 3
-        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
-        with:
-          runtime: node@24
-          cache: false
-          cache-dependency-path: .github/pnpm-lockfile-cache-disabled
-          install: false
-      - name: Install pnpm dependencies
-        timeout-minutes: 5
-        run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Check JavaScript formatting
-        timeout-minutes: 2
-        run: pnpm run fmt:js:check
-      - name: Run JavaScript lint
-        if: ${{ !cancelled() }}
-        timeout-minutes: 2
-        run: pnpm run lint:js
-      - name: Check JavaScript duplication
-        if: ${{ !cancelled() }}
-        timeout-minutes: 3
-        run: pnpm run lint:duplicates
-      - name: Check spelling
-        if: ${{ !cancelled() }}
-        timeout-minutes: 3
-        run: pnpm run lint:spell
-  quality-links:
-    name: Documentation links
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 11
-    env:
-      LYCHEE_REPORT: lychee/out.md
-      LYCHEE_GATEWAY_WAIT: "10,20"
-      # docs/performance/2238/39488578982/README.md and tables.md are hash-locked by checksums.json.
-      LYCHEE_ARGS: >-
-        --no-progress
-        --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
-        --exclude-path ^fixtures/
-        --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
-        --files-from "$RUNNER_TEMP/lychee-inputs.txt"
-    steps:
-      - name: Checkout
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Select link sources
-        id: link-inputs
-        timeout-minutes: 1
-        shell: bash
-        run: |
-          node .github/scripts/lychee-inputs.mts > "$RUNNER_TEMP/lychee-inputs.txt"
-          node .github/scripts/lychee-inputs.mts --offline > "$RUNNER_TEMP/lychee-offline-inputs.txt"
-          if [[ -s "$RUNNER_TEMP/lychee-inputs.txt" ]]; then
-            echo "has-inputs=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No changed documentation link sources."
-          fi
-          if [[ -s "$RUNNER_TEMP/lychee-offline-inputs.txt" ]]; then
-            echo "has-offline-inputs=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Run Lychee (internal links)
-        id: internal-links
-        if: ${{ steps.link-inputs.outputs.has-offline-inputs == 'true' }}
-        timeout-minutes: 2
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: >-
-            --offline
-            --no-progress
-            --remap '^https://github\.com/jongleberry/no-mistakes/blob/main/docs/ file://${{ github.workspace }}/docs/'
-            --exclude-path ^fixtures/
-            --exclude-path 'docs/performance/2238/39488578982/(README|tables)\.md$'
-            --files-from "$RUNNER_TEMP/lychee-offline-inputs.txt"
-          fail: true
-          failIfEmpty: true
-          output: lychee/internal-out.md
-      - name: Run Lychee
-        id: links
-        if: ${{ steps.link-inputs.outputs.has-inputs == 'true' }}
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: ${{ env.LYCHEE_ARGS }}
-          fail: true
-          failIfEmpty: ${{ github.event_name != 'pull_request' }}
-          token: ${{ github.token }}
-          output: lychee/out.md
-      - name: Retry transient gateway errors
-        if: ${{ steps.links.outcome == 'failure' }}
-        timeout-minutes: 5
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/lychee-gateway.mts
-      - name: Preserve final documentation link report
-        if: ${{ !cancelled() && steps.links.outcome == 'failure' }}
-        timeout-minutes: 1
-        run: |
-          if [ -f "$LYCHEE_REPORT" ]; then
-            cat "$LYCHEE_REPORT" >> "$GITHUB_STEP_SUMMARY"
-          fi
   quality:
     name: Lint and source checks
-    needs: [changes, quality-source, quality-rust, quality-js, quality-links]
+    needs: [changes, quality-source, quality-rust]
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() }}
     runs-on: ubuntu-slim
     timeout-minutes: 3
@@ -759,19 +710,11 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "package job failure"
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
   linux-runtime:
-    name: Build Linux runtime (${{ matrix.role }})
+    name: Build Linux runtime
     needs: changes
     if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - role: cli
-            binary: target/debug/no-mistakes
-          - role: addon
-            binary: target/debug/no-mistakes.node
     outputs:
       artifact-run-id: ${{ steps.build-artifact-source.outputs.run_id }}
     steps:
@@ -809,12 +752,12 @@ jobs:
         timeout-minutes: 3
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
-          CLI_PROFILE_PREFIX: ${{ matrix.role == 'cli' && format('{0}-', hashFiles('.github/ci-analysis-cli.toml')) || '' }}
+          CLI_PROFILE_PREFIX: ${{ format('{0}-', hashFiles('.github/ci-analysis-cli.toml')) }}
         with:
-          key: linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CLI_PROFILE_PREFIX }}${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
+          key: linux-runtime-workspace-v2-cli-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CLI_PROFILE_PREFIX }}${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-${{ hashFiles('crates/**/*.rs') }}
           restore-keys: |
-            linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CLI_PROFILE_PREFIX }}${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
-            linux-runtime-workspace-v2-${{ matrix.role }}-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
+            linux-runtime-workspace-v2-cli-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-${{ env.CLI_PROFILE_PREFIX }}${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**/Cargo.toml') }}-
+            linux-runtime-workspace-v2-cli-${{ steps.linux-rust-toolchain.outputs.cachekey }}-${{ env.RUSTFLAGS }}-
           path: |
             target/debug
             target/.rustc_info.json
@@ -834,14 +777,14 @@ jobs:
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
       - name: Build Linux CLI
-        if: ${{ (matrix.role == 'cli') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: cargo build --locked -p no-mistakes --bin no-mistakes --config .github/ci-analysis-cli.toml
       - name: Build Linux N-API addon
-        if: ${{ (matrix.role == 'addon') && steps.build-artifact-source.outputs.reuse != 'true' }}
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
-          cargo build --locked -p no-mistakes-napi
+          cargo build --locked -p no-mistakes-napi --config .github/ci-analysis-cli.toml
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
       - name: Record verified Linux compiler inputs
         if: >-
@@ -865,13 +808,23 @@ jobs:
             target/debug
             target/.rustc_info.json
             ${{ runner.temp }}/linux-cargo-inputs
-      - name: Upload Linux runtime
+      - name: Upload Linux CLI
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: linux-runtime-${{ matrix.role }}
-          path: ${{ matrix.binary }}
+          name: linux-runtime-cli
+          path: target/debug/no-mistakes
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload Linux addon
+        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-runtime-addon
+          path: target/debug/no-mistakes.node
           compression-level: 1
           if-no-files-found: error
           retention-days: 1

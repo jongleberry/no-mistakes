@@ -1,0 +1,18 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,13 +1,13 @@
+ name: Sample CI
+ on: pull_request
+ jobs:
+-  quality-links:
++  quality-source:
+     runs-on: ubuntu-slim
+     env:
+       LYCHEE_ARGS: >-
+         --no-progress
+-        --exclude 'https://example.invalid/old'
++        --exclude 'https://example.invalid/new'
+     steps:
+       - name: Prepare
+         run: echo 'Preparing documentation'
+       - name: Check internal links

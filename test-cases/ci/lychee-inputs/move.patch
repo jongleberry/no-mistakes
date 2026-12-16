@@ -1,0 +1,12 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,8 +1,8 @@
+ name: Sample CI
+ on: pull_request
+ jobs:
+-  quality-links:
++  quality-source:
+     runs-on: ubuntu-slim
+     env:
+       LYCHEE_ARGS: >-
+         --no-progress

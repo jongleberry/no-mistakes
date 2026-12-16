@@ -195,17 +195,13 @@ test("every tracked path has a main suite or an explicit documentation exemption
 test("source and quality suites include the checks that main cache warming skips", () => {
   const ci = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs;
   const jobs = workflows.get("quality-main").jobs;
-  for (const [job, source] of [
-    ["source", "quality-source"],
-    ["javascript-quality", "quality-js"],
-  ]) {
-    for (const check of ci[source].steps.filter(
-      (s) => s.run && /^(Test |Check |Run JavaScript)/.test(s.name),
-    )) {
-      const selected = jobs[job].steps.find((item) => item.name === check.name);
-      assert.equal(selected.if, undefined);
-      assert.doesNotMatch(selected.run, /refs\/heads\/main/);
-    }
+  for (const check of ci["quality-source"].steps.filter(
+    (s) => s.run && /^(Test |Check |Run JavaScript)/.test(s.name),
+  )) {
+    const job = /JavaScript|spelling/.test(check.name) ? "javascript-quality" : "source";
+    const selected = jobs[job].steps.find((item) => item.name === check.name);
+    assert.equal(selected.if, undefined);
+    assert.doesNotMatch(selected.run, /refs\/heads\/main/);
   }
   for (const job of ["rust-quality", "links", "ast-analysis"])
     assert.equal(jobs[job].if, undefined);

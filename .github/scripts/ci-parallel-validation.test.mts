@@ -103,7 +103,7 @@ test("quality and package work retain independent bounded component budgets", ()
   assert.equal(stepBudgetSeconds(rust, "PostgreSQL source identities"), current.qualityStep);
   assert.ok(elapsed > 600, "historical serial quality work exceeded the former ten-minute bound");
   assert.equal(jobBudgetSeconds(workflowJob("quality")), 180);
-  for (const name of ["quality-source", "quality-rust", "quality-js", "quality-links"])
+  for (const name of ["quality-source", "quality-rust"])
     assert.match(workflowJob("quality"), new RegExp(name));
 });
 
@@ -154,10 +154,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(buildIntegration, /rust-coverage-shards\.mts archive/);
   assert.match(buildIntegration, /COVERAGE_GROUP: integration/);
   assert.match(shards, /needs: \[changes, rust-coverage-build, rust-test-plan\]$/m);
-  assert.match(
-    shardsIntegration,
-    /needs: \[rust-coverage-build-integration, rust-test-plan\]$/m,
-  );
+  assert.match(shardsIntegration, /needs: \[rust-coverage-build-integration, rust-test-plan\]$/m);
   assert.match(shards, /fail-fast: false/);
   assert.match(shardsIntegration, /fail-fast: false/);
   const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;
@@ -398,10 +395,7 @@ test("workspace producers prefer matching manifests before compatible fallbacks"
     assert.match(body, /cargo-cache-inputs\.mts restore/);
     assert.match(body, /cargo-cache-inputs\.mts capture/);
   }
-  assert.match(
-    workflowJob("linux-runtime"),
-    /key: linux-runtime-workspace-v2-\$\{\{ matrix\.role \}\}/,
-  );
+  assert.match(workflowJob("linux-runtime"), /key: linux-runtime-workspace-v2-cli-/);
   for (const name of ["native-api-tests", "native-api-tests-macos"]) {
     const body = workflowJob(name);
     assert.match(body, /key: [^\n]*\$\{\{ matrix\.target \}\}/);

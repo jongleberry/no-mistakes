@@ -275,7 +275,7 @@ test("JavaScript shards merge LCOV with the same Vitest configuration", () => {
   assert.match(shards, /shard: \[1, 2\]/);
   assert.match(shards, /--shard=\$\{\{ matrix\.shard \}\}\/2/);
   assert.match(shards, /reporter=blob/);
-  assert.match(job("quality-links"), /name: Documentation links/);
+  assert.match(job("quality-source"), /name: Select link sources/);
   assert.match(job("javascript-shards"), /runs-on: ubuntu-latest/);
   assert.match(job("javascript-shards"), /include-hidden-files: true/);
   assert.match(job("javascript-shards"), /path: \.vitest\/blob/);
@@ -317,39 +317,37 @@ test("native workspace caches preserve content-verified compiler inputs as one a
   }
 });
 
-test("Linux CLI and addon producers preserve their commands and publish separate artifacts", () => {
+test("Linux CLI and addon share one build profile and publish separate artifacts", () => {
   const body = job("linux-runtime");
-  assert.match(body, /fail-fast: false/);
-  assert.match(body, /role: cli\s+binary: target\/debug\/no-mistakes\s/);
-  assert.match(body, /role: addon\s+binary: target\/debug\/no-mistakes\.node\s/);
+  assert.doesNotMatch(body, /strategy:/);
   const step = (name) => body.split(`- name: ${name}\n`)[1]?.split(/\n      - name:/)[0];
   const cli = step("Build Linux CLI");
   const addon = step("Build Linux N-API addon");
-  assert.match(
-    cli,
-    /if: \$\{\{ \(matrix.role == 'cli'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,
-  );
+  assert.match(cli, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
   assert.match(
     cli,
     /run: cargo build --locked -p no-mistakes --bin no-mistakes --config \.github\/ci-analysis-cli\.toml\s*$/,
   );
+  assert.match(addon, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
   assert.match(
     addon,
-    /if: \$\{\{ \(matrix.role == 'addon'\) && steps.build-artifact-source.outputs.reuse != 'true' \}\}/,
-  );
-  assert.match(
-    addon,
-    /cargo build --locked -p no-mistakes-napi\s+cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
+    /cargo build --locked -p no-mistakes-napi --config \.github\/ci-analysis-cli\.toml\s+cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
   );
   assert.doesNotMatch(body, /NO_MISTAKES_BUILD_NAPI/);
   assert.doesNotMatch(body, /--all-features|--no-default-features|--release|crate-type =/);
-  assert.match(body, /name: linux-runtime-\$\{\{ matrix.role \}\}/);
-  assert.match(body, /path: \$\{\{ matrix.binary \}\}/);
-  assert.equal([...body.matchAll(/uses: actions\/upload-artifact@/g)].length, 1);
+  assert.match(
+    step("Upload Linux CLI"),
+    /name: linux-runtime-cli\s+path: target\/debug\/no-mistakes\s/,
+  );
+  assert.match(
+    step("Upload Linux addon"),
+    /name: linux-runtime-addon\s+path: target\/debug\/no-mistakes\.node\s/,
+  );
+  assert.equal([...body.matchAll(/uses: actions\/upload-artifact@/g)].length, 2);
   assert.match(job("linux-api-tests"), /needs: \[changes, linux-runtime\]/);
 });
 
-test("Linux role caches restore content sidecars after shared dependencies and before compilation", () => {
+test("Linux workspace caches restore content sidecars after shared dependencies and before compilation", () => {
   const body = job("linux-runtime");
   const dependency = body.indexOf("shared-key: linux-runtime-v1");
   const workspace = body.indexOf("id: linux-workspace-cache");
@@ -376,10 +374,10 @@ test("Linux role caches restore content sidecars after shared dependencies and b
   assert.equal(key, fallback + "${{ hashFiles('crates/**/*.rs') }}");
   assert.match(
     body,
-    /CLI_PROFILE_PREFIX: \$\{\{ matrix.role == 'cli' && format\('\{0\}-', hashFiles\('\.github\/ci-analysis-cli\.toml'\)\) \|\| '' \}\}/,
+    /CLI_PROFILE_PREFIX: \$\{\{ format\('\{0\}-', hashFiles\('\.github\/ci-analysis-cli\.toml'\)\) \}\}/,
   );
   for (const part of [
-    "matrix.role",
+    "linux-runtime-workspace-v2-cli-",
     "steps.linux-rust-toolchain.outputs.cachekey",
     "env.RUSTFLAGS",
     "env.CLI_PROFILE_PREFIX",

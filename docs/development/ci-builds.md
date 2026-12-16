@@ -18,7 +18,10 @@ These consolidations shared setup or avoided runner queues while keeping the
 slowest required chain intact (baseline 30-run non-cancelled PR medians:
 15m04s non-Rust, 49m44s Rust):
 
-- `JavaScript policy` (`quality-js`): previously 4 `ubuntu-slim` jobs at 52s
+- `Source policy and tooling tests` shares a depth-two checkout and pnpm setup
+  with JavaScript policy and documentation links. The first parent scopes
+  link checks. Those steps still skip cache warming pushes to main.
+  JavaScript policy previously used 4 `ubuntu-slim` jobs at 52s
   median each (~38s checkout/pnpm setup for 2s–18s checks, plus 2m19s median
   wait each); combined into one `ubuntu-latest` job (1-vCPU `ubuntu-slim`
   runners timed out running `jscpd` over 5k+ files and `pnpm/setup` in runs
@@ -33,6 +36,11 @@ slowest required chain intact (baseline 30-run non-cancelled PR medians:
   producers finish. The seven equivalent calls in run `46045845814` each
   took 17–25 seconds, with 82–88% spent before the retention script started.
   The sweep stays off the required checks' critical path.
+
+In PR run `49856855283`, JavaScript coverage finished 441 seconds before
+Rust coverage started. Rust coverage finished 101 seconds after package
+checks and fed the final gate. Keeping the JavaScript merge parallel avoids
+adding Node setup and report generation to that last required chain.
 
 Parallel test shards (`javascript-shards`, `linux-api-tests`,
 `rust-coverage-shards`) remain parallel.
@@ -65,7 +73,8 @@ The current validation graph is organized as follows:
 - Superseded pull-request runs stop the validation gates and the JavaScript
   and Rust coverage merges when GitHub cancels the workflow. Active runs
   still evaluate dependency results and reject failures.
-- Independent Linux CLI and N-API producers upload their binaries for the AST check and
+- The Linux runtime job shares the CLI profile and Cargo target directory
+  across both builds and uploads separate binaries for the AST check and
   Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
   shards;
   on pull requests only, the shards collect coverage as blob reports and a merge
@@ -397,7 +406,7 @@ all Rust inputs).
 JavaScript dependency and Vitest configuration files (`package.json`,
 `pnpm-lock.yaml`, `pnpm-workspace.yaml`, and `vitest.config.js`) are outside
 this allowlist and are validated instead by the ungated Linux JS, package, and
-N-API jobs (`javascript-shards`, `javascript-coverage`, `quality-js`,
+N-API jobs (`javascript-shards`, `javascript-coverage`,
 `quality-source`, `packages`, `linux-runtime`, `linux-api-tests`, and
 `ast-analysis`).
 
@@ -1004,7 +1013,7 @@ producer caches.
 
 | Job                           | Cargo profile                                                                      | Reuse                                                               |
 | ----------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Linux runtime CLI and addon   | `dev`                                                                              | Separate workspace snapshots with verified input timestamps         |
+| Linux runtime CLI and addon   | `dev`                                                                              | Shared CI workspace snapshot with verified input timestamps         |
 | macOS and Windows native API  | `dev` for the CLI and addon, `test` for CLI invocation cases                       | Platform runtime snapshots and the real built or downloaded CLI     |
 | macOS and Windows native Rust | `test` for `no-mistakes-invocation`                                                | Dependency caches and exact-commit test archives                    |
 | Instrumented Rust tests       | `test`, all features                                                               | Coverage-specific workspace snapshot with verified input timestamps |

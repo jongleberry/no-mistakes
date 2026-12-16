@@ -25,29 +25,40 @@ test("only retryable gateway or external timeout lychee reports are retried", ()
 
 test("documentation links retry the saved checker only for gateway failures", () => {
   const workflow = parse(readFileSync(path.join(root, ".github/workflows/ci.yml"), "utf8"));
-  const job = workflow.jobs["quality-links"];
+  const job = workflow.jobs["quality-source"];
   const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   const depth = checkout.with?.["fetch-depth"];
   assert.ok(depth === 0 || depth >= 2, "PR link scope needs the merge checkout's first parent");
   const initial = job.steps.find((step) => step.id === "links");
   const internal = job.steps.find((step) => step.id === "internal-links");
   const retry = job.steps.find((step) => step.run?.includes("lychee-gateway.mts"));
-  assert.equal(internal.if, "${{ steps.link-inputs.outputs.has-offline-inputs == 'true' }}");
+  assert.equal(
+    internal.if,
+    "${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-offline-inputs == 'true' }}",
+  );
   assert.equal(internal.with.fail, true);
   assert.equal(internal.with.failIfEmpty, true);
   assert.match(internal.with.args, /--offline\b/);
   assert.match(internal.with.args, /--files-from "\$RUNNER_TEMP\/lychee-offline-inputs\.txt"/);
   assert.notEqual(internal["continue-on-error"], true);
   assert.equal(initial["continue-on-error"], true);
-  assert.equal(initial.if, "${{ steps.link-inputs.outputs.has-inputs == 'true' }}");
+  assert.equal(
+    initial.if,
+    "${{ !cancelled() && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && steps.link-inputs.outputs.has-inputs == 'true' }}",
+  );
   assert.equal(initial.with.failIfEmpty, "${{ github.event_name != 'pull_request' }}");
   assert.equal(initial.with.args, "${{ env.LYCHEE_ARGS }}");
-  assert.equal(retry.if, "${{ steps.links.outcome == 'failure' }}");
+  assert.equal(retry.if, "${{ !cancelled() && steps.links.outcome == 'failure' }}");
   assert.equal(initial.with.token, "${{ github.token }}");
   assert.equal(retry.env.GITHUB_TOKEN, initial.with.token);
   assert.notEqual(retry["continue-on-error"], true);
   assert.ok(retry["timeout-minutes"] >= 5, "retry step must allow two timeout reruns plus waits");
-  assert.equal(job.steps.filter((step) => step["continue-on-error"] === true).length, 1);
+  assert.equal(
+    job.steps.filter(
+      (step) => step.uses?.startsWith("lycheeverse/") && step["continue-on-error"] === true,
+    ).length,
+    1,
+  );
   assert.equal(job.env.LYCHEE_GATEWAY_WAIT, "10,20");
   const preserve = job.steps.find(
     (step) => step.name === "Preserve final documentation link report",
@@ -60,7 +71,7 @@ test("documentation links retry the saved checker only for gateway failures", ()
     /--exclude-path 'docs\/performance\/2238\/39488578982\/\(README\|tables\)\\.md\$'/,
   );
   assert.doesNotMatch(job.env.LYCHEE_ARGS, /--accept\b/);
-  assert.ok(workflow.jobs.quality.needs.includes("quality-links"));
+  assert.ok(workflow.jobs.quality.needs.includes("quality-source"));
   assert.ok(workflow.jobs["tests-gate"].needs.includes("quality"));
   const guide = readFileSync(path.join(root, "docs/README.md"), "utf8");
   assert.match(
@@ -101,21 +112,17 @@ test("narrative performance notes name expired actions runs without linking them
   assert.match(receiver, /38654992458/);
 });
 
-test(
-  "an external timeout is retried and can pass",
-  { skip: process.platform === "win32" },
-  () => {
-    const result = run("timeout-only.md", {
-      LYCHEE_ARGS: "--no-progress docs/unchanged.md",
-      LYCHEE_GATEWAY_WAIT: "0,0",
-      LYCHEE_FAKE_SUCCEED_ON: "1",
-    });
-    assert.equal(result.status, 0);
-    assert.equal(result.count, "1");
-    assert.match(result.argv, /--output \S+ --no-progress docs\/unchanged\.md/);
-    assert.match(result.report, /Errors\s+\|\s+0/);
-  },
-);
+test("an external timeout is retried and can pass", { skip: process.platform === "win32" }, () => {
+  const result = run("timeout-only.md", {
+    LYCHEE_ARGS: "--no-progress docs/unchanged.md",
+    LYCHEE_GATEWAY_WAIT: "0,0",
+    LYCHEE_FAKE_SUCCEED_ON: "1",
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.count, "1");
+  assert.match(result.argv, /--output \S+ --no-progress docs\/unchanged\.md/);
+  assert.match(result.report, /Errors\s+\|\s+0/);
+});
 
 test(
   "a persisting external timeout still fails after bounded retries",

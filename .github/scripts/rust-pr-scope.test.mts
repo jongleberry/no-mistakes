@@ -233,7 +233,7 @@ function gate(name, results, required, event = "pull_request") {
   });
 }
 for (const [name, allowed, forbidden] of [
-  ["quality", "quality-rust", "quality-js"],
+  ["quality", "quality-rust", "quality-source"],
   ["tests-gate", "docs-tests", "javascript-coverage"],
   ["tests-gate", "crate-tests", "linux-api-tests"],
   ["tests-gate", "native-test-build", "changes"],

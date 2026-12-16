@@ -40,7 +40,7 @@ function workflowLinkArguments(revision) {
       encoding: "utf8",
     }),
   );
-  const job = workflow?.jobs?.["quality-links"];
+  const job = workflow?.jobs?.["quality-links"] ?? workflow?.jobs?.["quality-source"];
   const jobArgs = job?.env?.LYCHEE_ARGS ?? workflow?.env?.LYCHEE_ARGS;
   return (job?.steps ?? []).flatMap((step) => {
     const envArgs = step.env?.LYCHEE_ARGS ?? jobArgs;

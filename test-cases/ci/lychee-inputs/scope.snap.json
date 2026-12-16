@@ -1,0 +1,11 @@
+{
+  "move.patch": [],
+  "change.patch": [
+    "README.md",
+    "docs/**/*.md",
+    "plugins/*/skills/**/*.md",
+    "packages/*/README.md",
+    "crates/*/README.md",
+    "AGENTS.md"
+  ]
+}

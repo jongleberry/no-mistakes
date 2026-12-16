@@ -106,7 +106,8 @@ const ALLOWED_STEPS = {
     "Build Linux N-API addon",
     "Record verified Linux compiler inputs",
     "Save verified workspace artifacts",
-    "Upload Linux runtime",
+    "Upload Linux CLI",
+    "Upload Linux addon",
   ],
   "native-test-build": [
     "Exclude workspace from Microsoft Defender",

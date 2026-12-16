@@ -158,7 +158,10 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   }
   const planJob = ci.jobs["rust-test-plan"];
   assert.deepEqual(planJob.needs, ["changes", "linux-runtime"]);
-  assert.match(planJob.if, /!\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\)/);
+  assert.match(
+    planJob.if,
+    /!\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\)/,
+  );
   assert.match(
     planJob.steps.at(-1).run,
     /\$EVENT_NAME" != pull_request && "\$EVENT_NAME" != merge_group/,
@@ -174,10 +177,7 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
     ).env.CARGO_TEST_PLAN_FILTER,
     "${{ needs.rust-test-plan.outputs.integration-filter }}",
   );
-  assert.equal(
-    libRun.env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.lib-filter }}",
-  );
+  assert.equal(libRun.env.CARGO_TEST_PLAN_FILTER, "${{ needs.rust-test-plan.outputs.lib-filter }}");
   assert.equal(
     intRun.env.CARGO_TEST_PLAN_FILTER,
     "${{ needs.rust-test-plan.outputs.integration-filter }}",
@@ -214,13 +214,20 @@ test("main runs the complete JavaScript and Linux API shard matrices without a c
 test("Linux API shards consume both binaries built in the same run and keep the CLI contracts", () => {
   const build = js["linux-runtime"];
   assert.equal(build.if, undefined);
-  assert.deepEqual(build.strategy, ci.jobs["linux-runtime"].strategy);
+  assert.deepEqual(
+    build.strategy.matrix.include.map((entry) => entry.role),
+    ["cli", "addon"],
+  );
+  assert.equal(ci.jobs["linux-runtime"].strategy, undefined);
   assert.equal(
     step(ci.jobs["linux-runtime"], "Build Linux CLI").run,
     step(build, "Build Linux CLI").run + " --config .github/ci-analysis-cli.toml",
   );
   assert.equal(
-    step(build, "Build Linux N-API addon").run,
+    step(build, "Build Linux N-API addon").run.replace(
+      "no-mistakes-napi",
+      "no-mistakes-napi --config .github/ci-analysis-cli.toml",
+    ),
     step(ci.jobs["linux-runtime"], "Build Linux N-API addon").run,
   );
   const upload = step(build, "Upload Linux runtime");

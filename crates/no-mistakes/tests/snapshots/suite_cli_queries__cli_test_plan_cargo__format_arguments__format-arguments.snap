@@ -1,0 +1,101 @@
+---
+source: crates/no-mistakes/tests/cargo_format_arguments.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "src/lib.rs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "tests/render.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/lib.rs",
+          "path": [
+            "src/lib.rs",
+            "tests/render.rs"
+          ],
+          "via": [
+            "rust"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "render"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [
+        "tests/render.rs"
+      ],
+      "remaining": 1,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--test",
+        "render"
+      ],
+      "test_files": [
+        "tests/render.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 5,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 5,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

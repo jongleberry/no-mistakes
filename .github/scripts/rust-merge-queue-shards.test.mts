@@ -359,16 +359,20 @@ test("listing separates inventory and diagnostics and reports nonzero exit", asy
   await assert.rejects(listCargo(args, { ...env, STATUS: "7" }), /exited 7: extracting archive/);
 });
 
-test("stalled discovery streams stderr before timing out and identifies the binary", async () => {
+test("stalled discovery streams stderr before timing out and reports the process", async () => {
   const env = {
     PATH: `${import.meta.dirname}/fixtures/nextest-list:${process.env.PATH}`,
     STALL: "yes",
   };
   const diagnostics = [];
   const log = { write: (chunk) => diagnostics.push(chunk) };
+  // Linux ps -s selects the session. macOS ps lacks that selector.
+  const processName = process.platform === "darwin" ? "cargo nextest" : ".*no_mistakes.*";
   await assert.rejects(
     listCargo(["nextest", "list"], env, 1000, log),
-    /timed out after \d+ ms \(.*no_mistakes.*\)\nstderr: extracting archive\ndiscovery stalled/,
+    new RegExp(String.raw`timed out after \d+ ms \(${processName}\)
+stderr: extracting archive
+discovery stalled`),
   );
   assert.match(diagnostics.join(""), /extracting archive\ndiscovery stalled/);
 });

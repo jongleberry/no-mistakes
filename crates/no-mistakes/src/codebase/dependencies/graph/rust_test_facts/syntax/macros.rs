@@ -79,7 +79,9 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
         "debug_assert_eq",
         "debug_assert_ne",
     ];
-    if !EXPRESSIONS.iter().any(|&known| *name == known) {
+    // Bare format! takes comma-separated expressions, including named assignments.
+    // Keep qualified lookalikes opaque and let check_shadowing verify the bare name.
+    if !invocation.path.is_ident("format") && !EXPRESSIONS.iter().any(|&known| *name == known) {
         return false;
     }
     let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;

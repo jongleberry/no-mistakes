@@ -4,6 +4,8 @@ use serde_json::Value;
 use std::path::PathBuf;
 #[path = "cargo_reader_safety.rs"]
 mod reader_safety;
+#[path = "cargo_format_arguments.rs"]
+mod format_arguments;
 fn cargo_workspace_fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

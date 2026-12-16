@@ -8,10 +8,16 @@ use std::path::{Path, PathBuf};
 pub(super) struct Lock {
     path: PathBuf,
     packages: Vec<CargoRecord>,
+    patches: std::collections::BTreeMap<String, super::edges::Specs>,
 }
 
 impl Lock {
-    pub fn load(dir: &Path, files: &[PathBuf], sources: &SourceStore) -> Result<Self> {
+    pub fn load(
+        dir: &Path,
+        files: &[PathBuf],
+        sources: &SourceStore,
+        patches: std::collections::BTreeMap<String, super::edges::Specs>,
+    ) -> Result<Self> {
         let path = crate::config::resolve(dir, Path::new("Cargo.lock"));
         if !files.contains(&path) {
             return Ok(Self::default());
@@ -21,7 +27,11 @@ impl Lock {
             .map_err(|_| anyhow!("cannot read Cargo.lock"))?;
         let packages =
             parse_cargo_dependencies(&text).ok_or_else(|| anyhow!("invalid Cargo.lock"))?;
-        Ok(Self { path, packages })
+        Ok(Self {
+            path,
+            packages,
+            patches,
+        })
     }
 
     fn resolve(&self, reference: &str) -> Result<&CargoRecord> {
@@ -80,7 +90,12 @@ impl Lock {
                     .as_deref()
                     .and_then(|s| s.strip_prefix("git+"))
                     .and_then(|s| s.split(['?', '#']).next());
-                if url != Some(git) {
+                let patched = self.patches.get(git).is_some_and(|specs| {
+                    specs.iter().any(|(alias, spec)| {
+                        url.is_some_and(|u| spec.patches(alias, &edge.name, u))
+                    })
+                });
+                if url != Some(git) && !patched {
                     continue;
                 }
             }

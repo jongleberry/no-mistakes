@@ -22,13 +22,16 @@ pub(super) fn project(ws: &Workspace, start: &str, features: &Names) -> (Nodes, 
         }
         current.extend(next);
         let member = &ws.members[&name];
+        let host = host || (ws.separate_build && member.proc_macro);
         let active = expand(member, current);
         let mut deps = Vec::new();
         for edge in member.edges.iter().filter(|e| enabled(e, &active)) {
             if ws.local(edge) {
-                let build = host || (ws.separate_build && edge.kind == "build");
+                let child = &ws.members[&edge.name];
+                let build =
+                    host || (ws.separate_build && (edge.kind == "build" || child.proc_macro));
                 pending.push_back((edge.name.clone(), build, forwarded(edge, &active)));
-                let version = &ws.members[&edge.name].version;
+                let version = &child.version;
                 deps.push(Dependency {
                     name: edge.name.clone(),
                     resolved_name: Some(format!("{}@{version}", edge.name)),

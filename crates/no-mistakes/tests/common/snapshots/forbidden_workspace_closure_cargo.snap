@@ -143,6 +143,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "fork": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cargo.lock",
+          "import": "worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> web-api@2.0.0",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api@2.0.0' through Cargo dependency chain: worker -> helper -> http-client@1.0.0 (git+https://example.invalid/fork#0123456789012345678901234567890123456789) -> web-api@2.0.0. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "version = 4",
+          "target": "web-api@2.0.0"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "forward": {
     "exitCode": 1,
     "report": {
@@ -258,6 +280,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "proc": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bridge/Cargo.toml",
+          "import": "worker -> helper (build) -> bridge (build) -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper (build) -> bridge (build) -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
       "warnings": []
     }
   },

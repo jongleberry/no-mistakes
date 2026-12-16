@@ -298,6 +298,8 @@ fn forbidden_workspace_closure_cargo() {
     let cases = [
         "transitive",
         "scopes",
+        "proc",
+        "fork",
         "namesake",
         "units1",
         "units2",

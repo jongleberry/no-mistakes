@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["*"]
+
+[patch."https://example.invalid/upstream"]
+patched = { package = "http-client", git = "https://example.invalid/fork" }

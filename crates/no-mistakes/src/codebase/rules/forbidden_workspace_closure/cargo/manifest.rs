@@ -2,13 +2,15 @@ use super::{edges, locked, SourceStore};
 use anyhow::{anyhow, ensure, Result};
 use globset::GlobBuilder;
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Manifest {
     workspace: WorkspaceTable,
+    lib: edges::Library,
+    patch: BTreeMap<String, edges::Specs>,
     package: Option<Package>,
     features: BTreeMap<String, Vec<String>>,
     #[serde(flatten)]
@@ -37,6 +39,7 @@ struct Package {
 pub(super) struct Member {
     pub path: PathBuf,
     pub version: String,
+    pub proc_macro: bool,
     pub features: BTreeMap<String, Vec<String>>,
     pub edges: Vec<edges::Edge>,
 }
@@ -99,6 +102,7 @@ pub(super) fn load(
         "workspace Cargo.toml is missing or outside discovery"
     );
     let mut base = read(path, root, sources)?;
+    let patches = std::mem::take(&mut base.patch);
     let ws = std::mem::take(&mut base.workspace);
     let pkg = base.package.as_ref();
     let resolver = ws.resolver.as_ref().or_else(|| pkg?.resolver.as_ref());
@@ -108,9 +112,9 @@ pub(super) fn load(
     let excluded = super::scan::build_globset(&ws.exclude)?;
     paths
         .retain(|p| !excluded.is_match(p.parent().unwrap_or(dir).strip_prefix(dir).unwrap_or(dir)));
-    let mut pending: std::collections::BTreeSet<_> = paths.into_iter().collect();
+    let mut pending: BTreeSet<_> = paths.into_iter().collect();
     let mut members = BTreeMap::new();
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     if base.package.is_some() {
         pending.insert(path.to_owned());
     }
@@ -139,7 +143,7 @@ pub(super) fn load(
             "duplicate Cargo workspace member {name}"
         );
     }
-    let lock = locked::Lock::load(dir, files, sources)?;
+    let lock = locked::Lock::load(dir, files, sources, patches)?;
     Ok(Workspace {
         separate_build,
         members,
@@ -176,20 +180,16 @@ fn member(
             .to_owned(),
     };
     let mut edges = Vec::new();
+    let owner = path.parent().unwrap_or(dir);
     for table in std::iter::once(raw.deps).chain(raw.target.into_values()) {
-        table.collect(
-            &mut edges,
-            path.parent().unwrap_or(dir),
-            dir,
-            &ws.dependencies,
-            edition_2024,
-        )?;
+        table.collect(&mut edges, owner, dir, &ws.dependencies, edition_2024)?;
     }
     Ok((
         pkg.name,
         Member {
             path,
             version,
+            proc_macro: raw.lib.proc_macro,
             features: raw.features,
             edges,
         },

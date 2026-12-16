@@ -1,0 +1,10 @@
+[package]
+name = "bridge"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+net = ["dep:web-api"]
+
+[dependencies]
+web-api = { path = "../web-api", optional = true }

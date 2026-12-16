@@ -4,6 +4,12 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[derive(Deserialize, Default)]
+pub(super) struct Library {
+    #[serde(default, rename = "proc-macro", alias = "proc_macro")]
+    pub proc_macro: bool,
+}
+
 pub(super) type Specs = BTreeMap<String, Spec>;
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -115,6 +121,10 @@ impl Tables {
 }
 
 impl Spec {
+    pub fn patches(&self, alias: &str, name: &str, url: &str) -> bool {
+        matches!(self, Self::Detail(d) if d.package.as_deref().unwrap_or(alias)==name && d.git.as_deref()==Some(url))
+    }
+
     fn detail(&self) -> Detail {
         match self {
             Self::Version(v) => Detail {

@@ -1,5 +1,6 @@
 "use strict";
 
+const { position, compare } = require("./factory-timing");
 const { binding, imported } = require("./local-policy");
 
 // Only a single synchronous call in the same statement list fixes the
@@ -101,25 +102,39 @@ function deferredReset(context, variable, read, fallback) {
   if (closure?.type !== "ArrowFunctionExpression" && closure?.type !== "FunctionExpression")
     return false;
   const writes = variable.references.filter(
-    (ref) => ref.isWrite() && ref.from.variableScope.block === closure,
+    (ref) =>
+      ref.isWrite() &&
+      closure.range[0] <= ref.identifier.range[0] &&
+      ref.identifier.range[1] <= closure.range[1],
   );
   if (!writes.length) return false;
-  // Repeating the same fallback cannot replace the import just installed.
-  if (
-    importedValue(context, fallback.right) &&
-    writes.every((ref) => ref.identifier.parent.operator === fallback.operator)
-  )
-    return false;
+  if (importedValue(context, fallback.right)) {
+    // A repeated fallback is harmless only if cleanup installed the import
+    // and the closure does nothing else that could replace it.
+    const initial = variable.defs[0]?.node.init;
+    if (
+      !simpleWrites(variable, 3) ||
+      initial?.type !== "Literal" ||
+      (fallback.operator === "??=" ? initial.value != null : initial.value)
+    )
+      return true;
+    const body = closure.body;
+    const only =
+      body.type === "BlockStatement" && body.body.length === 1 ? body.body[0].expression : body;
+    if (only?.operator === fallback.operator && only.left === writes[0].identifier) return false;
+  }
   if (!binding(context, declaration.id)?.references.some((ref) => !ref.init)) return false;
   const call = directCall(context, declaration.id, declaration.parent.parent);
   if (!call) return true;
-  const scope = context.sourceCode.getScope(fallback).variableScope;
-  if (scope.upper?.variableScope === read.scope) return call.range[0] < read.order[0];
+  const reset = position(context, call, call.range[1]);
+  if (reset.scope === read.scope) return compare(reset.order, read.order) < 0;
   const reader = read.scope.block;
   if (reader.type !== "FunctionDeclaration" || !reader.id || reader.async || reader.generator)
     return true;
   const use = directCall(context, reader.id, declaration.parent.parent);
-  return !use || call.range[0] < use.range[0];
+  if (!use) return true;
+  const invocation = position(context, use, use.range[1]);
+  return invocation.scope !== reset.scope || compare(reset.order, invocation.order) < 0;
 }
 
 // A conditional IIFE or a return before the try can bypass both writes.

@@ -107,3 +107,22 @@ runAfter();
 let topLevel = spin;
 try {} finally { topLevel ??= local; }
 topLevel();
+
+function namedLocal() {}
+let alreadySet = namedLocal;
+const keepLocal = (() => { try { return () => { alreadySet ??= namedLocal; }; } finally { alreadySet ??= spin; } })();
+keepLocal();
+alreadySet();
+
+let nested = null;
+const resetNested = (() => { try { return () => { nested ??= local; (() => { nested = local; })(); }; } finally { nested ??= spin; } })();
+resetNested();
+nested();
+
+let inner = spin;
+(() => {
+  const resetInner = (() => { try { return () => { inner = local; }; } finally { inner ??= local; } })();
+  inner();
+  resetInner();
+  inner();
+})();

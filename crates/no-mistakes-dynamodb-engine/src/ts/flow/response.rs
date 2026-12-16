@@ -79,9 +79,6 @@ impl FlowIndex {
             state.stripped |= fields;
             state.cursor_absent &= fields & CURSOR == 0;
             state.cursor_handled_at_join &= fields & CURSOR == 0;
-            if state.pending_items {
-                self.calls.entry(key).or_default().loss.unread |= state.removed & CURSOR;
-            }
         }
     }
 
@@ -192,6 +189,7 @@ impl FlowIndex {
             self.bind_value(id.name.to_string(), None);
         }
         walk(self);
+        self.record_pending_cursor_loss();
         self.pop();
         self.function_base = base;
         self.mutations = mutations;

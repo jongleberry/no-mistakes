@@ -25,6 +25,7 @@ impl FlowIndex {
                 self.visit_return_value(value);
             }
         }
+        self.record_pending_cursor_loss();
         if let Some(paths) = self.batch_paths() {
             paths.break_to(None);
         }
@@ -103,10 +104,13 @@ impl FlowIndex {
     }
 
     fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
-        if matches!(
-            unwrap_ast(value),
-            Expression::LogicalExpression(_) | Expression::ConditionalExpression(_)
-        ) && self.tracks_expression_paths()
+        let cursor = self.capture_return_cursor(self.cursor_return_value(value));
+        if cursor.is_none()
+            && matches!(
+                unwrap_ast(value),
+                Expression::LogicalExpression(_) | Expression::ConditionalExpression(_)
+            )
+            && self.tracks_expression_paths()
         {
             let outcomes = self.expression_value(value, true);
             return ReturnProperty {
@@ -118,7 +122,7 @@ impl FlowIndex {
         self.visit_expression(value);
         ReturnProperty {
             bindings: self.return_binding(value).into_iter().collect(),
-            cursor: self.capture_return_cursor(value),
+            cursor,
             uncertain: false,
         }
     }

@@ -46,13 +46,25 @@ pub(super) fn direct_target<'a>(body: &'a Statement<'a>) -> Option<&'a str> {
 
 // These bodies have no edge that can bypass the parent's next statement.
 // The child write summary can invalidate locals before normal fallthrough.
-pub(super) fn summarizes_for_of(stmt: &oxc_ast::ast::ForOfStatement<'_>) -> bool {
-    use oxc_ast::ast::ForStatementLeft;
+pub(super) fn summarizes_for_of(
+    flow: &crate::flow_index::FlowIndex,
+    stmt: &oxc_ast::ast::ForOfStatement<'_>,
+) -> bool {
+    use oxc_ast::ast::{ForStatementLeft, VariableDeclarationKind};
+    let ForStatementLeft::VariableDeclaration(decl) = &stmt.left else {
+        return false;
+    };
+    let [item] = decl.declarations.as_slice() else {
+        return false;
+    };
+    let Some(item) = item.id.get_binding_identifier() else {
+        return false;
+    };
+    let Expression::Identifier(iterable) = unwrap_ast(&stmt.right) else {
+        return false;
+    };
     !stmt.r#await
-        && matches!(unwrap_ast(&stmt.right), Expression::Identifier(_))
-        && matches!(&stmt.left, ForStatementLeft::VariableDeclaration(decl)
-            if !decl.kind.is_var()
-                && matches!(decl.declarations.as_slice(), [item] if item.id.get_binding_identifier().is_some()))
+        && decl.kind == VariableDeclarationKind::Const
         && statements(&stmt.body).iter().all(|statement| {
             let Statement::ExpressionStatement(statement) = statement else {
                 return false;
@@ -64,10 +76,21 @@ pub(super) fn summarizes_for_of(stmt: &oxc_ast::ast::ForOfStatement<'_>) -> bool
                         && matches!(unwrap_ast(&expr.right), Expression::Identifier(_))
                 }
                 Expression::CallExpression(call) => {
-                    matches!(unwrap_ast(&call.callee), Expression::Identifier(id) if id.name != "eval")
-                        && call.arguments.iter().all(|arg| {
-                            matches!(arg.as_expression().map(unwrap_ast), Some(Expression::Identifier(_)))
-                        })
+                    // A local helper can close over the reply. A rewritten iterable
+                    // can pass it through the iteration value.
+                    matches!(unwrap_ast(&call.callee), Expression::Identifier(id)
+                        if id.name != "eval" && flow.timers.declaration(id).is_none())
+                        && !flow
+                            .current
+                            .and_then(|key| flow.loops.get(&key))
+                            .is_some_and(|parent| {
+                                parent
+                                    .writes
+                                    .contains_key(&flow.request(iterable.name.as_str()))
+                            })
+                        && matches!(call.arguments.as_slice(), [arg]
+                            if matches!(arg.as_expression().map(unwrap_ast),
+                                Some(Expression::Identifier(id)) if id.name == item.name))
                 }
                 _ => false,
             }

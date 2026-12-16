@@ -1,16 +1,41 @@
 use super::{name, unwrap_ast, Outcomes, ReturnProperty};
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
 use oxc_ast::ast::Expression;
+use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
 pub(super) struct ReturnCursor {
     call: usize,
     possibly_stripped: bool,
-    unread_before_capture: bool,
 }
 
 impl FlowIndex {
+    pub(in crate::ts) fn record_pending_cursor_loss(&mut self) {
+        for (call, state) in &self.mutations {
+            if state.pending_items && state.removed & CURSOR != 0 {
+                self.calls.entry(*call).or_default().loss.unread |= CURSOR;
+            }
+        }
+    }
+
+    pub(super) fn cursor_return_value<'a, 's>(
+        &self,
+        mut value: &'s Expression<'a>,
+    ) -> &'s Expression<'a> {
+        while let Expression::LogicalExpression(logical) = unwrap_ast(value) {
+            if logical.operator != LogicalOperator::Coalesce
+                || !self.absence_literal(&logical.right)
+            {
+                break;
+            }
+            // An absence literal can replace a missing key without changing a
+            // key that was present or mutating the page.
+            value = &logical.left;
+        }
+        value
+    }
+
     pub(in crate::ts::flow) fn finish_expression(&mut self, mut outcome: Outcomes) -> Vec<Binding> {
         let falsy = self.false_outcome(&mut outcome);
         let Some(mut state) = self.join_expression_states(outcome.truthy, falsy) else {
@@ -72,13 +97,9 @@ impl FlowIndex {
             _ => return None,
         };
         let state = self.mutations.get(&call).copied().unwrap_or_default();
-        (detached || state.stripped & CURSOR == 0).then(|| ReturnCursor {
+        (detached || state.stripped & CURSOR == 0).then_some(ReturnCursor {
             call,
             possibly_stripped: !detached && state.possible_cursor_strip,
-            unread_before_capture: self
-                .calls
-                .get(&call)
-                .is_some_and(|response| response.loss.unread & CURSOR != 0),
         })
     }
 
@@ -99,11 +120,9 @@ impl FlowIndex {
             state.read |= CURSOR;
             state.pending_items = false;
             response.token = true;
-            if !cursor.unread_before_capture {
-                // A deletion during a later property cannot erase the captured value.
-                state.removed &= !CURSOR;
-                response.loss.unread &= !CURSOR;
-            }
+            // This projection delivers the captured key on the current path.
+            // Loss already recorded on a different path remains a finding.
+            state.removed &= !CURSOR;
         }
         for cursor in uncertain {
             let state = self.mutations.entry(cursor.call).or_default();

@@ -13,6 +13,20 @@ impl Binding {
 }
 
 impl FlowIndex {
+    pub(in crate::ts) fn merge_function_var_response(&mut self, name: &str) {
+        if self.scopes.len() == self.function_base + 1 {
+            return;
+        }
+        let previous = self.scopes[self.function_base].get(name).copied().flatten();
+        let value = self.binding(name);
+        if previous != value {
+            // A nested initializer may be skipped. Keep both possible response
+            // origins on the function scope and the precise value in the block.
+            let joined = self.join_response_bindings(previous, value);
+            self.scopes[self.function_base].insert(name.to_owned(), joined);
+        }
+    }
+
     pub(in crate::ts) fn widen_nested_response_assignment(
         &mut self,
         id: &str,

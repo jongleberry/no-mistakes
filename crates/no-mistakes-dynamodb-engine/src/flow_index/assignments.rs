@@ -13,9 +13,6 @@ impl FlowIndex {
     pub(crate) fn write_function_var(&mut self, name: &str, position: usize) {
         self.declare_function_var(name, position);
         self.write(name);
-        // A block-local overlay can preserve the exact initializer during
-        // that block. Its write still invalidates any previous outer value.
-        self.scopes[self.function_base].insert(name.to_owned(), None);
     }
 
     pub(crate) fn enclosing_binding_scope(&self, name: &str) -> Option<usize> {

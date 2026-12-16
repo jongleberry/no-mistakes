@@ -50,3 +50,40 @@ fn only_guaranteed_restoration_covers_every_edge_after_a_child_loop() {
         assert_eq!(op.unprocessed, Batch::Unknown);
     }
 }
+
+#[test]
+fn child_calls_preserve_only_proven_batch_subsets() {
+    let operations = operations("devin-review", "retries.ts");
+    assert_eq!(
+        operations
+            .iter()
+            .map(|op| op.unprocessed)
+            .collect::<Vec<_>>(),
+        [
+            Batch::Unknown,
+            Batch::HandledOnlyUnprocessed,
+            Batch::Unknown,
+            Batch::Unknown
+        ],
+    );
+}
+
+#[test]
+fn pagination_preserves_response_origins_and_cursor_return_evidence() {
+    use Page::{ContinuationTokenDropped as Dropped, ContinuationTokenHandled as Handled};
+    let operations = operations("devin-review", "returns.ts");
+    assert_eq!(
+        operations[..4]
+            .iter()
+            .map(|op| op.ambiguous_pagination_response)
+            .collect::<Vec<_>>(),
+        [true, true, false, false],
+    );
+    assert_eq!(
+        operations[4..]
+            .iter()
+            .map(|op| op.pagination)
+            .collect::<Vec<_>>(),
+        [Handled, Dropped, Handled, Dropped, Dropped],
+    );
+}

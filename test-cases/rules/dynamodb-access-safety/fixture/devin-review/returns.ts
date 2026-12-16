@@ -1,0 +1,55 @@
+import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
+
+const client = new DynamoDBClient({});
+const query = new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk" });
+
+export async function conditionallyRedeclaresPage(refresh) {
+  var page = await client.send(query);
+  if (refresh) {
+    var page = await client.send(query);
+  }
+  return page.Items;
+}
+
+export async function forwardsEitherPage(refresh) {
+  var page = await client.send(query);
+  if (refresh) {
+    var page = await client.send(query);
+  }
+  return { items: page.Items, next: page.LastEvaluatedKey };
+}
+
+export async function savesItemsAndCursor() {
+  const page = await client.send(query);
+  const items = page.Items;
+  const next = page.LastEvaluatedKey;
+  delete page.LastEvaluatedKey;
+  return { items, next };
+}
+
+export async function dropsCursorOnAnotherPath(drop) {
+  const page = await client.send(query);
+  const items = page.Items;
+  const next = page.LastEvaluatedKey;
+  if (drop) {
+    delete page.LastEvaluatedKey;
+    return { items };
+  }
+  delete page.LastEvaluatedKey;
+  return { items, next };
+}
+
+export async function forwardsWithNullDefault() {
+  const page = await client.send(query);
+  return { items: page.Items, next: page.LastEvaluatedKey ?? null };
+}
+
+export async function mayReplacePresentCursor(keep) {
+  const page = await client.send(query);
+  return { items: page.Items, next: (keep ? page.LastEvaluatedKey : undefined) ?? null };
+}
+
+export async function overwritesDefaultedCursor() {
+  const page = await client.send(query);
+  return { items: page.Items, next: page.LastEvaluatedKey ?? null, ...{ next: null } };
+}

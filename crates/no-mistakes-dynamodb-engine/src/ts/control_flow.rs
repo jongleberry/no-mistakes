@@ -65,11 +65,9 @@ impl FlowIndex {
     }
 
     pub(super) fn for_of_loop(&mut self, stmt: &oxc_ast::ast::ForOfStatement<'_>) {
+        let summarized = super::retry_paths::summarizes_for_of(self, stmt);
         self.push();
-        let outer = self.enter_child_loop(
-            stmt.span.start as usize,
-            super::retry_paths::summarizes_for_of(stmt),
-        );
+        let outer = self.enter_child_loop(stmt.span.start as usize, summarized);
         use oxc_ast_visit::Visit;
         self.visit_for_statement_left(&stmt.left);
         self.visit_expression(&stmt.right);
@@ -163,6 +161,11 @@ impl FlowIndex {
                 self.bind_declared_response(id.name.as_str(), value, alias.as_ref())
             }
             _ => {}
+        }
+        if is_var {
+            for id in decl.id.get_binding_identifiers() {
+                self.merge_function_var_response(id.name.as_str());
+            }
         }
     }
 }

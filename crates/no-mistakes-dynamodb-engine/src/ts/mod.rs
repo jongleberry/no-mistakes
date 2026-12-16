@@ -163,5 +163,6 @@ fn index(program: &Program<'_>, timers: delay::Timers) -> crate::flow_index::Flo
     flow.timers = timers;
     flow.push();
     flow.visit_program(program);
+    flow.record_pending_cursor_loss();
     flow
 }

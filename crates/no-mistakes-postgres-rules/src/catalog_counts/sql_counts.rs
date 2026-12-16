@@ -77,6 +77,9 @@ fn embedded_query_rows(
     // change the SQL column. Keep the executor separate from the displayed path.
     let mut starts = BTreeMap::new();
     for file in files {
+        // A batch can append the same declaration twice. Match its nth use
+        // across alternatives without collapsing repetitions within a batch.
+        let mut uses = BTreeMap::<_, usize>::new();
         for (index, plan) in file.plan_queries.iter().enumerate() {
             let locations = file.variant_locations.as_ref();
             let position =
@@ -85,7 +88,10 @@ fn embedded_query_rows(
                 .and_then(|p| p.source_path.as_ref())
                 .unwrap_or(&file.path);
             let start = locations.zip(position).and_then(|(sites, p)| {
-                Some((&file.path, sites.call_index, path, p.source_offset?))
+                let offset = p.source_offset?;
+                let occurrence = uses.entry((path, offset)).or_default();
+                *occurrence += 1;
+                Some((&file.path, sites.call_index, path, offset, *occurrence))
             });
             let ordinal = match start {
                 Some(key) => *starts

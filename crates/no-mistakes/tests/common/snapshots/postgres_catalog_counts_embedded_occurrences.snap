@@ -116,5 +116,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "repeated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/repeated.ts",
+          "line": 6,
+          "message": "distinct: count increased from 1 to 2; added objects: src/repeated.ts:6#2",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "const fragment = sql`; SELECT DISTINCT id FROM orders`;",
+          "target": "distinct"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

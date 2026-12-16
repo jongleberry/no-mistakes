@@ -220,7 +220,7 @@ fn postgres_catalog_counts_reports_incomplete_trigger_analysis() {
 #[test]
 fn postgres_catalog_counts_embedded_occurrences_check_json_snapshot() {
     let root = rules_path("postgres-catalog-counts", "embedded", "");
-    let cases = ["counts", "fail", "advise", "ignore"]
+    let cases = ["counts", "fail", "advise", "ignore", "repeated"]
         .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let report = assert_saved_fixture_report(
         "postgres_catalog_counts_embedded_occurrences",
@@ -229,6 +229,7 @@ fn postgres_catalog_counts_embedded_occurrences_check_json_snapshot() {
         &[],
     );
     assert_eq!(report["counts"]["exitCode"], 1);
+    assert_eq!(report["repeated"]["exitCode"], 1);
     assert_eq!(report["fail"]["exitCode"], 1);
     assert_eq!(report["advise"]["exitCode"], 0);
     assert_eq!(report["ignore"]["exitCode"], 0);

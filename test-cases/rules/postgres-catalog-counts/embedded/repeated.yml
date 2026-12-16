@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/repeated.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: once.json
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: distinct, select: {kind: sql-shape, shape: distinct}}

@@ -14,27 +14,6 @@ pub fn run_queue_check(
     facts: &CheckFactMap,
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     sources: &SourceStore,
-) -> Result<CheckTask<Vec<CheckFinding>>> {
-    run_queue_check_with_audit(
-        root,
-        prepared_tsconfig_catalog,
-        enabled,
-        config,
-        facts,
-        session,
-        sources,
-    )
-    .map(|(task, _)| task)
-}
-
-pub(crate) fn run_queue_check_with_audit(
-    root: &std::path::Path,
-    prepared_tsconfig_catalog: &std::sync::Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
-    enabled: bool,
-    config: &NoMistakesConfig,
-    facts: &CheckFactMap,
-    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
-    sources: &SourceStore,
 ) -> Result<(CheckTask<Vec<CheckFinding>>, Vec<RuleFinding>)> {
     let (result, duration) = no_mistakes::diagnostics::measure_if_enabled(
         "analysis.queues",

@@ -300,3 +300,13 @@ fn queue_allow_paths_invalid_check_json_snapshot() {
         ["invalid.yml", "invalid-retention.yml"].map(|name| (name, root.clone(), root.join(name)));
     assert_saved_fixture("queue_allow_paths_invalid", &cases);
 }
+
+#[test]
+fn queue_allow_paths_failed_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-failed");
+    assert_saved_fixture(
+        "queue_allow_paths_failed",
+        &[("parse", root.clone(), root.join("failed.yml"))],
+    );
+}

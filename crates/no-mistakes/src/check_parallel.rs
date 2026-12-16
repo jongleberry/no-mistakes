@@ -1,16 +1,12 @@
 use crate::check_tasks::{
     run_codebase_check_with_catalog, run_filesystem_rules_check_with_facts, run_integration_check,
-    run_queue_check_with_audit, run_rules_check, CodebaseCheckInputs,
+    run_queue_check, run_rules_check, CodebaseCheckInputs,
 };
 mod catalog;
 pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
 mod inputs;
 mod react_dispatch;
 pub use inputs::{DomainCheckInputs, DomainResults};
-
-pub fn run_domain_checks(inputs: DomainCheckInputs<'_>) -> DomainResults {
-    run_selected_domains(inputs, false)
-}
 
 fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
     let observer = no_mistakes::diagnostics::current();
@@ -71,7 +67,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                 },
                 || {
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
-                        run_queue_check_with_audit(
+                        run_queue_check(
                             root,
                             prepared_tsconfig_catalog,
                             queues_enabled,

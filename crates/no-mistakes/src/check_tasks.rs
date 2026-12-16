@@ -16,7 +16,6 @@ mod tests;
 
 pub use filesystem::{filesystem_rules_configured, run_filesystem_rules_check_with_facts};
 pub use queues::run_queue_check;
-pub(crate) use queues::run_queue_check_with_audit;
 pub use react::run_react_check_with_session;
 
 mod types;

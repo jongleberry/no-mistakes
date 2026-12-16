@@ -21,6 +21,7 @@ pub fn run_domain_checks_with_catalogs(
     options: &AnalysisOptions,
 ) -> Result<DomainResults> {
     let full_run = options.only.is_empty() && options.skip.is_empty();
+    let run_domain_checks = |inputs| run_selected_domains(inputs, full_run);
     let Some(projection) = catalog_checks(CatalogCheckInputs {
         root: inputs.root,
         config: inputs.config,
@@ -34,30 +35,24 @@ pub fn run_domain_checks_with_catalogs(
         },
     })?
     else {
-        return Ok(run_selected_domains(inputs, full_run));
+        return Ok(run_domain_checks(inputs));
     };
     record_skipped_application_gaps(&inputs, &projection)?;
-    let mut results = run_selected_domains(
-        DomainCheckInputs {
-            config: &projection.config,
-            facts: &projection.facts,
-            ..inputs.clone()
-        },
-        full_run,
-    );
+    let mut results = run_domain_checks(DomainCheckInputs {
+        config: &projection.config,
+        facts: &projection.facts,
+        ..inputs.clone()
+    });
     if let Some((config, facts)) = projection.alternate {
-        let alternate = run_selected_domains(
-            DomainCheckInputs {
-                config: &config,
-                facts: &facts,
-                react_enabled: false,
-                queues_enabled: false,
-                integration_enabled: false,
-                unique_exports_enabled: false,
-                ..inputs
-            },
-            false,
-        );
+        let alternate = run_domain_checks(DomainCheckInputs {
+            config: &config,
+            facts: &facts,
+            react_enabled: false,
+            queues_enabled: false,
+            integration_enabled: false,
+            unique_exports_enabled: false,
+            ..inputs
+        });
         append_alternate(&mut results.2, alternate.2, &config);
         append_alternate(&mut results.5, alternate.5, &config);
     }

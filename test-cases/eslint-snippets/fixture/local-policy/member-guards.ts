@@ -55,3 +55,7 @@ for (const item of [1, 2]) {
     unknownChoice.run = unknown ? spin : null;
   } })();
 }
+function run(value = (enabled && spin)()) {
+  const enabled = false;
+}
+run();

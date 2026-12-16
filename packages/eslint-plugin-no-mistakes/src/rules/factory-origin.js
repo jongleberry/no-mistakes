@@ -39,7 +39,10 @@ function loader(context, callee) {
 function guardLiteral(context, node) {
   let value = unwrap(node);
   if (value.type === "Identifier") {
-    const defs = binding(context, value)?.defs;
+    const reference = context.sourceCode
+      .getScope(value)
+      .references.find((ref) => ref.identifier === value);
+    const defs = reference?.resolved?.defs;
     const def = defs?.length === 1 ? defs[0] : null;
     if (def?.parent?.kind !== "const" || def.node.id.type !== "Identifier") return;
     value = unwrap(def.node.init);

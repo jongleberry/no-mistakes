@@ -24,8 +24,8 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
         let source = std::fs::read_to_string(&path).unwrap();
         let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
         let ops = &facts.operations;
-        assert_eq!(ops.len(), if file.ends_with(".ts") { 52 } else { 10 });
-        let (batches, pages) = ops.split_at(ops.len() - if file.ends_with(".ts") { 11 } else { 2 });
+        assert_eq!(ops.len(), if file.ends_with(".ts") { 54 } else { 10 });
+        let (batches, pages) = ops.split_at(ops.len() - if file.ends_with(".ts") { 13 } else { 2 });
         for op in batches {
             if safe.contains(&op.line) {
                 assert_eq!(op.retry, Retry::BoundedWithBackoff, "{file}:{}", op.line);
@@ -66,6 +66,8 @@ fn retry_edges_preserve_only_proven_subsets_and_delays() {
             }
             assert_eq!(pages[9].pagination, Page::SinglePageExplicit);
             assert_eq!(pages[10].pagination, Page::SinglePageExplicit);
+            assert_eq!(pages[11].pagination, Page::UnboundedPaginator);
+            assert_eq!(pages[12].pagination, Page::BoundedLoop);
         }
         assert_eq!(pages[0].pagination, Page::UnboundedPaginator, "{file}");
         assert_eq!(pages[1].pagination, Page::SinglePageExplicit, "{file}");

@@ -354,4 +354,24 @@ export async function cursorCopies(cursor, fallback, key) {
     }
     break;
   }
+  while (cursor) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    try { if (collectAll()) continue; }
+    finally {
+      try { await saveCheckpoint(); cursor = null; return page; }
+      catch { recordFailure(); }
+    }
+    break;
+  }
+  for (let n = 0; n < 3; n++) {
+    await pause(10);
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExpressionAttributeValues: { ":pk": { S: "A" } }, ExclusiveStartKey: cursor, Limit: 1 }));
+    cursor = page.LastEvaluatedKey;
+    try { if (collectAll()) continue; }
+    finally {
+      try { await saveCheckpoint(); n = 0; return page; }
+      catch { recordFailure(); }
+    }
+  }
 }

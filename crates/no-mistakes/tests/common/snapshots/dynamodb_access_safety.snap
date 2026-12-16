@@ -1038,6 +1038,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
+          "line": 358,
+          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/retry-edges.ts",
+          "line": 358,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExpressionAttributeValues: { \":pk\": { S: \"A\" } }, ExclusiveStartKey: cursor, Limit: 1 }));",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/retry-edges.ts",
           "line": 38,
           "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
           "rule": "dynamodb-access-safety",

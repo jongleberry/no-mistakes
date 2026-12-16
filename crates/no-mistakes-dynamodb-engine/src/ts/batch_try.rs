@@ -12,11 +12,19 @@ impl FlowIndex {
         }
         let continues = self.batch_paths().map_or(0, |paths| paths.continuing.len());
         let switch_breaks = self.pending_switch_breaks();
-        if stmt.handler.is_some() && self.in_cleanup() {
-            // A local catch can resume cleanup before a trailing return runs.
-            // Keep the block scope, but do not treat its writes as exit-only.
+        let tail = stmt.handler.is_some() && self.in_cleanup();
+        if let Some((prefix, exit)) = tail.then(|| return_tail(&stmt.block.body)).flatten() {
+            // A throw can reach the local catch only before the nonthrowing
+            // return tail. Its assignments cannot reach a saved continue.
             self.push();
-            oxc_ast_visit::walk::walk_block_statement(self, &stmt.block);
+            for statement in prefix {
+                self.visit_statement(statement);
+            }
+            self.with_exit(true, |flow| {
+                for statement in exit {
+                    flow.visit_statement(statement);
+                }
+            });
             self.pop();
         } else {
             self.visit_block_statement(&stmt.block);
@@ -73,4 +81,32 @@ fn direct_assignment(stmt: &Statement<'_>) -> bool {
             }
             _ => false,
         }
+}
+
+fn return_tail<'a>(
+    body: &'a [Statement<'a>],
+) -> Option<(&'a [Statement<'a>], &'a [Statement<'a>])> {
+    let (Statement::ReturnStatement(ret), prior) = body.split_last()? else {
+        return None;
+    };
+    let simple = |expr: &Expression<'_>| {
+        let value = unwrap_ast(expr);
+        value.is_literal() || value.is_identifier_reference()
+    };
+    let mut split = prior.len();
+    if ret.argument.as_ref().is_none_or(simple) {
+        while let Some(Statement::ExpressionStatement(stmt)) = prior[..split].last() {
+            let Expression::AssignmentExpression(write) = unwrap_ast(&stmt.expression) else {
+                break;
+            };
+            if !write.operator.is_assign()
+                || !matches!(write.left, AssignmentTarget::AssignmentTargetIdentifier(_))
+                || !simple(&write.right)
+            {
+                break;
+            }
+            split -= 1;
+        }
+    }
+    Some(body.split_at(split))
 }

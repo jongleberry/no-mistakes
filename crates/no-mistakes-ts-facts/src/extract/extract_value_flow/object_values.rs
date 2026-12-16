@@ -55,6 +55,9 @@ impl ImportCollector {
             Expression::NumericLiteral(n) => ValueExpression::Scalar(n.value != 0.0),
             Expression::BooleanLiteral(b) => ValueExpression::Scalar(b.value),
             Expression::StringLiteral(s) => ValueExpression::Scalar(!s.value.is_empty()),
+            Expression::BigIntLiteral(n) => {
+                ValueExpression::Scalar(super::super::bigint_literal_is_nonzero(&n.value))
+            }
             _ => self.value_expression(expression),
         }
     }

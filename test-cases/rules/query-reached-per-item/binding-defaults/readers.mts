@@ -96,3 +96,8 @@ export function selectedFields(ids: number[]) {
   for (const id of ids) zero([0])
   for (const id of ids) absent([undefined])
 }
+
+function large({ page = loadBinding(write) }: { page?: unknown }) { return page }
+export function bigintPage(ids: number[]) {
+  for (const id of ids) large({ page: 0n })
+}

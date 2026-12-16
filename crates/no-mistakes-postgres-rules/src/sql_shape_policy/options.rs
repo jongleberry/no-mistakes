@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    banned_shapes, configure_embedded_profile, functions, iteration, lookup_inserts, BannedShapes,
+    EmbeddedSqlOptions, RULE_ID,
+};
 use anyhow::Result;
 use no_mistakes_postgres_engine::PostgresSchemaOptions;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;

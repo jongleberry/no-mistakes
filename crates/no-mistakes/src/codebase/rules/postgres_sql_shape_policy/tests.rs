@@ -1,7 +1,4 @@
 use super::*;
-use no_mistakes_postgres_rules::sql_shape_policy::{
-    CONSTANT_MATERIALIZED_CTE, COUNT_BOOLEAN_EXPRESSION, NOOP_UPSERT, SELF_ASSIGNMENT_UPDATE,
-};
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,

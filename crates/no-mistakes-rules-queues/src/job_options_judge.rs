@@ -4,6 +4,8 @@ use super::retention;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+const RETENTION_DEFAULT_OPEN: &str =
+    "unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known";
 const CALL_OPEN: &str =
     "job options were not judged because the options object is not statically known";
 const DEFAULTS_OPEN: &str =
@@ -40,7 +42,16 @@ pub(crate) fn judge_into_facts(
             });
         let retention_policy = file.unbounded_job_retention.as_ref();
         if let Some(retention_policy) = retention_policy {
-            for note in retention::judge_file_defaults(path, file, retention_policy, &allowance) {
+            let warn = |line| {
+                notes.push(Note {
+                    path: path.clone(),
+                    line,
+                    body: NoteBody::Abstention(RETENTION_DEFAULT_OPEN),
+                });
+            };
+            for note in
+                retention::judge_file_defaults(path, file, retention_policy, &allowance, warn)
+            {
                 notes.push(Note {
                     path: note.path,
                     line: note.finding.line,

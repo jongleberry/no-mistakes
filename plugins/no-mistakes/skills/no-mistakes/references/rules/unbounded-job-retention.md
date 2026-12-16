@@ -26,7 +26,9 @@ and aggregate `no-mistakes check` report `unbounded-job-retention` for:
 `count` or `age` counts as bounded. A later unknown spread can overwrite either
 key. For example, `{ count: 100, ...options }` leaves the bound uncertain,
 while `{ ...options, count: 100 }` establishes it. A write to a spread object makes its initial values
-uncertain, even when the binding uses `const`. The check emits a not-judged warning at the producer
+uncertain, even when the binding uses `const`. The check warns at the queue
+constructor when a required default is uncertain, even if producers supply
+their own bounds. It emits a not-judged warning at the producer
 when a required retention value is unknown or a spread or computed property
 leaves that value uncertain. An explicit value after a spread can still prove
 the retention setting. A producer on a locally constructed queue reports

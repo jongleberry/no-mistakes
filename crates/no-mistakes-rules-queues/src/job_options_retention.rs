@@ -27,6 +27,7 @@ pub(super) fn judge_file_defaults(
     file: &FileFacts,
     policy: &UnboundedRetentionPolicy,
     allow: &Allowance,
+    mut on_unknown: impl FnMut(usize),
 ) -> Vec<RetentionNote> {
     let mut out = Vec::new();
     for defaults in &file.queue_defaults {
@@ -38,8 +39,9 @@ pub(super) fn judge_file_defaults(
                 None => defaults.evidence.open,
                 _ => false,
             })
+            && !allow.abstains()
         {
-            allow.abstains();
+            on_unknown(defaults.line);
         }
         let queue_name = resolved_default_queue_name(file, defaults);
         let false_keys = policy

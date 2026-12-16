@@ -1,7 +1,7 @@
-use super::{Path, Options, Result, BaseDir, PathBuf};
-use crate::codebase::ts_resolver::{is_within, normalize_path};
-use crate::codebase::ts_source::relative_slash_path;
+use super::{BaseDir, Options, Path, Result};
 use globset::Glob;
+use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_ts_analysis::ts_resolver::{is_within, normalize_path};
 
 pub(super) fn reference_exists(
     root: &Path,
@@ -29,21 +29,6 @@ pub(super) fn reference_exists(
         return Ok(rel_files.iter().any(|rel| matcher.is_match(rel)));
     }
     Ok(false)
-}
-
-pub(super) fn existence_candidates(
-    all_files: &[PathBuf],
-    target_roots: &[PathBuf],
-) -> Vec<PathBuf> {
-    all_files
-        .iter()
-        .filter(|path| {
-            target_roots
-                .iter()
-                .any(|rule_root| path.starts_with(rule_root))
-        })
-        .cloned()
-        .collect()
 }
 
 fn tracked_reference_exists(root: &Path, target: &Path, rel_files: &[String]) -> bool {

@@ -4,7 +4,7 @@ use super::types::is_optional_glob;
 use super::types::{Extracted, PathMatch};
 use serde_yaml::Value;
 
-pub(crate) fn matches_preset(preset: &str, filename: &str, rel: &str) -> bool {
+pub fn matches_preset(preset: &str, filename: &str, rel: &str) -> bool {
     match preset {
         "oxlintrc" => filename == ".oxlintrc.json" || filename == ".oxlintrc.jsonc",
         "knip" => filename == "knip.json" || filename == "knip.jsonc",
@@ -36,7 +36,7 @@ fn is_no_mistakes_config_path(rel: &str) -> bool {
         && supported_extension
 }
 
-pub(crate) fn is_supported_preset(preset: &str) -> bool {
+pub fn is_supported_preset(preset: &str) -> bool {
     matches!(
         preset,
         "oxlintrc"
@@ -50,7 +50,7 @@ pub(crate) fn is_supported_preset(preset: &str) -> bool {
     )
 }
 
-pub(crate) fn extract(preset: &str, value: &Value) -> Vec<Extracted> {
+pub fn extract(preset: &str, value: &Value) -> Vec<Extracted> {
     match preset {
         "oxlintrc" => oxlint::extract(value),
         "knip" => knip(value),

@@ -1,6 +1,6 @@
 use super::super::BaseDir;
 
-pub(crate) enum PathMatch {
+pub enum PathMatch {
     Path,
     PathOrGlob,
     RepositoryFileGlob,
@@ -8,15 +8,19 @@ pub(crate) enum PathMatch {
 
 impl From<bool> for PathMatch {
     fn from(allow_globs: bool) -> Self {
-        if allow_globs { Self::PathOrGlob } else { Self::Path }
+        if allow_globs {
+            Self::PathOrGlob
+        } else {
+            Self::Path
+        }
     }
 }
 
-pub(crate) struct Extracted {
-    pub(crate) field: String,
-    pub(crate) value: String,
-    pub(crate) matching: PathMatch,
-    pub(crate) base_dir: BaseDir,
+pub struct Extracted {
+    pub field: String,
+    pub value: String,
+    pub matching: PathMatch,
+    pub base_dir: BaseDir,
 }
 
 pub(super) fn is_optional_glob(value: &str) -> bool {

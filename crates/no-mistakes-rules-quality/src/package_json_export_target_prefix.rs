@@ -2,14 +2,18 @@ use no_mistakes_rule_kernel::{finding::RuleFinding, validate_options::ConfigPath
 use serde_json::Value;
 pub const RULE_ID: &str = "package-json-export-target-prefix";
 
+#[derive(Default, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Options {}
+
 pub fn check(
-    file: String,
+    file: &str,
     manifest: &Value,
     mut line_at: impl FnMut(&ConfigPath) -> Option<usize>,
 ) -> Vec<RuleFinding> {
     let Some(manifest) = manifest.as_object() else {
         return vec![finding(
-            &file,
+            file,
             1,
             "unanalyzable".into(),
             format!("{file}: cannot verify package export targets. Replace the top-level JSON value with a package manifest object."),
@@ -42,7 +46,7 @@ pub fn check(
                     "{file}:{line}: Node.js does not accept a boolean or number at {pointer}. Use a package-relative string or null to block the export."
                 ),
             };
-            finding(&file, line, pointer, message)
+            finding(file, line, pointer, message)
         })
         .collect()
 }
@@ -92,3 +96,6 @@ pub fn finding(file: &str, line: usize, target: String, message: String) -> Rule
         uncovered_lines: Vec::new(),
     }
 }
+
+#[cfg(test)]
+mod tests;

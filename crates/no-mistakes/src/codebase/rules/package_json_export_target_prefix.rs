@@ -6,16 +6,12 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::package_json_export_target_prefix::{check as evaluate, finding};
 use rayon::prelude::*;
-use serde::Deserialize;
 
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_rules_quality::package_json_export_target_prefix::RULE_ID;
 
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(in crate::codebase::rules) struct Options {}
-
+pub(crate) use no_mistakes_rules_quality::package_json_export_target_prefix::Options;
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::check_sourced_standalone(root, config, check_with_files)
 }
@@ -69,7 +65,7 @@ fn check_manifest(root: &Path, path: &Path, sources: &SourceStore) -> Vec<RuleFi
         }
     };
     let locations = std::cell::OnceCell::new();
-    evaluate(file, &manifest, |key| {
+    evaluate(&file, &manifest, |key| {
         locations
             .get_or_init(|| sources.config_locations(path))
             .as_ref()?

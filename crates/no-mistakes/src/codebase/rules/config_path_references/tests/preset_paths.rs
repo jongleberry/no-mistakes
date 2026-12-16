@@ -23,7 +23,11 @@ fn no_mistakes_preset_matches_container_policy_dockerfile_globs() {
     let root = case_root("no-mistakes-dockerfile-glob-parity");
     let files = listed(
         &root,
-        &[".no-mistakes.yml", "docker/Dockerfile.a", "docker/Dockerfile"],
+        &[
+            ".no-mistakes.yml",
+            "docker/Dockerfile.a",
+            "docker/Dockerfile",
+        ],
     );
     let config: NoMistakesConfig =
         serde_yaml::from_str(&std::fs::read_to_string(&files[0]).unwrap()).unwrap();
@@ -32,10 +36,9 @@ fn no_mistakes_preset_matches_container_policy_dockerfile_globs() {
     assert_eq!(path_findings.len(), 1, "{path_findings:?}");
     assert_eq!(path_findings[0].target.as_deref(), Some("docker"));
 
-    let policy_findings = crate::codebase::rules::container_image_policy::check_with_files(
-        &root, &config, &files,
-    )
-    .unwrap();
+    let policy_findings =
+        crate::codebase::rules::container_image_policy::check_with_files(&root, &config, &files)
+            .unwrap();
     assert_eq!(policy_findings.len(), 1, "{policy_findings:?}");
     assert_eq!(policy_findings[0].file, "docker/Dockerfile.a");
 }
@@ -187,84 +190,4 @@ fn preset_scanning_surfaces_parse_and_glob_errors() {
         std::slice::from_ref(&no_mistakes_path),
     )
     .is_err());
-}
-
-#[test]
-fn extract_covers_optional_and_empty_preset_shapes() {
-    let knip: serde_yaml::Value = serde_yaml::from_str(
-        r#"
-workspaces:
-  ".":
-    entry: ["src/index.ts", "!src/generated.ts", "**/node_modules/**"]
-  1: { entry: skipped }
-"#,
-    )
-    .unwrap();
-    let knip_refs: Vec<_> = presets::extract("knip", &knip)
-        .into_iter()
-        .map(|extracted| extracted.value)
-        .collect();
-    assert_eq!(knip_refs, vec!["src/index.ts".to_string()]);
-
-    let empty: serde_yaml::Value = serde_yaml::from_str("updates: []").unwrap();
-    assert!(presets::extract("dependabot", &empty).is_empty());
-    assert!(presets::extract("unknown", &empty).is_empty());
-    assert!(presets::extract("coverage-rules", &empty).is_empty());
-    assert!(presets::extract("knip", &empty).is_empty());
-
-    let coverage: serde_yaml::Value = serde_yaml::from_str(
-        r#"
-rules:
-  - paths: src/**/*.ts
-  - paths: "!vendor/**"
-  - paths: { nested: true }
-"#,
-    )
-    .unwrap();
-    let coverage_refs: Vec<_> = presets::extract("coverage-rules", &coverage)
-        .into_iter()
-        .map(|extracted| extracted.value)
-        .collect();
-    assert_eq!(coverage_refs, vec!["src/**/*.ts".to_string()]);
-
-    assert!(presets::matches_preset(
-        "oxlintrc",
-        ".oxlintrc.json",
-        "pkg/.oxlintrc.json"
-    ));
-    assert!(!presets::matches_preset(
-        "dependabot",
-        "dependabot.yml",
-        "dependabot.yml"
-    ));
-    assert!(presets::matches_preset(
-        "no-mistakes",
-        ".no-mistakes.yml",
-        ".no-mistakes.yml"
-    ));
-    for path in [
-        ".no-mistakes/rules/base.yml",
-        ".no-mistakes/tests/vitest/base.yaml",
-        ".no-mistakes/checks/paths.json",
-        ".no-mistakes/effects/workers.jsonc",
-        ".no-mistakes.json",
-        ".no-mistakes.jsonc",
-    ] {
-        assert!(presets::matches_preset("no-mistakes", path, path), "{path}");
-    }
-    for path in [
-        "packages/.no-mistakes/rules/base.yml",
-        ".no-mistakes/rules/README.md",
-        ".no-mistakes/rules/base.toml",
-    ] {
-        assert!(
-            !presets::matches_preset("no-mistakes", path, path),
-            "{path}"
-        );
-    }
-    assert!(!presets::matches_preset(
-        "no-mistakes",
-        ".no-mistakes.yml",
-        "packages/app/.no-mistakes.yml"
-    ));
 }

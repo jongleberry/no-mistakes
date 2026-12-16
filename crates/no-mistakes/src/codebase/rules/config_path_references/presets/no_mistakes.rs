@@ -1,7 +1,7 @@
-use super::super::BaseDir;
-use super::types::{Extracted, PathMatch};
 use crate::codebase::rules::no_mistakes_config::paths::{self, Kind};
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rules_quality::config_path_references::presets::{Extracted, PathMatch};
+use no_mistakes_rules_quality::config_path_references::BaseDir;
 use std::path::Path;
 
 pub(super) fn reports_reference(

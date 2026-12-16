@@ -3,7 +3,7 @@ use super::types::{Extracted, PathMatch};
 use regex::Regex;
 use serde_yaml::Value;
 
-pub(crate) fn workspace_filters(document: &Value) -> Vec<Extracted> {
+pub fn workspace_filters(document: &Value) -> Vec<Extracted> {
     run_scripts(document)
         .into_iter()
         .flat_map(workspace_filters_in_script)

@@ -1,20 +1,14 @@
-use super::references::reference_exists;
 use super::{Options, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::config::v2::NoMistakesConfig;
-use anyhow::Result;
-use std::path::{Path, PathBuf};
-
-mod extract;
+use no_mistakes_rules_quality::config_path_references::presets::{
+    extract, matches_preset, push_missing, workspace_filters,
+};
 mod no_mistakes;
-mod oxlint;
-mod pnpm;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-mod types;
-
-pub(crate) use extract::{extract, is_supported_preset, matches_preset};
-use types::{Extracted, PathMatch};
+use crate::config::v2::NoMistakesConfig;
+use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::{Path, PathBuf};
 
 struct ScanContext<'a> {
     root: &'a Path,
@@ -100,7 +94,7 @@ fn scan_file(
                 return Ok(());
             }
         };
-        for extracted in pnpm::workspace_filters(&value) {
+        for extracted in workspace_filters(&value) {
             push_missing(
                 context.root,
                 path,
@@ -146,44 +140,6 @@ fn scan_file(
                 extracted,
             )?;
         }
-    }
-    Ok(())
-}
-
-fn push_missing(
-    root: &Path,
-    path: &Path,
-    rel: &str,
-    rel_files: &[String],
-    findings: &mut Vec<RuleFinding>,
-    extracted: Extracted,
-) -> Result<()> {
-    let opts = Options {
-        allow_globs: matches!(extracted.matching, PathMatch::PathOrGlob),
-        base_dir: extracted.base_dir,
-        ..Default::default()
-    };
-    let exists = if matches!(extracted.matching, PathMatch::RepositoryFileGlob) {
-        let matcher = no_mistakes_rule_kernel::validate_options::repository_glob(&extracted.value)?
-            .compile_matcher();
-        rel_files.iter().any(|rel| matcher.is_match(rel))
-    } else {
-        reference_exists(root, path, &opts, &extracted.value, rel_files)?
-    };
-    if !exists {
-        findings.push(RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: rel.to_string(),
-            line: 1,
-            message: format!(
-                "{rel}: config path `{}` from `{}` does not exist",
-                extracted.value, extracted.field
-            ),
-            import: None,
-            target: Some(extracted.value),
-        });
     }
     Ok(())
 }

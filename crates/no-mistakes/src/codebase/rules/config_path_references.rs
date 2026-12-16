@@ -1,35 +1,12 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use serde::Deserialize;
-use serde_yaml::Value;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::config_path_references::check_keys;
+pub(crate) use no_mistakes_rules_quality::config_path_references::Options;
+pub use no_mistakes_rules_quality::config_path_references::RULE_ID;
 use std::path::{Path, PathBuf};
-
-pub const RULE_ID: &str = "config-path-references";
-
 mod presets;
-mod references;
-use references::{existence_candidates, reference_exists};
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) files: Vec<String>,
-    pub(crate) keys: Vec<String>,
-    pub(crate) base_dir: BaseDir,
-    pub(crate) allow_globs: bool,
-    pub(crate) presets: Vec<String>,
-}
-
-#[derive(Clone, Copy, Deserialize, Default, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub(crate) enum BaseDir {
-    #[default]
-    ConfigFile,
-    Root,
-}
-
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -70,25 +47,16 @@ pub(crate) fn check_with_files_and_sources(
     })
 }
 
-impl Options {
-    pub(in crate::codebase::rules) fn validate(&self) -> Result<()> {
-        let unknown: Vec<_> = self
-            .presets
-            .iter()
-            .filter(|preset| !presets::is_supported_preset(preset))
-            .collect();
-        if unknown.is_empty() {
-            return Ok(());
-        }
-        anyhow::bail!(
-            "config-path-references: unsupported preset(s): {}; supported presets: oxlintrc, knip, dependabot, sgconfig, syncpack, coverage-rules, pnpm-workspace-filters, no-mistakes",
-            unknown
-                .into_iter()
-                .map(String::as_str)
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-    }
+fn existence_candidates(all_files: &[PathBuf], target_roots: &[PathBuf]) -> Vec<PathBuf> {
+    all_files
+        .iter()
+        .filter(|path| {
+            target_roots
+                .iter()
+                .any(|rule_root| path.starts_with(rule_root))
+        })
+        .cloned()
+        .collect()
 }
 
 fn scan(
@@ -123,13 +91,7 @@ fn scan(
                 continue;
             }
         };
-        for key in &opts.keys {
-            for reference in values_at_key(&value, key) {
-                if !reference_exists(root, path, opts, &reference, &rel_files)? {
-                    findings.push(missing_finding(&rel, &reference, key));
-                }
-            }
-        }
+        check_keys(root, path, &rel, opts, &value, &rel_files, &mut findings)?;
     }
     presets::scan(
         root,
@@ -154,36 +116,6 @@ fn parse_finding(rel: &str, error: String) -> RuleFinding {
         message: format!("{rel}: {error}"),
         import: None,
         target: None,
-    }
-}
-
-fn missing_finding(rel: &str, reference: &str, key: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: rel.to_string(),
-        line: 1,
-        message: format!("{rel}: config path `{reference}` from `{key}` does not exist"),
-        import: None,
-        target: Some(reference.to_string()),
-    }
-}
-
-fn values_at_key(value: &Value, key: &str) -> Vec<String> {
-    let Some(value) = key
-        .split('.')
-        .try_fold(value, |current, part| current.get(part))
-    else {
-        return Vec::new();
-    };
-    match value {
-        Value::String(value) => vec![value.clone()],
-        Value::Sequence(values) => values
-            .iter()
-            .filter_map(|value| value.as_str().map(str::to_string))
-            .collect(),
-        _ => Vec::new(),
     }
 }
 

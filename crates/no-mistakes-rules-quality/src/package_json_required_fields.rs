@@ -17,8 +17,18 @@ pub struct Options {
     pub main_when_file_exists: Option<String>,
 }
 
+impl Options {
+    pub fn has_requirements(&self) -> bool {
+        !(self.private.is_none()
+            && self.type_value.is_none()
+            && self.license.is_none()
+            && !self.require_scoped_name
+            && self.main_when_file_exists.is_none())
+    }
+}
+
 pub fn check_package(
-    rel: String,
+    rel: &str,
     path: &Path,
     files: &[PathBuf],
     opts: &Options,
@@ -43,7 +53,7 @@ pub fn check_package(
     };
     if raw_name && !suppressed {
         findings.push(finding(
-            &rel,
+            rel,
             format!("{rel}: package name \"{name}\" must be scoped (start with @)."),
             "name",
         ));
@@ -51,7 +61,7 @@ pub fn check_package(
     if let Some(expected) = opts.private {
         if json.get("private").and_then(Value::as_bool) != Some(expected) {
             findings.push(finding(
-                &rel,
+                rel,
                 format!("{rel}: must declare \"private\": {expected}."),
                 "private",
             ));
@@ -60,7 +70,7 @@ pub fn check_package(
     if let Some(expected) = &opts.type_value {
         if json.get("type").and_then(Value::as_str) != Some(expected.as_str()) {
             findings.push(finding(
-                &rel,
+                rel,
                 format!("{rel}: must declare \"type\": \"{expected}\"."),
                 "type",
             ));
@@ -69,7 +79,7 @@ pub fn check_package(
     if let Some(expected) = &opts.license {
         if json.get("license").and_then(Value::as_str) != Some(expected.as_str()) {
             findings.push(finding(
-                &rel,
+                rel,
                 format!("{rel}: must declare \"license\": \"{expected}\"."),
                 "license",
             ));
@@ -80,7 +90,7 @@ pub fn check_package(
             && json.get("main").and_then(Value::as_str) != Some(main_file.as_str())
         {
             findings.push(finding(
-                &rel,
+                rel,
                 format!(
                     "{rel}: must declare \"main\": \"{main_file}\" because {main_file} exists in the package directory."
                 ),
@@ -109,3 +119,6 @@ pub fn finding(rel: &str, message: String, target: &str) -> RuleFinding {
         target: Some(target.to_string()),
     }
 }
+
+#[cfg(test)]
+mod tests;

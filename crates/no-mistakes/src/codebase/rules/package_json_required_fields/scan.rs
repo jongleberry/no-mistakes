@@ -13,12 +13,7 @@ pub(super) fn scan(
     audit: Option<&super::ExceptionAudit>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    if opts.private.is_none()
-        && opts.type_value.is_none()
-        && opts.license.is_none()
-        && !opts.require_scoped_name
-        && opts.main_when_file_exists.is_none()
-    {
+    if !opts.has_requirements() {
         return findings;
     }
     for path in manifests {
@@ -41,7 +36,7 @@ pub(super) fn scan(
             audit.checked(path);
         }
         findings.extend(check_package(
-            rel,
+            &rel,
             path,
             all_files,
             opts,

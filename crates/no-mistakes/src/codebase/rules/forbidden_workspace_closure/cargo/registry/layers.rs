@@ -42,7 +42,7 @@ pub(in super::super) fn load(
 ) -> Result<CargoConfig> {
     match load_merged(root, workspace, sources) {
         Ok(config) => Ok(config),
-        Err(error) if error.is::<std::io::Error>() => Ok(CargoConfig {
+        Err(error) if error.is::<std::sync::Arc<std::io::Error>>() => Ok(CargoConfig {
             unreadable: true,
             ..Default::default()
         }),
@@ -75,6 +75,12 @@ impl Layers {
         depth: usize,
     ) -> Result<()> {
         anyhow::ensure!(depth < 8, "Cargo include depth exceeded");
+        // An invalid layer must fail even when a later include or inline
+        // table would overwrite the offending key.
+        if !config.patch.is_empty() {
+            let _: BTreeMap<String, super::edges::Specs> =
+                toml::Value::Table(config.patch.clone()).try_into()?;
+        }
         for value in config.include {
             let (include, optional) = match value {
                 Include::Required(path) => (path, false),

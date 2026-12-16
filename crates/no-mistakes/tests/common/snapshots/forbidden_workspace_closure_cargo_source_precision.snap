@@ -114,6 +114,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "invalid-parent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: incomplete Cargo closure: unreadable Cargo config",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "local-invalid": {
     "exitCode": 1,
     "report": {
@@ -135,6 +155,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "local-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 7,
+          "message": "forbidden-workspace-closure: incomplete Cargo closure: unreadable Cargo config",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "cargo:"
+        },
+        {
+          "file": "public-patch/Cargo.toml",
+          "import": "public-patch -> forbidden",
+          "line": 1,
+          "message": "public-patch reaches forbidden package 'forbidden' through Cargo dependency chain: public-patch -> forbidden. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "forbidden"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "local-unreadable": {
     "exitCode": 1,
     "report": {
       "advisories": [],

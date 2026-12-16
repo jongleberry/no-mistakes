@@ -1,0 +1,8 @@
+[package]
+name = "public-patch"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+patched-public = { version = "1" }
+forbidden = { path = "../forbidden" }

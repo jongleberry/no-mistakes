@@ -1,0 +1,3 @@
+include = ["parent.toml"]
+[patch.crates-io.helper]
+git = "https://example.invalid/helper"

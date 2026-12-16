@@ -367,6 +367,8 @@ fn forbidden_workspace_closure_cargo_source_precision() {
         "config-include-failure",
         "local-missing",
         "local-invalid",
+        "invalid-parent",
+        "local-unreadable",
         "external-include",
         "split",
         "registry-patch",

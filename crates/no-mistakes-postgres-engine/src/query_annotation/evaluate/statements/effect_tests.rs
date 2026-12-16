@@ -111,3 +111,46 @@ fn invalidation_without_builder_ids_preserves_shared_binding_snapshots() {
     assert!(matches!(snapshot["builder"], Value::Prefix(_, _, Some(7))));
     assert!(evaluator.invalidated_builders.contains(&7));
 }
+
+#[test]
+fn exhausted_scope_keeps_only_live_callbacks_once_across_array_cycles() {
+    use crate::{query_annotation, EmbeddedSqlOptions};
+    use std::sync::Arc;
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/query-annotation/failed-scope.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let options = EmbeddedSqlOptions::configured("@app/db", &[]);
+    let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+        query_annotation::collect(program, &source, &options)
+    })
+    .unwrap();
+    let Expr::Function(function) = &facts.globals["callback"] else {
+        panic!("expected a callback binding");
+    };
+    let owner = Arc::new(path);
+    let callback = Value::Function(Arc::clone(function), Arc::clone(&owner), 0);
+    let files = FxHashMap::default();
+    let mut evaluator = evaluator(&files, FxHashMap::default());
+    evaluator.argument_objects.insert(
+        7,
+        vec![
+            Value::Array(7),
+            Value::Object(vec![callback.clone(), Value::Unknown].into()),
+            callback,
+        ],
+    );
+    evaluator.definite_deleted_argument_slots.insert((7, 2));
+    let result =
+        evaluator.failed_scope_value(Value::Array(7), &Value::Unknown, 0, &mut Default::default());
+    let Value::References(callbacks) = result else {
+        panic!("expected retained callback references");
+    };
+    let [Value::Function(retained, path, 0)] = callbacks.as_slice() else {
+        panic!("expected only the live callback with its captured scope");
+    };
+    assert_eq!(path, &owner);
+    assert_eq!(retained.start, function.start);
+    assert!(!retained.supported);
+    assert!(function.supported);
+}

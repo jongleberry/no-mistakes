@@ -1,4 +1,8 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+pub(in crate::tests) fn dependency_selection_edge_admissible(kind: EdgeKind) -> bool {
+    !matches!(kind, EdgeKind::SymbolImportUnknown | EdgeKind::RustMod)
+}
+
 pub(super) fn bfs_path_find_set(
     graph: &DepGraph,
     start: &NodeId,
@@ -25,11 +29,7 @@ pub(super) fn bfs_path_find_set(
         }
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
-                if !matches!(
-                    *kind,
-                    EdgeKind::SymbolImportUnknown | EdgeKind::RustMod
-                ) && !visited.contains(neighbor)
-                {
+                if dependency_selection_edge_admissible(*kind) && !visited.contains(neighbor) {
                     visited.insert(neighbor.clone());
                     parents.insert(neighbor.clone(), (current.clone(), *kind));
                     queue.push_back(neighbor.clone());

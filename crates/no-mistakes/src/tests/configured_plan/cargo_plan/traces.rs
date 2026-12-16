@@ -1,4 +1,5 @@
 use super::{CargoPlanView, SelectedTest};
+use crate::tests::configured_plan_candidates::dependency_selection_edge_admissible;
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
@@ -38,7 +39,7 @@ pub(super) fn collect_traced_changed_files(
                         &resolve(&reason.changed_file),
                         computed,
                         graph,
-                        targets,
+                        &view.candidate_test_set,
                     )
                 {
                     continue;
@@ -68,7 +69,7 @@ pub(super) fn collect_traced_changed_files(
                             &resolve(&reason.changed_file),
                             readers,
                             graph,
-                            targets,
+                            &view.candidate_test_set,
                         ))
                 {
                     continue;
@@ -85,7 +86,7 @@ fn confirmed_reachability(
     fixture: &Path,
     possible_readers: &crate::fx::PathSet,
     graph: &DepGraph,
-    targets: &BTreeMap<PathBuf, Vec<crate::codebase::test_discovery::TestExecutionTarget>>,
+    test_candidates: &HashSet<PathBuf>,
 ) -> bool {
     if let Some(value) = cache.get(fixture) {
         return *value;
@@ -99,7 +100,7 @@ fn confirmed_reachability(
         if depth > 0
             && node
                 .as_file()
-                .is_some_and(|path| targets.get(path).is_some_and(|targets| !targets.is_empty()))
+                .is_some_and(|path| test_candidates.contains(path))
         {
             reaches = true;
             break;
@@ -108,6 +109,9 @@ fn confirmed_reachability(
             continue;
         };
         for (neighbor, kind) in neighbors {
+            if !dependency_selection_edge_admissible(*kind) {
+                continue;
+            }
             if *kind == EdgeKind::Resource
                 && (depth > 0
                     || neighbor

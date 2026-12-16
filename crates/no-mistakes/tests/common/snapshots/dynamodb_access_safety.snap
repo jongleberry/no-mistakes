@@ -44,8 +44,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unbounded-paginator"
         },
         {
+          "file": "src/bindings.rs",
+          "line": 38,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).limit(1).send().await.unwrap();",
+          "target": "per-row-read"
+        },
+        {
           "file": "src/exits.ts",
-          "line": 17,
+          "line": 18,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
@@ -53,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exits.ts",
-          "line": 17,
+          "line": 18,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
@@ -61,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exits.ts",
-          "line": 25,
+          "line": 26,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
@@ -69,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/exits.ts",
-          "line": 25,
+          "line": 26,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",

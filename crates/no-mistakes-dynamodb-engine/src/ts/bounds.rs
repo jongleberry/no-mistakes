@@ -100,33 +100,3 @@ fn counted(test: &Expression<'_>, update: &Expression<'_>) -> bool {
             Expression::NumericLiteral(_) | Expression::Identifier(_)
         )
 }
-
-// Only the straight-line suffix before an exit is guaranteed not to carry a
-// value forward. An earlier branch may continue before the final break.
-pub(super) fn visit_block<'a>(flow: &mut FlowIndex, block: &oxc_ast::ast::BlockStatement<'a>) {
-    use oxc_ast_visit::Visit;
-    let terminal = flow.terminal;
-    let mut suffix = block.body.len();
-    if block
-        .body
-        .last()
-        .is_some_and(|last| exits(last, flow.switch_loop != flow.current))
-    {
-        suffix -= 1;
-        while suffix > 0
-            && matches!(
-                block.body[suffix - 1],
-                Statement::ExpressionStatement(_) | Statement::VariableDeclaration(_)
-            )
-        {
-            suffix -= 1;
-        }
-    }
-    for (index, statement) in block.body.iter().enumerate() {
-        if index == suffix {
-            flow.terminal = flow.current;
-        }
-        flow.visit_statement(statement);
-    }
-    flow.terminal = terminal;
-}

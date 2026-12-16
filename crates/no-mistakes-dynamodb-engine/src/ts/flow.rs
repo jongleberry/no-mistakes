@@ -34,8 +34,16 @@ impl<'a> Visit<'a> for FlowIndex {
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.push();
-        super::bounds::visit_block(self, block);
+        let exits = block
+            .body
+            .last()
+            .is_some_and(|last| super::bounds::exits(last, self.switch_loop != self.current));
+        self.with_exit(exits, |flow| walk::walk_block_statement(flow, block));
         self.pop();
+    }
+
+    fn visit_continue_statement(&mut self, _: &oxc_ast::ast::ContinueStatement<'a>) {
+        self.carry_pending();
     }
 
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {

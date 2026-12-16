@@ -39,7 +39,8 @@ pub(crate) struct FlowIndex {
     pub calls: FxHashMap<usize, Response>,
     pub loops: FxHashMap<usize, Loop>,
     pub current: Option<usize>,
-    pub terminal: Option<usize>,
+    terminal: Option<usize>,
+    pending: Vec<(String, Binding)>,
     pub switch_loop: Option<usize>,
     declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
@@ -97,10 +98,45 @@ impl FlowIndex {
         Binding::field(key, field)
     }
 
+    // A block ending in return/break cannot carry a copy unless an earlier
+    // continue bypasses that exit. Keep nested loops' pending copies separate.
+    pub fn with_exit(&mut self, exits: bool, walk: impl FnOnce(&mut Self)) {
+        let outer = self.terminal;
+        let mut saved = Vec::new();
+        if exits {
+            self.terminal = self.current;
+        }
+        if outer != self.terminal {
+            saved = std::mem::take(&mut self.pending);
+        }
+        let start = self.pending.len();
+        walk(self);
+        if exits {
+            self.pending.truncate(start);
+        }
+        if outer != self.terminal {
+            self.pending = saved;
+            self.terminal = outer;
+        }
+    }
+
+    pub fn carry_pending(&mut self) {
+        if self.current == self.terminal {
+            for (target, value) in std::mem::take(&mut self.pending) {
+                self.record_copy(&target, value);
+            }
+        }
+    }
+
     pub fn copy_field(&mut self, target: &str, value: Binding) {
         if self.current.is_some() && self.current == self.terminal {
-            return;
+            self.pending.push((target.to_string(), value));
+        } else {
+            self.record_copy(target, value);
         }
+    }
+
+    fn record_copy(&mut self, target: &str, value: Binding) {
         match value {
             Binding::Token(key) => {
                 self.calls
@@ -131,32 +167,6 @@ impl FlowIndex {
         let request = self.request(name);
         if let Some(scope) = self.active() {
             scope.writes.insert(request);
-        }
-    }
-}
-
-impl Response {
-    pub fn subset_retry(&self) -> bool {
-        matches!(self.requests.as_slice(), [Some(id)] if self.subset.contains(id))
-    }
-
-    pub fn unchanged(&self, scope: &Loop) -> bool {
-        self.fixed_request
-            || (!self.requests.is_empty()
-                && self
-                    .requests
-                    .iter()
-                    .all(|item| item.as_ref().is_some_and(|id| !scope.writes.contains(id))))
-    }
-
-    pub fn observe(&mut self, field: &str) {
-        match field {
-            "Items" | "items" => self.items = true,
-            "LastEvaluatedKey" | "last_evaluated_key" => self.token = true,
-            "UnprocessedKeys" | "UnprocessedItems" | "unprocessed_keys" | "unprocessed_items" => {
-                self.unprocessed = true
-            }
-            _ => {}
         }
     }
 }

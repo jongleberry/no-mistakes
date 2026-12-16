@@ -7,6 +7,7 @@ export async function firstPage(keys, cursor) {
     const next = page.LastEvaluatedKey;
     if (page.Items?.length) {
       cursor = next;
+      if (cursor) console.debug(cursor);
       return { key, items: page.Items, cursor };
     }
   }

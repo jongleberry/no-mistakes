@@ -114,6 +114,7 @@ impl<'a> Visit<'a> for FlowIndex {
                     _ => {}
                 }
             }
+            Expr::Continue(_) => self.carry_pending(),
             Expr::Closure(_) => self.current = None,
             Expr::If(i) => {
                 if let Some(scope) = self.active() {

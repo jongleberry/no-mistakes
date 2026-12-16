@@ -32,3 +32,14 @@ async fn continue_pages(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) {
         break;
     }
 }
+
+async fn first_page(client: &aws_sdk_dynamodb::Client, keys: Vec<Key>, mut cursor: Cursor) {
+    for key in keys {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).limit(1).send().await.unwrap();
+        if !page.items().is_empty() {
+            cursor = page.last_evaluated_key().cloned();
+            if cursor.is_some() { log(&cursor); }
+            return (page.items(), cursor);
+        }
+    }
+}

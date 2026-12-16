@@ -97,3 +97,29 @@ fn retry(scope: &Loop) -> Retry {
         Retry::BoundedImmediate
     }
 }
+
+impl Response {
+    pub fn subset_retry(&self) -> bool {
+        matches!(self.requests.as_slice(), [Some(id)] if self.subset.contains(id))
+    }
+
+    pub fn unchanged(&self, scope: &Loop) -> bool {
+        self.fixed_request
+            || (!self.requests.is_empty()
+                && self
+                    .requests
+                    .iter()
+                    .all(|item| item.as_ref().is_some_and(|id| !scope.writes.contains(id))))
+    }
+
+    pub fn observe(&mut self, field: &str) {
+        match field {
+            "Items" | "items" => self.items = true,
+            "LastEvaluatedKey" | "last_evaluated_key" => self.token = true,
+            "UnprocessedKeys" | "UnprocessedItems" | "unprocessed_keys" | "unprocessed_items" => {
+                self.unprocessed = true
+            }
+            _ => {}
+        }
+    }
+}

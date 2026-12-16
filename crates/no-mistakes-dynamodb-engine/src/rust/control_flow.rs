@@ -109,28 +109,10 @@ pub(super) fn bind_match(flow: &mut FlowIndex, pat: &syn::Pat, expr: &Expr) {
 }
 
 pub(super) fn statements(flow: &mut FlowIndex, block: &syn::Block) {
-    use syn::{visit::Visit, Stmt};
-    let terminal = flow.terminal;
-    let mut suffix = block.stmts.len();
-    if matches!(
+    use syn::Stmt;
+    let exits = matches!(
         block.stmts.last(),
         Some(Stmt::Expr(Expr::Return(_) | Expr::Break(_), _))
-    ) {
-        suffix -= 1;
-        while suffix > 0
-            && matches!(
-                block.stmts[suffix - 1],
-                Stmt::Expr(Expr::Assign(_) | Expr::MethodCall(_) | Expr::Call(_), _)
-            )
-        {
-            suffix -= 1;
-        }
-    }
-    for (index, statement) in block.stmts.iter().enumerate() {
-        if index == suffix {
-            flow.terminal = flow.current;
-        }
-        flow.visit_stmt(statement);
-    }
-    flow.terminal = terminal;
+    );
+    flow.with_exit(exits, |flow| syn::visit::visit_block(flow, block));
 }

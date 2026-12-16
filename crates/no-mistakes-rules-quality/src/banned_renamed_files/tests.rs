@@ -39,8 +39,7 @@ fn invalid_regex_pattern_errors() {
 #[test]
 fn file_with_no_name_component_returns_empty() {
     // A path with no file_name (e.g. the root itself) should return no findings.
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
+    let root = Path::new("/repo");
     let opts = Options {
         scope: None,
         banned_basenames: vec![BannedBasename {
@@ -61,8 +60,7 @@ fn file_with_no_name_component_returns_empty() {
 #[test]
 fn path_with_no_file_name_returns_empty() {
     // On Unix, Path::new("/").file_name() returns None, exercising line 81.
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
+    let root = Path::new("/repo");
     let opts = Options {
         scope: None,
         banned_basenames: vec![BannedBasename {
@@ -77,5 +75,43 @@ fn path_with_no_file_name_returns_empty() {
     assert!(
         findings.is_empty(),
         "path with no file_name should return no findings"
+    );
+}
+
+#[test]
+fn scope_and_extension_precedence_survive_compilation() {
+    let root = Path::new("/repo");
+    let mut opts = opts_regex(r"^jest\.config\.js$");
+    opts.scope = Some("./web/".into());
+    opts.banned_basenames.extend([
+        BannedBasename {
+            name: "webpack.config".into(),
+            match_compound_extensions: true,
+            ..Default::default()
+        },
+        BannedBasename {
+            name: "legacy".into(),
+            scope: Some(".".into()),
+            ..Default::default()
+        },
+    ]);
+    let files = [
+        "web/webpack.config.dev.ts",
+        "web/jest.config.js",
+        "legacy.ts",
+        "jest.config.js",
+        "web/legacy",
+        "web/ignored.js",
+    ]
+    .map(|path| root.join(path));
+    let findings = scan(root, &opts, &files).unwrap();
+    let paths: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
+    assert_eq!(
+        paths,
+        [
+            "legacy.ts",
+            "web/jest.config.js",
+            "web/webpack.config.dev.ts"
+        ]
     );
 }

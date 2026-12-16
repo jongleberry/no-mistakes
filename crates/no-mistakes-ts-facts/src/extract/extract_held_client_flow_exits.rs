@@ -131,14 +131,20 @@ impl Flow<'_> {
         let inherited = super::extract_held_client_block_scopes::inherited_hidden(active);
         // Give each lexical local its own counter. Restore the outer counters
         // before checking hidden aliases, including on abrupt exits.
+        let outer_objects: Vec<_> = locals
+            .iter()
+            .filter_map(|name| self.object_constants.take(*name))
+            .collect();
         let outer: Vec<_> = locals
             .iter()
             .filter_map(|name| self.write_counts.remove_entry(*name))
             .collect();
         let normal = walk(self, active, &mut paths);
         for name in &locals {
+            self.object_constants.remove(*name);
             self.write_counts.remove(*name);
         }
+        self.object_constants.extend(outer_objects);
         self.write_counts.extend(outer);
         self.bindings
             .record(key, &locals, before, &self.out[before..], &inherited);

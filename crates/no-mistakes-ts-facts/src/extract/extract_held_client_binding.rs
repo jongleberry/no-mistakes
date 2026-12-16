@@ -52,7 +52,7 @@ impl Flow<'_> {
     ) {
         let (value, captured) = if matches!(
             crate::syntax_helpers::unwrap_ts_wrappers(init),
-            Expression::SequenceExpression(_)
+            Expression::SequenceExpression(_) | Expression::ArrayExpression(_)
         ) {
             let (value, captured) = self.ordered_expression(init, active, exits);
             extend(active, end);

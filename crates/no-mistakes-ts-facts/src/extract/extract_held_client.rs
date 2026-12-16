@@ -179,6 +179,7 @@ impl ImportCollector {
             track_throws: false,
             replaying_finalizer: false,
             replaying_loop: false,
+            object_constants: Default::default(),
             write_counts: Default::default(),
         };
         flow.list(statements, &mut Vec::new(), &mut Exits::default());

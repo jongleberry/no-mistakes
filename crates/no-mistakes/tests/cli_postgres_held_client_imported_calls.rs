@@ -482,3 +482,12 @@ fn single_case(case: &str) -> serde_json::Value {
     let cases = [(case, root.clone(), root.join(".no-mistakes.yml"))];
     assert_saved_fixture_report(&format!("postgres_held_client_{case}"), &cases, &[], &[])
 }
+
+#[test]
+fn postgres_held_client_guard_paths_json_matches_snapshot() {
+    let reports = single_case("guard_paths");
+    let findings = reports["guard_paths"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 8);
+}

@@ -35,6 +35,7 @@ fn invalidate_expression_writes_clears_names_and_counts_each_write() {
         track_throws: false,
         replaying_finalizer: false,
         replaying_loop: false,
+        object_constants: Default::default(),
         write_counts: FxHashMap::default(),
     };
     let mut active = vec![Hold {

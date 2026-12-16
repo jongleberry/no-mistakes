@@ -18,6 +18,7 @@ pub(super) struct Flow<'a> {
     pub(super) track_throws: bool,
     pub(super) replaying_finalizer: bool,
     pub(super) replaying_loop: bool,
+    pub(super) object_constants: FxHashSet<String>,
     pub(super) write_counts: FxHashMap<String, u32>,
 }
 
@@ -68,7 +69,7 @@ impl Flow<'_> {
     ) -> bool {
         if let Some((name, arguments_may_throw, point)) = release_point(stmt) {
             if let Statement::ExpressionStatement(expr) = stmt {
-                invalidate_expression_writes(&mut self.write_counts, active, &expr.expression);
+                self.release_writes(active, name, &expr.expression);
             }
             // Argument evaluation precedes release and can throw with the checkout held.
             let at = if arguments_may_throw {
@@ -101,6 +102,9 @@ impl Flow<'_> {
             | Statement::BreakStatement(_)
             | Statement::ContinueStatement(_) => {
                 extend(active, stmt.span().end);
+                if let Statement::ThrowStatement(thrown) = stmt {
+                    invalidate_expression_writes(&mut self.write_counts, active, &thrown.argument);
+                }
                 flush(active, self.owner, self.out);
                 exits.add(Exit::from_statement(stmt), active, stmt.span().end);
                 active.clear();
@@ -133,6 +137,16 @@ impl Flow<'_> {
             }
             let end = item.span.end;
             if let Some(init) = &item.init {
+                if decl.kind.is_const()
+                    && matches!(
+                        crate::syntax_helpers::unwrap_ts_wrappers(init),
+                        oxc_ast::ast::Expression::ObjectExpression(_)
+                    )
+                {
+                    if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &item.id {
+                        self.object_constants.insert(id.name.to_string());
+                    }
+                }
                 self.bind_declaration(&item.id, init, active, exits, end);
             } else {
                 extend(active, end);

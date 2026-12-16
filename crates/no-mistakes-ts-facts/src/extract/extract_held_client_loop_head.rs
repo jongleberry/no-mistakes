@@ -62,7 +62,7 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
         body_start: u32,
-    ) {
+    ) -> Vec<Hold> {
         if let Some(decl) = initializer(stmt) {
             self.declaration(active, decl, exits);
         }
@@ -75,13 +75,22 @@ impl Flow<'_> {
                 end = update.span().start;
             }
         }
+        let mut skipped = None;
         if let Some(test) = test_expression(stmt) {
+            if self.false_skips_assignment(test) {
+                skipped = Some(active.clone());
+            }
             self.ordered_expression(test, active, exits);
         }
         if let Some(right) = iterated_expression(stmt) {
             self.ordered_expression(right, active, exits);
         }
         self.cover_until(active, end);
+        let body = super::clone_at(active, body_start);
+        if let Some(before) = skipped {
+            *active = reset_at(before, end);
+        }
+        body
     }
 
     // Assignments append new checkouts, releases retain the remaining order.
@@ -176,3 +185,5 @@ impl Flow<'_> {
 }
 
 include!("extract_held_client_ordered_expression.rs");
+
+include!("extract_held_client_loop_test.rs");

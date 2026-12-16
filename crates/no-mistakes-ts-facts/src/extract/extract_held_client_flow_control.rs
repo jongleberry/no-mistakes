@@ -86,8 +86,7 @@ impl Flow<'_> {
         let end = stmt.span().end;
         let always_enters = matches!(stmt, Statement::DoWhileStatement(_));
         let testless = matches!(stmt, Statement::ForStatement(stmt) if stmt.test.is_none());
-        self.initialize_loop(stmt, active, exits, body.span().start);
-        let mut next = clone_at(active, body.span().start);
+        let mut next = self.initialize_loop(stmt, active, exits, body.span().start);
         let mut paths = Exits::default();
         self.iteration_target(stmt, &mut next, body.span().start);
         let completed = self.one(body, &mut next, &mut paths);

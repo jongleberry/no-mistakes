@@ -46,12 +46,7 @@ pub(super) fn candidates(
     }
 }
 
-pub(super) fn rename(
-    parents: &mut BTreeMap<String, SqlParentLinks>,
-    old: &str,
-    new: &str,
-    history_len: usize,
-) {
+pub(super) fn rename(parents: &mut BTreeMap<String, SqlParentLinks>, old: &str, new: &str) {
     if let Some(links) = parents.remove(old) {
         parents.insert(new.to_owned(), links);
     }
@@ -59,7 +54,6 @@ pub(super) fn rename(
         for edge in &mut links.edges {
             if edge.parent == old {
                 edge.original_parent.get_or_insert_with(|| old.to_owned());
-                edge.parent_renames.push(history_len);
                 edge.parent = new.to_owned();
             }
         }

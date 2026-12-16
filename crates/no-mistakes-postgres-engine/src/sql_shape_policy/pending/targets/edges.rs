@@ -13,7 +13,6 @@ pub(super) struct Links {
 fn endpoint(
     catalog: &SchemaCatalog,
     name: &str,
-    original: Option<&str>,
     edge: &SqlParentEdge,
     defaults: &[String],
     history: &[PendingChange],
@@ -30,25 +29,38 @@ fn endpoint(
         catalog,
         &edge.presence,
         path,
-        original.unwrap_or(name),
+        name,
         history.get(..edge.history_len)?,
         defaults,
     )?;
-    let mut bound = original.unwrap_or(name).to_owned();
-    // A spelling may have moved on another schema's path. Only follow
-    // the paired destination when its source is this exact parent.
-    if original.is_some() {
-        for end in &edge.parent_renames {
-            let (change, prior) = history.get(..*end)?.split_last()?;
-            let rename = change.rename.as_ref()?;
-            if rename.source == bound
-                && binding::binding_at(catalog, change, defaults, prior)? == owner
-            {
-                bound = relation_part_key(&change.table);
-            }
+    Some(format!("{}.{name}", relation_part_key(owner)))
+}
+
+// Replay every table rename between attachment and recursive ALTER. A
+// namesake can move first without changing the original parent's spelling.
+fn parent_at(
+    catalog: &SchemaCatalog,
+    edge: &SqlParentEdge,
+    defaults: &[String],
+    history: &[PendingChange],
+) -> Option<String> {
+    let name = edge.original_parent.as_deref().unwrap_or(&edge.parent);
+    let mut bound = endpoint(catalog, name, edge, defaults, history)?;
+    for (index, change) in history.iter().enumerate().skip(edge.history_len) {
+        let Some(rename) = change.rename.as_ref().filter(|_| change.column.is_none()) else {
+            continue;
+        };
+        let source = relation_suffix_key(&rename.source);
+        if source != relation_suffix_key(&bound) {
+            continue;
+        }
+        let owner = binding::binding_at(catalog, change, defaults, &history[..index])?;
+        let schema = relation_part_key(owner);
+        if bound == format!("{schema}.{source}") {
+            bound = format!("{schema}.{}", relation_part_key(&change.table));
         }
     }
-    Some(format!("{}.{bound}", relation_part_key(owner)))
+    Some(bound)
 }
 
 #[derive(Default)]
@@ -87,15 +99,8 @@ pub(super) fn resolve(
     actions.sort_by_key(|(_, edge)| edge.sequence);
     for (child, edge) in actions {
         let (Some(child), Some(parent)) = (
-            endpoint(catalog, child, None, edge, defaults, history),
-            endpoint(
-                catalog,
-                &edge.parent,
-                edge.original_parent.as_deref(),
-                edge,
-                defaults,
-                history,
-            ),
+            endpoint(catalog, child, edge, defaults, history),
+            parent_at(catalog, edge, defaults, history),
         ) else {
             // A role-dependent path may have attached or detached a namesake.
             // A suffix can weaken proof, never establish a link.

@@ -49,11 +49,7 @@ pub(super) fn last_change<'a>(
             &name,
             change,
             owner,
-            (
-                defaults,
-                bare && pending.implicit_path,
-                pending.changes.as_slice(),
-            ),
+            (defaults, bare && pending.implicit_path, prior),
             !(replayed && guarded.active()),
         ) else {
             continue;

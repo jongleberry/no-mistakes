@@ -73,7 +73,6 @@ impl TemporaryRelations {
         let len = pending.changes.len();
         let edge = |parent, attached, sequence, presence| SqlParentEdge {
             original_parent: None,
-            parent_renames: Vec::new(),
             parent,
             attached,
             sequence,
@@ -134,7 +133,7 @@ impl TemporaryRelations {
                             if presence.get(&new).is_some_and(Presence::occupied) {
                                 continue;
                             }
-                            rename(Arc::make_mut(parents), &name, &new, len);
+                            rename(Arc::make_mut(parents), &name, &new);
                             presence.insert(name.clone(), Presence::Absent);
                             rename::index(&mut self.state.namesakes, &new);
                             presence.insert(new, status);

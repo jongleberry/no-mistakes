@@ -12,7 +12,6 @@ pub struct SqlParentLinks {
 pub struct SqlParentEdge {
     /// Resolve the original name against the edge inventory after a rename.
     pub original_parent: Option<String>,
-    pub parent_renames: Vec<usize>,
     pub parent: String,
     pub attached: bool,
     pub sequence: usize,

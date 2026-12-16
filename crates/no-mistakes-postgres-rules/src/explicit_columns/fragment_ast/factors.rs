@@ -153,9 +153,11 @@ pub(super) fn push_factor(
             );
             if let Some(alias) = alias {
                 let name = ident_ref(&alias.name);
+                let renames_output = !alias.columns.is_empty();
                 for r in &mut inner {
                     r.join_aliases = vec![name.clone()];
                     r.hidden_by_join_alias = true;
+                    r.is_opaque |= renames_output;
                 }
             }
             rels.extend(inner);

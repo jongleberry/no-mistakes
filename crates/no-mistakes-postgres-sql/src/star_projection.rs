@@ -62,11 +62,11 @@ fn aliased_values_columns(values: &Values, alias_cols: &[String]) -> Option<Vec<
     let width = values.rows.first()?.content.len();
     if width == 0
         || values.rows.iter().any(|row| row.content.len() != width)
-        || alias_cols.len() < width
+        || alias_cols.len() != width
     {
         return None;
     }
-    Some(alias_cols[..width].to_vec())
+    Some(alias_cols.to_vec())
 }
 
 pub fn query_order(query: &Query) -> &[OrderByExpr] {

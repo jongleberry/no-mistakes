@@ -19,6 +19,17 @@ pub(super) fn extract(
         for aliased in &mut sub.column_aliased_relations {
             aliased.relation.1 = Some(alias.to_string());
         }
+        let repeated_aliased_table = sub.column_aliased_relations.iter().any(|aliased| {
+            sub.from_relations
+                .iter()
+                .filter(|(table, _)| table == &aliased.relation.0)
+                .count()
+                > 1
+        });
+        if repeated_aliased_table {
+            sub.column_aliased_relations.clear();
+            sub.has_derived_from = true;
+        }
     }
     ctx.from_relations.extend(sub.from_relations);
     ctx.join_aliases.extend(sub.join_aliases);

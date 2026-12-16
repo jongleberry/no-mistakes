@@ -456,6 +456,13 @@ fn derived_output_columns_covers_nested_compound_and_values() {
         None
     );
     assert_eq!(
+        crate::star_projection::overlay_derived_columns(
+            &parse_query("VALUES (1)"),
+            &["left".to_string(), "extra".to_string()]
+        ),
+        None
+    );
+    assert_eq!(
         crate::star_projection::derived_output_columns(&parse_query("SELECT 1")),
         Some(vec!["?column?".to_string()])
     );

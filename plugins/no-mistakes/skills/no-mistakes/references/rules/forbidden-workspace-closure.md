@@ -216,7 +216,11 @@ dependencies. Remove the offending edge or split the dependency.
 
 The check follows normal and build dependencies across all target tables.
 It includes default features and adds `cargo.features` at each selected
-root. Dependency features propagate through workspace paths. Dev-only
+root. Each entry must resolve for every selected root. Use a declared feature,
+an implicit optional dependency feature, or a workspace dependency selector
+such as `bridge/net`. An explicit `dep:bridge` hides the implicit feature.
+Correct unknown entries before interpreting the closure. Dependency features
+propagate through workspace paths. Dev-only
 edges stay outside production traversal. Use `cargo tree -p worker --edges normal,build --target all`
 to compare the graph. Cargo mode reads the adjacent Cargo.lock for
 external packages. Keep it current. The lockfile records possible external

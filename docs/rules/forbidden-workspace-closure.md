@@ -141,3 +141,7 @@ A lockfile distinguishes otherwise identical package names across versions.
 When the evidence needed to resolve a path is missing or ambiguous, the
 rule reports incomplete resolution so that a broken check cannot look like
 a clean build.
+
+A misspelled feature can leave the very dependency under review disabled.
+The rule validates feature requests before traversal so a configuration
+error cannot produce a misleading clean result.

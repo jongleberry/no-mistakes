@@ -334,3 +334,24 @@ fn forbidden_workspace_closure_cargo() {
         .collect();
     assert_saved_fixture("forbidden_workspace_closure_cargo", &fixtures);
 }
+
+#[test]
+fn forbidden_workspace_closure_features() {
+    let fixtures: Vec<_> = [
+        ("forwarded", "local-forward", ".no-mistakes.yml"),
+        ("direct", "local-forward", "direct.yml"),
+        ("bad-forward", "local-forward", "bad-forward.yml"),
+        ("local", "local-forward", "local.yml"),
+        ("optional", "optional-forward", ".no-mistakes.yml"),
+        ("typo", "unknown-feature", ".no-mistakes.yml"),
+        ("hidden", "unknown-feature", "hidden.yml"),
+        ("valid", "unknown-feature", "valid.yml"),
+    ]
+    .into_iter()
+    .map(|(case, name, config)| {
+        let dir = root(&format!("cargo-{name}"));
+        (case, dir.clone(), dir.join(config))
+    })
+    .collect();
+    assert_saved_fixture("forbidden_workspace_closure_features", &fixtures);
+}

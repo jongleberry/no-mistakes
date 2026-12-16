@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bad-forward": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bad-forward.yml",
+          "line": 9,
+          "message": "forbidden-workspace-closure: Unknown Cargo feature 'bridge/typo' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "features: [bridge/typo]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "forwarded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "hidden": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "hidden.yml",
+          "line": 9,
+          "message": "forbidden-workspace-closure: Unknown Cargo feature 'helper' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "features: [helper]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "local": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "import": "worker -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "optional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker/Cargo.toml",
+          "import": "worker -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typo": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 9,
+          "message": "forbidden-workspace-closure: Unknown Cargo feature 'nte' for package 'worker' in cargo.features. Choose a feature defined by 'worker' or remove the entry.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "features: [nte]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "valid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper/Cargo.toml",
+          "import": "worker -> helper -> web-api",
+          "line": 1,
+          "message": "worker reaches forbidden package 'web-api' through Cargo dependency chain: worker -> helper -> web-api. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "[package]",
+          "target": "web-api"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

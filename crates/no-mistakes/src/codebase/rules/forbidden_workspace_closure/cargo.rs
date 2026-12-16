@@ -99,19 +99,12 @@ fn run(
         })
         .clone()
         .map_err(|e| anyhow!(e))?;
+    let starts = closure::validated_roots(&workspace, policy, input, out);
+    if !out.is_empty() {
+        return Ok(());
+    }
     let forbidden = scan::build_globset(&opts.forbidden)?;
-    for start in &opts.packages {
-        let Some(member) = workspace.members.get(start) else {
-            out.push(scan::config_finding(
-                input.anchor,
-                input.anchor.option_line("packages"),
-                &format!("unknown Cargo workspace member '{start}'"),
-            ));
-            continue;
-        };
-        if !input.source_filter.is_match(&member.path) {
-            continue;
-        }
+    for (start, member) in starts {
         let (nodes, errors) = closure::project(&workspace, start, &policy.features);
         for error in errors {
             out.push(finding(

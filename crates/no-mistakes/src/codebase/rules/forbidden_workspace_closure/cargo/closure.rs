@@ -1,9 +1,78 @@
 use super::{
     edges::Edge,
     manifest::{Member, Workspace},
-    Dependency, Names, Nodes, PackageNode,
+    scan, Dependency, Names, Nodes, PackageNode, Policy, RuleFinding,
 };
 use std::collections::{BTreeMap, VecDeque};
+
+// Validate the complete configured selection before walking any root. Otherwise
+// a misspelled optional feature can make a forbidden dependency disappear.
+pub(super) fn validated_roots<'a>(
+    ws: &'a Workspace,
+    policy: &Policy,
+    input: &'a scan::ScanInput<'_>,
+    out: &mut Vec<RuleFinding>,
+) -> Vec<(&'a str, &'a Member)> {
+    let mut starts = Vec::new();
+    for start in &input.opts.packages {
+        let Some(member) = ws.members.get(start) else {
+            out.push(scan::config_finding(
+                input.anchor,
+                input.anchor.option_line("packages"),
+                &format!("unknown Cargo workspace member '{start}'"),
+            ));
+            continue;
+        };
+        if !input.source_filter.is_match(&member.path) {
+            continue;
+        }
+        for feature in &policy.features {
+            if !resolves(ws, member, feature) {
+                let message = format!(
+                    "Unknown Cargo feature '{feature}' for package '{start}' in cargo.features. \
+                     Choose a feature defined by '{start}' or remove the entry."
+                );
+                out.push(scan::config_finding(
+                    input.anchor,
+                    input.anchor.option_key_line("cargo", "features"),
+                    &message,
+                ));
+            }
+        }
+        starts.push((start.as_str(), member));
+    }
+    starts
+}
+
+fn resolves(ws: &Workspace, member: &Member, feature: &str) -> bool {
+    let Some((alias, requested)) = feature.split_once('/') else {
+        return declared(member, feature);
+    };
+    // A lockfile cannot prove which features an external dependency exposes.
+    let weak = alias.ends_with('?');
+    member.edges.iter().any(|edge| {
+        edge.alias == alias.strip_suffix('?').unwrap_or(alias)
+            && (!weak || edge.optional)
+            && ws.local(edge)
+            && declared(&ws.members[&edge.name], requested)
+    })
+}
+
+fn declared(member: &Member, feature: &str) -> bool {
+    member.features.contains_key(feature) || implicit(member, feature)
+}
+
+fn implicit(member: &Member, feature: &str) -> bool {
+    member
+        .edges
+        .iter()
+        .any(|edge| edge.optional && edge.alias == feature)
+        && !member
+            .features
+            .values()
+            .flatten()
+            .any(|item| item.strip_prefix("dep:") == Some(feature))
+}
 
 // Unify feature requests per origin. Revisit a member only when an additional
 // feature reaches it, including through a later arm of a diamond.
@@ -81,17 +150,17 @@ fn expand(member: &Member, requests: &Names) -> Names {
         }
         if let Some(values) = member.features.get(&feature) {
             pending.extend(values.iter().cloned());
-        } else if member
-            .edges
-            .iter()
-            .any(|edge| edge.optional && edge.alias == feature)
-        {
+        } else if implicit(member, &feature) {
             pending.push(format!("dep:{feature}"));
         }
         if let Some((alias, _)) = feature.split_once('/') {
             if !alias.ends_with('?') {
                 pending.push(format!("dep:{alias}"));
-                if member.features.contains_key(alias) {
+                // Cargo 1.97 and 1.100 request the namesake feature only for
+                // an optional dependency. A required edge just forwards.
+                if member.features.contains_key(alias)
+                    && member.edges.iter().any(|e| e.optional && e.alias == alias)
+                {
                     pending.push(alias.to_owned());
                 }
             }

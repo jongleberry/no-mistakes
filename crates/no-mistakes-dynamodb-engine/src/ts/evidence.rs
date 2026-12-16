@@ -1,10 +1,9 @@
 use super::{const_scope::unwrap_call_start, literals::unwrap_ast};
 use crate::control_flow_shared::Response;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BinaryOperator, BindingPattern, BlockStatement,
-    Expression, ForOfStatement, ForStatement, FunctionBody, ObjectPropertyKind, Program,
-    ReturnStatement, SimpleAssignmentTarget, StaticMemberExpression, UpdateOperator,
-    VariableDeclarator, WhileStatement,
+    AssignmentExpression, AssignmentTarget, BindingPattern, BlockStatement, Expression,
+    ForOfStatement, ForStatement, FunctionBody, ObjectPropertyKind, Program, ReturnStatement,
+    StaticMemberExpression, VariableDeclarator, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 use rustc_hash::FxHashMap;
@@ -12,11 +11,40 @@ use rustc_hash::FxHashMap;
 #[derive(Default)]
 pub(super) struct Evidence {
     pub responses: FxHashMap<u32, Response>,
+    subsets: FxHashMap<String, u32>,
     bindings: FxHashMap<String, u32>,
     pub bounded: rustc_hash::FxHashSet<u32>,
 }
 
+fn mark_read(r: &mut Response, property: &str) {
+    match property {
+        "Items" => r.items = true,
+        "LastEvaluatedKey" => r.token = true,
+        "UnprocessedItems" | "UnprocessedKeys" => r.unprocessed = true,
+        _ => {}
+    }
+}
+
 impl Evidence {
+    fn subset_source(&self, a: &AssignmentExpression<'_>, name: &str) -> Option<u32> {
+        let Expression::StaticMemberExpression(m) = unwrap_ast(&a.right) else {
+            return None;
+        };
+        if a.operator != oxc_ast::ast::AssignmentOperator::Assign
+            || !matches!(
+                m.property.name.as_str(),
+                "UnprocessedItems" | "UnprocessedKeys"
+            )
+        {
+            return None;
+        }
+        let Expression::Identifier(source) = unwrap_ast(&m.object) else {
+            return None;
+        };
+        let start = *self.bindings.get(source.name.as_str())?;
+        (self.responses.get(&start)?.request.as_deref() == Some(name)).then_some(start)
+    }
+
     pub fn collect(program: &Program<'_>) -> Self {
         let mut facts = Self::default();
         facts.visit_program(program);
@@ -60,9 +88,11 @@ fn request_items(expr: &Expression<'_>) -> Option<String> {
 
 impl<'a> Visit<'a> for Evidence {
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+        let subsets = std::mem::take(&mut self.subsets);
         let outer = std::mem::take(&mut self.bindings);
         walk::walk_function_body(self, body);
         self.bindings = outer;
+        self.subsets = subsets;
     }
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         let saved = self.bindings.clone();
@@ -71,6 +101,16 @@ impl<'a> Visit<'a> for Evidence {
     }
     fn visit_variable_declarator(&mut self, d: &VariableDeclarator<'a>) {
         walk::walk_variable_declarator(self, d);
+        if let (BindingPattern::ObjectPattern(pattern), Some(expr)) = (&d.id, &d.init) {
+            if let Some(r) = self.response(expr) {
+                for prop in &pattern.properties {
+                    if let Some(key) = prop.key.static_name().as_ref().and_then(|key| key.as_str())
+                    {
+                        mark_read(r, key);
+                    }
+                }
+            }
+        }
         let BindingPattern::BindingIdentifier(id) = &d.id else {
             return;
         };
@@ -84,29 +124,22 @@ impl<'a> Visit<'a> for Evidence {
     }
     fn visit_static_member_expression(&mut self, m: &StaticMemberExpression<'a>) {
         if let Some(r) = self.response(&m.object) {
-            match m.property.name.as_str() {
-                "Items" => r.items = true,
-                "LastEvaluatedKey" => r.token = true,
-                "UnprocessedItems" | "UnprocessedKeys" => r.unprocessed = true,
-                _ => {}
-            }
+            mark_read(r, m.property.name.as_str());
         }
         walk::walk_static_member_expression(self, m);
     }
     fn visit_assignment_expression(&mut self, a: &AssignmentExpression<'a>) {
-        if let (
-            AssignmentTarget::AssignmentTargetIdentifier(id),
-            Expression::StaticMemberExpression(m),
-        ) = (&a.left, unwrap_ast(&a.right))
-        {
-            if matches!(
-                m.property.name.as_str(),
-                "UnprocessedItems" | "UnprocessedKeys"
-            ) {
-                if let Some(r) = self.response(&m.object) {
-                    r.subset = r.request.as_deref() == Some(id.name.as_str());
-                }
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &a.left {
+            let name = id.name.as_str();
+            // An overwrite before the next iteration invalidates the retry subset.
+            if let Some(start) = self.subsets.remove(name) {
+                self.responses.entry(start).or_default().subset = false;
             }
+            if let Some(start) = self.subset_source(a, name) {
+                self.responses.entry(start).or_default().subset = true;
+                self.subsets.insert(name.to_owned(), start);
+            }
+            self.bindings.remove(name);
         }
         walk::walk_assignment_expression(self, a);
     }
@@ -138,30 +171,8 @@ impl<'a> Visit<'a> for Evidence {
         walk::walk_for_of_statement(self, s);
     }
     fn visit_for_statement(&mut self, s: &ForStatement<'a>) {
-        if let (
-            Some(Expression::BinaryExpression(test)),
-            Some(Expression::UpdateExpression(update)),
-        ) = (&s.test, &s.update)
-        {
-            if let (
-                Expression::Identifier(counter),
-                SimpleAssignmentTarget::AssignmentTargetIdentifier(id),
-            ) = (&test.left, &update.argument)
-            {
-                if counter.name == id.name
-                    && matches!(
-                        test.operator,
-                        BinaryOperator::LessThan | BinaryOperator::LessEqualThan
-                    )
-                    && update.operator == UpdateOperator::Increment
-                    && matches!(
-                        test.right,
-                        Expression::NumericLiteral(_) | Expression::Identifier(_)
-                    )
-                {
-                    self.bounded.insert(s.span.start);
-                }
-            }
+        if super::bounds::counted_for(s) {
+            self.bounded.insert(s.span.start);
         }
         walk::walk_for_statement(self, s);
     }

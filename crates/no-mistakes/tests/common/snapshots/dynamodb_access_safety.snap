@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "scan"
         },
         {
+          "file": "src/capped.rs",
+          "line": 4,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let pages = client.scan().table_name(\"other\").into_paginator().send().take(3).collect().await;",
+          "target": "scan"
+        },
+        {
           "file": "src/dynamic.ts",
           "line": 4,
           "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
@@ -131,6 +139,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
           "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 15,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 15,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 21,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 21,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for await (const page of paginateQuery({ client }, input)) {",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 4,
+          "message": "Cannot verify DynamoDB safety because TableName is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const response = await client.send(new QueryCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 4,
+          "message": "DynamoDB Query/Scan reads Items while dropping LastEvaluatedKey without an explicit single-page contract; inspect/return LastEvaluatedKey or set Limit: 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const response = await client.send(new QueryCommand(input));",
+          "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/overwrites.ts",
+          "line": 9,
+          "message": "Cannot verify DynamoDB safety because the retry subset is dynamic. Use a statically traceable command and input.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const answer = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "unanalyzable"
         },
         {
           "file": "src/pages.rs",

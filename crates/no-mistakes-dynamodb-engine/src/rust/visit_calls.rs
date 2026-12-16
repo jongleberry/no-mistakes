@@ -12,11 +12,14 @@ impl<'a> RustCollector<'a> {
             return false;
         };
         let terminal = mc.method.to_string();
-        if !matches!(terminal.as_str(), "send" | "collect") {
+        if !matches!(terminal.as_str(), "send" | "collect" | "take") {
             return false;
         }
-        let is_collect = terminal == "collect";
+        let requires_paginator = terminal != "send";
         let (root, chain) = unwind_method_chain(expr);
+        if terminal == "take" && !chain.iter().any(|(m, _, _)| *m == "send") {
+            return false;
+        }
         if has_iterator_adapter(&chain) {
             return false;
         }
@@ -26,7 +29,7 @@ impl<'a> RustCollector<'a> {
                 .iter()
                 .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
             {
-                if is_collect && !chain_paginator {
+                if requires_paginator && !chain_paginator {
                     return false;
                 }
                 let base = DynamoOperationFact::new(
@@ -45,7 +48,7 @@ impl<'a> RustCollector<'a> {
             if let Some(id) = p.path.get_ident() {
                 if let Some((saved, saved_pag, accum)) = self.lookup_local_builder(&id.to_string())
                 {
-                    if !is_collect || saved_pag || chain_paginator {
+                    if !requires_paginator || saved_pag || chain_paginator {
                         let (built, _) = self.build_chain_fact(saved, accum, &chain);
                         self.finish_fact(built, &chain, saved_pag || chain_paginator);
                         self.visit_chain_subexprs(root, &chain);

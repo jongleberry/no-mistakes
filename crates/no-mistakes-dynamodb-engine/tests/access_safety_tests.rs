@@ -468,26 +468,27 @@ fn followup_call_sites_and_response_provenance() {
     assert_ne!(alternatives[0].operation, alternatives[1].operation);
     assert_eq!(alternatives[2], alternatives[3]);
     assert!(ops("keys.ts")[0].in_loop);
-    use no_mistakes_dynamodb_engine::facts::{DynamoBatchUnprocessedState, DynamoPaginationState};
+    use no_mistakes_dynamodb_engine::facts::{
+        DynamoBatchUnprocessedState::{HandledOnlyUnprocessed, Unknown},
+        DynamoPaginationState::{
+            BoundedLoop, ContinuationTokenDropped, ContinuationTokenHandled, UnboundedPaginator,
+        },
+    };
     let loops = ops("loops.ts");
-    assert_eq!(
-        loops[0].pagination,
-        DynamoPaginationState::ContinuationTokenHandled
-    );
-    assert_eq!(
-        loops[1].pagination,
-        DynamoPaginationState::ContinuationTokenDropped
-    );
-    assert_eq!(
-        loops[2].pagination,
-        DynamoPaginationState::UnboundedPaginator
-    );
-    assert_eq!(
-        loops[3].unprocessed,
-        DynamoBatchUnprocessedState::HandledOnlyUnprocessed
-    );
-    assert_eq!(
-        ops("pages.rs")[0].pagination,
-        DynamoPaginationState::UnboundedPaginator
-    );
+    assert_eq!(loops[0].pagination, ContinuationTokenHandled);
+    assert_eq!(loops[1].pagination, ContinuationTokenDropped);
+    assert_eq!(loops[2].pagination, UnboundedPaginator);
+    assert_eq!(loops[3].unprocessed, HandledOnlyUnprocessed);
+    assert_eq!(ops("pages.rs")[0].pagination, UnboundedPaginator);
+
+    let capped = ops("capped.rs");
+    assert_eq!(capped.len(), 2);
+    assert!(capped.iter().all(|op| op.pagination == BoundedLoop));
+    let overwrites = ops("overwrites.ts");
+    assert_eq!(overwrites.len(), 4);
+    assert_eq!(overwrites[0].pagination, ContinuationTokenDropped);
+    assert_eq!(overwrites[1].unprocessed, Unknown);
+    assert!(overwrites[2..]
+        .iter()
+        .all(|op| op.pagination == UnboundedPaginator));
 }

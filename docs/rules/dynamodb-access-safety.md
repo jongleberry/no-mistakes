@@ -24,7 +24,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 
 A dynamic table, key condition, index or item can hide a schema or tenant violation. The rule reports uncertainty when a configured constraint depends on that input. An untraceable command sent by a known DynamoDB client also produces an unanalyzable diagnostic.
 
-Pagination and retry limits belong to the loop that performs the operation. A separate loop or slice cannot bound a paginator. Reading the continuation token on one response cannot justify dropping it on a second response. TypeScript for-in loops count as repeated access.
+Pagination and retry limits belong to the loop that performs the operation. A separate loop, a reset counter or a slice cannot bound a paginator. A Rust paginator capped with `send().take(2)` is bounded. Reading the continuation token on one response cannot justify dropping it on a second response. TypeScript for-in loops count as repeated access.
 
 ## Valid example
 

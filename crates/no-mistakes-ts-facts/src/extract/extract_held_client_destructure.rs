@@ -1,9 +1,10 @@
+use crate::fx::FxHashSet;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, BindingPattern, Expression};
 
-#[derive(Clone, Copy)]
 enum Source<'a> {
     Expression(&'a Expression<'a>),
+    Array(Vec<Source<'a>>),
     Undefined,
     Unknown,
     UnknownPosition,
@@ -28,7 +29,7 @@ impl<'a> ProjectedBinding<'a> {
 mod assignment;
 
 use super::extract_held_client_destructure_writes::{
-    bound_write_names, identifier_written_before, undefined_expression, written_identifiers,
+    bound_write_names, undefined_expression, written_identifiers,
 };
 pub(super) use assignment::{assignment_projections, unknown_assignment_projections};
 
@@ -49,7 +50,12 @@ pub(super) fn binding_projections<'a>(
             .map(|id| id.name.to_string())
             .collect();
         mutated.extend(bound_write_names(init, pattern));
-        binding_pattern(pattern, Source::Expression(init), &mutated, &mut out);
+        binding_pattern(
+            pattern,
+            literal_source(init, &mut FxHashSet::default()),
+            &mutated,
+            &mut out,
+        );
     }
     out
 }
@@ -72,12 +78,13 @@ fn binding_pattern<'a>(
             binding_pattern(&default.left, source, mutated, out);
         }
         BindingPattern::ArrayPattern(array) => {
-            let Some(elements) = source_elements(source) else {
+            let Source::Array(elements) = source else {
                 invalidate_binding_pattern(pattern, out);
                 return;
             };
+            let mut sources = elements.into_iter();
             for (index, element) in array.elements.iter().enumerate() {
-                let source = array_element_source(&elements, index);
+                let source = sources.next().unwrap_or(Source::Undefined);
                 if matches!(source, Source::Unknown | Source::UnknownPosition) {
                     if let Some(pattern) = element.as_binding_pattern() {
                         invalidate_binding_pattern(pattern, out);
@@ -117,73 +124,33 @@ fn default_source<'a>(expr: &'a Expression<'a>, mutated: &[String]) -> Source<'a
     }
 }
 
-pub(super) struct LiteralArrayElements<'a> {
-    items: Vec<LiteralArrayElement<'a>>,
-    writes: Vec<Vec<String>>,
-    open_ended: bool,
-}
-
-#[derive(Clone, Copy)]
-enum LiteralArrayElement<'a> {
-    Exact(&'a Expression<'a>),
-    Hole,
-    Unknown,
-    UnknownPosition,
-}
-
-fn source_elements<'a>(source: Source<'a>) -> Option<LiteralArrayElements<'a>> {
-    let Source::Expression(expr) = source else {
-        return None;
-    };
-    let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    let mut open_ended = false;
-    let mut items = Vec::new();
-    let mut writes = Vec::new();
-    for item in &array.elements {
-        let mut item_writes = Vec::new();
-        let element = if open_ended {
-            LiteralArrayElement::UnknownPosition
-        } else {
-            match item {
-                ArrayExpressionElement::SpreadElement(_) => {
-                    open_ended = true;
-                    LiteralArrayElement::UnknownPosition
-                }
-                ArrayExpressionElement::Elision(_) => LiteralArrayElement::Hole,
-                _ => item
-                    .as_expression()
-                    .map_or(LiteralArrayElement::Unknown, |expression| {
-                        item_writes = written_identifiers(expression);
-                        LiteralArrayElement::Exact(expression)
-                    }),
+// Capture each read when the RHS evaluates it. Nested literals share the
+// write history, but later writes cannot change an already captured value.
+fn literal_source<'a>(expr: &'a Expression<'a>, writes: &mut FxHashSet<String>) -> Source<'a> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ArrayExpression(array) => {
+            let mut items = Vec::with_capacity(array.elements.len());
+            for element in &array.elements {
+                items.push(match element {
+                    ArrayExpressionElement::SpreadElement(spread) => {
+                        writes.extend(written_identifiers(&spread.argument));
+                        Source::UnknownPosition
+                    }
+                    ArrayExpressionElement::Elision(_) => Source::Undefined,
+                    _ => literal_source(element.to_expression(), writes),
+                });
             }
-        };
-        items.push(element);
-        writes.push(item_writes);
-    }
-    Some(LiteralArrayElements {
-        items,
-        writes,
-        open_ended,
-    })
-}
-
-fn array_element_source<'a>(elements: &LiteralArrayElements<'a>, index: usize) -> Source<'a> {
-    match elements.items.get(index) {
-        Some(LiteralArrayElement::Exact(expr)) if undefined_expression(expr) => Source::Undefined,
-        Some(LiteralArrayElement::Exact(expr))
-            if identifier_written_before(&elements.writes[..index], expr) =>
-        {
-            Source::Unknown
+            Source::Array(items)
         }
-        Some(LiteralArrayElement::Exact(expr)) => Source::Expression(expr),
-        Some(LiteralArrayElement::Hole) => Source::Undefined,
-        Some(LiteralArrayElement::Unknown) => Source::Unknown,
-        Some(LiteralArrayElement::UnknownPosition) => Source::UnknownPosition,
-        None if elements.open_ended => Source::UnknownPosition,
-        None => Source::Undefined,
+        Expression::Identifier(id) if writes.contains(id.name.as_str()) => Source::Unknown,
+        _ => {
+            writes.extend(written_identifiers(expr));
+            if undefined_expression(expr) {
+                Source::Undefined
+            } else {
+                Source::Expression(expr)
+            }
+        }
     }
 }
 

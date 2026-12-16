@@ -1,4 +1,4 @@
-use super::extract_held_client_tests::extract_held_client;
+use super::extract_held_client_tests::{covers_query, extract_held_client};
 
 #[test]
 fn write_visitor_collects_update_writes_and_stops_at_nested_functions() {
@@ -134,13 +134,7 @@ async function assignedEarlierDefaultWrite(pool, replacement) {
 }
 "#;
     let facts = extract_held_client(source);
-    let covers = |marker| {
-        let offset = source.find(marker).unwrap() as u32;
-        facts
-            .checkouts
-            .iter()
-            .any(|checkout| checkout.hold_start <= offset && checkout.hold_end > offset)
-    };
+    let covers = |marker| covers_query(&facts, source, marker);
     assert!(covers("REPEATED_TARGET"), "{:?}", facts.checkouts);
     assert!(covers("RHS_WRITE"), "{:?}", facts.checkouts);
     assert!(covers("DEFAULT_RHS_WRITE"), "{:?}", facts.checkouts);
@@ -177,14 +171,32 @@ async function functionWriteIsNotRun(pool, replacement) {
 }
 "#;
     let facts = extract_held_client(source);
-    let covers = |marker| {
-        let offset = source.find(marker).unwrap() as u32;
-        facts
-            .checkouts
-            .iter()
-            .any(|checkout| checkout.hold_start <= offset && checkout.hold_end > offset)
-    };
+    let covers = |marker| covers_query(&facts, source, marker);
     assert!(covers("UPDATE_WRITE"), "{:?}", facts.checkouts);
     assert!(!covers("ARROW_WRITE"), "{:?}", facts.checkouts);
     assert!(!covers("FUNCTION_WRITE"), "{:?}", facts.checkouts);
+}
+
+#[test]
+fn ordered_initializers_keep_only_reachable_holds() {
+    let nested = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/ordered-initializers/src/nested.ts");
+    let sequence = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/ordered-initializers/src/sequence.ts");
+    for (source, held, released) in [
+        (
+            nested,
+            ["nested declaration", "nested assignment", "local write"],
+            "captured before write",
+        ),
+        (
+            sequence,
+            ["loop throw", "ordinary throw", "separate throw"],
+            "already released",
+        ),
+    ] {
+        let facts = extract_held_client(source);
+        for marker in held {
+            assert!(covers_query(&facts, source, marker), "{marker}");
+        }
+        assert!(!covers_query(&facts, source, released), "{released}");
+    }
 }

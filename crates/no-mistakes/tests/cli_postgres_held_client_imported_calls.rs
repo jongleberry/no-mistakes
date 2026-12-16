@@ -472,3 +472,22 @@ fn postgres_held_client_promise_paths_json_matches_snapshot() {
     });
     assert_saved_fixture_report("postgres_held_client_promise_paths", &cases, &[], &[]);
 }
+
+#[test]
+fn postgres_held_client_ordered_initializers_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "ordered-initializers");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_ordered_initializers",
+        &[(
+            "ordered_initializers",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let findings = reports["ordered_initializers"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 8);
+}

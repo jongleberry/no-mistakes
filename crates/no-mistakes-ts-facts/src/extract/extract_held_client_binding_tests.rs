@@ -128,3 +128,13 @@ async function writtenInArm(pool, x) {
         ],
     );
 }
+
+#[test]
+fn declaration_operands_distinguish_the_receiver_and_assignment_result() {
+    use super::super::extract_held_client_tests::{covers_query, extract_held_client};
+    let source = include_str!("../../../../test-cases/rules/postgres-held-client-imported-calls/fixture/ordered-initializers/src/sequence.ts");
+    let facts = extract_held_client(source);
+    assert!(covers_query(&facts, source, "unrelated release"));
+    assert!(covers_query(&facts, source, "replacement released"));
+    assert!(!covers_query(&facts, source, "released through result"));
+}

@@ -1,10 +1,8 @@
 use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_binding::invalidate_expression_writes;
-use super::extract_held_client_destructure::binding_projections;
 use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_hold::{close_name, extend, flush, initialized_guard_read, Hold};
-use super::extract_held_client_release::release_point;
-use super::extract_held_client_release::ReleaseHelpers;
+use super::extract_held_client_release::{release_point, ReleaseHelpers};
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Statement, VariableDeclaration, VariableDeclarationKind};
@@ -124,18 +122,16 @@ impl Flow<'_> {
         decl: &VariableDeclaration<'_>,
         exits: &mut Exits,
     ) {
-        let mut completed = false;
-        for item in &decl.declarations {
-            if completed && self.track_throws && declarator_may_throw(item) {
+        for (index, item) in decl.declarations.iter().enumerate() {
+            if index > 0 && self.track_throws && declarator_may_throw(item) {
                 exits.add(Exit::Throw, active, item.span.start);
             }
             let end = item.span.end;
-            extend(active, end);
             if let Some(init) = &item.init {
-                invalidate_expression_writes(&mut self.write_counts, active, init);
-                self.bind_projections(active, binding_projections(&item.id, init), end);
+                self.bind_declaration(&item.id, init, active, exits, end);
+            } else {
+                extend(active, end);
             }
-            completed = true;
         }
     }
 }

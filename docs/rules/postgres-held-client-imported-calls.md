@@ -104,7 +104,10 @@ the checkout while both names still refer to it. A matching position in an
 array-literal source, such as `const [alias] = [client]`, preserves that
 identity. A missing or provably undefined selected value, such as `void 0`,
 runs a default, so `const [alias = client] = [void 0]` preserves it too.
-Repeated targets write in destructuring order, and writes inside the source
+A nested array reads each name at its position in the source.
+In `[(client = replacement), [client]]`, the nested value is the replacement.
+In `[[client], (client = replacement)]`, the nested value still holds the
+original client. Repeated targets write in destructuring order, and writes inside the source
 array can invalidate later identifier projections; a replacement value,
 uncertain default, nested non-match, or position made uncertain by a spread
 stays conservative.
@@ -127,7 +130,10 @@ The hold follows `if`/`else` (a client stays held when any path skips
 `switch`'s cases share one lexical scope: a binding declared in one case
 shadows outer aliases through later fallthrough cases, and outer aliases resume
 when the whole switch exits. Classic loop initializers, tests, updates, and
-comma operands run in order. A repeated test can run with a checkout acquired
+comma operands run in order. This includes declaration initializers
+such as `const x = (client = await pool.connect(), validate())`. If
+`validate()` throws, the client remains checked out in `catch`.
+A repeated test can run with a checkout acquired
 by the update, and a release earlier in a sequence ends the hold before later
 operands. When a later declarator or loop operand throws, completed writes
 remain visible to the `catch` path. A plain read of a lexical binding after its

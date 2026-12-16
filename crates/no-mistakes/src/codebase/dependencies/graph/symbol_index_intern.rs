@@ -1,4 +1,7 @@
-type SourceBucketEntry = (Arc<str>, ImporterRecord);
+enum SourceBucketEntry {
+    Symbol(Arc<str>, ImporterRecord),
+    File(Arc<Path>),
+}
 type SourceBuckets = FxHashMap<Arc<Path>, Vec<SourceBucketEntry>>;
 
 const MAX_SOURCE_BUCKET_INITIAL_CAPACITY: usize = 8;
@@ -17,7 +20,7 @@ fn insert_source_bucket_entry(
     source_buckets
         .entry(source)
         .or_insert_with(|| Vec::with_capacity(source_bucket_initial_capacity(expected_entries)))
-        .push((imported_name, importer));
+        .push(SourceBucketEntry::Symbol(imported_name, importer));
 }
 
 #[derive(Default)]

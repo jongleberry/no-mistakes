@@ -1,0 +1,10 @@
+{
+  "name": "app",
+  "imports": {
+    "#exact": { "import": "@demo/core/exact", "require": "@demo/core/common" },
+    "#local": "./local.cts",
+    "#feature/*": "@demo/core/*",
+    "#feature/private/*": null,
+    "#outside/*": "@external/core/*"
+  }
+}

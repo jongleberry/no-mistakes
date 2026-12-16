@@ -1,0 +1,7 @@
+{
+  "name": "@demo/core",
+  "exports": {
+    "./private/*": null,
+    "./*": { "import": "./*.ts", "require": "./*.cts" }
+  }
+}

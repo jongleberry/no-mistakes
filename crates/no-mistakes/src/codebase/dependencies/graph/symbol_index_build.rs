@@ -11,9 +11,9 @@ impl SymbolIndex {
             .fold(
                 || (SourceBuckets::default(), SymbolIndexInterner::default()),
                 |(mut buckets, mut intern), path| {
-                    let Some(symbols) = facts
+                    let Some((file, symbols)) = facts
                         .get_ts_facts(path)
-                        .and_then(|facts| facts.symbols.as_ref())
+                        .and_then(|file| file.symbols.as_ref().map(|symbols| (file, symbols)))
                     else {
                         return (buckets, intern);
                     };
@@ -30,6 +30,15 @@ impl SymbolIndex {
                             })
                             .count();
                     let importer = intern.path(path);
+
+                    for target in file.imports.iter().filter_map(|import| {
+                        redirected_file_import(import, path, workspace, resolver, graph_files)
+                    }) {
+                        buckets
+                            .entry(intern.path(target))
+                            .or_default()
+                            .push(SourceBucketEntry::File(importer.clone()));
+                    }
 
                     for ni in &symbols.imports {
                         if let Some(target) = resolver
@@ -95,4 +104,27 @@ impl SymbolIndex {
 
         Self::from_source_buckets(source_buckets)
     }
+}
+
+// Calls and side-effect imports have no named ESM binding. Only add file
+// dependencies for redirects so unrelated reverse queries keep their scope.
+fn redirected_file_import<'a>(
+    import: &ExtractedImport,
+    path: &Path,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    resolver: &dyn ImportResolution,
+    graph_files: &'a GraphFiles,
+) -> Option<&'a Path> {
+    let file_only = matches!(import.kind, ImportKind::Require | ImportKind::Dynamic)
+        || (import.kind == ImportKind::Static && import.side_effect_only);
+    if !file_only || import.computed || !import.specifier.starts_with('#') {
+        return None;
+    }
+    let package = workspace.nearest_package(path)?;
+    if !package.redirects_to_package(&import.specifier, import.kind.into()) {
+        return None;
+    }
+    let resolved =
+        resolver.classify_import(&import.specifier, path, workspace, graph_files, import.kind);
+    graph_files.visible_path(resolved.preferred_path()?)
 }

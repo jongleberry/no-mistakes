@@ -56,4 +56,9 @@ impl WorkspacePackage {
     fn import_target(&self, specifier: &str, load: WorkspaceLoadKind) -> Option<String> {
         resolve_export_subpath_for_load(self.imports.as_ref()?, specifier, load)
     }
+
+    pub fn redirects_to_package(&self, specifier: &str, load: WorkspaceLoadKind) -> bool {
+        self.import_target(specifier, load)
+            .is_some_and(|target| !target.starts_with("./"))
+    }
 }

@@ -148,7 +148,7 @@ fn reverse_target(value: &serde_json::Value) -> serde_json::Value {
                 // The ordinary index tried broader patterns after a miss.
                 // An exact key still shadows any matching wildcard.
                 .filter(|(key, target)| {
-                    !key.contains('*') || exports_to_entry_path(target).is_some()
+                    !key.contains('*') || has_pattern_target(key, target)
                 })
                 .collect(),
         ),

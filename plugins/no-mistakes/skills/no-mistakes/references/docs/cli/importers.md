@@ -12,6 +12,12 @@ a structural traversal. It runs a single reverse import scan (no full graph
 build), so it returns fast on a mid-size monorepo. `directImporters` lists the
 direct importer files and `dependentsCount` summarizes them.
 
+For example, if `#feature/*` maps to `@demo/core/*`, query the file exported
+by `@demo/core/format` to find consumers of `#feature/format`. Exact aliases
+work too. Check both entry files when `import` and `require` select different
+exports. External packages contribute no workspace match. Adding `--tests`
+preserves `directImporters` and `dependentsCount`.
+
 `--tests` additionally computes the transitive impacted-test set (this builds the
 dependency graph, so it is the slower path) and reports it as `testImpact`.
 

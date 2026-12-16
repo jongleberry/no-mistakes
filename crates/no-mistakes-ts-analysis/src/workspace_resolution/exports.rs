@@ -11,6 +11,14 @@ pub fn exports_to_entry_path_for_load(
 
 include!("target.rs");
 
+/// Keep a reverse pattern if either runtime load can select it. Only
+/// package imports may redirect to a bare package specifier.
+pub fn has_pattern_target(key: &str, value: &serde_json::Value) -> bool {
+    [WorkspaceLoadKind::Import, WorkspaceLoadKind::Require]
+        .into_iter()
+        .any(|load| entry_for_load(value, load, key.starts_with('#')).is_some())
+}
+
 fn entry_for_load(
     value: &serde_json::Value,
     load: WorkspaceLoadKind,

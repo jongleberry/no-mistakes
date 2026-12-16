@@ -99,3 +99,44 @@ fn json_asset_ordered_url_conversion_cannot_retry_another_entry() {
         serde_json::to_string_pretty(&report).unwrap()
     );
 }
+
+#[test]
+fn workspace_redirect_importers_preserve_load_kind_with_and_without_tests() {
+    let fixture = gitignore_fixture::materialize_saved("../importers/reverse-redirect");
+    for (file, expected) in [
+        ("core/format.ts", json!(["app/index.ts"])),
+        ("core/format.cts", json!(["app/index.cts"])),
+        (
+            "core/exact.ts",
+            json!(["app/exact.ts", "app/lazy.ts", "app/side-effect.ts"]),
+        ),
+        ("core/common.cts", json!(["app/exact.cts"])),
+        ("core/private/format.ts", json!(["app/fallback.ts"])),
+        ("core/private/format.cts", json!(["app/fallback.cts"])),
+        ("core/external.ts", json!([])),
+        ("core/external.cts", json!([])),
+        ("app/local.cts", json!([])),
+    ] {
+        for tests in [false, true] {
+            let mut command = super::super::fixture_command(env!("CARGO_BIN_EXE_no-mistakes"));
+            command
+                .current_dir(fixture.path())
+                .args(["importers", file, "--root", ".", "--json"]);
+            if tests {
+                command.arg("--tests");
+            }
+            let output = command.output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(report["directImporters"], expected, "{file}, tests={tests}");
+            assert_eq!(
+                report["dependentsCount"],
+                expected.as_array().unwrap().len()
+            );
+        }
+    }
+}

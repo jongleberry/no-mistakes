@@ -11,16 +11,26 @@ it("snapshots slice caps and slice sources after an exact fetch", async () => {
   const file = `test-cases/eslint-snippets/fixture/${rule}/${name}`;
   const findings = pluginFindings(fixture(`${rule}/${name}`), rule, options, file);
   // Larger caps, successive larger caps, a conditional smaller cap, a cap written before a
-  // hoisted helper, caps grown back to the compared size, unknown growth, a fall-through
-  // append, repeated or indirect growth, a caught throw, a finally comparison, and a
-  // comparison inside the catch report; smaller caps even after a known append, the tightest
-  // of successive caps, removing splices, a branch that appends and returns, caught throws
-  // whose handler cannot reach the check, and foreign lists stay silent.
-  expect(findings.map(({ line }) => line)).toEqual([
-    4, 29, 41, 49, 56, 70, 76, 88, 105, 113, 122, 131, 140, 193,
-  ]);
+  // hoisted helper, caps grown back to the compared size, unknown growth, repeated or
+  // indirect growth, and a fall-through append report; smaller caps even after a known
+  // append, the tightest of successive caps, removing splices, a branch that appends and
+  // returns, and foreign lists stay silent.
+  expect(findings.map(({ line }) => line)).toEqual([4, 29, 41, 49, 56, 70, 76, 88, 105, 113, 122]);
   await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
     `snapshots/${rule}-slices.snap`,
+  );
+});
+
+it("snapshots slice caps around caught throws", async () => {
+  const name = "slice-throw-reachability.mjs";
+  const file = `test-cases/eslint-snippets/fixture/${rule}/${name}`;
+  const findings = pluginFindings(fixture(`${rule}/${name}`), rule, options, file);
+  // A caught throw that falls through, a finally comparison, a comparison inside the catch,
+  // loop re-entry, a break to the check, and a finalizer break overriding a return report;
+  // returning catches and checks left inside the skipped try stay silent.
+  expect(findings.map(({ line }) => line)).toEqual([8, 17, 53, 65, 85, 99]);
+  await expect(snapshotDocument([{ file, options, findings }])).toMatchFileSnapshot(
+    `snapshots/${rule}-throws.snap`,
   );
 });
 

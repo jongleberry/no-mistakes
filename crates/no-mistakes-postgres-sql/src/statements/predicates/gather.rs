@@ -133,7 +133,9 @@ fn record_nested_on<'a>(
             for instance in &mut instances[start..right] {
                 if !instance.outer_alias_hidden {
                     instance.local_on.push(on);
-                } else {
+                } else if matches!(crate::idents::unwrap_expr(on), Expr::IsNull(_)) {
+                    // Only null tests retain the pre-rename layout. Comparisons
+                    // also need lateral dependencies hidden by the next alias.
                     record_visible_on(instance, on);
                 }
             }

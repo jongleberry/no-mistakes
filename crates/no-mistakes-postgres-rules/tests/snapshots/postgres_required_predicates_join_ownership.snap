@@ -2,6 +2,37 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "nested-comparisons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "import": "i.tenant_id",
+          "line": 1,
+          "message": "queries.sql:1: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN tags t ON j.id = $1) AS k(item_id, id);",
+          "target": "items"
+        },
+        {
+          "file": "queries.sql",
+          "import": "i.tenant_id",
+          "line": 2,
+          "message": "queries.sql:2: SELECT on items does not constrain required column tenant_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT * FROM ((items i CROSS JOIN logs l) AS j JOIN LATERAL (SELECT j.tenant_id AS copied) t ON j.tenant_id = t.copied) AS k;",
+          "target": "items"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "nested-on": {
     "exitCode": 1,
     "report": {

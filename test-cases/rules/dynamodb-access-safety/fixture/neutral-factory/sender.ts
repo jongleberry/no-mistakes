@@ -11,3 +11,10 @@ export function notifyReceiver(client) {
 export function notifyArgument(request) {
   channel().send(request());
 }
+
+export function withRequest(client) {
+  client().send(request());
+}
+export function withReceiver(request) {
+  client().send(request());
+}

@@ -14,7 +14,7 @@ mod exit_frames;
 mod expr;
 mod factories;
 mod flow;
-pub use factories::PreparedDynamoFile;
+pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile};
 mod imports;
 mod literals;
 mod loop_carry;
@@ -36,16 +36,6 @@ use rustc_hash::FxHashMap;
 use send::is_client_init;
 use std::path::Path;
 use visit::TsCollector;
-
-/// Select direct SDK imports, possible re-exported commands and configured wrappers.
-pub fn has_ts_dynamodb_hint(source: &str, custom_wrappers: &[String]) -> bool {
-    let factory = source.contains("import") && (source.contains("\".") || source.contains("'."));
-    let named = source.contains("Command") || source.contains("DynamoDB");
-    source.contains("@aws-sdk/client-dynamodb")
-        || (source.contains("send") && (factory || named))
-        || source.contains("@aws-sdk/lib-dynamodb")
-        || custom_wrappers.iter().any(|w| source.contains(w.as_str()))
-}
 
 /// Extract normalized DynamoDB operation facts from a pre-parsed TS/JS AST.
 pub fn extract_ts_program_facts(

@@ -7,12 +7,22 @@ use oxc_ast::ast::{
 };
 use rustc_hash::FxHashSet;
 
+/// Select direct SDK imports, possible re-exported commands and configured wrappers.
+pub fn has_ts_dynamodb_hint(source: &str, custom_wrappers: &[String]) -> bool {
+    let factory = source.contains("import") && (source.contains("\".") || source.contains("'."));
+    let named = source.contains("Command") || source.contains("DynamoDB");
+    source.contains("@aws-sdk/client-dynamodb")
+        || (source.contains("send") && (factory || named))
+        || source.contains("@aws-sdk/lib-dynamodb")
+        || custom_wrappers.iter().any(|w| source.contains(w.as_str()))
+}
+
 type Origin = (String, String);
 
 #[derive(Clone, Debug)]
 pub(super) struct Pair {
     line: usize,
-    receiver: Origin,
+    receiver: Option<Origin>,
     argument: Option<Origin>,
 }
 
@@ -31,7 +41,7 @@ impl PreparedDynamoFile {
             resolve(source).is_some_and(|file| file.exports.contains(name))
         };
         for pair in &self.pairs {
-            if sdk(&pair.receiver) || pair.argument.as_ref().is_some_and(sdk) {
+            if pair.receiver.as_ref().is_some_and(sdk) || pair.argument.as_ref().is_some_and(sdk) {
                 facts.unresolved_send_lines.push(pair.line);
             }
         }
@@ -63,11 +73,13 @@ impl TsCollector<'_> {
             }
             self.imports.local_factories.get(name).cloned()
         };
-        if let Some(receiver) = origin(&client.callee) {
+        let receiver = origin(&client.callee);
+        let argument = origin(&command.callee);
+        if receiver.is_some() || argument.is_some() {
             self.factory_pairs.push(Pair {
                 line: line_for_offset(self.source, call.span.start as usize),
                 receiver,
-                argument: origin(&command.callee),
+                argument,
             });
         }
     }

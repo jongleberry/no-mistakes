@@ -1,0 +1,27 @@
+projects:
+  web:
+    root: .
+    type: nextjs
+    include: [fixed.spec.ts]
+reportUnusedAllowEntries: report
+rules:
+  - rule: test-no-retries
+    projects: [web]
+    options:
+      allowlist:
+        - path: "*.spec.ts"
+          reason: Legacy migration
+        - path: legacy.spec.ts
+          reason: Ordered migration
+        - project: legacy
+          reason: Shared database
+  - rule: playwright-no-serial
+    projects: [web]
+    options:
+      allowlist:
+        - path: "*.spec.ts"
+          reason: Legacy migration
+        - path: legacy.spec.ts
+          reason: Ordered migration
+        - project: legacy
+          reason: Shared database

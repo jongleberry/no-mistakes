@@ -1,0 +1,103 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-exclude.yml",
+          "import": "playwright-no-serial",
+          "line": 19,
+          "message": "stale playwright-no-serial allowlist entry `path: *.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: \"*.spec.ts\"",
+          "target": "path: *.spec.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-exclude.yml",
+          "import": "test-no-retries",
+          "line": 8,
+          "message": "stale test-no-retries allowlist entry `path: *.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: \"*.spec.ts\"",
+          "target": "path: *.spec.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project-exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-project-exclude.yml",
+          "import": "playwright-no-serial",
+          "line": 22,
+          "message": "stale playwright-no-serial allowlist entry `path: *.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: \"*.spec.ts\"",
+          "target": "path: *.spec.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/test-no-retries/configs/audit-project-exclude.yml",
+          "import": "test-no-retries",
+          "line": 12,
+          "message": "stale test-no-retries allowlist entry `path: *.spec.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: \"*.spec.ts\"",
+          "target": "path: *.spec.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unrelated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

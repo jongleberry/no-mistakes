@@ -317,3 +317,35 @@ fn test_reliability_sparse_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn test_reliability_exclusions_check_json_snapshot() {
+    let saved = rules_path("test-no-retries", "fixture", "audit");
+    let full = crate::git_tracked_rule::materialize_tracked(&saved);
+    let sparse = crate::git_tracked_rule::materialize_tracked(&saved);
+    crate::git_tracked_rule::git(
+        sparse.path(),
+        &["update-index", "--skip-worktree", "legacy.spec.ts"],
+    );
+    std::fs::remove_file(sparse.path().join("legacy.spec.ts")).unwrap();
+    for (name, fixture) in [
+        ("test_reliability_full_scope", full),
+        ("test_reliability_sparse_scope", sparse),
+    ] {
+        let cases = [
+            "exclude",
+            "include",
+            "unrelated",
+            "project-exclude",
+            "project-include",
+        ]
+        .map(|case| {
+            (
+                case,
+                fixture.path().to_owned(),
+                rules_path("test-no-retries", "configs", &format!("audit-{case}.yml")),
+            )
+        });
+        assert_saved_fixture(name, &cases);
+    }
+}

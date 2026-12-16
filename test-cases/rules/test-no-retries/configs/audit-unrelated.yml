@@ -1,0 +1,24 @@
+reportUnusedAllowEntries: report
+rules:
+  - rule: test-no-retries
+    scope: repository
+    exclude: [unrelated.spec.ts]
+    options:
+      allowlist:
+        - path: "*.spec.ts"
+          reason: Legacy migration
+        - path: legacy.spec.ts
+          reason: Ordered migration
+        - project: legacy
+          reason: Shared database
+  - rule: playwright-no-serial
+    scope: repository
+    exclude: [unrelated.spec.ts]
+    options:
+      allowlist:
+        - path: "*.spec.ts"
+          reason: Legacy migration
+        - path: legacy.spec.ts
+          reason: Ordered migration
+        - project: legacy
+          reason: Shared database

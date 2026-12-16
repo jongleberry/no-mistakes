@@ -44,6 +44,12 @@ pub(crate) fn filter_rule_files(
 
 pub(crate) struct RulePathFilter(kernel::RulePathFilter);
 
+enum FilterMode {
+    Files,
+    Directories,
+    Coverage,
+}
+
 impl RulePathFilter {
     pub(crate) fn new(root: &Path, config: &NoMistakesConfig, rule: &RuleDef) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
@@ -56,7 +62,14 @@ impl RulePathFilter {
         rule: &RuleDef,
     ) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
-        Self::build(root, config, rule, &mut inferred_roots, false, true)
+        Self::build(
+            root,
+            config,
+            rule,
+            &mut inferred_roots,
+            false,
+            FilterMode::Directories,
+        )
     }
 
     pub(crate) fn may_match_below(&self, directory: &Path) -> bool {
@@ -78,7 +91,14 @@ impl RulePathFilter {
         rule: &RuleDef,
     ) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
-        Self::build(root, config, rule, &mut inferred_roots, true, false)
+        Self::build(
+            root,
+            config,
+            rule,
+            &mut inferred_roots,
+            true,
+            FilterMode::Files,
+        )
     }
 
     pub(crate) fn new_with_inferred(
@@ -94,8 +114,18 @@ impl RulePathFilter {
             rule,
             inferred_roots,
             allow_external_projects,
-            false,
+            FilterMode::Files,
         )
+    }
+
+    /// Includes select work for this run. Only exclusions narrow the audit universe.
+    pub(crate) fn for_coverage(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        inferred: &mut crate::codebase::config::InferredRoots,
+    ) -> Result<Self> {
+        Self::build(root, config, rule, inferred, false, FilterMode::Coverage)
     }
 
     fn build(
@@ -104,9 +134,10 @@ impl RulePathFilter {
         rule: &RuleDef,
         inferred_roots: &mut crate::codebase::config::InferredRoots,
         allow_external_projects: bool,
-        track_directories: bool,
+        mode: FilterMode,
     ) -> Result<Self> {
         let root = normalize_path(root);
+        let coverage = matches!(mode, FilterMode::Coverage);
         let projects = rule.projects.iter().filter_map(|name| {
             let project = config.projects.get(name)?;
             let project_root = super::target_project_root(&root, project, inferred_roots)?;
@@ -118,13 +149,13 @@ impl RulePathFilter {
             Some(ProjectScope {
                 name,
                 root: project_root,
-                include: &project.include,
+                include: if coverage { &[] } else { &project.include },
                 exclude: &project.exclude,
             })
         });
         let scope = RuleScope {
             id: &rule.rule,
-            include: &rule.include,
+            include: if coverage { &[] } else { &rule.include },
             exclude: &rule.exclude,
             // Test targets without project selectors use the configured default target.
             // With explicit projects, the repository match would bypass their filters.
@@ -132,7 +163,7 @@ impl RulePathFilter {
                 || (has_test_target(rule) && rule.projects.is_empty()),
             allow_external_projects,
         };
-        if track_directories {
+        if matches!(mode, FilterMode::Directories) {
             kernel::RulePathFilter::with_directory_scope(&root, scope, projects).map(Self)
         } else {
             kernel::RulePathFilter::new(&root, scope, projects).map(Self)

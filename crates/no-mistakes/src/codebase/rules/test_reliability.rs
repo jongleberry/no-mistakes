@@ -153,6 +153,7 @@ pub(crate) fn check_prepared(
         }
         findings.extend(audit.finish_scoped(
             inputs.sources,
+            || super::selected_files::coverage_scope(inputs.root, config, rule, inputs.sources),
             || inputs.snapshot.git_index_paths_for(inputs.root),
             |path| {
                 paths
@@ -166,7 +167,7 @@ pub(crate) fn check_prepared(
                 }
                 options::Selector::Project(_) => true,
             },
-        ));
+        )?);
         Ok(findings)
     })
 }

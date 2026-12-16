@@ -98,16 +98,7 @@ pub(crate) fn select_with_scope(
     matches: impl Fn(&Path) -> bool,
     finish: impl FnOnce(&[PathBuf], &dyn Fn(&Path) -> bool, &mut Vec<PathBuf>) -> Result<()>,
 ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
-    let mut inferred = if sources.inventory_is_complete() {
-        sources.inferred_roots_for_projects(
-            root,
-            rule.projects
-                .iter()
-                .filter_map(|name| config.projects.get(name)),
-        )
-    } else {
-        Default::default()
-    };
+    let mut inferred = inferred_roots(root, config, rule, sources);
     let roots = rules::target_roots_with_inferred(root, config, rule, &mut inferred);
     let skip = rules::skip_dir_set(config);
     let filter =
@@ -124,4 +115,38 @@ pub(crate) fn select_with_scope(
         .collect();
     finish(&roots, &in_scope, &mut files)?;
     Ok((files, roots))
+}
+
+fn inferred_roots(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> crate::codebase::config::InferredRoots {
+    if sources.inventory_is_complete() {
+        sources.inferred_roots_for_projects(
+            root,
+            rule.projects
+                .iter()
+                .filter_map(|name| config.projects.get(name)),
+        )
+    } else {
+        Default::default()
+    }
+}
+
+pub(crate) fn coverage_scope<'a>(
+    root: &'a Path,
+    config: &'a NoMistakesConfig,
+    rule: &RuleDef,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Result<impl Fn(&Path) -> bool + 'a> {
+    let mut inferred = inferred_roots(root, config, rule, sources);
+    let roots = rules::target_roots_with_inferred(root, config, rule, &mut inferred);
+    let skip = rules::skip_dir_set(config);
+    let filter =
+        rules::path_filter::RulePathFilter::for_coverage(root, config, rule, &mut inferred)?;
+    Ok(move |path: &Path| {
+        rules::file_allowed_by_roots_and_skip(root, &skip, path, &roots) && filter.is_match(path)
+    })
 }

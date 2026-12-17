@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="../a/Helper.cs" />
+  </ItemGroup>
+</Project>

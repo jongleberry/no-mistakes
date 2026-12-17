@@ -386,31 +386,39 @@ fn sdk_default_members_keep_direct_owner_after_unresolved_include() {
 }
 
 #[test]
-fn uncertain_removed_member_widens_direct_owner_reference_scope() {
-    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .env("PATH", root.path())
-        .args([
-            "tests",
-            "plan",
-            "dotnet",
-            "--root",
-            root.path().to_str().unwrap(),
-            "--changed-file",
+fn uncertain_membership_keeps_direct_owner_reference_scope() {
+    for (fixture, changed, expected) in [
+        (
+            "uncertain-msbuild-recall",
             "scope/z/Helper.cs",
-            "--direct-test-owner",
-            "--format",
-            "json",
-        ])
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{output:?}");
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(
-        plan["selected_tests"].as_array().unwrap()[0]["test_file"],
-        "scope/z/CallerTests.cs",
-        "{plan}"
-    );
+            "scope/z/CallerTests.cs",
+        ),
+        ("msbuild-certain-reimport", "a/Helper.cs", "z/CallerTests.cs"),
+    ] {
+        let root = saved_fixture::materialize("test-plan", fixture);
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .env("PATH", root.path())
+            .args([
+                "tests",
+                "plan",
+                "dotnet",
+                "--root",
+                root.path().to_str().unwrap(),
+                "--changed-file",
+                changed,
+                "--direct-test-owner",
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap()[0]["test_file"], expected,
+            "{plan}"
+        );
+    }
 }
 
 #[test]

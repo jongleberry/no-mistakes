@@ -14,7 +14,7 @@ pub(super) struct Metadata {
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use scope::uncertain_scope;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 fn attribute<'a>(item: Node<'a, '_>, name: &str) -> Option<&'a str> {
@@ -38,7 +38,7 @@ pub(super) fn apply(
         sources,
         defaults: std::mem::take(files),
         files,
-        seen: BTreeSet::new(),
+        seen: BTreeMap::new(),
         props: Some(true),
         targets: Some(true),
         defaults_unproven: false,
@@ -83,7 +83,7 @@ struct Items<'a> {
     sources: Option<&'a SourceStore>,
     files: &'a mut BTreeSet<PathBuf>,
     defaults: BTreeSet<PathBuf>,
-    seen: BTreeSet<PathBuf>,
+    seen: BTreeMap<PathBuf, bool>,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,
@@ -130,9 +130,15 @@ impl Items<'_> {
             self.fallback();
             return;
         }
-        if !self.seen.insert(path.clone()) {
+        let certain = !conditional;
+        if self
+            .seen
+            .get(&path)
+            .is_some_and(|visited_certain| *visited_certain || !certain)
+        {
             return;
         }
+        self.seen.insert(path.clone(), certain);
         let Some(xml) = SourceStore::read_optional(self.sources, &path) else {
             self.fallback();
             return;

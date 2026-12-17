@@ -1,0 +1,10 @@
+tests:
+  dotnet:
+    projects:
+      owner:
+        project: z/Tests.csproj
+        test: true
+        include: ["z/CallerTests.cs"]
+      library:
+        project: a/Library.csproj
+        test: false

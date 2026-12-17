@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../props/broken.props" />
+  <Import Project="../props/shared.props" />
+</Project>

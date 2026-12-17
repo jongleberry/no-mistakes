@@ -25,7 +25,7 @@ const cargoMultipleUploadTimeoutLog = readFileSync(
     ".github/scripts/fixtures/publish-cargo/cargo-index-timeout-multiple-uploads.log",
   ),
   "utf8",
-);
+).replace("    Uploaded alpha", "\u001b[1m\u001b[92m    Uploaded\u001b[0m alpha");
 const alphaIndexTimeoutLog = cargoIndexTimeoutLog
   .replaceAll("no-mistakes-rules-actions", "alpha")
   .replaceAll("v0.110.0", "v1.2.3");

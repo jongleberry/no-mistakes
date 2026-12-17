@@ -12,8 +12,6 @@ mod cli_postgres_snapshot_sql_shape_policy_returns;
 mod cli_postgres_snapshot_sql_statement_policy;
 #[path = "cli_postgres_snapshot_sql_statement_policy_txn.rs"]
 mod cli_postgres_snapshot_sql_statement_policy_txn;
-#[path = "cli_postgres_snapshot_sql_statement_policy_manifest.rs"]
-mod cli_postgres_snapshot_sql_statement_policy_manifest;
 #[path = "cli_postgres_snapshot_status_lifecycle.rs"]
 mod cli_postgres_snapshot_status_lifecycle;
 #[path = "cli_postgres_snapshot_table_shape.rs"]

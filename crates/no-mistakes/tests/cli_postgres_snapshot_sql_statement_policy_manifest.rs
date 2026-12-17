@@ -1,12 +1,11 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
+const RULE: &str = no_mistakes::codebase::rules::postgres_sql_statement_policy::RULE_ID;
+
 #[test]
 fn postgres_sql_statement_policy_scenario_manifests() {
-    let root = rules_path(
-        "postgres-sql-statement-policy",
-        "fixture",
-        "scenario-manifest",
-    );
+    assert_eq!(RULE, "postgres-sql-statement-policy");
+    let root = rules_path(RULE, "fixture", "scenario-manifest");
     let cases = [
         "known",
         "unknown",
@@ -120,6 +119,6 @@ fn incomplete_message(report: &serde_json::Value) -> String {
     assert!(report["report"]["rules"].as_array().unwrap().is_empty());
     let incomplete = report["report"]["incomplete"].as_array().unwrap();
     assert_eq!(incomplete.len(), 1);
-    assert_eq!(incomplete[0]["consumer"], "postgres-sql-statement-policy");
+    assert_eq!(incomplete[0]["consumer"], RULE);
     incomplete[0]["message"].as_str().unwrap().to_owned()
 }

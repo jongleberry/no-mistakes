@@ -8,7 +8,19 @@ mod clauses;
 mod compile;
 pub mod plan_evidence;
 #[cfg(test)]
+#[path = "sql_statement_policy/plan_manifest_config_tests.rs"]
+mod plan_manifest_config_tests;
+#[cfg(test)]
+#[path = "sql_statement_policy/plan_manifest_directory_tests.rs"]
+mod plan_manifest_directory_tests;
+#[cfg(test)]
+#[path = "sql_statement_policy/plan_manifest_finding_tests.rs"]
+mod plan_manifest_finding_tests;
+#[cfg(test)]
 mod plan_manifest_tests;
+#[cfg(test)]
+#[path = "sql_statement_policy/plan_manifest_verdict_tests.rs"]
+mod plan_manifest_verdict_tests;
 mod scan;
 #[cfg(test)]
 mod tests;

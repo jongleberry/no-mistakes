@@ -284,8 +284,15 @@ test("fails instead of reuploading an accepted crate that stays unindexed", () =
 
   assert.equal(outcome.result.exitCode, 1);
   assert.equal(outcome.cargo.filter((args) => args[0] === "publish").length, 1);
-  assert.deepEqual(delays, [1000, 2000, 4000, 8000, 15000]);
-  assert.equal(outcome.urls.length, 28);
+  assert.deepEqual(
+    delays,
+    [1000, 2000, 4000, 8000, 15000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000],
+  );
+  assert.equal(
+    delays.reduce((total, delay) => total + delay, 0),
+    300000,
+  );
+  assert.equal(outcome.urls.length, 64);
 });
 
 test("stops when the timeout output does not identify a workspace upload", () => {

@@ -31,15 +31,18 @@ Cargo's `publish.timeout` setting is documented only behind the nightly-only
 When Cargo exits because that wait timed out before dependent crates could
 publish, the helper reads Cargo's upload confirmations and timeout warning to
 identify the uploads Cargo had already accepted. It re-reads the sparse index
-with bounded backoff (at most 30 seconds per timeout round) until those uploads
-appear, then retries the same publish command while excluding every crate the
-index now confirms. If an accepted upload still does not appear, the helper
-stops instead of uploading it again and hitting crates.io's duplicate-version
-rejection. It makes at most five publish attempts and logs each wait and retry,
-so Cargo and the helper can spend no more than about seven minutes in
-index-confirmation waits. That bound sits inside the publish step's ten-minute
-deadline and the job's fifteen-minute deadline. Upload conflicts and other
-publish errors are not retried.
+with bounded backoff until those uploads appear, using at most five minutes
+of polling delays per timed-out attempt, then retries the same publish command
+while excluding every crate the index now confirms. If an accepted upload
+still does not appear, the helper stops instead of uploading it again and
+hitting crates.io's duplicate-version rejection. It makes at most five publish
+attempts and logs each wait and retry. The attempt count and per-attempt waits
+are not a guaranteed total: one publish attempt can complete several
+60-second dependency waits before a later dependency times out, and
+sparse-index lookups, packaging, and uploads also consume time. The publish
+step's enforced ten-minute deadline is the outer bound, inside the job's
+fifteen-minute deadline. Upload conflicts and other publish errors are not
+retried.
 
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform

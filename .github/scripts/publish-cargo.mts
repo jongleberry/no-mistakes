@@ -58,7 +58,8 @@ const CARGO_INDEX_WAITING_RE =
   /timed out waiting for ([A-Za-z0-9_-]+) v(\S+) to be available in registry/g;
 const CARGO_UPLOADED_RE = /^[ \t]*Uploaded ([A-Za-z0-9_-]+) v(\S+) to registry/gm;
 const ANSI_STYLE_RE = /\x1b\[[0-9;]*m/g;
-const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
+const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
+const INDEX_POLL_WAIT_BUDGET_MS = 5 * 60 * 1000;
 const MAX_PUBLISH_ATTEMPTS = 5;
 
 function cargoIndexTimeout(output) {
@@ -150,18 +151,23 @@ function publishCargo(
     let publishAttempts = 0;
     let timeoutStatus = 1;
     let waitRound = 0;
+    let waitedMs = 0;
     while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
       const { excluded, pending } = scanIndex(crates, version, indexFile, runCurl);
       const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
       if (missingAccepted.length > 0) {
-        if (waitRound === INDEX_POLL_DELAYS_MS.length) {
+        if (waitedMs >= INDEX_POLL_WAIT_BUDGET_MS) {
           console.log(
             `crates.io still does not list accepted upload(s) ${missingAccepted.join(" ")}; not retrying because another upload would conflict`,
           );
           return { exitCode: timeoutStatus, pending, excluded };
         }
-        const delay = INDEX_POLL_DELAYS_MS[waitRound];
+        const delay = Math.min(
+          INDEX_POLL_DELAYS_MS[Math.min(waitRound, INDEX_POLL_DELAYS_MS.length - 1)],
+          INDEX_POLL_WAIT_BUDGET_MS - waitedMs,
+        );
         waitRound += 1;
+        waitedMs += delay;
         console.log(
           `Waiting ${delay}ms for crates.io to index accepted upload(s): ${missingAccepted.join(" ")}`,
         );
@@ -169,6 +175,7 @@ function publishCargo(
         continue;
       }
       waitRound = 0;
+      waitedMs = 0;
       acceptedUploads = [];
 
       if (pending.length === 0) {

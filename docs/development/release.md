@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish -->
 
 # Release stages
 
@@ -24,6 +24,18 @@ rerun after a partial publish selects only the missing crates, and a fully
 published version exits without an upload. The sparse index, rather than the
 crates.io version API, is the state Cargo needs when resolving dependencies
 between workspace crates.
+
+Stable Cargo waits 60 seconds for a just-published crate to reach the index.
+Cargo's `publish.timeout` setting is documented only behind the nightly-only
+`-Zpublish-timeout` flag, so the release keeps publishing with stable Cargo.
+When Cargo exits because that wait timed out before dependent crates could
+publish, the helper re-reads the sparse index and retries the same publish
+command, excluding every crate the index now confirms. It makes at most five
+attempts and logs each retry, so Cargo can spend no more than about five
+minutes in index-confirmation waits. That bound sits inside the publish step's
+ten-minute deadline and the job's fifteen-minute deadline. Upload conflicts
+and other publish errors are not retried.
+
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform
 packages are unverified. ESLint plugin publication then waits for the root

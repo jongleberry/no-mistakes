@@ -1,3 +1,4 @@
+use syn::ext::IdentExt;
 use syn::{Attribute, Item};
 
 // An attribute macro can generate or rename tests. Only enumerate ordinary
@@ -10,7 +11,13 @@ fn ordinary(attributes: &[Attribute]) -> bool {
     })
 }
 
-pub(super) fn names(file: &syn::File) -> Option<Vec<String>> {
+pub(super) fn record_names(parsed: &mut super::Parsed, file: &syn::File) {
+    if parsed.has_test_functions || !parsed.inline.is_empty() {
+        parsed.test_names = names(file);
+    }
+}
+
+fn names(file: &syn::File) -> Option<Vec<String>> {
     let mut names = Vec::new();
     if !ordinary(&file.attrs) {
         return None;
@@ -26,10 +33,14 @@ fn collect(items: &[Item], prefix: &str, names: &mut Vec<String>) -> Option<()> 
         match item {
             Item::Fn(f) if ordinary(&f.attrs) => {
                 if f.attrs.iter().any(|attr| attr.path().is_ident("test")) {
+                    // Rustc may drop or retain r# depending on the identifier and edition.
+                    if f.sig.ident != f.sig.ident.unraw() {
+                        return None;
+                    }
                     names.push(format!("{prefix}{}", f.sig.ident));
                 }
             }
-            Item::Mod(m) if ordinary(&m.attrs) => {
+            Item::Mod(m) if m.ident == m.ident.unraw() && ordinary(&m.attrs) => {
                 let (_, children) = m.content.as_ref()?;
                 collect(children, &format!("{prefix}{}::", m.ident), names)?;
             }

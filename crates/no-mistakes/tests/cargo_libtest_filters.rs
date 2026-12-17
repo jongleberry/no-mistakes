@@ -20,3 +20,18 @@ fn nested_module_collisions_only_narrow_complete_libtest_lists() {
         insta::assert_snapshot!(name, serde_json::to_string_pretty(&plan).unwrap());
     }
 }
+
+#[test]
+fn compiled_test_spelling_and_conditional_paths_keep_broad_filters() {
+    let root = cargo_workspace_fixture().with_file_name("uncertain-filter");
+    for module in ["redundant", "type", "outer/match", "redirected", "plain"] {
+        let changed = format!("tests/suite/{module}.rs");
+        let plan = plan_cargo_in(&root, &["--changed-file", &changed]);
+        let target = &plan["execution_targets"][0]["runner_args"];
+        assert_eq!(target[7] == "--exact", module == "plain", "{plan:#}");
+        insta::assert_snapshot!(
+            module.replace('/', "-"),
+            serde_json::to_string_pretty(&plan).unwrap()
+        );
+    }
+}

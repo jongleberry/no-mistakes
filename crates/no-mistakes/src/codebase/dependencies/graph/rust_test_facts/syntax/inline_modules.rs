@@ -19,6 +19,15 @@ impl Parsed {
 
     fn visit_module(&mut self, module: &syn::ItemMod) {
         let name = module.ident.unraw().to_string();
+        // Graph lookup strips raw prefixes. A conditional path can also
+        // replace the file, so neither proves the compiled test names.
+        if module.ident != module.ident.unraw()
+            || module.attrs.iter().any(|a| a.path().is_ident("cfg_attr"))
+        {
+            let mut prefix = self.scope.clone();
+            prefix.push(name.clone());
+            self.uncertain_modules.push(prefix);
+        }
         let path = module_path(module);
         if let Some(index) = self.block {
             self.blocks[index]

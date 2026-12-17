@@ -79,8 +79,10 @@ build scripts, manifests, unparseable files, or unmatched fixtures).
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::first::case`. When those module names overlap in one
 target and the selected file has a complete list of ordinary tests, the
-plan names the tests exactly. A conditional test attribute or an opaque
-macro can hide names, so the broader filter stays in place. Nextest already
+plan names the tests exactly. Raw identifiers can have different spellings
+in the test harness, and conditional paths can load a different file. These
+cases, conditional test attributes and opaque macros keep broader filters
+so the plan cannot silently omit a test. Nextest already
 anchors module filters at the start of the test name.
 
 Default features can make a test or binary runnable indirectly. If the

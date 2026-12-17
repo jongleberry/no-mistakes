@@ -38,6 +38,13 @@ pub fn claims_lock_name(name: &str) -> bool {
         })
 }
 
+/// The invoked method segment of a callee: direct executor calls record only the
+/// method, while forwarded calls qualify it with the executor identity for
+/// pairing (`client.query`); the receiver names the executor, not the claim.
+fn callee_method(callee: &str) -> &str {
+    callee.rsplit('.').next().unwrap_or(callee)
+}
+
 /// Returns execution-start offsets of SQL calls that are the sole direct query inside a
 /// lock-named function when no nested callback in that function executes a lock.
 pub fn single_query_lock_callers<'a>(
@@ -91,7 +98,7 @@ pub fn statement_claims_stale_lock(
         .map(|variant| variant.sql_text.as_str())
         .or(call.sql_text.as_deref());
     owner_claim
-        || claims_lock_name(&call.callee)
+        || claims_lock_name(callee_method(&call.callee))
         || sql
             .and_then(leading_query_annotation)
             .is_some_and(claims_lock_name)

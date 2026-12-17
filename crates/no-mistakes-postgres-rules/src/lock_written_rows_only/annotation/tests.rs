@@ -144,6 +144,25 @@ fn statement_claims_stale_lock_detects_unlocked_claims_and_accepts_locks() {
     let facts = extract_sql_statement_facts_for_embedded_call(&unlocked_callee).unwrap();
     assert!(statement_claims_stale_lock(&unlocked_callee, &facts, false));
 
+    // A forwarded callee qualifies the method with the executor identity for
+    // pairing; the receiver names the executor, so a lock-named namespace or
+    // alias must not claim a lock for a neutral method.
+    let qualified_neutral = call_for("lock.query", "SELECT id FROM parents");
+    let facts = extract_sql_statement_facts_for_embedded_call(&qualified_neutral).unwrap();
+    assert!(!statement_claims_stale_lock(
+        &qualified_neutral,
+        &facts,
+        false
+    ));
+
+    let qualified_lock_method = call_for("db.lockQuery", "SELECT id FROM parents");
+    let facts = extract_sql_statement_facts_for_embedded_call(&qualified_lock_method).unwrap();
+    assert!(statement_claims_stale_lock(
+        &qualified_lock_method,
+        &facts,
+        false
+    ));
+
     let unlocked_owner = call_for("query", "SELECT id FROM parents");
     let facts = extract_sql_statement_facts_for_embedded_call(&unlocked_owner).unwrap();
     assert!(statement_claims_stale_lock(&unlocked_owner, &facts, true));

@@ -69,9 +69,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/stale-allow.yml",
           "import": "markdown-eval-tests",
@@ -82,18 +87,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing.test.mts"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
   "unsorted_allow": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/unsorted-allow.yml",
           "import": "markdown-eval-tests",
@@ -104,11 +109,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "alpha.test.mts"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   }

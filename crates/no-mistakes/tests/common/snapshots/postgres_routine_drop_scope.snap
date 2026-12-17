@@ -1193,9 +1193,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "rollback-stale": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "stale.yml",
           "import": "postgres-column-naming",
@@ -1224,11 +1229,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.legacy_payload"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -1346,9 +1346,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale-allowances": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "check.yml",
           "import": "postgres-relational-storage",
@@ -1368,11 +1373,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:items.legacy_payload"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

@@ -138,9 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "empty_verbs": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/empty-verbs.yml",
           "import": "postgres-status-with-lifecycle-timestamps",
@@ -151,11 +156,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:deliveries"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -360,7 +360,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale_missing": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/stale-missing.yml",
           "import": "postgres-status-with-lifecycle-timestamps",
@@ -369,13 +374,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: \"table:missing\"",
           "target": "table:missing"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 103,

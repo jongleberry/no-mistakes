@@ -5,7 +5,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "index_drift": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "index-drift.json",
+          "line": 37,
+          "message": "public.inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"inventory\": {",
+          "target": "public.inventory.inventory_present_idx"
+        },
         {
           "file": "index-drift.yml",
           "import": "postgres-redundant-index",
@@ -23,20 +36,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- public.empty_observed.removed_idx",
           "target": "public.empty_observed.removed_idx"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "index-drift.json",
-          "line": 37,
-          "message": "public.inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
-          "rule": "postgres-redundant-index",
-          "sourceLine": "\"inventory\": {",
-          "target": "public.inventory.inventory_present_idx"
         }
       ],
       "warnings": [

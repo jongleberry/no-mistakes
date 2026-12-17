@@ -28,10 +28,10 @@ test(
         assert.deepEqual(report.rules, []);
         continue;
       }
+      assert.ok(report.rules.length > 0);
       if (scenario === "fail-stale-allow") {
-        assert.deepEqual(report.rules, []);
         assert.ok(
-          report.advisories.some(
+          report.rules.some(
             (finding) =>
               finding.rule === "unused-allow-entry" &&
               finding.message.includes("stale postgres-key-column-types allow entry"),
@@ -39,7 +39,6 @@ test(
         );
         continue;
       }
-      assert.ok(report.rules.length > 0);
       for (const finding of report.rules) {
         assert.equal(finding.rule, "postgres-key-column-types");
         assert.equal(finding.file, "schema.json");

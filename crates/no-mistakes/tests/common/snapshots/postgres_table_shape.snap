@@ -3,9 +3,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "allow_stale": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-table-shape/configs/allow-stale.yml",
           "import": "postgres-table-shape",
@@ -16,11 +21,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:missing"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

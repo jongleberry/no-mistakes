@@ -237,9 +237,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "ignored_table_stale_exempt": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/ignore-link.yml",
           "import": "postgres-column-naming",
@@ -250,11 +255,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^only_on_link"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -721,9 +721,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_cursor_exempt": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
           "import": "postgres-column-naming",
@@ -734,18 +739,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^cursor_"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
   "stale_cursor_exempt_fixture": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
           "import": "postgres-column-naming",
@@ -756,18 +761,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^cursor_"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
   "stale_never_exempt": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/never-exempt.yml",
           "import": "postgres-column-naming",
@@ -778,11 +783,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^never$"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   }

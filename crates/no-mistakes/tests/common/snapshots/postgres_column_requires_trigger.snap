@@ -244,7 +244,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-requires-trigger/configs/allow-stale.yml",
           "import": "postgres-column-requires-trigger",
@@ -253,13 +258,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: table:order_events",
           "target": "table:order_events"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.json",
           "line": 1,

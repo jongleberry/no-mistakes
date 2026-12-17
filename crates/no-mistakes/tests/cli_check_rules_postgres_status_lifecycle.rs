@@ -54,12 +54,12 @@ fn postgres_status_lifecycle_fails_for_a_stored_status() {
 fn postgres_status_lifecycle_reports_stale_allow_entries() {
     let out = check("fail-stale-allow");
     let body = stdout(&out);
-    assert!(out.status.success(), "stale-only entries are advisories by default: {body}");
+    assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("unused-allow-entry"),
+        body.contains("stale postgres-status-with-lifecycle-timestamps allow entry"),
         "{body}"
     );
-    assert!(body.contains("matched no finding"), "{body}");
+    assert!(body.contains("table:missing"), "{body}");
 }
 
 #[test]

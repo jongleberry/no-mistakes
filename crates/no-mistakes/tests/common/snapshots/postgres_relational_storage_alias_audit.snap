@@ -5,7 +5,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "complete": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "complete.yml",
           "import": "postgres-relational-storage",
@@ -23,13 +28,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: column:orders.owner_id",
           "target": "column:orders.owner_id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "known.sql",
           "line": 2,

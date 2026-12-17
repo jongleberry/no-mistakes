@@ -52,12 +52,12 @@ fn postgres_column_requires_trigger_fails_when_the_column_has_no_trigger() {
 fn postgres_column_requires_trigger_reports_stale_allow_entries() {
     let out = check("fail-stale-allow");
     let body = stdout(&out);
-    assert!(out.status.success(), "stale-only entries are advisories by default: {body}");
+    assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("unused-allow-entry"),
+        body.contains("stale postgres-column-requires-trigger allow entry"),
         "{body}"
     );
-    assert!(body.contains("matched no finding"), "{body}");
+    assert!(body.contains("table:missing"), "{body}");
 }
 
 #[test]

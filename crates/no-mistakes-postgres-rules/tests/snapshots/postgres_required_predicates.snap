@@ -55,7 +55,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/allow-stale.yml",
           "import": "postgres-required-predicates",
@@ -64,13 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: \"table:missing\"",
           "target": "table:missing"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.json",
           "line": 1,
@@ -892,7 +891,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mixed_stale_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/mixed-stale.yml",
           "import": "postgres-required-predicates",
@@ -910,13 +914,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: \"table:absent\"",
           "target": "table:absent"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.json",
           "line": 1,
@@ -1627,9 +1625,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_exemption": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/stale-exemption.yml",
           "import": "postgres-required-predicates",
@@ -1640,11 +1643,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "topics"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

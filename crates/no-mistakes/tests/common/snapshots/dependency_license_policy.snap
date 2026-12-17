@@ -62,7 +62,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "legacy_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/dependency-license-policy/configs/legacy-stale.yml",
           "import": "dependency-license-policy",
@@ -71,13 +76,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- license: SSPL-1.0",
           "target": "SSPL-1.0 [removed-package]"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "licenses.json",
           "line": 1,
@@ -272,7 +271,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "report": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/dependency-license-policy/configs/default.yml",
           "import": "dependency-license-policy",
@@ -281,13 +285,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- license: SSPL-1.0",
           "target": "SSPL-1.0 [removed-package]"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "licenses.json",
           "line": 1,
@@ -351,7 +349,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "requirements": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/dependency-license-policy/configs/requirements.yml",
           "import": "dependency-license-policy",
@@ -360,13 +363,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- license: MPL-2.0",
           "target": "MPL-2.0 [plus, with]"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "licenses.json",
           "line": 1,

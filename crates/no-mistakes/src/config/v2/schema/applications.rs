@@ -69,7 +69,19 @@ impl NoMistakesConfig {
 
     pub fn effective_unused_allow_policy(&self, rule: &RuleDef) -> DisableDirectivePolicy {
         rule.report_unused_allow_entries
-            .unwrap_or(self.report_unused_allow_entries)
+            .unwrap_or_else(|| self.legacy_aware_unused_allow_default(Some(rule.rule.as_str())))
+    }
+
+    /// An explicit repository policy applies to every rule. When it is unset,
+    /// the default is per rule: rules that already failed on stale allowances
+    /// before the shared audit keep `Report`, newly audited rules keep `Advise`.
+    fn legacy_aware_unused_allow_default(&self, rule: Option<&str>) -> DisableDirectivePolicy {
+        self.report_unused_allow_entries.unwrap_or_else(|| {
+            rule.map_or(
+                DisableDirectivePolicy::Advise,
+                DisableDirectivePolicy::default_unused_allow_entries_for,
+            )
+        })
     }
 
     pub fn audits_unused_allow_entries_for(&self, rule_ids: &[&str]) -> bool {
@@ -86,7 +98,7 @@ impl NoMistakesConfig {
     ) -> DisableDirectivePolicy {
         self.unused_allow_policies
             .policy_for(finding)
-            .unwrap_or(self.report_unused_allow_entries)
+            .unwrap_or_else(|| self.legacy_aware_unused_allow_default(finding.import.as_deref()))
     }
 
     pub(crate) fn rule_has_effective_target(&self, rule: &RuleDef) -> bool {

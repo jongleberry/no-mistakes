@@ -303,9 +303,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-array-columns/configs/stale-allow.yml",
           "import": "postgres-array-columns",
@@ -316,11 +321,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.missing"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

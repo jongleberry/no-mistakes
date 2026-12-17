@@ -5,7 +5,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_suppresses_and_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-duplicate-function-body/configs/allow-stale.yml",
           "import": "postgres-duplicate-function-body",
@@ -14,13 +19,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: function:fn_orders_audit",
           "target": "function:fn_orders_audit"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.json",
           "line": 1,

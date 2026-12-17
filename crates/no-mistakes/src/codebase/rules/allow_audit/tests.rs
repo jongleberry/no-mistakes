@@ -73,7 +73,7 @@ fn missing_literals_require_absence_from_inventory_and_disk_in_the_selected_scop
     let partial = super::super::source_store_for_files(&files);
     assert!(MissingFiles::new(&root, &config, rule, Some(&partial)).is_none());
     let mut ignored = config.clone();
-    ignored.report_unused_allow_entries = crate::config::v2::DisableDirectivePolicy::Ignore;
+    ignored.report_unused_allow_entries = Some(crate::config::v2::DisableDirectivePolicy::Ignore);
     assert!(MissingFiles::new(&root, &ignored, rule, Some(&sources)).is_none());
     let mut overridden = rule.clone();
     overridden.report_unused_allow_entries =

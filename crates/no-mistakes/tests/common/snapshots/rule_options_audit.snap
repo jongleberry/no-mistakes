@@ -579,9 +579,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "timeout-literals-stale-allow": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": ".no-mistakes.yml",
           "import": "github-actions-test-timeout-literals",
@@ -592,11 +597,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.test.mts#absent"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

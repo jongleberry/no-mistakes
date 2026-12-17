@@ -78,7 +78,11 @@ pub struct NoMistakesConfig {
     /// Policy for stale, unknown, or disabled suppression directives.
     pub report_unused_disable_directives: DisableDirectivePolicy,
     /// Policy for unused exceptions, including absent literal file selectors.
-    pub report_unused_allow_entries: DisableDirectivePolicy,
+    /// `None` means the repository did not choose one: rules whose stale-entry
+    /// reporting predates the shared audit keep failing (`Report`), while rules
+    /// that only gained auditing through the shared mechanism advise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report_unused_allow_entries: Option<DisableDirectivePolicy>,
     #[doc(hidden)]
     #[serde(skip)]
     pub missing_allow_audit_scope_incomplete: bool,

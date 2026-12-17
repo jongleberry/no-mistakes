@@ -234,35 +234,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_invalid": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 10,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#quoted` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#quoted\"",
-          "target": ".github/workflows/ci.yml#build#quoted"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 6,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#zero` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#zero\"",
-          "target": ".github/workflows/ci.yml#build#zero"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 8,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#bool` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#bool\"",
-          "target": ".github/workflows/ci.yml#build#bool"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -307,6 +279,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: zero",
           "target": ".github/workflows/ci.yml#build#zero"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 10,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#quoted` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#quoted\"",
+          "target": ".github/workflows/ci.yml#build#quoted"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 6,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#zero` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#zero\"",
+          "target": ".github/workflows/ci.yml#build#zero"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 8,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#bool` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#bool\"",
+          "target": ".github/workflows/ci.yml#build#bool"
         }
       ],
       "warnings": []
@@ -516,17 +515,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "blank_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/blank-stale.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 8,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#absent\"",
-          "target": ".github/workflows/ci.yml#build#absent"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -539,6 +528,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: dynamic",
           "target": ".github/workflows/ci.yml#build#dynamic"
+        },
+        {
+          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/blank-stale.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 8,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: \".github/workflows/ci.yml#build#absent\"",
+          "target": ".github/workflows/ci.yml#build#absent"
         }
       ],
       "warnings": []
@@ -712,7 +710,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "deleted_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/deleted.yml",
+          "line": 1,
+          "message": ".github/workflows/deleted.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout`",
+          "rule": "github-actions-step-timeouts",
+          "target": ".github/workflows/deleted.yml#build#checkout"
+        },
         {
           "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/deleted-allow.yml",
           "import": "github-actions-step-timeouts",
@@ -729,19 +739,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
           "sourceLine": "- step: \".github/workflows/deleted.yml#build#checkout\"",
-          "target": ".github/workflows/deleted.yml#build#checkout"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".github/workflows/deleted.yml",
-          "line": 1,
-          "message": ".github/workflows/deleted.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout`",
-          "rule": "github-actions-step-timeouts",
           "target": ".github/workflows/deleted.yml#build#checkout"
         }
       ],
@@ -2128,7 +2125,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no_jobs_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
+          "target": ".github/workflows/ci.yml#removed#checkout"
+        },
         {
           "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/no-jobs-allow.yml",
           "import": "github-actions-step-timeouts",
@@ -2145,20 +2155,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
           "sourceLine": "- step: \".github/workflows/ci.yml#removed#checkout\"",
-          "target": ".github/workflows/ci.yml#removed#checkout"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 1,
-          "message": ".github/workflows/ci.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout`",
-          "rule": "github-actions-step-timeouts",
-          "sourceLine": "name: CI",
           "target": ".github/workflows/ci.yml#removed#checkout"
         }
       ],
@@ -2294,24 +2290,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: non-string-action",
           "target": ".github/workflows/ci.yml#build#non-string-action"
-        },
-        {
-          "file": ".no-mistakes.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 14,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: .github/workflows/ci.yml#build#invalid",
-          "target": ".github/workflows/ci.yml#build#invalid"
-        },
-        {
-          "file": ".no-mistakes.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 16,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: .github/workflows/ci.yml#build#redundant",
-          "target": ".github/workflows/ci.yml#build#redundant"
         }
       ],
       "codebase": [],
@@ -2374,6 +2352,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: invalid",
           "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 14,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: .github/workflows/ci.yml#build#invalid",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "github-actions-step-timeouts",
+          "line": 16,
+          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- step: .github/workflows/ci.yml#build#redundant",
+          "target": ".github/workflows/ci.yml#build#redundant"
         }
       ],
       "warnings": []
@@ -2710,9 +2706,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_literal": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/stale-literal.yml",
           "import": "github-actions-step-timeouts",
@@ -2723,11 +2724,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#build#checkout"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

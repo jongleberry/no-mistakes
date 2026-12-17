@@ -209,7 +209,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "static_format_shape_and_stale_allowlist": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-draft.yml",
           "import": "postgres-no-add-column",
@@ -218,13 +223,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- path: migrations/001.sql",
           "target": "migrations/001.sql:posts:status:TEXT:false:'draft'"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 2,
@@ -240,7 +239,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unexpected_and_stale_allowed_migrations": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-published.yml",
           "import": "postgres-no-add-column",
@@ -249,13 +253,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- path: migrations/001.sql",
           "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 1,

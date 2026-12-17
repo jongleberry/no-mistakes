@@ -114,7 +114,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-comments/configs/allow.yml",
           "import": "postgres-required-comments",
@@ -123,13 +128,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: \"table:not_real\"",
           "target": "table:not_real"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 10,
@@ -426,7 +425,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-allow.yml",
           "import": "postgres-required-comments",
@@ -435,13 +439,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: 'table:\"Events\"'",
           "target": "table:\"Events\""
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 10,
@@ -534,7 +532,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_dot_neighbor": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-dot-column.yml",
           "import": "postgres-required-comments",
@@ -543,13 +546,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: 'column:\"audit.log\".id'",
           "target": "column:\"audit.log\".id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 2,

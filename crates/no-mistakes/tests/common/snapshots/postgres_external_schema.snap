@@ -453,9 +453,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "plural_audit_with_unresolved_type": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "plural_unresolved_column.yml",
           "import": "postgres-object-naming",
@@ -466,11 +471,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^retired_"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -722,9 +722,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unknown_primary_storage": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "storage_pk.yml",
           "import": "postgres-relational-storage",
@@ -744,20 +749,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:accounts.id"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/140_unknown_pk.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },
   "unrelated_type_allowances": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "unrelated_type_allowances.yml",
           "import": "postgres-key-column-types",
@@ -786,11 +791,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:public.accounts.id"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]

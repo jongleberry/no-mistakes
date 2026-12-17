@@ -3,9 +3,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "builtin": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "builtin.yml",
           "import": "postgres-status-with-lifecycle-timestamps",
@@ -16,11 +21,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:notices"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

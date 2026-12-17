@@ -258,9 +258,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allowed_column": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-column.yml",
           "import": "postgres-fk-index",
@@ -271,18 +276,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.missing_id"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
   "stale_allowed_table": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-tables.yml",
           "import": "postgres-fk-index",
@@ -293,11 +298,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   }

@@ -317,7 +317,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mixed_case_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-polymorphic-target/configs/mixed-case-allow.yml",
           "import": "postgres-polymorphic-target",
@@ -326,13 +331,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- column: Orders.ref_id",
           "target": "column:Orders.ref_id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 15,
@@ -564,7 +563,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-polymorphic-target/configs/stale-allow.yml",
           "import": "postgres-polymorphic-target",
@@ -573,13 +577,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- column: bookmarks.owner_id",
           "target": "column:bookmarks.owner_id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 1,

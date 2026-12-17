@@ -258,12 +258,20 @@ rules:
 
 | Value | Behavior |
 | --- | --- |
-| `advise` (default) | Return `unused-allow-entry` diagnostics as non-failing `advisories`. |
+| `advise` | Return `unused-allow-entry` diagnostics as non-failing `advisories`. |
 | `report` | Return them in `rules`; CLI `check` exits nonzero. |
 | `ignore` | Omit `unused-allow-entry` diagnostics. |
 
 When omitted on a rule application, `reportUnusedAllowEntries` inherits the
-repository setting (default `advise`). Multiple applications of the same rule
+repository setting. When the repository setting is also omitted, the default is
+per rule: a rule that already failed on stale exception entries before the
+shared audit existed (for example `postgres-no-add-column`,
+`postgres-key-column-types`, the GitHub Actions timeout rules,
+`markdown-eval-tests`, or `dependency-license-policy`) keeps failing (`report`),
+so migrating it onto the shared diagnostic never weakens an existing ratchet;
+a rule that only gained stale-entry auditing through the shared mechanism
+advises. Set the repository policy explicitly to apply one behavior to every
+rule. Multiple applications of the same rule
 route their `unused-allow-entry` diagnostics independently according to each
 application's effective policy, except when `test-correspondence` applications
 share one `baselineFile` (which uses the strictest policy among the

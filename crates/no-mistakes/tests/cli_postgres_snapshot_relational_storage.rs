@@ -86,21 +86,33 @@ fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
                     .unwrap()
                     .contains("is not a generated")));
     }
-    let complete_advisories = reports["complete"]["report"]["advisories"]
-        .as_array()
-        .unwrap();
-    assert_eq!(complete_advisories.len(), 2);
-    assert!(complete_advisories.iter().all(|finding| {
-        finding["rule"] == "unused-allow-entry"
-            && matches!(
-                finding["target"].as_str(),
-                Some("column:dependent.aliased_id" | "column:orders.owner_id")
-            )
+    // postgres-relational-storage reported stale allowances as failing rule
+    // findings before the shared audit, so its unused entries stay in `rules`.
+    let complete_rules = reports["complete"]["report"]["rules"].as_array().unwrap();
+    let complete_stale: Vec<_> = complete_rules
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .collect();
+    assert_eq!(complete_stale.len(), 2, "{complete_rules:#?}");
+    assert!(complete_stale.iter().all(|finding| {
+        matches!(
+            finding["target"].as_str(),
+            Some("column:dependent.aliased_id" | "column:orders.owner_id")
+        )
     }));
+    assert!(reports["complete"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     assert!(reports["partial"]["report"]["advisories"]
         .as_array()
         .unwrap()
         .is_empty());
+    assert!(!reports["partial"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["rule"] == "unused-allow-entry"));
     let index_report = &reports["unknown_index"]["report"];
     assert!(index_report["rules"].as_array().unwrap().is_empty());
     assert!(index_report["advisories"].as_array().unwrap().is_empty());

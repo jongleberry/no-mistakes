@@ -35,7 +35,10 @@ pub(crate) fn prepare(config: &NoMistakesConfig) -> Option<QueueAudit> {
         .as_ref()
         .filter(|p| p.is_enabled())
         .map_or(0, |p| p.allow_paths.len());
-    (config.report_unused_allow_entries != DisableDirectivePolicy::Ignore
+    (config
+        .report_unused_allow_entries
+        .unwrap_or(DisableDirectivePolicy::Advise)
+        != DisableDirectivePolicy::Ignore
         && (state + retention > 0 || config.baseline_ratchet.is_some()))
     .then(|| QueueAudit {
         state: AllowUsage::new(state),
@@ -86,7 +89,10 @@ pub(crate) fn finish(
             crate::check_ratchet::fingerprint([file.as_str(), key])
         );
         if config.baseline_ratchet.is_some()
-            && config.report_unused_allow_entries == DisableDirectivePolicy::Advise
+            && config
+                .report_unused_allow_entries
+                .unwrap_or(DisableDirectivePolicy::Advise)
+                == DisableDirectivePolicy::Advise
         {
             out.profiles.insert(profile.clone());
         }
@@ -96,7 +102,9 @@ pub(crate) fn finish(
                 &anchor,
                 (
                     &config.unused_allow_policies,
-                    config.report_unused_allow_entries,
+                    config
+                        .report_unused_allow_entries
+                        .unwrap_or(DisableDirectivePolicy::Advise),
                 ),
                 rule,
                 "allowPaths",

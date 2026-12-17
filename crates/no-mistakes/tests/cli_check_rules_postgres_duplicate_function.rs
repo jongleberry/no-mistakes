@@ -54,13 +54,12 @@ fn postgres_duplicate_function_body_fails_when_bodies_match() {
 fn postgres_duplicate_function_body_reports_stale_allow_entries() {
     let out = check("fail-stale-allow");
     let body = stdout(&out);
-    assert!(out.status.success(), "stale-only entries are advisories by default: {body}");
+    assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("unused-allow-entry"
-        ),
+        body.contains("stale postgres-duplicate-function-body allow entry"),
         "{body}"
     );
-    assert!(body.contains("matched no finding"), "{body}");
+    assert!(body.contains("function:fn_orders_audit"), "{body}");
 }
 
 #[test]

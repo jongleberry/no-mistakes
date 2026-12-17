@@ -128,9 +128,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "table_shape_allowances": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "shape-allow.yml",
           "import": "postgres-table-shape",
@@ -141,11 +146,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:public.unrelated"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": [
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]

@@ -29,7 +29,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "case_variant_tables_unquoted_entry": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-case-variant-unquoted.yml",
           "import": "postgres-redundant-index",
@@ -38,13 +43,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 1,
@@ -159,7 +158,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "dropped_case_variant_table_allowed_index": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
           "import": "postgres-redundant-index",
@@ -168,13 +172,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 3,
@@ -313,7 +311,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_table_allowed_indexes": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-quoted-table.yml",
           "import": "postgres-redundant-index",
@@ -322,13 +325,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 1,
@@ -344,7 +341,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_table_primary_key_allowed_index": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
           "import": "postgres-redundant-index",
@@ -353,13 +355,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- Events.idx_a",
           "target": "Events.idx_a"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "migrations/001.sql",
           "line": 2,
@@ -418,9 +414,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allowed_index": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/stale-never.yml",
           "import": "postgres-redundant-index",
@@ -431,11 +432,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "events.idx_never_matched"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

@@ -85,7 +85,7 @@ fn programmatic_multi_application_unused_allow_policies_route_independently() {
     }
     };
     let config = NoMistakesConfig {
-        report_unused_allow_entries: DisableDirectivePolicy::Advise,
+        report_unused_allow_entries: Some(DisableDirectivePolicy::Advise),
         rules: vec![
             app(
                 "src/a.js",
@@ -165,7 +165,7 @@ fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
         DisableDirectivePolicy::Report,
     ] {
         let mut config = NoMistakesConfig {
-            report_unused_allow_entries: repo_default,
+            report_unused_allow_entries: Some(repo_default),
             ..Default::default()
         };
         assert_eq!(
@@ -191,7 +191,7 @@ fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
     }
 
     let unrecorded_config = NoMistakesConfig {
-        report_unused_allow_entries: DisableDirectivePolicy::Advise,
+        report_unused_allow_entries: Some(DisableDirectivePolicy::Advise),
         rules: vec![app(DisableDirectivePolicy::Report)],
         ..Default::default()
     };
@@ -229,7 +229,7 @@ fn unrecorded_unused_allow_policy_falls_back_to_repo_default_only() {
         ],
     ] {
         let config = NoMistakesConfig {
-            report_unused_allow_entries: DisableDirectivePolicy::Advise,
+            report_unused_allow_entries: Some(DisableDirectivePolicy::Advise),
             rules: order,
             ..Default::default()
         };

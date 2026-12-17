@@ -302,7 +302,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mismatch": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/mismatch.yml",
           "import": "postgres-relational-storage",
@@ -311,13 +316,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: column:orders.owner_id",
           "target": "column:orders.owner_id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 3,
@@ -394,9 +393,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "opaque_alias": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/opaque-alias.yml",
           "import": "postgres-relational-storage",
@@ -407,11 +411,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:sessions.token"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -586,7 +585,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
           "import": "postgres-relational-storage",
@@ -640,13 +644,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: column:orders.customer_id",
           "target": "column:orders.customer_id"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 5,

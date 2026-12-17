@@ -3,9 +3,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "allow_stale": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/allow-stale.yml",
           "import": "postgres-finite-text-columns",
@@ -16,11 +21,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "column:payments.missing"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -691,7 +691,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale_custom_message": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/stale-custom-message.yml",
           "import": "postgres-finite-text-columns",
@@ -700,13 +705,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- object: column:payments.missing",
           "target": "column:payments.missing"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "schema.sql",
           "line": 3,

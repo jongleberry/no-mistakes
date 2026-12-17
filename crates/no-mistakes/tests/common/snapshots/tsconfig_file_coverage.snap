@@ -78,7 +78,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "auxiliary_audit": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-audit.yml",
           "import": "tsconfig-file-coverage",
@@ -96,13 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- path: src/tsconfig.missing.json",
           "target": "src/tsconfig.missing.json"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "src/index.ts",
           "line": 1,
@@ -118,7 +117,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "auxiliary_audit_narrowed": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-audit-narrowed.yml",
           "import": "tsconfig-file-coverage",
@@ -127,13 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- path: src/index.ts",
           "target": "src/index.ts"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "src/index.ts",
           "line": 1,
@@ -433,17 +431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "malformed_options": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 12,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `helper.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: helper.json",
-          "target": "helper.json"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -455,6 +443,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "tsconfig-file-coverage allow entry `/index.ts` must be a repository-relative path without parent traversals",
           "rule": "tsconfig-file-coverage",
           "target": "/index.ts"
+        },
+        {
+          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
+          "import": "tsconfig-file-coverage",
+          "line": 12,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `helper.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: helper.json",
+          "target": "helper.json"
         },
         {
           "file": "helper.json",
@@ -531,9 +528,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-stale.yml",
           "import": "tsconfig-file-coverage",
@@ -544,18 +546,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing.ts"
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
   "tracked_auxiliary": {
     "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/tracked-auxiliary.yml",
           "import": "tsconfig-file-coverage",
@@ -564,13 +566,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "- path: foo.json",
           "target": "foo.json"
-        }
-      ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+        },
         {
           "file": "foo.json",
           "line": 1,

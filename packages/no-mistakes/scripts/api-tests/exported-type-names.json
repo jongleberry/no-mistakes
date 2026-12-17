@@ -404,6 +404,7 @@
   "PostgresPolymorphicTargetAllowEntry",
   "PostgresPolymorphicTargetOptions",
   "PostgresQueryPlanEvidence",
+  "PostgresQueryPlanManifest",
   "PostgresQueryPlanScenario",
   "PostgresQueryPlanShape",
   "PostgresRawSqlTag",

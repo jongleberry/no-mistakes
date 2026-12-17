@@ -48,10 +48,14 @@ lists module paths and exported bindings. Each binding must be a static
 array of string literals (`as const` is allowed). The allowed ids are the
 union of those arrays. A listed id needs no JSON plan file, and
 `directory` may be omitted when that list is the only plan check. A
-computed binding, including `Object.values(...).flat()` or a spread, is
-reported as incomplete and the message names the file and binding. A matching shape with
+computed binding, including `Object.values(...).flat()`, a spread, a
+re-export, or a direct mutation of the exported array, is reported as
+incomplete and the message names the file and binding. A matching shape with
 no leading marker, or a marker whose id is not in the union, is a finding.
-A marker the analyzer cannot locate is unanalyzable rather than a pass.
+Two markers on one shared statement are separate findings. A marker the
+analyzer cannot locate is unanalyzable rather than a pass. A comment body
+that still begins with `/*` and does not end with `*/` is not credited as
+a marker.
 
 ## Counterexample
 

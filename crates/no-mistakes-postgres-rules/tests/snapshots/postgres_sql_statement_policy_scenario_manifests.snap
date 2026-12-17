@@ -144,6 +144,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mutated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in mutated-ids.mts is not a static array of string literals"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "reexport": {
     "exitCode": 1,
     "report": {
@@ -159,6 +177,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared.ts",
+          "line": 6,
+          "message": "plan scenario `alpha` for distinct is not exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "`${flag ? \"/* plan-scenario: alpha */\" : \"/* plan-scenario: beta */\"} SELECT DISTINCT id FROM items`,",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "shared.ts",
+          "line": 6,
+          "message": "plan scenario `beta` for distinct is not exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "`${flag ? \"/* plan-scenario: alpha */\" : \"/* plan-scenario: beta */\"} SELECT DISTINCT id FROM items`,",
+          "target": "plan-evidence"
+        }
+      ],
       "warnings": []
     }
   },

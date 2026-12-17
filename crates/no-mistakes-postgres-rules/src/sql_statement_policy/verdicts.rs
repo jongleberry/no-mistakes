@@ -40,14 +40,36 @@ pub fn judge(
             .clause_uses
             .iter()
             .any(|used| used.clause.name() == name),
-        None if check == "plan-evidence" => statement
-            .plan_queries
-            .iter()
-            .any(|query| plan_finding(query).is_some()),
+        None if check == "plan-evidence" => {
+            return plan_evidence_judgment(statement, plan_finding);
+        }
         _ => false,
     };
     if violates {
         SqlBranchJudgment::violation(true)
+    } else {
+        SqlBranchJudgment::clear()
+    }
+}
+
+fn plan_evidence_judgment(
+    statement: &SqlStatementFileFacts,
+    plan_finding: impl Fn(
+        &no_mistakes_postgres_sql::statement_facts::SqlPlanQuery,
+    ) -> Option<no_mistakes_rule_kernel::finding::RuleFinding>,
+) -> SqlBranchJudgment {
+    let mut unproven = false;
+    for query in &statement.plan_queries {
+        if query.marker_unproven {
+            unproven = true;
+            continue;
+        }
+        if plan_finding(query).is_some() {
+            return SqlBranchJudgment::violation(true);
+        }
+    }
+    if unproven {
+        SqlBranchJudgment::abstain("unproven-plan-scenario")
     } else {
         SqlBranchJudgment::clear()
     }

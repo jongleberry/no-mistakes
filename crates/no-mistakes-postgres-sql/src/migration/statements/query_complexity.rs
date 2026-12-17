@@ -146,14 +146,21 @@ pub(crate) fn embedded_plan_scenario(tokens: &[TokenWithSpan], start: Location) 
 }
 
 pub(super) fn scenario_id_from_block_comment(raw: &str) -> Option<String> {
-    let mut body = raw.trim();
-    if let Some(stripped) = body.strip_prefix("/*") {
-        body = stripped.trim_start();
-    }
-    if let Some(stripped) = body.strip_suffix("*/") {
-        body = stripped.trim_end();
-    }
-    let rest = body.trim().strip_prefix("plan-scenario:")?.trim();
+    let trimmed = raw.trim();
+    // The tokenizer usually omits the outer delimiters. Strip a pair only when
+    // both ends are present, so a nested `/*` left after the real closer is
+    // not credited as the marker.
+    let body = if trimmed.starts_with("/*") && trimmed.ends_with("*/") {
+        trimmed
+            .strip_prefix("/*")
+            .unwrap_or(trimmed)
+            .strip_suffix("*/")
+            .unwrap_or(trimmed)
+            .trim()
+    } else {
+        trimmed
+    };
+    let rest = body.strip_prefix("plan-scenario:")?.trim();
     valid_scenario_id(rest).then(|| rest.to_string())
 }
 

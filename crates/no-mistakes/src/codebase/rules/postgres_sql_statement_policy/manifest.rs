@@ -4,7 +4,7 @@ use anyhow::{anyhow, bail, Result};
 use no_mistakes_postgres_rules::sql_statement_policy::{plan_evidence::ManifestExport, RULE_ID};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, Statement, VariableDeclaration,
+    AssignmentTarget, BindingPattern, Declaration, Expression, Statement, VariableDeclaration,
     VariableDeclarationKind,
 };
 use std::collections::{BTreeSet, HashMap};
@@ -88,7 +88,55 @@ fn binding_ids(program: &oxc_ast::ast::Program<'_>, binding: &str) -> Option<Vec
     if reexport {
         return None;
     }
-    string_array(consts.get(alias?.as_str())?)
+    let local = alias?;
+    if directly_mutates(program, &local) {
+        return None;
+    }
+    string_array(consts.get(local.as_str())?)
+}
+
+fn directly_mutates(program: &oxc_ast::ast::Program<'_>, name: &str) -> bool {
+    program.body.iter().any(|statement| {
+        let Statement::ExpressionStatement(statement) = statement else {
+            return false;
+        };
+        match &statement.expression {
+            Expression::AssignmentExpression(assignment) => {
+                assignment_names_binding(&assignment.left, name)
+            }
+            Expression::CallExpression(call) => call_mutates_binding(call, name),
+            _ => false,
+        }
+    })
+}
+
+fn assignment_names_binding(target: &AssignmentTarget<'_>, name: &str) -> bool {
+    match target {
+        AssignmentTarget::AssignmentTargetIdentifier(identifier) => identifier.name == name,
+        AssignmentTarget::ComputedMemberExpression(member) => {
+            expression_is_binding(&member.object, name)
+        }
+        AssignmentTarget::StaticMemberExpression(member) => {
+            expression_is_binding(&member.object, name)
+        }
+        _ => false,
+    }
+}
+
+fn call_mutates_binding(call: &oxc_ast::ast::CallExpression<'_>, name: &str) -> bool {
+    let Expression::StaticMemberExpression(member) = &call.callee else {
+        return false;
+    };
+    expression_is_binding(&member.object, name)
+        && matches!(
+            member.property.name.as_str(),
+            "copyWithin" | "fill" | "pop" | "push" | "reverse" | "shift" | "sort" | "splice"
+                | "unshift"
+        )
+}
+
+fn expression_is_binding(expr: &Expression<'_>, name: &str) -> bool {
+    matches!(expr, Expression::Identifier(identifier) if identifier.name == name)
 }
 
 fn note_consts<'a>(

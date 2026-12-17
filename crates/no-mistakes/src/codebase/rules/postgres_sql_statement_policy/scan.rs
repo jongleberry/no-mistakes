@@ -103,8 +103,9 @@ pub(super) fn scan(
                 .into_iter()
                 .enumerate()
                 {
+                    let marker = query.query.plan_scenario.clone().unwrap_or_default();
                     plan_sites
-                        .entry((query.key.clone(), slot))
+                        .entry((query.key.clone(), slot, marker))
                         .or_insert_with(|| {
                             crate::codebase::rules::VariantFindingDedup::for_root(root, sources)
                         })

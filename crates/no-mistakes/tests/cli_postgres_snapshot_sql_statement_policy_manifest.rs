@@ -13,6 +13,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "missing",
         "union",
         "computed",
+        "mutated",
         "spread",
         "reexport",
         "bad-id",
@@ -20,6 +21,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "missing-file",
         "unproven",
         "both",
+        "shared",
     ];
     let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_scenario_manifests",
@@ -62,6 +64,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         .any(|finding| finding["message"].as_str().unwrap().contains("leading")));
     for (name, file) in [
         ("computed", "computed-ids.mts"),
+        ("mutated", "mutated-ids.mts"),
         ("spread", "spread-ids.mts"),
         ("reexport", "reexport-ids.mts"),
     ] {
@@ -100,6 +103,16 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert!(both
         .iter()
         .all(|finding| finding["target"] == "plan-evidence"));
+    let shared = reports["shared"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(shared.len(), 2, "{shared:?}");
+    assert!(shared.iter().any(|finding| finding["message"]
+        .as_str()
+        .unwrap()
+        .contains("plan scenario `alpha`")));
+    assert!(shared.iter().any(|finding| finding["message"]
+        .as_str()
+        .unwrap()
+        .contains("plan scenario `beta`")));
 }
 
 fn incomplete_message(report: &serde_json::Value) -> String {

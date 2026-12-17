@@ -328,3 +328,31 @@ fn manifest_findings_follow_membership_and_unproven_markers() {
         )
         .is_none());
 }
+
+#[test]
+fn unproven_markers_abstain_and_a_proven_violation_stays_definite() {
+    use no_mistakes_postgres_engine::SqlVerdictStatus;
+    let mut statement = no_mistakes_postgres_sql::SqlStatementFileFacts::default();
+    statement
+        .plan_queries
+        .push(query(Some("example"), true, SqlQueryComplexity::Distinct));
+    let abstained = super::verdicts::judge("plan-evidence", &statement, |_| {
+        panic!("an unproven marker is not a definite violation")
+    });
+    assert_eq!(abstained.status, SqlVerdictStatus::Abstain);
+    statement.plan_queries[0].marker_unproven = false;
+    let violated = super::verdicts::judge("plan-evidence", &statement, |_| {
+        Some(no_mistakes_rule_kernel::finding::RuleFinding {
+            rule: RULE_ID.into(),
+            file: "q.ts".into(),
+            line: 1,
+            message: "missing".into(),
+            import: None,
+            target: Some("plan-evidence".into()),
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        })
+    });
+    assert_eq!(violated.status, SqlVerdictStatus::Violation);
+    assert!(violated.survives_unknown);
+}

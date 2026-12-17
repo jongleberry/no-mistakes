@@ -620,19 +620,25 @@ parentheses, and `satisfies` wrappers are fine. `export const NAME = [...]`
 and a same-file `const` re-exported with `export { NAME }` are fine. The
 allowed ids are the union of every listed array. Point the entry at the
 leaf array, not at `Object.values(...).flat()`, a spread, or a re-export
-from another module. Those bindings, an id outside the character set, a
-module that fails to parse, and a file that cannot be read are reported as
-`incomplete` for `postgres-sql-statement-policy`. The message names the file
-and binding. The check does not pass.
+from another module. A later assignment or mutating call on that binding,
+such as `IDS[0] = "new"` or `IDS.push("new")`, is the same incomplete
+result. The check does not run the mutation. Those bindings, an id outside
+the character set, a module that fails to parse, and a file that cannot be
+read are reported as `incomplete` for `postgres-sql-statement-policy`. The
+message names the file and binding. The check does not pass.
 
 The marker is a block comment at the start of the embedded statement:
 `/* plan-scenario: <id> */`. The id uses ASCII letters, digits, hyphens, or
 underscores, with no extra text. A comment later in the statement does not
-count. A `-- plan-scenario:` line comment is only for standalone SQL files.
-A selected shape with no leading marker is a finding. A marker whose id is
-missing from the union is a finding. No `<id>.json` file is required.
-When token positions were rewritten, the check reports the marker as
-unanalyzable instead of accepting or rejecting it.
+count. An extra `/*` left in the comment body, with no matching `*/`, is
+not a marker. A `-- plan-scenario:` line comment is only for standalone SQL
+files. A selected shape with no leading marker is a finding. A marker whose
+id is missing from the union is a finding. Two markers on one shared
+statement, such as conditional prefixes around the same SQL, are separate
+findings. No `<id>.json` file is required. When token positions were
+rewritten, the check reports the marker as unanalyzable instead of accepting
+or rejecting it. With `--include-sql-verdicts`, that unproven marker abstains
+instead of counting as a proven violation.
 
 `scenarioManifests` requires configured executors, same as
 `embeddedScenarios`. An empty list, an absolute path, a non-identifier

@@ -41,6 +41,10 @@ fn block_comment_ids_accept_optional_delimiters_and_reject_extra_text() {
         None
     );
     assert_eq!(scenario_id_from_block_comment("/* note */"), None);
+    assert_eq!(
+        scenario_id_from_block_comment("/* plan-scenario: example"),
+        None
+    );
 }
 
 #[test]

@@ -8,7 +8,18 @@ fn prepare_default(
     deadlines: bool,
 ) -> anyhow::Result<prepared::PreparedCheckInputs> {
     let selection = RuleSelection::default();
-    prepared::prepare_with_session(session, root, None, None, None, &selection, deadlines, None)
+    prepared::prepare_with_session(
+        session,
+        root,
+        None,
+        None,
+        None,
+        &selection,
+        prepared::PrepareFlags {
+            deadlines,
+            allow_shrink_base: None,
+        },
+    )
 }
 
 #[test]
@@ -52,8 +63,10 @@ fn standalone_preparation_keeps_same_root_config_scopes_distinct() {
         None,
         None,
         &RuleSelection::default(),
-        false,
-        None,
+        prepared::PrepareFlags {
+            deadlines: false,
+            allow_shrink_base: None,
+        },
     )
     .unwrap();
 
@@ -77,8 +90,10 @@ fn standalone_preparation_keeps_same_root_tsconfig_scopes_distinct() {
         Some(Path::new("tsconfig-invalid.json")),
         None,
         &RuleSelection::default(),
-        false,
-        None,
+        prepared::PrepareFlags {
+            deadlines: false,
+            allow_shrink_base: None,
+        },
     )
     .err()
     .expect("an explicit malformed tsconfig must not reuse the automatic scope");
@@ -120,8 +135,10 @@ fn explicit_tsconfig_without_playwright_skips_workspace_projection() {
         Some(Path::new("tsconfig.json")),
         None,
         &RuleSelection::default(),
-        false,
-        None,
+        prepared::PrepareFlags {
+            deadlines: false,
+            allow_shrink_base: None,
+        },
     )
     .unwrap();
 

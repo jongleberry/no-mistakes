@@ -1,3 +1,8 @@
+pub(super) struct PrepareFlags<'a> {
+    pub deadlines: bool,
+    pub allow_shrink_base: Option<&'a str>,
+}
+
 pub(super) fn prepare_with_session(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
@@ -5,8 +10,7 @@ pub(super) fn prepare_with_session(
     tsconfig_path: Option<&Path>,
     effort: Option<no_mistakes::config::v2::Effort>,
     selection: &no_mistakes::codebase::rules::rule_selectors::RuleSelection,
-    deadlines: bool,
-    allow_shrink_base: Option<&str>,
+    flags: PrepareFlags<'_>,
 ) -> Result<PreparedCheckInputs> {
     let (visible_paths, _) = no_mistakes::diagnostics::measure_if_enabled(
         "discovery",
@@ -16,7 +20,7 @@ pub(super) fn prepare_with_session(
     let (config, effective_config_path) = session.config_with_path(root, config_path)?;
     let mut config = config.as_ref().clone();
     config.effort_override = effort;
-    config.allow_shrink_base = allow_shrink_base.map(str::to_string);
+    config.allow_shrink_base = flags.allow_shrink_base.map(str::to_string);
     config.allow_shrink_check = config.rules.iter().any(|rule| {
         rule.enabled
             && rule.rule == no_mistakes::codebase::rules::github_actions_job_timeouts::RULE_ID
@@ -35,9 +39,9 @@ pub(super) fn prepare_with_session(
     )?;
     let tsconfig = session.tsconfig(root, tsconfig_path)?;
     let workspace = SharedWorkspace {
-        map: consumers::needs_workspace(&config, tsconfig_path, deadlines)
+        map: consumers::needs_workspace(&config, tsconfig_path, flags.deadlines)
             .then(|| session.workspace(root)),
-        deadlines,
+        deadlines: flags.deadlines,
         test_body_selection: None,
     };
     let prepared = prepare_from_shared(

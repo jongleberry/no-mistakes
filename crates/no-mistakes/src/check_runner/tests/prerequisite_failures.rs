@@ -14,8 +14,10 @@ fn prepare_fixture(fixture: &str, config: &str) -> prepared::PreparedCheckInputs
         None,
         None,
         &Default::default(),
-        false,
-        None,
+        prepared::PrepareFlags {
+            deadlines: false,
+            allow_shrink_base: None,
+        },
     )
     .unwrap()
 }

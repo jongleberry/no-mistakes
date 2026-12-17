@@ -36,8 +36,10 @@ fn run(
         tsconfig_path.as_deref(),
         options.effort,
         &selection,
-        include_runner_config_deadlines,
-        options.base.as_deref(),
+        prepared::PrepareFlags {
+            deadlines: include_runner_config_deadlines,
+            allow_shrink_base: options.base.as_deref(),
+        },
     )?;
     let (config_path, config) = (prepared.config_path.clone(), &prepared.config);
     let sources = prepared.visible_paths.source_store_for(&root);

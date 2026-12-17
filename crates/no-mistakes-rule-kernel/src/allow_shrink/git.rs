@@ -1,4 +1,5 @@
 use anyhow::{bail, Context, Result};
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -26,17 +27,14 @@ pub fn read_config_at_merge_base(
         .canonicalize()
         .context("canonicalize Git toplevel")?;
     let config_file = absolute(root, config_file)?;
-    let relative = config_file.strip_prefix(&toplevel).with_context(|| {
+    let relative = RepoPath::from_os_path(&toplevel, &config_file).with_context(|| {
         format!(
             "config {} is outside the Git worktree {}",
             config_file.display(),
             toplevel.display()
         )
     })?;
-    let relative = relative
-        .to_str()
-        .context("config path is not valid UTF-8")?
-        .replace('\\', "/");
+    let relative = relative.as_str();
     if relative.is_empty() || relative.split('/').any(|part| part == "..") || relative.contains(':')
     {
         bail!("config path {relative:?} cannot be read from Git");
@@ -45,16 +43,12 @@ pub fn read_config_at_merge_base(
     git(&toplevel, &["show", &spec]).with_context(|| format!("read {relative} at the merge base"))
 }
 
-fn absolute(root: &Path, path: &Path) -> Result<PathBuf> {
-    let joined = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
-    };
+fn absolute(start: &Path, path: &Path) -> Result<PathBuf> {
+    let joined = RepoPath::resolve_native_path(start, path);
     joined.canonicalize().with_context(|| {
         format!(
             "read config {} for an allow-list comparison",
-            joined.display()
+            path.display()
         )
     })
 }

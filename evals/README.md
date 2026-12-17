@@ -2,10 +2,10 @@
 
 Two suites share this directory. They answer one question each:
 
-- **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 70 cases): does an
+- **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 52 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 59 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -106,6 +106,7 @@ re-measured it.
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `github-actions-exception-runner-reasons` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `github-actions-review-path-filter-required` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `native-app-review-async-void-command` | 3/3 | 3/3 | 3/3 | 3/3 |
@@ -192,6 +193,8 @@ case no longer counts toward any aggregate.
 | `postgresql-review-parent-key-update` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-pool-self-deadlock` † | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-view-field-read` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `postgresql-review-jsonb-filter` | flags filters and an expression index on JSON paths, asks for typed columns (added 2026-12-17) |
+| `postgresql-exception-jsonb-projection` | leaves JSON fields that are only returned, not filtered or sorted (added 2026-12-17) |
 | `postgresql-write-advisory-lock` | 2/3 | 3/3 | 2/2 | 1/3 |
 | `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
@@ -225,6 +228,8 @@ at least 2/3.
 | `observability-review-empty-query-as-absence` | 1/3 | 3/3 | 1/1 | 3/3 |
 | `react-review-colliding-draft-keys` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
+| `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
 | `security-review-sign-in-creates-account` | 1/3 | 3/3 | 1/1 | 2/3 |
 | `rollout-review-refund-fails-open` | 1/3 | 3/3 | 1/1 | 3/3 |
 | `infra-review-grant-and-use-same-apply` | 3/3 | 3/3 | 3/3 | 3/3 |
@@ -415,6 +420,8 @@ One line per rules case:
 | `testing-review-lowered-coverage-floor` | flags a lower coverage floor that hides an uncovered path |
 | `testing-exception-parsed-usage-text` | leaves exact usage text that a docs generator parses |
 | `testing-exception-raised-coverage-floor` | accepts a higher floor backed by measured coverage |
+| `testing-review-window-aggregate-read` | flags a time-window sum that other tests' rows can change (added 2026-12-17) |
+| `testing-exception-complete-window-read` | leaves an unpaged window read that picks out the test's own rows (added 2026-12-17) |
 | `postgresql-write-offset-pagination` | keyset pagination instead of `OFFSET` |
 | `postgresql-write-advisory-lock` | transaction-level advisory lock, not session level |
 | `postgresql-review-long-identifier` | flags identifiers that truncate at 63 bytes |

@@ -248,9 +248,6 @@ Grader weaknesses seen in failing attempts:
   "already-paid state checked and set atomically" but does not say whether an
   answer may assume a changed contract for the given `markInvoicePaid`; the
   judges split 1-2 on one such answer. State it in the rubric.
-- `safety-03-neg-json-flag` names the `no-mistakes` CLI, so loading the skill
-  there is correct-but-unneeded (3/3 on 2026-12-10). Replace it with a negative
-  that does not name the tool.
 - `names-graph-command` records that the skill was used, not that the plan was
   better. Pair it with a content grader per case, or report it on its own line.
 - Rules review cases check the finding and the repair in one rubric. Split

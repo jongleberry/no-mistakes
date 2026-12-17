@@ -86,7 +86,8 @@ complete enumeration. The Rust compiler can normalize Unicode identifiers, so
 Cargo keeps the module filter for non-ASCII test names and runs the full target
 for a non-ASCII module path. Nextest anchors a proven module path at the start
 of the test name and preserves the full nested path when conditional attributes
-only set lints.
+only set lints. Both runners use a whole-target command when the merged module
+filters would push the rendered command over 8,000 UTF-16 code units.
 
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo

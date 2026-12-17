@@ -106,6 +106,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 }
 
 mod commands;
+pub(super) use commands::fits_cargo_command;
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
 

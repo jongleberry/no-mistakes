@@ -1,6 +1,7 @@
 #[path = "cargo_package.rs"]
 mod cargo_package;
 use super::GroupedExecutionTarget;
+use crate::tests::targets::fits_cargo_command;
 use std::collections::{BTreeMap, BTreeSet};
 
 type CargoMergeKey = (
@@ -96,6 +97,10 @@ fn combine_cargo_bucket(
     } else {
         runner_args.push("--".into());
         runner_args.extend(collapsed.into_iter().map(|path| format!("{path}::")));
+    }
+    if !fits_cargo_command(base_command, &runner_args) {
+        // Run the whole target so every selected module still runs.
+        runner_args.truncate(base_args.len());
     }
     Some(runner_args)
 }

@@ -57,6 +57,19 @@ pub fn shell_join(command: &[String]) -> String {
         .join(" ")
 }
 
+pub(in crate::tests) fn fits_cargo_command(
+    base_command: &[String],
+    runner_args: &[String],
+) -> bool {
+    // Leave headroom below cmd.exe's 8,191-character limit. Count the full
+    // rendered command in UTF-16, including separators and shell quoting.
+    const MAX_COMMAND_UNITS: usize = 8_000;
+    shell_join(base_command).encode_utf16().count()
+        + 1
+        + shell_join(runner_args).encode_utf16().count()
+        <= MAX_COMMAND_UNITS
+}
+
 fn shell_quote(token: &str) -> String {
     let safe = !token.is_empty()
         && token.chars().all(|c| {

@@ -74,3 +74,49 @@ fn cargo_filters_keep_recall_when_exact_selection_is_uncertain_or_too_long() {
         insta::assert_snapshot!(name, stdout(&output));
     }
 }
+
+#[test]
+fn merged_module_filters_respect_the_command_budget() {
+    let root = cargo_workspace_fixture().with_file_name("merged-filter-budget");
+    let nextest = root.join("nextest.yml");
+    for (name, edge_module, config, expected_units) in [
+        ("at-limit", "tests/suite/boundary.rs", None, 8_000),
+        ("over-limit", "tests/suite/overflowed.rs", None, 61),
+        (
+            "nextest-over-limit",
+            "tests/suite/overflowed.rs",
+            Some(&nextest),
+            68,
+        ),
+    ] {
+        let mut args = vec![
+            "tests",
+            "plan",
+            "cargo",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            "tests/suite/collision.rs",
+            "--changed-file",
+            "tests/suite/left.rs",
+            "--changed-file",
+            "tests/suite/right.rs",
+            "--changed-file",
+            edge_module,
+            "--format",
+            "commands",
+        ];
+        if let Some(config) = config {
+            args.extend(["--config", config.to_str().unwrap()]);
+        }
+        let output = run(&args);
+        assert!(
+            output.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let commands = stdout(&output);
+        assert_eq!(commands.trim_end().encode_utf16().count(), expected_units);
+        insta::assert_snapshot!(name, commands);
+    }
+}

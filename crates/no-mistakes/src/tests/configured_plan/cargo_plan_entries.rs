@@ -1,4 +1,4 @@
-use crate::tests::targets::shell_join;
+use crate::tests::targets::fits_cargo_command;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, RustTestModuleTarget,
 };
@@ -49,7 +49,7 @@ pub(super) fn build_cargo_target_entry(
                 if !spec.exact_tests.is_empty() {
                     runner_args.push("--exact".into());
                     runner_args.extend_from_slice(spec.exact_tests);
-                    if !fits_exact_command(&base_command, &runner_args) {
+                    if !fits_cargo_command(&base_command, &runner_args) {
                         runner_args.truncate(filter_start);
                     }
                 }
@@ -67,16 +67,6 @@ pub(super) fn build_cargo_target_entry(
         base_command,
         runner_args,
     }
-}
-
-fn fits_exact_command(base_command: &[String], runner_args: &[String]) -> bool {
-    // Leave headroom below cmd.exe's 8,191-character limit. Count the full
-    // rendered command in UTF-16, including separators and shell quoting.
-    const MAX_COMMAND_UNITS: usize = 8_000;
-    shell_join(base_command).encode_utf16().count()
-        + 1
-        + shell_join(runner_args).encode_utf16().count()
-        <= MAX_COMMAND_UNITS
 }
 
 pub(super) fn build_cargo_target(

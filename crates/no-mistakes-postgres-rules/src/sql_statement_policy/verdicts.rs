@@ -12,7 +12,7 @@ pub fn checks(opts: &CompiledOptions) -> Vec<String> {
     if opts
         .plan_evidence
         .as_ref()
-        .is_some_and(|o| o.has_scenarios())
+        .is_some_and(|o| o.has_scenarios() || o.has_manifests())
     {
         checks.push("plan-evidence".into());
     }

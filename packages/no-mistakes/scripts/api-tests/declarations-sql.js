@@ -34,21 +34,23 @@ test("TypeScript module facts expose named contracts and async invocation option
 test("PostgreSQL statement policy exports its clause option and supported clause names", () => {
   const types = readFileSync(join(packageRoot, "postgres-sql-statement-policy-types.d.ts"), "utf8");
   const exports = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
-  assert.match(
-    types,
+  for (const pattern of [
     /export type PostgresSqlStatementPolicyClause = "create-extension-version" \| "drop-cascade";/,
-  );
-  assert.match(types, /export interface PostgresSqlStatementPolicyOptions/);
-  assert.match(types, /singleStatementTransactions\?: boolean;/);
-  assert.match(types, /planEvidence\?: PostgresQueryPlanEvidence;/);
-  assert.match(types, /export interface PostgresQueryPlanEvidence/);
-  assert.match(types, /embeddedScenarios\?: PostgresQueryPlanScenario\[\];/);
-  assert.match(
-    types,
+    /export interface PostgresSqlStatementPolicyOptions/,
+    /singleStatementTransactions\?: boolean;/,
+    /planEvidence\?: PostgresQueryPlanEvidence;/,
+    /export interface PostgresQueryPlanEvidence/,
+    /directory\?: string;/,
+    /embeddedScenarios\?: PostgresQueryPlanScenario\[\];/,
+    /scenarioManifests\?: PostgresQueryPlanManifest\[\];/,
+    /export interface PostgresQueryPlanManifest \{/,
+    /static array of string literals \(`as const` allowed\)/,
     /export interface PostgresQueryPlanScenario \{\s+id: string;[^}]*sql: string;/,
-  );
-  assert.match(types, /export type PostgresQueryPlanShape/);
-  assert.match(types, /bannedClauses\?: PostgresSqlStatementPolicyClause\[\];/);
+    /export type PostgresQueryPlanShape/,
+    /bannedClauses\?: PostgresSqlStatementPolicyClause\[\];/,
+  ]) {
+    assert.match(types, pattern);
+  }
   assert.match(exports, /export type \* from "\.\/postgres-sql-statement-policy-types"/);
 });
 

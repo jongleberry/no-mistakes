@@ -7,6 +7,8 @@ use std::collections::HashSet;
 mod clauses;
 mod compile;
 pub mod plan_evidence;
+#[cfg(test)]
+mod plan_manifest_tests;
 mod scan;
 #[cfg(test)]
 mod tests;

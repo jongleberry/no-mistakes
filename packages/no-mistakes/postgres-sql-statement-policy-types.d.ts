@@ -35,10 +35,20 @@ export type PostgresQueryPlanShape =
   | "recursive-cte";
 
 export interface PostgresQueryPlanEvidence {
-  directory: string;
+  /** Repository-relative `<id>.json` directory. Omit only when `scenarioManifests` is set and `embeddedScenarios` is not. */
+  directory?: string;
   shapes: PostgresQueryPlanShape[];
   /** Match parsed executor statements to checked-in JSON plans. */
   embeddedScenarios?: PostgresQueryPlanScenario[];
+  /** Union of static string-literal arrays exported by these modules. */
+  scenarioManifests?: PostgresQueryPlanManifest[];
+}
+
+export interface PostgresQueryPlanManifest {
+  /** Repository-relative module path. */
+  file: string;
+  /** Exported binding. Must be a static array of string literals (`as const` allowed). */
+  binding: string;
 }
 
 export interface PostgresQueryPlanScenario {

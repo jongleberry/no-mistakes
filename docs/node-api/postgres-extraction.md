@@ -230,5 +230,8 @@ and `unanalyzableSql` examples. Its `bannedStatements` accepts the `ddl` and
 static PostgreSQL setting names in `SET`, `set_config()`, and database/system
 `SET` statements. These options use the same asynchronous `check()` API and
 rule configuration, with no additional Node export.
+`planEvidence.scenarioManifests` lists `{ file, binding }` exports of static
+string-literal scenario ids. Embedded `/* plan-scenario: <id> */` markers
+checked that way do not need a plan directory or a JSON plan file.
 
 [Node/N-API guide](../node-api.md)

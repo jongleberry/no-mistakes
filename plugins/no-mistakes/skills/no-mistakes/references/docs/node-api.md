@@ -110,7 +110,9 @@ an explicit empty array bans no statement kinds. `bannedSettings` and
 the YAML rule options, including the values of `PostgresSqlStatementPolicyClause`
 accepted by `bannedClauses`. Set these options in the configuration file selected
 by `config`. The same type exposes `singleStatementTransactions` and
-`planEvidence` for standalone SQL files.
+`planEvidence` for standalone SQL files. `planEvidence.scenarioManifests`
+checks embedded `/* plan-scenario: <id> */` markers against exported static
+id arrays, with no plan directory and no JSON plan file.
 
 `check()` and check reports in `analyzeProject()` share the CLI's
 [integration annotation discovery scope](cli/check.md#integration-annotation-discovery).

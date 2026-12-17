@@ -17,13 +17,22 @@ pub(super) fn plan_queries(
         .filter_map(|(i, statement)| {
             let locations = sources.policy.statement_locations?;
             let start = locations.get(i)?;
-            let query = query_complexity::extract(start.line as usize, statement, &[])?;
+            let mut query = query_complexity::extract(start.line as usize, statement, &[])?;
+            let tokens = prepared.tokens();
+            // Rewritten token streams do not prove where a block comment sat.
+            let marker_unproven = !prepared.tokens_preserve_source_positions() || tokens.is_empty();
+            if marker_unproven {
+                query.plan_scenario = None;
+            } else if query.plan_scenario.is_none() {
+                query.plan_scenario = query_complexity::embedded_plan_scenario(tokens, *start);
+            }
             Some(crate::statement_facts::SqlPlanQuery {
                 query,
                 column: start.column as usize,
                 key: crate::statement_facts::PlanStatementKey::statement(
                     prepared.plan_statement(*start),
                 ),
+                marker_unproven,
             })
         })
         .collect()

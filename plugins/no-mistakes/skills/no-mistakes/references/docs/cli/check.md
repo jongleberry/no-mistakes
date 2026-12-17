@@ -115,7 +115,9 @@ an advisory statement-policy application to flag redundant transaction wrappers.
 
 Configure the statement policy's `planEvidence` option to require a readable
 JSON plan for selected query shapes in standalone SQL files. Commit the plans
-so the same check can find them in CI.
+so the same check can find them in CI. For embedded SQL, `scenarioManifests`
+can check a leading `/* plan-scenario: <id> */` comment against the union of
+static exported id arrays and omit the plan directory.
 [Plan scenario evidence](../../rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
 
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and

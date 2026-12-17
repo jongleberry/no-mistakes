@@ -5,12 +5,13 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
+mod manifest;
 mod scan;
 pub(crate) use no_mistakes_postgres_rules::sql_statement_policy::Options;
+pub use no_mistakes_postgres_rules::sql_statement_policy::RULE_ID;
 use no_mistakes_postgres_rules::sql_statement_policy::{
     compile_with_scope, CompiledOptions as Policy,
 };
-pub use no_mistakes_postgres_rules::sql_statement_policy::RULE_ID;
 
 pub(in crate::codebase::rules) struct CompiledOptions {
     paths: super::RuleGlobFilter,

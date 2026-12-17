@@ -9,46 +9,77 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod embedded;
+mod manifest;
+
+pub use manifest::ManifestExport;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
     #[serde(rename = "embeddedScenarios")]
     embedded_scenarios: Option<Vec<embedded::Scenario>>,
-    directory: String,
+    #[serde(default)]
+    directory: Option<String>,
     shapes: BTreeSet<SqlQueryComplexity>,
+    #[serde(default, rename = "scenarioManifests")]
+    scenario_manifests: Option<Vec<manifest::Export>>,
 }
 
 pub struct Compiled {
     scenarios:
         HashMap<no_mistakes_postgres_sql::statement_facts::PlanStatementKey, embedded::Scenario>,
+    /// Plan-file directory. `"."` when SQL-file plan checks are off.
     directory: PathBuf,
+    check_sql_files: bool,
     shapes: BTreeSet<SqlQueryComplexity>,
+    manifests: Vec<ManifestExport>,
 }
 
 pub fn compile(options: &Options) -> Result<Compiled> {
     ensure!(
-        !is_portably_absolute_path(Path::new(&options.directory))
-            && !options.directory.contains('\\'),
-        "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
-    );
-    let directory = if matches!(options.directory.as_str(), "." | "./") {
-        PathBuf::from(".")
-    } else {
-        normalize_catalog_path(&options.directory).map_err(|_| {
-            anyhow!(
-                "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
-            )
-        })?
-    };
-    ensure!(
         !options.shapes.is_empty(),
         "{RULE_ID} option planEvidence.shapes: must select at least one query shape"
     );
+    let scenarios = embedded::compile(options.embedded_scenarios.as_deref())?;
+    let manifests = manifest::compile_entries(options.scenario_manifests.as_deref())?;
+    let (directory, check_sql_files) =
+        compiled_directory(options, !scenarios.is_empty(), !manifests.is_empty())?;
     Ok(Compiled {
-        scenarios: embedded::compile(options.embedded_scenarios.as_deref())?,
+        scenarios,
         directory,
+        check_sql_files,
         shapes: options.shapes.clone(),
+        manifests,
+    })
+}
+
+fn compiled_directory(
+    options: &Options,
+    scenarios: bool,
+    manifests: bool,
+) -> Result<(PathBuf, bool)> {
+    match &options.directory {
+        Some(directory) => Ok((relative_directory(directory)?, true)),
+        None if scenarios => Err(anyhow!(
+            "{RULE_ID} option planEvidence.directory is required when embeddedScenarios is set"
+        )),
+        None if manifests => Ok((PathBuf::from("."), false)),
+        None => Err(anyhow!(
+            "{RULE_ID} option planEvidence.directory is required unless scenarioManifests is set"
+        )),
+    }
+}
+
+fn relative_directory(directory: &str) -> Result<PathBuf> {
+    ensure!(
+        !is_portably_absolute_path(Path::new(directory)) && !directory.contains('\\'),
+        "{RULE_ID} option planEvidence.directory: expected a repository-relative directory"
+    );
+    if matches!(directory, "." | "./") {
+        return Ok(PathBuf::from("."));
+    }
+    normalize_catalog_path(directory).map_err(|_| {
+        anyhow!("{RULE_ID} option planEvidence.directory: expected a repository-relative directory")
     })
 }
 
@@ -58,6 +89,9 @@ pub fn collect(
     options: &Compiled,
     artifact_json_valid: impl Fn(&Path) -> bool,
 ) -> Result<(Vec<RuleFinding>, Option<PathBuf>)> {
+    if !options.check_sql_files {
+        return Ok((Vec::new(), None));
+    }
     let repository = root
         .canonicalize()
         .context("resolve repository for PostgreSQL plan evidence")?;
@@ -126,5 +160,13 @@ fn artifact(directory: Option<&Path>, id: &str) -> Option<PathBuf> {
 impl Compiled {
     pub fn has_scenarios(&self) -> bool {
         !self.scenarios.is_empty()
+    }
+
+    pub fn has_manifests(&self) -> bool {
+        !self.manifests.is_empty()
+    }
+
+    pub fn manifests(&self) -> &[ManifestExport] {
+        &self.manifests
     }
 }

@@ -128,5 +128,41 @@ fn plan_scenario(line: usize, tokens: &[TokenWithSpan]) -> Option<String> {
     scenario
 }
 
+pub(crate) fn embedded_plan_scenario(tokens: &[TokenWithSpan], start: Location) -> Option<String> {
+    let mut index = tokens.partition_point(|token| token.span.start < start);
+    while index > 0 && matches!(tokens[index - 1].token, Token::Whitespace(_)) {
+        index -= 1;
+    }
+    for token in &tokens[index..] {
+        match &token.token {
+            Token::Whitespace(Whitespace::MultiLineComment(body)) => {
+                return scenario_id_from_block_comment(body);
+            }
+            Token::Whitespace(_) => {}
+            _ => return None,
+        }
+    }
+    None
+}
+
+pub(super) fn scenario_id_from_block_comment(raw: &str) -> Option<String> {
+    let mut body = raw.trim();
+    if let Some(stripped) = body.strip_prefix("/*") {
+        body = stripped.trim_start();
+    }
+    if let Some(stripped) = body.strip_suffix("*/") {
+        body = stripped.trim_end();
+    }
+    let rest = body.trim().strip_prefix("plan-scenario:")?.trim();
+    valid_scenario_id(rest).then(|| rest.to_string())
+}
+
+fn valid_scenario_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

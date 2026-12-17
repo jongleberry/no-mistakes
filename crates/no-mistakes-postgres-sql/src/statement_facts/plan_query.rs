@@ -9,6 +9,8 @@ pub struct SqlPlanQuery {
     pub query: crate::SqlComplexQuery,
     pub column: usize,
     pub key: PlanStatementKey,
+    /// Token positions were rewritten or missing, so a block marker cannot be proved.
+    pub marker_unproven: bool,
 }
 
 /// Preserve clauses stored outside the policy AST, including conflict predicates.

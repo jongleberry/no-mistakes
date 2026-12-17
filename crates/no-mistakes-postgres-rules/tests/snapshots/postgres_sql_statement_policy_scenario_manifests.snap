@@ -1,0 +1,254 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bad-id": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: invalid scenario id `bad id` in binding EXPLAIN_SCENARIO_IDS in bad-id.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "both.ts",
+          "line": 3,
+          "message": "add a leading /* plan-scenario: <id> */ comment to this distinct query; the id must be exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT DISTINCT id FROM items\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "both.ts",
+          "line": 3,
+          "message": "add this distinct query to planEvidence.embeddedScenarios and check in its JSON plan artifact",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT DISTINCT id FROM items\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: failed to parse broken.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "computed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in computed-ids.mts is not a static array of string literals"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "known": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "missing.ts",
+          "line": 3,
+          "message": "add a leading /* plan-scenario: <id> */ comment to this distinct query; the id must be exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT DISTINCT id FROM items\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "missing.ts",
+          "line": 4,
+          "message": "add a leading /* plan-scenario: <id> */ comment to this distinct query; the id must be exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT DISTINCT /* plan-scenario: example */ id FROM items\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: cannot read not-there.mts"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "reexport": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in reexport-ids.mts is not a static array of string literals"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spread": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-sql-statement-policy",
+          "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding EXPLAIN_SCENARIO_IDS in spread-ids.mts is not a static array of string literals"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "union": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "union.ts",
+          "line": 5,
+          "message": "plan scenario `gamma` for distinct is not exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"/* plan-scenario: gamma */ SELECT DISTINCT id FROM items\");",
+          "target": "plan-evidence"
+        },
+        {
+          "file": "union.ts",
+          "line": 6,
+          "message": "add a leading /* plan-scenario: <id> */ comment to this distinct query; the id must be exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"SELECT DISTINCT name FROM items\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unknown.ts",
+          "line": 3,
+          "message": "plan scenario `other` for distinct is not exported by planEvidence.scenarioManifests",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(\"/* plan-scenario: other */ SELECT DISTINCT id FROM items\");",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unproven": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unproven.ts",
+          "line": 4,
+          "message": "unanalyzable plan evidence for distinct: the embedded plan-scenario marker cannot be verified",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "\"/* plan-scenario: example */ SELECT DISTINCT id FROM items GROUP BY DISTINCT ROLLUP (id)\",",
+          "target": "plan-evidence"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

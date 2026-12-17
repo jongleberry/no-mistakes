@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["union.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: union-a.mts
+            binding: LEFT_IDS
+          - file: union-b.mts
+            binding: RIGHT_IDS

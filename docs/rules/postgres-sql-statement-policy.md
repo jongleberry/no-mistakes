@@ -42,6 +42,17 @@ For example, a plan for `SELECT DISTINCT id FROM jobs` covers
 `owner` requires a matching scenario and fresh evidence. A simple
 `SELECT id FROM jobs` needs no plan when only DISTINCT is selected.
 
+Embedded executor SQL can instead name its scenario with a leading
+`/* plan-scenario: <id> */` comment. `planEvidence.scenarioManifests`
+lists module paths and exported bindings. Each binding must be a static
+array of string literals (`as const` is allowed). The allowed ids are the
+union of those arrays. A listed id needs no JSON plan file, and
+`directory` may be omitted when that list is the only plan check. A
+computed binding, including `Object.values(...).flat()` or a spread, is
+reported as incomplete and the message names the file and binding. A matching shape with
+no leading marker, or a marker whose id is not in the union, is a finding.
+A marker the analyzer cannot locate is unanalyzable rather than a pass.
+
 ## Counterexample
 
 ```sql

@@ -1,11 +1,13 @@
-const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { docsOnly } from "./docs-only-scope.mts";
+import { triggersRust } from "./rust-pr-scope.mts";
 
-const repoRoot = join(__dirname, "..", "..");
-const selector = join(repoRoot, ".github", "scripts", "docs-only-scope.mts");
-const { docsOnly } = require(selector);
+const repoRoot = join(import.meta.dirname, "..", "..");
+const selector = join(import.meta.dirname, "docs-only-scope.mts");
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 const docsOnlyFor = (path) => docsOnly(modified([path]));
 
@@ -91,7 +93,7 @@ function repositoryDocReads(includeDocsSuite = false) {
     if (
       !file ||
       (!includeDocsSuite && DOCS_SUITE.test(file)) ||
-      file.endsWith("docs-only-scope.test.js")
+      file.endsWith("docs-only-scope.test.mts")
     )
       continue;
     const source = readFileSync(join(repoRoot, file), "utf8");
@@ -123,7 +125,6 @@ test("Rust documentation paths still run the docs contract suite", () => {
     docs,
     /if: \$\{\{ needs\.changes\.outputs\.rust == 'true' \|\| needs\.changes\.outputs\.docs-contracts == 'true' \}\}/,
   );
-  const { triggersRust } = require("../../.github/scripts/rust-pr-scope.mts");
   for (const { file, doc } of repositoryDocReads(true)) {
     if (file.startsWith("crates/")) assert.equal(triggersRust(doc), true, `${file} reads ${doc}`);
   }

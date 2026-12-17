@@ -19,7 +19,6 @@ on:
       - fixtures/test-timeout-policy/**
       - tests/js/setup.js
       - tests/js/playwright-popup.test.js
-      - tests/js/timeout-policy-browser-scope.test.js
 
 permissions:
   contents: read

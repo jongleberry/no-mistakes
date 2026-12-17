@@ -1,16 +1,17 @@
-const assert = require("node:assert/strict");
-const { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const { budgetReport } = require("../../.github/scripts/hosted-check-budget.mts");
-const { parseTime } = require("../../.github/scripts/hosted-check-metrics.mts");
-const {
+import assert from "node:assert/strict";
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { budgetReport } from "./hosted-check-budget.mts";
+import { parseTime } from "./hosted-check-metrics.mts";
+import {
   processTree,
   readLiveProcesses,
   timedCommand,
   SNAPSHOT_BEFORE_DEADLINE_SECONDS,
-} = require("../../.github/scripts/hosted-check-watchdog.mts");
-const { fixture, samplePair } = require("./hosted-check-fixtures.cjs");
+} from "./hosted-check-watchdog.mts";
+import { fixture, samplePair } from "../../tests/js/hosted-check-fixtures.cjs";
 
 test("saved all-timeout cohorts fail as candidates under frozen budgets", () => {
   const groups = new Map();
@@ -24,7 +25,10 @@ test("saved all-timeout cohorts fail as candidates under frozen budgets", () => 
       for (const variant of ["baseline", "candidate"])
         groups.set(`${commit}/${jobs}/${variant}`, samplePair(samples, variant, commit, jobs));
   const budgets = JSON.parse(
-    readFileSync(join(__dirname, "../../.github/scripts/hosted-check-budgets.json"), "utf8"),
+    readFileSync(
+      join(import.meta.dirname, "../../.github/scripts/hosted-check-budgets.json"),
+      "utf8",
+    ),
   );
   const report = budgetReport(groups, budgets);
   assert.equal(report.failures.length, 6);
@@ -35,7 +39,7 @@ test("saved all-timeout cohorts fail as candidates under frozen budgets", () => 
 
 test("live snapshot follows a detached analyzer group and excludes unrelated processes", () => {
   const saved = readFileSync(
-    join(__dirname, "../../fixtures/hosted-check/live-process-tree.ps"),
+    join(import.meta.dirname, "../../fixtures/hosted-check/live-process-tree.ps"),
     "utf8",
   );
   const native = "/tmp/fixture/node_modules/no-mistakes-linux-x64-gnu/bin/no-mistakes";
@@ -52,7 +56,7 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
   "watchdog reads one live timed-out process tree and none for a completed check",
   async () => {
     const output = mkdtempSync(join(tmpdir(), "hosted-check-live-"));
-    const script = join(__dirname, "../../fixtures/hosted-check/live-snapshot-child.cjs");
+    const script = join(import.meta.dirname, "../../fixtures/hosted-check/live-snapshot-child.cjs");
     try {
       let reads = 0;
       const deadlineSeconds = 3;
@@ -130,7 +134,7 @@ test("live snapshot follows a detached analyzer group and excludes unrelated pro
 
 test("snapshot failure is retained without hiding the command exit", async () => {
   const output = mkdtempSync(join(tmpdir(), "hosted-check-snapshot-failure-"));
-  const script = join(__dirname, "../../fixtures/hosted-check/live-snapshot-child.cjs");
+  const script = join(import.meta.dirname, "../../fixtures/hosted-check/live-snapshot-child.cjs");
   try {
     assert.throws(() => readLiveProcesses(output, "missing-hosted-check-ps"), /ps failed/);
     const path = join(output, "failed.txt");

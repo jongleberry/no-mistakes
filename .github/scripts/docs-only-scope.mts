@@ -17,7 +17,7 @@ const FULL_TEST_PREFIXES = [
   "docs/eslint-rules/",
 ];
 
-// Docs pages that unit or package tests read. tests/js/docs-only-scope.test.js
+// Docs pages that unit or package tests read. .github/scripts/docs-only-scope.test.mts
 // fails when a test reads a repository doc that is missing here.
 const FULL_TEST_FILES = new Set([
   "AGENTS.md",

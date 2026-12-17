@@ -1,30 +1,31 @@
-const assert = require("node:assert/strict");
-const { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const {
+import assert from "node:assert/strict";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import {
   resolveRefs,
   validateCompiler,
   commitIdentity,
   sourceSummary,
-} = require("../../.github/scripts/hosted-check-refs.mts");
-const {
+} from "./hosted-check-refs.mts";
+import {
   ARGS,
   FLAGS,
   build,
   productionManifest,
   readSourceVersion,
   verifyEnvironment,
-} = require("../../.github/scripts/hosted-check-build.mts");
-const {
+} from "./hosted-check-build.mts";
+import {
   TARGET,
   STUB,
   externalTarget,
   hashFile,
   ownedArtifact,
-} = require("../../.github/scripts/hosted-check-build-artifacts.mts");
+} from "./hosted-check-build-artifacts.mts";
 
-const fixture = join(__dirname, "../../fixtures/hosted-check/build");
+const fixture = join(import.meta.dirname, "../../fixtures/hosted-check/build");
 const responses = JSON.parse(readFileSync(join(fixture, "github-responses.json"), "utf8"));
 const compiler = "1.93.0";
 const rustc = `rustc ${compiler} (saved)\nbinary: rustc\nrelease: ${compiler}\nhost: x86_64-unknown-linux-gnu`;
@@ -388,7 +389,7 @@ test("rejects dependency stubs and unexpected tracked source changes instead of 
 
 test("demand runs always source-build latest release against resolved main, without a PR perf job", () => {
   const workflow = readFileSync(
-    join(__dirname, "../../.github/workflows/hosted-check.yml"),
+    join(import.meta.dirname, "../../.github/workflows/hosted-check.yml"),
     "utf8",
   );
   assert.doesNotMatch(workflow, /schedule:/);
@@ -437,7 +438,7 @@ test("demand runs always source-build latest release against resolved main, with
 
 test("readSourceVersion reads direct package version and falls back to workspace.package", () => {
   assert.equal(readSourceVersion(join(fixture, "source"), 'version = "0.94.0"\n'), "0.94.0");
-  const repoRoot = join(__dirname, "../..");
+  const repoRoot = join(import.meta.dirname, "../..");
   const crateManifest = readFileSync(join(repoRoot, "crates/no-mistakes/Cargo.toml"), "utf8");
   const rootManifest = readFileSync(join(repoRoot, "Cargo.toml"), "utf8");
   const expected = rootManifest.match(/\[workspace\.package\][\s\S]*?^version = "([^"]+)"/m)?.[1];

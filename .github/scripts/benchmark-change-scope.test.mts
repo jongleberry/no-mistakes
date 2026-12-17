@@ -1,10 +1,11 @@
-const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { benchmarkChangeScope, pullRequestBenchmarksSkipped } from "./benchmark-change-scope.mts";
 
-const selector = join(__dirname, "..", "..", ".github", "scripts", "benchmark-change-scope.mts");
-const { benchmarkChangeScope, pullRequestBenchmarksSkipped } = require(selector);
+const selector = join(import.meta.dirname, "benchmark-change-scope.mts");
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 
 test("routes native fixture-only changes to native frontends", () => {
@@ -66,7 +67,7 @@ test("conservatively runs every shard for shared benchmark inputs", () => {
     ".github/scripts/benchmark-change-scope.mts",
     ".github/scripts/benchmark-handoff.sh",
     ".github/scripts/push-diff-base.mts",
-    "tests/js/benchmark-change-scope.test.js",
+    ".github/scripts/benchmark-change-scope.test.mts",
   ]) {
     assert.deepEqual(benchmarkChangeScope(modified([path])), { changed: true, scope: "all" });
   }
@@ -82,7 +83,7 @@ test("ignores unrelated changes and supports an explicit full fallback", () => {
 
 test("change discovery preserves both sides of fixture renames", () => {
   const workflow = readFileSync(
-    join(__dirname, "..", "..", ".github", "workflows", "benchmarks.yml"),
+    join(import.meta.dirname, "..", "..", ".github", "workflows", "benchmarks.yml"),
     "utf8",
   );
   assert.match(workflow, /git diff --no-renames --name-status -z/);

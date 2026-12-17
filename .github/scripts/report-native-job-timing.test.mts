@@ -1,7 +1,8 @@
-const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
-const {
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import {
   buildMarkdown,
   commentMarker,
   comparableDurationSeconds,
@@ -11,7 +12,7 @@ const {
   formatDelta,
   formatDuration,
   isSuccessfulRun,
-} = require("../../.github/scripts/report-native-job-timing.mts");
+} from "./report-native-job-timing.mts";
 
 test("formats durations and deltas", () => {
   assert.equal(formatDuration(0), "0s");
@@ -278,7 +279,7 @@ test("a baseline without native test precompilation is incomplete", () => {
 
 test("reporter does not post or update pull-request comments", () => {
   const source = readFileSync(
-    join(__dirname, "../../.github/scripts/report-native-job-timing.mts"),
+    join(import.meta.dirname, "../../.github/scripts/report-native-job-timing.mts"),
     "utf8",
   );
   assert.doesNotMatch(source, /issues\/\$\{prNumber\}\/comments/);

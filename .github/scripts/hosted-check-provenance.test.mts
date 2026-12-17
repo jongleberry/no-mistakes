@@ -1,5 +1,5 @@
-const assert = require("node:assert/strict");
-const {
+import assert from "node:assert/strict";
+import {
   readFileSync,
   mkdtempSync,
   copyFileSync,
@@ -7,20 +7,15 @@ const {
   rmSync,
   statSync,
   cpSync,
-} = require("node:fs");
-const { join } = require("node:path");
-const { tmpdir } = require("node:os");
-const { replaceNative } = require("../../.github/scripts/hosted-check-runtime.mts");
-const {
-  calibratedBudget,
-  budgetReport,
-  pairedReport,
-} = require("../../.github/scripts/hosted-check-metrics.mts");
-const {
-  validateBuildPair,
-  artifactBuilds,
-} = require("../../.github/scripts/hosted-check-provenance.mts");
-const { fixture, cases, samplePair } = require("./hosted-check-fixtures.cjs");
+} from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import test from "node:test";
+import { FIXTURES } from "./hosted-check-budget.mts";
+import { replaceNative } from "./hosted-check-runtime.mts";
+import { calibratedBudget, budgetReport, pairedReport } from "./hosted-check-metrics.mts";
+import { validateBuildPair, artifactBuilds, validateCohort } from "./hosted-check-provenance.mts";
+import { fixture, cases, samplePair } from "../../tests/js/hosted-check-fixtures.cjs";
 
 test("source provenance rejects substituted main baselines and mismatched identities", () => {
   const builds = fixture("source-pair.json");
@@ -79,10 +74,16 @@ test("the latest release can legitimately be the same source and binary as main"
 
 test("stored healthy CPU budgets come from per-sample CPU sums in durable calibration", () => {
   const calibration = JSON.parse(
-    readFileSync(join(__dirname, "../../docs/development/hosted-check-calibration.json"), "utf8"),
+    readFileSync(
+      join(import.meta.dirname, "../../docs/development/hosted-check-calibration.json"),
+      "utf8",
+    ),
   );
   const budgets = JSON.parse(
-    readFileSync(join(__dirname, "../../.github/scripts/hosted-check-budgets.json"), "utf8"),
+    readFileSync(
+      join(import.meta.dirname, "../../.github/scripts/hosted-check-budgets.json"),
+      "utf8",
+    ),
   );
   for (const [key, pairs] of Object.entries(calibration.cohorts)) {
     const calculated = calibratedBudget(pairs.map((pair) => pair.current));
@@ -96,8 +97,11 @@ test("binary swapping replaces a pnpm hardlink without mutating its store inode"
   const directory = mkdtempSync(join(tmpdir(), "hosted-check-swap-"));
   const store = join(directory, "store"),
     native = join(directory, "native");
-  const source = join(__dirname, "../../fixtures/hosted-check/package-export/index.js");
-  const candidate = join(__dirname, "../../fixtures/hosted-check/package-export/package.json");
+  const source = join(import.meta.dirname, "../../fixtures/hosted-check/package-export/index.js");
+  const candidate = join(
+    import.meta.dirname,
+    "../../fixtures/hosted-check/package-export/package.json",
+  );
   try {
     copyFileSync(source, store);
     linkSync(store, native);
@@ -114,7 +118,6 @@ test("binary swapping replaces a pnpm hardlink without mutating its store inode"
 });
 
 test("calibration proposals never replace reviewed absolute candidate budgets", () => {
-  const { FIXTURES } = require("../../.github/scripts/hosted-check-budget.mts");
   const groups = new Map(),
     budgets = {};
   for (const commit of FIXTURES)
@@ -139,7 +142,6 @@ test("calibration proposals never replace reviewed absolute candidate budgets", 
 });
 
 test("measurement cohorts reject mixed source selections and mismatched pairs", () => {
-  const { validateCohort } = require("../../.github/scripts/hosted-check-provenance.mts");
   const candidate = samplePair(cases.healthy, "candidate");
   candidate[1].provenance = fixture("source-pair.json").candidate;
   candidate[1].provenance.refs.harnessCommit = "0".repeat(40);
@@ -162,7 +164,7 @@ test("measurement cohorts reject mixed source selections and mismatched pairs", 
 });
 
 test("artifact bytes and CPU probes must match their source provenance", () => {
-  const artifacts = join(__dirname, "../../fixtures/hosted-check/artifacts");
+  const artifacts = join(import.meta.dirname, "../../fixtures/hosted-check/artifacts");
   artifactBuilds(artifacts);
   const directory = mkdtempSync(join(tmpdir(), "hosted-check-artifacts-"));
   try {

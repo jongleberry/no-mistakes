@@ -1,7 +1,15 @@
 const assert = require("node:assert/strict");
-const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} = require("node:fs");
 const { tmpdir } = require("node:os");
-const { dirname, join } = require("node:path");
+const { basename, dirname, join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
 const {
@@ -48,5 +56,47 @@ test("release version sync pins native packages and agent plugins to the main pa
     assert.throws(() => syncNativePackageVersions(root, "1.2.4"), /has no "version" field/);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const repoRoot = join(__dirname, "..", "..", "..");
+const PLUGINS = ["no-mistakes", "no-mistakes-rules"];
+
+function readRepoJson(...parts) {
+  return JSON.parse(readFileSync(join(repoRoot, ...parts), "utf8"));
+}
+
+test("each plugin ships Claude and Codex manifests", () => {
+  for (const name of PLUGINS) {
+    assert.ok(existsSync(join(repoRoot, "plugins", name, ".claude-plugin", "plugin.json")));
+    assert.ok(existsSync(join(repoRoot, "plugins", name, ".codex-plugin", "plugin.json")));
+  }
+});
+
+test("plugin manifests match the npm package version and ship their skills", () => {
+  const { version } = readRepoJson("packages", "no-mistakes", "package.json");
+  for (const file of PLUGIN_MANIFESTS) {
+    const manifest = readRepoJson(file);
+    assert.equal(manifest.name, basename(dirname(dirname(file))), file);
+    assert.equal(manifest.version, version, file);
+    assert.equal(manifest.skills, "./skills/", file);
+  }
+  assert.ok(
+    existsSync(join(repoRoot, "plugins", "no-mistakes", "skills", "no-mistakes", "SKILL.md")),
+  );
+  const rulesSkills = join(repoRoot, "plugins", "no-mistakes-rules", "skills");
+  const names = readdirSync(rulesSkills, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  assert.ok(names.length > 0);
+  for (const name of names) {
+    assert.ok(existsSync(join(rulesSkills, name, "SKILL.md")), name);
+  }
+});
+
+test("release bumps and verifies the plugin manifest versions", () => {
+  const workflow = readFileSync(join(repoRoot, ".github", "workflows", "release.yml"), "utf8");
+  for (const file of PLUGIN_MANIFESTS) {
+    assert.ok(workflow.includes(`"${file.split("\\").join("/")}"`), `${file} not verified`);
   }
 });

@@ -24,7 +24,6 @@ on:
       - "fixtures/lang-frontends/**"
       - "test-cases/codebase-analysis/swift-test-plan/fixture/**"
       - "test-cases/codebase-analysis/dotnet-test-plan/fixture/**"
-      - tests/js/benchmark-change-scope.test.js
 
 permissions:
   contents: read

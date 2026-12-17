@@ -18,7 +18,7 @@ const TRACKED_PACKAGES = [
 const ALWAYS_PATHS = new Set([
   ".github/workflows/ci.yml",
   ".github/scripts/timeout-policy-browser-scope.mts",
-  "tests/js/timeout-policy-browser-scope.test.js",
+  ".github/scripts/timeout-policy-browser-scope.test.mts",
   "vitest.config.js",
   "packages/no-mistakes/package.json",
   "pnpm-workspace.yaml",

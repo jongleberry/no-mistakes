@@ -1,14 +1,13 @@
-const assert = require("node:assert/strict");
-const { spawnSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
-const { parse: parseYaml } = require("yaml");
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { parse as parseYaml } from "yaml";
+import { timeoutPolicyBrowserChanged } from "./timeout-policy-browser-scope.mts";
 
-const repoRoot = join(__dirname, "..", "..");
-const selector = join(repoRoot, ".github", "scripts", "timeout-policy-browser-scope.mts");
-const {
-  timeoutPolicyBrowserChanged,
-} = require("../../.github/scripts/timeout-policy-browser-scope.mts");
+const repoRoot = join(import.meta.dirname, "..", "..");
+const selector = join(import.meta.dirname, "timeout-policy-browser-scope.mts");
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 
 const BROWSER_TESTS = [
@@ -53,7 +52,7 @@ test("runs when timeout-policy sources, entrypoints, or the workflow change", ()
     "packages/no-mistakes/package.json",
     ".github/workflows/ci.yml",
     ".github/scripts/timeout-policy-browser-scope.mts",
-    "tests/js/timeout-policy-browser-scope.test.js",
+    ".github/scripts/timeout-policy-browser-scope.test.mts",
     "vitest.config.js",
     "pnpm-workspace.yaml",
     "tests/js/setup.js",

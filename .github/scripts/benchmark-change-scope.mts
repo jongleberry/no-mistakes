@@ -36,7 +36,7 @@ function affectsEveryBenchmark(path) {
     path === ".github/scripts/benchmark-change-scope.mts" ||
     path === ".github/scripts/benchmark-handoff.sh" ||
     path === ".github/scripts/push-diff-base.mts" ||
-    path === "tests/js/benchmark-change-scope.test.js" ||
+    path === ".github/scripts/benchmark-change-scope.test.mts" ||
     path.startsWith("crates/") ||
     path.startsWith("fixtures/performance/") ||
     path.startsWith("fixtures/tsconfig/workspace-resolution/") ||

@@ -147,8 +147,12 @@ fn run_application(
         sources,
         &mut output,
     );
-    for counts in &measured.counts {
-        if counts.allowance_used() {
+    let unproven_files = &measured.unproven_files;
+    let measured = measured.counts;
+    let (evaluated, allowance_used) =
+        options.evaluate(&measured, entry.as_deref(), rule.message.as_deref());
+    for (counts, used) in measured.iter().zip(&allowance_used) {
+        if *used {
             if let Some(index) = inline_exceptions.get(&(
                 counts.file().to_string(),
                 no_mistakes_rules_quality::coverage_patch::TARGET.to_string(),
@@ -157,11 +161,7 @@ fn run_application(
             }
         }
     }
-    let unproven_files = &measured.unproven_files;
-    let measured = measured.counts;
-    output
-        .findings
-        .extend(options.evaluate(&measured, entry.as_deref(), rule.message.as_deref()));
+    output.findings.extend(evaluated);
     output.findings.extend(audit.finish_files(
         |index| {
             let entry = &options.exceptions[index];

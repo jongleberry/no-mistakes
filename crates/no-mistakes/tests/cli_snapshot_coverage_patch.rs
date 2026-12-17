@@ -63,6 +63,8 @@ fn coverage_patch_json_matches_snapshot() {
         "baseline",
         "used-exception",
         "unused-exception",
+        "redundant-exception",
+        "redundant-exception-file",
         "partial-exception",
         "missing",
         "malformed",

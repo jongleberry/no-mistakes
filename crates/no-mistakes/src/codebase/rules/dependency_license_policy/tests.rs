@@ -111,6 +111,7 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
 #[test]
 fn spdx_or_and_prefix_and_id_evaluation() {
     let opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["UNLICENSED".to_owned(), "CC-BY-NC-4.0".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned(), "MPL".to_owned()],
@@ -175,6 +176,7 @@ fn spdx_or_and_prefix_and_id_evaluation() {
 #[test]
 fn whole_expression_and_global_exceptions() {
     let opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["UNLICENSED".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned()],
@@ -361,6 +363,7 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
 fn custom_reference_rejection_is_opt_in_and_requires_whole_expression_exceptions() {
     let packages = [pkg("mixed", "LicenseRef-acme OR MIT")];
     let mut opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         exceptions: vec![LicenseException {
             license: "LicenseRef-acme".to_owned(),
@@ -403,6 +406,7 @@ fn exact_exceptions_preserve_modifiers_and_legacy_ids_still_obey_denials() {
 #[test]
 fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
     let opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["MPL-2.0".to_owned()],
         exceptions: vec![LicenseException {
@@ -427,6 +431,7 @@ fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
 #[test]
 fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
     let mut opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_prefixes: vec!["GPL".to_owned()],
         allow_deprecated_license_ids: true,
@@ -465,6 +470,7 @@ fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
 #[test]
 fn only_prefix_does_not_deny_later_versions_via_a_synthetic_spelling() {
     let opts = compile(Options {
+        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_prefixes: vec!["GPL-3.0-only".to_owned()],
         allow_deprecated_license_ids: true,

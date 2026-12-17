@@ -16,6 +16,9 @@ pub(crate) struct Options {
     pub(crate) exact_exception_requirements: bool,
     pub(crate) allow_deprecated_license_ids: bool,
     pub(crate) reject_custom_license_references: bool,
+    #[doc(hidden)]
+    #[serde(rename = "reportStaleExceptions")]
+    pub(crate) legacy_report_stale_exceptions: Option<bool>,
 }
 
 #[derive(Deserialize)]

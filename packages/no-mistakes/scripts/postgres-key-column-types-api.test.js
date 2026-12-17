@@ -28,6 +28,17 @@ test(
         assert.deepEqual(report.rules, []);
         continue;
       }
+      if (scenario === "fail-stale-allow") {
+        assert.deepEqual(report.rules, []);
+        assert.ok(
+          report.advisories.some(
+            (finding) =>
+              finding.rule === "unused-allow-entry" &&
+              finding.message.includes("stale postgres-key-column-types allow entry"),
+          ),
+        );
+        continue;
+      }
       assert.ok(report.rules.length > 0);
       for (const finding of report.rules) {
         assert.equal(finding.rule, "postgres-key-column-types");
@@ -36,32 +47,24 @@ test(
         assert.match(finding.target, /^constraint:/);
         assert.ok(finding.message.includes(finding.target));
       }
-      if (scenario === "fail-stale-allow") {
-        assert.ok(
-          report.rules.some((finding) =>
-            finding.message.includes("stale postgres-key-column-types allow entry"),
-          ),
-        );
-      } else {
-        assert.ok(report.rules.some((finding) => finding.message.includes("primary key uses")));
-        assert.ok(report.rules.some((finding) => finding.message.includes("foreign key uses")));
-        const byTarget = new Map(report.rules.map((finding) => [finding.target, finding]));
-        assert.equal(
-          byTarget.size,
-          4,
-          "each rejected key gets one finding; configured leaf-local keys are accepted",
-        );
-        assert.match(
-          byTarget.get("constraint:composite_orders.composite_orders_pkey").message,
-          /primary key uses text column tag, character varying column locale;/,
-        );
-        assert.match(
-          byTarget.get("constraint:legacy_order.legacy_order_fkey").message,
-          /foreign key uses text column id \(references orders\)/,
-        );
-        for (const parent of ["partitioned_parent", "partitioned_subparent"]) {
-          assert.ok(byTarget.has(`constraint:${parent}.${parent}_pkey`));
-        }
+      assert.ok(report.rules.some((finding) => finding.message.includes("primary key uses")));
+      assert.ok(report.rules.some((finding) => finding.message.includes("foreign key uses")));
+      const byTarget = new Map(report.rules.map((finding) => [finding.target, finding]));
+      assert.equal(
+        byTarget.size,
+        4,
+        "each rejected key gets one finding; configured leaf-local keys are accepted",
+      );
+      assert.match(
+        byTarget.get("constraint:composite_orders.composite_orders_pkey").message,
+        /primary key uses text column tag, character varying column locale;/,
+      );
+      assert.match(
+        byTarget.get("constraint:legacy_order.legacy_order_fkey").message,
+        /foreign key uses text column id \(references orders\)/,
+      );
+      for (const parent of ["partitioned_parent", "partitioned_subparent"]) {
+        assert.ok(byTarget.has(`constraint:${parent}.${parent}_pkey`));
       }
     }
   },

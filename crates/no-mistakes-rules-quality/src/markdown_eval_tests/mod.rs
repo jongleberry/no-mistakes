@@ -2,7 +2,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::sync::atomic::AtomicBool;
 
 mod scan;
@@ -19,7 +19,7 @@ pub struct Options {
 
 pub struct CompiledOptions {
     include: GlobMatcher,
-    allow: BTreeSet<String>,
+    allow_indices: BTreeMap<String, Vec<usize>>,
     markdown: Regex,
     shell: Regex,
     evals: Regex,
@@ -27,9 +27,13 @@ pub struct CompiledOptions {
 }
 
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
+    let mut allow_indices: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (index, entry) in opts.allow.iter().enumerate() {
+        allow_indices.entry(entry.clone()).or_default().push(index);
+    }
     Ok(CompiledOptions {
         include: GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?,
-        allow: opts.allow.iter().cloned().collect(),
+        allow_indices,
         markdown: Regex::new(r#"['"`][^'"`]*\.md['"`]"#)?,
         shell: Regex::new(
             r#"\b(?:execFileSync|execSync|spawnSync|execFile|exec|spawn)\(\s*['"`](?:bash|sh|zsh|/bin/bash|/bin/sh)['"`]"#,

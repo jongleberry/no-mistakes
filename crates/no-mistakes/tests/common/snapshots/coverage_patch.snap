@@ -253,6 +253,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redundant-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "redundant-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "redundant-exception-file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "redundant-exception-file.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "strict": {
     "exitCode": 1,
     "report": {

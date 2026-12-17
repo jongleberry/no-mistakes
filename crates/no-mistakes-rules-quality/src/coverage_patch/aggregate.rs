@@ -1,13 +1,13 @@
 use super::{describe_lines, RULE_ID, TARGET};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+#[derive(Clone)]
 pub struct FileCoverage<'a> {
     file: &'a str,
     covered: usize,
     allowance: usize,
     missed: Vec<u32>,
     excused: Vec<u32>,
-    allowance_used: bool,
 }
 
 impl<'a> FileCoverage<'a> {
@@ -18,14 +18,12 @@ impl<'a> FileCoverage<'a> {
         missed: Vec<u32>,
         excused: Vec<u32>,
     ) -> Self {
-        let allowance_used = allowance > 0 && !missed.is_empty() && missed.len() <= allowance;
         Self {
             file,
             covered,
             allowance,
             missed,
             excused,
-            allowance_used,
         }
     }
 }
@@ -33,10 +31,6 @@ impl<'a> FileCoverage<'a> {
 impl FileCoverage<'_> {
     pub fn file(&self) -> &str {
         self.file
-    }
-
-    pub fn allowance_used(&self) -> bool {
-        self.allowance_used
     }
 
     fn misses(&self, raw: bool) -> usize {
@@ -63,6 +57,27 @@ impl FileCoverage<'_> {
 }
 
 pub(super) fn evaluate_pool(
+    files: &[FileCoverage<'_>],
+    entry: Option<&str>,
+    min: u32,
+    message: Option<&str>,
+) -> (Vec<RuleFinding>, Vec<bool>) {
+    let findings = pool_findings(files, entry, min, message);
+    let mut used = vec![false; files.len()];
+    for (index, file) in files.iter().enumerate() {
+        if file.allowance == 0 || (file.missed.is_empty() && file.excused.is_empty()) {
+            continue;
+        }
+        let mut substituted = files.to_vec();
+        substituted[index].allowance = 0;
+        if pool_findings(&substituted, entry, min, message) != findings {
+            used[index] = true;
+        }
+    }
+    (findings, used)
+}
+
+fn pool_findings(
     files: &[FileCoverage<'_>],
     entry: Option<&str>,
     min: u32,

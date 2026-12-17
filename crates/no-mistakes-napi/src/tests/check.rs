@@ -306,7 +306,7 @@ fn check_json_enforces_exact_postgres_add_column_migration_allowlist() {
     let value: serde_json::Value = serde_json::from_str(&output).unwrap();
     let findings = value["rules"].as_array().unwrap();
 
-    assert_eq!(findings.len(), 2, "{value:#?}");
+    assert_eq!(findings.len(), 1, "{value:#?}");
     assert!(findings.iter().any(|finding| {
         finding["rule"] == "postgres-no-add-column"
             && finding["target"] == "posts.status"
@@ -314,12 +314,16 @@ fn check_json_enforces_exact_postgres_add_column_migration_allowlist() {
                 message.contains("does not match an allowedMigrations entry")
             })
     }));
-    assert!(findings.iter().any(|finding| {
-        finding["rule"] == "postgres-no-add-column"
-            && finding["message"].as_str().is_some_and(|message| {
-                message.contains("stale postgres-no-add-column allowedMigrations entry")
-            })
-    }));
+    assert!(value["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["rule"] == "unused-allow-entry"
+                && finding["message"].as_str().is_some_and(|message| {
+                    message.contains("stale postgres-no-add-column allowedMigrations entry")
+                })
+        }));
 }
 
 #[test]

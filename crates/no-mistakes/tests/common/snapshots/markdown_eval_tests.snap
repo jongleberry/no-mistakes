@@ -89,5 +89,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "unsorted_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/unsorted-allow.yml",
+          "import": "markdown-eval-tests",
+          "line": 9,
+          "message": "stale markdown-eval-tests allow entry `alpha.test.mts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- alpha.test.mts",
+          "target": "alpha.test.mts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

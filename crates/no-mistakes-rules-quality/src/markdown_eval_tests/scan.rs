@@ -11,7 +11,6 @@ pub fn scan(
     sources: &impl no_mistakes_rule_kernel::source_access::RuleSources,
     usage: &no_mistakes_rule_kernel::allow_usage::AllowUsage,
 ) -> Vec<RuleFinding> {
-    let allowed = opts.allow.iter().collect::<Vec<_>>();
     let mut findings = Vec::new();
     for path in files {
         let rel = relative_slash_path(root, path);
@@ -24,7 +23,10 @@ pub fn scan(
         if !is_eval_test(&source, opts) {
             continue;
         }
-        if usage.suppress(allowed.iter().map(|allowed| *allowed == &rel)) {
+        if let Some(indices) = opts.allow_indices.get(&rel) {
+            for &index in indices {
+                usage.mark(index);
+            }
             continue;
         }
         findings.push(RuleFinding { causes: Vec::new(),

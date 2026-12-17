@@ -19,6 +19,11 @@ fn dependency_license_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "no-stale.yml"),
             ),
             (
+                "legacy_stale",
+                main_root.clone(),
+                rules_path(RULE, "configs", "legacy-stale.yml"),
+            ),
+            (
                 "clean",
                 rules_path(RULE, "fixture", "clean"),
                 rules_path(RULE, "configs", "advise.yml"),

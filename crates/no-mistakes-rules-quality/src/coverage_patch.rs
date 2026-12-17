@@ -70,13 +70,20 @@ impl CoveragePatchRuleOptions {
         files: &[FileCoverage<'_>],
         entry: Option<&str>,
         message: Option<&str>,
-    ) -> Vec<RuleFinding> {
+    ) -> (Vec<RuleFinding>, Vec<bool>) {
         match self.aggregate {
             Aggregate::Diff => evaluate_pool(files, entry, self.min, message),
-            Aggregate::File => files
-                .chunks(1)
-                .flat_map(|file| evaluate_pool(file, None, self.min, message))
-                .collect(),
+            Aggregate::File => {
+                let mut findings = Vec::new();
+                let mut used = vec![false; files.len()];
+                for (index, file) in files.iter().enumerate() {
+                    let (pool_findings, pool_used) =
+                        evaluate_pool(std::slice::from_ref(file), None, self.min, message);
+                    findings.extend(pool_findings);
+                    used[index] = pool_used[0];
+                }
+                (findings, used)
+            }
         }
     }
 }

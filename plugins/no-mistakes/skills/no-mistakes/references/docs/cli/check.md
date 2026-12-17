@@ -213,8 +213,17 @@ options override those defaults.
 
 Key options: `--root`, `--config`, `--tsconfig`, `--format`
 (`json`, `yml`, `md`, `paths`, `human`, `github`; default `human`),
-`--json`, `--effort <low|max>`, `--only <selector>`, and `--skip <selector>`.
+`--json`, `--effort <low|max>`, `--only <selector>`, `--skip <selector>`,
+and `--base <ref>`.
 The default effort is `max`, preserving current analysis.
+
+`--base <ref>` is the merge-base ref for shrink-only allow lists. A rule that
+sets `allowOnlyShrinks` compares its `allow` entries with the loaded config
+file at the merge base of that ref and HEAD. An entry raised above its base
+cap, and a new entry above the rule's `maxMinutes`, are findings. Lowering or
+removing an entry passes. Omitting `--base`, or a base whose config cannot be
+read, fails the run with exit code 2 and empty stdout. The same `base` field
+is accepted by async `check()` and `analyzeProject()` check reports.
 
 ### GitHub annotations
 

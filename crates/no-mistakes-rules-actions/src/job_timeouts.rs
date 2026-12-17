@@ -20,6 +20,8 @@ pub struct Options {
     pub reject_step_exceeding_job: bool,
     pub reject_job_at_or_above_step_sum: bool,
     pub allow: Vec<AllowEntry>,
+    /// Compare `allow` with the merge base of `check --base` and fail when an entry grows.
+    pub allow_only_shrinks: bool,
 }
 
 #[derive(Deserialize, Default, Clone)]

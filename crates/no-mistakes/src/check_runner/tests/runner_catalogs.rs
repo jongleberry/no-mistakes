@@ -11,6 +11,7 @@ fn prepare(root: &Path) -> prepared::PreparedCheckInputs {
         None,
         &Default::default(),
         false,
+        None,
     )
     .unwrap()
 }

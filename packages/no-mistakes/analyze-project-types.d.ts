@@ -69,6 +69,7 @@ export type BatchedCheckOptions = Pick<
     CheckOptions,
     | "includeRunnerConfigDeadlines"
     | "includeSqlVerdicts"
+    | "base"
     | "only"
     | "skip"
     | "connectionEnv"

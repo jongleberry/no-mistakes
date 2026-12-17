@@ -15,6 +15,7 @@ fn prepare_fixture(fixture: &str, config: &str) -> prepared::PreparedCheckInputs
         None,
         &Default::default(),
         false,
+        None,
     )
     .unwrap()
 }

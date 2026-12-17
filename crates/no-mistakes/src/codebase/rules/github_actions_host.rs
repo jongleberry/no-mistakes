@@ -165,4 +165,10 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     fn is_valid_branch_name(&self, ref_name: &str) -> bool {
         git2::Reference::is_valid_name(ref_name)
     }
+    fn allow_shrink_base(&self) -> Option<&str> {
+        self.config.allow_shrink_base.as_deref()
+    }
+    fn loaded_config_path(&self) -> Option<&Path> {
+        self.config.loaded_config_path.0.as_deref()
+    }
 }

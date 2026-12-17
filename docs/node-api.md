@@ -19,7 +19,8 @@ finite set comparisons. Both report missing and stale registry values at
 the compared declarations and unsupported expressions at their source lines.
 
 Standalone and batched checks report the same baseline counts for JSON
-and JSON Lines storage.
+and JSON Lines storage. `check({ base })` compares shrink-only allow lists
+with that ref's merge base, the same way as `check --base`.
 
 Standalone and batched checks retain PostgreSQL migration evidence when
 an optional catalog is absent. Both reports identify the missing file.

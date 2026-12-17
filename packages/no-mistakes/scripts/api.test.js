@@ -1184,7 +1184,7 @@ test("check rule selectors and skippedRules report types are publicly exported",
   );
   assert.match(
     traversal,
-    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
+    /export interface CheckOptions extends ProjectOptions \{[\s\S]*?base\?: string;[\s\S]*?only\?: CheckRuleSelector\[\];[\s\S]*?skip\?: CheckRuleSelector\[\];/,
   );
   const report = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(report, /export type SkippedRuleReason = "matched-skip" \| "excluded-by-only";/);
@@ -1194,7 +1194,10 @@ test("check rule selectors and skippedRules report types are publicly exported",
   );
   assert.match(report, /skippedRules\?: SkippedRule\[\];/);
   const analyzeProject = readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8");
-  assert.match(analyzeProject, /export type BatchedCheckOptions =[\s\S]*?"only"[\s\S]*?"skip"/);
+  assert.match(
+    analyzeProject,
+    /export type BatchedCheckOptions =[\s\S]*?"base"[\s\S]*?"only"[\s\S]*?"skip"/,
+  );
   assert.match(
     readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
     /export \* from "\.\/check-report-types";/,

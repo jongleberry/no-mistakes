@@ -6,6 +6,7 @@ pub(super) fn prepare_with_session(
     effort: Option<no_mistakes::config::v2::Effort>,
     selection: &no_mistakes::codebase::rules::rule_selectors::RuleSelection,
     deadlines: bool,
+    allow_shrink_base: Option<&str>,
 ) -> Result<PreparedCheckInputs> {
     let (visible_paths, _) = no_mistakes::diagnostics::measure_if_enabled(
         "discovery",
@@ -15,6 +16,16 @@ pub(super) fn prepare_with_session(
     let (config, effective_config_path) = session.config_with_path(root, config_path)?;
     let mut config = config.as_ref().clone();
     config.effort_override = effort;
+    config.allow_shrink_base = allow_shrink_base.map(str::to_string);
+    config.allow_shrink_check = config.rules.iter().any(|rule| {
+        rule.enabled
+            && rule.rule == no_mistakes::codebase::rules::github_actions_job_timeouts::RULE_ID
+            && rule
+                .options
+                .get("allowOnlyShrinks")
+                .and_then(serde_yaml::Value::as_bool)
+                == Some(true)
+    });
     selection.apply_to_config(root, &mut config, &visible_paths.paths_for(root));
     no_mistakes::codebase::rules::validate_rule_options_for_session(
         session,

@@ -37,6 +37,7 @@ fn run(
         options.effort,
         &selection,
         include_runner_config_deadlines,
+        options.base.as_deref(),
     )?;
     let (config_path, config) = (prepared.config_path.clone(), &prepared.config);
     let sources = prepared.visible_paths.source_store_for(&root);

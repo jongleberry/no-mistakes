@@ -31,6 +31,8 @@ pub(crate) struct ProjectOptions {
     pub(crate) catalog_conflicts: Option<no_mistakes::check_runner::CatalogConflicts>,
     pub(crate) catalog_conflict_treatment:
         Option<no_mistakes::check_runner::CatalogConflictTreatment>,
+    /// Merge-base ref for shrink-only allow lists. Same as `check --base`.
+    pub(crate) base: Option<String>,
     pub(crate) include_diagnostics: bool,
     pub(crate) direction: Option<String>,
     /// `react usages` target component (`path` or `path#Symbol`).

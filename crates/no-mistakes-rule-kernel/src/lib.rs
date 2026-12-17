@@ -1,5 +1,6 @@
 //! Shared rule mechanics. The facade supplies request data and registers rules.
 
+pub mod allow_shrink;
 pub mod baseline;
 pub mod check_ratchet;
 pub mod config;

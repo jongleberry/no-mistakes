@@ -40,6 +40,7 @@ fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<S
             connection_env: options.connection_env,
             catalog_conflicts: options.catalog_conflicts,
             catalog_conflict_treatment: options.catalog_conflict_treatment,
+            base: options.base,
         },
     )
     .map_err(to_napi_error)?;

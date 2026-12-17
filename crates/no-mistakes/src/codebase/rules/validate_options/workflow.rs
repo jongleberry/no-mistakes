@@ -95,8 +95,18 @@ fn pinned_hash(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     )
 }
 
-fn job_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
+fn job_timeouts(rule: &RuleDef, context: &ValidationContext<'_>) -> Result<()> {
     let options: rules::github_actions_job_timeouts::Options = rule.strict_rule_options()?;
+    if options.allow_only_shrinks && options.max_minutes.is_none() {
+        return Err(invalid(
+            &rule.rule,
+            option("allowOnlyShrinks"),
+            "requires maxMinutes",
+        ));
+    }
+    if options.allow_only_shrinks && context.config.allow_shrink_check {
+        validate_allow_shrink(rule, context)?;
+    }
     if options.max_minutes == Some(0) {
         return Err(invalid(
             &rule.rule,
@@ -125,6 +135,37 @@ fn job_timeouts(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
             ));
         }
     }
+    Ok(())
+}
+
+fn validate_allow_shrink(rule: &RuleDef, context: &ValidationContext<'_>) -> Result<()> {
+    let Some(base) = context
+        .config
+        .allow_shrink_base
+        .as_deref()
+        .filter(|base| !base.trim().is_empty())
+    else {
+        return Err(invalid(
+            &rule.rule,
+            option("allowOnlyShrinks"),
+            "requires check --base <ref> so the allow list can be compared with the merge base",
+        ));
+    };
+    let Some(path) = context.config.loaded_config_path.0.as_deref() else {
+        return Err(invalid(
+            &rule.rule,
+            option("allowOnlyShrinks"),
+            "requires a loaded config file",
+        ));
+    };
+    no_mistakes_rule_kernel::allow_shrink::read_config_at_merge_base(context.root, path, base)
+        .map_err(|error| {
+            invalid(
+                &rule.rule,
+                option("allowOnlyShrinks"),
+                format!("cannot read the base config ({error:#})"),
+            )
+        })?;
     Ok(())
 }
 

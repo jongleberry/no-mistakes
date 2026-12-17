@@ -67,6 +67,9 @@ pub(crate) struct CheckArgs {
     /// Which definitions to use when catalog facts conflict.
     #[arg(long, value_enum, global = true)]
     pub(crate) catalog_conflict_treatment: Option<check_runner::CatalogConflictTreatment>,
+    /// Merge-base ref for shrink-only allow lists.
+    #[arg(long)]
+    pub(crate) base: Option<String>,
     /// Legacy programmatic timing switch. CLI timing flags are root-global.
     #[arg(skip)]
     timings: bool,

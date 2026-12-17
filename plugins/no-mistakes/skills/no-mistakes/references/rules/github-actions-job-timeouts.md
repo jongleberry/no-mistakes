@@ -74,6 +74,18 @@ for a scanned workflow is unused. `timeout-minutes` must be a number or numeric
 string. Invalid YAML is a diagnostic, and unused `allow` entries for jobs in
 scanned files are findings.
 
+`allowOnlyShrinks` defaults to `false`. Set it with `maxMinutes` and pass
+`check --base <ref>` (or `check({ base })`) to compare this application's
+`allow` list with the same rule application in the loaded config file at the
+merge base of that ref and HEAD. Applications match in document order. A
+higher `maxMinutes`, or a number replaced by an exemption, is a finding. A
+new entry above `maxMinutes`, including a new exemption, is a finding. A new
+entry at or below `maxMinutes` passes. Lowering or removing an entry passes.
+The finding names the job key and says to lower the limit or justify the
+increase in a reviewed change. Omitting the base, or a base config Git cannot
+read, fails the run before findings. This comparison reads the loaded config
+file only.
+
 ## Valid example
 
 With a cap of 10, these two step bounds sum to 13. The job timeout of 10 is at
@@ -115,7 +127,10 @@ With both timeout relationship checks enabled, set a literal job timeout that
 is at least the longest step and strictly below the sum. Under the example cap
 of 10, valid values are 8 through 10. Use an `allow` entry with a higher cap
 only when the job legitimately needs to exceed that cap; it does not change
-the sum requirement.
+the sum requirement. With `allowOnlyShrinks`, do not raise an existing entry
+or add an entry above `maxMinutes` unless that increase is a reviewed change
+against the merge base. Lower the limit, or justify the increase in that
+change.
 
 ## Analysis
 

@@ -11,6 +11,8 @@ pub struct AnalysisOptions {
     pub connection_env: Option<String>,
     pub catalog_conflicts: Option<CatalogConflicts>,
     pub catalog_conflict_treatment: Option<CatalogConflictTreatment>,
+    /// Merge-base ref for shrink-only allow lists (`check --base`).
+    pub base: Option<String>,
 }
 use crate::check_runner::CheckResults;
 use anyhow::Result;

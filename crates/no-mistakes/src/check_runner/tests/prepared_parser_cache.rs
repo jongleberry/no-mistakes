@@ -8,7 +8,7 @@ fn prepare_default(
     deadlines: bool,
 ) -> anyhow::Result<prepared::PreparedCheckInputs> {
     let selection = RuleSelection::default();
-    prepared::prepare_with_session(session, root, None, None, None, &selection, deadlines)
+    prepared::prepare_with_session(session, root, None, None, None, &selection, deadlines, None)
 }
 
 #[test]
@@ -53,6 +53,7 @@ fn standalone_preparation_keeps_same_root_config_scopes_distinct() {
         None,
         &RuleSelection::default(),
         false,
+        None,
     )
     .unwrap();
 
@@ -77,6 +78,7 @@ fn standalone_preparation_keeps_same_root_tsconfig_scopes_distinct() {
         None,
         &RuleSelection::default(),
         false,
+        None,
     )
     .err()
     .expect("an explicit malformed tsconfig must not reuse the automatic scope");
@@ -119,6 +121,7 @@ fn explicit_tsconfig_without_playwright_skips_workspace_projection() {
         None,
         &RuleSelection::default(),
         false,
+        None,
     )
     .unwrap();
 

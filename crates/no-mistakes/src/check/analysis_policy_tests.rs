@@ -100,6 +100,7 @@ fn cli_effort_override_preserves_policy_exit_status_on_saved_sql() {
                 connection_env: None,
                 catalog_conflicts: Default::default(),
                 catalog_conflict_treatment: Default::default(),
+                base: None,
                 timings: false,
                 verbose_timings: false,
             })

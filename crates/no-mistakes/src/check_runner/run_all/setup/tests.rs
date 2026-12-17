@@ -18,6 +18,7 @@ fn setup_retains_canonical_playwright_rule_facts_and_prerequisite_failures() {
             None,
             &Default::default(),
             false,
+            None,
         )
         .unwrap();
         assert!(prepared.playwright.is_some());
@@ -52,6 +53,7 @@ fn setup_derives_graph_only_playwright_facts_without_a_rule_projection() {
         None,
         &Default::default(),
         false,
+        None,
     )
     .unwrap();
     assert!(prepared.playwright.is_none());
@@ -80,6 +82,7 @@ fn setup_does_not_retry_a_failed_playwright_prerequisite() {
         None,
         &Default::default(),
         false,
+        None,
     )
     .unwrap();
     assert!(prepared.playwright.is_none());

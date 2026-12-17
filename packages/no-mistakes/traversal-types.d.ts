@@ -225,6 +225,11 @@ export type CatalogConflicts = "warn" | "error";
 export type CatalogConflictTreatment = "skip" | "both" | "sql" | "database";
 
 export interface CheckOptions extends ProjectOptions {
+  /**
+   * Merge-base ref for shrink-only allow lists. Same as `check --base`.
+   * A missing base or an unreadable base config fails the check before findings.
+   */
+  base?: string;
   /** Environment variable containing a PostgreSQL connection string. */
   connectionEnv?: string;
   /**

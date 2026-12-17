@@ -44,6 +44,7 @@ fn cli_check_surfaces_precise_invalid_rule_option_type() {
         connection_env: None,
         catalog_conflicts: Default::default(),
         catalog_conflict_treatment: Default::default(),
+        base: None,
         timings: false,
         verbose_timings: false,
     })

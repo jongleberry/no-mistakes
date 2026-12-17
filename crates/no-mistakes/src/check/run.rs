@@ -16,12 +16,14 @@ pub(super) fn run_selected_checks(
         connection_env: args.connection_env.clone(),
         catalog_conflicts: args.catalog_conflicts,
         catalog_conflict_treatment: args.catalog_conflict_treatment,
+        base: args.base.clone(),
     };
     let has_overrides = !options.only.is_empty()
         || !options.skip.is_empty()
         || options.connection_env.is_some()
         || options.catalog_conflicts.is_some()
-        || options.catalog_conflict_treatment.is_some();
+        || options.catalog_conflict_treatment.is_some()
+        || options.base.is_some();
     match (
         args.write_baseline,
         args.allow_growth,

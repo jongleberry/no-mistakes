@@ -13,6 +13,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod effort;
+mod shrink;
 pub use effort::partner_scope;
 
 #[cfg(test)]
@@ -24,7 +25,7 @@ pub fn check_with_files_and_sources_deferred(
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     let root = host.root();
-    run_rule_applications(host, RULE_ID, |rule| {
+    let mut findings = run_rule_applications(host, RULE_ID, |rule| {
         let raw: Options = rule.try_rule_options()?;
         let partner_cap = effort::certified_cap(host, rule)?;
         let SelectedRuleFiles {
@@ -60,7 +61,10 @@ pub fn check_with_files_and_sources_deferred(
         let mut findings = scan_files(host, &compiled, &files, defer_suppression);
         findings.extend(missing);
         Ok(findings)
-    })
+    })?;
+    findings.extend(shrink::findings(host)?);
+    no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
+    Ok(findings)
 }
 
 fn scan_files(

@@ -1,0 +1,111 @@
+use super::check_json_snapshot::assert_saved_fixture_with_env_and_args;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const RULE: &str = no_mistakes::codebase::rules::github_actions_job_timeouts::RULE_ID;
+
+fn saved(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/github-actions-job-timeouts/allow-shrink")
+        .join(name)
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .env("GIT_AUTHOR_NAME", "no-mistakes")
+        .env("GIT_AUTHOR_EMAIL", "no-mistakes@example.com")
+        .env("GIT_COMMITTER_NAME", "no-mistakes")
+        .env("GIT_COMMITTER_EMAIL", "no-mistakes@example.com")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {} failed: {}",
+        args.join(" "),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+fn repo(commits: &[(&str, &str)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    git(dir.path(), &["init", "-q", "--initial-branch=main"]);
+    for (source, dest) in commits {
+        std::fs::copy(saved(source), dir.path().join(dest)).unwrap();
+        git(dir.path(), &["add", dest]);
+        git(dir.path(), &["commit", "-q", "-m", dest]);
+    }
+    dir
+}
+
+fn config(dir: &tempfile::TempDir) -> PathBuf {
+    dir.path().join(".no-mistakes.yml")
+}
+
+#[test]
+fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
+    let raised = repo(&[
+        ("base-raised.yml", ".no-mistakes.yml"),
+        ("head-raised.yml", ".no-mistakes.yml"),
+    ]);
+    let shrunk = repo(&[
+        ("base-shrink.yml", ".no-mistakes.yml"),
+        ("head-shrink.yml", ".no-mistakes.yml"),
+    ]);
+    let below = repo(&[
+        ("base-empty.yml", ".no-mistakes.yml"),
+        ("head-below.yml", ".no-mistakes.yml"),
+    ]);
+    let exempt = repo(&[
+        ("base-raised.yml", ".no-mistakes.yml"),
+        ("head-exempt.yml", ".no-mistakes.yml"),
+    ]);
+    let missing_file = repo(&[
+        ("tracked.txt", "tracked.txt"),
+        ("head-raised.yml", ".no-mistakes.yml"),
+    ]);
+    assert_saved_fixture_with_env_and_args(
+        "github_actions_job_timeouts_allow_shrink",
+        &[
+            (
+                "raised_and_new",
+                raised.path().to_path_buf(),
+                config(&raised),
+            ),
+            (
+                "lower_remove_at_default",
+                shrunk.path().to_path_buf(),
+                config(&shrunk),
+            ),
+            (
+                "new_below_default",
+                below.path().to_path_buf(),
+                config(&below),
+            ),
+            ("exemption", exempt.path().to_path_buf(), config(&exempt)),
+            (
+                "unreadable_base",
+                missing_file.path().to_path_buf(),
+                config(&missing_file),
+            ),
+        ],
+        &[],
+        &["--base", "HEAD~1", "--only", RULE],
+    );
+    let missing_base = repo(&[("head-raised.yml", ".no-mistakes.yml")]);
+    assert_saved_fixture_with_env_and_args(
+        "github_actions_job_timeouts_allow_shrink_missing_base",
+        &[(
+            "missing_base",
+            missing_base.path().to_path_buf(),
+            config(&missing_base),
+        )],
+        &[],
+        &["--only", RULE],
+    );
+}

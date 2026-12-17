@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "missing_base": {
+    "exitCode": 2,
+    "stderr": "error: .no-mistakes.yml:6: invalid options for rule `github-actions-job-timeouts` at options.allowOnlyShrinks: requires check --base <ref> so the allow list can be compared with the merge base\n"
+  }
+}

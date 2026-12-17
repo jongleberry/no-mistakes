@@ -84,6 +84,12 @@ pub struct NoMistakesConfig {
     pub missing_allow_audit_scope_incomplete: bool,
     #[serde(skip)]
     pub effort_override: Option<super::Effort>,
+    /// `check --base` ref for shrink-only allow lists. Not configuration.
+    #[serde(skip)]
+    pub allow_shrink_base: Option<String>,
+    /// Set on the check path so allow-list comparison runs after `--base` is known.
+    #[serde(skip)]
+    pub allow_shrink_check: bool,
     #[serde(skip)]
     pub analysis_warnings: Vec<String>,
     #[serde(skip)]

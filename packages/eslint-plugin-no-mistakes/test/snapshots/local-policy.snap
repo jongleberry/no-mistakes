@@ -26,6 +26,28 @@
       "Invoke or export this factory only from its owner."
     ]
   ],
+  "switch-guards.ts": [
+    [
+      10,
+      9,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      13,
+      9,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      16,
+      9,
+      "Invoke or export this factory only from its owner."
+    ],
+    [
+      19,
+      35,
+      "Invoke or export this factory only from its owner."
+    ]
+  ],
   "member-cleanup.ts": [
     [
       14,

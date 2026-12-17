@@ -21,6 +21,7 @@ pub(crate) struct DotnetProjectFacts {
     pub defines: Option<BTreeSet<String>>,
     pub speculative_files: BTreeSet<PathBuf>,
     pub xml_error: Option<String>,
+    pub unresolved_compile_includes: BTreeSet<String>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,

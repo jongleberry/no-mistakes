@@ -1,8 +1,6 @@
 use super::{
-    changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, Warning,
-    WarningKey,
+    changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, WarningKey,
 };
-use crate::codebase::ts_source::relative_slash_path;
 pub(super) fn generate_framework_plan(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
@@ -137,18 +135,7 @@ pub(super) fn generate_framework_plan(
         .dotnet_facts()
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
-        plan.warnings
-            .extend(facts.projects.values().filter_map(|project| {
-                let error = project.xml_error.as_ref()?;
-                Some(Warning {
-                    r#type: "dotnet-incomplete-project".into(),
-                    file: relative_slash_path(root, &project.project_path),
-                    line: None,
-                    message: format!(
-                        "Incomplete project analysis. Fix the malformed MSBuild XML: {error}"
-                    ),
-                })
-            }));
+        super::dotnet_warnings::extend(&mut plan, root, facts);
     }
     crate::perf_trace::trace("tests_plan.assemble", || {
         let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();

@@ -18,6 +18,12 @@ const selectorGroupingFixtureRoot = join(
   "test-plan",
   "test-runner-selector-grouping",
 );
+const nativeClassFiltersFixtureRoot = join(
+  repositoryRoot,
+  "fixtures",
+  "test-plan",
+  "native-class-filters",
+);
 const pathsPrecedenceFixtureRoot = join(repositoryRoot, "fixtures", "tsconfig", "paths-precedence");
 const boundedImportClosureFixtureRoot = join(
   repositoryRoot,
@@ -219,6 +225,42 @@ test(
         },
       ],
     );
+  },
+);
+
+test(
+  "compiled dotnet test plans keep linked target filter budgets independent",
+  { skip: !compiledAddonPath, timeout: 20_000 },
+  async () => {
+    const options = {
+      root: nativeClassFiltersFixtureRoot,
+      framework: "dotnet",
+      environment: "all",
+      changedFiles: ["managed/East.cs", "managed/West.cs", "managed/North.cs"],
+    };
+    const api = require("../index.js");
+    const direct = await api.testsPlan(options);
+    const batched = await api.analyzeProject({
+      root: options.root,
+      reports: [
+        {
+          type: "testsPlan",
+          framework: options.framework,
+          environment: options.environment,
+          changedFiles: options.changedFiles,
+        },
+      ],
+    });
+
+    assert.deepEqual(batched.reports[0].result, direct);
+    const east = direct.selectedTests.find((test) => test.testFile === "managed/East.cs");
+    assert.equal(east.fullSuite, true);
+    assert.equal(east.fullSuiteReason, "VSTest filter exceeds the command budget");
+    const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
+    assert.ok(linked.runnerArgs.includes("--filter"));
+    const north = direct.selectedTests.find((test) => test.testFile === "managed/North.cs");
+    assert.equal(north.fullSuite, false);
+    assert.ok(north.targets[0].runnerArgs.includes("--filter"));
   },
 );
 

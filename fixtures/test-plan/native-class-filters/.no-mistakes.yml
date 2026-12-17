@@ -7,6 +7,10 @@ tests:
         project: managed/Checks.csproj
         test: true
         include: ["managed/**/*.cs"]
+        exclude: ["managed/North.cs"]
+      linked:
+        project: managed/LinkedChecks.csproj
+        test: true
 testPlan:
   swift:
     environments:

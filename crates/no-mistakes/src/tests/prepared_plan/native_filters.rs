@@ -41,7 +41,13 @@ impl PreparedTestPlanRequest {
                 union.extend(classes.iter().cloned());
             }
             if group.runner == "dotnet" && oversized_filter(&union) {
-                oversized.extend(group.test_files.iter().map(String::as_str));
+                oversized.insert((
+                    group.runner.clone(),
+                    group.config.clone(),
+                    group.project.clone(),
+                    group.base_command.clone(),
+                    group.runner_args.clone(),
+                ));
                 continue;
             }
             narrow(
@@ -55,19 +61,32 @@ impl PreparedTestPlanRequest {
             let Some(classes) = mapped.get(test.test_file.as_str()) else {
                 continue;
             };
-            if oversized.contains(test.test_file.as_str()) {
-                test.native_scope.full_suite = Some(true);
-                test.native_scope.full_suite_reason =
-                    Some("VSTest filter exceeds the command budget".into());
-                continue;
-            }
+            let mut wide = false;
             for target in &mut test.targets {
+                let (runner_args, _) =
+                    crate::tests::plan_finish::split_runner_file_arg(target, &test.test_file);
+                let key = (
+                    target.runner.clone(),
+                    target.config.clone(),
+                    target.project.clone(),
+                    target.base_command.clone(),
+                    runner_args,
+                );
+                if target.runner == "dotnet" && oversized.contains(&key) {
+                    wide = true;
+                    continue;
+                }
                 narrow(
                     &mut target.runner_args,
                     target.project.as_deref(),
                     &target.runner,
                     classes,
                 );
+            }
+            if wide {
+                test.native_scope.full_suite = Some(true);
+                test.native_scope.full_suite_reason =
+                    Some("VSTest filter exceeds the command budget".into());
             }
         }
     }

@@ -1,5 +1,5 @@
 use super::super::default_compile_files;
-use super::{attribute, compile_patterns, BTreeSet, Items, Node, PathBuf};
+use super::{attribute, compile_patterns, BTreeSet, Items, Node, Path, PathBuf};
 impl Items<'_> {
     pub(super) fn compile(&mut self, item: Node<'_, '_>, uncertain: bool) {
         let directory = self.directory;
@@ -16,11 +16,19 @@ impl Items<'_> {
         };
         // Exclusions affect only this Include, never earlier additions.
         let excluded: BTreeSet<_> = paths("Exclude").collect();
-        if attribute(item, "Include")
-            .is_some_and(|value| ["$(", "@(", "%("].iter().any(|token| value.contains(token)))
-        {
+        if let Some(value) = attribute(item, "Include") {
+            let mut candidates = Vec::new();
+            for part in value
+                .split(';')
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .filter(|part| ["$(", "@(", "%("].iter().any(|token| part.contains(token)))
+            {
+                self.metadata.unresolved_includes.insert(part.to_string());
+                candidates.extend(dynamic_candidates(directory, part, inventory));
+            }
             self.possible(
-                default_compile_files(inventory, directory)
+                candidates
                     .into_iter()
                     .filter(|file| !excluded.contains(file)),
             );
@@ -28,6 +36,11 @@ impl Items<'_> {
         let added = paths("Include").filter(|file| !excluded.contains(file));
         if uncertain {
             self.possible(added);
+            for path in paths("Remove") {
+                if self.files.contains(&path) {
+                    self.metadata.speculative.insert(path);
+                }
+            }
         } else {
             for path in added {
                 self.metadata.speculative.remove(&path);
@@ -47,4 +60,31 @@ impl Items<'_> {
             }
         }
     }
+}
+
+// Keep the literal portion of an otherwise unresolved include. A bare
+// property can only retain project-local candidates, while `../shared/$(Name)`
+// can also retain linked files beneath that static prefix.
+fn dynamic_candidates(directory: &Path, value: &str, inventory: &[PathBuf]) -> Vec<PathBuf> {
+    let cut = ["$(", "@(", "%("]
+        .iter()
+        .filter_map(|token| value.find(token))
+        .min()
+        .unwrap_or(0);
+    let prefix = &value[..cut];
+    if prefix.is_empty() {
+        return default_compile_files(inventory, directory)
+            .into_iter()
+            .collect();
+    }
+    let base = crate::codebase::dotnet::resolve_msbuild_path(directory, prefix);
+    let needle = no_mistakes_invocation::RepoPath::slash_os_display(&base);
+    inventory
+        .iter()
+        .filter(|file| file.extension().and_then(|ext| ext.to_str()) == Some("cs"))
+        .filter(|file| {
+            no_mistakes_invocation::RepoPath::slash_os_display(file).starts_with(&needle)
+        })
+        .cloned()
+        .collect()
 }

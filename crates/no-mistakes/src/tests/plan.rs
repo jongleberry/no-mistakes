@@ -19,6 +19,7 @@ pub mod changes;
 mod unaccounted;
 pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_by_test_file};
 mod dependency_seeds;
+mod dotnet_warnings;
 mod fallback;
 mod framework;
 mod global_config;

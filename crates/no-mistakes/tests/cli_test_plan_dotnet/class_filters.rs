@@ -73,23 +73,62 @@ fn oversized_group_retains_project_command() {
         "managed/East.cs",
         "--changed-file",
         "managed/West.cs",
+        "--changed-file",
+        "managed/North.cs",
         "--json",
     ]);
     assert!(output.status.success(), "{output:?}");
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
     let tests = plan["selected_tests"].as_array().unwrap();
-    assert_eq!(tests.len(), 2);
-    for test in tests {
+    assert_eq!(tests.len(), 3);
+    for test in tests.iter().filter(|test| {
+        matches!(
+            test["test_file"].as_str(),
+            Some("managed/East.cs" | "managed/West.cs")
+        )
+    }) {
         assert_eq!(test["full_suite"], true);
         assert_eq!(
             test["full_suite_reason"],
             "VSTest filter exceeds the command budget"
         );
     }
+    let north = tests
+        .iter()
+        .find(|test| test["test_file"] == "managed/North.cs")
+        .unwrap();
+    assert_eq!(north["full_suite"], false);
+    assert_eq!(north["targets"].as_array().unwrap().len(), 1);
+    assert!(north["targets"][0]["runner_args"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|arg| arg.as_str().unwrap() == "FullyQualifiedName~NorthRegionalIntegrationScenario"));
     assert_eq!(
         plan["execution_targets"][0]["runner_args"],
         json!(["managed/Checks.csproj", "--no-restore"])
     );
+    let east = tests
+        .iter()
+        .find(|test| test["test_file"] == "managed/East.cs")
+        .unwrap();
+    assert_eq!(east["targets"].as_array().unwrap().len(), 2);
+    let linked = east["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|target| target["config"] == "managed/LinkedChecks.csproj")
+        .unwrap();
+    let linked_args = linked["runner_args"].as_array().unwrap();
+    assert!(linked_args.iter().any(|arg| arg == "--filter"), "{linked}");
+    assert!(linked_args
+        .iter()
+        .any(|arg| arg.as_str().unwrap().contains("EastRegionalIntegrationScenario0")));
+    let west = tests
+        .iter()
+        .find(|test| test["test_file"] == "managed/West.cs")
+        .unwrap();
+    assert_eq!(west["targets"].as_array().unwrap().len(), 1);
 }
 
 #[test]

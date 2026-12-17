@@ -1,0 +1,12 @@
+tests:
+  dotnet:
+    projects:
+      removal:
+        project: removal/Removal.csproj
+        test: true
+      expression:
+        project: expression/Expression.csproj
+        test: true
+      malformed:
+        project: malformed/Malformed.csproj
+        test: true

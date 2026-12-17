@@ -147,6 +147,68 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
 }
 
 #[test]
+fn uncertain_msbuild_membership_preserves_possible_tests() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-membership");
+    let plan = |changed: &str| {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let configs = |plan: &serde_json::Value| {
+        plan["selected_tests"][0]["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|target| target["config"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+
+    let expression = plan("linked/ExpressionTests.cs");
+    assert_eq!(
+        expression["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{expression}"
+    );
+    assert_eq!(configs(&expression), ["expression/Expression.csproj".to_string()]);
+    assert!(expression["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "dotnet-incomplete-project"
+            && warning["file"] == "expression/Expression.csproj"
+            && warning["message"].as_str().unwrap().contains("$(OptionalSources)")
+    }));
+
+    let malformed = plan("linked/MalformedTests.cs");
+    assert!(
+        configs(&malformed).iter().any(|config| config == "malformed/Malformed.csproj"),
+        "{malformed}"
+    );
+    assert!(malformed["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "dotnet-incomplete-project"
+            && warning["file"] == "malformed/Malformed.csproj"
+            && warning["message"].as_str().unwrap().contains("XML")
+    }));
+
+    let removal = plan("removal/Runnable.cs");
+    assert_eq!(
+        removal["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{removal}"
+    );
+    assert_eq!(configs(&removal), ["removal/Removal.csproj".to_string()]);
+}
+
+#[test]
 fn recovered_owner_preserves_confirmed_helper_references() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/confirmed-owner");

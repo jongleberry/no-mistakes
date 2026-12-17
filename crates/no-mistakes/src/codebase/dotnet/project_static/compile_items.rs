@@ -6,6 +6,7 @@ mod scope;
 pub(super) struct Metadata {
     pub(super) speculative: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
+    pub(super) unresolved_includes: BTreeSet<String>,
 }
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
@@ -121,14 +122,28 @@ impl Items<'_> {
             return;
         }
         let xml = SourceStore::read_optional(self.sources, &path);
-        if let Some(document) = xml.as_deref().and_then(|xml| Document::parse(xml).ok()) {
+        let Some(xml) = xml.as_deref() else {
+            self.fallback();
+            return;
+        };
+        let recovered;
+        let mut incomplete = false;
+        let document = match Document::parse(xml) {
+            Ok(document) => Some(document),
+            Err(error) => {
+                incomplete = true;
+                self.metadata.error.get_or_insert(error.to_string());
+                self.fallback();
+                recovered = recovery::prefix(xml, error.pos());
+                Document::parse(&recovered).ok()
+            }
+        };
+        if let Some(document) = document {
             self.document(
                 &document,
                 path.parent().unwrap_or(self.directory),
-                conditional,
+                conditional || incomplete,
             );
-        } else {
-            self.fallback();
         }
     }
 

@@ -37,8 +37,10 @@ tests that could run in either configuration.
 When MSBuild reports the active compilation symbols, the planner can rule
 out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
-possible tests eligible. Malformed project XML produces a warning while
-complete earlier item groups can still identify linked tests. A removal
+possible tests eligible. An unresolved compile include reports incomplete
+analysis; its literal path prefix can still retain linked candidates outside
+the project directory. Malformed project or imported XML produces a warning
+while complete earlier item groups can still identify linked tests. A removal
 cannot rule out a test when the unreadable suffix may restore it. A possible
 owner cannot replace a confirmed project when resolving helper references.
 
@@ -53,7 +55,8 @@ also run. When the planner cannot safely name the classes, the file keeps
 the whole target or project and the plan explains why. This includes
 aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
 VSTest filters over 16 KiB. The filter budget leaves room for the rest
-of the Windows command line.
+of the Windows command line and is independent for each linked project
+target, so one oversized project does not widen another target's filter.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as

@@ -65,15 +65,16 @@ pub(crate) fn collect_dotnet_facts_with_sources(
     let mut facts = DotnetFactMap::default();
     for (project, warnings) in project_facts {
         facts.warnings.extend(warnings);
-        let Some(project) = project else {
-            continue;
-        };
+        if let Some(project) = project {
+            facts.projects.insert(project.project_path.clone(), project);
+        }
+    }
+    for project in facts.projects.values() {
         facts
             .files_by_project
             .entry(project.project_path.clone())
             .or_default()
             .extend(project.compile_files.iter().cloned());
-        facts.projects.insert(project.project_path.clone(), project);
     }
 
     let project_by_file = project_index(&facts.projects);

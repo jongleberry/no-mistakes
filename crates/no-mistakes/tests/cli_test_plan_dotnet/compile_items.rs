@@ -150,19 +150,23 @@ fn static_incomplete_and_speculative_projects_keep_possible_tests() {
 fn uncertain_msbuild_membership_preserves_possible_tests() {
     let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-membership");
     let plan = |changed: &str| {
-        let output = run(&[
-            "tests",
-            "plan",
-            "dotnet",
-            "--root",
-            root.path().to_str().unwrap(),
-            "--changed-file",
-            changed,
-            "--global-config-fallback",
-            "false",
-            "--format",
-            "json",
-        ]);
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .env("PATH", root.path())
+            .args([
+                "tests",
+                "plan",
+                "dotnet",
+                "--root",
+                root.path().to_str().unwrap(),
+                "--changed-file",
+                changed,
+                "--global-config-fallback",
+                "false",
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
         assert!(output.status.success(), "{output:?}");
         serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
     };
@@ -196,6 +200,19 @@ fn uncertain_msbuild_membership_preserves_possible_tests() {
     assert!(malformed["warnings"].as_array().unwrap().iter().any(|warning| {
         warning["type"] == "dotnet-incomplete-project"
             && warning["file"] == "malformed/Malformed.csproj"
+            && warning["message"].as_str().unwrap().contains("XML")
+    }));
+
+    let malformed_group = plan("linked/MalformedGroupTests.cs");
+    assert!(
+        configs(&malformed_group)
+            .iter()
+            .any(|config| config == "malformed-group/MalformedGroup.csproj"),
+        "{malformed_group}"
+    );
+    assert!(malformed_group["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "dotnet-incomplete-project"
+            && warning["file"] == "malformed-group/MalformedGroup.csproj"
             && warning["message"].as_str().unwrap().contains("XML")
     }));
 
@@ -234,6 +251,43 @@ fn unresolved_wildcard_include_keeps_project_local_tests() {
     assert_eq!(
         plan["selected_tests"][0]["targets"][0]["config"],
         "wildcard/Wildcard.csproj",
+        "{plan}"
+    );
+}
+
+#[test]
+fn unresolved_prefixed_include_keeps_possible_semicolon_tail_tests() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "linked/ListLinkedTests.cs",
+            "--changed-file",
+            "list/ListTests.cs",
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected: std::collections::BTreeSet<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        ["linked/ListLinkedTests.cs", "list/ListTests.cs"].into(),
         "{plan}"
     );
 }

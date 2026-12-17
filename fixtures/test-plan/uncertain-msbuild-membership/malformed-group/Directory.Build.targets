@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="../linked/MalformedGroupTests.cs" />
+    <Broken Attribute="one" Attribute="two" />
+  </ItemGroup>
+</Project>

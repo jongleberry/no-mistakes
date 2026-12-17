@@ -543,8 +543,10 @@ An unresolved import or compile expression can add files even when default
 compile items are disabled. Static analysis keeps visible C# candidates under
 that project, excluding build directories. When the include keeps a literal
 path prefix before the unresolved expression, linked candidates beneath that
-prefix stay possible too. A wildcard before the expression keeps candidates
-beneath its last static directory. The plan reports the unresolved include as
+prefix stay possible too. Because MSBuild expands the expression before
+splitting at semicolons, project-relative entries after a possible separator
+stay possible too. A wildcard before the expression keeps candidates beneath
+its last static directory. The plan reports the unresolved include as
 `dotnet-incomplete-project`. This can select extra files.
 An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional
@@ -557,7 +559,8 @@ transitive project references, including when there is no symbol reference.
 
 For `dotnet-incomplete-project`, repair the indicated project or imported
 MSBuild XML, or evaluate the unresolved compile include, and rerun the plan.
-Static discovery can recover complete earlier item groups.
+Static discovery can recover complete earlier items, even inside an unclosed
+item group.
 For conditional aliases, check the project's evaluated `DefineConstants`.
 Build targets can add SDK symbols later, so a missing constant stays unknown.
 Unknown conditions and speculative compile items cannot establish that

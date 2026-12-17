@@ -39,9 +39,11 @@ out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
 possible tests eligible. An unresolved compile include reports incomplete
 analysis; its literal path prefix can still retain linked candidates outside
-the project directory, while a wildcard before the expression keeps candidates
-beneath its last static directory. Malformed project or imported XML produces
-a warning while complete earlier item groups can still identify linked tests.
+the project directory and project-relative entries after an expanded list
+separator, while a wildcard before the expression keeps candidates beneath its
+last static directory. Malformed project or imported XML produces a warning
+while complete earlier items can still identify linked tests, even inside an
+unclosed item group.
 A removal cannot rule out a test when the unreadable suffix may restore it.
 A possible owner cannot replace a confirmed project when resolving helper
 references.

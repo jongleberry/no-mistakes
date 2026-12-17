@@ -10,3 +10,6 @@ tests:
       malformed:
         project: malformed/Malformed.csproj
         test: true
+      malformed-group:
+        project: malformed-group/MalformedGroup.csproj
+        test: true

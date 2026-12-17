@@ -4,6 +4,9 @@ tests:
       wildcard:
         project: wildcard/Wildcard.csproj
         test: true
+      list:
+        project: list/ListRecall.csproj
+        test: true
       ownership:
         project: ownership/z/Checks.csproj
         test: true

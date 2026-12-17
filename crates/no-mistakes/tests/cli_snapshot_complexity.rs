@@ -358,3 +358,14 @@ fn complexity_rust_macro_scoping_matches_snapshot() {
         "{rules:#?}"
     );
 }
+
+#[test]
+fn rust_span_storage_score_matches_snapshot() {
+    let root = rules_path("complexity", "fixture", "rust-span-storage");
+    assert_saved_fixture_report(
+        "complexity_rust_span_storage",
+        &[("rust", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

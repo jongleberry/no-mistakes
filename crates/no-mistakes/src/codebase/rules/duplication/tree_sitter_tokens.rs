@@ -1,9 +1,8 @@
 use super::languages::{is_comment_kind, DuplicationLanguage};
 use super::tree_sitter_parser::parse_tree;
+use super::{bash_tokens, rust_tokens};
 use no_mistakes_metrics::duplication::{DuplicationTokenKind, SourceToken, TokenEncoder};
 use tree_sitter::Node;
-
-use super::rust_tokens;
 
 /// Parses a supported tree-sitter language once and projects leaf tokens for duplication.
 pub(crate) fn collect_tree_sitter_tokens(
@@ -73,6 +72,14 @@ pub(crate) fn collect_tree_sitter_tokens(
                 descending = false;
             }
         }
+        if language == DuplicationLanguage::Bash {
+            tokens.extend(bash_tokens::command_separator(
+                node,
+                ancestors.last().copied(),
+                source,
+                &encoder,
+            ));
+        }
         if cursor.goto_next_sibling() {
             descending = true;
         } else if !cursor.goto_parent() {
@@ -81,7 +88,6 @@ pub(crate) fn collect_tree_sitter_tokens(
             ancestors.pop();
         }
     }
-
     Ok(tokens)
 }
 

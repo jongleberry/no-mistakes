@@ -1,0 +1,18 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: [bash-boundaries/split/**]
+    options:
+      minTokens: 8
+      minLines: 2
+      minSimilarity: 1
+      maxGapLines: 0
+  - rule: duplication
+    scope: repository
+    include: [bash-boundaries/continued/**]
+    options:
+      minTokens: 8
+      minLines: 2
+      minSimilarity: 1
+      maxGapLines: 0

@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/branch.rs",
+          "line": 1,
+          "message": "function `shipping_fee` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn shipping_fee(express: bool) -> u32 {",
+          "target": "shipping_fee"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

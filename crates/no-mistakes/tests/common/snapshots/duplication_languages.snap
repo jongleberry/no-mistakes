@@ -14,18 +14,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.sh",
           "line": 2,
-          "message": "duplicated code also appears at src/original.sh:2–10 (56 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/original.sh:2–10 (60 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "send_order() {",
-          "target": "src/original.sh#71ebab66a9971380:71ebab66a9971380"
+          "target": "src/original.sh#72f274c4143a3764:72f274c4143a3764"
         },
         {
           "file": "src/clone.sh",
           "line": 2,
-          "message": "duplicated code also appears at src/renamed.sh:2–10 (56 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at src/renamed.sh:2–10 (60 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "send_order() {",
-          "target": "src/renamed.sh#71ebab66a9971380:d007875decd8b789"
+          "target": "src/renamed.sh#72f274c4143a3764:4341a1a9daf03f39"
         }
       ],
       "warnings": []

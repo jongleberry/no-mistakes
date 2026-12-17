@@ -14,6 +14,9 @@ languages are never compared against each other). It uses prepared OXC tokens
 for JavaScript and TypeScript, and one pinned tree-sitter parse per file for
 Rust, Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash.
 
+Bash treats a newline between parsed sibling commands like a semicolon.
+A continued argument stays part of the same command.
+
 Two spans in the same file must be disjoint. A repeated statement shifted
 by one line within the same run is not a second copy. In Rust, out-of-line
 module declarations (`pub mod orders;`) and imports or re-exports

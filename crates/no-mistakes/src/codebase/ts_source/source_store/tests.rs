@@ -1,5 +1,6 @@
 use super::SourceStore;
 use crate::codebase::ts_source::FileInventory;
+use proc_macro2::{Span, TokenStream};
 use rayon::prelude::*;
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -407,4 +408,44 @@ fn workflow_containment_caches_checkout_root_resolution_and_failures_once_per_ro
     assert!(Arc::ptr_eq(&first_err, &second_err));
     assert_eq!(missing_store.workflow_root_resolution_count(), 1);
     assert_eq!(missing_store.workflow_path_resolution_count(), 0);
+}
+
+#[test]
+fn complexity_requests_leave_caller_span_storage_intact() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/complexity/fixture/rust-span-storage/src/branch.rs");
+    let worker = rayon::ThreadPoolBuilder::new()
+        .num_threads(1)
+        .build()
+        .unwrap();
+    worker.install(|| {
+        let before = probe_span();
+        let index = parsed_string_index(before);
+        for _ in 0..3 {
+            let store =
+                SourceStore::new(FileInventory::from_paths(std::slice::from_ref(&path)).into());
+            let source = store.read_path(&path).unwrap();
+            let report = store.rust_complexity(&path, &source, "branch.rs").unwrap();
+            assert_eq!(report.functions.len(), 1);
+            assert_eq!(report.functions[0].complexity, 2);
+        }
+        assert_eq!(before.source_text().as_deref(), Some("probe"));
+        assert_eq!(parsed_string_index(probe_span()), index + 1);
+    });
+}
+
+fn probe_span() -> Span {
+    let tokens: TokenStream = "probe".parse().unwrap();
+    tokens.into_iter().next().unwrap().span()
+}
+
+fn parsed_string_index(span: Span) -> usize {
+    // The fallback source map reports a monotonically assigned input index.
+    span.file()
+        .strip_prefix("<parsed string ")
+        .unwrap()
+        .strip_suffix('>')
+        .unwrap()
+        .parse()
+        .unwrap()
 }

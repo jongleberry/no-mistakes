@@ -14,10 +14,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "bash-heredoc/a_heredoc.sh",
           "line": 1,
-          "message": "duplicated code also appears at bash-heredoc/b_heredoc.sh:1–12 (46 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code also appears at bash-heredoc/b_heredoc.sh:1–12 (50 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
           "sourceLine": "send_order() {",
-          "target": "bash-heredoc/b_heredoc.sh#6b2cb1a8d105610c:980fba925cb0319d"
+          "target": "bash-heredoc/b_heredoc.sh#b6132b08108acc0c:e5a3affc3eb72391"
         }
       ],
       "suppressed": [],

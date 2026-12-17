@@ -1,0 +1,43 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bash-boundaries/continued/a_arguments.sh",
+          "line": 1,
+          "message": "duplicated code also appears at bash-boundaries/continued/b_continued.sh:1–4 (8 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "dispatch() {",
+          "target": "bash-boundaries/continued/b_continued.sh#316526bd6db3561a:316526bd6db3561a"
+        },
+        {
+          "file": "bash-boundaries/split/a_newline.sh",
+          "line": 1,
+          "message": "duplicated code also appears at bash-boundaries/split/b_comment.sh:1–4 (9 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "dispatch() {",
+          "target": "bash-boundaries/split/b_comment.sh#9070d856985804f7:9070d856985804f7"
+        },
+        {
+          "file": "bash-boundaries/split/a_newline.sh",
+          "line": 1,
+          "message": "duplicated code also appears at bash-boundaries/split/c_semicolon.sh:1–3 (9 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "dispatch() {",
+          "target": "bash-boundaries/split/c_semicolon.sh#9070d856985804f7:9070d856985804f7"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

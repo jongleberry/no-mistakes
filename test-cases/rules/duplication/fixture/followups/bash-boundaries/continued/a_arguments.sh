@@ -1,0 +1,3 @@
+dispatch() {
+  printf alpha beta
+}

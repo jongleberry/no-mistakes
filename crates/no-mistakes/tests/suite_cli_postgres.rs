@@ -73,6 +73,8 @@ mod cli_postgres_snapshot_column_bound_evidence;
 
 #[path = "cli_postgres_rust_sqlx.rs"]
 mod cli_postgres_rust_sqlx;
+#[path = "cli_postgres_snapshot_nested_selection.rs"]
+mod cli_postgres_snapshot_nested_selection;
 
 #[path = "cli_postgres_snapshot_generated_column_writes_legacy.rs"]
 mod cli_postgres_snapshot_generated_column_writes_legacy;

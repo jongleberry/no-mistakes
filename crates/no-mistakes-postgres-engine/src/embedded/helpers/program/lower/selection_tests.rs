@@ -1,7 +1,15 @@
 //! Nested switch, ternary, and if/else returns of complete SQL.
 
-use super::{exec, fails, lit, load, one};
+use super::super::super::tests::{exec, fails, lit, load, one};
+use super::super::super::Expr;
+use super::completes;
 use crate::embedded::helpers::SiteArg;
+
+#[test]
+fn complete_sql_leaf_is_a_selection_and_a_bool_is_not() {
+    assert!(completes(&Expr::Sql(Vec::new(), Vec::new(), false)));
+    assert!(!completes(&Expr::Bool(true)));
+}
 
 #[test]
 fn nested_selections_compose_until_the_variant_bound() {

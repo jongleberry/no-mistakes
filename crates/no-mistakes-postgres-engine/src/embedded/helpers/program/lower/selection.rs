@@ -73,3 +73,7 @@ pub(super) fn returned(
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "selection_tests.rs"]
+mod tests;

@@ -174,8 +174,6 @@ mod cli_postgres_snapshot_sql_fragment_escape_import_resolution;
 mod cli_postgres_snapshot_no_offset;
 #[path = "cli_postgres_snapshot_no_test_state_mutation.rs"]
 mod cli_postgres_snapshot_no_test_state_mutation;
-#[path = "cli_postgres_snapshot_nested_selection.rs"]
-mod cli_postgres_snapshot_nested_selection;
 #[path = "cli_postgres_snapshot_no_unbounded_sql_identifier.rs"]
 mod cli_postgres_snapshot_no_unbounded_sql_identifier;
 #[path = "cli_postgres_snapshot_numeric_ternary.rs"]

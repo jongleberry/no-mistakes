@@ -16,8 +16,6 @@ mod raw_sql;
 mod recovery;
 #[path = "tests/scalar_records.rs"]
 mod scalar_records;
-#[path = "tests/selection.rs"]
-mod selection;
 #[path = "tests/values.rs"]
 mod values;
 
@@ -108,13 +106,13 @@ pub(super) fn exec(programs: &Programs, name: &str, args: &[SiteArg]) -> Option<
     run(program, args, None, &mut module).map(|outcomes| outcomes.iter().map(render).collect())
 }
 
-fn one(programs: &Programs, name: &str, args: &[SiteArg]) -> String {
+pub(super) fn one(programs: &Programs, name: &str, args: &[SiteArg]) -> String {
     let mut rendered = exec(programs, name, args).unwrap_or_else(|| panic!("{name} failed"));
     assert_eq!(rendered.len(), 1, "{name}: {rendered:?}");
     rendered.remove(0)
 }
 
-fn fails(programs: &Programs, name: &str, args: &[SiteArg]) {
+pub(super) fn fails(programs: &Programs, name: &str, args: &[SiteArg]) {
     assert_eq!(
         exec(programs, name, args),
         None,

@@ -576,7 +576,7 @@ jobs:
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && matrix.name == 'validation' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: all-feature Clippy
@@ -2409,7 +2409,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Identify restored coverage input manifest
@@ -2586,7 +2586,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
@@ -2705,7 +2705,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -2761,7 +2761,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -2844,7 +2844,7 @@ jobs:
       - name: Install coverage tools
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -3075,7 +3075,7 @@ jobs:
       - name: Install nextest
         if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-contracts == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Run docs contracts and executable rule examples
@@ -3166,7 +3166,7 @@ jobs:
         run: node .github/scripts/discard-coverage-cache.mts merge-queue
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Build and archive merge-queue Rust tests
@@ -3257,7 +3257,7 @@ jobs:
       - *discard-unusable-merge-queue-cache
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Build and archive merge-queue Rust tests
@@ -3302,7 +3302,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests
@@ -3350,7 +3350,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests

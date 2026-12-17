@@ -120,7 +120,7 @@ jobs:
         run: node .github/scripts/discard-coverage-cache.mts merge-queue
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Build and archive merge-queue Rust tests
@@ -174,7 +174,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download backstop Rust tests
@@ -219,7 +219,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Download backstop Rust tests
@@ -272,7 +272,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
         with:
           tool: cargo-nextest@0.9.151
       - name: Start isolated PostgreSQL for catalog fixtures

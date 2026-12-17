@@ -19,7 +19,7 @@ use unsupported_ddl::unanalyzable_categories;
 
 mod naming;
 pub(super) use naming::{
-    column_mut, creation_schema, effective_search_path, existing_mut, relation_key,
+    catalog_first, column_mut, creation_schema, effective_search_path, existing_mut, relation_key,
     schema_name_taken,
 };
 

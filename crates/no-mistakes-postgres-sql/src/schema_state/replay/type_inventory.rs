@@ -5,12 +5,8 @@ use crate::schema_state::{
 pub(super) use checks::check_calls_routine;
 
 impl SchemaState {
-    // A schema explicitly placed before pg_catalog can override comparison operators.
     pub(super) fn catalog_first(&self) -> bool {
-        self.search_path
-            .iter()
-            .position(|s| s == "pg_catalog")
-            .is_none_or(|i| i == 0)
+        super::resolve::catalog_first(&self.search_path)
     }
 
     pub(super) fn record_created_schema(&mut self, name: &str, step: Option<usize>) {

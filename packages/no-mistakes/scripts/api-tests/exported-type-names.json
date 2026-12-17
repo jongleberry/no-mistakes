@@ -339,6 +339,8 @@
   "PostgresCatalog",
   "PostgresCatalogCheckConfig",
   "PostgresCatalogColumn",
+  "PostgresCatalogComparisonOperand",
+  "PostgresCatalogComparisonOverload",
   "PostgresCatalogConflictAllowance",
   "PostgresCatalogCountSelector",
   "PostgresCatalogCountShape",

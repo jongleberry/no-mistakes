@@ -17,6 +17,13 @@ pub(in crate::schema_state::replay) fn creation_schema(
         .unwrap_or_else(|| "public".to_string())
 }
 
+// PostgreSQL searches pg_catalog first when the path does not position it explicitly.
+pub(in crate::schema_state::replay) fn catalog_first(path: &[String]) -> bool {
+    path.iter()
+        .position(|s| s == "pg_catalog")
+        .is_none_or(|i| i == 0)
+}
+
 pub(in crate::schema_state::replay) fn effective_search_path(state: &SchemaState) -> Vec<String> {
     if state.search_path.iter().any(|schema| schema == "pg_temp") {
         state.search_path.clone()

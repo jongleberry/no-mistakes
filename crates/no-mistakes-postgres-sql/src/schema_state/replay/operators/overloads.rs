@@ -1,4 +1,5 @@
 use crate::idents::ident_key;
+use crate::schema_state::replay::resolve::catalog_first;
 use crate::schema_state::{
     ComparisonOperand, ComparisonOverload, OverloadDeclaration, SqlSchemaEventKind,
 };
@@ -27,6 +28,9 @@ pub(super) fn operator_owner(tokens: &[TokenWithSpan]) -> Option<String> {
 
 pub(super) fn can_add_temporary_type(table: &CreateTable) -> bool {
     table.temporary
+        // An unqualified CREATE can create a temporary row type when pg_temp
+        // is the creation namespace, even without the TEMP keyword.
+        || matches!(table.name.0.as_slice(), [name] if name.as_ident().is_some_and(|id| ident_key(id) == "text"))
         || matches!(table.name.0.as_slice(), [schema, _]
         if schema.as_ident().is_some_and(|id| ident_key(id).starts_with("pg_temp")))
 }
@@ -91,10 +95,7 @@ impl OrderedOverloads {
                         schemas,
                         default: false,
                         local: false,
-                    } => Some((
-                        &event.source_order,
-                        schemas.first().is_some_and(|first| first == "pg_catalog"),
-                    )),
+                    } => Some((&event.source_order, catalog_first(schemas))),
                     SqlSchemaEventKind::SearchPath { .. }
                     | SqlSchemaEventKind::UnknownSearchPath { .. } => {
                         Some((&event.source_order, false))
@@ -102,13 +103,13 @@ impl OrderedOverloads {
                     _ => None,
                 })
                 .peekable();
-            let mut catalog_first = false;
+            let mut text_uses_catalog = false;
             for declaration in &facts.comparison_overloads {
                 while let Some((_, first)) = paths.next_if(|(order, _)| *order < &declaration.order)
                 {
-                    catalog_first = first;
+                    text_uses_catalog = first;
                 }
-                if !declaration.needs_catalog_first || catalog_first {
+                if !declaration.needs_catalog_first || text_uses_catalog {
                     declarations
                         .0
                         .entry(declaration.signature.symbol.clone())

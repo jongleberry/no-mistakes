@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes/tests/cargo_libtest_filters.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "tests/suite/first.rs"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "tests/suite/first.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "tests/suite/first.rs",
+          "path": [
+            "tests/suite/first.rs"
+          ],
+          "via": [
+            "self"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "nextest",
+            "run"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "suite",
+            "-E",
+            "test(/^first::/)"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [
+        "tests/suite/first.rs"
+      ],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "nextest",
+        "run"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--test",
+        "suite",
+        "-E",
+        "test(/^first::/)"
+      ],
+      "test_files": [
+        "tests/suite/first.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 6,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 6,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

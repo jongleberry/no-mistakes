@@ -1,6 +1,18 @@
 use super::super::syntax::Parsed;
-use super::{RustTestModuleTarget, TargetWalkSeed};
-use std::path::Path;
+use super::TargetWalkSeed;
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct RustTestModuleTarget {
+    pub package_dir: PathBuf,
+    pub package_name: String,
+    pub manifest_path: PathBuf,
+    pub target_flag: &'static str,
+    pub target_name: String,
+    pub module_path: Option<String>,
+    pub unjudgeable_macro: bool,
+    pub exact_tests: Vec<String>,
+}
 
 pub(super) fn target_for_node(
     seed: &TargetWalkSeed<'_>,
@@ -61,6 +73,7 @@ pub(super) fn target_for_node(
         manifest_path: seed.meta.manifest_path.clone(),
         target_flag: seed.flag,
         target_name: seed.name.to_string(),
+        exact_tests: Vec::new(),
         module_path,
         unjudgeable_macro,
     })

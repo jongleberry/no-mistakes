@@ -1,0 +1,174 @@
+---
+source: crates/no-mistakes/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "fixtures/data.txt"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "tests/exact.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "",
+          "path": [
+            "",
+            "tests/exact.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        },
+        {
+          "changed_file": "fixtures/data.txt",
+          "path": [
+            "fixtures/data.txt",
+            "tests/exact.rs"
+          ],
+          "via": [
+            "resource"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "exact"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/indirect.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "",
+          "path": [
+            "",
+            "tests/indirect.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "indirect"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [
+        "tests/exact.rs"
+      ],
+      "remaining": 1,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [
+        "tests/indirect.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "`tests/indirect.rs` contains unjudgeable Cargo syntax",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--test",
+        "exact"
+      ],
+      "test_files": [
+        "tests/exact.rs"
+      ]
+    },
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--test",
+        "indirect"
+      ],
+      "test_files": [
+        "tests/indirect.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 5,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 4,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 1
+    }
+  }
+}

@@ -12,6 +12,7 @@ pub(super) struct CargoTargetSpec<'a> {
     pub(super) manifest_path: &'a Path,
     pub(super) flag: Option<&'static str>,
     pub(super) target_name: &'a str,
+    pub(super) exact_tests: &'a [String],
     pub(super) module_path: Option<&'a str>,
 }
 
@@ -39,6 +40,10 @@ pub(super) fn build_cargo_target_entry(
         match runner {
             CargoTestRunner::Nextest => {
                 runner_args.extend(["-E".into(), format!("test(/^{mod_path}::/)")]);
+            }
+            CargoTestRunner::CargoTest if !spec.exact_tests.is_empty() => {
+                runner_args.extend(["--".into(), "--exact".into()]);
+                runner_args.extend_from_slice(spec.exact_tests);
             }
             CargoTestRunner::CargoTest => {
                 runner_args.extend(["--".into(), format!("{mod_path}::")])
@@ -79,6 +84,7 @@ pub(super) fn build_cargo_target(
             manifest_path: &target.manifest_path,
             flag: (!package_only).then_some(target.target_flag),
             target_name: &target.target_name,
+            exact_tests: &target.exact_tests,
             module_path: (with_filter && !package_only)
                 .then_some(target.module_path.as_deref())
                 .flatten()
@@ -107,6 +113,7 @@ pub(super) fn entry_targets_for_path(
                         flag: (!meta.conditional.contains(target.flag, &target.name))
                             .then_some(target.flag),
                         target_name: &target.name,
+                        exact_tests: &[],
                         module_path: None,
                     },
                 ));

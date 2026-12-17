@@ -495,6 +495,12 @@ without changed-code hits are investigation candidates. Missing or incomplete
 traces remain unknown. No observed misses, and passing test outcomes, never prove
 completeness. Async `testsAudit()` and `analyzeProject()` expose the same comparison.
 
+For Cargo module collisions, compare `tests plan cargo --format commands`
+with the command’s output after appending `--list` to its libtest arguments.
+Keep `--exact` together with every fully qualified name in that command.
+Run separate commands for exact and substring filters because libtest applies
+`--exact` to every filter in a command.
+
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
 Compare the selected `--test` and `--bin` targets with the package's resolved
 features in `cargo metadata --offline --format-version 1` from that workspace.

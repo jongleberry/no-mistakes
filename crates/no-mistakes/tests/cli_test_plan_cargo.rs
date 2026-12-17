@@ -6,6 +6,8 @@ use std::path::PathBuf;
 mod reader_safety;
 #[path = "cargo_format_arguments.rs"]
 mod format_arguments;
+#[path = "cargo_libtest_filters.rs"]
+mod libtest_filters;
 fn cargo_workspace_fixture() -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

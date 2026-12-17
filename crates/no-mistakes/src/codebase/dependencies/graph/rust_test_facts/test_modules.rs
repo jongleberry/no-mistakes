@@ -6,19 +6,11 @@ use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 mod fixtures;
+mod libtest;
 mod targets;
 use targets::{inferred_target_name, target_for_node};
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct RustTestModuleTarget {
-    pub package_dir: PathBuf,
-    pub package_name: String,
-    pub manifest_path: PathBuf,
-    pub target_flag: &'static str,
-    pub target_name: String,
-    pub module_path: Option<String>,
-    pub unjudgeable_macro: bool,
-}
+pub use targets::RustTestModuleTarget;
 
 struct TargetWalkOut<'a> {
     harness_containers: &'a mut PathSet,
@@ -124,14 +116,15 @@ fn collect_test_module_targets(
 }
 
 fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &Modules<'_>) {
+    let mut filters = libtest::Filters::default();
     let mut visited = fx_set();
-    let mut queue = VecDeque::new();
-    queue.push_back((seed.entry, Vec::<String>::new(), false, vec![seed.entry]));
+    let mut queue = VecDeque::from([(seed.entry, Vec::<String>::new(), false, vec![seed.entry])]);
     while let Some((file, segs, in_test_mod, ancestors)) = queue.pop_front() {
         if !visited.insert((file, segs.clone())) {
             continue;
         }
         let parsed = modules.inventory.get(file).map(|(_, p)| *p);
+        filters.observe(&segs, parsed);
         let child_links = modules.child_file_links(file);
         let include_links = modules.includes_for_file(file);
         let has_children = !child_links.is_empty() || !include_links.is_empty();
@@ -144,10 +137,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             {
                 out.harness_containers.insert(file.to_path_buf());
             }
-            out.test_module_targets
-                .entry(file.to_path_buf())
-                .or_default()
-                .push(target);
+            filters.push(file, target, parsed, &segs);
         }
         for (inline_scope, mod_name, child) in child_links {
             if ancestors.contains(child) {
@@ -175,6 +165,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             queue.push_back((child, next_segs, in_test_mod, next_ancestors));
         }
     }
+    filters.finish(out);
 }
 
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {

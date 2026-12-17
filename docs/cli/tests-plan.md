@@ -76,6 +76,13 @@ modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
+Cargo’s default test harness matches substrings. A filter for `first::`
+can also run `other::first::case`. When those module names overlap in one
+target and the selected file has a complete list of ordinary tests, the
+plan names the tests exactly. A conditional test attribute or an opaque
+macro can hide names, so the broader filter stays in place. Nextest already
+anchors module filters at the start of the test name.
+
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo
 also enables the optional `image` dependency. A target requiring its implicit

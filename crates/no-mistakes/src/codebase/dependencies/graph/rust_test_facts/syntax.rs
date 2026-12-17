@@ -1,5 +1,6 @@
 mod generics;
 mod inline_modules;
+mod libtest;
 use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
@@ -16,6 +17,7 @@ use module_attributes::{cfg_test, module_path};
 pub(super) struct Parsed {
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
+    pub(super) test_names: Option<Vec<String>>,
     pub(super) has_test_functions: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,
@@ -83,6 +85,9 @@ pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
         ..Parsed::default()
     };
     parsed.visit_file(&syntax);
+    if parsed.has_test_functions || !parsed.inline.is_empty() {
+        parsed.test_names = libtest::names(&syntax);
+    }
     macros::check_shadowing(&mut parsed);
     Ok(parsed)
 }

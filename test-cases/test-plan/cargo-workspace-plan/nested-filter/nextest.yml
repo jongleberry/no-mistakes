@@ -1,0 +1,4 @@
+tests:
+  rust:
+    runner: nextest
+    packages: ["."]

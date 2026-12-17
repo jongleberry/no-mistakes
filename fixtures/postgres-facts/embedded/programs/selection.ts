@@ -190,3 +190,39 @@ export function overBound(provider: string, left: boolean, right: boolean) {
       throw new Error("provider");
   }
 }
+
+export function repeatedMember(row: { status?: boolean }) {
+  return row.status ? (row.status ? "SELECT once" : "SELECT hidden") : "SELECT off";
+}
+
+export function dottedMember(row: { account?: { active?: boolean } }) {
+  return row["account.active"]
+    ? "SELECT bracket"
+    : row.account.active
+      ? "SELECT dotted"
+      : "SELECT neither";
+}
+
+export function compoundUnder(
+  a: boolean,
+  b: boolean,
+  c: boolean,
+  d: boolean,
+  e: boolean,
+  f: boolean,
+) {
+  return (a || b) && (c || d) && (e || f) ? "SELECT yes" : "SELECT no";
+}
+
+export function compoundBound(
+  a: boolean,
+  b: boolean,
+  c: boolean,
+  d: boolean,
+  e: boolean,
+  f: boolean,
+  g: boolean,
+  h: boolean,
+) {
+  return (a || b) && (c || d) && (e || f) && (g || h) ? "SELECT yes" : "SELECT no";
+}

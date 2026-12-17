@@ -2,7 +2,7 @@
 
 use super::super::Expr;
 use super::val::{Obj, Path, Val};
-use super::Machine;
+use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
 
 /// `Some` when the value's truthiness is known.
 pub(super) fn truthiness(value: &Val) -> Option<bool> {
@@ -85,6 +85,11 @@ impl Machine<'_> {
                     } else {
                         out.extend(self.test(right, path)?);
                     }
+                    // A compound of independent flags is exponential in the
+                    // flags. Stop at the same live-path bound as `eval`.
+                    if out.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                        return None;
+                    }
                 }
                 Some(out)
             }
@@ -120,7 +125,18 @@ impl Machine<'_> {
     fn key(&self, expr: &Expr) -> Option<String> {
         Some(match expr {
             Expr::Ident(name) if self.params.contains(name) => name.clone(),
-            Expr::Member(object, property) => format!("{}.{property}", self.key(object)?),
+            // Length-prefix each side so `row['account.active']` and
+            // `row.account.active` do not share a decision.
+            Expr::Member(object, property) => {
+                let object = self.key(object)?;
+                format!(
+                    ".{}.{}.{}.{}",
+                    object.len(),
+                    object,
+                    property.len(),
+                    property
+                )
+            }
             Expr::Lit(text) => format!("'{}'", text.sql),
             Expr::Bool(value) => value.to_string(),
             Expr::Null => "null".into(),

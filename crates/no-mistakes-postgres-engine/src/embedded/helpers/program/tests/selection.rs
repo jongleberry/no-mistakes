@@ -112,3 +112,68 @@ fn nested_selections_compose_until_the_variant_bound() {
         fails(&p, name, &[SiteArg::Scalar]);
     }
 }
+
+#[test]
+fn member_keys_stay_distinct_and_compound_tests_stop_at_the_bound() {
+    let p = load("selection.ts");
+    let scalar = SiteArg::Scalar;
+    assert_eq!(
+        exec(&p, "repeatedMember", std::slice::from_ref(&scalar)).unwrap(),
+        ["str:SELECT once", "str:SELECT off"]
+    );
+    assert_eq!(
+        exec(&p, "dottedMember", std::slice::from_ref(&scalar)).unwrap(),
+        [
+            "str:SELECT bracket",
+            "str:SELECT dotted",
+            "str:SELECT neither"
+        ]
+    );
+    assert_eq!(
+        exec(
+            &p,
+            "compoundUnder",
+            &[
+                scalar.clone(),
+                scalar.clone(),
+                scalar.clone(),
+                scalar.clone(),
+                scalar.clone(),
+                scalar.clone()
+            ]
+        )
+        .unwrap(),
+        ["str:SELECT yes", "str:SELECT no"]
+    );
+    assert_eq!(
+        one(
+            &p,
+            "compoundBound",
+            &[
+                SiteArg::Bool(true),
+                SiteArg::Bool(false),
+                SiteArg::Bool(true),
+                SiteArg::Bool(false),
+                SiteArg::Bool(true),
+                SiteArg::Bool(false),
+                SiteArg::Bool(true),
+                SiteArg::Bool(false),
+            ]
+        ),
+        "str:SELECT yes"
+    );
+    fails(
+        &p,
+        "compoundBound",
+        &[
+            scalar.clone(),
+            scalar.clone(),
+            scalar.clone(),
+            scalar.clone(),
+            scalar.clone(),
+            scalar.clone(),
+            scalar.clone(),
+            scalar,
+        ],
+    );
+}

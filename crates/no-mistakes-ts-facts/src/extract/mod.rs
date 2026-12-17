@@ -17,7 +17,6 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
-
 include!("extract_types.rs");
 mod extract_value_flow;
 include!("extract_per_item.rs");
@@ -98,6 +97,7 @@ mod extract_held_client_helpers;
 mod extract_held_client_hold;
 #[cfg(test)]
 mod extract_held_client_hold_tests;
+mod extract_held_client_local_release;
 mod extract_held_client_promise_join;
 #[cfg(test)]
 mod extract_held_client_promise_join_tests;

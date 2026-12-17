@@ -3,7 +3,8 @@ use serde::{Deserialize, Serialize};
 mod coverage;
 mod provenance;
 pub use coverage::RelationCoverage;
-pub use provenance::{SchemaProvenance, VarcharBinding};
+pub use provenance::OverloadDeclaration;
+pub use provenance::{ComparisonOperand, ComparisonOverload, SchemaProvenance, VarcharBinding};
 mod relation_kinds;
 pub use relation_kinds::{SchemaGeneratedKind, SchemaIdentityKind, SchemaRelationKind};
 

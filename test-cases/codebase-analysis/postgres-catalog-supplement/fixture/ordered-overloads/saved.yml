@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: catalog.json

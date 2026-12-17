@@ -17,6 +17,8 @@ mod possible_kinds;
 mod queries;
 pub(crate) mod regclass;
 mod replay;
+#[doc(hidden)]
+pub use model::OverloadDeclaration;
 mod routine_gaps;
 mod type_identity;
 mod view_moves;
@@ -35,8 +37,9 @@ pub use events::{
 #[doc(hidden)]
 pub use extract::{view_query_evidence, ViewQueryEvidence};
 pub use model::{
-    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
-    SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
+    CategoryCoverage, ComparisonOperand, ComparisonOverload, OpaqueSchemaStatement,
+    RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
+    SchemaProvenance, SchemaRelationKind, VarcharBinding,
 };
 pub use objects::{
     ColumnTypeUncertainty, PartitionParent, PossibleTypeSchemas, SchemaCheckConstraint,

@@ -89,7 +89,7 @@ impl super::extract_held_client_flow::Flow<'_> {
     }
 }
 
-fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
+pub(super) fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
     if call.optional {
         return None;
     }

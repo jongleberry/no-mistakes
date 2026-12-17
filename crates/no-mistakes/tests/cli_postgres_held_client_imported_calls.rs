@@ -490,4 +490,9 @@ fn postgres_held_client_guard_paths_json_matches_snapshot() {
         .as_array()
         .unwrap();
     assert_eq!(findings.len(), 12);
+    let local = single_case("local_release");
+    let rules = local["local_release"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rules.len(), 4);
 }

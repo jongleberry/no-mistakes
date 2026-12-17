@@ -102,9 +102,11 @@ Table catalogs also record the visible owner of each exact comparison in
 integer equality operator cannot compete for a varchar column when
 `implicitVarcharToIntegerCast` is false. A custom implicit cast or a missing
 cast fact keeps the conflict. Before the exact operator exists, replay also
-needs `varcharComparisonCompetitors` to rule out visible user-defined overloads
-installed outside the migrations. A missing inventory keeps the conflict.
-The snapshot alone cannot date the operator. When a
+uses `varcharComparisonOverloads` to match the owner, symbol, and both operand
+types to an ordered migration declaration. An overload declared after the
+expression cannot affect its binding. A visible external overload still
+keeps the conflict when it could accept the column type. Older snapshots
+provide symbol-only evidence through `varcharComparisonCompetitors`. When a
 migration creates `public.=(varchar, varchar)`, an earlier CHECK on
 `pg_catalog, public` can reprint with text casts. A later CHECK or partial
 index can reprint with a varchar literal even if the path appends another

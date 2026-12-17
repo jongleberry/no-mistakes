@@ -1,0 +1,101 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "sales": {
+      "columns": {
+        "tenant_id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 1
+        },
+        "order_id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "phase": {
+          "dataType": "character varying",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "visibleVarcharComparison": true,
+      "indexes": {
+        "wide": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX wide ON public.sales USING btree (tenant_id, order_id) WHERE ((phase)::text = 'paid'::text)",
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id",
+              "orderingSupported": true
+            },
+            {
+              "column": "order_id",
+              "expression": "order_id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "((phase)::text = 'paid'::text)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "narrow": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX narrow ON public.sales USING btree (tenant_id) WHERE (phase = 'paid'::character varying)",
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": "(phase = 'paid'::character varying)",
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      },
+      "implicitVarcharToIntegerCast": false,
+      "varcharComparisonCompetitors": [
+        "="
+      ],
+      "varcharOperators": {
+        "=": "public"
+      },
+      "checkConstraints": {
+        "early": {
+          "definition": "CHECK (((phase)::text = 'paid'::text))"
+        },
+        "unrelated": {
+          "definition": "CHECK (((phase)::text = 'paid'::text))"
+        },
+        "late": {
+          "definition": "CHECK (phase = 'paid'::character varying)"
+        }
+      },
+      "varcharComparisonOverloads": [
+        {
+          "owner": "public",
+          "symbol": "=",
+          "left": {
+            "schema": "pg_catalog",
+            "name": "varchar"
+          },
+          "right": {
+            "schema": "pg_catalog",
+            "name": "text"
+          }
+        }
+      ]
+    }
+  }
+}

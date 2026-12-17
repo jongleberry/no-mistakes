@@ -56,6 +56,12 @@ A helper can also release a client passed directly as an argument. An argument
 captured earlier with `.bind()` cannot establish that the current checkout was
 released. Calls in release arguments run before the release, including through aliases.
 
+A direct call to an empty local `release()` method can run before the
+client release without introducing a throw path into `finally`. The
+receiver must be a local `const` object with a stable method. A throwing
+method, a receiver that escapes through an alias, or an unresolved receiver
+keeps that path.
+
 A `finally` block updates aliases separately on normal and returning paths.
 If an awaited release helper fails while evaluating a release argument, the
 caller still holds the checkout in `catch`. In an eager mapper, the first

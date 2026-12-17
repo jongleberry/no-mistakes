@@ -137,6 +137,31 @@ WITH RECURSIVE selected AS (
       AND o.oprright OPERATOR(pg_catalog.=) 'pg_catalog.varchar'::pg_catalog.regtype
       AND o.oprname OPERATOR(pg_catalog.=) ANY (ARRAY['=', '<>', '<', '>', '<=', '>=']::pg_catalog.name[])
       AND pg_catalog.pg_operator_is_visible(o.oid)
+), varchar_overloads AS (
+  -- User-defined binary alternatives to the exact comparison, by catalog identity.
+  SELECT candidate.oprname AS symbol, owner_ns.nspname AS owner,
+    left_ns.nspname AS left_schema, left_type.typname AS left_name,
+    right_ns.nspname AS right_schema, right_type.typname AS right_name
+  FROM pg_catalog.pg_operator candidate
+  JOIN pg_catalog.pg_namespace owner_ns ON owner_ns.oid OPERATOR(pg_catalog.=) candidate.oprnamespace
+  JOIN pg_catalog.pg_type left_type ON left_type.oid OPERATOR(pg_catalog.=) candidate.oprleft
+  JOIN pg_catalog.pg_namespace left_ns ON left_ns.oid OPERATOR(pg_catalog.=) left_type.typnamespace
+  JOIN pg_catalog.pg_type right_type ON right_type.oid OPERATOR(pg_catalog.=) candidate.oprright
+  JOIN pg_catalog.pg_namespace right_ns ON right_ns.oid OPERATOR(pg_catalog.=) right_type.typnamespace
+  WHERE (owner_ns.nspname OPERATOR(pg_catalog.<>) 'pg_catalog' OR candidate.oid OPERATOR(pg_catalog.>=) 16384::pg_catalog.oid)
+    AND candidate.oprkind OPERATOR(pg_catalog.=) 'b'
+    AND (SELECT operators FROM varchar_comparison) OPERATOR(pg_catalog.?) candidate.oprname::pg_catalog.text
+    AND (candidate.oprleft OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype
+      OR candidate.oprright OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype)
+    AND pg_catalog.pg_operator_is_visible(candidate.oid)
+), varchar_overload_inventory AS (
+  SELECT ARRAY(SELECT DISTINCT symbol FROM varchar_overloads ORDER BY symbol) AS symbols,
+    COALESCE(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+      'symbol', symbol, 'owner', owner,
+      'left', pg_catalog.jsonb_build_object('schema', left_schema, 'name', left_name),
+      'right', pg_catalog.jsonb_build_object('schema', right_schema, 'name', right_name)
+    ) ORDER BY symbol, owner, left_schema, left_name, right_schema, right_name), '[]'::pg_catalog.jsonb) AS signatures
+  FROM varchar_overloads
 ), tables AS (
   SELECT pg_catalog.quote_ident(r.relname) AS name, pg_catalog.jsonb_build_object(
     'relationKind', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN 'partitioned table' ELSE 'table' END,
@@ -146,20 +171,8 @@ WITH RECURSIVE selected AS (
         AND casttarget OPERATOR(pg_catalog.=) 'pg_catalog.int4'::pg_catalog.regtype
         AND castcontext OPERATOR(pg_catalog.=) 'i'
     ),
-    -- Include bootstrap and extension operators outside the migration set.
-    -- PostgreSQL assigns user objects OIDs starting at FirstNormalObjectId.
-    'varcharComparisonCompetitors', ARRAY(
-      SELECT DISTINCT candidate.oprname
-      FROM pg_catalog.pg_operator candidate
-      JOIN pg_catalog.pg_namespace owner_ns ON owner_ns.oid OPERATOR(pg_catalog.=) candidate.oprnamespace
-      WHERE (owner_ns.nspname OPERATOR(pg_catalog.<>) 'pg_catalog' OR candidate.oid OPERATOR(pg_catalog.>=) 16384::pg_catalog.oid)
-        AND candidate.oprkind OPERATOR(pg_catalog.=) 'b'
-        AND (SELECT operators FROM varchar_comparison) OPERATOR(pg_catalog.?) candidate.oprname::pg_catalog.text
-        AND (candidate.oprleft OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype
-          OR candidate.oprright OPERATOR(pg_catalog.<>) 'pg_catalog.varchar'::pg_catalog.regtype)
-        AND pg_catalog.pg_operator_is_visible(candidate.oid)
-      ORDER BY candidate.oprname
-    ),
+    'varcharComparisonCompetitors', (SELECT symbols FROM varchar_overload_inventory),
+    'varcharComparisonOverloads', (SELECT signatures FROM varchar_overload_inventory),
     'varcharOperators', (SELECT operators FROM varchar_comparison),
     'visibleVarcharComparison', (SELECT present FROM varchar_comparison),
     'columns', COALESCE((SELECT pg_catalog.jsonb_object_agg(a.attname, pg_catalog.jsonb_build_object(

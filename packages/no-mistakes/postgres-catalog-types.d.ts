@@ -93,11 +93,23 @@ export interface PostgresCatalogIndex {
   /** Raw names of the `INCLUDE (...)` columns, never part of `keys`; empty when there are none. Absent in older catalogs. */
   includedColumns?: string[];
 }
+export interface PostgresCatalogComparisonOperand {
+  schema: string;
+  name: string;
+}
+export interface PostgresCatalogComparisonOverload {
+  owner: string;
+  symbol: string;
+  left: PostgresCatalogComparisonOperand;
+  right: PostgresCatalogComparisonOperand;
+}
 export interface PostgresCatalogTable {
   /** Whether pg_cast permits implicit varchar to integer conversion. Absent means unknown. */
   implicitVarcharToIntegerCast?: boolean;
   /** Exact comparison symbols with other visible user-defined binary signatures. */
   varcharComparisonCompetitors?: string[];
+  /** Visible competing binary signatures, including owning schemas and both operand types. */
+  varcharComparisonOverloads?: PostgresCatalogComparisonOverload[];
   /** Visible exact varchar comparisons, keyed by operator symbol with the owning schema as value. */
   varcharOperators?: Record<string, string>;
   visibleVarcharComparison?: boolean;

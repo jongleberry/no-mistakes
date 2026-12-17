@@ -32,4 +32,29 @@ pub struct VarcharBinding {
     pub symbol: String,
     pub before_create: bool,
     pub requires_integer_cast_check: bool,
+    pub stable_casts: bool,
+    pub later_overloads: Vec<ComparisonOverload>,
+}
+
+/// Catalog identity of a binary comparison overload.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+pub struct ComparisonOverload {
+    pub owner: String,
+    pub symbol: String,
+    pub left: ComparisonOperand,
+    pub right: ComparisonOperand,
+}
+
+/// PostgreSQL namespace and internal type name of an operator operand.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+pub struct ComparisonOperand {
+    pub schema: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverloadDeclaration {
+    pub(crate) order: Vec<usize>,
+    pub(crate) signature: ComparisonOverload,
+    pub(crate) needs_catalog_first: bool,
 }

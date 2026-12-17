@@ -18,6 +18,7 @@ pub(super) struct Flow<'a> {
     pub(super) track_throws: bool,
     pub(super) replaying_finalizer: bool,
     pub(super) replaying_loop: bool,
+    pub(super) nonthrowing_releases: FxHashSet<u32>,
     pub(super) object_constants: FxHashSet<String>,
     pub(super) write_counts: FxHashMap<String, u32>,
 }
@@ -68,6 +69,10 @@ impl Flow<'_> {
         exits: &mut Exits,
     ) -> bool {
         if let Some((name, call)) = release_point(stmt) {
+            if self.nonthrowing_releases.contains(&call.span.start) {
+                extend(active, stmt.span().end);
+                return true;
+            }
             let at = if self.release_arguments(active, name, call, exits) {
                 extend(active, stmt.span().end);
                 call.span.end - 1

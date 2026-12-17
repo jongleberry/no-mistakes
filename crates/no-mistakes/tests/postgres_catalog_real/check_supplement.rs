@@ -196,3 +196,5 @@ fn live_materialized_view_allowances_respect_catalog_scope() {
     assert_eq!(scoped.len(), 1, "{result}");
     assert_eq!(scoped[0]["target"], "materialized-view:visible_totals", "{result}");
 }
+
+include!("check_supplement/ordered_overloads.rs");

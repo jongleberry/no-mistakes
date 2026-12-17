@@ -95,6 +95,10 @@ pub struct SqlSchemaFileFacts {
     pub mixed_operators: Vec<(Vec<usize>, String, String)>,
     #[doc(hidden)]
     pub operator_history_unknown: bool,
+    #[doc(hidden)]
+    pub comparison_overloads: Vec<crate::schema_state::OverloadDeclaration>,
+    #[doc(hidden)]
+    pub temporary_type_shadow: bool,
     pub path: PathBuf,
     /// Schema projection that keeps executable DO blocks and leaves stored routines opaque.
     pub ddl_projection: Option<Box<SqlSchemaFileFacts>>,

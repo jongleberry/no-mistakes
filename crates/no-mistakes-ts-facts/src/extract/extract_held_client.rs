@@ -2,6 +2,7 @@ use super::extract_held_client_closure::record_closure_guards;
 use super::extract_held_client_flow::Flow;
 use super::extract_held_client_flow_exits::Exits;
 use super::extract_held_client_helpers::suspension_end;
+use super::extract_held_client_local_release::nonthrowing_calls;
 use super::ImportCollector;
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -157,7 +158,8 @@ impl ImportCollector {
                 .resolve(key, scope, &mut self.value_flow.held_client.checkouts);
             return;
         }
-        if let Some(owner) = self.current_function_id() {
+        let owner = self.current_function_id();
+        if let Some(owner) = owner {
             if self.held_client_guarded.insert(owner) {
                 if let Some(end) = statements.iter().find_map(suspension_end) {
                     self.value_flow
@@ -170,9 +172,10 @@ impl ImportCollector {
             }
         }
         let before = self.value_flow.held_client.checkouts.len();
+        let nonthrowing = owner.map_or_else(Default::default, |_| nonthrowing_calls(statements));
         let mut flow = Flow {
             bindings: Default::default(),
-            owner: self.current_function_id(),
+            owner,
             out: &mut self.value_flow.held_client.checkouts,
             back_edges: &mut self.held_client_back_edges,
             seen: &mut self.held_client_covered,
@@ -180,6 +183,7 @@ impl ImportCollector {
             replaying_finalizer: false,
             replaying_loop: false,
             object_constants: Default::default(),
+            nonthrowing_releases: nonthrowing,
             write_counts: Default::default(),
         };
         flow.list(statements, &mut Vec::new(), &mut Exits::default());

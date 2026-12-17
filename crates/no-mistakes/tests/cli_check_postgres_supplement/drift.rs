@@ -370,3 +370,24 @@ fn postgres_supplement_text_proof_check_json_snapshot() {
         &["--catalog-conflicts", "error"],
     );
 }
+
+#[test]
+fn postgres_supplement_ordered_overloads_check_json_snapshot() {
+    let root = fixture().join("ordered-overloads");
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_ordered_overloads",
+        &[
+            ("ordered", root.clone(), root.join("saved.yml")),
+            ("preexisting", root.clone(), root.join("preexisting.yml")),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    assert!(
+        reports["ordered"]["report"].get("incomplete").is_none(),
+        "{reports}"
+    );
+    let conflicts = reports["preexisting"]["report"]["incomplete"].to_string();
+    assert!(conflicts.contains("public.sales.early"), "{reports}");
+    assert!(conflicts.contains("public.sales.wide"), "{reports}");
+}

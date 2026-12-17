@@ -5,6 +5,7 @@ use super::casts::{
 use crate::catalog::parse_postgres_expression;
 use crate::catalog::supplement::columns::equivalent_type;
 use no_mistakes_postgres_sql::idents::ident_key;
+use no_mistakes_postgres_sql::schema_state::VarcharBinding;
 use sqlparser::ast::{BinaryOperator, CastKind, DataType, Expr, InTarget};
 
 pub(in crate::catalog::supplement) fn matches(
@@ -20,8 +21,7 @@ pub(in crate::catalog::supplement) fn matches(
     if !relation.coverage.columns.is_proven()
         || table.varchar_operators.get(&binding.symbol) != Some(&binding.owner)
         || !table.visible_varchar_comparison
-        || (binding.before_create
-            && table.varchar_comparison_competitors.as_ref().is_none_or(|symbols| symbols.contains(&binding.symbol)))
+        || (binding.before_create && has_competing_overload(table, binding))
         // Only the left operand is typed. The bare literal can take the
         // other operand's type, so require proof about varchar coercion.
         || (binding.requires_integer_cast_check && table.implicit_varchar_to_integer_cast != Some(false))
@@ -41,6 +41,36 @@ pub(in crate::catalog::supplement) fn matches(
                 && proven_column(relation, table, &ident_key(column))
                 && reprint(&printed, left, &symbol, &value, binding.before_create)
         })
+}
+
+fn has_competing_overload(table: &SnapshotTable, binding: &VarcharBinding) -> bool {
+    let legacy_competitor = table
+        .varchar_comparison_competitors
+        .as_ref()
+        .is_none_or(|symbols| symbols.contains(&binding.symbol));
+    let Some(overloads) = &table.varchar_comparison_overloads else {
+        return legacy_competitor;
+    };
+    let mut found = false;
+    for overload in overloads
+        .iter()
+        .filter(|overload| overload.symbol == binding.symbol)
+    {
+        found = true;
+        let incompatible = overload.left.schema == "pg_catalog"
+            && overload.left.name == "int4"
+            && binding.stable_casts
+            && table.implicit_varchar_to_integer_cast == Some(false);
+        if !incompatible && !binding.later_overloads.contains(overload) {
+            return true;
+        }
+    }
+    // An older symbol inventory can identify evidence missing from the detailed inventory.
+    !found
+        && table
+            .varchar_comparison_competitors
+            .as_ref()
+            .is_some_and(|_| legacy_competitor)
 }
 
 fn proven_column(relation: &SchemaRelation, table: &SnapshotTable, name: &str) -> bool {

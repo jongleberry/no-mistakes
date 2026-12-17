@@ -47,6 +47,8 @@ impl Snapshot {
 pub(super) struct SnapshotTable {
     pub(super) implicit_varchar_to_integer_cast: Option<bool>,
     pub(super) varchar_comparison_competitors: Option<BTreeSet<String>>,
+    pub(super) varchar_comparison_overloads:
+        Option<Vec<no_mistakes_postgres_sql::schema_state::ComparisonOverload>>,
     pub(super) varchar_operators: BTreeMap<String, String>,
     pub(super) visible_varchar_comparison: bool,
     pub(super) row_security: Option<super::CatalogRowSecurity>,

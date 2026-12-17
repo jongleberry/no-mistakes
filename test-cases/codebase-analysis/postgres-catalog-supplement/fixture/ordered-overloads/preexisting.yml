@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [preexisting-check.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: catalog.json

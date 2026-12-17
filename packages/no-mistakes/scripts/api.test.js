@@ -885,6 +885,19 @@ test("catalog views expose typed output columns and indexes", () => {
   );
 });
 
+test("catalog comparison overloads expose both operand identities", () => {
+  const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(types, /varcharComparisonOverloads\?: PostgresCatalogComparisonOverload\[\];/);
+  assert.match(
+    types,
+    /export interface PostgresCatalogComparisonOverload \{[^}]*left: PostgresCatalogComparisonOperand;[^}]*right: PostgresCatalogComparisonOperand;/,
+  );
+  assert.match(
+    types,
+    /export interface PostgresCatalogComparisonOperand \{[^}]*schema: string;[^}]*name: string;/,
+  );
+});
+
 test("catalog exports partition index and omitted leaf evidence", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresCatalogIndex \{[^}]*attachedPartition\?: boolean;/);

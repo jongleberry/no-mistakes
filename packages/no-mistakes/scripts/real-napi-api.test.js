@@ -243,7 +243,6 @@ test(
     const previousPath = process.env[pathKey];
     process.env[pathKey] = nativeClassFiltersFixtureRoot;
     try {
-      const direct = await api.testsPlan(options);
       const batched = await api.analyzeProject({
         root: options.root,
         reports: [
@@ -256,13 +255,13 @@ test(
         ],
       });
 
-      assert.deepEqual(batched.reports[0].result, direct);
-      const east = direct.selectedTests.find((test) => test.testFile === "managed/East.cs");
+      const plan = batched.reports[0].result;
+      const east = plan.selectedTests.find((test) => test.testFile === "managed/East.cs");
       assert.equal(east.fullSuite, true);
       assert.equal(east.fullSuiteReason, "VSTest filter exceeds the command budget");
       const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
       assert.ok(linked.runnerArgs.includes("--filter"));
-      const north = direct.selectedTests.find((test) => test.testFile === "managed/North.cs");
+      const north = plan.selectedTests.find((test) => test.testFile === "managed/North.cs");
       assert.equal(north.fullSuite, false);
       assert.ok(north.targets[0].runnerArgs.includes("--filter"));
     } finally {

@@ -34,6 +34,19 @@ pub(crate) fn check_with_files_sources_and_facts(
             "plural.ignorePatterns",
             ignore_patterns.len(),
         );
+        let allow_selectors = options
+            .allow_entries()
+            .iter()
+            .map(|entry| entry.object.clone())
+            .collect::<Vec<_>>();
+        let allow_audit = super::allow_audit::AllowAudit::new(
+            root,
+            config,
+            rule,
+            Some(sources),
+            "allow",
+            allow_selectors.len(),
+        );
         let path = facts.catalog_report_path(catalog_path);
         let evaluation = evaluate(catalog, &compiled, path);
         audit
@@ -50,6 +63,12 @@ pub(crate) fn check_with_files_sources_and_facts(
         findings.extend(audit.finish(
             |_| options.can_audit_plural_patterns(catalog),
             |index| ignore_patterns[index].clone(),
+        ));
+        findings.extend(super::catalog_rule::finish_catalog_allowance(
+            &allow_audit,
+            compiled.allow.usage(),
+            super::catalog_rule::shape_allowance_proven(rule, catalog),
+            &allow_selectors,
         ));
     }
     super::sort_findings(&mut findings);

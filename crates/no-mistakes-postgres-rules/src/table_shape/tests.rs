@@ -166,9 +166,7 @@ fn evaluate_saved_fixtures_preserves_shape_and_catalog_findings() {
     );
 
     let stale = eval_fixture(&fixture_dir("fail-stale-allow"), None);
-    assert!(stale[0]
-        .message
-        .contains("stale postgres-table-shape allow entry: table:missing"));
+    assert!(stale.is_empty(), "{stale:#?}");
 
     let comment_targets: BTreeSet<_> = eval_fixture(&fixture_dir("comment-evidence"), None)
         .into_iter()
@@ -251,9 +249,15 @@ fn evaluate_usage_reports_unreferenced_and_ambiguous_allow() {
     let usage = SqlCatalogUsage::collect(&statements);
     let findings = eval_fixture(&dir, Some(&usage));
     assert!(
-        findings.iter().any(|finding| finding
+        findings.iter().all(|finding| !finding
             .message
-            .contains("stale postgres-table-shape allow entry: column:tenant.orders.id.")),
+            .contains("stale postgres-table-shape allow entry")),
+        "{findings:#?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .any(|finding| finding.target.as_deref() == Some("column:tenant.orders.id.")),
         "{findings:#?}"
     );
 }

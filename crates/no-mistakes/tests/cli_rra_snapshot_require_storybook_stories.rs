@@ -138,6 +138,7 @@ fn require_storybook_stories_json_matches_snapshot() {
                 cfg("stories-named-exports.yml"),
             ),
             ("allow_opt_outs", fix("missing"), cfg("allow-opt-outs.yml")),
+            ("allow_used", fix("missing"), cfg("allow-used.yml")),
             (
                 "generic_include",
                 scope.clone(),
@@ -329,8 +330,13 @@ fn require_storybook_stories_json_matches_snapshot() {
             ),
             (
                 "stories_allow_absent",
-                stories,
+                stories.clone(),
                 cfg("stories-allow-absent.yml"),
+            ),
+            (
+                "stories_allow_unused_partial",
+                stories,
+                cfg("stories-allow-unused-partial.yml"),
             ),
             ("effort_default", effort.clone(), cfg("effort-default.yml")),
             ("effort_max", effort.clone(), cfg("effort-max.yml")),

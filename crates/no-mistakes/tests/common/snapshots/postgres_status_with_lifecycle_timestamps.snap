@@ -140,7 +140,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "empty_verbs": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/empty-verbs.yml",
+          "import": "postgres-status-with-lifecycle-timestamps",
+          "line": 13,
+          "message": "stale postgres-status-with-lifecycle-timestamps allow entry `table:deliveries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: \"table:deliveries\"",
+          "target": "table:deliveries"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -350,19 +360,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale_missing": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/stale-missing.yml",
+          "import": "postgres-status-with-lifecycle-timestamps",
+          "line": 13,
+          "message": "stale postgres-status-with-lifecycle-timestamps allow entry `table:missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: \"table:missing\"",
+          "target": "table:missing"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "target": "table:missing"
-        },
         {
           "file": "schema.sql",
           "line": 103,

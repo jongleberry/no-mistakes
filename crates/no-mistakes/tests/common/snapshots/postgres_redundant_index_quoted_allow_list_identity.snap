@@ -15,41 +15,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "complete_catalog_marks_removed_index_stale": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "catalog-stale.yml",
+          "import": "postgres-redundant-index",
+          "line": 8,
+          "message": "stale postgres-redundant-index allowedIndexes entry `users.\"idx.note\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedIndexes: ['users.\"idx.note\"']",
+          "target": "users.\"idx.note\""
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "users.\"idx.note\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: users.\"idx.note\"",
-          "rule": "postgres-redundant-index",
-          "target": "users.\"idx.note\""
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
   "constraint_only_lowercase_table": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "constraint-only.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Users.users_note` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedIndexes: [Users.users_note]",
+          "target": "Users.users_note"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Users.users_note",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
-          "rule": "postgres-redundant-index",
-          "target": "Users.users_note"
-        },
         {
           "file": "constraint-only.sql",
           "line": 3,
@@ -65,19 +70,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "explicit_indexes": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-redundant-index",
+          "line": 9,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Users.users_note` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- Users.users_note",
+          "target": "Users.users_note"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Users.users_note",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Users.users_note",
-          "rule": "postgres-redundant-index",
-          "target": "Users.users_note"
-        },
         {
           "file": "schema.sql",
           "line": 5,

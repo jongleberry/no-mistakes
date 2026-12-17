@@ -252,10 +252,9 @@ allow:
     reason: "Name mirrors an external protocol field"
 ```
 
-One allow entry covers every finding on that object. An unused entry reports
-`stale postgres-column-naming allow entry`. An unused
-`requireForeignKey.exempt` pattern reports `stale postgres-column-naming
-requireForeignKey exempt entry`.
+One allow entry covers every finding on that object. An unused `allow` entry
+or `requireForeignKey.exempt` pattern is an `unused-allow-entry` diagnostic on
+its configuration entry.
 
 ## Related rules
 
@@ -264,9 +263,11 @@ requireForeignKey exempt entry`.
 requires an `ON DELETE` action. This rule does not rename columns or choose
 an `ON DELETE` action.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
+Unused exception reporting uses the shared `unused-allow-entry` diagnostic
+and `reportUnusedAllowEntries` policy. An entry counts as used only when it
+suppresses or justifies a finding in the checked input. Entries outside the
+checked scope stay silent; uncertain or partial evidence cannot prove an entry
+unused. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 When `reportUnusedAllowEntries` is enabled, `ignoreTablePatterns` entries are audited as
@@ -281,7 +282,7 @@ or partial catalog cannot establish staleness.
 
 ## Stale allowances after rollback
 
-Rollback to the savepoint undoes the cascading drop. Complete column evidence exposes the unused foreign-key exemption and both opaque-column entries.
+Rollback to the savepoint undoes the cascading drop. Complete column evidence exposes the unused foreign-key exemption and both opaque-column entries as shared `unused-allow-entry` advisories.
 
 The saved migration uses `stale.yml`, which applies the settings from `stale-allowances/check.yml` with `unanalyzable: ignore`.
 
@@ -309,6 +310,6 @@ After #6353
 
 ```console
 $ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/rollback-relation --config stale.yml --format json
-{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"warnings":[]}
-exit 1
+{"advisories":[{"file":"stale.yml","import":"postgres-column-naming","line":14,"message":"stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^legacy_id$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent","rule":"unused-allow-entry","sourceLine":"- namePattern: '^legacy_id$'","target":"^legacy_id$"},{"file":"stale.yml","import":"postgres-relational-storage","line":20,"message":"stale postgres-relational-storage opaqueIds entry `column:items.legacy_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent","rule":"unused-allow-entry","sourceLine":"- object: column:items.legacy_id","target":"column:items.legacy_id"},{"file":"stale.yml","import":"postgres-relational-storage","line":23,"message":"stale postgres-relational-storage opaqueJson entry `column:items.legacy_payload` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent","rule":"unused-allow-entry","sourceLine":"- object: column:items.legacy_payload","target":"column:items.legacy_payload"}],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[],"warnings":[]}
+exit 0
 ```

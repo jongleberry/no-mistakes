@@ -15,7 +15,7 @@ pub type Options = PostgresPolymorphicTargetOptions;
 pub struct Compiled {
     pub(crate) type_suffix: String,
     pub(crate) id_suffix: String,
-    pub(crate) allow: AllowList,
+    pub allow: AllowList,
     pub(crate) message: Option<String>,
 }
 

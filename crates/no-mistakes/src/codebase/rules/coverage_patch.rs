@@ -3,12 +3,11 @@ use crate::codebase::rules::changed_lines::{ChangedLines, ChangedLinesSpec};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
-use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,10 +15,11 @@ use std::sync::Arc;
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
 mod demands;
+mod measure_files;
 mod reconcile;
 pub(super) use demands::add_demands;
 mod scope;
-use no_mistakes_rules_testing::coverage_patch::{executable, lcov_files, measure, unavailable};
+use no_mistakes_rules_testing::coverage_patch::lcov_files;
 pub(super) use scope::PatchScope;
 
 pub fn check_with_files(
@@ -93,6 +93,20 @@ fn run_application(
     let options = rule
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
+    let audit = super::allow_audit::AllowAudit::new_files(
+        root,
+        config,
+        rule,
+        Some(sources),
+        "exceptions",
+        options.exceptions.len(),
+    );
+    let inline_exceptions = options
+        .exceptions
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| ((entry.file.clone(), entry.symbol.clone()), index))
+        .collect::<BTreeMap<_, _>>();
     let spec = ChangedLinesSpec {
         base: &options.base,
         head: options.head.as_deref(),
@@ -117,72 +131,52 @@ fn run_application(
     let canonical_root = root.canonicalize()?;
     let resolved_lcovs =
         lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
-    let loaded_lcovs: Vec<Result<(&str, Arc<str>)>> = resolved_lcovs
-        .par_iter()
-        .map(|(file, path)| {
-            let input = sources
-                .read_path(path)
-                .with_context(|| format!("{RULE_ID}: read {file}"))?;
-            Ok((file.as_str(), input))
-        })
-        .collect();
-    for loaded in loaded_lcovs {
-        let (file, input) = loaded?;
-        for diagnostic in coverage.add_lcov(input.as_bytes()) {
-            output.unanalyzable(
-                policy,
-                unavailable(
-                    file,
-                    diagnostic.line,
-                    &format!("invalid LCOV report: {}", diagnostic.message),
-                ),
-            );
-        }
-    }
-    let mut measured = Vec::new();
-    for (file, lines) in changed.iter() {
-        let Some(&first) = lines.added.first() else {
-            continue;
-        };
-        let index = sources.suppressions_for_path(&crate::config::resolve(root, Path::new(file)));
-        let excused = |line: u32| {
-            index
-                .as_ref()
-                .is_some_and(|index| index.matching(RULE_ID, Some(line), true).is_some())
-        };
-        let reconciled = reconcile::reconciled_lines(root, file, &lines.added, &coverage, sources);
-        match measure(
-            &coverage,
-            file,
-            &lines.added,
-            &reconciled,
-            &baseline,
-            excused,
-        ) {
-            Some(counts) => measured.push(counts),
-            None => {
-                if let Some(line) = executable::first_executable_changed_line(
-                    root,
-                    file,
-                    &lines.added,
-                    first,
-                    sources,
-                ) {
-                    output.unanalyzable(
-                        policy,
-                        unavailable(
-                            file,
-                            line as usize,
-                            "no LCOV record for this changed file; include it in the coverage run",
-                        ),
-                    );
-                }
+    let coverage_incomplete = measure_files::load_lcovs(
+        policy,
+        &mut coverage,
+        &resolved_lcovs,
+        sources,
+        &mut output,
+    )?;
+    let measured = measure_files::measure_changed(
+        root,
+        policy,
+        &coverage,
+        &baseline,
+        &changed,
+        sources,
+        &mut output,
+    );
+    for counts in &measured.counts {
+        if counts.allowance_used() {
+            if let Some(index) = inline_exceptions.get(&(
+                counts.file().to_string(),
+                no_mistakes_rules_quality::coverage_patch::TARGET.to_string(),
+            )) {
+                audit.usage.mark(*index);
             }
         }
     }
+    let unproven_files = &measured.unproven_files;
+    let measured = measured.counts;
     output
         .findings
         .extend(options.evaluate(&measured, entry.as_deref(), rule.message.as_deref()));
+    output.findings.extend(audit.finish_files(
+        |index| {
+            let entry = &options.exceptions[index];
+            !coverage_incomplete
+                && changed
+                    .get(&entry.file)
+                    .is_some_and(|lines| !lines.added.is_empty())
+                && !unproven_files.contains(&entry.file)
+        },
+        |index| options.exceptions[index].file.clone(),
+        |index| {
+            let entry = &options.exceptions[index];
+            format!("{}#{}", entry.file, entry.symbol)
+        },
+    ));
     Ok(output)
 }
 

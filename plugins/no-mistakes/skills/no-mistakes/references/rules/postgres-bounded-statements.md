@@ -187,10 +187,9 @@ unavailable. `statements`
 defaults to `[select, update, delete]`; an empty list, an unknown kind or a duplicate is
 a configuration error. `allow` defaults to `[]`: each entry is `{object, reason}`
 with an object such as `table:currencies` or `view:public.small_codes`. An empty reason, an object that is not a
-catalog ref, or a duplicate is a configuration error, and an entry that suppresses
-nothing is reported as stale at the catalog path. An entry whose every covered
-statement the domain proof accepts on its own is reported once, on that allow
-entry in the rules file. The catalog's name for the table is the object ref.
+catalog ref, or a duplicate is a configuration error. An entry that suppresses
+nothing is an `unused-allow-entry` diagnostic on that allow entry in the rules
+file. The catalog's name for the table is the object ref.
 
 ### Catalog views
 
@@ -1073,9 +1072,11 @@ that statement-start directive.
 
 See [related behavior](postgres-bounded-statements-related.md) and [continued cases](postgres-bounded-statements-related-more.md).
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
+Unused exception reporting uses the shared `unused-allow-entry` diagnostic
+and `reportUnusedAllowEntries` policy. An entry counts as used only when it
+suppresses or justifies a finding in the checked input. Entries outside the
+checked scope stay silent; uncertain or partial evidence cannot prove an entry
+unused. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ### Stale SQL suppressions

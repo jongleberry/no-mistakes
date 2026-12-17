@@ -1,10 +1,9 @@
-use super::findings::{finding, stale_allowlist};
+use super::findings::finding;
 use super::redundancy::{describe_index, is_redundant_prefix, LiveIndex};
 use super::{Options, RULE_ID};
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
-use std::collections::BTreeSet;
 use std::path::Path;
 
 mod drops;
@@ -15,19 +14,14 @@ pub fn evaluate(
     facts: &[&SqlSchemaFileFacts],
     sources: &impl RuleSources,
     opts: &Options,
-    audit_stale_allowlist: bool,
 ) -> Vec<RuleFinding> {
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
     let indexes = live_indexes(root, &facts, &index_drops, &table_drops);
-    let mut used = BTreeSet::new();
     let mut findings = super::migration_definitions::scan(root, &facts, opts);
     for table_indexes in indexes.values() {
-        findings.extend(scan_table(root, table_indexes, opts, sources, &mut used));
-    }
-    if audit_stale_allowlist {
-        findings.extend(stale_allowlist(opts, &used));
+        findings.extend(scan_table(root, table_indexes, opts, sources));
     }
     findings
 }
@@ -37,7 +31,6 @@ fn scan_table(
     table_indexes: &[LiveIndex<'_>],
     opts: &Options,
     sources: &impl RuleSources,
-    used: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for shorter in table_indexes {
@@ -61,7 +54,7 @@ fn scan_table(
             continue;
         }
         let table = shorter.index.table_identity.as_deref();
-        if table.is_some_and(|table| opts.record_allowed_sql_index(table, name, used)) {
+        if table.is_some_and(|table| opts.record_allowed_sql_index(table, name)) {
             continue;
         }
         let key = match table {

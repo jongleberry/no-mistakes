@@ -209,20 +209,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "static_format_shape_and_stale_allowlist": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-draft.yml",
+          "import": "postgres-no-add-column",
+          "line": 8,
+          "message": "stale postgres-no-add-column allowedMigrations entry `migrations/001.sql:posts:status:TEXT:false:'draft'` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: migrations/001.sql",
+          "target": "migrations/001.sql:posts:status:TEXT:false:'draft'"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "migrations/001.sql",
-          "line": 1,
-          "message": "stale postgres-no-add-column allowedMigrations entry: migrations/001.sql:posts:status:TEXT:false:'draft'",
-          "rule": "postgres-no-add-column",
-          "sourceLine": "DO $$ BEGIN",
-          "target": "migrations/001.sql:posts:status:TEXT:false:'draft'"
-        },
         {
           "file": "migrations/001.sql",
           "line": 2,
@@ -238,7 +240,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unexpected_and_stale_allowed_migrations": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-published.yml",
+          "import": "postgres-no-add-column",
+          "line": 8,
+          "message": "stale postgres-no-add-column allowedMigrations entry `migrations/001.sql:posts:status:TEXT:false:'published'` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: migrations/001.sql",
+          "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -251,14 +263,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE posts ADD COLUMN status text NOT NULL DEFAULT 'draft';",
           "target": "posts.status"
-        },
-        {
-          "file": "migrations/001.sql",
-          "line": 1,
-          "message": "stale postgres-no-add-column allowedMigrations entry: migrations/001.sql:posts:status:TEXT:false:'published'",
-          "rule": "postgres-no-add-column",
-          "sourceLine": "ALTER TABLE posts ADD COLUMN status text NOT NULL DEFAULT 'draft';",
-          "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
         }
       ],
       "warnings": []

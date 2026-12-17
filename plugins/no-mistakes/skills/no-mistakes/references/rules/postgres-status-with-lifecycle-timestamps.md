@@ -273,7 +273,9 @@ stale allow entry.
 This rule looks only for a stored status column sitting beside lifecycle
 timestamps in the same schema catalog.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
+Unused exception reporting uses the shared `unused-allow-entry` diagnostic
+and `reportUnusedAllowEntries` policy. An entry counts as used only when it
+suppresses or justifies a finding in the checked input. Entries outside the
+checked scope stay silent; uncertain or partial evidence cannot prove an entry
+unused. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

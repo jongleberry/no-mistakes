@@ -17,8 +17,20 @@ pub struct Compiled {
     pub(super) singular: BTreeMap<String, String>,
     pub(super) follow: bool,
     pub(super) require: Option<RequireCheck>,
-    pub(super) allow: AllowList,
+    pub allow: AllowList,
     pub(super) message: Option<String>,
+}
+
+impl Compiled {
+    pub fn require_exempt_selectors(&self) -> Vec<String> {
+        self.require.as_ref().map_or(Vec::new(), |require| {
+            require
+                .exempt
+                .iter()
+                .map(|entry| entry.raw.clone())
+                .collect()
+        })
+    }
 }
 
 pub(super) enum TargetMode {

@@ -114,19 +114,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/allow.yml",
+          "import": "postgres-required-comments",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry `table:not_real` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: \"table:not_real\"",
+          "target": "table:not_real"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: table:not_real",
-          "rule": "postgres-required-comments",
-          "target": "table:not_real"
-        },
         {
           "file": "schema.sql",
           "line": 10,
@@ -423,19 +426,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-allow.yml",
+          "import": "postgres-required-comments",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry `table:\"Events\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: 'table:\"Events\"'",
+          "target": "table:\"Events\""
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: table:\"Events\"",
-          "rule": "postgres-required-comments",
-          "target": "table:\"Events\""
-        },
         {
           "file": "schema.sql",
           "line": 10,
@@ -528,19 +534,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_dot_neighbor": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-dot-column.yml",
+          "import": "postgres-required-comments",
+          "line": 11,
+          "message": "stale postgres-required-comments allow entry `column:\"audit.log\".id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: 'column:\"audit.log\".id'",
+          "target": "column:\"audit.log\".id"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-required-comments allow entry: column:\"audit.log\".id",
-          "rule": "postgres-required-comments",
-          "target": "column:\"audit.log\".id"
-        },
         {
           "file": "schema.sql",
           "line": 2,

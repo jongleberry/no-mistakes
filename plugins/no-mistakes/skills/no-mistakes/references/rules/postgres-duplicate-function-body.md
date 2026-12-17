@@ -176,7 +176,8 @@ allow:
 For findings located in a saved catalog, suppress one
 function with `allow: [{object, reason}]`, where `object` is
 `function:<snapshot key>` and `reason` is non-empty. An entry that matches
-nothing is reported as a stale allow entry.
+nothing is an `unused-allow-entry` diagnostic on its configuration entry when
+complete checked evidence proves it suppressed no finding.
 
 ## Related rules
 

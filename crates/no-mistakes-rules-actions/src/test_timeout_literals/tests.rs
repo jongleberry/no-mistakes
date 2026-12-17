@@ -151,10 +151,10 @@ fn allow_entry_default_is_empty() {
 }
 
 #[test]
-fn matching_allow_suppresses_and_stale_allow_is_reported() {
+fn matching_allow_suppresses_without_a_legacy_stale_reporter() {
     let allow_yaml = "allow:\n  - file: .github/workflows/ci.test.mts\n    text: 'expect(job.timeoutMinutes).toBe(10)'\n    reason: fixture\n";
     assert!(scan_source("expect(job.timeoutMinutes).toBe(10)\n", allow_yaml).is_empty());
     let stale = scan_source("expect(job.timeoutMinutes).toBe(99)\n", allow_yaml);
-    assert_eq!(stale.len(), 2, "{stale:?}");
-    assert!(stale.iter().any(|f| f.message.contains("stale")));
+    assert_eq!(stale.len(), 1, "{stale:?}");
+    assert!(stale.iter().all(|f| !f.message.contains("stale")));
 }

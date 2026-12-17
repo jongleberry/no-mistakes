@@ -5,6 +5,7 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 pub(super) fn check_file(
     host: &impl ActionsRuleHost,
@@ -21,6 +22,7 @@ pub(super) fn check_file(
     let mut diag = match host.parse_loaded_yaml(path, &source, false) {
         Ok(value) => check_parsed(&rel, &source, &value, opts),
         Err(err) => {
+            opts.analysis_incomplete.store(true, Ordering::Relaxed);
             let mut out = AnalysisDiagnostics::default();
             out.findings.push(finding(
                 &rel,

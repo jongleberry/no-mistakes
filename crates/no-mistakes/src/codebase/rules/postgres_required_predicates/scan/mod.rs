@@ -1,5 +1,7 @@
 use crate::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::required_predicates as evaluator;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+mod uncertainty;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
@@ -17,7 +19,16 @@ pub(super) fn scan(
         return Ok(crate::codebase::rules::PostgresFindings::default());
     }
     let schema = &opts.schema;
+    let partition_audit = opts.partition_audit.as_ref();
+    let allow_audit = opts.allow_audit.as_ref();
+    let partition_selectors = &opts.partition_selectors;
+    let allow_selectors = &opts.allow_selectors;
+    let application_unfiltered = opts.application_unfiltered;
     let opts = &opts.policy;
+    let fallback_partition_usage = AllowUsage::new(partition_selectors.len());
+    let fallback_allow_usage = AllowUsage::new(allow_selectors.len());
+    let partition_usage = partition_audit.map_or(&fallback_partition_usage, |audit| &audit.usage);
+    let allow_usage = allow_audit.map_or(&fallback_allow_usage, |audit| &audit.usage);
     let context =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
     let prepared = context.prepared();
@@ -57,13 +68,19 @@ pub(super) fn scan(
                     prepared.catalog_report_path(path),
                     catalog,
                     opts,
+                    partition_usage,
+                    allow_usage,
                 ));
             }
         }
     }
     if opts.fail_unanalyzable {
-        append_unrecoverable_embedded(root, &embedded, context, &mut findings);
+        uncertainty::append_unrecoverable_embedded(root, &embedded, context, &mut findings);
     }
+    let sql_complete = statements.iter().all(|file| !file.parse_failed)
+        && embedded
+            .iter()
+            .all(|file| file.calls.iter().all(|call| !call.is_unanalyzable()));
     for (file_index, file) in statements.into_iter().enumerate() {
         let rel = relative_slash_path(root, &file.path);
         let source =
@@ -103,10 +120,10 @@ pub(super) fn scan(
                 mut finding,
                 uncertain_subcheck,
             },
-        ) in evaluator::statement_findings(&rel, file, opts, catalog)
+        ) in evaluator::statement_findings(&rel, file, opts, catalog, partition_usage)
         {
             if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
-                !apply_uncertainty(
+                !uncertainty::apply_uncertainty(
                     context,
                     opts,
                     &rel,
@@ -122,62 +139,22 @@ pub(super) fn scan(
         }
     }
     dedup.record_baseline_owners(&findings, prepared);
+    let catalog_complete = catalog.as_ref().is_none_or(|catalog| {
+        catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+            && catalog.skipped().is_empty()
+    });
+    if let Some(audit) = partition_audit {
+        findings.extend(audit.finish(
+            |_| application_unfiltered && catalog_complete && sql_complete,
+            |index| partition_selectors[index].clone(),
+        ));
+    }
+    if let Some(audit) = allow_audit {
+        findings.extend(audit.finish(
+            |_| application_unfiltered && catalog_complete && sql_complete,
+            |index| allow_selectors[index].clone(),
+        ));
+    }
     findings.sort();
     Ok(findings)
-}
-
-fn append_unrecoverable_embedded(
-    root: &Path,
-    embedded: &[&crate::codebase::postgres::EmbeddedSqlFileFacts],
-    context: &dyn SqlFactContext,
-    findings: &mut crate::codebase::rules::PostgresFindings,
-) {
-    for file in embedded {
-        let rel = relative_slash_path(root, &file.path);
-        for call in file.calls.iter().filter(|call| call.is_unanalyzable()) {
-            findings.push(evaluator::sql_finding(
-                &rel,
-                call.line.max(1) as usize,
-                &context.sql_unanalyzable_message(
-                    "executed SQL is not statically recoverable for required predicates",
-                ),
-                Some("unanalyzable"),
-                None,
-            ));
-        }
-    }
-}
-
-fn apply_uncertainty(
-    context: &dyn SqlFactContext,
-    opts: &super::Policy,
-    file: &str,
-    source: &str,
-    advice: Option<
-        &std::cell::OnceCell<crate::codebase::rules::native_sql_advice::NativeSqlAdvice>,
-    >,
-    subcheck: &str,
-    finding: &mut no_mistakes_rule_kernel::finding::RuleFinding,
-) -> bool {
-    if let Some(advice) = advice {
-        advice
-            .get_or_init(|| crate::codebase::rules::native_sql_advice::NativeSqlAdvice::new(source))
-            .record_subcheck(
-                context,
-                RULE_ID,
-                &opts.embedded,
-                file,
-                finding.line,
-                (subcheck, "unknown-relation-owner"),
-            );
-    }
-    if !opts.fail_unanalyzable {
-        return false;
-    }
-    finding.message = format!(
-        "{file}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
-        finding.line,
-    );
-    finding.target = Some("unanalyzable".into());
-    true
 }

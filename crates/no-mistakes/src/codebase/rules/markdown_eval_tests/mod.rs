@@ -1,5 +1,5 @@
 use crate::codebase::ts_source::relative_slash_path;
-use crate::config::{resolve, v2::NoMistakesConfig};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::markdown_eval_tests::{compile_options, scan};
@@ -25,33 +25,36 @@ pub(crate) fn check_with_files_and_sources(
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let compiled = compile_options(&opts)?;
-        findings.extend(super::allow_audit::missing_file_findings(
+        let audit = super::allow_audit::AllowAudit::new_files(
             root,
             config,
             rule,
-            sources,
+            Some(sources),
             "allow",
-            opts.allow.iter().map(|file| {
-                let path =
-                    crate::codebase::ts_resolver::normalize_path(&resolve(root, Path::new(file)));
-                let rel = relative_slash_path(root, &path);
-                (
-                    if compiled.includes(&rel) {
-                        file.clone()
-                    } else {
-                        String::new()
-                    },
-                    file.clone(),
-                )
-            }),
-        ));
+            opts.allow.len(),
+        );
         let files =
             super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
         let files: Vec<PathBuf> = files
             .into_iter()
             .filter(|path| compiled.includes(&relative_slash_path(root, path)))
             .collect();
-        findings.extend(scan(root, &compiled, &files, sources));
+        let checked = files
+            .iter()
+            .map(|path| relative_slash_path(root, path))
+            .collect::<std::collections::BTreeSet<_>>();
+        findings.extend(scan(root, &compiled, &files, sources, &audit.usage));
+        findings.extend(audit.finish_files(
+            |index| compiled.analysis_complete() && checked.contains(&opts.allow[index]),
+            |index| {
+                if compiled.includes(&opts.allow[index]) {
+                    opts.allow[index].clone()
+                } else {
+                    String::new()
+                }
+            },
+            |index| opts.allow[index].clone(),
+        ));
     }
     super::sort_findings(&mut findings);
     Ok(findings)

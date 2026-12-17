@@ -11,24 +11,30 @@ super::prepared_rule_entrypoints!(super::check_prepared_schema_rule);
 pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
-    _all_files: &[PathBuf],
-    _sources: &crate::codebase::ts_source::SourceStore,
+    all_files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    super::run_catalog_rule(
-        root,
-        config,
-        facts,
+    super::catalog_rule::run_audited_catalog_rule(
+        super::PreparedRuleContext::new(root, config, all_files, sources, facts),
         RULE_ID,
+        "allow",
         |rule| {
             let options: Options = rule.try_rule_options()?;
             let compiled = compile(&options, rule.message.clone())?;
-            Ok((options.schema_catalog_path, compiled))
+            let selectors = options
+                .allow
+                .iter()
+                .map(|entry| entry.object.clone())
+                .collect::<Vec<_>>();
+            let unfiltered = rule.include.is_empty() && rule.exclude.is_empty() && rule.projects.is_empty();
+            Ok((options.schema_catalog_path, compiled, selectors, unfiltered))
         },
-        |compiled, catalog, path| {
+        |catalog, compiled, path, usage, _unfiltered| {
             let mut deferred = Default::default();
-            let findings = evaluate_with_deferred(catalog, &compiled, path, &mut deferred);
+            let findings = evaluate_with_deferred(catalog, compiled, path, &mut deferred);
             facts.report_deferred_type(RULE_ID, catalog, deferred);
+            compiled.allow.usage().copy_marks_into(usage);
             findings
         },
     )

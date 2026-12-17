@@ -32,13 +32,10 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
             ));
         }
     }
-    let mut findings = compiled.allow.clone().apply_with(
-        &compiled.schema_catalog_path,
-        findings,
-        |finding| finding,
-        |finding| finding,
-        &deferred,
-    );
+    let mut findings = compiled
+        .allow
+        .clone()
+        .apply_with(findings, |finding| finding, &deferred);
     sort_findings(&mut findings);
     findings
 }

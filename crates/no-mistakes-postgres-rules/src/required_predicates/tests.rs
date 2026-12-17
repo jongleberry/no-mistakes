@@ -74,7 +74,13 @@ fn dropped_partition_skip_avoids_missing_key_finding() {
         ..Default::default()
     })
     .unwrap();
-    let findings = scan::catalog::catalog_findings("schema.json", &catalog, &compiled);
+    let findings = scan::catalog::catalog_findings(
+        "schema.json",
+        &catalog,
+        &compiled,
+        &no_mistakes_rule_kernel::allow_usage::AllowUsage::new(0),
+        &no_mistakes_rule_kernel::allow_usage::AllowUsage::new(0),
+    );
     assert!(findings.is_empty(), "{findings:#?}");
 }
 

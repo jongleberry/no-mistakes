@@ -29,19 +29,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "case_variant_tables_unquoted_entry": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-case-variant-unquoted.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Events.idx_a` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- Events.idx_a",
+          "target": "Events.idx_a"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
-          "rule": "postgres-redundant-index",
-          "target": "Events.idx_a"
-        },
         {
           "file": "migrations/001.sql",
           "line": 1,
@@ -156,19 +159,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "dropped_case_variant_table_allowed_index": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Events.idx_a` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- Events.idx_a",
+          "target": "Events.idx_a"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
-          "rule": "postgres-redundant-index",
-          "target": "Events.idx_a"
-        },
         {
           "file": "migrations/001.sql",
           "line": 3,
@@ -307,19 +313,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_table_allowed_indexes": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-quoted-table.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Events.idx_a` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- Events.idx_a",
+          "target": "Events.idx_a"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
-          "rule": "postgres-redundant-index",
-          "target": "Events.idx_a"
-        },
         {
           "file": "migrations/001.sql",
           "line": 1,
@@ -335,19 +344,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "quoted_table_primary_key_allowed_index": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/allowed-events-idx-a.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `Events.idx_a` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- Events.idx_a",
+          "target": "Events.idx_a"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "Events.idx_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: Events.idx_a",
-          "rule": "postgres-redundant-index",
-          "target": "Events.idx_a"
-        },
         {
           "file": "migrations/001.sql",
           "line": 2,
@@ -406,22 +418,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allowed_index": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/stale-never.yml",
+          "import": "postgres-redundant-index",
+          "line": 7,
+          "message": "stale postgres-redundant-index allowedIndexes entry `events.idx_never_matched` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedIndexes: [events.idx_never_matched]",
+          "target": "events.idx_never_matched"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "events.idx_never_matched",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: events.idx_never_matched",
-          "rule": "postgres-redundant-index",
-          "target": "events.idx_never_matched"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

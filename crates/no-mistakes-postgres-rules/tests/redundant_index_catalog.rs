@@ -6,18 +6,15 @@ fn load_catalog(json: &str) -> SchemaCatalog {
 }
 
 #[test]
-fn complete_catalog_reports_stale_quoted_allow_list_entries() {
+fn complete_catalog_marks_no_unmatched_quoted_allow_entry_used() {
     let schema = load_catalog(include_str!(
         "../../../test-cases/rules/postgres-redundant-index/fixture/quoted-allow-list-identity/schema.json"
     ));
     let diagnostics = catalog::scan(&schema, false).expect("scan the complete catalog");
     let options = Options::new("", [r#"users."idx.note""#.into()], false);
     let findings = catalog::findings("schema.json", &diagnostics, &options);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0]
-        .message
-        .starts_with("stale postgres-redundant-index"));
-    assert_eq!(findings[0].target.as_deref(), Some(r#"users."idx.note""#));
+    assert!(findings.is_empty(), "{findings:#?}");
+    assert!(!options.usage.is_used(0));
 }
 
 #[test]
@@ -32,14 +29,9 @@ fn catalog_scan_requires_complete_coverage() {
 }
 
 #[test]
-fn complete_catalog_findings_report_stale_allowed_indexes() {
+fn complete_catalog_findings_leave_unmatched_allowed_indexes_unused() {
     let options = Options::new("", ["events.idx_stale".into()], false);
     let findings = catalog::findings("schema.json", &[], &options);
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert!(
-        findings[0]
-            .message
-            .contains("stale postgres-redundant-index allowedIndexes entry: events.idx_stale"),
-        "{findings:#?}"
-    );
+    assert!(findings.is_empty(), "{findings:#?}");
+    assert!(!options.usage.is_used(0));
 }

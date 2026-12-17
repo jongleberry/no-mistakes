@@ -1,5 +1,6 @@
 use super::*;
 use crate::config::v2::load_v2_config;
+use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

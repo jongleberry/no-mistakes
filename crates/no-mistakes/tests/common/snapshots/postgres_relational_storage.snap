@@ -302,7 +302,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mismatch": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/mismatch.yml",
+          "import": "postgres-relational-storage",
+          "line": 10,
+          "message": "stale postgres-relational-storage aliases entry `column:orders.owner_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.owner_id",
+          "target": "column:orders.owner_id"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -384,23 +394,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "opaque_alias": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/opaque-alias.yml",
+          "import": "postgres-relational-storage",
+          "line": 12,
+          "message": "stale postgres-relational-storage aliases entry `column:sessions.token` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:sessions.token",
+          "target": "column:sessions.token"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:sessions.token",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "token uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
-          "target": "column:sessions.token"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -575,51 +586,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 10,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:orders.missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.missing",
+          "target": "column:orders.missing"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 12,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:orders.customer_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.customer_id",
+          "target": "column:orders.customer_id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 14,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:orders.id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.id",
+          "target": "column:orders.id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:orders.coupon_ids` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.coupon_ids",
+          "target": "column:orders.coupon_ids"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 19,
+          "message": "stale postgres-relational-storage opaqueJson entry `column:orders.title` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.title",
+          "target": "column:orders.title"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "import": "postgres-relational-storage",
+          "line": 22,
+          "message": "stale postgres-relational-storage aliases entry `column:orders.customer_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:orders.customer_id",
+          "target": "column:orders.customer_id"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:orders.missing",
-          "rule": "postgres-relational-storage",
-          "target": "column:orders.missing"
-        },
-        {
-          "file": "schema.sql",
-          "line": 2,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "id uuid,",
-          "target": "column:orders.id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:orders.customer_id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "customer_id uuid,",
-          "target": "column:orders.customer_id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "customer_id uuid,",
-          "target": "column:orders.customer_id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 4,
-          "message": "schema.sql: stale postgres-relational-storage opaqueJson entry: column:orders.title",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "title text,",
-          "target": "column:orders.title"
-        },
         {
           "file": "schema.sql",
           "line": 5,
@@ -632,14 +659,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "schema.sql",
           "line": 6,
           "message": "schema.sql: column:orders.coupon_ids: reviewed relational storage",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "coupon_ids uuid[],",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.sql",
-          "line": 6,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
           "rule": "postgres-relational-storage",
           "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"

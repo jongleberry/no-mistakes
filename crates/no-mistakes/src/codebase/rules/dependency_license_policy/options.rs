@@ -5,11 +5,7 @@ use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn default_report_stale_exceptions() -> bool {
-    true
-}
-
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Options {
     pub(crate) input_path: String,
@@ -20,24 +16,6 @@ pub(crate) struct Options {
     pub(crate) exact_exception_requirements: bool,
     pub(crate) allow_deprecated_license_ids: bool,
     pub(crate) reject_custom_license_references: bool,
-    #[serde(default = "default_report_stale_exceptions")]
-    pub(crate) report_stale_exceptions: bool,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            input_path: String::new(),
-            denied_license_ids: Vec::new(),
-            denied_license_prefixes: Vec::new(),
-            license_aliases: BTreeMap::new(),
-            exceptions: Vec::new(),
-            exact_exception_requirements: false,
-            allow_deprecated_license_ids: false,
-            reject_custom_license_references: false,
-            report_stale_exceptions: default_report_stale_exceptions(),
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -66,7 +44,6 @@ pub(super) struct CompiledOptions {
     pub(super) exact_exception_requirements: bool,
     pub(super) parse_mode: spdx::ParseMode,
     pub(super) reject_custom_license_references: bool,
-    pub(super) report_stale_exceptions: bool,
 }
 
 pub(in crate::codebase::rules) fn validate_rule(rule: &RuleDef) -> Result<()> {
@@ -169,6 +146,5 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         parse_mode,
         exact_exception_requirements: options.exact_exception_requirements,
         reject_custom_license_references: options.reject_custom_license_references,
-        report_stale_exceptions: options.report_stale_exceptions,
     })
 }

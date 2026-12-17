@@ -55,20 +55,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/allow-stale.yml",
+          "import": "postgres-required-predicates",
+          "line": 11,
+          "message": "stale postgres-required-predicates allow entry `table:missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: \"table:missing\"",
+          "target": "table:missing"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-required-predicates allow entry: table:missing",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "{",
-          "target": "table:missing"
-        },
         {
           "file": "schema.json",
           "line": 1,
@@ -890,28 +892,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "mixed_stale_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/mixed-stale.yml",
+          "import": "postgres-required-predicates",
+          "line": 12,
+          "message": "stale postgres-required-predicates partitionKeyExemptions entry `absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- table: absent",
+          "target": "absent"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/mixed-stale.yml",
+          "import": "postgres-required-predicates",
+          "line": 15,
+          "message": "stale postgres-required-predicates allow entry `table:absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: \"table:absent\"",
+          "target": "table:absent"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-required-predicates allow entry: table:absent",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "{",
-          "target": "table:absent"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:absent: stale postgres-required-predicates partitionKeyExemptions entry: absent",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "{",
-          "target": "table:absent"
-        },
         {
           "file": "schema.json",
           "line": 1,
@@ -1622,23 +1627,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_exemption": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-predicates/configs/stale-exemption.yml",
+          "import": "postgres-required-predicates",
+          "line": 11,
+          "message": "stale postgres-required-predicates partitionKeyExemptions entry `topics` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- table: topics",
+          "target": "topics"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:topics: stale postgres-required-predicates partitionKeyExemptions entry: topics",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "{",
-          "target": "table:topics"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

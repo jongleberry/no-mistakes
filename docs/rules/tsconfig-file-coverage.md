@@ -94,8 +94,10 @@ Next to a tsconfig whose `include` is `["src"]`, neither file is a finding.
 typecheck registration; [`tsconfig-alias-folder-mapping`](tsconfig-alias-folder-mapping.md)
 checks alias targets.
 
-A missing `allow` path is not a finding of this rule; it is an
-`unused-allow-entry` advisory. See
+Unused `allow` and `auxiliaryConfigs` entries are not findings of this rule;
+they are `unused-allow-entry` advisories under the shared allow-entry policy.
+An auxiliary entry is used when it names a tracked tsconfig in the checked
+scope. See
 [allow-entry hygiene](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/tsconfig-file-coverage.md).

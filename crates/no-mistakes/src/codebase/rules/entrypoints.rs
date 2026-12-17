@@ -27,6 +27,47 @@ macro_rules! prepared_rule_entrypoints {
 }
 pub(crate) use prepared_rule_entrypoints;
 
+/// Catalog shape rules auditing one `allow` list of column entries share their
+/// compile pass and check body; only the rule crate's types differ.
+macro_rules! column_allowance_shape_rule {
+    ($compile:path, $evaluate:path, $options:ty) => {
+        fn compile_applications(
+            config: &crate::config::v2::NoMistakesConfig,
+        ) -> anyhow::Result<()> {
+            for rule in config.rule_applications(RULE_ID) {
+                let options: $options = rule.try_rule_options()?;
+                $compile(&options, rule.message.clone())?;
+            }
+            Ok(())
+        }
+
+        pub(crate) fn check_with_files_sources_and_facts(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            files: &[std::path::PathBuf],
+            sources: &crate::codebase::ts_source::SourceStore,
+            facts: &crate::codebase::check_facts::CheckFactMap,
+        ) -> anyhow::Result<Vec<super::RuleFinding>> {
+            super::catalog_rule::run_shape_allowance_rule(
+                super::PreparedRuleContext::new(root, config, files, sources, facts),
+                RULE_ID,
+                $compile,
+                $evaluate,
+                |compiled| compiled.allow.usage(),
+                |options| {
+                    options
+                        .allow
+                        .iter()
+                        .map(|entry| format!("column:{}", entry.column))
+                        .collect()
+                },
+                |options| options.schema_catalog_path.as_str(),
+            )
+        }
+    };
+}
+pub(crate) use column_allowance_shape_rule;
+
 /// The language rules share the same source-owned and deferred-suppression entry points.
 macro_rules! borrowed_source_rule_entrypoints {
     () => {

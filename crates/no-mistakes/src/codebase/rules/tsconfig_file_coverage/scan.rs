@@ -1,5 +1,5 @@
 use super::{finding, CompiledOptions};
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::{allow_usage::AllowUsage, finding::RuleFinding};
 use crate::codebase::ts_resolver::{normalize_path, TsConfigCatalog};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::workspaces::IndexedWorkspaceMap;
@@ -12,11 +12,19 @@ pub(super) fn scan(
     inventory: &[PathBuf],
     candidate_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
+    usage: &AllowUsage,
+    auxiliary_usage: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let tsconfigs = tracked_tsconfigs(root, inventory);
     let candidates = typescript_candidates(root, candidate_files);
     let mut findings =
-        super::lists::list_findings(root, opts, &tsconfigs, &candidates, inventory, sources);
+        super::lists::list_findings(
+            root,
+            opts,
+            &tsconfigs,
+            inventory,
+            sources,
+        );
     if tsconfigs.is_empty() {
         return findings;
     }
@@ -25,20 +33,29 @@ pub(super) fn scan(
         .iter()
         .map(|entry| entry.path.as_str())
         .collect::<BTreeSet<_>>();
+    for (index, entry) in opts.auxiliary.iter().enumerate() {
+        if tsconfigs.contains(&entry.path) {
+            auxiliary_usage.mark(opts.auxiliary_indices[index]);
+        }
+    }
     let program_configs = tsconfigs
         .iter()
         .filter(|path| !auxiliary.contains(path.as_str()))
         .map(|path| crate::config::resolve(root, Path::new(path)))
         .collect::<Vec<_>>();
     let covered = covered_sources(root, &program_configs, inventory, sources);
-    let allowed = opts
-        .allow
-        .iter()
-        .filter(|entry| !entry.reason.trim().is_empty())
-        .map(|entry| entry.path.as_str())
-        .collect::<BTreeSet<_>>();
     for (path, rel) in candidates {
-        if allowed.contains(rel.as_str()) || covered.contains(&normalize_path(&path)) {
+        if covered.contains(&normalize_path(&path)) {
+            continue;
+        }
+        let mut exempted = false;
+        for (index, entry) in opts.allow.iter().enumerate() {
+            if !entry.reason.trim().is_empty() && entry.path == rel {
+                usage.mark(opts.allow_indices[index]);
+                exempted = true;
+            }
+        }
+        if exempted {
             continue;
         }
         findings.push(finding(

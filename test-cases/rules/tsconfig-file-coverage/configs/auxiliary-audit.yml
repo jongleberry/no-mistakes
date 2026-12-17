@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: tsconfig-file-coverage
+    scope: repository
+    options:
+      auxiliaryConfigs:
+        - path: src/tsconfig.helper.json
+          reason: helper resolver config
+          requiredBasename: tsconfig.helper.json
+        - path: src/index.ts
+          reason: misclassified helper
+          requiredBasename: index.ts
+        - path: src/tsconfig.missing.json
+          reason: removed helper
+          requiredBasename: tsconfig.missing.json

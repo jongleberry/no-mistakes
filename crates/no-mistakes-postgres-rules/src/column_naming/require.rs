@@ -1,7 +1,6 @@
 use super::compile::lists_type;
 use super::compiled::{Compiled, RequireCheck};
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn require_text(
     column: &CatalogColumn,
@@ -41,35 +40,14 @@ pub(super) fn require_text(
     ))
 }
 
-pub(super) fn stale_exempt(
-    catalog: &SchemaCatalog,
-    compiled: &Compiled,
-    path: &str,
-) -> Vec<RuleFinding> {
-    if !catalog.can_audit_column_allowances() {
-        return Vec::new();
-    }
+pub(super) fn used_exempt(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<bool> {
     let Some(require) = &compiled.require else {
         return Vec::new();
     };
-    let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
     require
         .exempt
         .iter()
-        .filter(|entry| !exempt_matches(catalog, compiled, require, &entry.pattern))
-        .map(|entry| RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: super::RULE_ID.to_string(),
-            file: path.clone(),
-            line: 1,
-            message: format!(
-                "{path}: stale postgres-column-naming requireForeignKey exempt entry: {}",
-                entry.raw
-            ),
-            import: None,
-            target: Some(entry.raw.clone()),
-        })
+        .map(|entry| exempt_matches(catalog, compiled, require, &entry.pattern))
         .collect()
 }
 

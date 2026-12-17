@@ -54,11 +54,12 @@ fn postgres_array_columns_fails_a_stale_allow_entry() {
     let root = fixture("fail-stale-allow");
     let out = check(&root, false);
     let body = stdout(&out);
-    assert!(!out.status.success(), "expected exit 1: {body}");
+    assert!(out.status.success(), "stale-only entries are advisories by default: {body}");
     assert!(
-        body.contains("stale postgres-array-columns allow entry"),
+        body.contains("unused-allow-entry"),
         "{body}"
     );
+    assert!(body.contains("matched no finding"), "{body}");
 }
 
 #[test]

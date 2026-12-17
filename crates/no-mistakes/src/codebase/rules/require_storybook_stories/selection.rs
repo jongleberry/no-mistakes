@@ -153,13 +153,6 @@ pub(super) fn component_disabled(shared: &CheckFactMap, file: &Path, line: usize
         .is_some_and(|source| has_disable_comment(source, line as u32, RULE_ID))
 }
 
-pub(super) fn file_disabled(shared: &CheckFactMap, file: &Path) -> bool {
-    shared
-        .ts
-        .get(file)
-        .and_then(|facts| facts.source.as_deref())
-        .is_some_and(|source| has_disable_file_comment(source, RULE_ID))
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

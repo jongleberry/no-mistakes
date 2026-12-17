@@ -237,22 +237,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "ignored_table_stale_exempt": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/ignore-link.yml",
+          "import": "postgres-column-naming",
+          "line": 19,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^only_on_link` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '^only_on_link'",
+          "target": "^only_on_link"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^only_on_link",
-          "rule": "postgres-column-naming",
-          "target": "^only_on_link"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -719,62 +721,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_cursor_exempt": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
+          "import": "postgres-column-naming",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^cursor_` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '^cursor_'",
+          "target": "^cursor_"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^cursor_",
-          "rule": "postgres-column-naming",
-          "target": "^cursor_"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
   "stale_cursor_exempt_fixture": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
+          "import": "postgres-column-naming",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^cursor_` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '^cursor_'",
+          "target": "^cursor_"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^cursor_",
-          "rule": "postgres-column-naming",
-          "target": "^cursor_"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
   "stale_never_exempt": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/never-exempt.yml",
+          "import": "postgres-column-naming",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^never$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '^never$'",
+          "target": "^never$"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^never$",
-          "rule": "postgres-column-naming",
-          "target": "^never$"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   }

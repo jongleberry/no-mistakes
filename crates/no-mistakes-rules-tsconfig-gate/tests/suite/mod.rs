@@ -318,19 +318,20 @@ fn application_scan_combines_allowlist_and_missing_gate_findings() {
             ("app/tsconfig.json".to_string(), "".to_string()),
         ]),
     };
+    let empty = BTreeSet::new();
     let findings = scan_application(
         &options,
         &tracked,
         &tracked,
-        &BTreeSet::new(),
-        &BTreeSet::new(),
-        &BTreeSet::new(),
+        no_mistakes_rules_tsconfig_gate::application::GateRegistrations {
+            ci_projects: &empty,
+            local_projects: &empty,
+            non_enforcing: &empty,
+        },
         ".no-mistakes.yml",
+        &no_mistakes_rule_kernel::allow_usage::AllowUsage::new(options.allow_projects.len()),
     );
-    assert_eq!(findings.len(), 4, "{findings:#?}");
-    assert!(findings
-        .iter()
-        .any(|finding| finding.target.as_deref() == Some("missing/tsconfig.json")));
+    assert_eq!(findings.len(), 3, "{findings:#?}");
     assert!(findings
         .iter()
         .any(|finding| finding.message.contains("no CI typecheck registration")));
@@ -352,14 +353,18 @@ fn blank_allowlist_reasons_do_not_claim_normalized_paths() {
         ]),
     };
 
+    let empty = BTreeSet::new();
     let findings = scan_application(
         &options,
         &tracked,
         &tracked,
-        &BTreeSet::new(),
-        &BTreeSet::new(),
-        &BTreeSet::new(),
+        no_mistakes_rules_tsconfig_gate::application::GateRegistrations {
+            ci_projects: &empty,
+            local_projects: &empty,
+            non_enforcing: &empty,
+        },
         ".no-mistakes.yml",
+        &no_mistakes_rule_kernel::allow_usage::AllowUsage::new(options.allow_projects.len()),
     );
 
     assert_eq!(findings.len(), 1, "{findings:#?}");

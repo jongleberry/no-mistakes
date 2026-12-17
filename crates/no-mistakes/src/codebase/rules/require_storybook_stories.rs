@@ -29,9 +29,9 @@ pub(crate) use config::configured_story_files;
 use config::effective_story_patterns;
 use coverage::{all_react_component_keys, directly_covered_components, reachable_story_files};
 use coverage_graph::{dynamic_or_mock_boundary_files, transitive_covered_components};
-use findings::{namespace_import_findings, stale_or_blank_allow_findings};
+use findings::{blank_allow_findings, namespace_import_findings};
 pub(crate) use prepared::{check_with_prepared_facts_for_aggregate, PreparedStorybookCheck};
-use selection::{component_disabled, file_disabled, selected_components};
+use selection::selected_components;
 use types::{GlobMatcher, Options};
 
 pub const RULE_ID: &str = "require-storybook-stories";

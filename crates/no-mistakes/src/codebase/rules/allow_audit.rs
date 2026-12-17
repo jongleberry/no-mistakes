@@ -16,10 +16,7 @@ pub(crate) mod queues;
 pub use queues::QueueAuditResult;
 mod scope;
 pub(crate) use exceptions::ExceptionAudit;
-pub(crate) use missing::{
-    findings as missing_file_findings,
-    findings_with_inferred as missing_file_findings_with_inferred, is_literal_file, MissingFiles,
-};
+pub(crate) use missing::{findings as missing_file_findings, is_literal_file, MissingFiles};
 pub(crate) use scope::CheckedScope;
 
 pub(crate) use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY as RULE_ID;

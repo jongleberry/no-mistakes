@@ -43,14 +43,7 @@ fn evaluates_saved_pass_fail_and_stale_allow_fixtures() {
     );
 
     let stale = evaluate_fixture("fail-stale-allow");
-    assert_eq!(stale.findings.len(), 1, "{:#?}", stale.findings);
-    assert!(
-        stale.findings[0]
-            .message
-            .contains("stale postgres-column-naming allow entry"),
-        "{:#?}",
-        stale.findings
-    );
+    assert!(stale.findings.is_empty(), "{:#?}", stale.findings);
 }
 
 #[test]

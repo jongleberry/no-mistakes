@@ -38,11 +38,19 @@ fn compile_config(name: &str) -> anyhow::Result<Compiled> {
     compile(&options, rule.message.clone())
 }
 
-fn messages(name: &str, config: &str) -> Vec<String> {
+fn evaluation(
+    name: &str,
+    config: &str,
+) -> no_mistakes_postgres_rules::relational_storage::Evaluation {
     let compiled = compile_config(config).unwrap();
     let json = std::fs::read_to_string(fixture(name).join("schema.json")).unwrap();
     let catalog = SchemaCatalog::from_json(&json).unwrap();
     evaluate(&compiled, &catalog, "schema.json")
+}
+
+fn messages(name: &str, config: &str) -> Vec<String> {
+    evaluation(name, config)
+        .findings
         .into_iter()
         .map(|finding| finding.message)
         .collect()
@@ -115,15 +123,14 @@ fn enums_keep_quoted_names_distinct_from_other_schemas() {
 }
 
 #[test]
-fn stale_exceptions_keep_policy_text_and_name_the_list() {
-    let messages = messages("stale", "stale");
+fn stale_exceptions_keep_policy_text_without_a_legacy_stale_reporter() {
+    let evaluation = evaluation("stale", "stale");
+    let messages: Vec<_> = evaluation
+        .findings
+        .iter()
+        .map(|finding| finding.message.as_str())
+        .collect();
     for expected in [
-        "stale postgres-relational-storage opaqueIds entry: column:orders.missing",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.id",
-        "stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
-        "stale postgres-relational-storage opaqueJson entry: column:orders.title",
-        "stale postgres-relational-storage aliases entry: column:orders.customer_id",
         "column:orders.note: reviewed relational storage",
         "column:orders.coupon_ids: reviewed relational storage",
     ] {
@@ -132,15 +139,14 @@ fn stale_exceptions_keep_policy_text_and_name_the_list() {
             "{expected}: {messages:#?}"
         );
     }
-    assert!(messages
-        .iter()
-        .filter(|message| message.contains("stale postgres-relational-storage"))
-        .all(|message| !message.contains("reviewed relational storage")));
-    assert_eq!(messages.len(), 8, "{messages:#?}");
+    assert_eq!(messages.len(), 2, "{messages:#?}");
+    assert_eq!(evaluation.used_opaque_ids, [false, false, false, false]);
+    assert_eq!(evaluation.used_opaque_json, [false]);
+    assert_eq!(evaluation.used_aliases, [false]);
 }
 
 #[test]
-fn mismatched_alias_is_separate_from_a_stale_alias_covered_by_opaque_ids() {
+fn overlapping_opaque_ids_credit_only_proven_alias_usage() {
     let mismatch = messages("mismatch", "mismatch");
     assert!(mismatch
         .iter()
@@ -149,12 +155,10 @@ fn mismatched_alias_is_separate_from_a_stale_alias_covered_by_opaque_ids() {
         "alias entry column:orders.owner_id is not a generated foreign-key or self-root alias"
     ) && !message.contains("use a foreign key")));
     assert!(mismatch.iter().all(|message| !message.contains("stale")));
-    let opaque = messages("opaque-alias", "opaque-alias");
-    assert_eq!(opaque.len(), 1, "{opaque:#?}");
-    assert!(opaque[0]
-        .contains("stale postgres-relational-storage aliases entry: column:sessions.token"));
-    assert!(!opaque[0].contains("identifier"));
-    assert!(!opaque[0].contains("alias entry"));
+    let opaque = evaluation("opaque-alias", "opaque-alias");
+    assert!(opaque.findings.is_empty(), "{:#?}", opaque.findings);
+    assert_eq!(opaque.used_opaque_ids, [true]);
+    assert_eq!(opaque.used_aliases, [false]);
 }
 
 #[test]

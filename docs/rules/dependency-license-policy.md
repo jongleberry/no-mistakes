@@ -29,8 +29,9 @@ dependency license policies in CI without maintaining bespoke audit scripts.
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank
   after aliasing is reported unless matched by an explicit entry in
   `exceptions`.
-- Tracks which `exceptions` entries were needed and reports unused entries when
-  `reportStaleExceptions` is `true` (and `inputPath` was successfully parsed).
+- Tracks which `exceptions` entries suppress findings and reports unused entries
+  as `unused-allow-entry` under `reportUnusedAllowEntries` when `inputPath` was
+  successfully parsed.
 
 ## Counterexample
 

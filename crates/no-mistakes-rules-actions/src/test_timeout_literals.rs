@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
@@ -28,15 +29,20 @@ pub struct AllowEntry {
 
 pub struct CompiledOptions {
     pub allow: BTreeSet<String>,
+    pub entries: Vec<String>,
+    pub usage: AllowUsage,
 }
 
 #[must_use]
 pub fn compile_allow(allow: &[AllowEntry]) -> CompiledOptions {
+    let entries = allow
+        .iter()
+        .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
+        .collect::<Vec<_>>();
     CompiledOptions {
-        allow: allow
-            .iter()
-            .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
-            .collect(),
+        allow: entries.iter().cloned().collect(),
+        usage: AllowUsage::new(entries.len()),
+        entries,
     }
 }
 

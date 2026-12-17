@@ -25,11 +25,19 @@ pub(crate) fn check_with_files_sources_and_facts(
         let options: RuleOptions = rule.try_rule_options()?;
         options.validate()?;
         let compiled = compile_options(&options);
+        let audit = super::allow_audit::AllowAudit::new(
+            root,
+            config,
+            rule,
+            Some(sources),
+            "allowedIndexes",
+            options.allowed_indexes.len(),
+        );
         let path = &options.schema_catalog_path;
         if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-            return scan_sql(root, &compiled, &files, sources, facts);
+            return scan_sql(root, &compiled, &files, sources, facts, &audit, &options.allowed_indexes);
         }
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
@@ -53,6 +61,14 @@ pub(crate) fn check_with_files_sources_and_facts(
             redundant,
             &compiled.eval,
             schema,
+        ));
+        let proven = catalog::audit_entry_proven(redundant, &compiled.eval, schema);
+        let scope_proven = super::catalog_rule::migration_object_scope_unfiltered(rule, schema)
+            && schema.skipped().is_empty();
+        compiled.eval.usage.copy_marks_into(&audit.usage);
+        findings.extend(audit.finish(
+            |index| scope_proven && proven[index],
+            |index| options.allowed_indexes[index].clone(),
         ));
         Ok(findings)
     })
@@ -109,6 +125,8 @@ fn scan_sql(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
+    audit: &super::allow_audit::AllowAudit,
+    selectors: &[String],
 ) -> anyhow::Result<Vec<RuleFinding>> {
     let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
         root,
@@ -118,13 +136,15 @@ fn scan_sql(
         facts,
         RULE_ID,
     )?;
-    Ok(no_mistakes_postgres_rules::redundant_index::evaluate(
+    let mut findings = no_mistakes_postgres_rules::redundant_index::evaluate(
         root,
         &prepared,
         sources,
         &opts.eval,
-        audit_stale,
-    ))
+    );
+    opts.eval.usage.copy_marks_into(&audit.usage);
+    findings.extend(audit.finish(|_| audit_stale, |index| selectors[index].clone()));
+    Ok(findings)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

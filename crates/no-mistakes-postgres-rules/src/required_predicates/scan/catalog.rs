@@ -4,13 +4,14 @@ use no_mistakes_postgres_engine::{
     catalog_finding, AllowList, CatalogObjectRef, PartitionKey, PartitionKeyElement,
     PartitionStrategy, RelationKind, SchemaCatalog, SqlRelationPredicateFact,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeSet;
+use no_mistakes_rule_kernel::{allow_usage::AllowUsage, finding::RuleFinding};
 
 pub fn catalog_findings(
     path: &str,
     catalog: &SchemaCatalog,
     opts: &CompiledOptions,
+    partition_usage: &AllowUsage,
+    allow_usage: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let tables: Vec<_> = catalog
         .logical_tables()
@@ -19,9 +20,6 @@ pub fn catalog_findings(
     let mut expressions = Vec::new();
     let mut findings = Vec::new();
     for table in &tables {
-        if exempt(&table.name, &opts.partition_key_exemptions) {
-            continue;
-        }
         let object = CatalogObjectRef::Table(table.name.clone());
         let location = catalog.migration_table_location(&table.name);
         let finding = |message: &str| {
@@ -37,9 +35,13 @@ pub fn catalog_findings(
             if catalog.is_migration_only() || catalog.skipped().dropped_partition(&table.name) {
                 continue;
             }
-            findings.push(finding(
-                "partitioned table is missing physicalPartition.key; refresh the schema catalog",
-            ));
+            if exempt(&table.name, &opts.partition_key_exemptions) {
+                mark_exemptions(&table.name, opts, partition_usage);
+            } else {
+                findings.push(finding(
+                    "partitioned table is missing physicalPartition.key; refresh the schema catalog",
+                ));
+            }
             continue;
         };
         if default_leaf_only_range(key) {
@@ -54,33 +56,30 @@ pub fn catalog_findings(
             })
             .collect();
         if !expression.is_empty() {
-            expressions.push(finding(&format!("cannot derive a column from partition key expression {}; add a partitionKeyExemptions entry for {}", expression.join(", "), table.name)));
+            if exempt(&table.name, &opts.partition_key_exemptions) {
+                mark_exemptions(&table.name, opts, partition_usage);
+            } else {
+                expressions.push(finding(&format!("cannot derive a column from partition key expression {}; add a partitionKeyExemptions entry for {}", expression.join(", "), table.name)));
+            }
         }
     }
-    findings.extend(
-        AllowList::compile(RULE_ID, opts.allow.clone())
-            .expect("allow entries were validated")
-            .apply(path, expressions),
-    );
-    // Qualified and unqualified membership is indexed once, without cloning the catalog per exemption.
-    let names: BTreeSet<_> = tables
-        .iter()
-        .flat_map(|table| [table.name.as_str(), unqualified(&table.name)])
-        .collect();
-    for entry in &opts.partition_key_exemptions {
-        if !names.contains(entry.table.as_str()) {
-            findings.push(catalog_finding(
-                RULE_ID,
-                path,
-                &CatalogObjectRef::Table(entry.table.clone()),
-                &format!(
-                    "stale {RULE_ID} partitionKeyExemptions entry: {}",
-                    entry.table
-                ),
-            ));
-        }
-    }
+    let allowlist =
+        AllowList::compile(RULE_ID, opts.allow.clone()).expect("allow entries were validated");
+    findings.extend(expressions.into_iter().filter(|finding| {
+        let Some(target) = finding.target.as_deref() else {
+            return true;
+        };
+        !allow_usage.suppress(allowlist.matching_entries([target]))
+    }));
     findings
+}
+
+fn mark_exemptions(table: &str, opts: &CompiledOptions, usage: &AllowUsage) {
+    usage.suppress(
+        opts.partition_key_exemptions
+            .iter()
+            .map(|entry| exempt(table, std::slice::from_ref(entry))),
+    );
 }
 
 pub(super) fn partition_columns<'a>(
@@ -89,14 +88,15 @@ pub(super) fn partition_columns<'a>(
     word: &str,
     opts: &CompiledOptions,
     catalog: Option<&'a SchemaCatalog>,
-    columns: &BTreeSet<String>,
+    evidence: &super::columns::EffectiveColumns,
+    partition_usage: &AllowUsage,
 ) -> Vec<(&'a str, RuleFinding)> {
+    let columns = &evidence.present;
+    let proven =
+        |required: &str| !evidence.unresolved_alias && !evidence.uncertain.contains(required);
     let Some(catalog) = catalog else {
         return Vec::new();
     };
-    if exempt(&relation.table, &opts.partition_key_exemptions) {
-        return Vec::new();
-    }
     let Some(table) = catalog.relation(&relation.table) else {
         return Vec::new();
     };
@@ -110,9 +110,22 @@ pub(super) fn partition_columns<'a>(
     else {
         return Vec::new();
     };
-    key.elements.iter().filter_map(column_element)
+    let missing = key
+        .elements
+        .iter()
+        .filter_map(column_element)
         .filter(|required| !columns.contains(*required))
-        .map(|required| {
+        .collect::<Vec<_>>();
+    if missing.is_empty() {
+        return Vec::new();
+    }
+    if exempt(&relation.table, &opts.partition_key_exemptions) {
+        if missing.iter().any(|required| proven(required)) {
+            mark_exemptions(&relation.table, opts, partition_usage);
+        }
+        return Vec::new();
+    }
+    missing.into_iter().map(|required| {
             (required, super::sql_finding(
                 file,
                 relation.line.max(1),
@@ -136,10 +149,6 @@ pub(super) fn column_element(element: &PartitionKeyElement) -> Option<&str> {
         PartitionKeyElement::Column(column) => Some(column.as_str()),
         PartitionKeyElement::Expression(_) => None,
     }
-}
-
-fn unqualified(name: &str) -> &str {
-    name.rsplit('.').next().unwrap_or(name)
 }
 
 #[cfg(test)]

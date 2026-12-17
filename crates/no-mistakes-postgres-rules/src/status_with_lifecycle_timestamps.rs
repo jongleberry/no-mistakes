@@ -23,7 +23,7 @@ pub struct Compiled {
     pub(super) status_columns: Vec<String>,
     pub(super) lifecycle_verbs: Vec<String>,
     pub(super) min_lifecycle_columns: usize,
-    pub(super) allow: AllowList,
+    pub allow: AllowList,
     pub(super) message: Option<String>,
 }
 

@@ -32,7 +32,7 @@ pub struct RequirementOptions {
 pub struct Compiled {
     pub schema_catalog_path: String,
     pub(crate) requirements: Vec<Requirement>,
-    pub(crate) allow: AllowList,
+    pub allow: AllowList,
 }
 
 pub(crate) struct Requirement {

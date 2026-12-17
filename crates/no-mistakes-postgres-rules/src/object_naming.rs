@@ -114,6 +114,10 @@ impl Options {
     pub fn plural_ignore_patterns(&self) -> &[String] {
         &self.plural.ignore_patterns
     }
+
+    pub fn allow_entries(&self) -> &[AllowEntry] {
+        &self.allow
+    }
 }
 
 impl Options {

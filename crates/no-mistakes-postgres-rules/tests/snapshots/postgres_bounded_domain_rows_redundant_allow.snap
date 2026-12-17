@@ -3,23 +3,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "rows_5000": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "redundant-5000.yml",
+          "import": "postgres-bounded-statements",
           "line": 12,
-          "message": "stale postgres-bounded-statements allow entry: table:\"FiniteCodes\"",
-          "rule": "postgres-bounded-statements",
+          "message": "stale postgres-bounded-statements allow entry `table:\"FiniteCodes\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
           "sourceLine": "- object: 'table:\"FiniteCodes\"'",
           "target": "table:\"FiniteCodes\""
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

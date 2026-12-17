@@ -1,4 +1,4 @@
-use crate::object_naming::tests::{expect, expect_none, findings, index, table, trigger_fn, INDEX};
+use crate::object_naming::tests::{expect, expect_none, index, table, trigger_fn, INDEX};
 
 #[test]
 fn column_denied_token_does_not_repeat_on_the_table() {
@@ -64,10 +64,9 @@ fn qualified_names_use_the_unqualified_identifier() {
 schemaCatalogPath: schema.json\n\
 patterns:\n  table: '^[a-z][a-z0-9_]*$'\n  index: '^idx_{table}__[a-z0-9_]+$'\n\
 allow:\n  - {object: 'table:public.order_items', reason: kept}\n";
-    expect(
+    expect_none(
         yaml,
         serde_json::json!({"tables": {"public.order_items": {"indexes": {"idx_order_items__id": {}}}}}),
-        "schema.json: stale postgres-object-naming allow entry: table:public.order_items",
     );
 }
 
@@ -282,23 +281,21 @@ fn unanchored_pattern_matches_a_substring() {
 }
 
 #[test]
-fn allow_suppresses_a_finding_and_reports_stale_entries() {
+fn allow_suppresses_a_finding_and_marks_only_matching_entries_used() {
     let yaml = "\
 schemaCatalogPath: schema.json\n\
 tableMinWords: 2\n\
 allow:\n  - {object: 'table:widgets', reason: core}\n  - {object: 'table:retired', reason: gone}\n";
-    let found = findings(yaml, table("widgets"));
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert_eq!(found[0].rule, "postgres-object-naming");
-    assert_eq!(found[0].file, "schema.json");
-    assert_eq!(found[0].line, 1);
-    assert_eq!(found[0].target.as_deref(), Some("table:retired"));
-    assert_eq!(
-        found[0].message,
-        "schema.json: stale postgres-object-naming allow entry: table:retired"
-    );
-    let again = findings(yaml, table("widgets"));
-    assert_eq!(found, again);
+    let options: crate::object_naming::Options = serde_yaml::from_str(yaml).unwrap();
+    let compiled = crate::object_naming::compile(&options, None).unwrap();
+    let mut body = table("widgets");
+    body["formatVersion"] = serde_json::json!(2);
+    body["coverage"] = serde_json::json!("complete");
+    let catalog = no_mistakes_postgres_engine::SchemaCatalog::from_json(&body.to_string()).unwrap();
+    let found = crate::object_naming::evaluate(&catalog, &compiled, "schema.json").findings;
+    assert!(found.is_empty(), "{found:#?}");
+    assert!(compiled.allow.usage().is_used(0));
+    assert!(!compiled.allow.usage().is_used(1));
 }
 
 #[test]

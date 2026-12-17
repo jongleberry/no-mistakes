@@ -739,7 +739,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "proposed_stale_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [
         {
@@ -750,54 +750,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "ignoreTablePatterns: ['^link__']",
           "target": "^link__"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
+          "import": "postgres-column-naming",
+          "line": 55,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^cursor_` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '^cursor_'",
+          "target": "^cursor_"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
+          "import": "postgres-column-naming",
+          "line": 57,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `(^|_)(device|session)_id$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- namePattern: '(^|_)(device|session)_id$'",
+          "target": "(^|_)(device|session)_id$"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
+          "import": "postgres-column-naming",
+          "line": 60,
+          "message": "stale postgres-column-naming allow entry `column:sessions.expires` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: 'column:sessions.expires'",
+          "target": "column:sessions.expires"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
+          "import": "postgres-column-naming",
+          "line": 62,
+          "message": "stale postgres-column-naming allow entry `column:links.url` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: 'column:links.url'",
+          "target": "column:links.url"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
+          "import": "postgres-column-naming",
+          "line": 64,
+          "message": "stale postgres-column-naming allow entry `column:export_jobs.runner_job_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: 'column:export_jobs.runner_job_id'",
+          "target": "column:export_jobs.runner_job_id"
         }
       ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "db/schema.json",
-          "line": 1,
-          "message": "db/schema.json: stale postgres-column-naming allow entry: column:export_jobs.runner_job_id",
-          "rule": "postgres-column-naming",
-          "sourceLine": "{",
-          "target": "column:export_jobs.runner_job_id"
-        },
-        {
-          "file": "db/schema.json",
-          "line": 1,
-          "message": "db/schema.json: stale postgres-column-naming allow entry: column:links.url",
-          "rule": "postgres-column-naming",
-          "sourceLine": "{",
-          "target": "column:links.url"
-        },
-        {
-          "file": "db/schema.json",
-          "line": 1,
-          "message": "db/schema.json: stale postgres-column-naming allow entry: column:sessions.expires",
-          "rule": "postgres-column-naming",
-          "sourceLine": "{",
-          "target": "column:sessions.expires"
-        },
-        {
-          "file": "db/schema.json",
-          "line": 1,
-          "message": "db/schema.json: stale postgres-column-naming requireForeignKey exempt entry: (^|_)(device|session)_id$",
-          "rule": "postgres-column-naming",
-          "sourceLine": "{",
-          "target": "(^|_)(device|session)_id$"
-        },
-        {
-          "file": "db/schema.json",
-          "line": 1,
-          "message": "db/schema.json: stale postgres-column-naming requireForeignKey exempt entry: ^cursor_",
-          "rule": "postgres-column-naming",
-          "sourceLine": "{",
-          "target": "^cursor_"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

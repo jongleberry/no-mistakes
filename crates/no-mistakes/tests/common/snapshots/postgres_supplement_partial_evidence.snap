@@ -5,7 +5,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "index_drift": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "index-drift.yml",
+          "import": "postgres-redundant-index",
+          "line": 12,
+          "message": "stale postgres-redundant-index allowedIndexes entry `public.inventory.\"removed.idx\"` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- 'public.inventory.\"removed.idx\"'",
+          "target": "public.inventory.\"removed.idx\""
+        },
+        {
+          "file": "index-drift.yml",
+          "import": "postgres-redundant-index",
+          "line": 13,
+          "message": "stale postgres-redundant-index allowedIndexes entry `public.empty_observed.removed_idx` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- public.empty_observed.removed_idx",
+          "target": "public.empty_observed.removed_idx"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -18,20 +37,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "\"inventory\": {",
           "target": "public.inventory.inventory_present_idx"
-        },
-        {
-          "file": "public.empty_observed.removed_idx",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
-          "rule": "postgres-redundant-index",
-          "target": "public.empty_observed.removed_idx"
-        },
-        {
-          "file": "public.inventory.\"removed.idx\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
-          "rule": "postgres-redundant-index",
-          "target": "public.inventory.\"removed.idx\""
         }
       ],
       "warnings": [
@@ -112,20 +117,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "\"inventory\": {",
           "target": "public.inventory.inventory_present_idx"
-        },
-        {
-          "file": "public.empty_observed.removed_idx",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
-          "rule": "postgres-redundant-index",
-          "target": "public.empty_observed.removed_idx"
-        },
-        {
-          "file": "public.inventory.\"removed.idx\"",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
-          "rule": "postgres-redundant-index",
-          "target": "public.inventory.\"removed.idx\""
         }
       ],
       "warnings": [

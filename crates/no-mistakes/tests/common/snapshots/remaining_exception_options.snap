@@ -190,6 +190,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "no-add-column-full": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-no-add-column",
+          "line": 15,
+          "message": "stale postgres-no-add-column allowedMigrations entry `migrations/001.sql:posts:stale:TEXT:false:'draft'` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- path: migrations/001.sql",
+          "target": "migrations/001.sql:posts:stale:TEXT:false:'draft'"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-add-column-partial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "relative-imports-full": {
     "exitCode": 1,
     "report": {

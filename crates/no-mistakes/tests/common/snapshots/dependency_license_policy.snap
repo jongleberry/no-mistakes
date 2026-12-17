@@ -193,7 +193,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "report": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependency-license-policy/configs/default.yml",
+          "import": "dependency-license-policy",
+          "line": 37,
+          "message": "stale dependency-license-policy exceptions entry `SSPL-1.0 [removed-package]` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- license: SSPL-1.0",
+          "target": "SSPL-1.0 [removed-package]"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -254,14 +264,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "unknown-denied"
-        },
-        {
-          "file": "licenses.json",
-          "line": 1,
-          "message": "licenses.json:1: stale license exception for `SSPL-1.0` (packages [removed-package]) matched no package; remove it from `exceptions`.",
-          "rule": "dependency-license-policy",
-          "sourceLine": "{",
-          "target": "SSPL-1.0"
         }
       ],
       "warnings": []
@@ -270,7 +272,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "requirements": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/dependency-license-policy/configs/requirements.yml",
+          "import": "dependency-license-policy",
+          "line": 14,
+          "message": "stale dependency-license-policy exceptions entry `MPL-2.0 [plus, with]` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- license: MPL-2.0",
+          "target": "MPL-2.0 [plus, with]"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -315,14 +327,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dependency-license-policy",
           "sourceLine": "{",
           "target": "with"
-        },
-        {
-          "file": "licenses.json",
-          "line": 1,
-          "message": "licenses.json:1: stale license exception for `MPL-2.0` (packages [plus, with]) matched no package; remove it from `exceptions`.",
-          "rule": "dependency-license-policy",
-          "sourceLine": "{",
-          "target": "MPL-2.0"
         }
       ],
       "warnings": []

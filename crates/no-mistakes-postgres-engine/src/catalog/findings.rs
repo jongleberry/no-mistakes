@@ -4,11 +4,10 @@ pub use allow::{canonical_key, mark_used};
 pub use catalog_path::{require_catalog_path, MissingCatalogPath};
 mod table_key;
 use anyhow::{bail, Result};
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::BTreeSet;
-use std::fmt;
-use std::str::FromStr;
+use std::{collections::BTreeSet, fmt, str::FromStr, sync::Arc};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CatalogObjectRef {
@@ -112,16 +111,14 @@ pub struct AllowEntry {
 
 #[derive(Debug, Clone)]
 pub struct AllowList {
-    rule_id: String,
     entries: Vec<AllowEntry>,
     keys: Vec<String>,
     ambiguous_columns: Vec<bool>,
-    audit_unused: bool,
+    usage: Arc<AllowUsage>,
 }
 
 impl AllowList {
-    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
-        self.audit_unused = catalog.can_audit_shape_allowances();
+    pub fn bind_catalog_columns(self, catalog: &crate::catalog::SchemaCatalog) -> Self {
         self.bind_column_candidates(catalog.tables().flat_map(|table| {
             table
                 .columns
@@ -143,9 +140,8 @@ impl AllowList {
         self
     }
 
-    pub fn with_unused_audit(mut self, audit: bool) -> Self {
-        self.audit_unused = audit;
-        self
+    pub fn usage(&self) -> &AllowUsage {
+        &self.usage
     }
 
     pub fn contains(&self, object: &str) -> bool {
@@ -180,9 +176,8 @@ impl AllowList {
         }
         Ok(Self {
             ambiguous_columns: vec![false; entries.len()],
-            audit_unused: true,
+            usage: Arc::new(AllowUsage::new(entries.len())),
             keys,
-            rule_id: rule_id.to_string(),
             entries,
         })
     }

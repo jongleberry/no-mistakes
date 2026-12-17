@@ -135,7 +135,8 @@ allow:
 For findings located in a saved catalog, suppress a table
 with `allow: [{object, reason}]`, where `object` is `table:<name>` and `reason`
 is non-empty. One entry covers every finding for that table. An entry that
-matches nothing is reported as stale when the replay can establish whether it is needed.
+matches nothing is an `unused-allow-entry` diagnostic when the replay can
+establish that it is not needed.
 
 ## Related rules
 

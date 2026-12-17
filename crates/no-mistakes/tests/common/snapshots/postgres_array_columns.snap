@@ -303,22 +303,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-array-columns/configs/stale-allow.yml",
+          "import": "postgres-array-columns",
+          "line": 10,
+          "message": "stale postgres-array-columns allow entry `column:accounts.missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:accounts.missing",
+          "target": "column:accounts.missing"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-array-columns allow entry: column:accounts.missing",
-          "rule": "postgres-array-columns",
-          "target": "column:accounts.missing"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

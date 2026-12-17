@@ -5,7 +5,7 @@ use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 
 pub struct Compiled {
     pub(super) requirements: Vec<Requirement>,
-    pub(super) allow: AllowList,
+    pub allow: AllowList,
     pub(super) message: Option<String>,
 }
 

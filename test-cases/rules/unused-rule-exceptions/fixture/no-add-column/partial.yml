@@ -1,0 +1,21 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: postgres-no-add-column
+    scope: repository
+    include: ["README.md"]
+    options:
+      sqlInclude: ["migrations/**/*.sql"]
+      allowedMigrations:
+        - path: migrations/001.sql
+          table: posts
+          column: status
+          type: TEXT
+          nullable: false
+          default: "'draft'"
+        - path: migrations/001.sql
+          table: posts
+          column: stale
+          type: TEXT
+          nullable: false
+          default: "'draft'"

@@ -5,12 +5,12 @@ use crate::job_timeouts::{
     check_parsed, compile_options, CompiledOptions, Options, DEFAULT_INCLUDE, RULE_ID,
 };
 use anyhow::Result;
-use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 mod effort;
 pub use effort::partner_scope;
@@ -40,25 +40,42 @@ pub fn check_with_files_and_sources_deferred(
                 .map(String::as_str)
                 .chain(DEFAULT_INCLUDE.iter().copied().filter(|_| defaults)),
         )?;
-        let missing_entries: Vec<(String, String)> = raw
+        let selectors = raw
             .allow
             .iter()
-            .map(|entry| {
-                let file = entry.job.rsplit_once('#').map_or("", |(file, _)| file);
-                let path = RepoPath::resolve_native_path(root, Path::new(file));
-                let file = if matcher.is_match(&normalize_path(&path)) {
-                    file.to_string()
-                } else {
-                    String::new()
-                };
-                (file, entry.job.clone())
-            })
-            .collect();
-        let missing = host.missing_file_findings(rule, "allow", &missing_entries);
+            .map(|entry| entry.job.clone())
+            .collect::<Vec<_>>();
         let compiled = compile_options(raw, partner_cap);
         let files = matcher.select(&selected);
         let mut findings = scan_files(host, &compiled, &files, defer_suppression);
-        findings.extend(missing);
+        let checked = files
+            .iter()
+            .map(|path| relative_slash_path(root, path))
+            .collect::<std::collections::BTreeSet<_>>();
+        let complete = !compiled.analysis_incomplete.load(Ordering::Relaxed);
+        findings.extend(host.finish_unused_allow_audit(
+            rule,
+            "allow",
+            &selectors,
+            &compiled.usage,
+            &|index| {
+                complete
+                    && selectors[index]
+                        .rsplit_once('#')
+                        .is_some_and(|(file, _)| checked.contains(file))
+            },
+            &|index| {
+                selectors[index]
+                    .rsplit_once('#')
+                    .map_or(String::new(), |(file, _)| {
+                        if matcher.is_match_repo_relative(file) {
+                            file.to_string()
+                        } else {
+                            String::new()
+                        }
+                    })
+            },
+        ));
         Ok(findings)
     })
 }
@@ -90,16 +107,19 @@ fn check_file(
     }
     let mut findings = match host.parse_loaded_yaml(path, &source, false) {
         Ok(value) => check_parsed(&rel, &source, &value, opts),
-        Err(err) => vec![RuleFinding {
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-            rule: RULE_ID.to_string(),
-            file: rel.clone(),
-            line: err.line,
-            message: format!("{rel}: invalid YAML ({err})"),
-            import: None,
-            target: None,
-        }],
+        Err(err) => {
+            opts.analysis_incomplete.store(true, Ordering::Relaxed);
+            vec![RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: RULE_ID.to_string(),
+                file: rel.clone(),
+                line: err.line,
+                message: format!("{rel}: invalid YAML ({err})"),
+                import: None,
+                target: None,
+            }]
+        }
     };
     if !defer_suppression {
         host.suppress_for_path(path, &mut findings);

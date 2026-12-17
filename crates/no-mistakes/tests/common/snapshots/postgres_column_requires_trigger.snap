@@ -244,20 +244,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-column-requires-trigger/configs/allow-stale.yml",
+          "import": "postgres-column-requires-trigger",
+          "line": 13,
+          "message": "stale postgres-column-requires-trigger allow entry `table:order_events` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: table:order_events",
+          "target": "table:order_events"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-column-requires-trigger allow entry: table:order_events",
-          "rule": "postgres-column-requires-trigger",
-          "sourceLine": "{",
-          "target": "table:order_events"
-        },
         {
           "file": "schema.json",
           "line": 1,

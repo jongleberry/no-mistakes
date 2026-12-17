@@ -93,8 +93,9 @@ pub fn evaluate_with_deferred(
             }
             if Compiled::listed(&compiled.never, element) {
                 let matching = allow.matching_objects([&object]);
-                for ((_, selector), matched) in allow.entry_objects().zip(matching) {
+                for ((index, selector), matched) in allow.entry_objects().zip(matching) {
                     if matched {
+                        allow.usage().inconclusive(index);
                         never_types
                             .insert(selector.to_owned(), (object.clone(), element.to_string()));
                     }
@@ -114,9 +115,7 @@ pub fn evaluate_with_deferred(
     }
     apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
     apply_message(compiled, never.iter_mut());
-    let mut findings = allow
-        .with_unused_audit(audit)
-        .apply_objects_with_deferred(path, ordinary, &deferred);
+    let mut findings = allow.apply_objects_with_deferred(ordinary, &deferred);
     findings.retain(|finding| {
         finding
             .target

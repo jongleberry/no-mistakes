@@ -711,7 +711,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "storybook-source-allowances": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "allowances.yml",
+          "import": "require-storybook-stories",
+          "line": 14,
+          "message": "stale require-storybook-stories allow_components entry `components/Good.tsx#Missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "\"components/Good.tsx#Missing\": covered elsewhere",
+          "target": "components/Good.tsx#Missing"
+        }
+      ],
       "codebase": [],
       "incomplete": [
         {
@@ -731,14 +741,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "require-storybook-stories",
           "sourceLine": "export function Good() { return <button />; }",
           "target": "components/Good.tsx#Good"
-        },
-        {
-          "file": "components/Good.tsx",
-          "line": 1,
-          "message": "Storybook component opt-out `components/Good.tsx#Missing` does not match a selected component.",
-          "rule": "require-storybook-stories",
-          "sourceLine": "export function Good() { return <button />; }",
-          "target": "components/Good.tsx#Missing"
         }
       ],
       "warnings": []

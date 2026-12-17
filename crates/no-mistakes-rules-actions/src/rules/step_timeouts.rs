@@ -5,15 +5,15 @@ use crate::step_timeouts::{
     RULE_ID,
 };
 use anyhow::Result;
-use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::config::analysis_policy::Unanalyzable;
 use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
-use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use rayon::prelude::*;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 mod scan;
 #[cfg(test)]
@@ -42,26 +42,36 @@ pub fn diagnostics_with_files_and_sources(
                 .map(String::as_str)
                 .chain(DEFAULT_INCLUDE.iter().copied().filter(|_| defaults)),
         )?;
-        let entries: Vec<(String, String)> = raw
+        let selectors = raw
             .allow
             .iter()
-            .map(|entry| {
-                let file = selector_file(&entry.step)
-                    .filter(|file| {
-                        let path = RepoPath::resolve_native_path(root, Path::new(file));
-                        matcher.is_match(&normalize_path(&path))
-                    })
-                    .unwrap_or_default()
-                    .to_string();
-                (file, entry.step.clone())
-            })
-            .collect();
-        let missing = host.missing_file_findings(rule, "allow", &entries);
+            .map(|entry| entry.step.clone())
+            .collect::<Vec<_>>();
         let unanalyzable = resolve_unanalyzable(host, rule)?;
         let compiled = compile_options(raw, unanalyzable, defer_suppression)?;
         let files = matcher.select(&selected);
         let mut chunk = scan_files(host, &compiled, &files);
-        chunk.findings.extend(missing);
+        let checked = files
+            .iter()
+            .map(|path| relative_slash_path(root, path))
+            .collect::<BTreeSet<_>>();
+        let complete = !compiled.analysis_incomplete.load(Ordering::Relaxed);
+        chunk.findings.extend(host.finish_unused_allow_audit(
+            rule,
+            "allow",
+            &selectors,
+            &compiled.usage,
+            &|index| {
+                complete
+                    && selector_file(&selectors[index]).is_some_and(|file| checked.contains(file))
+            },
+            &|index| {
+                selector_file(&selectors[index])
+                    .filter(|file| matcher.is_match_repo_relative(file))
+                    .unwrap_or_default()
+                    .to_string()
+            },
+        ));
         output.append(chunk);
     }
     sort_findings(&mut output.findings);

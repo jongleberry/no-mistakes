@@ -32,7 +32,16 @@ pub fn diagnostics_with_files_and_sources(
     let mut output = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let raw: options::Options = rule.strict_rule_options()?;
+        let exception_count = raw.exceptions.len();
         let opts = options::compile(raw)?;
+        let audit = super::allow_audit::AllowAudit::new(
+            root,
+            config,
+            rule,
+            Some(sources),
+            "exceptions",
+            exception_count,
+        );
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
@@ -47,10 +56,33 @@ pub fn diagnostics_with_files_and_sources(
 
         let mut app = AnalysisDiagnostics::default();
         if let Some(packages) = input::load_packages(&path, &rel, sources, unanalyzable, &mut app) {
-            evaluate::evaluate_packages(&rel, &packages, &opts, &mut app);
+            evaluate::evaluate_packages_with_usage(&rel, &packages, &opts, &audit.usage, &mut app);
+            app.findings.extend(audit.finish(
+                |_| true,
+                |index| {
+                    let exception = &opts.exceptions[index];
+                    let license = if exception.license.is_empty() {
+                        "<empty>".to_owned()
+                    } else {
+                        exception.license.clone()
+                    };
+                    match &exception.packages {
+                        None => license,
+                        Some(packages) => format!(
+                            "{license} [{}]",
+                            packages.iter().map(String::as_str).collect::<Vec<_>>().join(", ")
+                        ),
+                    }
+                },
+            ));
         }
         if let Some(message) = &rule.message {
-            for item in app.findings.iter_mut().chain(&mut app.advisories) {
+            for item in app
+                .findings
+                .iter_mut()
+                .chain(&mut app.advisories)
+                .filter(|item| item.rule == RULE_ID)
+            {
                 item.message.clone_from(message);
             }
         }

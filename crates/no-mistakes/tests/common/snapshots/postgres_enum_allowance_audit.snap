@@ -37,9 +37,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "table_audits": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-key-column-types",
+          "line": 11,
+          "message": "stale postgres-key-column-types allow entry `constraint:accounts_2026.accounts_2026_pkey` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: constraint:accounts_2026.accounts_2026_pkey",
+          "target": "constraint:accounts_2026.accounts_2026_pkey"
+        },
         {
           "file": ".no-mistakes.yml",
           "import": "postgres-object-naming",
@@ -48,30 +57,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "ignorePatterns: ['^accounts_2026$', '^account_2026$']",
           "target": "^account_2026$"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-relational-storage",
+          "line": 17,
+          "message": "stale postgres-relational-storage opaqueJson entry `column:accounts_2026.display_name` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: column:accounts_2026.display_name",
+          "target": "column:accounts_2026.display_name"
         }
       ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "schema.sql",
-          "line": 4,
-          "message": "schema.sql: stale postgres-key-column-types allow entry: constraint:accounts_2026.accounts_2026_pkey",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "id uuid PRIMARY KEY,",
-          "target": "constraint:accounts_2026.accounts_2026_pkey"
-        },
-        {
-          "file": "schema.sql",
-          "line": 5,
-          "message": "schema.sql: stale postgres-relational-storage opaqueJson entry: column:accounts_2026.display_name",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "display_name text,",
-          "target": "column:accounts_2026.display_name"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at schema.sql:6); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]

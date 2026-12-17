@@ -1,5 +1,7 @@
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::sync::atomic::AtomicBool;
 
 mod scan;
 mod step_comparison;
@@ -34,10 +36,19 @@ pub struct CompiledOptions {
     pub reject_step_exceeding_job: bool,
     pub reject_job_at_or_above_step_sum: bool,
     pub allow: BTreeMap<String, Option<u64>>,
+    pub allow_entries: Vec<String>,
+    pub usage: AllowUsage,
+    pub analysis_incomplete: AtomicBool,
     pub partner_cap: Option<u64>,
 }
 
 pub fn compile_options(opts: Options, partner_cap: Option<u64>) -> CompiledOptions {
+    let allow_entries = opts
+        .allow
+        .iter()
+        .map(|entry| entry.job.clone())
+        .collect::<Vec<_>>();
+    let usage = AllowUsage::new(allow_entries.len());
     CompiledOptions {
         max_minutes: opts.max_minutes,
         partner_cap,
@@ -48,6 +59,9 @@ pub fn compile_options(opts: Options, partner_cap: Option<u64>) -> CompiledOptio
             .into_iter()
             .map(|entry| (entry.job, entry.max_minutes))
             .collect(),
+        allow_entries,
+        usage,
+        analysis_incomplete: AtomicBool::new(false),
     }
 }
 

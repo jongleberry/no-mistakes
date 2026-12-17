@@ -159,8 +159,8 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-key-col
 `-- no-mistakes-disable-next-line postgres-key-column-types`. A file-level directive
 suppresses findings anchored to that migration.
 
-Add an allow entry for the constraint identity (the table part matches by normalized identity, so quoted and unquoted spellings of the same table are one entry) and provide a reason. A
-renamed or removed constraint makes the entry stale and reports it.
+Add an allow entry for the constraint identity (the table part matches by normalized identity, so quoted and unquoted spellings of the same table are one entry) and provide a reason. Remove
+the entry when a rename or removal leaves it unused.
 
 ## Related rules
 
@@ -168,12 +168,13 @@ renamed or removed constraint makes the entry stale and reports it.
 supporting indexes. [`postgres-array-columns`](postgres-array-columns.md) checks
 array-valued columns.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. When a checked primary or foreign key has an unresolved column type, the
-rule warns and defers the allowance audit for that constraint. With a complete
-inventory, an unrelated type gap does not protect a stale allowance.
-For other in-scope constraints, every allow
-entry that did not suppress an emitted finding is a failing stale diagnostic
-on that catalog file, including an entry for a key kind whose check is turned
-off. A catalog outside `include` / `exclude` stays silent. See
+Unused exception reporting uses the shared `unused-allow-entry` diagnostic
+and `reportUnusedAllowEntries` policy. When a checked primary or foreign key
+has an unresolved column type, the rule warns and defers the allowance audit
+for that constraint. With a complete inventory, an unrelated type gap does not
+protect an unused allowance.
+For other in-scope constraints, every allow entry that did not suppress an
+emitted finding is an `unused-allow-entry` diagnostic on its configuration
+entry, including an entry for a key kind whose check is turned off. A catalog
+outside `include` / `exclude` stays silent. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

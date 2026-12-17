@@ -3,6 +3,7 @@ use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::BTreeSet;
+use std::sync::atomic::AtomicBool;
 
 mod scan;
 pub use scan::scan;
@@ -22,6 +23,7 @@ pub struct CompiledOptions {
     markdown: Regex,
     shell: Regex,
     evals: Regex,
+    read_failed: AtomicBool,
 }
 
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
@@ -33,6 +35,7 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
             r#"\b(?:execFileSync|execSync|spawnSync|execFile|exec|spawn)\(\s*['"`](?:bash|sh|zsh|/bin/bash|/bin/sh)['"`]"#,
         )?,
         evals: Regex::new(r"\beval\b")?,
+        read_failed: AtomicBool::new(false),
     })
 }
 
@@ -43,5 +46,9 @@ fn is_eval_test(source: &str, opts: &CompiledOptions) -> bool {
 impl CompiledOptions {
     pub fn includes(&self, path: &str) -> bool {
         self.include.is_match(path)
+    }
+
+    pub fn analysis_complete(&self) -> bool {
+        !self.read_failed.load(std::sync::atomic::Ordering::Relaxed)
     }
 }

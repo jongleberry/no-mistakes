@@ -109,7 +109,7 @@ cannot prove the exemption. The check warns about the uncertain layout and
 still reports reads that omit a known partition key.
 
 After upgrading, remove any `allow` entry that covered only an expression
-partition key on a now-exempt table. The rule reports that allowance as stale.
+partition key on a now-exempt table. The shared exception audit reports that allowance as unused.
 After regenerating a catalog, run `check` with
 `reportUnusedDisableDirectives: report`. An inline directive whose only
 finding was cleared by the DEFAULT-leaf exemption now fails the check with
@@ -119,7 +119,7 @@ it no longer suppresses a finding.
 Expression partition keys are not guessed from queries: the rule reports one
 catalog finding for that table, while column elements in a mixed key still require predicates. Missing partition keys produce a catalog finding. Tables in `partitionKeyExemptions` are
 skipped. An exemption for a table that is not a partitioned catalog table is
-stale. A relation may set `requireColumns` without `require`. MERGE is out of
+unused. A relation may set `requireColumns` without `require`. MERGE is out of
 scope.
 
 ## Valid example
@@ -225,5 +225,10 @@ SELECT id FROM topics WHERE id = $1;
 SELECT id FROM events WHERE kind = 'login';
 DELETE FROM orders WHERE id = $1;
 ```
+
+Unused exception entries are not findings of this rule. They are reported as
+`unused-allow-entry` under `reportUnusedAllowEntries` when complete evidence in
+the checked scope proves that an entry suppressed no finding. Partial or
+unanalyzable evidence defers that audit instead of guessing.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md).

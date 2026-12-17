@@ -4,9 +4,8 @@ use crate::test_timeout_literals::{
     check_source, compile_allow, CompiledOptions, Options, DEFAULT_INCLUDE, RULE_ID,
 };
 use anyhow::Result;
-use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
-use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
+use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use no_mistakes_rule_kernel::validate_options::{includes, nonblank, option};
 use rayon::prelude::*;
@@ -45,31 +44,46 @@ pub fn check_with_files_and_sources(
             continue;
         }
         let matcher = matcher?;
-        let entries: Vec<(String, String)> = raw
-            .allow
-            .iter()
-            .map(|entry| {
-                let file = entry.file.trim();
-                let path = RepoPath::resolve_native_path(root, Path::new(file));
-                let selected = matcher.is_match(&normalize_path(&path));
-                (
-                    if selected {
-                        file.to_string()
-                    } else {
-                        String::new()
-                    },
-                    format!("{}#{}", file, entry.text.trim()),
-                )
-            })
-            .collect();
-        let missing = host.missing_file_findings(rule, "allow", &entries);
+        let selectors = opts_selectors(&raw.allow);
         let opts = compile_allow(&raw.allow);
-        findings.extend(missing);
         let files = matcher.select(&selected);
         findings.extend(scan_files(host, &opts, &files, defer_suppression));
+        let checked = files
+            .iter()
+            .map(|path| relative_slash_path(root, path))
+            .collect::<std::collections::BTreeSet<_>>();
+        findings.extend(host.finish_unused_allow_audit(
+            rule,
+            "allow",
+            &selectors,
+            &opts.usage,
+            &|index| {
+                selectors[index]
+                    .rsplit_once('#')
+                    .is_some_and(|(file, _)| checked.contains(file))
+            },
+            &|index| {
+                selectors[index]
+                    .rsplit_once('#')
+                    .map_or(String::new(), |(file, _)| {
+                        if matcher.is_match_repo_relative(file) {
+                            file.to_string()
+                        } else {
+                            String::new()
+                        }
+                    })
+            },
+        ));
     }
     sort_findings(&mut findings);
     Ok(findings)
+}
+
+fn opts_selectors(entries: &[crate::test_timeout_literals::AllowEntry]) -> Vec<String> {
+    entries
+        .iter()
+        .map(|entry| format!("{}#{}", entry.file.trim(), entry.text.trim()))
+        .collect()
 }
 
 pub fn validate_options(opts: &Options) -> Result<()> {

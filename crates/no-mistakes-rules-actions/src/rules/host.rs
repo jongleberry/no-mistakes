@@ -1,5 +1,6 @@
 use crate::yaml_document::{Document, SingleDocumentError};
 use anyhow::Result;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::config::analysis_policy::{EffectiveRuleAnalysis, Unanalyzable};
 use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -121,6 +122,15 @@ pub trait ActionsRuleHost: RuleSources + SuppressionSources + Sync {
         rule: &RuleDef,
         option: &str,
         entries: &[(String, String)],
+    ) -> Vec<RuleFinding>;
+    fn finish_unused_allow_audit(
+        &self,
+        rule: &RuleDef,
+        option: &str,
+        selectors: &[String],
+        usage: &AllowUsage,
+        eligible: &(dyn Fn(usize) -> bool + Sync),
+        file: &(dyn Fn(usize) -> String + Sync),
     ) -> Vec<RuleFinding>;
     fn suppression_index_for_path(&self, path: &Path) -> Option<Self::Index>;
     fn suppress_for_path(&self, path: &Path, findings: &mut Vec<RuleFinding>) {

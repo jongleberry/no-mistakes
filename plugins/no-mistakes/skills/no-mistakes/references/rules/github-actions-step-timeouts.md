@@ -55,12 +55,13 @@ expression timeout; malformed literal values still fail. Its optional
 `maxMinutes` overrides the ordinary cap for a literal timeout, but cannot
 exceed 360. An entry that omits `maxMinutes` still enforces the global cap.
 An entry that suppresses a dynamic-action diagnostic is used even when its
-cap equals the ordinary cap. Blank reasons and duplicate entries are findings. Stale entries
-are findings only for files this run scanned. A unique allow entry for a
-deleted or renamed file is not a stale finding; duplicate entries for that
-absent path are still duplicate findings. A raising entry is stale if
-its step already has a valid literal timeout within the ordinary cap; a lower
-cap stays active as a stricter limit. For a step inside `parallel`, append
+cap equals the ordinary cap. Blank reasons and duplicate entries are findings.
+Unused entries use the shared `unused-allow-entry` diagnostic when this run
+scanned their file, or when the shared missing-file audit proves their literal
+file is absent. Duplicate entries for that absent path are still duplicate
+findings. A raising entry is unused if its step already has a valid literal
+timeout within the ordinary cap; a lower cap stays active as a stricter limit.
+For a step inside `parallel`, append
 `/childId` or a 1-based child position to its group's selector; for example,
 `.github/workflows/ci.yml#build#2/frontend` or
 `.github/workflows/ci.yml#build#2/1`.
@@ -151,9 +152,11 @@ workflow. Prefer a reasoned `allow` entry when an expression is intentional.
 [`github-actions-job-timeouts`](github-actions-job-timeouts.md) bounds the
 containing job separately.
 
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
+Unused exception reporting uses the shared `unused-allow-entry` diagnostic
+and `reportUnusedAllowEntries` policy. An entry counts as used only when it
+suppresses or justifies a finding in the checked input. Entries outside the
+checked scope stay silent; uncertain or partial evidence cannot prove an entry
+unused. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, the literal file part of

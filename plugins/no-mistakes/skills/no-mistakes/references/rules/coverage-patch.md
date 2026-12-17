@@ -190,7 +190,14 @@ exceptions default to no allowances.
   [baseline format](complexity.md). Each entry uses the symbol
   `uncovered-lines` and a `max` number of uncovered changed lines for its file.
   When a file stays within its cap, its missed lines leave the pool and
-  covered lines still count. Tighten the cap as tests are added.
+  covered lines still count. Tighten the cap as tests are added. An inline
+  `exceptions` entry is used only when its allowance keeps a changed file
+  within that cap. When the file has changed lines in the checked diff and
+  complete evidence proves the entry suppressed no finding (the file has no
+  missed lines, or more misses than the cap), the entry is unused and uses
+  the shared `unused-allow-entry` diagnostic. Entries for files outside the
+  checked diff, and invalid or incomplete LCOV evidence, defer that audit
+  instead of guessing.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative

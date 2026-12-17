@@ -22,16 +22,38 @@ pub(crate) fn check_with_files_sources_and_facts(
         |rule| {
             let options: Options = rule.try_rule_options()?;
             let compiled = compile(&options, rule.message.clone())?;
+            let allow_selectors = options
+                .allow_entries()
+                .iter()
+                .map(|entry| entry.object.clone())
+                .collect::<Vec<_>>();
+            let allow_audit = super::allow_audit::AllowAudit::new(
+                root,
+                config,
+                rule,
+                Some(sources),
+                "allow",
+                allow_selectors.len(),
+            );
+            let unfiltered = rule.include.is_empty() && rule.exclude.is_empty() && rule.projects.is_empty();
             Ok((
                 options.schema_catalog_path().to_string(),
-                compiled,
+                (compiled, allow_audit, allow_selectors, unfiltered),
                 options.ignore_table_patterns().to_vec(),
+                unfiltered,
             ))
         },
-        |catalog, compiled, path, usage| {
+        |catalog, (compiled, allow_audit, allow_selectors, unfiltered), path, usage, _unfiltered| {
             let evaluation = evaluate(catalog, compiled, path);
             usage.suppress(evaluation.used_ignore_table_patterns.into_iter());
-            evaluation.findings
+            let mut findings = evaluation.findings;
+            findings.extend(super::catalog_rule::finish_catalog_allowance(
+                allow_audit,
+                compiled.allow.usage(),
+                super::catalog_rule::shape_allowance_proven_scope(catalog, *unfiltered),
+                allow_selectors,
+            ));
+            findings
         },
     )
 }

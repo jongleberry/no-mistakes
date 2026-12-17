@@ -1,9 +1,12 @@
+use super::family::family_of;
 use super::{selector_file, GITHUB_MAX_MINUTES, RULE_ID};
 use anyhow::{bail, ensure, Result};
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use serde::Deserialize;
 use serde_yaml::Mapping;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicBool;
 
 #[derive(Deserialize, Default)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
@@ -40,6 +43,9 @@ pub struct CompiledOptions {
     pub max_minutes: u64,
     pub allow: BTreeMap<String, AllowEntry>,
     pub allow_by_file: BTreeMap<String, Vec<String>>,
+    pub allow_entries: Vec<String>,
+    pub usage: AllowUsage,
+    pub analysis_incomplete: AtomicBool,
     pub duplicate_allow: BTreeSet<String>,
     pub duplicate_by_file: BTreeMap<String, Vec<String>>,
     pub action_caps: BTreeMap<String, u64>,
@@ -50,6 +56,14 @@ pub struct CompiledOptions {
 }
 
 impl CompiledOptions {
+    pub fn mark_allow(&self, key: &str) {
+        for (index, entry) in self.allow_entries.iter().enumerate() {
+            if entry == key {
+                self.usage.mark(index);
+            }
+        }
+    }
+
     pub fn match_action_cap(&self, step: &Mapping) -> UsesMatch {
         if self.action_caps.is_empty() {
             return UsesMatch::None;
@@ -109,6 +123,12 @@ pub fn compile_options(
         );
     }
     let min_action_cap = action_caps.values().copied().min();
+    let allow_entries = opts
+        .allow
+        .iter()
+        .map(|entry| entry.step.clone())
+        .collect::<Vec<_>>();
+    let usage = AllowUsage::new(allow_entries.len());
     let mut allow = BTreeMap::new();
     let mut duplicate_allow = BTreeSet::new();
     for entry in opts.allow {
@@ -126,6 +146,9 @@ pub fn compile_options(
             .min(GITHUB_MAX_MINUTES),
         allow,
         allow_by_file,
+        allow_entries,
+        usage,
+        analysis_incomplete: AtomicBool::new(false),
         duplicate_allow,
         duplicate_by_file,
         action_caps,
@@ -144,40 +167,4 @@ fn group_by_file<'a>(keys: impl Iterator<Item = &'a String>) -> BTreeMap<String,
         }
     }
     out
-}
-
-pub fn family_of(uses: &str) -> Option<String> {
-    let trimmed = uses.trim();
-    if trimmed.is_empty() || trimmed.contains("${{") {
-        return None;
-    }
-    let family = if trimmed.starts_with(['.', '/']) {
-        trimmed.trim_end_matches('/')
-    } else {
-        trimmed
-            .split_once('@')
-            .map_or(trimmed, |(family, _)| family)
-            .trim_end_matches('/')
-    };
-    if family.is_empty() || family.contains(['*', '?', '[']) {
-        return None;
-    }
-    Some(canonicalize_family(family))
-}
-
-fn canonicalize_family(family: &str) -> String {
-    if family.starts_with(['.', '/']) || family.contains("://") {
-        return family.to_string();
-    }
-    let Some((owner, rest)) = family.split_once('/') else {
-        return family.to_string();
-    };
-    let (repo, subpath) = rest.split_once('/').unwrap_or((rest, ""));
-    let owner = owner.to_ascii_lowercase();
-    let repo = repo.to_ascii_lowercase();
-    if subpath.is_empty() {
-        format!("{owner}/{repo}")
-    } else {
-        format!("{owner}/{repo}/{subpath}")
-    }
 }

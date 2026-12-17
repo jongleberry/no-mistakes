@@ -85,25 +85,25 @@ fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
                     .as_str()
                     .unwrap()
                     .contains("is not a generated")));
-        assert_eq!(
-            rules
-                .iter()
-                .any(|finding| finding["target"] == "column:dependent.aliased_id"
-                    && finding["message"]
-                        .as_str()
-                        .unwrap()
-                        .contains("stale postgres-relational-storage aliases entry")),
-            mode == "complete",
-        );
     }
-    let index_report = &reports["unknown_index"]["report"];
-    let index_findings = index_report["rules"].as_array().unwrap();
-    assert_eq!(index_findings.len(), 1);
-    assert_eq!(index_findings[0]["target"], "column:orders.owner_id");
-    assert!(index_findings[0]["message"]
-        .as_str()
+    let complete_advisories = reports["complete"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(complete_advisories.len(), 2);
+    assert!(complete_advisories.iter().all(|finding| {
+        finding["rule"] == "unused-allow-entry"
+            && matches!(
+                finding["target"].as_str(),
+                Some("column:dependent.aliased_id" | "column:orders.owner_id")
+            )
+    }));
+    assert!(reports["partial"]["report"]["advisories"]
+        .as_array()
         .unwrap()
-        .contains("stale postgres-relational-storage aliases entry"));
+        .is_empty());
+    let index_report = &reports["unknown_index"]["report"];
+    assert!(index_report["rules"].as_array().unwrap().is_empty());
+    assert!(index_report["advisories"].as_array().unwrap().is_empty());
     let warnings = index_report["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0]

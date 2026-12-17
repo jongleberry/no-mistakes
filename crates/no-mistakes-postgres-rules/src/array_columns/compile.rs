@@ -6,7 +6,7 @@ pub struct Compiled {
     pub(super) never: Vec<String>,
     pub(super) allow_types: Vec<String>,
     pub(super) allow_enums: bool,
-    pub(super) allow: AllowList,
+    pub allow: AllowList,
     pub(super) message: Option<String>,
 }
 

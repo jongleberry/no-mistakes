@@ -34,7 +34,7 @@ pub struct Compiled {
     pub(crate) column_name_patterns: Vec<Regex>,
     pub(crate) exempt_column_name_patterns: Vec<Regex>,
     pub(crate) min_length: u64,
-    pub(crate) allow: AllowList,
+    pub allow: AllowList,
 }
 
 pub fn compile_options(opts: &Options) -> Result<Compiled> {

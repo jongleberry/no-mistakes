@@ -138,9 +138,9 @@ fn option_toggles_allowlists_and_custom_messages_behave_as_configured() {
         .any(|finding| finding.target.as_deref() == Some("table:payments")));
 
     let stale = run_with_config(&root, &config_path("stale-missing"));
-    assert!(stale.iter().any(|finding| finding
+    assert!(stale.iter().all(|finding| !finding
         .message
-        .contains("stale postgres-status-with-lifecycle-timestamps allow entry: table:missing")));
+        .contains("stale postgres-status-with-lifecycle-timestamps allow entry")));
 
     let custom = run_with_config(&root, &config_path("custom-message"));
     assert!(custom.iter().any(|finding| finding
@@ -161,7 +161,5 @@ fn saved_pass_fail_and_stale_allow_fixtures_match_expected_outcomes() {
 
     let stale_dir = fixture_dir("fail-stale-allow");
     let stale = run_with_config(&stale_dir, &stale_dir.join(".no-mistakes.yml"));
-    assert!(stale.iter().any(|finding| finding
-        .message
-        .contains("stale postgres-status-with-lifecycle-timestamps allow entry: table:missing")));
+    assert!(stale.is_empty(), "{stale:#?}");
 }

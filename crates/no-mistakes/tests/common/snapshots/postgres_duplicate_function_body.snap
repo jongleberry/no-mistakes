@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_suppresses_and_stale": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-duplicate-function-body/configs/allow-stale.yml",
+          "import": "postgres-duplicate-function-body",
+          "line": 10,
+          "message": "stale postgres-duplicate-function-body allow entry `function:fn_orders_audit` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- object: function:fn_orders_audit",
+          "target": "function:fn_orders_audit"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -26,14 +36,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "{",
           "target": "function:fn_reject_refunds_update"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-duplicate-function-body allow entry: function:fn_orders_audit",
-          "rule": "postgres-duplicate-function-body",
-          "sourceLine": "{",
-          "target": "function:fn_orders_audit"
         }
       ],
       "warnings": []

@@ -355,6 +355,7 @@ fn remaining_exception_options_check_json_snapshot() {
         "fixture-size",
         "held-client",
         "materialized-view",
+        "no-add-column",
         "relative-imports",
     ]
     .into_iter()

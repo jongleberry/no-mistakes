@@ -403,14 +403,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "hash-selectors.yml": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "hash-selectors.yml",
+          "import": "github-actions-job-timeouts",
+          "line": 12,
+          "message": "stale github-actions-job-timeouts allow entry `src/excluded#hash.tsx#build` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {job: 'src/excluded#hash.tsx#build'}",
+          "target": "src/excluded#hash.tsx#build"
+        }
+      ],
       "warnings": []
     }
   },
@@ -457,6 +467,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "indices.yml",
+          "import": "github-actions-job-timeouts",
+          "line": 8,
+          "message": "stale github-actions-job-timeouts allow entry `src/excluded.yml#build` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {job: 'src/excluded.yml#build'}",
+          "target": "src/excluded.yml#build"
+        },
         {
           "file": "indices.yml",
           "import": "github-actions-job-timeouts",

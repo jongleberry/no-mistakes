@@ -19,11 +19,12 @@ rules:
 ```
 
 Optional `allow` and `auxiliaryConfigs` entries name reasoned exceptions.
-Empty `reason` values and absolute or `..` paths are findings for both. An
-`auxiliaryConfigs` path that is not a tracked tsconfig is a stale finding. A
-missing `allow` path is not a `tsconfig-file-coverage` finding; it is an
-`unused-allow-entry` advisory when `reportUnusedAllowEntries` is `advise`
-(the default) or `report`:
+Empty `reason` values and absolute or `..` paths are findings for both. Unused
+entries are not `tsconfig-file-coverage` findings; they are
+`unused-allow-entry` advisories when `reportUnusedAllowEntries` is `advise`
+(the default) or `report`. An `allow` entry is used only when it exempts an
+uncovered TypeScript file. An `auxiliaryConfigs` entry is used when it names a
+tracked tsconfig in the checked scope:
 
 ```yaml
 rules:
@@ -170,16 +171,17 @@ Next to a tsconfig whose `include` is `["src"]`, neither file is a finding.
 typecheck registration; [`tsconfig-alias-folder-mapping`](tsconfig-alias-folder-mapping.md)
 checks alias targets.
 
-A missing `allow` path is not a finding of this rule. See the
-`unused-allow-entry` note below and
+Unused `allow` and `auxiliaryConfigs` entries use the shared
+`unused-allow-entry` diagnostic rather than a rule-specific stale finding. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
-With `reportUnusedAllowEntries: report` or `advise`, `allow[].path` also
-produce `unused-allow-entry` when the literal path is absent from both the
-request inventory and disk, within the application's configured scope. Remove
-the entry or fix its path. Existing excluded or ignored files and empty glob
-matches stay silent; narrowed runs do not audit paths outside their scope.
-See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
+With `reportUnusedAllowEntries: report` or `advise`, literal `allow[].path`
+and `auxiliaryConfigs[].path` values also produce `unused-allow-entry` when
+the literal path is absent from both the request inventory and disk, within
+the application's configured scope. Remove the entry or fix its path. Existing
+excluded or ignored files and empty glob matches stay silent; narrowed runs do
+not audit paths outside their scope. See
+[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ## Invalid UTF-8
 

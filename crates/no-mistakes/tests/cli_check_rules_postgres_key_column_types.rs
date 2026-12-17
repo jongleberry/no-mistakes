@@ -110,11 +110,12 @@ fn postgres_key_column_types_reports_stale_allow_entries() {
     let root = fixture("fail-stale-allow");
     let output = check(&root, false);
     let body = stdout(&output);
-    assert!(!output.status.success(), "expected failure: {body}");
+    assert!(output.status.success(), "stale-only entries are advisories by default: {body}");
     assert!(
-        body.contains("stale postgres-key-column-types allow entry"),
+        body.contains("unused-allow-entry"),
         "{body}"
     );
+    assert!(body.contains("matched no finding"), "{body}");
 }
 
 #[test]

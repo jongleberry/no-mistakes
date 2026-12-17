@@ -128,23 +128,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "table_shape_allowances": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "shape-allow.yml",
+          "import": "postgres-table-shape",
+          "line": 23,
+          "message": "stale postgres-table-shape allow entry `table:public.unrelated` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'table:public.unrelated', reason: Retain legacy allowance.}",
+          "target": "table:public.unrelated"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "key.sql",
-          "line": 4,
-          "message": "key.sql: stale postgres-table-shape allow entry: table:public.unrelated",
-          "rule": "postgres-table-shape",
-          "sourceLine": "CREATE TABLE public.unrelated (id uuid);",
-          "target": "table:public.unrelated"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]

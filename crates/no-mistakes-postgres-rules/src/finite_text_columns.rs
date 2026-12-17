@@ -34,6 +34,10 @@ impl Options {
     pub fn ignore_table_patterns(&self) -> &[String] {
         &self.ignore_table_patterns
     }
+
+    pub fn allow_entries(&self) -> &[no_mistakes_postgres_engine::AllowEntry] {
+        &self.allow
+    }
 }
 
 fn default_column_types() -> Vec<String> {

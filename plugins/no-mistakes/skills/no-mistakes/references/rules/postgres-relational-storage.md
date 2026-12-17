@@ -194,17 +194,15 @@ shape does not match, the rule reports the identifier and
 `opaqueIds` suppresses only an identifier finding. `opaqueJson` suppresses only
 a JSON finding. A column that is exempt because it is a primary key, foreign
 key, or identity column is not an identifier finding, so an exception on it is
-stale. An exception that names a missing column, or a column that would not be
-reported, is stale:
+unused. An exception that names a missing column, or a column that would not be
+reported, is unused too.
 
-`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases> entry: <object>`
-
-The stale finding is on line 1 and its `target` is the object. A custom
-`message` does not replace it. When both `opaqueIds` and a valid alias name the
-same identifier, both are used and the finding is suppressed once. When
-`opaqueIds` covers the column and the alias shape does not match, the
-identifier stays suppressed, the mismatch is not reported, and the alias entry
-is stale.
+Unused entries are `unused-allow-entry` diagnostics on their configuration
+entries under the shared `reportUnusedAllowEntries` policy. A custom `message`
+does not replace them. When both `opaqueIds` and a valid alias name the same
+identifier, both are used and the finding is suppressed once. When `opaqueIds`
+covers the column and the alias shape does not match, the identifier stays
+suppressed, the mismatch is not reported, and the alias entry is unused.
 
 ## Counterexample
 
@@ -282,8 +280,8 @@ suppresses findings anchored to that migration.
 `opaqueIds`, `opaqueJson`, and `aliases` default to empty lists. Each entry
 needs an exact `column:<table>.<column>` object and a nonempty `reason`.
 Duplicate entries, objects that are not `column:<table>.<column>`, empty
-reasons, and non-scalar type names are configuration errors. Unused entries are
-reported as stale so exceptions stay current.
+reasons, and non-scalar type names are configuration errors. Unused entries use
+the shared `unused-allow-entry` diagnostic so exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.

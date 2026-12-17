@@ -299,7 +299,12 @@ fn test_timeout_literals_file_disable_checks_shared_header_before_allow() {
         &root, &config, files, &sources, false,
     )
     .unwrap();
-    assert!(findings.is_empty(), "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.rule == "unused-allow-entry"),
+        "{findings:?}"
+    );
     let work = observer.snapshot().work;
     assert_eq!(work.get("suppression.header_builds"), Some(&1));
     assert_eq!(work.get("suppression.line_index_builds"), None);

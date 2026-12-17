@@ -2,7 +2,7 @@ use no_mistakes::codebase::rules::run_filesystem_rules;
 use std::path::Path;
 
 #[test]
-fn prepared_required_comments_dispatch_preserves_findings_and_stale_allow() {
+fn prepared_required_comments_dispatch_preserves_findings_and_unused_allow_audit() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-required-comments/fixture");
     let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -17,11 +17,10 @@ fn prepared_required_comments_dispatch_preserves_findings_and_stale_allow() {
     let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "postgres-required-comments"
+            finding.rule == "unused-allow-entry"
+                && finding.import.as_deref() == Some("postgres-required-comments")
                 && finding.target.as_deref() == Some("table:missing")
-                && finding
-                    .message
-                    .contains("stale postgres-required-comments allow entry: table:missing")
+                && finding.message.contains("matched no finding")
         }),
         "{stale:?}"
     );

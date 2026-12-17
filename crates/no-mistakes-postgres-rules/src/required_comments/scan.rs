@@ -114,7 +114,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(&compiled.schema_catalog_path, findings);
+        .apply_objects(findings);
     sort_findings(&mut findings);
     Evaluation {
         deferred,

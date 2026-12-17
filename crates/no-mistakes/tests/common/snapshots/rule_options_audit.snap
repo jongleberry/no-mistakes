@@ -579,23 +579,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "timeout-literals-stale-allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "github-actions-test-timeout-literals",
+          "line": 5,
+          "message": "stale github-actions-test-timeout-literals allow entry `.github/workflows/ci.test.mts#absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allow: [{file: .github/workflows/ci.test.mts, text: absent, reason: audit}]",
+          "target": ".github/workflows/ci.test.mts#absent"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": ".github/workflows/ci.test.mts",
-          "line": 1,
-          "message": "stale github-actions-test-timeout-literals allow entry `.github/workflows/ci.test.mts#absent`",
-          "rule": "github-actions-test-timeout-literals",
-          "sourceLine": "const value = 1;",
-          "target": ".github/workflows/ci.test.mts#absent"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

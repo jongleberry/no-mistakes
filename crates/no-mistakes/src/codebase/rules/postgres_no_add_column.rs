@@ -5,9 +5,16 @@ pub(crate) use no_mistakes_postgres_rules::no_add_column::{
     compile_options, CompiledOptions, RuleOptions as Options,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::no_add_column::RULE_ID;
+
+struct ApplicationOptions {
+    compiled: CompiledOptions,
+    audit: super::allow_audit::AllowAudit,
+    first_occurrence: Vec<bool>,
+}
 
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule);
 
@@ -52,7 +59,25 @@ pub(crate) fn check_with_files_sources_and_facts(
                     )
                 }),
             );
-            Ok(compiled)
+            let audit = super::allow_audit::AllowAudit::new(
+                root,
+                config,
+                rule,
+                Some(sources),
+                "allowedMigrations",
+                compiled.allowed_migrations.len(),
+            );
+            let mut seen = BTreeSet::new();
+            let first_occurrence = compiled
+                .allowed_migrations
+                .iter()
+                .map(|migration| seen.insert(migration.clone()))
+                .collect();
+            Ok(ApplicationOptions {
+                compiled,
+                audit,
+                first_occurrence,
+            })
         },
         scan,
     )
@@ -60,19 +85,36 @@ pub(crate) fn check_with_files_sources_and_facts(
 
 fn scan(
     root: &Path,
-    opts: &CompiledOptions,
+    opts: &ApplicationOptions,
     files: &[PathBuf],
     _sources: &SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    let prepared = collect_prepared_schema_facts(root, files, &opts.schema, facts)
+    let prepared = collect_prepared_schema_facts(root, files, &opts.compiled.schema, facts)
         .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
+    let checked = prepared
+        .iter()
+        .filter(|file| file.unanalyzable_statements.is_empty())
+        .map(|file| crate::codebase::ts_source::relative_slash_path(root, &file.path))
+        .collect::<BTreeSet<_>>();
+    let compiled = &opts.compiled;
     let mut findings = no_mistakes_postgres_rules::no_add_column::evaluate(
         root,
         &prepared,
-        &opts.allowed_migrations,
+        &compiled.allowed_migrations,
+        &opts.audit.usage,
     );
-    findings.extend(opts.missing.iter().cloned());
+    findings.extend(opts.audit.finish(
+        |index| {
+            opts.first_occurrence[index] && checked.contains(&compiled.allowed_migrations[index].path)
+        },
+        |index| {
+            no_mistakes_postgres_rules::no_add_column::allowed_migration_target(
+                &compiled.allowed_migrations[index],
+            )
+        },
+    ));
+    findings.extend(compiled.missing.iter().cloned());
     Ok(findings)
 }
 

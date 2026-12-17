@@ -1,4 +1,4 @@
-use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding};
+use super::{table_key, AllowList, CatalogObjectRef, RuleFinding};
 
 impl AllowList {
     pub fn matching_entries<'a, const N: usize>(
@@ -37,35 +37,25 @@ impl AllowList {
         self.ambiguous_columns[index]
     }
 
-    pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
-        self.apply_with(
-            catalog_path,
-            findings,
-            |finding| finding,
-            |finding| finding,
-            &[],
-        )
+    pub fn apply(self, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
+        self.apply_with(findings, |finding| finding, &[])
     }
 
     pub fn apply_with<T>(
         self,
-        catalog_path: &str,
         mut findings: Vec<T>,
         finding: impl Fn(&T) -> &RuleFinding,
-        wrap: impl Fn(RuleFinding) -> T,
-        consumed: &[usize],
+        inconclusive: &[usize],
     ) -> Vec<T> {
-        let mut used = vec![false; self.entries.len()];
-        for &index in consumed {
-            used[index] = true;
+        for &index in inconclusive {
+            self.usage.inconclusive(index);
         }
         findings.retain(|finding_value| {
             let Some(target) = finding(finding_value).target.as_deref() else {
                 return true;
             };
-            !mark_used(&mut used, self.matching_entries([target]))
+            !self.usage.suppress(self.matching_entries([target]))
         });
-        findings.extend(self.unused_findings(catalog_path, &used).map(wrap));
         findings
     }
 
@@ -94,59 +84,26 @@ impl AllowList {
             })
     }
 
-    pub fn apply_objects(
-        self,
-        catalog_path: &str,
-        findings: Vec<(CatalogObjectRef, RuleFinding)>,
-    ) -> Vec<RuleFinding> {
-        self.apply_objects_with_deferred(catalog_path, findings, &[])
+    pub fn apply_objects(self, findings: Vec<(CatalogObjectRef, RuleFinding)>) -> Vec<RuleFinding> {
+        self.apply_objects_with_deferred(findings, &[])
     }
 
     pub fn apply_objects_with_deferred(
         self,
-        catalog_path: &str,
         findings: Vec<(CatalogObjectRef, RuleFinding)>,
         deferred: &[CatalogObjectRef],
     ) -> Vec<RuleFinding> {
-        let mut used = vec![false; self.entries.len()];
-        if self.audit_unused && !used.is_empty() {
-            for object in deferred {
-                mark_used(&mut used, self.matching_objects([object]));
-            }
+        for object in deferred {
+            self.usage
+                .mark_inconclusive(self.matching_objects([object]));
         }
-        let mut findings: Vec<_> = findings
+        let findings: Vec<_> = findings
             .into_iter()
             .filter_map(|(object, finding)| {
-                (!mark_used(&mut used, self.matching_objects([&object]))).then_some(finding)
+                (!self.usage.suppress(self.matching_objects([&object]))).then_some(finding)
             })
             .collect();
-        findings.extend(self.unused_findings(catalog_path, &used));
         findings
-    }
-
-    fn unused_findings<'a>(
-        &'a self,
-        catalog_path: &str,
-        used: &'a [bool],
-    ) -> impl Iterator<Item = RuleFinding> + 'a {
-        let path = slash_normalize(catalog_path);
-        self.entries
-            .iter()
-            .zip(used)
-            .filter(|(_, used)| self.audit_unused && !**used)
-            .map(move |(entry, _)| RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: self.rule_id.clone(),
-                file: path.clone(),
-                line: 1,
-                message: format!(
-                    "{path}: stale {} allow entry: {}",
-                    self.rule_id, entry.object
-                ),
-                import: None,
-                target: Some(entry.object.clone()),
-            })
     }
 }
 

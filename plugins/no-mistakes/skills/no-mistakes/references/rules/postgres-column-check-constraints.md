@@ -211,7 +211,8 @@ required constraint and remove the exception.
 in the rule's options. The table portion follows PostgreSQL identifier quoting
 rules. Spell the full column name as it appears in the catalog, including case
 and dots, and provide a nonempty `reason`. Duplicate entries and empty reasons are configuration
-errors; unused entries are reported as stale so exceptions stay current.
+errors; unused entries use the shared `unused-allow-entry` diagnostic so
+exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,
 and `no-mistakes-disable-next-line` for this rule. Line directives apply to the

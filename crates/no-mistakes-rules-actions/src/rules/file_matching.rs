@@ -1,6 +1,6 @@
 use anyhow::Result;
 use globset::GlobSet;
-use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::paths::{normalize_path, relative_slash_path};
 use no_mistakes_rule_kernel::validate_options::compile_globs;
 use std::path::{Path, PathBuf};
 
@@ -30,6 +30,12 @@ impl<'a> FileMatcher<'a> {
                 .iter()
                 .filter(|target_root| *target_root != self.root && path.starts_with(target_root))
                 .any(|target_root| self.globs.is_match(relative_slash_path(target_root, path)))
+    }
+
+    pub fn is_match_repo_relative(&self, path: &str) -> bool {
+        let resolved =
+            no_mistakes_invocation::RepoPath::resolve_native_path(self.root, Path::new(path));
+        self.is_match(&normalize_path(&resolved))
     }
 
     pub fn select(&self, files: &[PathBuf]) -> Vec<PathBuf> {

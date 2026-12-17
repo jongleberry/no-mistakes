@@ -112,13 +112,12 @@ fn limits_keys_aggregates_and_limited_target_subqueries_are_bounded() {
 
 #[test]
 fn an_allow_entry_that_suppresses_nothing_is_stale() {
-    let found = findings("stale-allow.yml");
-    assert_eq!(
-        found,
-        [("schema.json".to_string(), 1, "table:accounts".to_string())]
-    );
-    let body = String::from_utf8_lossy(&check("stale-allow.yml").stdout).into_owned();
-    assert!(body.contains("stale postgres-bounded-statements allow entry: table:accounts"));
+    assert_eq!(findings("stale-allow.yml"), []);
+    let output = check("stale-allow.yml");
+    assert!(output.status.success());
+    let body = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert!(body.contains("unused-allow-entry"), "{body}");
+    assert!(body.contains("matched no finding"), "{body}");
 }
 
 #[test]

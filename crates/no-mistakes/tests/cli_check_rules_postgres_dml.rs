@@ -90,10 +90,9 @@ fn postgres_required_predicates_flags_stale_allow() {
     let out = check_json(&root);
     let body = stdout(&out);
     assert!(!out.status.success(), "{body}");
-    assert!(
-        body.contains("stale postgres-required-predicates allow entry: table:missing"),
-        "{body}"
-    );
+    assert!(body.contains("unused-allow-entry"), "{body}");
+    assert!(body.contains("matched no finding"), "{body}");
+    assert!(body.contains("postgres-required-predicates"), "{body}");
 }
 
 #[test]

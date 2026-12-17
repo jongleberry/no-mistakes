@@ -276,14 +276,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 1,
-          "message": "allowedIndexes entry order_totals.order_totals_id_idx could not be verified because catalog analysis was incomplete.",
-          "rule": "postgres-redundant-index",
-          "sourceLine": "{",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "schema.json",
           "line": 183,
           "message": "order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",
           "rule": "postgres-redundant-index",

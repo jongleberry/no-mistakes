@@ -2,7 +2,6 @@ use super::yaml::{finding, timeout_minutes};
 use super::CompiledOptions;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
-use std::collections::BTreeSet;
 
 pub fn check_parsed(
     rel: &str,
@@ -14,7 +13,6 @@ pub fn check_parsed(
         return Vec::new();
     };
     let mut findings = Vec::new();
-    let mut used_allow = BTreeSet::new();
     let job_lines = crate::job_lines::collect(source);
     for (key, job) in jobs {
         let Some(job_id) = key.as_str() else {
@@ -26,26 +24,7 @@ pub fn check_parsed(
         if job.contains_key(Value::String("uses".to_string())) {
             continue;
         }
-        findings.extend(check_job(
-            rel,
-            source,
-            job_id,
-            job,
-            opts,
-            &mut used_allow,
-            &job_lines,
-        ));
-    }
-    for allowed in opts.allow.keys() {
-        if used_allow.contains(allowed) || !allowed.starts_with(&format!("{rel}#")) {
-            continue;
-        }
-        findings.push(finding(
-            rel,
-            1,
-            format!("stale github-actions-job-timeouts allow entry `{allowed}`"),
-            allowed,
-        ));
+        findings.extend(check_job(rel, source, job_id, job, opts, &job_lines));
     }
     findings
 }
@@ -56,7 +35,6 @@ fn check_job(
     job_id: &str,
     job: &serde_yaml::Mapping,
     opts: &CompiledOptions,
-    used_allow: &mut BTreeSet<String>,
     job_lines: &crate::job_lines::Locations,
 ) -> Vec<RuleFinding> {
     let allow_key = format!("{rel}#{job_id}");
@@ -77,7 +55,7 @@ fn check_job(
             job_id,
         )];
     };
-    let mut findings = cap_findings(rel, line, job_id, minutes, &allow_key, opts, used_allow);
+    let mut findings = cap_findings(rel, line, job_id, minutes, &allow_key, opts);
     if opts.reject_step_exceeding_job {
         findings.extend(super::step_comparison::findings(
             rel,
@@ -101,7 +79,6 @@ fn cap_findings(
     minutes: u64,
     allow_key: &str,
     opts: &CompiledOptions,
-    used_allow: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     let Some(cap) = opts.max_minutes else {
         return Vec::new();
@@ -110,7 +87,11 @@ fn cap_findings(
         return Vec::new();
     }
     if let Some(allowed) = opts.allow.get(allow_key) {
-        used_allow.insert(allow_key.to_string());
+        for (index, entry) in opts.allow_entries.iter().enumerate() {
+            if entry == allow_key {
+                opts.usage.mark(index);
+            }
+        }
         if allowed.is_none_or(|max| minutes <= max) {
             return Vec::new();
         }

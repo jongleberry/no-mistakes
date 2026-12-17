@@ -4,8 +4,11 @@ use anyhow::Result;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+mod compile;
 mod lists;
 mod scan;
+
+use compile::compile_options;
 
 pub const RULE_ID: &str = "tsconfig-file-coverage";
 pub(super) const DEFAULT_AUXILIARY_BASENAME: &str = "tsconfig.dependency-cruiser.json";
@@ -41,7 +44,9 @@ pub(crate) struct CompiledAuxiliary {
 
 pub(crate) struct CompiledOptions {
     pub(super) allow: Vec<ReasonedPath>,
+    pub(super) allow_indices: Vec<usize>,
     pub(super) auxiliary: Vec<CompiledAuxiliary>,
+    pub(super) auxiliary_indices: Vec<usize>,
     pub(super) invalid: Vec<(String, String)>,
 }
 
@@ -68,100 +73,84 @@ pub(crate) fn check_with_files_and_sources(
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let compiled = compile_options(&opts);
-        findings.extend(super::allow_audit::missing_file_findings(
+        let audit = super::allow_audit::AllowAudit::new_files(
             root,
             config,
             rule,
-            sources,
+            Some(sources),
             "allow",
-            opts.allow.iter().map(|entry| {
-                (
-                    normalize_rel(&entry.path).unwrap_or_default(),
-                    entry.path.clone(),
-                )
-            }),
-        ));
+            opts.allow.len(),
+        );
+        let auxiliary_audit = super::allow_audit::AllowAudit::new_files(
+            root,
+            config,
+            rule,
+            Some(sources),
+            "auxiliaryConfigs",
+            opts.auxiliary_configs.len(),
+        );
         let candidates =
             super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-        findings.extend(scan::scan(root, &compiled, all_files, &candidates, sources));
+        let selected_paths = candidates
+            .iter()
+            .map(|path| crate::codebase::ts_source::relative_slash_path(root, path))
+            .collect::<std::collections::BTreeSet<_>>();
+        findings.extend(scan::scan(
+            root,
+            &compiled,
+            all_files,
+            &candidates,
+            sources,
+            &audit.usage,
+            &auxiliary_audit.usage,
+        ));
+        findings.extend(audit.finish_files(
+            |index| {
+                compiled
+                    .allow_indices
+                    .iter()
+                    .position(|source| *source == index)
+                    .is_some_and(|compiled_index| {
+                        !compiled.allow[compiled_index].reason.trim().is_empty()
+                            && selected_paths.contains(&compiled.allow[compiled_index].path)
+                    })
+            },
+            |index| {
+                compiled
+                    .allow_indices
+                    .iter()
+                    .position(|source| *source == index)
+                    .map_or_else(String::new, |compiled_index| {
+                        compiled.allow[compiled_index].path.clone()
+                    })
+            },
+            |index| opts.allow[index].path.clone(),
+        ));
+        findings.extend(auxiliary_audit.finish_files(
+            |index| {
+                compiled
+                    .auxiliary_indices
+                    .iter()
+                    .position(|source| *source == index)
+                    .is_some_and(|compiled_index| {
+                        !compiled.auxiliary[compiled_index].reason.trim().is_empty()
+                            && selected_paths.contains(&compiled.auxiliary[compiled_index].path)
+                    })
+            },
+            |index| {
+                compiled
+                    .auxiliary_indices
+                    .iter()
+                    .position(|source| *source == index)
+                    .map_or_else(String::new, |compiled_index| {
+                        compiled.auxiliary[compiled_index].path.clone()
+                    })
+            },
+            |index| opts.auxiliary_configs[index].path.clone(),
+        ));
     }
     super::sort_findings(&mut findings);
     Ok(findings)
-}
-
-fn compile_options(opts: &Options) -> CompiledOptions {
-    let default_basename = opts
-        .required_basename
-        .as_deref()
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .unwrap_or(DEFAULT_AUXILIARY_BASENAME);
-    let mut invalid = Vec::new();
-    let allow = opts
-        .allow
-        .iter()
-        .filter_map(|entry| compiled_reasoned("allow", entry, &mut invalid))
-        .collect();
-    let auxiliary = opts
-        .auxiliary_configs
-        .iter()
-        .filter_map(|entry| {
-            let path = compiled_path("auxiliaryConfigs", &entry.path, &mut invalid)?;
-            Some(CompiledAuxiliary {
-                path,
-                reason: entry.reason.clone(),
-                required_basename: entry
-                    .required_basename
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or(default_basename)
-                    .to_string(),
-            })
-        })
-        .collect();
-    CompiledOptions {
-        allow,
-        auxiliary,
-        invalid,
-    }
-}
-
-fn compiled_reasoned(
-    kind: &str,
-    entry: &ReasonedPath,
-    invalid: &mut Vec<(String, String)>,
-) -> Option<ReasonedPath> {
-    Some(ReasonedPath {
-        path: compiled_path(kind, &entry.path, invalid)?,
-        reason: entry.reason.clone(),
-    })
-}
-
-fn compiled_path(kind: &str, path: &str, invalid: &mut Vec<(String, String)>) -> Option<String> {
-    match normalize_rel(path) {
-        Some(normalized) => Some(normalized),
-        None => {
-            invalid.push((kind.to_string(), path.to_string()));
-            None
-        }
-    }
-}
-
-pub(super) fn normalize_rel(path: &str) -> Option<String> {
-    let normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path));
-    if crate::codebase::ts_source::is_portably_absolute_path(Path::new(path)) {
-        return None;
-    }
-    let mut parts = Vec::new();
-    for part in normalized.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => return None,
-            part => parts.push(part),
-        }
-    }
-    Some(parts.join("/"))
 }
 
 pub(super) fn finding(file: &str, message: String) -> RuleFinding {

@@ -40,46 +40,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "array_allowances": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-array-columns allow entry: column:public.accounts.id",
-          "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },
   "array_element_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/98_bare_catalog.sql",
-          "line": 2,
-          "message": "migrations/98_bare_catalog.sql: stale postgres-array-columns allow entry: column:audit.accounts.states",
-          "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
-          "target": "column:audit.accounts.states"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -124,54 +106,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "array_spellings": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/100_array_spellings.sql",
-          "line": 2,
-          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.id",
-          "rule": "postgres-array-columns",
-          "sourceLine": "id uuid PRIMARY KEY,",
-          "target": "column:audit.events.id"
-        },
-        {
-          "file": "migrations/100_array_spellings.sql",
-          "line": 4,
-          "message": "migrations/100_array_spellings.sql: stale postgres-array-columns allow entry: column:audit.events.history",
-          "rule": "postgres-array-columns",
-          "sourceLine": "history audit.event_state[][],",
-          "target": "column:audit.events.history"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/100_array_spellings.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },
   "array_unrelated": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-array-columns allow entry: column:public.accounts.id",
-          "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -766,70 +722,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unknown_primary_storage": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "storage_pk.yml",
+          "import": "postgres-relational-storage",
+          "line": 8,
+          "message": "stale postgres-relational-storage aliases entry `column:accounts.id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "aliases: [{object: 'column:accounts.id', reason: 'Imported alias'}]",
+          "target": "column:accounts.id"
+        },
+        {
+          "file": "storage_pk.yml",
+          "import": "postgres-relational-storage",
+          "line": 9,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:accounts.id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "opaqueIds: [{object: 'column:accounts.id', reason: 'External identifier'}]",
+          "target": "column:accounts.id"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/140_unknown_pk.sql",
-          "line": 1,
-          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage aliases entry: column:accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
-          "target": "column:accounts.id"
-        },
-        {
-          "file": "migrations/140_unknown_pk.sql",
-          "line": 1,
-          "message": "migrations/140_unknown_pk.sql: stale postgres-relational-storage opaqueIds entry: column:accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE public.accounts (id external_id PRIMARY KEY);",
-          "target": "column:accounts.id"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/140_unknown_pk.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },
   "unrelated_type_allowances": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "unrelated_type_allowances.yml",
+          "import": "postgres-key-column-types",
+          "line": 8,
+          "message": "stale postgres-key-column-types allow entry `constraint:public.accounts.accounts_pkey` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allow: [{object: 'constraint:public.accounts.accounts_pkey', reason: 'Former external key'}]",
+          "target": "constraint:public.accounts.accounts_pkey"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "import": "postgres-relational-storage",
+          "line": 13,
+          "message": "stale postgres-relational-storage opaqueIds entry `column:public.accounts.id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former opaque identifier'}",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "import": "postgres-relational-storage",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueJson entry `column:public.accounts.id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former payload'}",
+          "target": "column:public.accounts.id"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-key-column-types allow entry: constraint:public.accounts.accounts_pkey",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "constraint:public.accounts.accounts_pkey"
-        },
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-relational-storage opaqueIds entry: column:public.accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
-        },
-        {
-          "file": "migrations/90_unresolved_non_key.sql",
-          "line": 1,
-          "message": "migrations/90_unresolved_non_key.sql: stale postgres-relational-storage opaqueJson entry: column:public.accounts.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
-          "target": "column:public.accounts.id"
-        }
-      ],
+      "rules": [],
       "warnings": [
         "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]

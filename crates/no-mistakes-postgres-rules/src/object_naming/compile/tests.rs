@@ -264,15 +264,12 @@ fn rule_id_is_stable() {
 }
 
 #[test]
-fn proposed_config_compiles_and_stale_allow_is_reported() {
+fn proposed_config_compiles_without_a_legacy_stale_reporter() {
     let messages = crate::object_naming::tests::messages(
         crate::object_naming::tests::PROPOSED,
         serde_json::json!({}),
     );
-    assert_eq!(
-        messages,
-        vec!["schema.json: stale postgres-object-naming allow entry: table:legacy_cfg_values"]
-    );
+    assert!(messages.is_empty(), "{messages:#?}");
 }
 
 fn expect_err(yaml: &str, snippet: &str) {

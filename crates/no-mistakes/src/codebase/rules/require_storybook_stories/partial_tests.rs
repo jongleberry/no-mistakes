@@ -96,13 +96,11 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
         "{selected}"
     );
     let findings = selected["rules"].as_array().unwrap();
+    let advisories = selected["advisories"].as_array().unwrap();
     assert!(
-        findings.iter().any(|finding| {
-            finding["target"] == "components/Good.tsx#Missing"
-                && finding["message"]
-                    .as_str()
-                    .unwrap()
-                    .contains("does not match")
+        advisories.iter().any(|finding| {
+            finding["rule"] == "unused-allow-entry"
+                && finding["target"] == "components/Good.tsx#Missing"
         }),
         "{selected}"
     );
@@ -119,6 +117,7 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
     assert!(
         !findings
             .iter()
+            .chain(advisories)
             .any(|finding| { finding["target"] == "components/Broken.tsx#Broken" }),
         "{selected}"
     );
@@ -129,4 +128,8 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
         "{catalog}"
     );
     assert!(catalog["rules"].as_array().unwrap().is_empty(), "{catalog}");
+    assert!(
+        catalog["advisories"].as_array().unwrap().is_empty(),
+        "{catalog}"
+    );
 }

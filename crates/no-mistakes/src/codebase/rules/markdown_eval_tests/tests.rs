@@ -89,5 +89,5 @@ fn scan_reports_eval_findings_suppresses_allowed_and_flags_stale_allow_entries()
     assert_eq!(stale_findings.len(), 1, "{stale_findings:?}");
     assert!(stale_findings[0]
         .message
-        .contains("stale markdown-eval-tests allowlist entry"));
+        .contains("stale markdown-eval-tests allow entry"));
 }

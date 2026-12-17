@@ -1,6 +1,8 @@
+pub(crate) use crate::resolve::resolve_gate_project_against_tracked;
+pub use crate::resolve::resolve_gate_projects_against_tracked;
 use crate::{command_scan, is_tsconfig_path, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::{allow_usage::AllowUsage, finding::RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -11,95 +13,73 @@ pub struct Options {
     pub allow_projects: BTreeMap<String, String>,
 }
 
+/// Typecheck registrations a tsconfig can hold: CI workflow, local check command,
+/// or a reasoned non-enforcing opt-out.
+pub struct GateRegistrations<'a> {
+    pub ci_projects: &'a BTreeSet<String>,
+    pub local_projects: &'a BTreeSet<String>,
+    pub non_enforcing: &'a BTreeSet<String>,
+}
+
 #[doc(hidden)]
 pub fn scan_application(
     opts: &Options,
     tracked: &BTreeSet<String>,
     candidates: &BTreeSet<String>,
-    ci_projects: &BTreeSet<String>,
-    local_projects: &BTreeSet<String>,
-    non_enforcing: &BTreeSet<String>,
+    registrations: GateRegistrations<'_>,
     config_file: &str,
+    usage: &AllowUsage,
 ) -> Vec<RuleFinding> {
-    let ci_projects = resolve_gate_projects_against_tracked(ci_projects, tracked);
-    let local_projects = resolve_gate_projects_against_tracked(local_projects, tracked);
-    let (allowlist, mut findings) = validate_allowlist(opts, tracked, config_file);
+    let ci_projects = resolve_gate_projects_against_tracked(registrations.ci_projects, tracked);
+    let local_projects =
+        resolve_gate_projects_against_tracked(registrations.local_projects, tracked);
+    let (allowlist, mut findings) = validate_allowlist(opts, tracked, config_file, usage);
     for project in candidates {
-        if allowlist.contains(project) {
-            continue;
-        }
-        if non_enforcing.contains(project) {
-            findings.push(project_finding(
-                project,
-                format!(
-                    "{project}: effective compilerOptions.noCheck is true, so tsc cannot enforce ordinary type errors; remove or disable noCheck, or add a reasoned allowProjects entry"
-                ),
+        let mut messages = Vec::new();
+        if registrations.non_enforcing.contains(project) {
+            messages.push(format!(
+                "{project}: effective compilerOptions.noCheck is true, so tsc cannot enforce ordinary type errors; remove or disable noCheck, or add a reasoned allowProjects entry"
             ));
-            continue;
-        }
-        if !ci_projects.contains(project) {
-            findings.push(project_finding(
-                project,
-                format!(
+        } else {
+            if !ci_projects.contains(project) {
+                messages.push(format!(
                     "{project}: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project {project}` command to a configured workflow, or add a reasoned `allowProjects` entry"
-                ),
-            ));
-        }
-        if !local_projects.contains(project) {
-            findings.push(project_finding(
-                project,
-                format!(
+                ));
+            }
+            if !local_projects.contains(project) {
+                messages.push(format!(
                     "{project}: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project {project}`, or add a reasoned `allowProjects` entry"
-                ),
-            ));
+                ));
+            }
         }
+        if messages.is_empty() {
+            continue;
+        }
+        if let Some(indices) = allowlist.get(project) {
+            for index in indices {
+                usage.mark(*index);
+            }
+            continue;
+        }
+        findings.extend(
+            messages
+                .into_iter()
+                .map(|message| project_finding(project, message)),
+        );
     }
     findings
-}
-
-/// Resolve the directory form accepted by `tsc --project` only when the
-/// request's tracked tsconfig inventory proves that interpretation. This keeps
-/// static command parsing path-only while correctly handling directories such
-/// as `app.json` that a filename-suffix heuristic would misclassify.
-#[doc(hidden)]
-pub fn resolve_gate_projects_against_tracked(
-    gate_projects: &BTreeSet<String>,
-    tracked: &BTreeSet<String>,
-) -> BTreeSet<String> {
-    gate_projects
-        .iter()
-        .map(|project| resolve_gate_project_against_tracked(project, tracked))
-        .collect()
-}
-
-pub(super) fn resolve_gate_project_against_tracked(
-    project: &str,
-    tracked: &BTreeSet<String>,
-) -> String {
-    if tracked.contains(project) {
-        return project.to_string();
-    }
-    let directory_config = if project == "." {
-        "tsconfig.json".to_string()
-    } else {
-        format!("{project}/tsconfig.json")
-    };
-    if tracked.contains(&directory_config) {
-        directory_config
-    } else {
-        project.to_string()
-    }
 }
 
 fn validate_allowlist(
     opts: &Options,
     tracked: &BTreeSet<String>,
     config_file: &str,
-) -> (BTreeSet<String>, Vec<RuleFinding>) {
+    usage: &AllowUsage,
+) -> (BTreeMap<String, Vec<usize>>, Vec<RuleFinding>) {
     let mut normalized = BTreeMap::<String, String>::new();
-    let mut accepted = BTreeSet::new();
+    let mut accepted = BTreeMap::new();
     let mut findings = Vec::new();
-    for (raw_path, reason) in &opts.allow_projects {
+    for (index, (raw_path, reason)) in opts.allow_projects.iter().enumerate() {
         let Some(path) = command_scan::normalize_repo_relative(raw_path) else {
             findings.push(config_finding(
                 config_file,
@@ -127,6 +107,7 @@ fn validate_allowlist(
             continue;
         }
         if let Some(first) = normalized.insert(path.clone(), raw_path.clone()) {
+            usage.inconclusive(index);
             findings.push(config_finding(
                 config_file,
                 raw_path,
@@ -136,17 +117,9 @@ fn validate_allowlist(
             ));
             continue;
         }
-        if !tracked.contains(&path) {
-            findings.push(config_finding(
-                config_file,
-                raw_path,
-                format!(
-                    "stale allowProjects entry `{raw_path}` does not name a tracked tsconfig; remove it"
-                ),
-            ));
-            continue;
+        if tracked.contains(&path) {
+            accepted.entry(path).or_insert_with(Vec::new).push(index);
         }
-        accepted.insert(path);
     }
     (accepted, findings)
 }

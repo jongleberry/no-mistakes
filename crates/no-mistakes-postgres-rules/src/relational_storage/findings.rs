@@ -1,6 +1,6 @@
 use super::{
     compile::Compiled,
-    text::{mismatch_text, policy_text, stale_message},
+    text::{mismatch_text, policy_text},
     types::Policy,
     RULE_ID,
 };
@@ -33,33 +33,12 @@ pub(super) fn alias_findings(
     shaped: &BTreeSet<String>,
     unresolved: &BTreeSet<String>,
     path: &str,
-    audit_allowances: bool,
 ) -> Vec<RuleFinding> {
     compiled
         .aliases
         .iter()
         .filter(|object| !shaped.contains(*object) && !unresolved.contains(*object))
-        .filter_map(|object| alias_finding(compiled, raw, path, object, audit_allowances))
-        .collect()
-}
-
-pub(super) fn stale_entries(
-    list: &str,
-    entries: &[String],
-    raw: &BTreeMap<String, RawColumn>,
-    unresolved: &BTreeSet<String>,
-    matches: impl Fn(&Policy) -> bool,
-    path: &str,
-) -> Vec<RuleFinding> {
-    entries
-        .iter()
-        .filter(|object| {
-            !unresolved.contains(*object)
-                && !raw
-                    .get(*object)
-                    .is_some_and(|column| matches(&column.policy))
-        })
-        .map(|object| stale_finding(path, list, object))
+        .filter_map(|object| alias_finding(compiled, raw, path, object))
         .collect()
 }
 
@@ -93,14 +72,13 @@ fn alias_finding(
     raw: &BTreeMap<String, RawColumn>,
     path: &str,
     object: &str,
-    audit_allowances: bool,
 ) -> Option<RuleFinding> {
     let still_reported = raw.get(object).is_some_and(|column| {
         matches!(column.policy, Policy::Identifier(_))
             && !compiled.opaque_ids.iter().any(|entry| entry == object)
     });
     if !still_reported {
-        return audit_allowances.then(|| stale_finding(path, "aliases", object));
+        return None;
     }
     let column = &raw[object];
     let mut finding = catalog_finding(
@@ -111,19 +89,6 @@ fn alias_finding(
     );
     finding.line = column.line;
     Some(finding)
-}
-
-fn stale_finding(path: &str, list: &str, object: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: path.to_string(),
-        line: 1,
-        message: stale_message(path, list, object),
-        import: None,
-        target: Some(object.to_string()),
-    }
 }
 
 fn column_ref(table: &str, column: &str) -> CatalogObjectRef {

@@ -7,6 +7,7 @@ pub struct FileCoverage<'a> {
     allowance: usize,
     missed: Vec<u32>,
     excused: Vec<u32>,
+    allowance_used: bool,
 }
 
 impl<'a> FileCoverage<'a> {
@@ -17,17 +18,27 @@ impl<'a> FileCoverage<'a> {
         missed: Vec<u32>,
         excused: Vec<u32>,
     ) -> Self {
+        let allowance_used = allowance > 0 && !missed.is_empty() && missed.len() <= allowance;
         Self {
             file,
             covered,
             allowance,
             missed,
             excused,
+            allowance_used,
         }
     }
 }
 
 impl FileCoverage<'_> {
+    pub fn file(&self) -> &str {
+        self.file
+    }
+
+    pub fn allowance_used(&self) -> bool {
+        self.allowance_used
+    }
+
     fn misses(&self, raw: bool) -> usize {
         let count = self.missed.len() + if raw { self.excused.len() } else { 0 };
         if count <= self.allowance {

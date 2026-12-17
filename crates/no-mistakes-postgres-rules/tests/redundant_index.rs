@@ -76,7 +76,7 @@ fn load_scenario_dir(scenario: &str) -> (PathBuf, Vec<SqlSchemaFileFacts>) {
 fn evaluates_saved_prefix_dropped_case_variant_and_repeated_definition_fixtures() {
     let (root, facts) = load_scenario_dir("fail");
     let refs: Vec<_> = facts.iter().collect();
-    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default());
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, redundant_index::RULE_ID);
     assert_eq!(
@@ -86,13 +86,11 @@ fn evaluates_saved_prefix_dropped_case_variant_and_repeated_definition_fixtures(
 
     let (root, facts) = load_scenario_dir("dropped");
     let refs: Vec<_> = facts.iter().collect();
-    assert!(
-        redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false).is_empty()
-    );
+    assert!(redundant_index::evaluate(&root, &refs, &FsSources, &Options::default()).is_empty());
 
     let (root, facts) = load_scenario_dir("case-variant-tables");
     let refs: Vec<_> = facts.iter().collect();
-    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default());
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(
         findings[0].target.as_deref(),
@@ -103,7 +101,7 @@ fn evaluates_saved_prefix_dropped_case_variant_and_repeated_definition_fixtures(
     let (root, facts) = load_scenario_dir("repeated-definitions");
     let refs: Vec<_> = facts.iter().collect();
     let opts = Options::new("", std::iter::empty::<String>(), true);
-    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &opts, false);
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &opts);
     assert!(
         findings
             .iter()
@@ -333,8 +331,7 @@ fn missing_overlay_source_is_unanalyzable() {
         indexes: vec![shorter, longer],
         ..Default::default()
     };
-    let findings =
-        redundant_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false);
+    let findings = redundant_index::evaluate(&root, &[&facts], &FsSources, &Options::default());
     assert!(
         findings.iter().any(|finding| {
             finding.target.as_deref() == Some("unanalyzable")
@@ -358,7 +355,7 @@ fn opaque_function_rollback_restores_search_path_while_call_and_commit_suspend()
             .collect();
         let refs: Vec<_> = parsed.iter().collect();
         let opts = Options::new("", std::iter::empty::<String>(), true);
-        redundant_index::evaluate(root, &refs, &FsSources, &opts, false)
+        redundant_index::evaluate(root, &refs, &FsSources, &opts)
             .into_iter()
             .filter(|finding| finding.target.as_deref() == Some("repeated-migration-definition"))
             .collect::<Vec<_>>()

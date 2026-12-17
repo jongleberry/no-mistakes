@@ -164,10 +164,10 @@ immutable audit log, put
 `allow: [{ column: audit_entries.subject_id, reason: immutable audit history preserves deleted subjects }]`
 in the rule's options. Use entries with a `table.column` (either the
 `_id` or `_type` column) and a nonempty `reason`. A quoted and an unquoted
-spelling of the same table are one entry, so they match the same finding, are
-not reported stale, and count as duplicates of each other. Duplicate entries, malformed
-`table.column` values, and empty reasons are configuration errors; unused
-entries are reported as stale so exceptions stay current.
+spelling of the same table are one entry, so they match the same finding and
+count as duplicates of each other. Duplicate entries, malformed `table.column`
+values, and empty reasons are configuration errors; unused entries use the
+shared `unused-allow-entry` diagnostic so exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.

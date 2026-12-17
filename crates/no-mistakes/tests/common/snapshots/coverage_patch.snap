@@ -241,6 +241,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: outside-input.yml:7: coverage-patch options.lcovFiles must be a non-empty repository-relative path\n"
   },
+  "partial-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "strict": {
     "exitCode": 1,
     "report": {
@@ -280,7 +292,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "tight-baseline": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "tight-baseline.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -305,5 +327,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unknown-option": {
     "exitCode": 2,
     "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+  },
+  "unused-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "unused-exception.yml",
+          "import": "coverage-patch",
+          "line": 9,
+          "message": "stale coverage-patch exceptions entry `src/main.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/main.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/main.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "used-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

@@ -565,7 +565,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
         continue-on-error: true
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: ${{ matrix.name == 'validation' && 'rust-quality-validation-v1' || 'linux-runtime-v1' }}
           cache-workspace-crates: false
@@ -576,7 +576,7 @@ jobs:
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && matrix.name == 'validation' }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: all-feature Clippy
@@ -685,7 +685,7 @@ jobs:
       - name: Cache Rust build artifacts
         if: ${{ needs.changes.outputs.rust == 'true' && env.COLD_BUILD != 'true' }}
         timeout-minutes: 5
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           cache-workspace-crates: false
           save-if: false
@@ -741,7 +741,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ (env.COLD_BUILD != 'true') && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -1214,7 +1214,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: native-rust-tests-v1-x86_64-pc-windows-msvc
           cache-targets: true
@@ -1445,7 +1445,7 @@ jobs:
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: native-rust-tests-v1-aarch64-apple-darwin
           cache-targets: true
@@ -1673,7 +1673,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -1954,7 +1954,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2186,7 +2186,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2296,7 +2296,7 @@ jobs:
       - name: Cache Linux runtime artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -2358,7 +2358,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with: &coverage-registry
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false
@@ -2409,7 +2409,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Identify restored coverage input manifest
@@ -2572,7 +2572,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with: *coverage-registry
       - name: Cache coverage workspace artifacts by source
         id: coverage-workspace-cache
@@ -2586,7 +2586,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
@@ -2705,7 +2705,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -2761,7 +2761,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -2844,7 +2844,7 @@ jobs:
       - name: Install coverage tools
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -3058,7 +3058,7 @@ jobs:
       - name: Cache Rust doctest artifacts
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with:
           shared-key: rust-doctests-v1
           workspaces: . -> target/doctests
@@ -3075,7 +3075,7 @@ jobs:
       - name: Install nextest
         if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.docs-contracts == 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Run docs contracts and executable rule examples
@@ -3125,7 +3125,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache
@@ -3166,7 +3166,7 @@ jobs:
         run: node .github/scripts/discard-coverage-cache.mts merge-queue
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Build and archive merge-queue Rust tests
@@ -3244,7 +3244,7 @@ jobs:
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' }}
         timeout-minutes: 3
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
         with: *coverage-registry
       - name: Cache merge-queue workspace artifacts by source
         id: merge-queue-workspace-cache
@@ -3257,7 +3257,7 @@ jobs:
       - *discard-unusable-merge-queue-cache
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Build and archive merge-queue Rust tests
@@ -3302,7 +3302,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests
@@ -3350,7 +3350,7 @@ jobs:
           toolchain: stable
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        uses: taiki-e/install-action@ddbdb3c12fbe943b2930a6348dda5ca57d70454f # v2.90.18
         with:
           tool: cargo-nextest@0.9.151
       - name: Download merge-queue Rust tests

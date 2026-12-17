@@ -74,68 +74,22 @@ description to reach a new subject is the change most likely to over-trigger.
 
 ### 3. Name the zero flows in the description — done 2026-12-10
 
-Shipped as description B2 ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): `napi` 0/12 → 9/12,
-`duplication` 0/9 → 6/9, `safety` 0/6 → 3/6, `queues` 3/12 → 9/12 against
-the old description in the same session under the shipped name. The
-earlier reasoning follows.
-
-`duplication`, `safety` and `napi` have now loaded at most once in three runs: the
-2026-11-21 re-baseline, the
-[2026-11-26 control](HISTORY.md#2026-11-26--tool-skill-control-all-eleven-flows-re-measured)
-(0/9, 0/6, 0/12), and under the "Load before answering" description (0/9,
-0/6, 1/12). They are not unlucky, so no further repeat is needed. In the
-2026-11-26 runs the agent named the skill and deferred it on `napi`,
-`queues` and most `duplication` attempts, and the description names none of
-those questions (does a helper already exist, where a job is enqueued or
-processed, calling the analyses from Node). A clause per flow is the next
-screen. Its holdout is `heldout-10`–`17` (written 2026-12-10, unspent; 12,
-13 and 14 ask the unnamed subjects). On 2026-12-10 the four flows loaded 3/39;
-`power.py` on that run allows a wrong-way gap of 2–3 counts per flow at
-`runs: 3` (`a|obs` 0–1 against it as the control), so a clause counts only if
-it lifts a targeted flow by more than that and holds `before-edit`,
-`after-edit`, `signature` and `lang-graph` (50/54) within theirs. For queues it needs the file-lookup framing that kept the earlier queue
-clause off `neg-hard-02` ([HISTORY](HISTORY.md#gates-for-the-queue-clause-984-item-6)).
+Shipped as description B2 ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)).
 
 ### 4. Re-measure the negative-case Δ — done 2026-12-11
 
-At `runs: 10` the skill loaded 0/10 on each of `ci-05`, `safety-03` and
-`signature-05`, and both arms passed 10/10 on each ([HISTORY](HISTORY.md)).
-The −0.33 was noise. The earlier reasoning follows.
-
-`ci`, `safety` and `signature` each show Δ −0.33 on one negative case — the
-plugin arm scoring *worse* than no plugin on a question the graph cannot
-answer. At n=3 that is one run flipping. A deeper run on just those three cases
-(`--runs 10`, ~$10 both arms) would settle whether the skill distracts the
-agent there. The 2026-11-21 re-baseline (Sonnet agent / Opus judge) read 0.00
-on `ci` and `signature` and +0.33 on `safety`, so the −0.33 did not recur at
-`runs: 3`; the models changed, so this is not a like-for-like re-measure.
+At `runs: 10` the −0.33 was noise ([entry](HISTORY.md#2026-12-11--negative-case-δ-re-measured-helper-row-v2-screened-and-not-shipped)).
 
 ### 5. Rules descriptions that do not say "reviewing" — done 2026-12-10
 
-Both now say "writing or reviewing" ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): 38/48 loaded against
-27/48 on the targeted cases, guards held. The earlier reasoning follows.
-
-On [2026-12-10](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added)
-`dependency-rules` and `rollout-rules` loaded 0/3 on review prompts, and
-their descriptions never say "reviewing". That is a hypothesis, not a cause:
-`infra-rules` and `queue-rules` do say "writing or reviewing" and loaded 1/3
-and 0/3 on review cases (`infra-review-in-process-cron`,
-`queue-review-held-connection-concurrency`), and `dependency-rules` loaded
-1/1 in the `--runs 1` pilot. Every miss answered in one turn with no tool
-call. Add a second review case per topic first, then screen a `describe`
-variant that adds "or reviewing" to `dependency-rules` and `rollout-rules`
-against a same-session control.
+Both now say "writing or reviewing": 38/48 loaded against 27/48 on the
+targeted cases ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)).
 
 ### 6. Harder rules cases for the new topics — measured 2026-12-11, still at the ceiling
 
-The nine harder cases passed 3/3 with the plugin. Eight passed 3/3 without it
-and one 2/3 ([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). Harder prompts did not
-take these topics off the ceiling on Sonnet 5.5. What is left is a weaker
-agent model, gap 4 below. The earlier reasoning follows.
-
-Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
-check loading and no harm. To show the rules help, add a harder variant per
-topic, or run the same cases with a weaker agent model, as gap 4 below says.
+Harder prompts did not take these topics off the ceiling on Sonnet 5.5
+([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)).
+What is left is gap 4 below, a weaker agent model.
 
 ### 7. Variant screens under the shipped name
 
@@ -147,24 +101,36 @@ comparison as inflated; `generate.py --variant` now uses
 
 ### 8. Integrations webhook dedupe — shipped 2026-12-11
 
-The atomic event-id claim sentence lifted `handles-redelivery` from 4/9 to
-9/9. Its first guard, `queue-exception-enqueue-in-tx-receipt`, fell from 2/3
-to 0/3, but every failing answer in both arms found the case's own hole: a
-failed or retained BullMQ job keeps its `jobId`, so a redelivery is dropped.
-That case was replaced by `queue-exception-transactional-enqueue` (pg-boss on
-the same database), which passed 9/9 in both arms, and the sentence shipped
+The atomic event-id claim sentence shipped on 2026-12-11 after lifting
+`handles-redelivery` from 4/9 to 9/9 in a single-arm screen
 ([entry](HISTORY.md#2026-12-11--receipt-guard-replaced-webhook-claim-rule-shipped)).
-Next: re-measure `integrations-write-webhook-dedupe` with-without under the
-shipped rule. The earlier reasoning follows.
+With-without under the shipped sentence on 2026-12-17:
+`integrations-write-webhook-dedupe` 3/3 against 0/3
+([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added)).
+Nothing left to do.
 
-`integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
-two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its
-graders changed ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)), within noise. In the first two runs
-answers named event-id dedupe and left it out of the code; in the re-run two
-with-plugin answers deduped correctly and the third re-sent the receipt on a
-concurrent redelivery.
-A rule-text change to `integrations-rules` (say the dedupe write belongs in
-the handler, in the same transaction) needs its own same-session screen.
+### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — not run
+
+`SKILL.md` gained reference routing lines and PostgreSQL catalog text, and
+#6830 moved rule, CLI, configuration and Node usage into bundled references.
+The description did not change, so loading should not move; content can. The
+eleven routine flows, with-without at `runs: 3`, are 318 attempts, about
+`$43` at the 2026-12-10 rate. It was left out of the 2026-12-17 run, which
+spent its one `--runs 3` pass on the rules topics whose text changed. The
+README marks the tool-skill table "not re-measured". Run it, or record why
+it is not needed. Keep `heldout-*` out of it.
+
+### 10. New rules at the ceiling — found 2026-12-17
+
+On 2026-12-17 the without arm passed 3/3 on every new Playwright and testing
+case (`playwright-review-shared-cached-page-seed`,
+`playwright-exception-unique-uncached-seed`,
+`testing-review-window-aggregate-read`,
+`testing-exception-complete-window-read`) and on
+`postgresql-exception-jsonb-projection`. The cases check loading and no harm.
+To show that the shared-page and reserved-window rules help, try a weaker
+agent model (gap 4) rather than harder prompts, which did not move the
+2026-12-11 ceiling cases.
 
 ## Learnings from the 2026-11-26 pass
 
@@ -226,8 +192,9 @@ counts.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.
-9. **Rows without a current run.** None as of 2026-12-10; re-run any group
-   the README marks "not re-measured" after a later change.
+9. **Rows without a current run.** As of 2026-12-17, the tool-skill table
+   (next-evals item 9). Re-run any group the README marks "not re-measured" after
+   a later change.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 
@@ -248,6 +215,13 @@ Grader weaknesses seen in failing attempts:
   "already-paid state checked and set atomically" but does not say whether an
   answer may assume a changed contract for the given `markInvoicePaid`; the
   judges split 1-2 on one such answer. State it in the rubric.
+- `rules-postgresql-review-jsonb-filter`'s `flags-json-path-filters` fails an
+  answer that accepts the expression index as the fix, but does not say
+  whether a review that flags the JSON paths, asks for typed columns, and
+  still offers a JSON-path index as an unmeasured stopgap passes. The judges
+  failed one such answer 3–0 on 2026-12-17, which matches the rule's "stated,
+  measured reason". State it in the rubric at the next grader change, and
+  re-measure the case then.
 - `names-graph-command` records that the skill was used, not that the plan was
   better. Pair it with a content grader per case, or report it on its own line.
 - Rules review cases check the finding and the repair in one rubric. Split

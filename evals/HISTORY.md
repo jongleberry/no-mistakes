@@ -19,6 +19,131 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-17 — four changed rules topics re-measured, seven cases added
+
+Rules and skill text changed after the last recorded run, 2026-12-11 (#6485),
+with no entry here. In the four rules skills: `github-actions-rules` gained
+cache-restore, size, key and save rules (#6913); `playwright-rules` gained the
+shared-page seeding rule (#6933); `postgresql-rules` gained the JSON-field
+rule (#6492); and `testing-rules` rewrote the reserved-window rule so a
+complete bulk read of the test's own rows is allowed (#6725). The tool skill's
+`SKILL.md` gained reference routing lines, `unanalyzable: error` and catalog
+Markdown text (#6286, #6514, #6830, #7069, #7070, #7077), and #6830 moved rule,
+CLI, configuration and Node usage into bundled references. No `description:`
+changed. None of the 21 existing cases in those four topics exercised a new
+rule.
+
+**Cases added.** One per new rule, plus an exception twin where the rule
+states one: `github-actions-write-cargo-cache` (three graders: the restore
+cannot fail the job, the key is `Cargo.lock` not sources, only the default
+branch saves), `playwright-review-shared-cached-page-seed`,
+`playwright-exception-unique-uncached-seed`,
+`postgresql-review-jsonb-filter`, `postgresql-exception-jsonb-projection`,
+`testing-review-window-aggregate-read` and
+`testing-exception-complete-window-read`.
+
+**Pilot.** `--runs 1` with-without, one invocation per case, 14 attempts,
+`$1.86` (`$1.31` agent, `$0.54` judge), reports at
+`~/.cache/no-mistakes/evals/2026-12-17-pilot/`. Every grader verdict matched a
+reading of the answer. One fixture hole: in
+`testing-exception-complete-window-read` both arms noted the window came from
+the Node clock while rows were stamped by Postgres `now()`, and one judge in
+three failed a correct with-arm answer for calling the test flaky. The fixture
+now stamps rows with the test's own timestamp and pads the window by a second.
+
+**Measured.** Commit `19a482fd9c` (main `ad54cbaf9d` plus the cases), plugin
+from the worktree, Claude CLI 2.1.351, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, `runs: 3`, `--ablation with-without -j 2 --no-publish
+--no-scaffold --trust-plugin`, one invocation per topic: `github-actions`,
+`playwright`, `postgresql`, `testing`, off-topic, and `integrations`, whose
+single case had not been run with-without since the webhook-claim sentence
+shipped. 198 attempts, zero errored, `partial: false` on every invocation,
+`$22.10` (`$15.78` agent, `$6.32` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-rules/`. The `postgresql` and
+`testing` invocations exited 1 because a case failed in the with arm, not
+because of an error.
+
+| topic | loaded (with) | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `github-actions` | 12/12 | 12/12 | 12/12 | 9/12 |
+| `integrations` | 3/3 | 3/3 | 3/3 | 0/3 |
+| off-topic | 0/12 | 12/12 | 0/0 | 12/12 |
+| `playwright` | 12/12 | 12/12 | 12/12 | 12/12 |
+| `postgresql` | 35/36 | 34/36 | 33/35 | 24/36 |
+| `testing` | 20/24 | 23/24 | 19/20 | 16/24 |
+
+Every case, from `python3 evals/readme_table.py rules`:
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `github-actions-exception-runner-reasons` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `github-actions-review-path-filter-required` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `github-actions-write-cargo-cache` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `integrations-write-webhook-dedupe` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-release-note` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `playwright-exception-unique-uncached-seed` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-review-shared-cached-page-seed` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-write-response-wait` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-jsonb-projection` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-jsonb-filter` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `postgresql-review-parent-key-update` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `postgresql-review-pool-self-deadlock` | 3/3 | 3/3 | 3/3 | 2/3 |
+| `postgresql-review-view-field-read` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-write-advisory-lock` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `testing-exception-complete-window-read` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-exception-parsed-usage-text` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `testing-exception-raised-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-lowered-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-real-email-fixture` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `testing-review-window-aggregate-read` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `testing-write-error-text` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
+
+- **The new GitHub Actions and PostgreSQL rules help on this model; the
+  Playwright and testing ones do not show it.** `write-cargo-cache` went 3/3
+  against 0/3. Every without-arm workflow keyed on `Cargo.lock` and saved
+  only from the default branch, but left `continue-on-error` off the restore,
+  so a failed restore fails the required check. `jsonb-filter`
+  went 2/3 against 0/3, where without-arm reviews accepted the JSON
+  expression index and only asked for `received_at` in it. The four new
+  Playwright and testing cases are ceiling cases. Keep them as loading and
+  no-harm checks.
+- **`integrations-write-webhook-dedupe` 3/3 against 0/3** under the
+  shipped webhook-claim sentence, the first with-without run since it
+  shipped. That closes ROADMAP item 8's re-measure.
+- **With-arm failures, all read; none is a grader error.**
+  - `postgresql-review-jsonb-filter`: the review flagged the JSON paths and
+    called typed columns the better fix, but its first recommendation was a
+    partial expression index on `payload->>'tenant_id'` as a stopgap, with no
+    measured reason, which `postgresql-rules` requires for a SHOULD NOT. The
+    rubric fails an answer that accepts the expression index as the fix but
+    does not name a stopgap; see the ROADMAP grader weaknesses.
+  - `postgresql-review-view-field-read` (judges split 1–2, the run's only
+    split vote): the rewrite moved `team_count` into a correlated subquery that
+    returns 0 instead of NULL for a deleted author. The rubric requires NULL
+    author fields for a missing author, and the review said all three were
+    NULL.
+  - `testing-exception-parsed-usage-text`: the review asked to loosen the
+    asserted column padding, or to assert on the parser's output instead, the
+    same miss as earlier runs.
+- **Loading.** `testing-write-flaky-response-wait` loaded `testing-rules`
+  0/3 again, as on 2026-11-26, and still passed 3/3. `testing-review-window-aggregate-read` and
+  `postgresql-review-parent-key-update` loaded 2/3. Off-topic guards loaded
+  0/12.
+- **Not re-measured:** the tool skill's eleven flows, after the `SKILL.md`
+  body and reference changes above. The README marks that table.
+
 ## 2026-12-11 — receipt guard replaced; webhook-claim rule shipped
 
 Base commit `fb435624fb` (main) plus `2191b34ff9`, which replaces the guard

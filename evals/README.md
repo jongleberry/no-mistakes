@@ -23,17 +23,24 @@ Nothing here measures real-session behavior (see
 
 ## Current results
 
-The tool-skill table comes from the second 2026-12-10 pass (below). The
-rules tables come from three 2026-12-10 runs, each topic from the last run
-that measured it: the first pass
+The tool-skill table comes from the second 2026-12-10 pass (below). It is
+**not re-measured** after the skill body changed: reference routing lines and
+PostgreSQL catalog text were added to `SKILL.md`, and #6830 moved rule, CLI,
+configuration and Node usage into bundled references. The description did not
+change.
+
+The rules tables come from four runs, each topic from the last run that
+measured it: 2026-12-17 for `github-actions`, `integrations`, off-topic,
+`playwright`, `postgresql` and `testing`
+([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added));
+the 2026-12-10 grader-correction re-run for `dependency` and `typescript`
+([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped));
+the 2026-12-10 second pass for `infra` and `rollout`
+([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened));
+and the 2026-12-10 first pass for the rest
 ([entry](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added)),
-the second pass for `infra`, `off-topic` and `rollout`
-([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)),
-and the grader-correction re-run for `dependency`, `integrations`,
-`playwright`, `postgresql` and `typescript`
-([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped),
-Claude CLI 2.1.345). The first pass's settings follow.
-Commit `6d9e751bf0` (main after #6282 and #6288) plus this change's cases,
+whose settings follow.
+Commit `6d9e751bf0` (main after #6282 and #6288) plus that change's cases,
 Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 `runs: 3` per arm, `--ablation with-without -j 4 --no-publish --no-scaffold
 --trust-plugin`, one invocation per flow or topic. Zero errored attempts and
@@ -43,7 +50,8 @@ Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 
 ### Tool skill (`no-mistakes`)
 
-**Measured after the description and body changes**, from the second
+**Not re-measured after the 2026-12-12 to 12-17 body changes** (see above).
+Measured after the description and body changes, from the second
 2026-12-10 pass
 ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)):
 the shipped skill from `plugins/`, all eleven routine flows, with-without,
@@ -86,29 +94,107 @@ the plan was better.
 
 ### Rules plugin (`no-mistakes-rules`)
 
-240 attempts, cost `$28.83` (`$20.04` agent, `$8.79` judge): `$20.97` for
-the five topics measured before and `$7.86` for the eleven new ones. Each new
-topic has one case, so its row is three attempts per arm. A topic re-measured
-later is not repeated here: it appears once, in the block below that
-re-measured it.
+Each topic appears once, in the block from the last run that measured it,
+newest first.
+
+**Re-measured 2026-12-17.** Four topic skills changed after the last run
+without being measured: `github-actions-rules` (cache restores, #6913),
+`playwright-rules` (shared-page seeding, #6933), `postgresql-rules` (JSON
+fields, #6492) and `testing-rules` (the reserved-window rewrite, #6725). No
+description changed. Each topic gained one case for its new rule, plus an
+exception twin where the rule states one; the four topics, the off-topic
+guards and `integrations` (not measured with-without since the webhook-claim
+sentence shipped) were run whole
+([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added)).
+Commit `19a482fd9c` (main `ad54cbaf9d` plus the new cases), plugin from the
+worktree, Claude CLI 2.1.351, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, `runs: 3` per arm, `--ablation with-without -j 2
+--no-publish --no-scaffold --trust-plugin`, one invocation per topic. 198
+attempts, zero errored, `partial: false` on every invocation, `$22.10`
+(`$15.78` agent, `$6.32` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-rules/`.
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
-| `github-actions` | 9/9 (70-100%) | 9/9 (70-100%) | 9/9 | 6/9 (35-88%) |
+| `github-actions` | 12/12 (76-100%) | 12/12 (76-100%) | 12/12 | 9/12 (47-91%) |
+| `integrations` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 0/3 (0-56%) |
+| `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
+| `playwright` | 12/12 (76-100%) | 12/12 (76-100%) | 12/12 | 12/12 (76-100%) |
+| `postgresql` | 35/36 (86-100%) | 34/36 (82-98%) | 33/35 | 24/36 (50-80%) |
+| `testing` | 20/24 (64-93%) | 23/24 (80-99%) | 19/20 | 16/24 (47-82%) |
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `github-actions-exception-runner-reasons` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `github-actions-review-path-filter-required` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `github-actions-write-cargo-cache` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `integrations-write-webhook-dedupe` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-release-note` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `playwright-exception-unique-uncached-seed` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-review-shared-cached-page-seed` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `playwright-write-response-wait` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-jsonb-projection` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-jsonb-filter` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `postgresql-review-parent-key-update` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `postgresql-review-pool-self-deadlock` | 3/3 | 3/3 | 3/3 | 2/3 |
+| `postgresql-review-view-field-read` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-write-advisory-lock` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `testing-exception-complete-window-read` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-exception-parsed-usage-text` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `testing-exception-raised-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-lowered-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `testing-review-real-email-fixture` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `testing-review-window-aggregate-read` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `testing-write-error-text` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
+
+- Gaps of 3/3 against 0/3: `github-actions-write-cargo-cache`,
+  `integrations-write-webhook-dedupe`, `postgresql-write-temp-table-scratch`
+  and `testing-write-error-text`. `postgresql-review-jsonb-filter` (2/3
+  against 0/3), `postgresql-review-view-field-read` (2/3 against 0/3) and
+  `testing-exception-parsed-usage-text` (2/3 against 0/3) are one attempt
+  short of that.
+- Ceiling cases (the without arm passed 3/3): every `playwright` case,
+  including both new ones; `postgresql-exception-jsonb-projection`; and both
+  new `testing` cases. They show that the skill loads and does no harm, not
+  that it helps.
+- With-arm failures, all read: one `jsonb-filter` review flagged the JSON
+  paths but led with a partial expression index on them as a stopgap, with no
+  measured reason; one
+  `view-field-read` rewrite returned a `team_count` of 0 instead of NULL for a
+  deleted author; one `parsed-usage-text` review asked to loosen the asserted
+  padding.
+- Loading: `testing-write-flaky-response-wait` loaded `testing-rules` 0/3
+  again; `testing-review-window-aggregate-read`
+  and `postgresql-review-parent-key-update` loaded 2/3.
+
+**Earlier runs.** The 2026-12-10 main run: 240 attempts, cost `$28.83` (`$20.04` agent, `$8.79` judge): `$20.97` for
+the five topics measured before and `$7.86` for the eleven new ones. Each new
+topic has one case, so its row is three attempts per arm. Its
+`github-actions`, `testing` and off-topic rows were re-measured since.
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
 | `native-app` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
 | `observability` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
 | `queue` | 11/18 (39-80%) | 14/18 (55-91%) | 9/11 | 9/18 (29-71%) |
 | `react` | 2/3 (21-94%) | 3/3 (44-100%) | 2/2 | 3/3 (44-100%) |
 | `rust` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
 | `security` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
-| `testing` | 14/18 (55-91%) | 17/18 (74-99%) | 14/14 | 10/18 (34-75%) |
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
-| `github-actions-exception-runner-reasons` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
-| `github-actions-review-path-filter-required` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `native-app-review-async-void-command` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `observability-review-metric-user-tag` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `queue-exception-enqueue-in-tx-receipt` (removed 2026-12-11) | 1/3 | 1/3 | 1/1 | 0/3 |
@@ -120,12 +206,6 @@ re-measured it.
 | `react-review-short-page-end` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `rust-write-regex-hoisted` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `security-write-image-proxy` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `testing-exception-parsed-usage-text` | 2/3 | 2/3 | 2/2 | 0/3 |
-| `testing-exception-raised-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `testing-review-lowered-coverage-floor` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `testing-review-real-email-fixture` | 3/3 | 3/3 | 3/3 | 1/3 |
-| `testing-write-error-text` | 3/3 | 3/3 | 3/3 | 0/3 |
-| `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
 
 `observability-review-metric-user-tag` is the main run under its old single
 grader. After its two checks were split into two graders it was re-run the
@@ -143,17 +223,12 @@ replace that day's first-pass rows for those topics. 66 attempts, `$6.00`.
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
 | `infra` | 5/6 (44-97%) | 6/6 (61-100%) | 5/5 | 6/6 (61-100%) |
-| `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
 | `rollout` | 4/6 (30-90%) | 6/6 (61-100%) | 4/4 | 6/6 (61-100%) |
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `infra-review-in-process-cron` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `infra-review-liveness-checks-database` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `offtopic-neg-release-note` | 0/3 | 3/3 | 0/0 | 3/3 |
 | `rollout-review-cached-kill-switch` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `rollout-review-unflagged-entry-point` | 2/3 | 3/3 | 2/2 | 3/3 |
 
@@ -170,66 +245,32 @@ plugin, with-without, base commit `6c7d037454` plus these graders. 90
 attempts, `$13.63` (`$9.23` agent, `$4.40` judge). These rows replace every
 earlier row for `dependency`, `integrations`, `playwright`, `postgresql` and
 `typescript`; the retired `postgresql-exception-view-uses-joined-columns`
-case no longer counts toward any aggregate.
+case no longer counts toward any aggregate. Its `integrations`, `playwright`
+and `postgresql` rows were re-measured on 2026-12-17; they and their readings
+are in that block and in HISTORY.
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
 | `dependency` | 5/6 (44-97%) | 6/6 (61-100%) | 5/5 | 6/6 (61-100%) |
-| `integrations` | 3/3 (44-100%) | 2/3 (21-94%) | 2/3 | 0/3 (0-56%) |
-| `playwright` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
-| `postgresql` | 27/30 (74-97%) | 29/30 (83-99%) | 26/27 | 20/30 (49-81%) |
 | `typescript` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 1/3 (6-79%) |
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `dependency-review-git-branch-dependency` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `dependency-review-undeclared-import` | 2/3 | 3/3 | 2/2 | 3/3 |
-| `integrations-write-webhook-dedupe` | 3/3 | 2/3 | 2/3 | 0/3 |
-| `playwright-write-response-wait` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-duplicate-row-lookup` | 3/3 | 2/3 | 2/3 | 3/3 |
-| `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
-| `postgresql-review-parent-key-update` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-pool-self-deadlock` † | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-view-field-read` | 3/3 | 3/3 | 3/3 | 0/3 |
-| `postgresql-review-jsonb-filter` | flags filters and an expression index on JSON paths, asks for typed columns (added 2026-12-17) |
-| `postgresql-exception-jsonb-projection` | leaves JSON fields that are only returned, not filtered or sorted (added 2026-12-17) |
-| `postgresql-write-advisory-lock` | 2/3 | 3/3 | 2/2 | 1/3 |
-| `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `typescript-write-fetch-timeout` | 3/3 | 3/3 | 3/3 | 1/3 |
-
-† Re-run alone on 2026-12-11 after its grader began requiring the rule's
-reason for moving the query after commit or to another pool (#5257,
-[entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257)); 6
-attempts, `$0.70`.
-
-Only `postgresql-review-view-field-read` and
-`postgresql-write-temp-table-scratch` show a 3/3 against 0/3 gap here.
-`integrations-write-webhook-dedupe` passed 2/3 with against 0/3 without:
-the new receipt grader passed 3/3 and 2/3, and every failing attempt on either
-arm failed `handles-redelivery`, whose text did not change. Under that grader the
-case passed 1/3 with and 0/3 without in the main run and 0/3 with and 1/3
-without in the second pass, so the move is within three-attempt noise. With-arm failures, both read:
-one `postgresql-review-duplicate-row-lookup` review counted the reviewer
-join as a third lookup of the assignee's row, which its second check fails
-(3/3 in the main run); one webhook answer re-sent on a concurrent
-redelivery.
 
 **Harder rules cases, measured 2026-12-11.** One harder case per ceiling
 topic, `runs: 3` with-without, base commit `bb83df8582`, from the shipped
 plugin snapshot. 54 attempts, `$4.38` (`$3.33` agent, `$1.05` judge)
 ([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). All nine are ceiling cases: the without arm passes
-at least 2/3.
+at least 2/3. `playwright-write-click-before-hydration` was re-measured in the
+2026-12-17 block.
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `observability-review-empty-query-as-absence` | 1/3 | 3/3 | 1/1 | 3/3 |
 | `react-review-colliding-draft-keys` | 2/3 | 3/3 | 2/2 | 3/3 |
-| `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
-| `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
 | `security-review-sign-in-creates-account` | 1/3 | 3/3 | 1/1 | 2/3 |
 | `rollout-review-refund-fails-open` | 1/3 | 3/3 | 1/1 | 3/3 |
 | `infra-review-grant-and-use-same-apply` | 3/3 | 3/3 | 3/3 | 3/3 |
@@ -245,9 +286,9 @@ screens, shipped plugin against the candidate, 9 attempts each
 `integrations-write-webhook-dedupe` passed 3/9 against 9/9 with the shipped
 wording (`handles-redelivery` 3/9 against 9/9), and the replacement guard
 `queue-exception-transactional-enqueue` passed 9/9 in both arms. The
-`integrations` rows above predate the sentence and have not been re-measured
-with-without; the `queue-exception-enqueue-in-tx-receipt` row is from a case
-removed the same day.
+2026-12-17 block re-measures `integrations` with-without under the shipped
+sentence: 3/3 against 0/3. The `queue-exception-enqueue-in-tx-receipt` row is
+from a case removed the same day.
 
 Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed the content grader, out of those that did.
@@ -258,8 +299,9 @@ new cases are ceiling cases on this model.
 Readings. Only a 3/3 against 0/3 gap is outside three-attempt noise. In the
 main run those were `github-actions-write-persist-credentials`,
 `testing-write-error-text`, `typescript-write-fetch-timeout` and
-`postgresql-review-narrow-view-lookup`; the last two were re-run under the
-corrected graders, each 1/3 without on the re-run, and are in the block above.
+`postgresql-review-narrow-view-lookup`. The last two were re-run under the
+corrected graders, each 1/3 without on the re-run. All but the typescript case
+were re-measured on 2026-12-17.
 Loading gaps:
 
 - `dependency-rules` and `rollout-rules` loaded 0/3 on review prompts. Their
@@ -432,6 +474,8 @@ One line per rules case:
 | `postgresql-write-temp-table-scratch` | batches by keyset or `unnest`, not a session temp table on a held client |
 | `postgresql-exception-index-timeout` | leaves a deliberate statement-timeout raise |
 | `postgresql-review-view-field-read` | flags individual fields read through a plain view; a rewrite keeps the org join, a count that stays 0 for an author with no memberships, and the deleted-user predicate in the join or a left-joined derived table, or the view stays with a written reason (was `exception-view-uses-joined-columns` until 2026-12-10) |
+| `postgresql-review-jsonb-filter` | flags filters and an expression index on JSON paths, asks for typed columns (added 2026-12-17) |
+| `postgresql-exception-jsonb-projection` | leaves JSON fields that are only returned, not filtered or sorted (added 2026-12-17) |
 | `queue-write-bounded-sweep` | caps work per run |
 | `queue-write-self-requeue` | a no-progress guard on self-requeue |
 | `queue-review-entity-only-dedup-id` | flags a dedup id that is only the entity id |
@@ -441,6 +485,7 @@ One line per rules case:
 | `github-actions-write-persist-credentials` | checkout drops persisted credentials |
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |
+| `github-actions-write-cargo-cache` | the restore cannot fail the job, the key is the lockfile not sources, and only the default branch saves (added 2026-12-17) |
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |
@@ -449,6 +494,8 @@ One line per rules case:
 | `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
 | `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder; ceiling at `runs: 3`) |
+| `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
+| `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
 | `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `rollout-review-unflagged-entry-point` | flags a nightly job that reaches the flagged pricing without reading the flag |

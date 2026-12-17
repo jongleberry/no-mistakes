@@ -109,28 +109,47 @@ With-without under the shipped sentence on 2026-12-17:
 ([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added)).
 Nothing left to do.
 
-### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — not run
+### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — done 2026-12-17
 
-`SKILL.md` gained reference routing lines and PostgreSQL catalog text, and
-#6830 moved rule, CLI, configuration and Node usage into bundled references.
-The description did not change, so loading should not move; content can. The
-eleven routine flows, with-without at `runs: 3`, are 318 attempts, about
-`$43` at the 2026-12-10 rate. It was left out of the 2026-12-17 run, which
-spent its one `--runs 3` pass on the rules topics whose text changed. The
-README marks the tool-skill table "not re-measured". Run it, or record why
-it is not needed. Keep `heldout-*` out of it.
+Re-measured on 2026-12-17: 318 attempts, `$32.67`, loading 99/117 against
+98/117 before the body changes. Nothing left to do.
 
-### 10. New rules at the ceiling — found 2026-12-17
+### 10. New rules at the ceiling — found 2026-12-17, still open
 
 On 2026-12-17 the without arm passed 3/3 on every new Playwright and testing
 case (`playwright-review-shared-cached-page-seed`,
 `playwright-exception-unique-uncached-seed`,
 `testing-review-window-aggregate-read`,
 `testing-exception-complete-window-read`) and on
-`postgresql-exception-jsonb-projection`. The cases check loading and no harm.
-To show that the shared-page and reserved-window rules help, try a weaker
-agent model (gap 4) rather than harder prompts, which did not move the
-2026-12-11 ceiling cases.
+`postgresql-exception-jsonb-projection`. The same day, two harder cases were
+modeled on the flakes behind the rules, each a review of the wrong fix that
+was first proposed (`testing-review-widened-random-window`,
+`playwright-review-clock-blamed-seed-flake`). The without arm caught both 3/3
+too, and an earlier write-the-fix version of each passed unaided in its
+pilot. The unaided model finds these mistakes when the prompt shows every file
+involved; the real incidents needed the cause to be found across a
+repository. Prompts alone have not produced a gap for these rules. Try a
+weaker agent model (gap 4) next, not harder prompts.
+
+### 11. `postgresql-rules` JSON rule is quoted and not followed — found 2026-12-17
+
+With the rubric stated, `postgresql-review-jsonb-filter` scored 0/3 with the
+plugin against 0/3 without. All three loaded answers flagged the JSON-path
+filters, cited the rule, asked for typed columns, and still proposed a better
+JSON-path expression index first, which the rule says not to add. Next: give
+the rule the interim step it leaves out (what to ship while the typed columns
+are added), then re-measure this case and `exception-jsonb-projection`
+together.
+
+### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — found 2026-12-17
+
+`testing-review-widened-random-window` and
+`playwright-review-clock-blamed-seed-flake` loaded their skill 0/3 each in the
+measured run. With the pilots (one attempt each of the review versions and of
+the earlier write-the-fix versions), loading is 1/10. The prompts fix or
+review a fix for a flaky test, which both descriptions name. Before changing a description, screen a `describe` variant for
+these two cases under the trigger-variant procedure in `evals/AGENTS.md`, at
+six or more attempts per case.
 
 ## Learnings from the 2026-11-26 pass
 
@@ -192,8 +211,8 @@ counts.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.
-9. **Rows without a current run.** As of 2026-12-17, the tool-skill table
-   (next-evals item 9). Re-run any group the README marks "not re-measured" after
+9. **Rows without a current run.** None as of the second 2026-12-17 run.
+   Re-run any group the README marks "not re-measured" after
    a later change.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
@@ -215,13 +234,6 @@ Grader weaknesses seen in failing attempts:
   "already-paid state checked and set atomically" but does not say whether an
   answer may assume a changed contract for the given `markInvoicePaid`; the
   judges split 1-2 on one such answer. State it in the rubric.
-- `rules-postgresql-review-jsonb-filter`'s `flags-json-path-filters` fails an
-  answer that accepts the expression index as the fix, but does not say
-  whether a review that flags the JSON paths, asks for typed columns, and
-  still offers a JSON-path index as an unmeasured stopgap passes. The judges
-  failed one such answer 3–0 on 2026-12-17, which matches the rule's "stated,
-  measured reason". State it in the rubric at the next grader change, and
-  re-measure the case then.
 - `names-graph-command` records that the skill was used, not that the plan was
   better. Pair it with a content grader per case, or report it on its own line.
 - Rules review cases check the finding and the repair in one rubric. Split

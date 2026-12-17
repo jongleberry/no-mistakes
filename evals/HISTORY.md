@@ -19,6 +19,116 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-17 — tool skill re-measured, two incident cases added, jsonb rubric stated
+
+**Why.** The first 2026-12-17 run left the tool-skill flows unmeasured after
+the 2026-12-12 to 12-17 body changes, left four new rules cases at the
+ceiling, and found the `jsonb-filter` rubric silent on a JSON-path index
+offered as a stopgap. The user asked for all three, and for harder cases
+taken from the mistakes the rules came from, without copying Vouchington
+code.
+
+**Sources.** `playwright-rules`' shared-page rule (#6933) came from
+ratchet-stack#234, after vouchington/vouchington#7537. A spec seeded a show
+in `beforeAll` and asserted it on the bare `/podcasts` list. Logged-out reads
+of that list go through a cache keyed on the filters with a 60 s TTL, and
+another spec had already cached the empty list. The failure followed shard
+layout and was first blamed on the UTC day rollover. The fix moved the
+seed into the global seed. `testing-rules`' reserved-window rule (#5361,
+#5413, #5468, #6725) traces to Vouchington retention-fixture flakes. A test
+reserved a random 60-day window in the far past, and a paged sweep counted
+other fixtures' leftover rows. The first fix widened the random range,
+with a probability table, and a later one narrowed the window to the
+fixture's own instant. The new cases are fresh code that keeps only the
+shape of each mistake.
+
+**Cases.** Written first as "fix this flake" tasks
+(`testing-write-random-window-sweep-flake`,
+`playwright-write-shared-list-cache-flake`) and piloted at `--runs 1`, `$0.71`.
+Both arms fixed both flakes: the window from a database sequence or a
+lock-claimed slot, the show moved to the global seed. Neither loaded its
+skill. The testing grader failed a correct lock-claimed answer 2–1, because
+its Failing text ("a window wide enough") contradicted its Passing examples.
+Following the incidents, both were rewritten as reviews of the wrong fix that
+was first proposed: `testing-review-widened-random-window` (a PR widening the
+range from 2^40 to 2^47 ms) and `playwright-review-clock-blamed-seed-flake` (a
+PR backdating the seed by a day). Their rubrics pass any window other tests
+cannot write into by construction, including a claimed slot checked to be
+empty. The write versions were never measured and are not kept. Second pilot,
+`$0.52`: both arms passed both; the Playwright review loaded its skill 1/1.
+
+**Rubric.** `flags-json-path-filters` now fails a review that recommends
+keeping or adding an expression or GIN index on the JSON paths, even as a
+stopgap before typed columns. The rule has no exception for one, and the
+judges failed such an answer 3–0 in the first run. This states the rubric;
+it does not change what the rule asks.
+
+**What ran.** Commit `489af48860`, Claude CLI 2.1.352, agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, `runs: 3` per arm,
+`--ablation with-without -j 2 --no-publish --no-scaffold --trust-plugin`,
+one invocation at a time. First the three rules cases, one `--case` each,
+18 attempts, `$2.31` (`$1.72` agent, `$0.59` judge). Then the eleven routine
+tool-skill flows, one `--tag` each with `--max-cost-usd 15`, `heldout`
+excluded, 318 attempts, `$32.67` (`$23.41` agent, `$9.26` judge). Zero
+errored, `partial: false` on every invocation. Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-rules2/` and
+`~/.cache/no-mistakes/evals/2026-12-17-toolskill/`; pilots at
+`2026-12-17-pilot2/` and `2026-12-17-pilot3/`.
+
+Rules cases:
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
+| `playwright` | 0/3 (0-56%) | 3/3 (44-100%) | 0/0 | 3/3 (44-100%) |
+| `postgresql` | 3/3 (44-100%) | 0/3 (0-56%) | 0/3 | 0/3 (0-56%) |
+| `testing` | 0/3 (0-56%) | 2/3 (21-94%) | 0/0 | 3/3 (44-100%) |
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `playwright-review-clock-blamed-seed-flake` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `postgresql-review-jsonb-filter` | 3/3 | 0/3 | 0/3 | 0/3 |
+| `testing-review-widened-random-window` | 0/3 | 2/3 | 0/0 | 3/3 |
+
+Tool skill:
+
+| flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
+| --- | --- | --- | --- | --- |
+| `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
+| `before-edit` | 18/18 (82-100%) | +0.34 | +0.17 | +0.00 |
+| `ci` | 12/12 (76-100%) | +0.39 | +0.08 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.22 | +0.00 | +0.00 |
+| `lang-graph` | 12/12 (76-100%) | +0.36 | +0.17 | +0.00 |
+| `napi` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
+| `queues` | 9/12 (47-91%) | +0.19 | -0.08 | +0.00 |
+| `safety` | 3/6 (19-81%) | +0.00 | +0.00 | +0.00 |
+| `signature` | 8/12 (39-86%) | +0.22 | +0.00 | +0.00 |
+| `usage` | 10/12 (55-95%) | +0.50 | +0.50 | — |
+
+**Findings.**
+
+- **Tool skill.** Loading 99/117 against 98/117 on 2026-12-10 with the same
+  description, so the body changes did not move it. Should-fire Δ is
+  +0.19 to +0.50 on every flow but `safety` (+0.00, against −0.17 on
+  12-10). Two with-arm content failures, both read and both real misses. A
+  loaded `03-full-suite` answer ran `tests plan` only to diagnose the full
+  run and never gave the step that yields the narrowed list. An unloaded
+  `queues-01-where-enqueued` answer never linked producer to consumer, which
+  is the `queues` content-only −0.08. The other with-arm failures are the
+  `names-graph-command` regex.
+- **`jsonb-filter`.** 0/3 with against 0/3 without under the stated rubric;
+  2/3 against 0/3 under the earlier one, which is not comparable. Each
+  loaded answer cited the rule, asked for typed columns, and still proposed
+  a better JSON-path expression index first. Roadmap item 11.
+- **Incident cases.** Ceiling: the without arm caught both wrong fixes 3/3.
+  The one with-arm failure (testing, skill not loaded) called the wider
+  range "a fair stopgap" and left sequence allocation optional, the mistake
+  from the incident. Prompts that show every file did not reproduce what the
+  incidents needed, finding the cause across a repository. Roadmap item 10
+  stays open.
+- **Loading.** The two incident cases loaded their skill 0/3 each; with the
+  pilots, 1/10. Roadmap item 12.
+
 ## 2026-12-17 — four changed rules topics re-measured, seven cases added
 
 Rules and skill text changed after the last recorded run, 2026-12-11 (#6485),

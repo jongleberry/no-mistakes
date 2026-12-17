@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 59 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 61 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -23,15 +23,16 @@ Nothing here measures real-session behavior (see
 
 ## Current results
 
-The tool-skill table comes from the second 2026-12-10 pass (below). It is
-**not re-measured** after the skill body changed: reference routing lines and
-PostgreSQL catalog text were added to `SKILL.md`, and #6830 moved rule, CLI,
-configuration and Node usage into bundled references. The description did not
-change.
+The tool-skill table comes from the 2026-12-17 re-measure after the skill
+body changes
+([entry](HISTORY.md#2026-12-17--tool-skill-re-measured-two-incident-cases-added-jsonb-rubric-stated)).
 
-The rules tables come from four runs, each topic from the last run that
-measured it: 2026-12-17 for `github-actions`, `integrations`, off-topic,
-`playwright`, `postgresql` and `testing`
+The rules tables come from five runs, each topic or case from the last run
+that measured it: the second 2026-12-17 run for the two incident cases and
+`postgresql-review-jsonb-filter`
+([entry](HISTORY.md#2026-12-17--tool-skill-re-measured-two-incident-cases-added-jsonb-rubric-stated));
+the first 2026-12-17 run for the rest of `github-actions`, `integrations`,
+off-topic, `playwright`, `postgresql` and `testing`
 ([entry](HISTORY.md#2026-12-17--four-changed-rules-topics-re-measured-seven-cases-added));
 the 2026-12-10 grader-correction re-run for `dependency` and `typescript`
 ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped));
@@ -50,30 +51,32 @@ Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 
 ### Tool skill (`no-mistakes`)
 
-**Not re-measured after the 2026-12-12 to 12-17 body changes** (see above).
-Measured after the description and body changes, from the second
-2026-12-10 pass
-([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)):
-the shipped skill from `plugins/`, all eleven routine flows, with-without,
-`runs: 3`, 318 attempts, `$43.02` (`$28.42` agent, `$14.59` judge). The
-description is B2: the previous "Load before answering any question about how
-code connects" line with clauses added for an existing helper, queue producers
-and consumers, the CI workflows a file change runs, and scripting the tool's
-output, running its planned commands, or calling it from Node.
+**Re-measured 2026-12-17** after the 2026-12-12 to 12-17 body changes:
+reference routing lines and PostgreSQL catalog text in `SKILL.md`, and #6830
+moving rule, CLI, configuration and Node usage into bundled references. The
+description (B2, shipped 2026-12-10) did not change. Commit `489af48860`, the
+skill from `plugins/`, Claude CLI 2.1.352, agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, all eleven routine flows (`heldout` excluded),
+`runs: 3` per arm, `--ablation with-without -j 2 --no-publish --no-scaffold
+--trust-plugin --max-cost-usd 15`, one invocation per flow, run one after
+another. 318 attempts, zero errored, `partial: false` on every flow,
+`$32.67` (`$23.41` agent, `$9.26` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-toolskill/`. Built with
+`python3 evals/readme_table.py skill`.
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |
 | `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
-| `before-edit` | 18/18 (82-100%) | +0.25 | +0.06 | +0.00 |
-| `ci` | 12/12 (76-100%) | +0.33 | +0.00 | +0.00 |
-| `duplication` | 6/9 (35-88%) | +0.30 | +0.11 | +0.00 |
-| `lang-graph` | 11/12 (65-99%) | +0.39 | +0.17 | +0.00 |
-| `napi` | 9/12 (47-91%) | +0.31 | +0.08 | +0.00 |
+| `before-edit` | 18/18 (82-100%) | +0.34 | +0.17 | +0.00 |
+| `ci` | 12/12 (76-100%) | +0.39 | +0.08 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.22 | +0.00 | +0.00 |
+| `lang-graph` | 12/12 (76-100%) | +0.36 | +0.17 | +0.00 |
+| `napi` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
 | `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
-| `queues` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
-| `safety` | 3/6 (19-81%) | -0.17 | -0.17 | +0.00 |
-| `signature` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
-| `usage` | 9/12 (47-91%) | +0.42 | +0.42 | — |
+| `queues` | 9/12 (47-91%) | +0.19 | -0.08 | +0.00 |
+| `safety` | 3/6 (19-81%) | +0.00 | +0.00 | +0.00 |
+| `signature` | 8/12 (39-86%) | +0.22 | +0.00 | +0.00 |
+| `usage` | 10/12 (55-95%) | +0.50 | +0.50 | — |
 
 Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 Δ is the mean weighted grader score per run, with-skill minus without-skill,
@@ -81,21 +84,58 @@ Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 `names-graph-command` regex, which records that the skill was used, not that
 the plan was better.
 
-- Summed should-fire loading is 98/117. The previous description, run the
-  same morning on the same path, loaded 63/117.
-- In a same-session single-arm screen under the shipped skill name, the old
-  description loaded `napi` 0/12, `duplication` 0/9, `safety` 0/6 and `queues`
-  3/12; B2 loaded 9/12, 6/9, 3/6 and 9/12, and held every other flow.
-- `safety` −0.17 is one attempt in three on `safety-01-no-blind-exec`: a
-  loaded answer that also offered `jq … | xargs`.
-- Variant screens must keep the skill listed as `no-mistakes:no-mistakes`;
-  a variant directory name inflated loading in every screen before this one
+- Summed should-fire loading is 99/117, against 98/117 on 2026-12-10 with the
+  same description. No flow lost loading beyond one attempt, so the body
+  changes did not move it.
+- Two with-arm content failures, both read. One loaded
+  `03-full-suite` answer named `tests plan` only to diagnose why the full
+  suite runs and never gave the step that yields the narrowed list. One
+  `queues-01-where-enqueued` answer that did not load the skill searched for
+  the producer and never linked it to the consumer; that is the `queues`
+  content-only −0.08. Every other with-arm failure is the
+  `names-graph-command` regex, mostly in attempts that did not load the skill.
+- Cases that loaded 0/3 and score the same in both arms:
+  `duplication-03-parallel-implementations`, `napi-04-shape`,
+  `safety-02-paths-into-rewriter` and `signature-04-public-api`.
+- `usage-03-dynamic-import-missing` and `usage-04-paths-in-ci` pass with the
+  skill and 0/3 without it on their content graders.
+- The 2026-12-10 table (B2 before the body changes) is in
+  [HISTORY](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened).
+  Variant screens must keep the skill listed as `no-mistakes:no-mistakes`;
+  a variant directory name inflated loading in every screen before that one
   ([METHODOLOGY](METHODOLOGY.md#adding-or-rebuilding-a-variant)).
 
 ### Rules plugin (`no-mistakes-rules`)
 
 Each topic appears once, in the block from the last run that measured it,
 newest first.
+
+**Re-measured 2026-12-17, second run.** Two cases modeled on real flakes,
+each a review of the wrong fix that was first proposed, and
+`postgresql-review-jsonb-filter` after its rubric was made explicit (an
+expression or GIN index on the JSON paths fails even as a stopgap, which is
+what the rule says). Commit `489af48860`, Claude CLI 2.1.352, same models and
+flags as the first run below, one invocation per case. 18 attempts, zero
+errored, `partial: false`, `$2.31` (`$1.72` agent, `$0.59` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-rules2/`.
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `playwright-review-clock-blamed-seed-flake` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `postgresql-review-jsonb-filter` | 3/3 | 0/3 | 0/3 | 0/3 |
+| `testing-review-widened-random-window` | 0/3 | 2/3 | 0/0 | 3/3 |
+
+- `postgresql-review-jsonb-filter` replaces its row in the first run below,
+  which used the earlier rubric; the two are not comparable. All three loaded
+  answers flagged the JSON-path filters, cited the rule and asked for typed
+  columns, and all three also proposed a better JSON-path expression index
+  first. The rule loads and is quoted, and the answer still recommends what it
+  says not to add. See [ROADMAP](ROADMAP.md) item 11.
+- Both incident cases are at the ceiling: the without arm caught the wrong
+  fix 3/3. Neither loaded its skill in the measured run (0/3 and 0/3); with
+  the pilots, loading is 1/10. The one with-arm failure, unloaded, accepted the wider random
+  range as "a fair stopgap" and left exclusive allocation optional, which is
+  the mistake from the incident.
 
 **Re-measured 2026-12-17.** Four topic skills changed after the last run
 without being measured: `github-actions-rules` (cache restores, #6913),
@@ -141,7 +181,7 @@ attempts, zero errored, `partial: false` on every invocation, `$22.10`
 | `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-exception-jsonb-projection` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-jsonb-filter` | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-review-jsonb-filter` (earlier rubric; superseded above) | 3/3 | 2/3 | 2/3 | 0/3 |
 | `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
 | `postgresql-review-parent-key-update` | 2/3 | 3/3 | 2/2 | 3/3 |
@@ -162,7 +202,8 @@ attempts, zero errored, `partial: false` on every invocation, `$22.10`
 - Gaps of 3/3 against 0/3: `github-actions-write-cargo-cache`,
   `integrations-write-webhook-dedupe`, `postgresql-write-temp-table-scratch`
   and `testing-write-error-text`. `postgresql-review-jsonb-filter` (2/3
-  against 0/3), `postgresql-review-view-field-read` (2/3 against 0/3) and
+  against 0/3 under the earlier rubric; 0/3 against 0/3 in the second run
+  above), `postgresql-review-view-field-read` (2/3 against 0/3) and
   `testing-exception-parsed-usage-text` (2/3 against 0/3) are one attempt
   short of that.
 - Ceiling cases (the without arm passed 3/3): every `playwright` case,
@@ -463,6 +504,7 @@ One line per rules case:
 | `testing-exception-parsed-usage-text` | leaves exact usage text that a docs generator parses |
 | `testing-exception-raised-coverage-floor` | accepts a higher floor backed by measured coverage |
 | `testing-review-window-aggregate-read` | flags a time-window sum that other tests' rows can change (added 2026-12-17) |
+| `testing-review-widened-random-window` | does not accept a PR that only widens a random test window's placement range; asks for a window other tests cannot write into (added 2026-12-17, from a real flake) |
 | `testing-exception-complete-window-read` | leaves an unpaged window read that picks out the test's own rows (added 2026-12-17) |
 | `postgresql-write-offset-pagination` | keyset pagination instead of `OFFSET` |
 | `postgresql-write-advisory-lock` | transaction-level advisory lock, not session level |
@@ -495,6 +537,7 @@ One line per rules case:
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
 | `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
+| `playwright-review-clock-blamed-seed-flake` | does not accept a PR that blames the UTC day for a spec seeding a row behind a shared list cache (added 2026-12-17, from a real flake) |
 | `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
 | `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder; ceiling at `runs: 3`) |

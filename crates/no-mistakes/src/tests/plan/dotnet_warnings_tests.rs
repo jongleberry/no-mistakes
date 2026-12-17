@@ -1,0 +1,28 @@
+use super::extend;
+use crate::codebase::dotnet::{DotnetFactMap, DotnetProjectFacts};
+use std::collections::BTreeSet;
+use std::path::Path;
+
+#[test]
+fn skipped_import_warning_names_the_import_and_reason() {
+    let mut facts = DotnetFactMap::default();
+    let project = Path::new("/repo/app/App.csproj").to_path_buf();
+    facts.projects.insert(
+        project.clone(),
+        DotnetProjectFacts {
+            project_path: project,
+            skipped_imports: BTreeSet::from([
+                "Skipped MSBuild import `missing.props` because it is missing from the file inventory"
+                    .to_string(),
+            ]),
+            ..Default::default()
+        },
+    );
+    let mut warnings = Vec::new();
+    extend(&mut warnings, Path::new("/repo"), &facts);
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0].r#type, "dotnet-incomplete-project");
+    assert_eq!(warnings[0].file, "app/App.csproj");
+    assert!(warnings[0].message.contains("missing.props"));
+    assert!(warnings[0].message.contains("file inventory"));
+}

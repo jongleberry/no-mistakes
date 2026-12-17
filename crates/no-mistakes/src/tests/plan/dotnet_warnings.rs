@@ -9,6 +9,9 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
         if let Some(error) = &project.xml_error {
             details.push(format!("Fix the malformed MSBuild XML: {error}"));
         }
+        for skipped in &project.skipped_imports {
+            details.push(skipped.clone());
+        }
         if !project.unresolved_compile_includes.is_empty() {
             let includes = project
                 .unresolved_compile_includes
@@ -31,3 +34,7 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
         });
     }
 }
+
+#[cfg(test)]
+#[path = "dotnet_warnings_tests.rs"]
+mod dotnet_warnings_tests;

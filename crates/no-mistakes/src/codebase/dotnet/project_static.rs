@@ -60,6 +60,7 @@ pub(super) fn parse_with_sources(
         uncertain_removed_files: metadata.uncertain_removed,
         xml_error: metadata.error,
         unresolved_compile_includes: metadata.unresolved_includes,
+        skipped_imports: metadata.skipped_imports,
         project_references: static_project_references(project_dir, source),
         package_references: static_package_references(source),
         ..Default::default()

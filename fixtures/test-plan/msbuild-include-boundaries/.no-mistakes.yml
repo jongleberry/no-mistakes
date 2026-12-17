@@ -1,0 +1,12 @@
+tests:
+  dotnet:
+    projects:
+      directory:
+        project: directory/Directory.csproj
+        test: true
+      partial:
+        project: partial/Partial.csproj
+        test: true
+      list:
+        project: list/List.csproj
+        test: true

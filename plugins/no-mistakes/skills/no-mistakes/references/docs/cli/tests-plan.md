@@ -541,13 +541,18 @@ file can re-enable targets. If the setting is uncertain, static discovery
 keeps possible additions without applying uncertain removals.
 An unresolved import or compile expression can add files even when default
 compile items are disabled. Static analysis keeps visible C# candidates under
-that project, excluding build directories. When the include keeps a literal
-path prefix before the unresolved expression, linked candidates beneath that
-prefix stay possible too. Because MSBuild expands the expression before
-splitting at semicolons, project-relative entries after a possible separator
-stay possible too. A wildcard before the expression keeps candidates beneath
-its last static directory. The plan reports the unresolved include as
-`dotnet-incomplete-project`. This can select extra files. When several
+that project, excluding build directories. A literal prefix that ends at a
+directory boundary keeps candidates inside that directory only, so `linked/`
+does not include `linked-old/`. A prefix that ends mid-component, such as
+`../linked/Suite`, still matches the rest of that component. A known property
+value is expanded before semicolon splitting, so later list entries stay
+candidates even when they resolve outside the project directory. An unknown
+property can still produce project-relative entries after a possible separator.
+A wildcard before the expression keeps candidates beneath its last static
+directory. The plan reports the unresolved include as
+`dotnet-incomplete-project`. An import that is missing from the inventory,
+unreadable, or past the visit cap reports that same warning with the import
+path and reason. This can select extra files. When several
 projects can own one file, a literal conditional member outranks a candidate
 added only by widening an unresolved expression or malformed import.
 An unconditional removal after an import still takes effect. A later
@@ -560,7 +565,8 @@ Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.
 
 For `dotnet-incomplete-project`, repair the indicated project or imported
-MSBuild XML, or evaluate the unresolved compile include, and rerun the plan.
+MSBuild XML, make a skipped import readable and inside the visit cap, or
+evaluate the unresolved compile include, and rerun the plan.
 Static discovery can recover complete earlier items, even inside an unclosed
 item group. When malformed XML precedes the first completed item, the recovered
 project root still allows inherited build files to add linked tests.

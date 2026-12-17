@@ -1,0 +1,12 @@
+tests:
+  dotnet:
+    projects:
+      missing:
+        project: missing/Missing.csproj
+        test: true
+      unreadable:
+        project: unreadable/Unreadable.csproj
+        test: true
+      cap:
+        project: cap/Cap.csproj
+        test: true

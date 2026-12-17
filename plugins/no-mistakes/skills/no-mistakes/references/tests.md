@@ -127,7 +127,9 @@ Key flags:
   helper can also select runnable tests that depend on it. Implicit .NET
   discovery includes all compile members. Use `--entrypoint` to trace a
   helper to its dependent tests. When MSBuild is unavailable, allow for
-  extra local candidates from unevaluated imports. When SDK defaults are known
+  extra local candidates from unevaluated imports, and for linked files a
+  proven include list names even when they sit outside the project. A skipped
+  import warns with its path and reason. When SDK defaults are known
   to apply, their members do not stay merely speculative when such widening
   also names them, and memberships preserved for uncertain removals still
   contribute their project reference scopes. Swift uses the manifest target

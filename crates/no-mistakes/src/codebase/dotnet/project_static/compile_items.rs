@@ -1,5 +1,7 @@
 use super::compile_patterns;
 mod membership;
+mod prefix;
+mod properties;
 mod recovery;
 mod scope;
 mod traversal;
@@ -10,6 +12,7 @@ pub(super) struct Metadata {
     pub(super) uncertain_removed: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
     pub(super) unresolved_includes: BTreeSet<String>,
+    pub(super) skipped_imports: BTreeSet<String>,
 }
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
@@ -20,6 +23,7 @@ use std::path::{Path, PathBuf};
 const CONDITIONAL: u8 = 1;
 const RECOVERED: u8 = 2;
 const POSITIONAL: u8 = 4;
+pub(super) const IMPORT_VISIT_CAP: usize = 64;
 
 #[derive(Clone, Copy)]
 struct Visit {
@@ -50,6 +54,7 @@ pub(super) fn apply(
         defaults: std::mem::take(files),
         files,
         seen: BTreeMap::new(),
+        properties: BTreeMap::new(),
         props: Some(true),
         targets: Some(true),
         defaults_unproven: false,
@@ -101,6 +106,7 @@ struct Items<'a> {
     files: &'a mut BTreeSet<PathBuf>,
     defaults: BTreeSet<PathBuf>,
     seen: BTreeMap<PathBuf, Visit>,
+    properties: BTreeMap<String, String>,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,

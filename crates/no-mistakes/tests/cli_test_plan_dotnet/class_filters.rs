@@ -121,9 +121,10 @@ fn oversized_group_retains_project_command() {
         .unwrap();
     let linked_args = linked["runner_args"].as_array().unwrap();
     assert!(linked_args.iter().any(|arg| arg == "--filter"), "{linked}");
-    assert!(linked_args
-        .iter()
-        .any(|arg| arg.as_str().unwrap().contains("EastRegionalIntegrationScenario0")));
+    assert!(linked_args.iter().any(|arg| arg
+        .as_str()
+        .unwrap()
+        .contains("EastRegionalIntegrationScenario0")));
     let west = tests
         .iter()
         .find(|test| test["test_file"] == "managed/West.cs")

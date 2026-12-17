@@ -24,6 +24,7 @@ pub(crate) struct DotnetProjectFacts {
     pub uncertain_removed_files: BTreeSet<PathBuf>,
     pub xml_error: Option<String>,
     pub unresolved_compile_includes: BTreeSet<String>,
+    pub skipped_imports: BTreeSet<String>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,

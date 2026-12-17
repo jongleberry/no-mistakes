@@ -185,23 +185,39 @@ fn uncertain_msbuild_membership_preserves_possible_tests() {
         1,
         "{expression}"
     );
-    assert_eq!(configs(&expression), ["expression/Expression.csproj".to_string()]);
-    assert!(expression["warnings"].as_array().unwrap().iter().any(|warning| {
-        warning["type"] == "dotnet-incomplete-project"
-            && warning["file"] == "expression/Expression.csproj"
-            && warning["message"].as_str().unwrap().contains("$(OptionalSources)")
-    }));
+    assert_eq!(
+        configs(&expression),
+        ["expression/Expression.csproj".to_string()]
+    );
+    assert!(expression["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning["type"] == "dotnet-incomplete-project"
+                && warning["file"] == "expression/Expression.csproj"
+                && warning["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("$(OptionalSources)")
+        }));
 
     let malformed = plan("linked/MalformedTests.cs");
     assert!(
-        configs(&malformed).iter().any(|config| config == "malformed/Malformed.csproj"),
+        configs(&malformed)
+            .iter()
+            .any(|config| config == "malformed/Malformed.csproj"),
         "{malformed}"
     );
-    assert!(malformed["warnings"].as_array().unwrap().iter().any(|warning| {
-        warning["type"] == "dotnet-incomplete-project"
-            && warning["file"] == "malformed/Malformed.csproj"
-            && warning["message"].as_str().unwrap().contains("XML")
-    }));
+    assert!(malformed["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning["type"] == "dotnet-incomplete-project"
+                && warning["file"] == "malformed/Malformed.csproj"
+                && warning["message"].as_str().unwrap().contains("XML")
+        }));
 
     let malformed_group = plan("linked/MalformedGroupTests.cs");
     assert!(
@@ -210,11 +226,15 @@ fn uncertain_msbuild_membership_preserves_possible_tests() {
             .any(|config| config == "malformed-group/MalformedGroup.csproj"),
         "{malformed_group}"
     );
-    assert!(malformed_group["warnings"].as_array().unwrap().iter().any(|warning| {
-        warning["type"] == "dotnet-incomplete-project"
-            && warning["file"] == "malformed-group/MalformedGroup.csproj"
-            && warning["message"].as_str().unwrap().contains("XML")
-    }));
+    assert!(malformed_group["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning["type"] == "dotnet-incomplete-project"
+                && warning["file"] == "malformed-group/MalformedGroup.csproj"
+                && warning["message"].as_str().unwrap().contains("XML")
+        }));
 
     let removal = plan("removal/Runnable.cs");
     assert_eq!(
@@ -253,8 +273,7 @@ fn unresolved_wildcard_include_keeps_project_local_tests() {
         "{plan}"
     );
     assert_eq!(
-        plan["selected_tests"][0]["targets"][0]["config"],
-        "wildcard/Wildcard.csproj",
+        plan["selected_tests"][0]["targets"][0]["config"], "wildcard/Wildcard.csproj",
         "{plan}"
     );
 }
@@ -319,12 +338,18 @@ fn malformed_first_child_keeps_inherited_linked_tests() {
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert!(
-        plan["selected_tests"].as_array().unwrap().iter().any(|test| {
-            test["test_file"] == "shared/SmokeTests.cs"
-                && test["targets"].as_array().unwrap().iter().any(|target| {
-                    target["config"] == "inherited/Inherited.csproj"
-                })
-        }),
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|test| {
+                test["test_file"] == "shared/SmokeTests.cs"
+                    && test["targets"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|target| target["config"] == "inherited/Inherited.csproj")
+            }),
         "{plan}"
     );
 }
@@ -393,7 +418,11 @@ fn uncertain_membership_keeps_direct_owner_reference_scope() {
             "scope/z/Helper.cs",
             "scope/z/CallerTests.cs",
         ),
-        ("msbuild-certain-reimport", "a/Helper.cs", "z/CallerTests.cs"),
+        (
+            "msbuild-certain-reimport",
+            "a/Helper.cs",
+            "z/CallerTests.cs",
+        ),
     ] {
         let root = saved_fixture::materialize("test-plan", fixture);
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
@@ -415,7 +444,8 @@ fn uncertain_membership_keeps_direct_owner_reference_scope() {
         assert!(output.status.success(), "{output:?}");
         let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
         assert_eq!(
-            plan["selected_tests"].as_array().unwrap()[0]["test_file"], expected,
+            plan["selected_tests"].as_array().unwrap()[0]["test_file"],
+            expected,
             "{plan}"
         );
     }

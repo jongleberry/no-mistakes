@@ -1,24 +1,20 @@
 use super::super::default_compile_files;
-use super::{attribute, compile_patterns, BTreeSet, Items, Node, Path, PathBuf};
-use no_mistakes_invocation::platform::path::is_windows_host;
-use no_mistakes_invocation::RepoPath;
+use super::{compile_patterns, BTreeSet, Items, Node, Path, PathBuf};
 impl Items<'_> {
     pub(super) fn compile(&mut self, item: Node<'_, '_>, uncertainty: u8) {
+        let include = super::properties::attribute_list(item, "Include", &self.properties);
+        let exclude = super::properties::attribute_list(item, "Exclude", &self.properties);
+        let remove = super::properties::attribute_list(item, "Remove", &self.properties);
         let directory = self.directory;
         let inventory = self.inventory;
         // XML decoding must precede MSBuild list splitting. For example,
         // the semicolon in R&amp;D belongs to a single path component.
-        let paths = |name| {
-            attribute(item, name)
-                .into_iter()
-                .flat_map(|list| list.split(';'))
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .flat_map(|value| compile_patterns::expand(directory, value, inventory))
-        };
-        // Exclusions affect only this Include, never earlier additions.
-        let excluded: BTreeSet<_> = paths("Exclude").collect();
-        if let Some(value) = attribute(item, "Include") {
+        // A known literal property is substituted before that split, because
+        // MSBuild expands properties before it splits Include on semicolons.
+        let excluded: BTreeSet<_> = split_paths(directory, inventory, exclude.as_deref())
+            .into_iter()
+            .collect();
+        if let Some(value) = include.as_deref() {
             let mut candidates = Vec::new();
             for part in value
                 .split(';')
@@ -35,7 +31,9 @@ impl Items<'_> {
                     .filter(|file| !excluded.contains(file)),
             );
         }
-        let added = paths("Include").filter(|file| !excluded.contains(file));
+        let added = split_paths(directory, inventory, include.as_deref())
+            .into_iter()
+            .filter(|file| !excluded.contains(file));
         if uncertainty == 0 {
             for path in added {
                 self.metadata.speculative.remove(&path);
@@ -46,7 +44,7 @@ impl Items<'_> {
         } else {
             self.possible(added);
         }
-        for path in paths("Remove") {
+        for path in split_paths(directory, inventory, remove.as_deref()) {
             if uncertainty == 0 {
                 self.metadata.speculative.remove(&path);
                 self.metadata.widened.remove(&path);
@@ -101,11 +99,7 @@ fn dynamic_candidates(directory: &Path, value: &str, inventory: &[PathBuf]) -> V
                 .collect();
         }
         let base = crate::codebase::dotnet::resolve_msbuild_path(directory, root);
-        let rooted = inventory
-            .iter()
-            .filter(|file| file.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-            .filter(|file| candidate_path_starts_with(file, &base))
-            .cloned();
+        let rooted = rooted_candidates(inventory, &base, super::prefix::ends_with_separator(root));
         return with_possible_list_tail(directory, inventory, rooted);
     }
     let prefix = &value[..cut];
@@ -115,12 +109,26 @@ fn dynamic_candidates(directory: &Path, value: &str, inventory: &[PathBuf]) -> V
             .collect();
     }
     let base = crate::codebase::dotnet::resolve_msbuild_path(directory, prefix);
-    let rooted = inventory
+    let rooted = rooted_candidates(inventory, &base, super::prefix::ends_with_separator(prefix));
+    with_possible_list_tail(directory, inventory, rooted)
+}
+
+fn split_paths(directory: &Path, inventory: &[PathBuf], list: Option<&str>) -> Vec<PathBuf> {
+    list.into_iter()
+        .flat_map(|list| list.split(';'))
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .flat_map(|value| compile_patterns::expand(directory, value, inventory))
+        .collect()
+}
+
+fn rooted_candidates(inventory: &[PathBuf], base: &Path, directory_boundary: bool) -> Vec<PathBuf> {
+    inventory
         .iter()
         .filter(|file| file.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-        .filter(|file| candidate_path_starts_with(file, &base))
-        .cloned();
-    with_possible_list_tail(directory, inventory, rooted)
+        .filter(|file| super::prefix::matches(file, base, directory_boundary))
+        .cloned()
+        .collect()
 }
 
 // MSBuild expands an expression before splitting Include at semicolons, so a
@@ -133,31 +141,4 @@ fn with_possible_list_tail(
     let mut candidates: BTreeSet<_> = rooted.into_iter().collect();
     candidates.extend(default_compile_files(inventory, directory));
     candidates.into_iter().collect()
-}
-
-fn candidate_path_starts_with(file: &Path, base: &Path) -> bool {
-    slash_path_starts_with(file, base, is_windows_host())
-}
-
-fn slash_path_starts_with(file: &Path, base: &Path, ignore_case: bool) -> bool {
-    let file = RepoPath::slash_os_display(file);
-    let base = RepoPath::slash_os_display(base);
-    if ignore_case {
-        file.to_lowercase().starts_with(&base.to_lowercase())
-    } else {
-        file.starts_with(&base)
-    }
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn candidate_prefix_case_matching_preserves_inventory_spelling() {
-        let base = Path::new("/repo/project/Specs");
-        let file = Path::new("/repo/project/specs/UnitTests.cs");
-        assert!(!slash_path_starts_with(file, base, false));
-        assert!(slash_path_starts_with(file, base, true));
-    }
 }

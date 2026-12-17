@@ -1,11 +1,13 @@
 use crate::common;
 use crate::saved_fixture;
+#[path = "cli_test_plan_dotnet/class_filters.rs"]
+mod class_filters;
+#[path = "cli_test_plan_dotnet/compile_item_boundaries.rs"]
+mod compile_item_boundaries;
 #[path = "cli_test_plan_dotnet/compile_items.rs"]
 mod compile_items;
 #[path = "cli_test_plan_dotnet/duplicate_imports.rs"]
 mod duplicate_imports;
-#[path = "cli_test_plan_dotnet/class_filters.rs"]
-mod class_filters;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]
 mod helper_files;
 #[path = "cli_test_plan_dotnet/implicit_support.rs"]
@@ -152,7 +154,9 @@ fn test_plan_dotnet_uses_projects_and_dependency_graph() {
         target["runner_args"],
         serde_json::json!([
             "dotnet-clients/tests/App.Tests/App.Tests.csproj",
-            "--no-restore", "--filter", "FullyQualifiedName~FeedServiceTests"
+            "--no-restore",
+            "--filter",
+            "FullyQualifiedName~FeedServiceTests"
         ])
     );
     let via: Vec<&str> = plan["selected_tests"][0]["reasons"][0]["via"]
@@ -189,7 +193,6 @@ fn test_plan_dotnet_commands_format_uses_class_filter() {
         stdout.trim(),
         "dotnet test dotnet-clients/tests/App.Tests/App.Tests.csproj --no-restore --filter 'FullyQualifiedName~FeedServiceTests'"
     );
-
 }
 
 #[test]

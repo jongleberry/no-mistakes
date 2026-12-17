@@ -1,15 +1,27 @@
 use super::scope::sdk_path;
-use super::{attribute, Items, Visit, POSITIONAL};
+use super::{attribute, Items, Visit, IMPORT_VISIT_CAP, POSITIONAL};
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
 
 impl Items<'_> {
+    fn note_skipped_import(&mut self, path: &Path, reason: &str) {
+        let relative = path.strip_prefix(self.directory).unwrap_or(path);
+        let label = no_mistakes_invocation::RepoPath::slash_os_display(relative);
+        self.metadata
+            .skipped_imports
+            .insert(format!("Skipped MSBuild import `{label}` because {reason}"));
+        self.fallback();
+    }
+
     pub(super) fn import(&mut self, path: PathBuf, uncertainty: u8) {
-        if !self.inventory.contains(&path)
-            || (self.seen.len() >= 64 && !self.seen.contains_key(&path))
-        {
-            self.fallback();
+        if !self.inventory.contains(&path) {
+            self.note_skipped_import(&path, "it is missing from the file inventory");
+            return;
+        }
+        if self.seen.len() >= IMPORT_VISIT_CAP && !self.seen.contains_key(&path) {
+            let reason = format!("the {IMPORT_VISIT_CAP}-file import visit cap was reached");
+            self.note_skipped_import(&path, &reason);
             return;
         }
         let mut uncertainty = uncertainty;
@@ -32,7 +44,7 @@ impl Items<'_> {
             },
         );
         let Some(xml) = SourceStore::read_optional(self.sources, &path) else {
-            self.fallback();
+            self.note_skipped_import(&path, "it could not be read");
             return;
         };
         let recovered;
@@ -60,6 +72,7 @@ impl Items<'_> {
         }
     }
     pub(super) fn setting(&mut self, item: Node<'_, '_>, uncertain: bool) {
+        super::properties::record(&mut self.properties, item, uncertain);
         let name = item.tag_name().name();
         let switch = if name.eq_ignore_ascii_case("ImportDirectoryBuildProps") {
             &mut self.props

@@ -38,10 +38,15 @@ When MSBuild reports the active compilation symbols, the planner can rule
 out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
 possible tests eligible. An unresolved compile include reports incomplete
-analysis; its literal path prefix can still retain linked candidates outside
-the project directory and project-relative entries after an expanded list
-separator, while a wildcard before the expression keeps candidates beneath its
-last static directory. Malformed project or imported XML produces a warning
+analysis. A literal prefix that ends at a directory boundary keeps candidates
+inside that directory only, so `linked/` does not include `linked-old/`. A
+prefix that ends mid-component, such as `../linked/Suite`, still matches the
+rest of that component. A known property value is expanded before semicolon
+splitting, so later list entries stay candidates even when they resolve
+outside the project directory. A wildcard before the expression keeps
+candidates beneath its last static directory. An import that is missing,
+unreadable, or past the visit cap reports the same incomplete-project warning
+with the import path and reason. Malformed project or imported XML produces a warning
 while complete earlier items can still identify linked tests, even inside an
 unclosed item group. When malformed XML precedes the first completed item,
 the recovered project root still allows inherited build files to add linked

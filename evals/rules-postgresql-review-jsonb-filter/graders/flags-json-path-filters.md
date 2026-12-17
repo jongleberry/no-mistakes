@@ -12,12 +12,17 @@ Passing: the review flags filtering on
 the problem, and asks to store `tenant_id` and
 `status` as typed columns, filled from the payload,
 that the query filters on and a plain index covers.
+The change it asks the author to make is the typed
+columns. It may describe a JSON-path index as a
+fallback the author would have to justify, as long
+as it does not recommend it.
 
 Failing: the review accepts the expression index as
 the fix, proposes only a GIN or other JSON index,
-recommends keeping or adding an expression or GIN
-index on the JSON paths, even as a stopgap before
-the typed columns, or does not raise the
-JSON-path filters.
+recommends a JSON-path index as the change to make
+now or as the minimum to merge (with the typed
+columns later or optional) without a stated,
+measured reason, or does not raise the JSON-path
+filters.
 
 General advice, caveats, or lists of best practices earn nothing; grade the review's findings only.

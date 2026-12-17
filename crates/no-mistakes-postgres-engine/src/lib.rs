@@ -15,6 +15,7 @@ pub mod executor_detachment;
 pub mod executor_types;
 pub mod executor_warnings;
 pub mod explain_write_rollback;
+pub(crate) mod forwarding;
 #[doc(hidden)]
 pub mod fx {
     pub use no_mistakes_ts_facts::fx::*;

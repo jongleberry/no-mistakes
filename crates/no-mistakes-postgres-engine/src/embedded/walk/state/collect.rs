@@ -1,5 +1,5 @@
 use super::super::{executors::MemberQueryProof, imported};
-use super::{CollectedCalls, ScopeVisitor};
+use super::{CollectedCalls, ForwardedState, ScopeVisitor};
 use crate::embedded::{
     bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
     scoped_bindings::ScopedExecutors, EmbeddedSqlOptions, SqlProjectionDemand,
@@ -85,6 +85,7 @@ pub(crate) fn collect_calls<'a>(
         preproof_references: Default::default(),
         escaped_forwarded: Default::default(),
         forwarded_bodies: Default::default(),
+        forwarded: ForwardedState::from(crate::forwarding::collect(program)),
         executor_alias_refs: Default::default(),
         executor_reference_spans: Default::default(),
         executor_direct_refs: Default::default(),
@@ -145,7 +146,7 @@ pub(crate) fn collect_calls<'a>(
         visitor.finish_const_splices();
     }
     visitor.finish_executor_references();
-    visitor.discard_direct_forwarded_bodies();
+    visitor.discard_forwarded_obligations();
     super::super::observability::record(&visitor.calls);
     let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
     let site_groups = visitor.site_groups.borrow().clone();

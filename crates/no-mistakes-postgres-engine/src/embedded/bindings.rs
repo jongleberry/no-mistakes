@@ -165,11 +165,18 @@ fn static_query_key(expr: &Expression<'_>) -> bool {
     }
 }
 
-pub(crate) fn first_call_argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
-    match call.arguments.first()? {
+pub(crate) fn call_argument<'a>(
+    call: &'a CallExpression<'a>,
+    index: usize,
+) -> Option<&'a Expression<'a>> {
+    match call.arguments.get(index)? {
         Argument::SpreadElement(_) => None,
         other => other.as_expression(),
     }
+}
+
+pub(crate) fn first_call_argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>> {
+    call_argument(call, 0)
 }
 
 #[cfg(test)]

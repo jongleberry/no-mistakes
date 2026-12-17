@@ -10,6 +10,85 @@ fn calls(case: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
     extract_embedded_sql_from_source(&path, &std::fs::read_to_string(&path).unwrap(), options)
 }
 
+fn source_calls(source: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
+    extract_embedded_sql_from_source(std::path::Path::new("forwarded.ts"), source, options)
+}
+
+#[test]
+fn function_parameter_forwarding_recovers_exact_caller_sql() {
+    let facts = source_calls(
+        r#"import { read } from "db";
+function forward(tx, statement) { return tx(statement); }
+forward(read, "SELECT 1");
+forward(read, "SELECT 2");
+"#,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    let found: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| (call.callee.as_str(), call.sql_text.as_deref(), call.line))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("forward", Some("SELECT 1"), 3),
+            ("forward", Some("SELECT 2"), 4),
+        ]
+    );
+}
+
+#[test]
+fn invalid_parameter_executor_adds_no_application() {
+    let facts = source_calls(
+        r#"import * as client from "db";
+function forward(tx, statement) { return tx(statement); }
+forward(client, "SELECT 1");
+"#,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    assert!(facts.calls.is_empty(), "{facts:#?}");
+}
+
+#[test]
+fn escaped_parameter_forwarder_keeps_proven_caller_credit() {
+    let facts = source_calls(
+        r#"import { read } from "db";
+declare function other(value: unknown): void;
+function forward(tx, statement) { return tx(statement); }
+forward(read, "SELECT 1");
+other(forward);
+"#,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    let found: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| (call.callee.as_str(), call.sql_text.as_deref(), call.line))
+        .collect();
+    assert_eq!(found, [("forward", Some("SELECT 1"), 4)], "{facts:#?}");
+}
+
+#[test]
+fn reflect_forwarding_recovers_sql_only_for_selected_methods() {
+    let source = r#"import * as client from "db";
+function proxy(...args) { return Reflect.apply(client.read, client, args); }
+proxy("SELECT 1");
+"#;
+    let selected = source_calls(source, &EmbeddedSqlOptions::configured("db", &[]));
+    assert_eq!(selected.calls.len(), 1, "{selected:#?}");
+    assert_eq!(selected.calls[0].callee, "proxy");
+    assert_eq!(selected.calls[0].sql_text.as_deref(), Some("SELECT 1"));
+    let excluded = source_calls(
+        source,
+        &EmbeddedSqlOptions::configured("db", &[]).with_exclude_executor_names(&["read".into()]),
+    );
+    assert_eq!(excluded.calls.len(), 1, "{excluded:#?}");
+    assert_eq!(excluded.calls[0].callee, "client.read");
+    assert_eq!(excluded.calls[0].line, 2);
+    assert!(excluded.calls[0].is_unanalyzable());
+}
+
 #[test]
 fn direct_forwarding_preserves_query_arguments() {
     let facts = calls("forwarding", &EmbeddedSqlOptions::configured("pg", &[]));

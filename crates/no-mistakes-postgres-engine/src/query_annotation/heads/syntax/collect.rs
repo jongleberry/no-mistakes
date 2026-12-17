@@ -1,5 +1,6 @@
 //! One original AST syntax collection for requested annotation facts.
 use super::Syntax;
+use crate::forwarding::ForwardedKind;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 
@@ -12,8 +13,18 @@ pub(in crate::query_annotation::heads) fn collect_with_helpers(
     if let Some(observer) = no_mistakes_rule_kernel::diagnostics::current() {
         observer.increment("postgres.annotation.head_syntax_visits", 1);
     }
+    let forwarded = crate::forwarding::collect(program);
+    let forwarded_sql_args = forwarded
+        .functions
+        .into_iter()
+        .filter_map(|(name, summary)| match summary.kind {
+            ForwardedKind::ExecutorParameter { sql, .. } => Some((name, sql)),
+            ForwardedKind::Reflect { .. } => None,
+        })
+        .collect();
     let mut syntax = Syntax {
         collect_append_tags,
+        forwarded_sql_args,
         collect_literal_tables: collect_helper_heads
             && program.source_text.contains("as")
             && program.source_text.contains("const"),

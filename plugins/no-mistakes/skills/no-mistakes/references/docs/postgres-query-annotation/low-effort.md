@@ -265,6 +265,35 @@ arms are independently proven configured executors. An immutable local alias of
 that conditional also qualifies. SQL still needs the ordinary low-effort head
 proof; an unknown or shadowed callee arm does not establish an executor.
 
+A same-file function declaration whose body is one exact forwarding call is
+followed back to its callers. Positional forwarding forwards every other plain
+parameter in order through one executor parameter:
+
+```ts
+function forward(tx, statement) {
+  return tx(statement);
+}
+
+forward(read, sql`/* ledger/post */ INSERT INTO entries ...`); // proven
+forward(write, sql`SELECT 1`); // definite missing annotation
+```
+
+Proxy forwarding forwards one rest parameter through
+`Reflect.apply(client.query, client, args)` with the same namespace receiver.
+Each visible caller is checked on its own argument: the SQL position is proven
+from that argument's ordinary low-effort head, including conditional arms and
+`.append(...)` chains on an annotated receiver. A caller passing a proven
+executor with an unannotated argument reports a definite missing annotation at
+that call. The executor argument must be a proven configured executor, never a
+locally defined wrapper function or arrow: those already record their inner
+executor calls, so forwarding credit stays off and the original inner findings remain instead of
+duplicating them. Reassigned or duplicated declarations, calls with a wrong
+arity, spreads, optional calls, writes to the forwarding function, and `eval`
+in the file leave the forwarding opaque. An opaque positional forwarder behaves
+exactly as before. An exported or opaque `Reflect.apply` proxy keeps its
+original unresolved executor input, because callers outside the file are
+invisible, while its visible callers are still checked on their own arguments.
+
 A captured local builder also keeps its fixed named head when **every** runtime
 reference to its exact binding is closed: a discarded static one-argument
 `.append(...)`, a configured executor read, or a proven local append-only

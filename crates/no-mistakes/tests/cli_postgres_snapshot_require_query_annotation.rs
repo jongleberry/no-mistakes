@@ -381,6 +381,23 @@ fn postgres_copy_streams_workspace_prefix_check_json_snapshot() {
     assert_saved_fixture("postgres_copy_streams_workspace_prefix", &cases);
 }
 
+
+#[test]
+fn postgres_low_prefix_provenance_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "low-prefix-provenance");
+    assert_saved_fixture(
+        "postgres_low_prefix_provenance",
+        &[
+            (
+                "annotation_low_report",
+                root.clone(),
+                root.join(".no-mistakes-annotation.yml"),
+            ),
+            ("lock_inventory", root.clone(), root.join(".no-mistakes-lock.yml")),
+        ],
+    );
+}
+
 #[test]
 fn postgres_copy_streams_prefix_boundaries_check_json_snapshot() {
     let cases = [

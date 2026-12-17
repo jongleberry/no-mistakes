@@ -67,7 +67,7 @@ pub use tags::matches_trusted_sql_import;
 pub(super) use text::unpublished_sql_text;
 pub use text::{executed_query_text, render_hole, sql_text};
 pub mod walk;
-pub(super) use bindings::first_call_argument;
+pub(super) use bindings::{call_argument, first_call_argument};
 pub use bindings::{executor_bindings, is_database_call};
 pub use dml_kind::{
     recovered_sql_may_select, recovered_sql_may_write_columns, recovered_sql_needs_insert_check,

@@ -1,4 +1,4 @@
-use super::{head, span, Call, Head, Syntax};
+use super::{span, Syntax};
 use crate::query_annotation::heads::assignments::Context;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::{
@@ -76,12 +76,7 @@ impl<'a> Visit<'a> for Syntax {
                 candidates.push(candidate);
             }
         }
-        let argument = value.arguments.first().and_then(|arg| arg.as_expression());
-        self.calls.push(Call {
-            span: span(value.span),
-            head: argument.map_or(Head::Unproven, head),
-            context: self.assignments.context,
-        });
+        self.record_call_head(value);
         walk::walk_call_expression(self, value);
     }
     fn visit_variable_declaration(&mut self, value: &VariableDeclaration<'a>) {

@@ -13,6 +13,18 @@ pub(in crate::embedded::walk) fn record_executor_call(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
 ) {
+    if visitor.forwarded_inner_call(call) {
+        visitor.push_forwarded_inner_obligation(call);
+        return;
+    }
+    if let Some(name) = visitor.forwarded_function_name(call) {
+        if let Some((sql_index, callee)) = visitor.forwarded_function_call(call) {
+            push_confirmed_at(visitor, call, callee, sql_index);
+        } else {
+            visitor.reject_forwarded_function(&name);
+        }
+        return;
+    }
     if visitor.has_query_capture(&call.callee)
         || visitor.executor_alias_callee(&call.callee)
         || visitor.is_transaction_candidate(&call.callee)
@@ -101,7 +113,7 @@ fn push_pending(
         .insert(seq, (call.span.start, call.span.end));
     let mut recovered = executor_call(visitor, call, callee.to_string());
     super::super::transaction::annotate(visitor, call, &mut recovered, true);
-    record_fragments(visitor, call, &recovered);
+    record_fragments(visitor, call, &recovered, 0);
     if let Some(site) =
         receiver.and_then(|receiver| unproven_site(visitor, call, receiver, &recovered))
     {
@@ -120,14 +132,23 @@ fn push_confirmed(
     call: &CallExpression<'_>,
     callee: String,
 ) -> u32 {
+    push_confirmed_at(visitor, call, callee, 0)
+}
+
+fn push_confirmed_at(
+    visitor: &mut ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    callee: String,
+    sql_index: usize,
+) -> u32 {
     let seq = visitor.next_seq;
     visitor.next_seq += 1;
     if visitor.track_order {
         visitor.confirmed_order.push(seq);
     }
-    let mut recovered = executor_call(visitor, call, callee);
+    let mut recovered = super::executor_call_at(visitor, call, callee, sql_index);
     super::super::transaction::annotate(visitor, call, &mut recovered, false);
-    record_fragments(visitor, call, &recovered);
+    record_fragments(visitor, call, &recovered, sql_index);
     visitor.calls.push(recovered);
     visitor.call_spans.push((call.span.start, call.span.end));
     visitor.note_executor_call(call);
@@ -138,8 +159,9 @@ fn record_fragments(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     recovered: &EmbeddedSqlCall,
+    sql_index: usize,
 ) {
-    let fragments = visitor.collect_call_fragments(call, recovered);
+    let fragments = visitor.collect_call_fragments(call, recovered, sql_index);
     if !fragments.is_empty() {
         visitor
             .call_fragment_state

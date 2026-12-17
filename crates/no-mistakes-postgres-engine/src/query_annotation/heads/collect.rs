@@ -5,8 +5,8 @@ use super::{
     trusted_append, AnnotationHeads, HeadCallSpans, HeadProof, PreparedLoopHeads, Span,
 };
 use crate::query_annotation::heads::HeadInput;
+mod call_proofs;
 use oxc_ast::ast::Program;
-use std::collections::BTreeMap;
 
 pub fn collect_prepared(
     program: &Program<'_>,
@@ -43,20 +43,7 @@ pub fn collect_prepared(
         include_all_calls,
     );
     let loop_carried_missing = loop_carried::proofs(&syntax, &bindings);
-    let mut calls: BTreeMap<_, _> = syntax
-        .calls
-        .iter()
-        .filter(|call| include_all_calls || candidates.contains(&call.span))
-        .map(|call| {
-            (
-                call.span,
-                include_all_calls
-                    .then(|| helper_heads::proof(&syntax, &bindings, call.span))
-                    .flatten()
-                    .unwrap_or_else(|| bindings.proof(call.head, call.span)),
-            )
-        })
-        .collect();
+    let mut calls = call_proofs::proofs(&syntax, &bindings, candidates, include_all_calls);
     // Only low publishes the opaque-prefix proof; max keeps its legacy fallback.
     let low_candidates = include_all_calls.then_some(&executor_calls);
     let (trusted_append_calls, trusted_prefix_calls) =

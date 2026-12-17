@@ -1,6 +1,8 @@
 use super::super::super::variants::{Recovered, ValueKind};
-use super::{unwrap_ts_wrappers, EmbeddedSqlKind, Expression, ScopeVisitor};
+use super::{EmbeddedSqlKind, ScopeVisitor};
 use crate::embedded::EmbeddedSqlVariant;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::Expression;
 
 pub(in super::super) fn argument(
     visitor: &ScopeVisitor<'_>,

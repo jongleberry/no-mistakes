@@ -1,7 +1,7 @@
 use super::super::resolve::compose;
 use super::super::ScopeVisitor;
 use super::{partial, BuilderTrace};
-use crate::embedded::{first_call_argument, tags, CallSqlFragment, EmbeddedSqlCall};
+use crate::embedded::{call_argument, tags, CallSqlFragment, EmbeddedSqlCall};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
@@ -66,6 +66,7 @@ impl ScopeVisitor<'_> {
         &self,
         call: &CallExpression<'_>,
         recovered: &EmbeddedSqlCall,
+        sql_index: usize,
     ) -> Vec<CallSqlFragment> {
         if self.head_calls_only
             || (!recovered.is_unanalyzable() && !super::inline_append::call_has_sentinel(recovered))
@@ -83,7 +84,7 @@ impl ScopeVisitor<'_> {
                 .variants
                 .iter()
                 .any(|v| v.sql_text.contains("sql_placeholder_"));
-        let Some(arg) = first_call_argument(call) else {
+        let Some(arg) = call_argument(call, sql_index) else {
             return Vec::new();
         };
         match unwrap_ts_wrappers(arg) {

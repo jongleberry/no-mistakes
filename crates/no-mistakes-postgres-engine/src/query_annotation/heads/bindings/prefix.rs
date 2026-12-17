@@ -117,7 +117,9 @@ impl Bindings<'_> {
         match head {
             Head::AppendPrefixTag => Some(HeadProof::Literal),
             Head::Text(value) if value.opaque => Some(value.current),
-            Head::Reference(reference) | Head::AppendPrefixReference(reference) => {
+            Head::Reference(reference)
+            | Head::AppendReference(reference)
+            | Head::AppendPrefixReference(reference) => {
                 let owner = self.owner(reference).filter(|owner| !owner.imported)?;
                 let declaration = (owner.span.start, owner.span.end);
                 let accepts = if legacy {

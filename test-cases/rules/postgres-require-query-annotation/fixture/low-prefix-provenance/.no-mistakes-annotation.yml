@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      effort: low
+      unanalyzable: report
+      importSpecifier: "@bench/db"
+      executorNames: [read, write, query]
+      include: ["prefixes.mts"]

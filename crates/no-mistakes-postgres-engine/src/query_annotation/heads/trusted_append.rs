@@ -56,12 +56,17 @@ pub(super) fn proofs(
         if !low && !max {
             continue;
         }
+        let head = if low {
+            syntax.effective_head(call, low_candidates.unwrap_or(candidates))
+        } else {
+            call.head
+        };
         let prefix_proof = low
-            .then(|| bindings.prefix_candidate(call.head, call.span, false))
+            .then(|| bindings.prefix_candidate(head, call.span, false))
             .flatten()
             .filter(|proof| *proof != HeadProof::Unproven);
         let legacy_prefix_proof = max
-            .then(|| bindings.prefix_candidate(call.head, call.span, true))
+            .then(|| bindings.prefix_candidate(head, call.span, true))
             .flatten()
             .filter(|proof| *proof != HeadProof::Unproven);
         if prefix_proof.is_none()
@@ -70,7 +75,7 @@ pub(super) fn proofs(
         {
             continue;
         }
-        let key = match call.head.reference() {
+        let key = match head.reference() {
             Some(reference) => {
                 let Some(owner) = bindings.owner(reference) else {
                     continue;
@@ -97,10 +102,7 @@ pub(super) fn proofs(
         if max
             && legacy_prefix_proof.is_none()
             && matches!(calls.get(&call.span), Some(HeadProof::Literal))
-            && matches!(
-                bindings.proof_legacy(call.head, call.span),
-                HeadProof::Literal
-            )
+            && matches!(bindings.proof_legacy(head, call.span), HeadProof::Literal)
         {
             legacy.insert(call.span);
         }

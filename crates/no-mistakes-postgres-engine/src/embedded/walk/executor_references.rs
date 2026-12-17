@@ -12,6 +12,9 @@ use oxc_span::{GetSpan, Span};
 impl ScopeVisitor<'_> {
     /// Only these call shapes invoke an executor reference; every other mention is a plain reference.
     pub(super) fn note_invoked_executor(&mut self, call: &CallExpression<'_>) {
+        if self.forwarded_inner_call(call) {
+            return;
+        }
         if let Some(target) = invoked_reference(call) {
             self.note_invoked_tag(target);
         }

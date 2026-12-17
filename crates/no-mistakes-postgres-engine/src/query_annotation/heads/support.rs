@@ -35,7 +35,7 @@ fn fixture_with_modes(
 ) -> (String, HeadInput, AnnotationHeads) {
     fixture_in("low-heads", name, append_candidates, collect_helper_heads)
 }
-fn fixture_in(
+pub(super) fn fixture_in(
     dir: &str,
     name: &str,
     append_candidates: bool,

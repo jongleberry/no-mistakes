@@ -49,9 +49,9 @@ prefix that ends mid-component, such as `../linked/Suite`, still matches the
 rest of that component. A known property value is expanded before semicolon
 splitting, and an unknown property in the same list stays unresolved, so
 later list entries stay candidates even when they resolve outside the
-project directory. A skipped import drops property values recorded before
-it, because the unread file could have replaced them; a later unconditional
-literal still applies. Widening for that skipped import happens at its
+project directory. A skipped import drops property values and SDK import switches recorded
+before it, because the unread file could have replaced them; a later
+unconditional literal still applies. Widening for that skipped import happens at its
 position among compile items, so an earlier removal does not drop a file the
 unread import could restore. A wildcard before the expression keeps candidates
 beneath its last static directory. An import that is missing, unreadable,

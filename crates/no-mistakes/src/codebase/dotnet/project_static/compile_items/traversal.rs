@@ -13,9 +13,14 @@ impl Items<'_> {
             .skipped_imports
             .insert(format!("Skipped MSBuild import `{label}` because {reason}"));
         // The unread file could have replaced values recorded before it.
-        // Widening waits until the item pass reaches this import.
+        // Widening waits until the item pass reaches this import. Switches
+        // must change before the property pass records the next SDK import.
         if fresh {
             self.properties.clear();
+            if phase == Phase::Properties {
+                self.props = None;
+                self.targets = None;
+            }
         }
         if phase == Phase::Items {
             self.fallback();

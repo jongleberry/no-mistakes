@@ -554,8 +554,8 @@ value is expanded before semicolon splitting, and an unknown property in the
 same list stays unresolved, so later list entries stay candidates even when
 they resolve outside the project directory. An unknown property can still
 produce project-relative entries after a possible separator. A skipped import
-drops property values recorded before it, because the unread file could have
-replaced them; a later unconditional literal still applies.
+drops property values and SDK import switches recorded before it, because the
+unread file could have replaced them; a later unconditional literal still applies.
 A wildcard before the expression keeps candidates beneath its last static
 directory. The plan reports the unresolved include as
 `dotnet-incomplete-project`. An import that is missing from the inventory,

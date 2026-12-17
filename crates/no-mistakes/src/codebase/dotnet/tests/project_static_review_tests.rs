@@ -69,6 +69,21 @@ fn skipped_import_after_a_removal_restores_possible_membership() {
 }
 
 #[test]
+fn skipped_import_invalidates_the_targets_switch() {
+    let root = saved_plan("msbuild-skipped-switch");
+    let disabled = parse_saved(&root, &root.join("disabled/Disabled.csproj"));
+    assert!(disabled
+        .compile_files
+        .contains(&root.join("disabled/LinkedTests.cs")));
+    let removal = parse_saved(&root, &root.join("removal/Removal.csproj"));
+    assert!(removal
+        .compile_files
+        .contains(&root.join("removal/SmokeTests.cs")));
+    let later = parse_saved(&root, &root.join("later/Later.csproj"));
+    assert!(!later.compile_files.contains(&root.join("OutsideTests.cs")));
+}
+
+#[test]
 fn explicit_sdk_targets_import_keeps_default_compile_items() {
     let root = normalize_path(Path::new("/repo/app"));
     let smoke = root.join("SmokeTests.cs");

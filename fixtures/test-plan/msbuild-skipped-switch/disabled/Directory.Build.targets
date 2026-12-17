@@ -1,0 +1,3 @@
+<Project>
+  <ItemGroup><Compile Include="LinkedTests.cs" /></ItemGroup>
+</Project>

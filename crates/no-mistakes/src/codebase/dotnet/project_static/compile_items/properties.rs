@@ -32,22 +32,30 @@ fn expand_known(value: &str, properties: &BTreeMap<String, String>) -> Option<St
         return None;
     }
     let mut current = value.to_string();
-    for _ in 0..8 {
-        let Some(start) = current.find("$(") else {
+    let mut cursor = 0;
+    let mut substitutions = 0;
+    while substitutions < 8 {
+        let Some(relative) = current[cursor..].find("$(") else {
             return Some(current);
         };
+        let start = cursor + relative;
         let rest = &current[start + 2..];
         let end = rest.find(')')?;
         let name = rest[..end].trim().to_ascii_lowercase();
         if name.is_empty() || name.contains('$') {
             return None;
         }
-        let replacement = properties.get(&name)?;
+        let Some(replacement) = properties.get(&name) else {
+            cursor = start + 2 + end + 1;
+            continue;
+        };
         let mut next = String::with_capacity(current.len() + replacement.len());
         next.push_str(&current[..start]);
         next.push_str(replacement);
         next.push_str(&rest[end + 1..]);
         current = next;
+        cursor = start;
+        substitutions += 1;
     }
     None
 }
@@ -113,5 +121,19 @@ mod tests {
         assert!(properties.is_empty());
         properties.insert("a".to_string(), "$(A)".to_string());
         assert_eq!(expand_known("$(A)", &properties), None);
+    }
+
+    #[test]
+    fn known_list_keeps_an_unknown_sibling_property() {
+        let document =
+            element(r#"<Compile Include="../linked/$(OptionalSources);$(GeneratedSources)" />"#);
+        let properties = BTreeMap::from([(
+            "optionalsources".to_string(),
+            "First.cs;../other/SecondTests.cs".to_string(),
+        )]);
+        assert_eq!(
+            attribute_list(document.root_element(), "Include", &properties).as_deref(),
+            Some("../linked/First.cs;../other/SecondTests.cs;$(GeneratedSources)")
+        );
     }
 }

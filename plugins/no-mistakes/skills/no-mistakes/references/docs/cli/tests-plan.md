@@ -528,13 +528,15 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
-When MSBuild is unavailable, static discovery applies compile item includes
-and removals in declaration order against visible files. XML escapes are
-decoded before splitting file lists, so a directory such as `R&D` stays
-intact. Each `Exclude` filters only its own `Include`.
+When MSBuild is unavailable, static discovery collects top-level properties
+before compile items, so a later property group wins, then applies includes
+and removals against visible files. XML escapes are decoded before splitting
+file lists, so a directory such as `R&D` stays intact. Each `Exclude`
+filters only its own `Include`.
 Static analysis follows visible literal imports, including the nearest
 `Directory.Build.props` and `Directory.Build.targets`. With a root `Sdk`
 attribute, props load before the project body and targets load after it.
+That order applies inside the property pass and again inside the item pass.
 With explicit SDK imports, check the value of `ImportDirectoryBuildProps` or
 `ImportDirectoryBuildTargets` at the corresponding import. A later settings
 file can re-enable targets. If the setting is uncertain, static discovery
@@ -545,9 +547,12 @@ that project, excluding build directories. A literal prefix that ends at a
 directory boundary keeps candidates inside that directory only, so `linked/`
 does not include `linked-old/`. A prefix that ends mid-component, such as
 `../linked/Suite`, still matches the rest of that component. A known property
-value is expanded before semicolon splitting, so later list entries stay
-candidates even when they resolve outside the project directory. An unknown
-property can still produce project-relative entries after a possible separator.
+value is expanded before semicolon splitting, and an unknown property in the
+same list stays unresolved, so later list entries stay candidates even when
+they resolve outside the project directory. An unknown property can still
+produce project-relative entries after a possible separator. A skipped import
+drops property values recorded before it, because the unread file could have
+replaced them; a later unconditional literal still applies.
 A wildcard before the expression keeps candidates beneath its last static
 directory. The plan reports the unresolved include as
 `dotnet-incomplete-project`. An import that is missing from the inventory,

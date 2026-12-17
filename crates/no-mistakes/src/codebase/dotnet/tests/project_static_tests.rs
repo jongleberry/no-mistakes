@@ -351,3 +351,84 @@ fn wildcard_directory_prefix_rejects_sibling_directories() {
     assert!(facts.compile_files.contains(&inside));
     assert!(!facts.compile_files.contains(&sibling));
 }
+
+#[test]
+fn duplicate_import_upgrade_keeps_intervening_members() {
+    let root = saved_plan("msbuild-duplicate-import-position");
+    let facts = parse_saved(&root, &root.join("z/Tests.csproj"));
+    assert!(facts
+        .compile_files
+        .contains(&root.join("linked/SuiteTests.cs")));
+    assert!(facts
+        .compile_files
+        .contains(&root.join("z/InheritedTests.cs")));
+}
+
+#[test]
+fn later_property_group_wins_over_an_earlier_removal() {
+    let root = normalize_path(Path::new("/repo/app"));
+    let smoke = root.join("SmokeTests.cs");
+    let generated = root.join("GeneratedTests.cs");
+    let facts = parse_project_static(
+        &root.join("App.csproj"),
+        r#"<Project>
+            <PropertyGroup><Omit>SmokeTests.cs</Omit></PropertyGroup>
+            <ItemGroup>
+              <Compile Include="SmokeTests.cs" />
+              <Compile Include="GeneratedTests.cs" />
+              <Compile Remove="$(Omit)" />
+            </ItemGroup>
+            <PropertyGroup><Omit>GeneratedTests.cs</Omit></PropertyGroup>
+          </Project>"#,
+        &[smoke.clone(), generated.clone()],
+    );
+    assert!(facts.compile_files.contains(&smoke));
+    assert!(!facts.compile_files.contains(&generated));
+}
+
+#[test]
+fn skipped_import_does_not_apply_an_earlier_property_removal() {
+    let root = normalize_path(Path::new("/repo/app"));
+    let smoke = root.join("SmokeTests.cs");
+    let facts = parse_project_static(
+        &root.join("App.csproj"),
+        r#"<Project>
+            <PropertyGroup><Omit>SmokeTests.cs</Omit></PropertyGroup>
+            <Import Project="missing.props" />
+            <ItemGroup>
+              <Compile Include="SmokeTests.cs" />
+              <Compile Remove="$(Omit)" />
+            </ItemGroup>
+          </Project>"#,
+        std::slice::from_ref(&smoke),
+    );
+    assert!(facts.compile_files.contains(&smoke));
+    assert!(facts.skipped_imports.iter().any(|message| {
+        message.contains("missing.props") && message.contains("file inventory")
+    }));
+}
+
+#[test]
+fn partial_list_keeps_entries_from_a_known_property() {
+    let root = normalize_path(Path::new("/repo/app"));
+    let second = normalize_path(Path::new("/repo/other/SecondTests.cs"));
+    let first = normalize_path(Path::new("/repo/linked/First.cs"));
+    let facts = parse_project_static(
+        &root.join("App.csproj"),
+        r#"<Project>
+            <PropertyGroup>
+              <OptionalSources>First.cs;../other/SecondTests.cs</OptionalSources>
+            </PropertyGroup>
+            <ItemGroup>
+              <Compile Include="../linked/$(OptionalSources);$(GeneratedSources)" />
+            </ItemGroup>
+          </Project>"#,
+        &[first.clone(), second.clone()],
+    );
+    assert!(facts.compile_files.contains(&first));
+    assert!(facts.compile_files.contains(&second));
+    assert!(facts
+        .unresolved_compile_includes
+        .iter()
+        .any(|include| include.contains("$(GeneratedSources)")));
+}

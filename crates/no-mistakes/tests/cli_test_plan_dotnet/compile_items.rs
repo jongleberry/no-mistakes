@@ -228,19 +228,23 @@ fn uncertain_msbuild_membership_preserves_possible_tests() {
 #[test]
 fn unresolved_wildcard_include_keeps_project_local_tests() {
     let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
-    let output = run(&[
-        "tests",
-        "plan",
-        "dotnet",
-        "--root",
-        root.path().to_str().unwrap(),
-        "--changed-file",
-        "wildcard/Cases/SuiteSmoke.cs",
-        "--global-config-fallback",
-        "false",
-        "--format",
-        "json",
-    ]);
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "wildcard/Cases/SuiteSmoke.cs",
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(
@@ -349,6 +353,92 @@ fn uncertain_removed_member_keeps_direct_owner_reference_scope() {
     assert_eq!(
         plan["selected_tests"].as_array().unwrap()[0]["test_file"],
         "ownership/z/Scenarios.cs",
+        "{plan}"
+    );
+}
+
+#[test]
+fn sdk_default_members_keep_direct_owner_after_unresolved_include() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "sdk/a/Helper.cs",
+            "--direct-test-owner",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap()[0]["test_file"],
+        "sdk/a/ScenarioTests.cs",
+        "{plan}"
+    );
+}
+
+#[test]
+fn uncertain_removed_member_widens_direct_owner_reference_scope() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "scope/z/Helper.cs",
+            "--direct-test-owner",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap()[0]["test_file"],
+        "scope/z/CallerTests.cs",
+        "{plan}"
+    );
+}
+
+#[test]
+fn direct_owner_plan_reports_dotnet_project_warnings() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-membership");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "linked/MalformedTests.cs",
+            "--direct-test-owner",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "dotnet-incomplete-project"
+                && warning["file"] == "malformed/Malformed.csproj"
+        }),
         "{plan}"
     );
 }

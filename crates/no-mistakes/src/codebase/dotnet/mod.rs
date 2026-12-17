@@ -12,7 +12,9 @@ mod project_items;
 mod project_static;
 mod types;
 
+use crate::fx::{fx_map, FxHashMap};
 use rayon::prelude::*;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::{central_ancestor_files, central_package_imports};
@@ -70,12 +72,19 @@ pub(crate) fn collect_dotnet_facts_with_sources(
             facts.projects.insert(project.project_path.clone(), project);
         }
     }
+    let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
     for project in facts.projects.values() {
         facts
             .files_by_project
             .entry(project.project_path.clone())
             .or_default()
             .extend(project.compile_files.iter().cloned());
+        for file in &project.uncertain_removed_files {
+            uncertain_resolution_projects
+                .entry(file.clone())
+                .or_default()
+                .insert(project.project_path.clone());
+        }
     }
 
     let project_by_file = project_index(&facts.projects);
@@ -99,7 +108,15 @@ pub(crate) fn collect_dotnet_facts_with_sources(
 
     for (path, file) in parsed {
         match file {
-            Some(file) => index_file(&mut facts, file),
+            Some(mut file) => {
+                if let Some(mut projects) = uncertain_resolution_projects.remove(&path) {
+                    if let Some(owner) = &file.project {
+                        projects.remove(owner);
+                    }
+                    file.uncertain_resolution_projects = projects;
+                }
+                index_file(&mut facts, file);
+            }
             None => {
                 facts.unread_files.insert(path);
             }

@@ -143,11 +143,7 @@ fn collect_dotnet_using_edges(
     interner: &PathInterner,
 ) {
     for file in facts.files.values() {
-        let allowed_projects = file
-            .project
-            .as_ref()
-            .map(|project| dotnet_project_scope(facts, project))
-            .unwrap_or_default();
+        let allowed_projects = dotnet_file_scope(facts, file);
         for using in &file.usings {
             if let Some(target_files) = facts.files_by_namespace.get(using) {
                 let target_files = scoped_dotnet_target_files(facts, target_files, &allowed_projects);
@@ -169,11 +165,7 @@ fn collect_dotnet_reference_edges(
     interner: &PathInterner,
 ) {
     for file in facts.files.values() {
-        let allowed_projects = file
-            .project
-            .as_ref()
-            .map(|project| dotnet_project_scope(facts, project))
-            .unwrap_or_default();
+        let allowed_projects = dotnet_file_scope(facts, file);
         for reference in &file.references {
             if let Some(target_files) = facts.declarations.get(reference) {
                 let target_files = scoped_dotnet_target_files(facts, target_files, &allowed_projects);

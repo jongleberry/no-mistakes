@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="../../sdk-shared/$(SharedName).cs" />
+  </ItemGroup>
+</Project>

@@ -1,9 +1,9 @@
-use super::{TestPlan, Warning};
+use super::Warning;
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
 
-pub(super) fn extend(plan: &mut TestPlan, root: &Path, facts: &DotnetFactMap) {
+pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFactMap) {
     for project in facts.projects.values() {
         let mut details = Vec::new();
         if let Some(error) = &project.xml_error {
@@ -23,7 +23,7 @@ pub(super) fn extend(plan: &mut TestPlan, root: &Path, facts: &DotnetFactMap) {
         if details.is_empty() {
             continue;
         }
-        plan.warnings.push(Warning {
+        warnings.push(Warning {
             r#type: "dotnet-incomplete-project".into(),
             file: relative_slash_path(root, &project.project_path),
             line: None,

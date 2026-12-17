@@ -127,7 +127,11 @@ Key flags:
   helper can also select runnable tests that depend on it. Implicit .NET
   discovery includes all compile members. Use `--entrypoint` to trace a
   helper to its dependent tests. When MSBuild is unavailable, allow for
-  extra local candidates from unevaluated imports. Swift uses the manifest target path.
+  extra local candidates from unevaluated imports. When SDK defaults are known
+  to apply, their members do not stay merely speculative when such widening
+  also names them, and memberships preserved for uncertain removals still
+  contribute their project reference scopes. Swift uses the manifest target
+  path.
 - Check `unaccounted_changed_files` (Node `unaccountedChangedFiles`) for
   changes with no selected test or reason. For a disk read, map the asset
   under `testPlan.dotnet.fullSuiteTriggers` with an entry such as
@@ -158,7 +162,8 @@ Key flags:
   limits, sampling, fallback, and explicit entrypoint traversal. Do not combine
   it with `--entrypoint`, limit, or global fallback overrides; use `tests impact`
   for an explicit entrypoint query. Canonical graph warnings are still reported
-  when dynamic resource calls could make reverse ownership incomplete.
+  when dynamic resource calls could make reverse ownership incomplete. .NET
+  incomplete-project warnings are reported in this mode too.
 
 `fullSuiteTriggers.projects` can scope a configured trigger to runner projects:
 

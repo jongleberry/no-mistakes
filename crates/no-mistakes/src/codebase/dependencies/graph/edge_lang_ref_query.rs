@@ -116,11 +116,7 @@ fn dotnet_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        let allowed = file
-            .project
-            .as_ref()
-            .map(|project| dotnet_project_scope(facts, project))
-            .unwrap_or_default();
+        let allowed = dotnet_file_scope(facts, file);
         let targets = facts.declarations.get(name).cloned().unwrap_or_default();
         if scoped_dotnet_target_files(facts, &targets, &allowed).contains(declaration) {
             sources.insert(file.path.clone());

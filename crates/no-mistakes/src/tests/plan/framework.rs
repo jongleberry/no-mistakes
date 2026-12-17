@@ -135,7 +135,7 @@ pub(super) fn generate_framework_plan(
         .dotnet_facts()
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
-        super::dotnet_warnings::extend(&mut plan, root, facts);
+        super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
     }
     crate::perf_trace::trace("tests_plan.assemble", || {
         let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();

@@ -214,3 +214,25 @@ fn missing_import_source_retains_default_candidates() {
     assert!(facts.speculative_files.contains(&retained));
     assert!(facts.widened_compile_files.contains(&retained));
 }
+
+#[test]
+fn malformed_project_retains_default_candidate_uncertainty() {
+    let root = normalize_path(&fixture());
+    let project = root.join("tests/MissingImport.Tests/MissingImport.Tests.csproj");
+    let retained = root.join("tests/MissingImport.Tests/Retained.cs");
+    let facts = super::super::project_static::parse_with_sources(
+        &project,
+        concat!(
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n",
+            "  <PropertyGroup Condition=\"one\" Condition=\"two\">\n",
+            "  </PropertyGroup>\n",
+            "</Project>\n",
+        ),
+        &[project.clone(), retained.clone()],
+        None,
+    );
+
+    assert!(facts.compile_files.contains(&retained));
+    assert!(facts.speculative_files.contains(&retained));
+    assert!(facts.widened_compile_files.contains(&retained));
+}

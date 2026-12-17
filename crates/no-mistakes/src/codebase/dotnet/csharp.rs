@@ -26,6 +26,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
         project,
+        uncertain_resolution_projects: Default::default(),
         namespace: extract_namespace(&stripped),
         usings: extract_usings(&stripped),
         declarations,

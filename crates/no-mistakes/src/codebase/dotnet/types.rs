@@ -33,6 +33,7 @@ pub(crate) struct DotnetProjectFacts {
 pub(crate) struct DotnetFileFacts {
     pub path: PathBuf,
     pub project: Option<PathBuf>,
+    pub uncertain_resolution_projects: BTreeSet<PathBuf>,
     pub namespace: Option<String>,
     pub usings: Vec<String>,
     pub declarations: Vec<String>,

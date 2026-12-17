@@ -2,6 +2,7 @@ use super::compile_patterns;
 mod membership;
 mod recovery;
 mod scope;
+mod traversal;
 #[derive(Default)]
 pub(super) struct Metadata {
     pub(super) speculative: BTreeSet<PathBuf>,
@@ -40,6 +41,7 @@ pub(super) fn apply(
         seen: BTreeSet::new(),
         props: Some(true),
         targets: Some(true),
+        defaults_unproven: false,
     };
     let recovered;
     let project = match Document::parse(xml) {
@@ -85,12 +87,19 @@ struct Items<'a> {
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,
+    defaults_unproven: bool,
 }
 
 impl Items<'_> {
     fn sdk_props(&mut self, uncertain: bool) {
         // SDK defaults are added after Directory.Build.props, before project items.
         self.inherited("Directory.Build.props", self.props, uncertain);
+        if !uncertain && !self.defaults_unproven {
+            for path in &self.defaults {
+                self.metadata.widened.remove(path);
+                self.metadata.speculative.remove(path);
+            }
+        }
         self.files.append(&mut self.defaults);
     }
 
@@ -111,6 +120,7 @@ impl Items<'_> {
     fn fallback(&mut self) {
         self.props = None;
         self.targets = None;
+        self.defaults_unproven = true;
         // A later import may add an earlier removal back into Compile.
         self.possible_widened(super::default_compile_files(self.inventory, self.directory));
     }
@@ -145,34 +155,6 @@ impl Items<'_> {
                 path.parent().unwrap_or(self.directory),
                 conditional || incomplete,
             );
-        }
-    }
-
-    fn setting(&mut self, item: Node<'_, '_>, uncertain: bool) {
-        let name = item.tag_name().name();
-        let switch = if name.eq_ignore_ascii_case("ImportDirectoryBuildProps") {
-            &mut self.props
-        } else if name.eq_ignore_ascii_case("ImportDirectoryBuildTargets") {
-            &mut self.targets
-        } else {
-            return;
-        };
-        let value = item
-            .text()
-            .and_then(|text| text.trim().to_ascii_lowercase().parse().ok());
-        *switch = value.filter(|_| !uncertain || *switch == value);
-    }
-
-    fn import_item(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
-        if let Some(value) = attribute(item, "Project") {
-            let sdk = attribute(item, "Sdk").map(|_| scope::sdk_path(value));
-            if sdk.as_deref() == Some("sdk.props") {
-                self.sdk_props(uncertain);
-            } else if sdk.as_deref() == Some("sdk.targets") {
-                self.inherited("Directory.Build.targets", self.targets, uncertain);
-            } else {
-                self.import(super::resolve_msbuild_path(base, value), uncertain);
-            }
         }
     }
 

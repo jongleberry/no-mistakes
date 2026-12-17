@@ -179,6 +179,12 @@ fn direct_owner_warnings(
         &prepared.root,
         prepared.vitest_projects(),
     ));
+    if let Some(facts) = prepared
+        .dotnet_facts()
+        .filter(|_| framework == TestFramework::Dotnet)
+    {
+        crate::tests::plan::dotnet_warnings::extend(&mut warnings, &prepared.root, facts);
+    }
     sorted_warnings(warnings)
 }
 

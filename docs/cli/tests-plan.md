@@ -49,7 +49,12 @@ tests.
 A removal cannot rule out a test when the unreadable suffix may restore it.
 A possible owner cannot replace a confirmed project when resolving helper
 references. A literal conditional member likewise outranks a candidate added
-only by widening an unresolved expression or malformed import.
+only by widening an unresolved expression or malformed import. When SDK
+defaults are known to apply, a file they include does not remain merely
+speculative because that widening also named it. Project memberships preserved
+for uncertainty still contribute their reference scopes when ownership ranking
+chooses another project. Direct-owner .NET plans carry the same
+incomplete-project warnings as grouped plans.
 
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.

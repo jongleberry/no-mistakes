@@ -17,6 +17,22 @@ pub(crate) fn dotnet_project_scope(
     allowed
 }
 
+pub(crate) fn dotnet_file_scope(
+    facts: &crate::codebase::dotnet::DotnetFactMap,
+    file: &crate::codebase::dotnet::DotnetFileFacts,
+) -> std::collections::BTreeSet<PathBuf> {
+    let mut allowed = std::collections::BTreeSet::new();
+    if let Some(project) = &file.project {
+        allowed.extend(dotnet_project_scope(facts, project));
+    }
+    for project in &file.uncertain_resolution_projects {
+        if Some(project) != file.project.as_ref() {
+            allowed.extend(dotnet_project_scope(facts, project));
+        }
+    }
+    allowed
+}
+
 fn scoped_dotnet_target_files(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     targets: &std::collections::BTreeSet<PathBuf>,

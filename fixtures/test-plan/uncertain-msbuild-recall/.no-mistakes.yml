@@ -17,6 +17,20 @@ tests:
       inherited:
         project: inherited/Inherited.csproj
         test: true
+      sdk-owner:
+        project: sdk/a/Checks.csproj
+        test: true
+        include: ["sdk/a/ScenarioTests.cs"]
+      sdk-library:
+        project: sdk/z/Library.csproj
+        test: false
+      scope-owner:
+        project: scope/z/Checks.csproj
+        test: true
+        include: ["scope/z/CallerTests.cs"]
+      scope-other:
+        project: scope/a/Other.csproj
+        test: false
       library:
         project: ownership/a/Library.csproj
         test: false

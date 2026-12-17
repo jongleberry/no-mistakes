@@ -14,6 +14,9 @@ tests:
       owner-guess:
         project: ownership/OwnerGuess.csproj
         test: false
+      inherited:
+        project: inherited/Inherited.csproj
+        test: true
       library:
         project: ownership/a/Library.csproj
         test: false

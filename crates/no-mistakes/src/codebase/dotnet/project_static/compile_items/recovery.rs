@@ -21,6 +21,10 @@ pub(super) fn prefix(xml: &str, pos: roxmltree::TextPos) -> String {
             Ok(Event::Start(element)) => {
                 depth += 1;
                 open.push(element.name().as_ref().to_owned());
+                if depth == 1 {
+                    end = position;
+                    open_at_end = open.clone();
+                }
             }
             Ok(Event::Empty(_)) => {
                 if depth >= 1 {
@@ -99,6 +103,21 @@ mod tests {
         let recovered = recover(xml);
         assert!(recovered.contains("<Compile Include=\"../linked/Tests.cs\" />"));
         assert!(!recovered.contains("<Broken"));
+        roxmltree::Document::parse(&recovered).unwrap();
+    }
+
+    #[test]
+    fn preserves_project_root_when_the_first_child_is_malformed() {
+        let xml = concat!(
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n",
+            "  <PropertyGroup Condition=\"one\" Condition=\"two\">\n",
+            "    <IsTestProject>true</IsTestProject>\n",
+            "  </PropertyGroup>\n",
+            "</Project>\n",
+        );
+        let recovered = recover(xml);
+        assert!(recovered.contains("<Project Sdk=\"Microsoft.NET.Sdk\">"));
+        assert!(!recovered.contains("<PropertyGroup"));
         roxmltree::Document::parse(&recovered).unwrap();
     }
 

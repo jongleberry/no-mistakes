@@ -293,6 +293,39 @@ fn unresolved_prefixed_include_keeps_possible_semicolon_tail_tests() {
 }
 
 #[test]
+fn malformed_first_child_keeps_inherited_linked_tests() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "shared/SmokeTests.cs",
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        plan["selected_tests"].as_array().unwrap().iter().any(|test| {
+            test["test_file"] == "shared/SmokeTests.cs"
+                && test["targets"].as_array().unwrap().iter().any(|target| {
+                    target["config"] == "inherited/Inherited.csproj"
+                })
+        }),
+        "{plan}"
+    );
+}
+
+#[test]
 fn uncertain_removed_member_keeps_direct_owner_reference_scope() {
     let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

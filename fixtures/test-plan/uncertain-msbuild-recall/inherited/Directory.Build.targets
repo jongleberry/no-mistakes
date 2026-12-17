@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="../shared/SmokeTests.cs" Link="SmokeTests.cs" />
+  </ItemGroup>
+</Project>

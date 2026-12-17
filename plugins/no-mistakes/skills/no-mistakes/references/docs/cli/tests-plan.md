@@ -562,7 +562,8 @@ transitive project references, including when there is no symbol reference.
 For `dotnet-incomplete-project`, repair the indicated project or imported
 MSBuild XML, or evaluate the unresolved compile include, and rerun the plan.
 Static discovery can recover complete earlier items, even inside an unclosed
-item group.
+item group. When malformed XML precedes the first completed item, the recovered
+project root still allows inherited build files to add linked tests.
 For conditional aliases, check the project's evaluated `DefineConstants`.
 Build targets can add SDK symbols later, so a missing constant stays unknown.
 Unknown conditions and speculative compile items cannot establish that

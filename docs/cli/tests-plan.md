@@ -43,7 +43,9 @@ the project directory and project-relative entries after an expanded list
 separator, while a wildcard before the expression keeps candidates beneath its
 last static directory. Malformed project or imported XML produces a warning
 while complete earlier items can still identify linked tests, even inside an
-unclosed item group.
+unclosed item group. When malformed XML precedes the first completed item,
+the recovered project root still allows inherited build files to add linked
+tests.
 A removal cannot rule out a test when the unreadable suffix may restore it.
 A possible owner cannot replace a confirmed project when resolving helper
 references. A literal conditional member likewise outranks a candidate added

@@ -14,6 +14,7 @@ mod executors;
 mod finite_identifiers;
 mod flow;
 mod forwarded_functions;
+mod forwarded_reflect;
 mod forwarded_wrappers;
 mod frozen_alias;
 mod guarded_sql;

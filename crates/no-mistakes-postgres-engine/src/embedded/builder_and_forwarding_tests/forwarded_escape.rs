@@ -17,7 +17,7 @@ other(forward);
         .iter()
         .map(|call| (call.callee.as_str(), call.sql_text.as_deref(), call.line))
         .collect();
-    assert_eq!(found, [("forward", Some("SELECT 1"), 4)], "{facts:#?}");
+    assert_eq!(found, [("read", Some("SELECT 1"), 4)], "{facts:#?}");
 }
 
 #[test]

@@ -34,7 +34,7 @@ proxy("SELECT 1");
 "#;
     let selected = source_calls(source, &EmbeddedSqlOptions::configured("db", &[]));
     assert_eq!(selected.calls.len(), 1, "{selected:#?}");
-    assert_eq!(selected.calls[0].callee, "proxy");
+    assert_eq!(selected.calls[0].callee, "client.read");
     assert_eq!(selected.calls[0].sql_text.as_deref(), Some("SELECT 1"));
     // An excluded method is not a recognized executor, so neither the direct
     // call nor the proxy's inner application produces an obligation.
@@ -82,4 +82,38 @@ forward("INSERT INTO items (id) VALUES ($1)", write, [42]);
         vec![Some("literal:42".to_string())],
         "{facts:#?}"
     );
+}
+
+#[test]
+fn aliased_reflect_receiver_keeps_an_unresolved_obligation() {
+    let facts = source_calls(
+        r#"import * as db from "db";
+const client = db;
+function proxy(...args) { return Reflect.apply(client.read, client, args); }
+proxy("SELECT 1");
+"#,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    assert_eq!(facts.calls.len(), 1, "{facts:#?}");
+    assert!(facts.calls[0].is_unanalyzable(), "{facts:#?}");
+    assert_eq!(facts.calls[0].sql_text, None, "{facts:#?}");
+}
+
+#[test]
+fn forwarded_calls_record_the_executor_identity() {
+    let facts = source_calls(
+        r#"import { read, write } from "db";
+function forward(tx, q, values) { return tx(q, values); }
+forward(read, "SELECT 1", []);
+forward(write, "SELECT 2", []);
+forward(read, "SELECT 3", []);
+"#,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    let callees: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| call.callee.as_str())
+        .collect();
+    assert_eq!(callees, ["read", "write", "read"], "{facts:#?}");
 }

@@ -31,10 +31,7 @@ forward(read, "SELECT 2");
         .collect();
     assert_eq!(
         found,
-        [
-            ("forward", Some("SELECT 1"), 3),
-            ("forward", Some("SELECT 2"), 4),
-        ]
+        [("read", Some("SELECT 1"), 3), ("read", Some("SELECT 2"), 4),]
     );
 }
 

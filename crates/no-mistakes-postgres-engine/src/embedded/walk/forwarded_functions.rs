@@ -1,8 +1,6 @@
 use super::ScopeVisitor;
-use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
-use crate::executor_detachment::invoked_reference;
 use crate::forwarding::ForwardedKind;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_span::GetSpan;
 
@@ -88,13 +86,20 @@ impl ScopeVisitor<'_> {
                 {
                     return None;
                 }
-                Some((*sql, name))
+                // Credit the executor being invoked, not the wrapper: two
+                // calls through one forwarder with different executor
+                // arguments are unrelated executions.
+                let span = unwrap_ts_wrappers(argument).span();
+                Some((
+                    *sql,
+                    self.source[span.start as usize..span.end as usize].to_string(),
+                ))
             }
             ForwardedKind::Reflect { root, method } => {
                 if call.arguments.is_empty() || !self.reflect_executor_target(root, method) {
                     return None;
                 }
-                Some((0, name))
+                Some((0, format!("{root}.{method}")))
             }
         }
     }
@@ -108,54 +113,6 @@ impl ScopeVisitor<'_> {
             ForwardedKind::ExecutorParameter { binds, .. } => *binds,
             ForwardedKind::Reflect { .. } => Some(1),
         }
-    }
-
-    pub(super) fn reflect_executor_target(&self, root: &str, method: &str) -> bool {
-        let selected = self
-            .executor_options
-            .executor_names
-            .iter()
-            .any(|name| name == method)
-            || (self.executor_options.uses_legacy_executor_defaults()
-                && !self.configured_module.is_empty()
-                && matches!(method, "query" | "read" | "write"));
-        selected && self.imported_namespace_names.contains_key(root)
-    }
-
-    pub(super) fn push_forwarded_inner_obligation(&mut self, call: &CallExpression<'_>) {
-        let inner = (call.span.start, call.span.end);
-        if self.forwarded.obligation_spans.contains_key(&inner) {
-            return;
-        }
-        // A proxy whose receiver the ordinary extractor would never recognize
-        // as a configured executor creates no SQL obligation at all.
-        if let Some(ForwardedKind::Reflect { root, method }) = self
-            .forwarded
-            .inner_calls
-            .get(&inner)
-            .and_then(|name| self.forwarded.functions.get(name))
-            .map(|summary| &summary.kind)
-        {
-            if !self.reflect_executor_target(root, method) {
-                return;
-            }
-        }
-        let target = invoked_reference(call).unwrap_or(&call.callee);
-        let target = unwrap_ts_wrappers(target);
-        let span = target.span();
-        let key = (span.start, span.end);
-        self.forwarded.obligation_spans.insert(inner, key);
-        self.calls.push(EmbeddedSqlCall {
-            line: byte_offset_to_line(self.source, span.start as usize),
-            callee: self.source[span.start as usize..span.end as usize].to_owned(),
-            kind: EmbeddedSqlKind::Dynamic,
-            ..Default::default()
-        });
-        self.call_spans.push(key);
-        if self.track_order {
-            self.confirmed_order.push(self.next_seq);
-        }
-        self.next_seq += 1;
     }
 
     pub(super) fn discard_forwarded_obligations(&mut self) {

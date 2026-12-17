@@ -293,6 +293,14 @@ in the file leave the forwarding opaque. An opaque positional forwarder behaves
 exactly as before. An exported or opaque `Reflect.apply` proxy keeps its
 original unresolved executor input, because callers outside the file are
 invisible, while its visible callers are still checked on their own arguments.
+Only the exact `Reflect.apply(target, this, args)` shape qualifies, with
+`Reflect` resolving to the global rather than a local binding; a module that binds `Reflect`
+locally gets no proxy credit. A proxy receiver recognized only through a
+configured alias keeps an unresolved executor input instead of caller credit.
+Every credited forwarded call is recorded with the identity of the executor it
+invokes — the caller's executor argument, or the proxy's namespace method — so
+two calls through one forwarder with different executors never pair as one
+execution.
 
 A captured local builder also keeps its fixed named head when **every** runtime
 reference to its exact binding is closed: a discarded static one-argument

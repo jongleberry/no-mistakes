@@ -6,6 +6,7 @@ use super::yaml::{
 use super::GITHUB_MAX_MINUTES;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::{Mapping, Value};
+use std::collections::BTreeSet;
 
 struct StepScan<'a> {
     rel: &'a str,
@@ -13,6 +14,7 @@ struct StepScan<'a> {
     job_id: &'a str,
     opts: &'a CompiledOptions,
     diag: &'a mut AnalysisDiagnostics,
+    used: &'a mut BTreeSet<String>,
 }
 
 pub(super) fn scan_steps(
@@ -22,6 +24,7 @@ pub(super) fn scan_steps(
     opts: &CompiledOptions,
     locations: &StepLocations<'_>,
     diag: &mut AnalysisDiagnostics,
+    used: &mut BTreeSet<String>,
 ) {
     StepScan {
         rel,
@@ -29,6 +32,7 @@ pub(super) fn scan_steps(
         job_id,
         opts,
         diag,
+        used,
     }
     .visit_steps(
         steps,
@@ -79,7 +83,14 @@ impl StepScan<'_> {
                         job_id: self.job_id,
                         opts: self.opts,
                     };
-                    check_dynamic_only(&ctx, StepRef { key, label, line }, step, &raw, self.diag);
+                    check_dynamic_only(
+                        &ctx,
+                        StepRef { key, label, line },
+                        step,
+                        &raw,
+                        self.diag,
+                        self.used,
+                    );
                     return;
                 }
                 UsesMatch::Matched { family, cap } => {
@@ -126,8 +137,8 @@ impl StepScan<'_> {
                 format!("{}: job \"{}\" step \"{label}\" has no timeout-minutes and can stall until its job deadline; add a positive literal number", self.rel, self.job_id),
                 Some(key),
             )),
-            (None, _, Some(_)) => { self.opts.mark_allow(key); }
-            (Some(raw), None, Some(_)) if is_expression(raw) => { self.opts.mark_allow(key); }
+            (None, _, Some(_)) => { self.used.insert(key.to_string()); }
+            (Some(raw), None, Some(_)) if is_expression(raw) => { self.used.insert(key.to_string()); }
             (Some(_), None, _) => self.diag.findings.push(finding(
                 self.rel,
                 line,
@@ -145,7 +156,7 @@ impl StepScan<'_> {
                     .map(|max| max.min(GITHUB_MAX_MINUTES));
                 let cap = override_cap.unwrap_or(ordinary_cap);
                 if override_cap.is_some_and(|max| max < ordinary_cap || (max > ordinary_cap && minutes > ordinary_cap)) {
-                    self.opts.mark_allow(key);
+                    self.used.insert(key.to_string());
                 }
                 if minutes > cap {
                     let tail = match (override_cap, cap_source) {
@@ -164,7 +175,7 @@ impl StepScan<'_> {
                         .min_action_cap
                         .is_some_and(|min_cap| minutes > min_cap);
                     if above_strictest && override_cap.is_some() {
-                        self.opts.mark_allow(key);
+                        self.used.insert(key.to_string());
                     } else if above_strictest {
                         let ctx = DynamicCtx {
                             rel: self.rel,

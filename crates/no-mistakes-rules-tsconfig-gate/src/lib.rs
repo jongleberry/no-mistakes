@@ -3,7 +3,6 @@
 pub mod application;
 pub mod command_scan;
 pub mod no_check;
-mod resolve;
 pub mod workflow;
 
 use std::collections::{BTreeMap, BTreeSet};

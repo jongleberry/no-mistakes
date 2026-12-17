@@ -9,7 +9,7 @@ mod text;
 mod types;
 
 pub use compile::{compile, Compiled};
-pub use scan::{evaluate, Evaluation};
+pub use scan::evaluate;
 
 pub const RULE_ID: &str = "postgres-relational-storage";
 

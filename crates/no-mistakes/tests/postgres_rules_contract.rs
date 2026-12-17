@@ -109,7 +109,7 @@ fn prepared_bounds_dispatch_preserves_statement_findings() {
 }
 
 #[test]
-fn prepared_column_naming_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_column_naming_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-column-naming/fixture");
     let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -124,9 +124,10 @@ fn prepared_column_naming_dispatch_preserves_findings_and_unused_allow_audit() {
     let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         findings.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-column-naming")
-                && finding.message.contains("matched no finding")
+            finding.rule == "postgres-column-naming"
+                && finding
+                    .message
+                    .contains("stale postgres-column-naming allow entry")
         }),
         "{findings:?}"
     );
@@ -156,7 +157,7 @@ fn prepared_object_naming_dispatch_preserves_findings_and_plural_ignore_audit() 
 }
 
 #[test]
-fn prepared_duplicate_function_body_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_duplicate_function_body_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-duplicate-function-body/fixture");
     let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -177,17 +178,18 @@ fn prepared_duplicate_function_body_dispatch_preserves_findings_and_unused_allow
     let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         findings.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-duplicate-function-body")
+            finding.rule == "postgres-duplicate-function-body"
                 && finding.target.as_deref() == Some("function:fn_orders_audit")
-                && finding.message.contains("matched no finding")
+                && finding.message.contains(
+                    "stale postgres-duplicate-function-body allow entry: function:fn_orders_audit",
+                )
         }),
         "{findings:?}"
     );
 }
 
 #[test]
-fn prepared_column_check_constraints_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_column_check_constraints_dispatch_preserves_findings_and_stale_allow() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-column-check-constraints");
     let fail = run_filesystem_rules(
@@ -232,17 +234,18 @@ fn prepared_column_check_constraints_dispatch_preserves_findings_and_unused_allo
     .unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-column-check-constraints")
+            finding.rule == "postgres-column-check-constraints"
                 && finding.target.as_deref() == Some("column:metrics.ge_count")
-                && finding.message.contains("matched no finding")
+                && finding
+                    .message
+                    .contains("stale postgres-column-check-constraints allow entry")
         }),
         "{stale:?}"
     );
 }
 
 #[test]
-fn prepared_finite_text_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_finite_text_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-finite-text-columns/fixture");
     let findings = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -257,10 +260,11 @@ fn prepared_finite_text_dispatch_preserves_findings_and_unused_allow_audit() {
     let findings = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         findings.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-finite-text-columns")
+            finding.rule == "postgres-finite-text-columns"
                 && finding.target.as_deref() == Some("column:accounts.missing")
-                && finding.message.contains("matched no finding")
+                && finding
+                    .message
+                    .contains("stale postgres-finite-text-columns allow entry")
         }),
         "{findings:?}"
     );
@@ -282,11 +286,9 @@ fn prepared_relational_storage_dispatch_preserves_findings_and_ordering_error() 
         Some(&base.join("configs/stale.yml")),
     )
     .unwrap();
-    assert!(stale.iter().any(|finding| {
-        finding.rule == "unused-allow-entry"
-            && finding.import.as_deref() == Some("postgres-relational-storage")
-            && finding.message.contains("matched no finding")
-    }));
+    assert!(stale.iter().any(|finding| finding
+        .message
+        .contains("stale postgres-relational-storage")));
     let mismatch = run_filesystem_rules(
         &base.join("fixture/mismatch"),
         Some(&base.join("configs/mismatch.yml")),
@@ -362,7 +364,7 @@ fn prepared_table_shape_dispatch_preserves_findings_and_usage() {
 }
 
 #[test]
-fn prepared_array_columns_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_array_columns_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-array-columns/fixture");
     let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -376,10 +378,11 @@ fn prepared_array_columns_dispatch_preserves_findings_and_unused_allow_audit() {
     let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-array-columns")
+            finding.rule == "postgres-array-columns"
                 && finding.target.as_deref() == Some("column:accounts.missing")
-                && finding.message.contains("matched no finding")
+                && finding
+                    .message
+                    .contains("stale postgres-array-columns allow entry")
         }),
         "{stale:?}"
     );
@@ -420,7 +423,7 @@ fn prepared_materialized_view_shape_dispatch_preserves_findings_and_view_paths()
 }
 
 #[test]
-fn prepared_status_with_lifecycle_timestamps_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_status_with_lifecycle_timestamps_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-status-with-lifecycle-timestamps/fixture");
     let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -435,17 +438,18 @@ fn prepared_status_with_lifecycle_timestamps_dispatch_preserves_findings_and_unu
     let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-status-with-lifecycle-timestamps")
+            finding.rule == "postgres-status-with-lifecycle-timestamps"
                 && finding.target.as_deref() == Some("table:missing")
-                && finding.message.contains("matched no finding")
+                && finding.message.contains(
+                    "stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
+                )
         }),
         "{stale:?}"
     );
 }
 
 #[test]
-fn prepared_polymorphic_target_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_polymorphic_target_dispatch_preserves_findings_and_stale_allow() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-polymorphic-target");
     let root = base.join("fixture/fail");
@@ -459,10 +463,11 @@ fn prepared_polymorphic_target_dispatch_preserves_findings_and_unused_allow_audi
     let stale = run_filesystem_rules(&root, Some(&base.join("configs/stale-allow.yml"))).unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-polymorphic-target")
+            finding.rule == "postgres-polymorphic-target"
                 && finding.target.as_deref() == Some("column:bookmarks.owner_id")
-                && finding.message.contains("matched no finding")
+                && finding.message.contains(
+                    "stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
+                )
         }),
         "{stale:?}"
     );

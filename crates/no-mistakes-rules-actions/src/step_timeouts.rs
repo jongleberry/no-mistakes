@@ -3,15 +3,13 @@
 //! suppression, and missing-allow-file checks.
 
 pub mod dynamic;
-pub mod family;
 pub mod options;
 pub mod scan;
 pub mod steps;
 pub mod yaml;
 
-pub use family::family_of;
 pub use options::{
-    compile_options, ActionCapEntry, AllowEntry, CompiledOptions, Options, UsesMatch,
+    compile_options, family_of, ActionCapEntry, AllowEntry, CompiledOptions, Options, UsesMatch,
 };
 pub use scan::{append_duplicate_allows, check_parsed};
 

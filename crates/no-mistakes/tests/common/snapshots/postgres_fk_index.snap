@@ -267,12 +267,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-column.yml",
-          "import": "postgres-fk-index",
-          "line": 7,
-          "message": "stale postgres-fk-index allowedColumns entry `comments.missing_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "allowedColumns: [comments.missing_id]",
+          "file": "comments.missing_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.missing_id",
+          "rule": "postgres-fk-index",
           "target": "comments.missing_id"
         }
       ],
@@ -289,12 +287,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-tables.yml",
-          "import": "postgres-fk-index",
-          "line": 7,
-          "message": "stale postgres-fk-index allowedTables entry `missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "allowedTables: [missing]",
+          "file": "missing",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedTables entry: missing",
+          "rule": "postgres-fk-index",
           "target": "missing"
         }
       ],

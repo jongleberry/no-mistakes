@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 mod bodies;
 mod column_bound_advice;
 use no_mistakes_postgres_rules::bounded_statements::declared;
+mod redundant_allow;
 mod scan;
 
 pub(in crate::codebase) use bodies::{body_advice_requested, body_bounds_requested};
@@ -48,26 +49,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 Some(sources),
                 rule,
             );
-            let audit = super::allow_audit::AllowAudit::new(
-                root,
-                config,
-                rule,
-                Some(sources),
-                "allow",
-                compiled.allow.entry_objects().count(),
-            );
-            scan::scan(
-                root,
-                compiled,
-                files,
-                sources,
-                Some(facts),
-                scan::ScanRuleContext {
-                    anchor: &anchor,
-                    rule,
-                    audit: &audit,
-                },
-            )
+            scan::scan(root, compiled, files, sources, Some(facts), &anchor)
         },
     )
 }

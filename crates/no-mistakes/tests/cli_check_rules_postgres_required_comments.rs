@@ -51,10 +51,9 @@ fn postgres_required_comments_reports_stale_allow_entries() {
     let body = stdout(&out);
     assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("stale postgres-required-comments allow entry"),
+        body.contains("stale postgres-required-comments allow entry: table:missing"),
         "{body}"
     );
-    assert!(body.contains("table:missing"), "{body}");
 }
 
 #[test]

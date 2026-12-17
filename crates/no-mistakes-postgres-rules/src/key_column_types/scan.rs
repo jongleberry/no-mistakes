@@ -82,7 +82,15 @@ pub fn evaluate_with_deferred(
         }
     }
     sort_findings(&mut findings);
-    let mut findings = allow.apply_with(findings, |finding| finding, &unseen);
+    let audit_unused = catalog.can_audit_shape_inventory_allowances()
+        || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
+    let mut findings = allow.with_unused_audit(audit_unused).apply_with(
+        path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &unseen,
+    );
     sort_findings(&mut findings);
     Ok(findings)
 }

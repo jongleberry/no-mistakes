@@ -10,9 +10,14 @@ pub(super) fn list_findings(
     root: &Path,
     opts: &CompiledOptions,
     tsconfigs: &BTreeSet<String>,
+    candidates: &[(PathBuf, String)],
     files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
+    let candidate_paths = candidates
+        .iter()
+        .map(|(_, rel)| rel.as_str())
+        .collect::<BTreeSet<_>>();
     let mut findings = opts
         .invalid
         .iter()
@@ -30,6 +35,8 @@ pub(super) fn list_findings(
             "allow",
             &entry.path,
             &entry.reason,
+            &candidate_paths,
+            false,
         ));
     }
     let tracked_files = files
@@ -52,12 +59,20 @@ fn reasoned_path_findings(
     kind: &str,
     path: &str,
     reason: &str,
+    known: &BTreeSet<&str>,
+    audit_stale: bool,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     if reason.trim().is_empty() {
         findings.push(finding(
             path,
             format!("tsconfig-file-coverage {kind} entry `{path}` has an empty reason"),
+        ));
+    }
+    if audit_stale && (path.is_empty() || !known.contains(path)) {
+        findings.push(finding(
+            path,
+            format!("stale tsconfig-file-coverage {kind} entry `{path}`"),
         ));
     }
     findings
@@ -70,7 +85,13 @@ fn auxiliary_findings(
     tracked_files: &BTreeSet<String>,
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Vec<RuleFinding> {
-    let mut findings = reasoned_path_findings("auxiliaryConfigs", &entry.path, &entry.reason);
+    let mut findings = reasoned_path_findings(
+        "auxiliaryConfigs",
+        &entry.path,
+        &entry.reason,
+        &tsconfigs.iter().map(String::as_str).collect(),
+        true,
+    );
     if !basename_matches(&entry.path, &entry.required_basename) {
         findings.push(finding(
             &entry.path,

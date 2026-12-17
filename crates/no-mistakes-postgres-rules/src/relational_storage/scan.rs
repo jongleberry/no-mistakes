@@ -9,20 +9,17 @@ use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub struct Evaluation {
-    pub findings: Vec<RuleFinding>,
-    pub used_aliases: Vec<bool>,
-    pub inconclusive_aliases: Vec<bool>,
-    pub used_opaque_ids: Vec<bool>,
-    pub inconclusive_opaque_ids: Vec<bool>,
-    pub used_opaque_json: Vec<bool>,
-    pub inconclusive_opaque_json: Vec<bool>,
-}
-
-pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Evaluation {
+pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let path = no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(path));
     let (raw, unresolved, unknown_ids) = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
+    let audit_aliases = [
+        Category::Columns,
+        Category::Constraints,
+        Category::Partitions,
+    ]
+    .into_iter()
+    .all(|category| catalog.shape_inventory_complete(category));
     let mut findings = findings::policy_findings(compiled, &raw, &shaped, &path);
     findings.extend(findings::alias_findings(
         compiled,
@@ -30,52 +27,31 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Eva
         &shaped,
         &unknown_ids,
         &path,
+        audit_aliases,
     ));
-    let usage =
-        |entries: &[String], unknown: &BTreeSet<String>, matches: &dyn Fn(&Policy) -> bool| {
-            entries
-                .iter()
-                .map(|object| {
-                    if unknown.contains(object) {
-                        (false, true)
-                    } else {
-                        (
-                            raw.get(object)
-                                .is_some_and(|column| matches(&column.policy)),
-                            false,
-                        )
-                    }
-                })
-                .collect::<(Vec<bool>, Vec<bool>)>()
-        };
-    let used_aliases = compiled
-        .aliases
-        .iter()
-        .map(|object| shaped.contains(object))
-        .collect::<Vec<_>>();
-    let inconclusive_aliases = compiled
-        .aliases
-        .iter()
-        .map(|object| unknown_ids.contains(object))
-        .collect::<Vec<_>>();
-    let (used_opaque_ids, inconclusive_opaque_ids) =
-        usage(&compiled.opaque_ids, &unknown_ids, &|policy| {
-            matches!(policy, Policy::Identifier(_))
-        });
-    let (used_opaque_json, inconclusive_opaque_json) =
-        usage(&compiled.opaque_json, &unresolved, &|policy| {
-            matches!(policy, Policy::Json(_))
-        });
-    sort_findings(&mut findings);
-    Evaluation {
-        findings,
-        used_aliases,
-        inconclusive_aliases,
-        used_opaque_ids,
-        inconclusive_opaque_ids,
-        used_opaque_json,
-        inconclusive_opaque_json,
+    if catalog.can_audit_relation_allowances()
+        || catalog.can_audit_column_allowances()
+        || catalog.can_audit_shape_inventory_allowances()
+    {
+        findings.extend(findings::stale_entries(
+            "opaqueIds",
+            &compiled.opaque_ids,
+            &raw,
+            &unknown_ids,
+            |policy| matches!(policy, Policy::Identifier(_)),
+            &path,
+        ));
+        findings.extend(findings::stale_entries(
+            "opaqueJson",
+            &compiled.opaque_json,
+            &raw,
+            &unresolved,
+            |policy| matches!(policy, Policy::Json(_)),
+            &path,
+        ));
     }
+    sort_findings(&mut findings);
+    findings
 }
 
 fn raw_columns(

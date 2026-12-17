@@ -56,10 +56,11 @@ fn postgres_duplicate_function_body_reports_stale_allow_entries() {
     let body = stdout(&out);
     assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("stale postgres-duplicate-function-body allow entry"),
+        body.contains(
+            "stale postgres-duplicate-function-body allow entry: function:fn_orders_audit"
+        ),
         "{body}"
     );
-    assert!(body.contains("function:fn_orders_audit"), "{body}");
 }
 
 #[test]

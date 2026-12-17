@@ -877,12 +877,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/github-actions-job-timeouts/configs/stale-allow.yml",
-          "import": "github-actions-job-timeouts",
-          "line": 7,
-          "message": "stale github-actions-job-timeouts allow entry `.github/workflows/ci.yml#missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- job: \".github/workflows/ci.yml#missing\"",
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "stale github-actions-job-timeouts allow entry `.github/workflows/ci.yml#missing`",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "name: ci",
           "target": ".github/workflows/ci.yml#missing"
         }
       ],

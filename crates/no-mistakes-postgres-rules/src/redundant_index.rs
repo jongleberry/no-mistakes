@@ -1,6 +1,5 @@
 use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,12 +22,10 @@ pub use options::RuleOptions;
 pub const RULE_ID: &str = "postgres-redundant-index";
 pub const DEFAULT_ALLOW_DIRECTIVE: &str = "redundant-index-allow";
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Options {
     pub allow_directive: String,
     pub allowed_indexes: BTreeSet<String>,
-    pub allowed_index_entries: Vec<String>,
-    pub usage: AllowUsage,
     pub sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     pub detect_repeated_definitions: bool,
     pub migration_runner: MigrationRunner,
@@ -73,9 +70,7 @@ impl Options {
         allowed_indexes: impl IntoIterator<Item = String>,
         detect_repeated_definitions: bool,
     ) -> Self {
-        let allowed_index_entries: Vec<String> = allowed_indexes.into_iter().collect();
-        let allowed_indexes: BTreeSet<String> = allowed_index_entries.iter().cloned().collect();
-        let usage = AllowUsage::new(allowed_index_entries.len());
+        let allowed_indexes: BTreeSet<String> = allowed_indexes.into_iter().collect();
         let mut sql_allowed_index_names = BTreeMap::<String, Vec<String>>::new();
         for name in &allowed_indexes {
             if let Some(identity) = parse_relation_identity(name) {
@@ -92,8 +87,6 @@ impl Options {
                 allow_directive.to_string()
             },
             allowed_indexes,
-            allowed_index_entries,
-            usage,
             sql_allowed_index_names,
             detect_repeated_definitions,
             migration_runner: MigrationRunner::default(),
@@ -106,6 +99,7 @@ pub fn evaluate(
     facts: &[&SqlSchemaFileFacts],
     sources: &impl RuleSources,
     opts: &Options,
+    audit_stale_allowlist: bool,
 ) -> Vec<RuleFinding> {
-    scan::evaluate(root, facts, sources, opts)
+    scan::evaluate(root, facts, sources, opts, audit_stale_allowlist)
 }

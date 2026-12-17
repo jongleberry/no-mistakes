@@ -242,6 +242,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#bool`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
+          "target": ".github/workflows/ci.yml#build#bool"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#quoted`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
+          "target": ".github/workflows/ci.yml#build#quoted"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#zero`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
+          "target": ".github/workflows/ci.yml#build#zero"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 10,
           "message": ".github/workflows/ci.yml: job \"build\" step \"bool\" timeout-minutes must be a positive literal number (expressions need a reasoned allow entry)",
           "rule": "github-actions-step-timeouts",
@@ -279,33 +303,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: zero",
           "target": ".github/workflows/ci.yml#build#zero"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 10,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#quoted` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#quoted\"",
-          "target": ".github/workflows/ci.yml#build#quoted"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 6,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#zero` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#zero\"",
-          "target": ".github/workflows/ci.yml#build#zero"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/allow-invalid.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 8,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#bool` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#bool\"",
-          "target": ".github/workflows/ci.yml#build#bool"
         }
       ],
       "warnings": []
@@ -523,20 +520,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#absent`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
+          "target": ".github/workflows/ci.yml#build#absent"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 7,
           "message": ".github/workflows/ci.yml: allow entry `.github/workflows/ci.yml#build#dynamic` needs a reason",
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: dynamic",
           "target": ".github/workflows/ci.yml#build#dynamic"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/blank-stale.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 8,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#absent\"",
-          "target": ".github/workflows/ci.yml#build#absent"
         }
       ],
       "warnings": []
@@ -2141,21 +2137,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/ci.yml#removed#checkout"
         },
         {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/no-jobs-allow.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 6,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#removed#checkout\"",
-          "target": ".github/workflows/ci.yml#removed#checkout"
-        },
-        {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/no-jobs-allow.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 8,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#removed#checkout\"",
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#removed#checkout`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
           "target": ".github/workflows/ci.yml#removed#checkout"
         }
       ],
@@ -2300,6 +2286,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#invalid"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "on: push",
+          "target": ".github/workflows/ci.yml#build#redundant"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 12,
           "message": ".github/workflows/ci.yml: job \"build\" step \"local\" timeout-minutes is 9, over the 5-minute cap for `./.github/actions/release@tools`",
           "rule": "github-actions-step-timeouts",
@@ -2353,24 +2355,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-step-timeouts",
           "sourceLine": "- id: invalid",
           "target": ".github/workflows/ci.yml#build#invalid"
-        },
-        {
-          "file": ".no-mistakes.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 14,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#invalid` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: .github/workflows/ci.yml#build#invalid",
-          "target": ".github/workflows/ci.yml#build#invalid"
-        },
-        {
-          "file": ".no-mistakes.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 16,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#redundant` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: .github/workflows/ci.yml#build#redundant",
-          "target": ".github/workflows/ci.yml#build#redundant"
         }
       ],
       "warnings": []
@@ -2716,12 +2700,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/stale-literal.yml",
-          "import": "github-actions-step-timeouts",
-          "line": 7,
-          "message": "stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- step: \".github/workflows/ci.yml#build#checkout\"",
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: stale github-actions-step-timeouts allow entry `.github/workflows/ci.yml#build#checkout`",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "name: CI",
           "target": ".github/workflows/ci.yml#build#checkout"
         }
       ],

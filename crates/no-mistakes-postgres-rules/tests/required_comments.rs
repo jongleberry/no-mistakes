@@ -165,10 +165,10 @@ fn column_patterns_views_materialized_views_and_allowlists_behave_as_configured(
     assert_eq!(matview_targets, ["materialized-view:paid_orders"]);
 
     let allow = run_with_config(&root, &config_path("allow"));
-    assert!(allow.findings.iter().all(|finding| {
-        !finding
+    assert!(allow.findings.iter().any(|finding| {
+        finding
             .message
-            .contains("stale postgres-required-comments allow entry")
+            .contains("stale postgres-required-comments allow entry: table:not_real")
     }));
     for allowed in [
         "table:schema_migrations",
@@ -183,10 +183,10 @@ fn column_patterns_views_materialized_views_and_allowlists_behave_as_configured(
     }
 
     let quoted = run_with_config(&root, &config_path("quoted-allow"));
-    assert!(quoted.findings.iter().all(|finding| {
-        !finding
+    assert!(quoted.findings.iter().any(|finding| {
+        finding
             .message
-            .contains("stale postgres-required-comments allow entry")
+            .contains(r#"stale postgres-required-comments allow entry: table:"Events""#)
     }));
 }
 
@@ -210,8 +210,7 @@ fn quoted_dot_and_saved_pass_fail_stale_fixtures_match_expected_outcomes() {
         &fixture_dir("quoted-dot-neighbor"),
         &config_path("quoted-dot-column"),
     );
-    assert!(!dot_neighbor.findings.is_empty());
-    assert!(dot_neighbor.findings.iter().all(|finding| !finding
+    assert!(dot_neighbor.findings.iter().any(|finding| finding
         .message
         .contains("stale postgres-required-comments allow entry")));
 
@@ -236,5 +235,9 @@ fn quoted_dot_and_saved_pass_fail_stale_fixtures_match_expected_outcomes() {
 
     let stale_dir = fixture_dir("fail-stale-allow");
     let stale = run_with_config(&stale_dir, &stale_dir.join(".no-mistakes.yml"));
-    assert!(stale.findings.is_empty(), "{:#?}", stale.findings);
+    assert!(stale.findings.iter().any(|finding| {
+        finding
+            .message
+            .contains("stale postgres-required-comments allow entry: table:missing")
+    }));
 }

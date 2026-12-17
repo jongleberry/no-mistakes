@@ -191,7 +191,7 @@ are no sibling partitions to prune. Migration replay derives this
 from declared partitions, and a saved catalog supplies it as
 `physicalPartition.defaultLeafOnly`. Explicit `relations` requirements still apply.
 Remove the `allow` entry for an expression partition key when the sole DEFAULT
-leaf exemption makes the entry unused.
+leaf exemption makes the entry stale.
 After regenerating a catalog, run `check` with
 `reportUnusedDisableDirectives: report`. An inline directive whose only
 finding was cleared by the DEFAULT-leaf exemption now fails the check with
@@ -201,7 +201,7 @@ it no longer suppresses a finding.
 Expression partition keys are not guessed from queries: the rule reports one
 catalog finding for that table, while column elements in a mixed key still require predicates. Missing partition keys produce a catalog finding. Tables in `partitionKeyExemptions` are
 skipped. An exemption for a table that is not a partitioned catalog table is
-unused. A relation may set `requireColumns` without `require`. MERGE is out of
+stale. A relation may set `requireColumns` without `require`. MERGE is out of
 scope.
 
 ## Options and defaults
@@ -230,7 +230,7 @@ value is a configuration error). `partitionKeyExemptions` defaults to `[]`;
 an empty table, an empty reason, or a duplicate table is a configuration
 error. `allow` defaults to `[]` and suppresses catalog findings by object ref
 (`table:<name>`); an invalid object reference, an empty reason, or a duplicate object is
-a configuration error, and an unmatched entry is an `unused-allow-entry` diagnostic.
+a configuration error, and an unmatched entry is reported stale.
 `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or `advise`; other values are a
 configuration error). `importSpecifier` has no default.
 `executorNames` defaults to `[query, read, write]` only when `importSpecifier` is configured.
@@ -492,11 +492,9 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 `EXISTS` set operations; [`postgres-idempotent-insert`](postgres-idempotent-insert.md)
 covers replay-safe INSERT.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ### Stale SQL suppressions

@@ -12,12 +12,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-table-shape/configs/allow-stale.yml",
-          "import": "postgres-table-shape",
-          "line": 16,
-          "message": "stale postgres-table-shape allow entry `table:missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: \"table:missing\"",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-table-shape allow entry: table:missing",
+          "rule": "postgres-table-shape",
           "target": "table:missing"
         }
       ],

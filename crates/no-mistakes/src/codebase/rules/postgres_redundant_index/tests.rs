@@ -4,19 +4,6 @@ use std::path::Path;
 // Evaluator unit tests moved to crates/no-mistakes-postgres-rules/tests/redundant_index.rs.
 // Output cases moved to cli_postgres_snapshot_redundant_index.
 
-fn test_audit(root: &Path, count: usize) -> super::super::allow_audit::AllowAudit {
-    let rule = crate::config::v2::schema::RuleDef::default();
-    let config = crate::config::v2::NoMistakesConfig::default();
-    super::super::allow_audit::AllowAudit::new(
-        root,
-        &config,
-        &rule,
-        None,
-        "allowedIndexes",
-        count,
-    )
-}
-
 #[test]
 fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
     use crate::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
@@ -82,8 +69,6 @@ fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
         &paths,
         &sources,
         &facts,
-        &test_audit(&root, 1),
-        &[r#"users."idx.note""#.into()],
     )
     .expect("scan the source overlay");
     let finding = findings
@@ -109,8 +94,6 @@ fn missing_prepared_migration_reports_rule_context() {
         &migrations,
         &sources,
         &CheckFactMap::default(),
-        &test_audit(&root, 0),
-        &[],
     )
     .unwrap_err();
     let diagnostic = format!("{error:#}");

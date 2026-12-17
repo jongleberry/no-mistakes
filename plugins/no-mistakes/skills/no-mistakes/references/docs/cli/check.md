@@ -615,7 +615,7 @@ can produce separate rows on one checkout.
 
 `container-image-policy` checks GitHub Actions workflows, composite actions, and configured Dockerfiles against `options.allowedRegistries` and optional `@sha256` digest pinning (`options.requireDigest`). See [container image policy](../../rules/container-image-policy.md).
 
-`dependency-license-policy` evaluates a local `pnpm licenses list --json` file (`options.inputPath`) against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`, `options.licenseAliases`, and reasoned `options.exceptions`, reporting unused exceptions through `reportUnusedAllowEntries`. See [dependency license policy](../../rules/dependency-license-policy.md).
+`dependency-license-policy` evaluates a local `pnpm licenses list --json` file (`options.inputPath`) against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`, `options.licenseAliases`, and reasoned `options.exceptions`, reporting stale exceptions when enabled. See [dependency license policy](../../rules/dependency-license-policy.md).
 
 `docker-build-secrets` reports configured `options.secretNames` and `${{ secrets.* }}` expressions reaching Docker image layers through `with.build-args`, CLI `--build-arg`, or Dockerfile `ARG`/`ENV`. See [docker build secrets](../../rules/docker-build-secrets.md).
 

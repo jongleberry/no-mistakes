@@ -112,11 +112,5 @@ pub fn merge_usage(
     Ok(usage)
 }
 
-impl Options {
-    pub fn allow_entries(&self) -> &[no_mistakes_postgres_engine::AllowEntry] {
-        &self.allow
-    }
-}
-
 #[cfg(test)]
 mod tests;

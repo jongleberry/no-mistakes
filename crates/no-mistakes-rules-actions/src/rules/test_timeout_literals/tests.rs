@@ -68,7 +68,7 @@ fn default_and_custom_globs_select_only_their_workflow_files() {
 }
 
 #[test]
-fn reasoned_allow_suppresses_match_without_a_legacy_stale_reporter() {
+fn reasoned_allow_suppresses_match_and_stale_allow_is_reported() {
     let root = fixture("3304-dispatch");
     let all_files = dispatch_files(&root);
     let allowed_cfg = config("3304-allow.yml");
@@ -82,11 +82,11 @@ fn reasoned_allow_suppresses_match_without_a_legacy_stale_reporter() {
     let stale_cfg = config("3304-stale.yml");
     let stale_host = TestActionsHost::new(&root, &stale_cfg);
     let findings = check_with_files_and_sources(&stale_host, &all_files, false).unwrap();
-    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings.len(), 2, "{findings:?}");
     assert!(findings.iter().any(|finding| finding
         .message
         .contains("duplicates a timeout-minutes value")));
     assert!(findings
         .iter()
-        .all(|finding| !finding.message.contains("stale")));
+        .any(|finding| finding.message.contains("stale")));
 }

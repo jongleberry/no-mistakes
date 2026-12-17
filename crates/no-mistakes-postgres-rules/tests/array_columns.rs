@@ -153,7 +153,7 @@ fn never_allow_element_types_reject_uuids_and_cannot_be_excused() {
 }
 
 #[test]
-fn unused_allow_entries_do_not_use_a_legacy_reporter_and_invalid_object_kinds_are_rejected() {
+fn stale_allow_and_invalid_object_kind_are_reported() {
     for (scenario, cfg) in [
         (
             "fail-stale-allow",
@@ -162,7 +162,17 @@ fn unused_allow_entries_do_not_use_a_legacy_reporter_and_invalid_object_kinds_ar
         ("accounts-display-name", config_path("stale-allow.yml")),
     ] {
         let findings = eval_with_config(scenario, &cfg);
-        assert!(findings.is_empty(), "{scenario}: {findings:#?}");
+        assert_eq!(findings.len(), 1, "{scenario}: {findings:#?}");
+        assert_eq!(
+            findings[0].target.as_deref(),
+            Some("column:accounts.missing")
+        );
+        assert!(
+            findings[0]
+                .message
+                .contains("stale postgres-array-columns allow entry: column:accounts.missing"),
+            "{findings:#?}"
+        );
     }
 
     let (options, message) = load_options(&config_path("issue-3030-invalid-kind.yml"));

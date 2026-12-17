@@ -16,7 +16,6 @@ pub use table_evaluation::{evaluate_table, finish_evaluation, TableEvaluation};
 pub struct Evaluation {
     pub findings: Vec<RuleFinding>,
     pub used_ignore_patterns: Vec<bool>,
-    pub used_require_exempt: Vec<bool>,
 }
 
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
@@ -26,7 +25,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .into_par_iter()
         .map(|table| evaluate_table(catalog, compiled, path, table))
         .reduce(TableEvaluation::empty, TableEvaluation::merge);
-    finish_evaluation(catalog, compiled, table_evaluation)
+    finish_evaluation(catalog, compiled, path, table_evaluation)
 }
 
 fn ignore_matches(ignore: &[regex::Regex], table_name: &str) -> BTreeSet<usize> {

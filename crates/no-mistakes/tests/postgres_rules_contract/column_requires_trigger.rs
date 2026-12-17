@@ -2,7 +2,7 @@ use no_mistakes::codebase::rules::run_filesystem_rules;
 use std::path::Path;
 
 #[test]
-fn prepared_column_requires_trigger_dispatch_preserves_findings_and_unused_allow_audit() {
+fn prepared_column_requires_trigger_dispatch_preserves_findings_and_stale_allow() {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-column-requires-trigger/fixture");
     let fail = run_filesystem_rules(&fixtures.join("fail"), None).unwrap();
@@ -20,10 +20,11 @@ fn prepared_column_requires_trigger_dispatch_preserves_findings_and_unused_allow
     let stale = run_filesystem_rules(&fixtures.join("fail-stale-allow"), None).unwrap();
     assert!(
         stale.iter().any(|finding| {
-            finding.rule == "unused-allow-entry"
-                && finding.import.as_deref() == Some("postgres-column-requires-trigger")
+            finding.rule == "postgres-column-requires-trigger"
                 && finding.target.as_deref() == Some("table:missing")
-                && finding.message.contains("matched no finding")
+                && finding
+                    .message
+                    .contains("stale postgres-column-requires-trigger allow entry: table:missing")
         }),
         "{stale:?}"
     );

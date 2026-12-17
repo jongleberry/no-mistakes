@@ -19,7 +19,6 @@ fn tsconfig_file_coverage_json_matches_snapshot() {
     // in the unit tests.
     let empty = config("empty.yml");
     let pass = fixture("pass");
-    let pass_aux = fixture("pass-aux");
     let allow = fixture("allow");
     let auxiliary = fixture("auxiliary");
     assert_saved_fixture(
@@ -66,11 +65,7 @@ fn tsconfig_file_coverage_json_matches_snapshot() {
                 pass.clone(),
                 config("allow-parent.yml"),
             ),
-            (
-                "empty_allow_path",
-                pass.clone(),
-                config("allow-empty-path.yml"),
-            ),
+            ("empty_allow_path", pass, config("allow-empty-path.yml")),
             (
                 "whitespace_required_basename",
                 auxiliary.clone(),
@@ -116,16 +111,6 @@ fn tsconfig_file_coverage_json_matches_snapshot() {
                 "tracked_auxiliary",
                 fixture("tracked-auxiliary"),
                 config("tracked-auxiliary.yml"),
-            ),
-            (
-                "auxiliary_audit",
-                pass_aux.clone(),
-                config("auxiliary-audit.yml"),
-            ),
-            (
-                "auxiliary_audit_narrowed",
-                pass_aux.clone(),
-                config("auxiliary-audit-narrowed.yml"),
             ),
         ],
     );

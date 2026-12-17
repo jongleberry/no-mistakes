@@ -93,7 +93,6 @@ pub(crate) fn check_with_prepared(
     );
     let config_file = config_file(root, prepared.config_path);
     let workflow_errors = workflow_load_findings(prepared.workflows);
-    let workflow_complete = workflow_errors.is_empty();
 
     let all: Result<Vec<Vec<RuleFinding>>> = config
         .rule_applications(RULE_ID)
@@ -115,47 +114,36 @@ pub(crate) fn check_with_prepared(
                 .iter()
                 .map(|path| relative_slash_path(root, path))
                 .collect::<BTreeSet<_>>();
-            let audit = super::allow_audit::AllowAudit::new_files(
-                root,
-                config,
-                rule,
-                Some(prepared.sources),
-                "allowProjects",
-                opts.allow_projects.len(),
-            );
             let mut findings = scan_application(
                 &opts,
                 &tracked,
                 &candidates,
-                no_mistakes_rules_tsconfig_gate::application::GateRegistrations {
-                    ci_projects: &ci_projects,
-                    local_projects: &local_projects,
-                    non_enforcing: &non_enforcing,
-                },
+                &ci_projects,
+                &local_projects,
+                &non_enforcing,
                 &config_file,
-                &audit.usage,
             );
-            findings.extend(audit.finish_files(
-                |index| workflow_complete && {
-                    opts.allow_projects
-                        .keys()
-                        .nth(index)
-                        .and_then(|path| command_scan::normalize_repo_relative(path))
-                        .is_some_and(|path| {
-                            is_tsconfig_path(&path)
-                                && !opts.allow_projects.values().nth(index).is_some_and(|reason| {
-                                    reason.trim().is_empty()
-                                })
-                                && candidates.contains(&path)
-                        })
-                },
-                |index| {
-                    command_scan::normalize_repo_relative(opts.allow_projects.keys().nth(index).unwrap())
-                        .unwrap_or_default()
-                },
-                |index| opts.allow_projects.keys().nth(index).unwrap().clone(),
-            ));
+            findings.retain(|finding| {
+                !finding.message.starts_with("stale allowProjects entry")
+                    || finding
+                        .target
+                        .as_ref()
+                        .is_some_and(|path| candidates.contains(path))
+            });
             diagnostics::annotate(root, config, rule, prepared.sources, &mut findings);
+            findings.extend(super::allow_audit::missing_file_findings(
+                root,
+                config,
+                rule,
+                prepared.sources,
+                "allowProjects",
+                opts.allow_projects.keys().map(|key| {
+                    (
+                        command_scan::normalize_repo_relative(key).unwrap_or_default(),
+                        key.clone(),
+                    )
+                }),
+            ));
             Ok(findings)
         })
         .collect();
@@ -165,11 +153,45 @@ pub(crate) fn check_with_prepared(
     Ok(findings)
 }
 
-mod diagnostics;
-mod prepare;
-use diagnostics::config_file;
+#[doc(hidden)]
+pub fn prepare_project_source_inputs(
+    root: &Path,
+    tracked_paths: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> ProjectSourceInputs {
+    let tracked = tracked_tsconfigs(root, tracked_paths);
+    let config_paths = tracked
+        .iter()
+        .map(|path| crate::config::resolve(root, Path::new(path)))
+        .collect::<Vec<_>>();
+    let membership = crate::codebase::ts_resolver::TsConfigCatalog::project_source_membership(
+        root,
+        &config_paths,
+        tracked_paths,
+        sources,
+        workspace,
+    );
+    tracked
+        .into_iter()
+        .map(|config| {
+            let absolute = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(&config)));
+            let mut inputs = membership
+                .get(&absolute)
+                .into_iter()
+                .flat_map(|paths| paths.iter())
+                .map(|path| relative_slash_path(root, path))
+                .collect::<BTreeSet<_>>();
+            if inputs.is_empty() {
+                inputs.insert(config.clone());
+            }
+            (config, inputs)
+        })
+        .collect()
+}
 
-pub use prepare::prepare_project_source_inputs;
+mod diagnostics;
+use diagnostics::config_file;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

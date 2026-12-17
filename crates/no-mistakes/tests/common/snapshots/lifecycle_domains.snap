@@ -12,12 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "builtin.yml",
-          "import": "postgres-status-with-lifecycle-timestamps",
-          "line": 10,
-          "message": "stale postgres-status-with-lifecycle-timestamps allow entry `table:notices` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: table:notices",
+          "file": "builtin.json",
+          "line": 1,
+          "message": "builtin.json: stale postgres-status-with-lifecycle-timestamps allow entry: table:notices",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "{",
           "target": "table:notices"
         }
       ],

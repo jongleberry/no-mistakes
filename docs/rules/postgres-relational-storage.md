@@ -87,15 +87,17 @@ shape does not match, the rule reports the identifier and
 `opaqueIds` suppresses only an identifier finding. `opaqueJson` suppresses only
 a JSON finding. A column that is exempt because it is a primary key, foreign
 key, or identity column is not an identifier finding, so an exception on it is
-unused. An exception that names a missing column, or a column that would not be
-reported, is unused too.
+stale. An exception that names a missing column, or a column that would not be
+reported, is stale:
 
-Unused entries are `unused-allow-entry` diagnostics on their configuration
-entries under the shared `reportUnusedAllowEntries` policy. A custom `message`
-does not replace them. When both `opaqueIds` and a valid alias name the same
-identifier, both are used and the finding is suppressed once. When `opaqueIds`
-covers the column and the alias shape does not match, the identifier stays
-suppressed, the mismatch is not reported, and the alias entry is unused.
+`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases> entry: <object>`
+
+The stale finding is on line 1 and its `target` is the object. A custom
+`message` does not replace it. When both `opaqueIds` and a valid alias name the
+same identifier, both are used and the finding is suppressed once. When
+`opaqueIds` covers the column and the alias shape does not match, the
+identifier stays suppressed, the mismatch is not reported, and the alias entry
+is stale.
 
 ## Counterexample
 
@@ -119,10 +121,5 @@ CREATE TABLE orders (
 ```
 
 Findings name `column:<table>.<column>` at the column's defining migration line when replay supplies its location.
-
-Unused exception entries are not findings of this rule. They are reported as
-`unused-allow-entry` under `reportUnusedAllowEntries` when complete evidence in
-the checked scope proves that an entry suppressed no finding. Partial or
-unanalyzable evidence defers that audit instead of guessing.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-relational-storage.md).

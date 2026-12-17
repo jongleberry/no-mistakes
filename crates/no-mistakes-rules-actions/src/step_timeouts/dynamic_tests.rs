@@ -2,6 +2,7 @@ use super::super::options::{compile_options, CompiledOptions};
 use super::{check_dynamic_only, DynamicCtx, StepRef};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Mapping;
+use std::collections::BTreeSet;
 
 fn compiled(yaml: &str) -> CompiledOptions {
     compile_options(
@@ -16,6 +17,7 @@ fn dynamic_findings(options: &str, step_yaml: &str) -> AnalysisDiagnostics {
     let opts = compiled(options);
     let step: Mapping = serde_yaml::from_str(step_yaml).unwrap();
     let mut diag = AnalysisDiagnostics::default();
+    let mut used = BTreeSet::new();
     let ctx = DynamicCtx {
         rel: "ci.yml",
         job_id: "build",
@@ -31,6 +33,7 @@ fn dynamic_findings(options: &str, step_yaml: &str) -> AnalysisDiagnostics {
         &step,
         "${{ inputs.action }}",
         &mut diag,
+        &mut used,
     );
     diag
 }

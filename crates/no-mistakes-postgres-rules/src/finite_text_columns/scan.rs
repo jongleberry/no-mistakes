@@ -95,7 +95,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects_with_deferred(findings, &deferred);
+        .apply_objects_with_deferred(path, findings, &deferred);
     sort_findings(&mut findings);
     Evaluation {
         findings,

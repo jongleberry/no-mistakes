@@ -48,16 +48,16 @@ that decision until the element type is resolved. A column bound to a domain
 uses that binding for the enum exemption.
 A confirmed catalog array alias keeps its built-in binding for this exemption,
 even when an application schema contains a same-named enum.
-When the migration inventory is complete, the shared exception audit reports
-unused allowances it can prove. The rule warns when an unresolved column type
-defers an allowance audit.
+When the migration inventory is complete, the rule still reports stale
+allowances it can evaluate. It warns when an unresolved column type defers
+an allowance audit.
 An unqualified element type matches a schema-qualified enum. A qualified
 element type matches only that full name, so `audit.report_types` is not the
 enum `public.report_types`.
 Otherwise it is reported. An element type in `neverAllowElementTypes` uses the
 never-allowed text. An `allow` entry cannot suppress that finding. The entry
 is reported as `allow entry <object> cannot excuse a <type>[] column` and is
-not also reported as unused.
+not also reported stale.
 
 ## Valid example
 
@@ -91,11 +91,6 @@ CREATE TABLE orders (
 
 An allow entry for `column:orders.coupon_ids` does not remove that finding. It
 adds `allow entry column:orders.coupon_ids cannot excuse a uuid[] column`.
-
-Unused exception entries are not findings of this rule. They are reported as
-`unused-allow-entry` under `reportUnusedAllowEntries` when complete evidence in
-the checked scope proves that an entry suppressed no finding. Partial or
-unanalyzable evidence defers that audit instead of guessing.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-array-columns.md).
 

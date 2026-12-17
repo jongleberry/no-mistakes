@@ -12,22 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "complete.yml",
-          "import": "postgres-relational-storage",
-          "line": 11,
-          "message": "stale postgres-relational-storage aliases entry `column:dependent.aliased_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:dependent.aliased_id",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage aliases entry: column:dependent.aliased_id",
+          "rule": "postgres-relational-storage",
           "target": "column:dependent.aliased_id"
-        },
-        {
-          "file": "complete.yml",
-          "import": "postgres-relational-storage",
-          "line": 9,
-          "message": "stale postgres-relational-storage aliases entry `column:orders.owner_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:orders.owner_id",
-          "target": "column:orders.owner_id"
         },
         {
           "file": "known.sql",
@@ -81,14 +70,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unknown_index": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: stale postgres-relational-storage aliases entry: column:orders.owner_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        }
+      ],
       "warnings": [
         "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]

@@ -25,19 +25,13 @@ pub struct Options {
     allow: Vec<AllowEntry>,
 }
 
-impl Options {
-    pub fn allow_entries(&self) -> &[AllowEntry] {
-        &self.allow
-    }
-}
-
 pub struct Compiled {
     schema_catalog_path: String,
     min_cluster_size: usize,
     min_tokens: usize,
     message: Option<String>,
     settings: normalize::Settings,
-    pub allow: AllowList,
+    allow: AllowList,
 }
 
 impl Compiled {

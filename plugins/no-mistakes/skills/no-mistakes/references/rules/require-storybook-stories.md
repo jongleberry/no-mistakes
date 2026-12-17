@@ -300,10 +300,8 @@ one-off, with the reason in the comment.
 companion import contract; [`playwright-coverage`](playwright-coverage.md)
 covers runtime routes and selectors instead of stories.
 
-Unused `allowComponents` and `allowFiles` entries use the shared
-`unused-allow-entry` diagnostic and policy. An entry counts as used only when
-it suppresses a component coverage or unanalyzable diagnostic that would
-otherwise be emitted. Entries outside the checked scope stay silent;
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 

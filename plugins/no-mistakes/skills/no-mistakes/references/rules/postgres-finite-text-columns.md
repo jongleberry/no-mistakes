@@ -208,8 +208,8 @@ declaration line, or `// no-mistakes-disable-file postgres-finite-text-columns`
 at the top of the snapshot to opt out for the whole file. Directives use the
 same `no-mistakes` spelling as other rules. `allow: [{object, reason}]` is
 also supported with object ref `column:<table>.<column>`; an entry that
-matches no finding is an `unused-allow-entry` diagnostic on its configuration
-entry.
+matches no finding is reported as
+`stale postgres-finite-text-columns allow entry: <object>`.
 
 ## Related rules
 
@@ -217,11 +217,9 @@ entry.
 `postgres-column-naming` checks foreign-key column names on the lookup table
 that replaces the text column.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 When `reportUnusedAllowEntries` is enabled, `ignoreTablePatterns` entries are audited as

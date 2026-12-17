@@ -12,15 +12,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-duplicate-function-body/configs/allow-stale.yml",
-          "import": "postgres-duplicate-function-body",
-          "line": 10,
-          "message": "stale postgres-duplicate-function-body allow entry `function:fn_orders_audit` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: function:fn_orders_audit",
-          "target": "function:fn_orders_audit"
-        },
-        {
           "file": "schema.json",
           "line": 1,
           "message": "schema.json: function:fn_reject_invoices_update: function body duplicates 2 other function(s) after normalizing names and literals: fn_reject_orders_update, fn_reject_refunds_update. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
@@ -35,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "{",
           "target": "function:fn_reject_refunds_update"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-duplicate-function-body allow entry: function:fn_orders_audit",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_orders_audit"
         }
       ],
       "warnings": []

@@ -1,9 +1,10 @@
-use super::{blank_allow_findings, namespace_import_findings};
+use super::{namespace_import_findings, stale_or_blank_allow_findings};
 use super::super::tests::{empty_resolver, fixture};
 use super::super::types;
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::storybook::StorybookFileFacts;
 use crate::codebase::ts_resolver::normalize_path;
+use std::collections::HashSet;
 
 #[test]
 fn namespace_and_allow_findings_cover_non_matching_edges() {
@@ -11,7 +12,7 @@ fn namespace_and_allow_findings_cover_non_matching_edges() {
     let project_root = root.as_path();
     let story = normalize_path(&root.join("stories/card.stories.tsx"));
     let resolver = empty_resolver(&root);
-    let shared = CheckFactMap {
+    let mut shared = CheckFactMap {
         files: vec![root.join("components/Card.tsx")],
         ts: crate::codebase::ts_source::FileIdMap::from([(
             story.clone(),
@@ -67,7 +68,22 @@ fn namespace_and_allow_findings_cover_non_matching_edges() {
         "covered elsewhere".to_string(),
     );
     opts.allow_files.insert("blank".to_string(), "".to_string());
-    let findings = blank_allow_findings(&root, project_root, &opts);
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("must include a reason"));
+    let allow_files = types::GlobMatcher::new(opts.allow_files.keys()).unwrap();
+    let findings = stale_or_blank_allow_findings(
+        &root,
+        project_root,
+        &opts,
+        &HashSet::new(),
+        &allow_files,
+        &shared,
+        None,
+    );
+    assert!(findings.iter().any(|finding| finding
+        .message
+        .contains("does not match a selected component")));
+    assert!(findings
+        .iter()
+        .any(|finding| finding.message.contains("must include a reason")));
+
+    shared.files.clear();
 }

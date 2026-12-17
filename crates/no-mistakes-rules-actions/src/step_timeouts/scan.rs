@@ -4,6 +4,7 @@ use super::yaml::{finding, StepLocations};
 use super::RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::Value;
+use std::collections::BTreeSet;
 
 pub fn check_parsed(
     rel: &str,
@@ -13,6 +14,7 @@ pub fn check_parsed(
 ) -> AnalysisDiagnostics {
     let jobs = value.get("jobs").and_then(Value::as_mapping);
     let mut diag = AnalysisDiagnostics::default();
+    let mut used = BTreeSet::new();
     let locations = StepLocations::new(source);
     if let Some(jobs) = jobs {
         for (job_id, job) in jobs {
@@ -25,7 +27,17 @@ pub fn check_parsed(
             let Some(steps) = job.get("steps").and_then(Value::as_sequence) else {
                 continue;
             };
-            scan_steps(rel, job_id, steps, opts, &locations, &mut diag);
+            scan_steps(rel, job_id, steps, opts, &locations, &mut diag, &mut used);
+        }
+    }
+    for key in opts.allow_by_file.get(rel).into_iter().flatten() {
+        if !used.contains(key) {
+            diag.findings.push(finding(
+                rel,
+                1,
+                format!("{rel}: stale {RULE_ID} allow entry `{key}`"),
+                Some(key),
+            ));
         }
     }
     diag

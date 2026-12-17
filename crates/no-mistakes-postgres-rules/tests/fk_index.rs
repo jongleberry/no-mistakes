@@ -35,23 +35,19 @@ fn load_scenario(scenario: &str) -> (PathBuf, SqlSchemaFileFacts) {
 #[test]
 fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists() {
     let (root, facts) = load_scenario("fail");
-    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default()).findings;
+    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false);
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].rule, fk_index::RULE_ID);
     assert_eq!(findings[0].target.as_deref(), Some("comments.post_id"));
 
     let (root, facts) = load_scenario("pass");
     assert!(
-        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default())
-            .findings
-            .is_empty()
+        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false).is_empty()
     );
 
     let (root, facts) = load_scenario("directive");
     assert!(
-        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default())
-            .findings
-            .is_empty()
+        fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false).is_empty()
     );
 
     let (root, facts) = load_scenario("allow");
@@ -62,10 +58,14 @@ fn reports_unindexed_foreign_keys_and_honors_indexes_directives_and_allowlists()
         ]),
         ..Options::default()
     };
-    let evaluation = fk_index::evaluate(&root, &[&facts], &FsSources, &opts);
-    assert!(evaluation.findings.is_empty(), "{:#?}", evaluation.findings);
-    assert!(evaluation.used_columns.contains("comments.post_id"));
-    assert!(!evaluation.used_columns.contains("comments.stale_id"));
+    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &opts, true);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert!(
+        findings[0]
+            .message
+            .contains("stale postgres-fk-index allowedColumns entry: comments.stale_id"),
+        "{findings:#?}"
+    );
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn missing_overlay_source_is_unanalyzable() {
         path,
         ..Default::default()
     };
-    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default()).findings;
+    let findings = fk_index::evaluate(&root, &[&facts], &FsSources, &Options::default(), false);
     assert!(
         findings.iter().any(|finding| {
             finding.target.as_deref() == Some("unanalyzable")

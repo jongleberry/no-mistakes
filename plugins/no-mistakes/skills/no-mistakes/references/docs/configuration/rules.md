@@ -709,8 +709,8 @@ or unlisted expressions follow `options.unanalyzable`.
 Use [`dependency-license-policy`](../../rules/dependency-license-policy.md) to
 evaluate a local `pnpm licenses list --json` report at `options.inputPath`
 against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
-`options.licenseAliases`, and reasoned `options.exceptions`. Unused exception
-entries follow `reportUnusedAllowEntries`. Enable
+`options.licenseAliases`, and reasoned `options.exceptions`, with
+`options.reportStaleExceptions` (default `true`). Enable
 `options.rejectCustomLicenseReferences` (default `false`) to reject custom SPDX
 license or addition references even in an optional branch.
 `options.exactExceptionRequirements` preserves `+` and `WITH` when matching

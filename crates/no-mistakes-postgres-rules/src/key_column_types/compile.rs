@@ -8,14 +8,8 @@ pub struct Compiled {
     pub(super) allow_enum_types: bool,
     pub(super) check_primary_keys: bool,
     pub(super) check_foreign_keys: bool,
-    pub allow: AllowList,
+    pub(super) allow: AllowList,
     pub(super) message: Option<String>,
-}
-
-impl Compiled {
-    pub fn allow_enum_types(&self) -> bool {
-        self.allow_enum_types
-    }
 }
 
 pub fn compile(options: &Options, message: Option<String>) -> Result<Compiled> {

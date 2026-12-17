@@ -54,10 +54,9 @@ fn postgres_column_requires_trigger_reports_stale_allow_entries() {
     let body = stdout(&out);
     assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("stale postgres-column-requires-trigger allow entry"),
+        body.contains("stale postgres-column-requires-trigger allow entry: table:missing"),
         "{body}"
     );
-    assert!(body.contains("table:missing"), "{body}");
 }
 
 #[test]

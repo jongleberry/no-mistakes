@@ -292,8 +292,8 @@ allow:
     reason: core entity owned by this service
 ```
 
-An allow entry that matches nothing is an `unused-allow-entry` diagnostic on
-its configuration entry. `no-mistakes-disable-line`,
+An allow entry that matches nothing is reported as
+`stale postgres-object-naming allow entry`. `no-mistakes-disable-line`,
 `no-mistakes-disable-next-line`, and `no-mistakes-disable-file` apply to
 source findings; this rule reports snapshot objects, so use `allow`.
 
@@ -304,11 +304,9 @@ source findings; this rule reports snapshot objects, so use `allow`.
 catalog. Column type suffixes, foreign-key names, and identifier length are
 separate checks.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 `plural.ignorePatterns` entries count as used only when they suppress a plural

@@ -1,22 +1,32 @@
-use super::findings::{finding, format_package};
+use super::findings::{finding, format_package, stale_exception_finding};
 use super::input::PackageLicense;
 use super::matching::{
     exact_requirement_key, find_matching_exceptions, is_req_denied, mark_matching_exceptions,
     req_match_keys,
 };
 use super::options::CompiledOptions;
-use no_mistakes_rule_kernel::{allow_usage::AllowUsage, file_diagnostics::AnalysisDiagnostics};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
 
-pub(super) fn evaluate_packages_with_usage(
+pub(super) fn evaluate_packages(
     rel: &str,
     packages: &[PackageLicense],
     opts: &CompiledOptions,
-    usage: &AllowUsage,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
+    let mut used_exceptions = vec![false; opts.exceptions.len()];
+
     for package in packages {
-        evaluate_package(rel, package, opts, usage, diagnostics);
+        evaluate_package(rel, package, opts, &mut used_exceptions, diagnostics);
+    }
+
+    if opts.report_stale_exceptions {
+        for (index, used) in used_exceptions.into_iter().enumerate() {
+            if !used {
+                let exc = &opts.exceptions[index];
+                diagnostics.findings.push(stale_exception_finding(rel, exc));
+            }
+        }
     }
 }
 
@@ -24,7 +34,7 @@ fn evaluate_package(
     rel: &str,
     package: &PackageLicense,
     opts: &CompiledOptions,
-    usage: &AllowUsage,
+    used_exceptions: &mut [bool],
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let raw_trimmed = package.raw_license.trim();
@@ -39,7 +49,7 @@ fn evaluate_package(
     let keys = [effective_lower.as_str(), raw_lower.as_str()];
 
     if effective.is_empty() || effective_lower == "unknown" {
-        if mark_matching_exceptions(&package.name, &keys, opts, usage) {
+        if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
             return;
         }
         let label = if effective.is_empty() {
@@ -58,7 +68,7 @@ fn evaluate_package(
     }
 
     if opts.denied_license_ids.contains(&effective_lower) {
-        if mark_matching_exceptions(&package.name, &keys, opts, usage) {
+        if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
             return;
         }
         let detail = format!(
@@ -74,7 +84,7 @@ fn evaluate_package(
     let expr = match spdx::Expression::parse_mode(effective, opts.parse_mode) {
         Ok(expr) => expr,
         Err(error) => {
-            if mark_matching_exceptions(&package.name, &keys, opts, usage) {
+            if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
                 return;
             }
             let detail = format!(
@@ -95,7 +105,7 @@ fn evaluate_package(
                 || matches!(term.req.addition, Some(spdx::AdditionItem::Other(_)))
         })
     {
-        if mark_matching_exceptions(&package.name, &keys, opts, usage) {
+        if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
             return;
         }
         let detail = format!(
@@ -112,7 +122,7 @@ fn evaluate_package(
         return;
     }
 
-    if mark_matching_exceptions(&package.name, &keys, opts, usage) {
+    if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
         return;
     }
 
@@ -141,11 +151,11 @@ fn evaluate_package(
         }
     });
 
-    if allowed {
-        for index in matched_indices {
-            usage.mark(index);
-        }
-    } else {
+    for index in matched_indices {
+        used_exceptions[index] = true;
+    }
+
+    if !allowed {
         let denied_list: Vec<String> = denied_labels.into_iter().collect();
         let detail = format!(
             "package `{}` uses denied license expression `{effective}` (denied: {}); replace the dependency or add a reasoned entry in `exceptions`.",

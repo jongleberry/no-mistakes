@@ -71,7 +71,7 @@ pub fn evaluate_audited(
         .collect();
     let mut findings: Vec<_> = findings_by_view.into_iter().flatten().collect();
     if audit.is_none() {
-        findings = compiled.allow.clone().apply(findings);
+        findings = compiled.allow.clone().apply(&compiled.path, findings);
     }
     if !catalog.from_migrations() && views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {

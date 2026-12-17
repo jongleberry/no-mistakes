@@ -123,7 +123,10 @@ fn evaluates_saved_key_column_type_scenarios_and_allowlists() {
     let stale = fixture_dir("fail-stale-allow");
     let stale_findings =
         eval_with_config(&stale.join("schema.json"), &stale.join(".no-mistakes.yml"));
-    assert!(stale_findings.is_empty(), "{stale_findings:#?}");
+    assert_eq!(stale_findings.len(), 1, "{stale_findings:#?}");
+    assert!(stale_findings[0]
+        .message
+        .contains("stale postgres-key-column-types allow entry"));
 }
 
 #[test]

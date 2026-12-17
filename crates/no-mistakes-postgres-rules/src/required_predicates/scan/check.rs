@@ -3,7 +3,7 @@ use super::catalog;
 use super::sql_finding;
 use no_mistakes_postgres_engine::statements::SqlFactSite;
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlRelationPredicateFact, SqlStatementFileFacts};
-use no_mistakes_rule_kernel::{allow_usage::AllowUsage, finding::RuleFinding};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub struct Finding {
     pub finding: RuleFinding,
@@ -28,7 +28,6 @@ pub fn statement_findings(
     facts: &SqlStatementFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
-    partition_usage: &AllowUsage,
 ) -> Vec<(SqlFactSite, Finding)> {
     let mut findings = Vec::new();
     for (select_index, select) in facts.selects.iter().enumerate() {
@@ -46,30 +45,23 @@ pub fn statement_findings(
             "SELECT"
         };
         findings.extend(
-            relation_findings(
-                file,
-                &select.relations,
-                word,
-                opts,
-                catalog,
-                partition_usage,
-            )
-            .into_iter()
-            .map(|(relation_index, finding)| {
-                (SqlFactSite::Relation(select_index, relation_index), finding)
-            }),
+            relation_findings(file, &select.relations, word, opts, catalog)
+                .into_iter()
+                .map(|(relation_index, finding)| {
+                    (SqlFactSite::Relation(select_index, relation_index), finding)
+                }),
         );
     }
     for (group_index, group) in facts.updates.iter().enumerate() {
         findings.extend(
-            relation_findings(file, group, "UPDATE", opts, catalog, partition_usage)
+            relation_findings(file, group, "UPDATE", opts, catalog)
                 .into_iter()
                 .map(|(index, finding)| (SqlFactSite::UpdateRelation(group_index, index), finding)),
         );
     }
     for (group_index, group) in facts.deletes.iter().enumerate() {
         findings.extend(
-            relation_findings(file, group, "DELETE", opts, catalog, partition_usage)
+            relation_findings(file, group, "DELETE", opts, catalog)
                 .into_iter()
                 .map(|(index, finding)| (SqlFactSite::DeleteRelation(group_index, index), finding)),
         );
@@ -83,7 +75,6 @@ fn relation_findings(
     word: &str,
     opts: &CompiledOptions,
     catalog_ref: Option<&SchemaCatalog>,
-    partition_usage: &AllowUsage,
 ) -> Vec<(usize, Finding)> {
     let mut findings = Vec::new();
     for (index, relation) in relations.iter().enumerate() {
@@ -106,8 +97,7 @@ fn relation_findings(
                     word,
                     opts,
                     catalog_ref,
-                    &evidence,
-                    partition_usage,
+                    &evidence.present,
                 )
                 .into_iter()
                 .map(|(required, finding)| {

@@ -12,18 +12,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes.yml",
-          "import": "postgres-table-shape",
-          "line": 10,
-          "message": "stale postgres-table-shape allow entry `column:tenant.orders.id.` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:tenant.orders.id.",
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:tenant.orders.id.: column has no reference in the selected production SQL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
           "target": "column:tenant.orders.id."
         },
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: column:tenant.orders.id.: column has no reference in the selected production SQL",
+          "message": "schema.json: stale postgres-table-shape allow entry: column:tenant.orders.id.",
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "column:tenant.orders.id."

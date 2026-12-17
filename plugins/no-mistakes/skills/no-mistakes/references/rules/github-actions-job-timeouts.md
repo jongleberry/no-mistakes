@@ -72,7 +72,7 @@ rules:
 `allow` is consulted only when `maxMinutes` is set. Without that cap, an entry
 for a scanned workflow is unused. `timeout-minutes` must be a number or numeric
 string. Invalid YAML is a diagnostic, and unused `allow` entries for jobs in
-scanned files use the shared `unused-allow-entry` diagnostic.
+scanned files are findings.
 
 ## Valid example
 
@@ -224,11 +224,9 @@ Use `no-mistakes-disable-next-line github-actions-job-timeouts` for a one-job
 exception or `no-mistakes-disable-file` for an exceptional workflow. Prefer a
 reasoned `allow` entry when only a known job needs a higher cap.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, the file part of `allow[].job` also

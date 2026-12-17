@@ -9,25 +9,14 @@ mod judge;
 mod verdicts;
 use no_mistakes_postgres_rules::bounded_statements::messages::finding;
 
-pub(super) struct ScanRuleContext<'a> {
-    pub anchor: &'a crate::codebase::rules::config_diagnostic::ConfigAnchor,
-    pub rule: &'a crate::config::v2::schema::RuleDef,
-    pub audit: &'a crate::codebase::rules::allow_audit::AllowAudit,
-}
-
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
     files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     prepared: Option<&dyn SqlFactContext>,
-    context: ScanRuleContext<'_>,
+    anchor: &crate::codebase::rules::config_diagnostic::ConfigAnchor,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let ScanRuleContext {
-        anchor,
-        rule,
-        audit,
-    } = context;
     let prepared =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
     let inputs = crate::codebase::rules::collect_prepared_sql_inputs(
@@ -54,7 +43,7 @@ pub(super) fn scan(
     if prepared.wants_sql_verdicts() {
         verdicts::record(root, opts, &embedded, catalog, &views, prepared)?;
     }
-    for file in &embedded {
+    for file in embedded {
         let rel = relative_slash_path(root, &file.path);
         for call in &file.calls {
             if opts.fail_unanalyzable && call.is_unanalyzable() {
@@ -67,6 +56,7 @@ pub(super) fn scan(
             }
         }
     }
+    let mut accepted = std::collections::BTreeSet::new();
     let mut groups = groups::Groups::default();
     let mut advice_groups = groups::Groups::default();
     let mut advice = crate::codebase::rules::PostgresFindings::default();
@@ -122,6 +112,7 @@ pub(super) fn scan(
                 advice_groups: &mut advice_groups,
                 attribution: &mut attribution,
                 native_statement_count,
+                accepted: &mut accepted,
             },
             start,
             &statements[start..end],
@@ -132,35 +123,10 @@ pub(super) fn scan(
     }
     groups.finish(&mut findings, root, sources, &opts.allow);
     advice_groups.finish(&mut advice, root, sources, &opts.allow);
-    let selectors = opts
-        .allow
-        .entry_objects()
-        .map(|(_, object)| object.to_string())
-        .collect::<Vec<_>>();
-    let scope = crate::codebase::rules::allow_audit::CheckedScope::new(
-        root,
-        Some(sources),
-        files,
-    );
-    let scope_complete = opts
-        .schema
-        .sql_include
-        .iter()
-        .all(|pattern| scope.glob(pattern));
-    let sql_complete = statements.iter().all(|file| !file.parse_failed)
-        && embedded
-            .iter()
-            .flat_map(|file| file.calls.iter())
-            .all(|call| !call.is_unanalyzable());
-    let proven = scope_complete
-        && sql_complete
-        && crate::codebase::rules::catalog_rule::migration_object_scope_unfiltered(rule, catalog)
-        && catalog.skipped().is_empty()
-        && catalog.can_audit_relation_allowances();
-    let mut output = super::bodies::finish(prepared, opts, root, sources, findings, advice);
-    opts.allow.usage().copy_marks_into(&audit.usage);
-    output.extend(audit.finish(|_| proven, |index| selectors[index].clone()));
-    Ok(output)
+    let redundant = super::redundant_allow::plan(&findings, &advice, &accepted, opts, anchor);
+    Ok(super::bodies::finish(
+        prepared, opts, root, sources, findings, advice, redundant,
+    ))
 }
 
 pub(super) fn statement_directive_line(source: Option<&str>, line: usize) -> Option<usize> {

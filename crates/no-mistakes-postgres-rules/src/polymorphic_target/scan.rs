@@ -31,10 +31,13 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         .enumerate()
         .filter_map(|(index, &was_used)| was_used.then_some(index))
         .collect();
-    for &index in &consumed {
-        allow.usage().mark(index);
-    }
-    let mut findings = allow.apply_with(findings, |finding| finding, &[]);
+    let mut findings = allow.apply_with(
+        path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &consumed,
+    );
     sort_findings(&mut findings);
     findings
 }

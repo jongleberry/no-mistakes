@@ -324,12 +324,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-polymorphic-target/configs/mixed-case-allow.yml",
-          "import": "postgres-polymorphic-target",
-          "line": 13,
-          "message": "stale postgres-polymorphic-target allow entry `column:Orders.ref_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: Orders.ref_id",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-polymorphic-target allow entry: column:Orders.ref_id",
+          "rule": "postgres-polymorphic-target",
           "target": "column:Orders.ref_id"
         },
         {
@@ -570,21 +568,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-polymorphic-target/configs/stale-allow.yml",
-          "import": "postgres-polymorphic-target",
-          "line": 9,
-          "message": "stale postgres-polymorphic-target allow entry `column:bookmarks.owner_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: bookmarks.owner_id",
-          "target": "column:bookmarks.owner_id"
-        },
-        {
           "file": "schema.sql",
           "line": 1,
           "message": "schema.sql: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
           "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
+        },
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "owner_id uuid,",
+          "target": "column:bookmarks.owner_id"
         },
         {
           "file": "schema.sql",

@@ -170,9 +170,9 @@ suppresses findings anchored to that migration.
 Findings from a saved catalog or a live connection are reported at line 1, so
 SQL comments cannot suppress those. Use `allow: [{object, reason}]` with object
 ref `column:<table>.<column>` for those findings. An entry that matches no
-finding is an `unused-allow-entry` diagnostic on its configuration entry. An
-entry that names a never-allowed array is reported with the "cannot excuse"
-text instead of an unused-entry diagnostic, and the column finding stays.
+finding is reported as `stale postgres-array-columns allow entry: <object>`.
+An entry that names a never-allowed array is reported with the "cannot excuse"
+text instead of a stale finding, and the column finding stays.
 
 ## Related rules
 
@@ -180,11 +180,9 @@ text instead of an unused-entry diagnostic, and the column finding stays.
 already pinned to a fixed set. `postgres-column-naming` checks the names of
 the foreign-key columns that replace a `uuid[]`.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ## Committed routine drop

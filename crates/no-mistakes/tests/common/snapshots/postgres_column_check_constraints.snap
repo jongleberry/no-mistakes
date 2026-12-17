@@ -462,12 +462,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/ambiguous-allow.yml",
-          "import": "postgres-column-check-constraints",
-          "line": 12,
-          "message": "stale postgres-column-check-constraints allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: '\"orders\".Amount.count'",
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "{",
           "target": "column:\"orders\".Amount.count"
         },
         {
@@ -500,12 +499,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/dotted-allow.yml",
-          "import": "postgres-column-check-constraints",
-          "line": 12,
-          "message": "stale postgres-column-check-constraints allow entry `column:\"orders\".Amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: '\"orders\".Amount.count'",
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: stale postgres-column-check-constraints allow entry: column:\"orders\".Amount.count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "{",
           "target": "column:\"orders\".Amount.count"
         },
         {
@@ -2452,7 +2450,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [
         {
@@ -2502,6 +2500,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-check-constraints",
           "sourceLine": "broken_count integer,",
           "target": "column:metrics.broken_count"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: stale postgres-column-check-constraints allow entry: column:metrics.ge_count",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "ge_count integer,",
+          "target": "column:metrics.ge_count"
         },
         {
           "file": "schema.sql",
@@ -2676,17 +2682,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/stale-allow.yml",
-          "import": "postgres-column-check-constraints",
-          "line": 14,
-          "message": "stale postgres-column-check-constraints allow entry `column:metrics.ge_count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: metrics.ge_count",
-          "target": "column:metrics.ge_count"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2721,12 +2717,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-column-check-constraints/configs/wrong-case-allow.yml",
-          "import": "postgres-column-check-constraints",
-          "line": 14,
-          "message": "stale postgres-column-check-constraints allow entry `column:\"orders\".amount.count` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- column: '\"orders\".amount.count'",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-column-check-constraints allow entry: column:\"orders\".amount.count",
+          "rule": "postgres-column-check-constraints",
           "target": "column:\"orders\".amount.count"
         },
         {

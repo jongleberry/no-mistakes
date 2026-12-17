@@ -9,7 +9,6 @@ use crate::rules::host::{
 };
 use crate::yaml_document::{Document, SingleDocumentError};
 use anyhow::Result;
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::config::analysis_policy::{
     rule_option, EffectiveRuleAnalysis, Effort, Unanalyzable,
 };
@@ -370,18 +369,6 @@ impl ActionsRuleHost for TestActionsHost<'_> {
         _entries: &[(String, String)],
     ) -> Vec<RuleFinding> {
         // TestConfig defaults unused-allow auditing to Ignore unless opted in, matching NoMistakesConfig.
-        Vec::new()
-    }
-
-    fn finish_unused_allow_audit(
-        &self,
-        _rule: &RuleDef,
-        _option: &str,
-        _selectors: &[String],
-        _usage: &AllowUsage,
-        _eligible: &(dyn Fn(usize) -> bool + Sync),
-        _file: &(dyn Fn(usize) -> String + Sync),
-    ) -> Vec<RuleFinding> {
         Vec::new()
     }
 

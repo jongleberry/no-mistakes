@@ -3,6 +3,7 @@ use super::yaml::{finding, is_expression, timeout_minutes};
 use super::GITHUB_MAX_MINUTES;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::Mapping;
+use std::collections::BTreeSet;
 
 pub struct DynamicCtx<'a> {
     pub rel: &'a str,
@@ -22,6 +23,7 @@ pub fn check_dynamic_only(
     step: &Mapping,
     raw_uses: &str,
     diag: &mut AnalysisDiagnostics,
+    used: &mut BTreeSet<String>,
 ) {
     let raw = step.get("timeout-minutes");
     let minutes = raw.and_then(timeout_minutes);
@@ -56,7 +58,7 @@ pub fn check_dynamic_only(
                         .is_none_or(|min| value > min || cap < min.min(global_cap))
             }
         }) {
-            ctx.opts.mark_allow(info.key);
+            used.insert(info.key.to_string());
         }
         if let Some(minutes) = minutes {
             if minutes > cap {

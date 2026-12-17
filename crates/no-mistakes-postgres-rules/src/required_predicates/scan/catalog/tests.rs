@@ -37,19 +37,13 @@ fn a_missing_catalog_adds_no_partition_findings() {
         uncertain_unqualified_columns: Vec::new(),
         line: 1,
     };
-    let evidence = super::super::columns::EffectiveColumns {
-        present: BTreeSet::new(),
-        uncertain: BTreeSet::new(),
-        unresolved_alias: false,
-    };
     assert!(super::partition_columns(
         "query.sql",
         &relation,
         "SELECT",
         &opts,
         None,
-        &evidence,
-        &no_mistakes_rule_kernel::allow_usage::AllowUsage::new(0),
+        &BTreeSet::new(),
     )
     .is_empty());
 }

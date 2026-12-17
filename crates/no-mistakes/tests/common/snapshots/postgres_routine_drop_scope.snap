@@ -214,14 +214,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "column-audit": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "replay.sql: stale postgres-array-columns allow entry: column:items.label",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE app.items (label text);",
+          "target": "column:items.label"
+        },
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "replay.sql: stale postgres-column-naming allow entry: column:items.label",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE app.items (label text);",
+          "target": "column:items.label"
+        }
+      ],
       "warnings": []
     }
   },
@@ -1202,30 +1219,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "stale.yml",
-          "import": "postgres-column-naming",
-          "line": 14,
-          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry `^legacy_id$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- namePattern: '^legacy_id$'",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$",
+          "rule": "postgres-column-naming",
           "target": "^legacy_id$"
         },
         {
-          "file": "stale.yml",
-          "import": "postgres-relational-storage",
-          "line": 20,
-          "message": "stale postgres-relational-storage opaqueIds entry `column:items.legacy_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:items.legacy_id",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id",
+          "rule": "postgres-relational-storage",
           "target": "column:items.legacy_id"
         },
         {
-          "file": "stale.yml",
-          "import": "postgres-relational-storage",
-          "line": 23,
-          "message": "stale postgres-relational-storage opaqueJson entry `column:items.legacy_payload` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:items.legacy_payload",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload",
+          "rule": "postgres-relational-storage",
           "target": "column:items.legacy_payload"
         }
       ],
@@ -1355,21 +1366,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "check.yml",
-          "import": "postgres-relational-storage",
-          "line": 19,
-          "message": "stale postgres-relational-storage opaqueIds entry `column:items.legacy_id` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:items.legacy_id",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$",
+          "rule": "postgres-column-naming",
+          "target": "^legacy_id$"
+        },
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id",
+          "rule": "postgres-relational-storage",
           "target": "column:items.legacy_id"
         },
         {
-          "file": "check.yml",
-          "import": "postgres-relational-storage",
-          "line": 22,
-          "message": "stale postgres-relational-storage opaqueJson entry `column:items.legacy_payload` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:items.legacy_payload",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload",
+          "rule": "postgres-relational-storage",
           "target": "column:items.legacy_payload"
         }
       ],

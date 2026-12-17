@@ -16,7 +16,7 @@ pub struct Compiled {
     pub(super) denied: Vec<(String, String)>,
     pub(super) spelling: Vec<(String, String, String)>,
     pub(super) double_underscore: Option<UnderscoreRule>,
-    pub allow: AllowList,
+    pub(super) allow: AllowList,
     pub(super) message: Option<String>,
 }
 

@@ -41,6 +41,7 @@ rules:
       exactExceptionRequirements: true
       allowDeprecatedLicenseIds: false
       rejectCustomLicenseReferences: false
+      reportStaleExceptions: true
 ```
 
 ### Options and defaults
@@ -55,6 +56,7 @@ rules:
 | `exactExceptionRequirements` | `boolean` (default `false`) | Match exceptions against the full parsed SPDX term including `+` or `WITH`. Denials still match the base ID. |
 | `allowDeprecatedLicenseIds` | `boolean` (default `false`) | Accept deprecated SPDX IDs and GNU postfix `+` in expressions and alias targets. |
 | `rejectCustomLicenseReferences` | `boolean` (default `false`) | Reports custom SPDX license and addition references in any branch after aliasing. |
+| `reportStaleExceptions` | `boolean` (default `true`) | Reports configured `exceptions` entries that match no package in `inputPath`. |
 
 The shared `options.unanalyzable` (`report` | `advise` | `ignore`, default
 `report`) setting controls diagnostics when `inputPath` is missing, unreadable,
@@ -82,9 +84,8 @@ or contains malformed JSON (including `pnpm` error JSON objects).
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank
   after aliasing is reported unless matched by an explicit entry in
   `exceptions`.
-- Tracks which `exceptions` entries suppress findings and reports unused entries
-  as `unused-allow-entry` under `reportUnusedAllowEntries` when `inputPath` was
-  successfully parsed.
+- Tracks which `exceptions` entries were needed and reports unused entries when
+  `reportStaleExceptions` is `true` (and `inputPath` was successfully parsed).
 
 ## Counterexample
 

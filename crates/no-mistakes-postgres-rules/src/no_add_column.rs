@@ -1,8 +1,7 @@
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 mod compile;
@@ -24,7 +23,6 @@ pub fn evaluate(
     root: &Path,
     facts: &[&SqlSchemaFileFacts],
     allowed_migrations: &[AllowedMigration],
-    usage: &AllowUsage,
 ) -> Vec<RuleFinding> {
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let mut findings = Vec::new();
@@ -47,10 +45,8 @@ pub fn evaluate(
             target: Some(allowed_migration_target(migration)),
         });
     }
-    let mut first_entry = BTreeMap::new();
-    for (index, migration) in allowed_migrations.iter().enumerate() {
-        first_entry.entry(migration.clone()).or_insert(index);
-    }
+    // Duplicate entries are findings, not additional one-to-one allowances. Keeping
+    // only unique entries here prevents a duplicate from also being reported stale.
     let mut remaining_allowed_migrations = unique_allowed_migrations;
     for file in &facts {
         let rel = relative_slash_path(root, &file.path);
@@ -64,9 +60,6 @@ pub fn evaluate(
                 default: column.default.clone(),
             };
             if remaining_allowed_migrations.remove(&actual) {
-                if let Some(index) = first_entry.get(&actual) {
-                    usage.mark(*index);
-                }
                 continue;
             }
             let message = if allowed_migrations.is_empty() {
@@ -92,10 +85,35 @@ pub fn evaluate(
             });
         }
     }
+    let checked = facts
+        .iter()
+        .filter(|file| file.unanalyzable_statements.is_empty())
+        .map(|file| relative_slash_path(root, &file.path))
+        .collect::<BTreeSet<_>>();
+    findings.extend(
+        remaining_allowed_migrations
+            .iter()
+            .filter(|migration| checked.contains(&migration.path))
+            .map(stale_allowed_migration),
+    );
     findings
 }
 
-pub fn allowed_migration_target(migration: &AllowedMigration) -> String {
+fn stale_allowed_migration(migration: &AllowedMigration) -> RuleFinding {
+    let target = allowed_migration_target(migration);
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: migration.path.clone(),
+        line: 1,
+        message: format!("stale postgres-no-add-column allowedMigrations entry: {target}"),
+        import: None,
+        target: Some(target),
+    }
+}
+
+fn allowed_migration_target(migration: &AllowedMigration) -> String {
     format!(
         "{}:{}:{}:{}:{}:{}",
         migration.path,

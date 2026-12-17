@@ -120,6 +120,13 @@ allow:
         "expected cap finding for dynamic-slow, got {:?}",
         diag.findings
     );
+    assert!(
+        diag.findings
+            .iter()
+            .any(|f| f.message.contains("stale") && f.message.contains("dynamic-fast")),
+        "dynamic-fast is within both default caps and its allow entry is redundant: {:?}",
+        diag.findings
+    );
 
     let unallowed = scan_fixture(
         "action-caps",
@@ -153,7 +160,7 @@ actionCaps:
         without_cap
             .findings
             .iter()
-            .all(|f| !f.message.contains("stale")),
+            .any(|f| f.message.contains("stale") && f.message.contains("dynamic-fast")),
         "{:?}",
         without_cap.findings
     );

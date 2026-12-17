@@ -1,3 +1,48 @@
+use super::super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use super::committed_base;
+
+#[test]
+fn coverage_patch_aggregate_check_json_snapshot() {
+    let base = rules_path("coverage-patch", "fixture", "aggregate/base");
+    let patch = rules_path("coverage-patch", "fixture", "aggregate/patch");
+    let repository = committed_base(&base);
+    let root = repository.path();
+    for file in ["small.ts", "large.ts", "excused.mts"] {
+        std::fs::copy(patch.join(file), root.join(file)).unwrap();
+    }
+    let cases = [
+        "default",
+        "diff",
+        "file",
+        "fail",
+        "overlap",
+        "named",
+        "invalid",
+        "partial",
+        "independent",
+        "excused",
+        "shadowed",
+    ]
+    .map(|case| (case, root.to_owned(), root.join(format!("{case}.yml"))));
+    let results = assert_saved_fixture_report("coverage_patch_aggregate", &cases, &[], &[]);
+    for case in ["default", "diff", "overlap", "excused", "shadowed"] {
+        assert_eq!(results[case]["exitCode"], 0, "{case}");
+    }
+    for case in ["file", "fail", "independent"] {
+        assert_eq!(results[case]["exitCode"], 1, "{case}");
+        let findings = results[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0]["file"], "small.ts");
+        assert_eq!(findings[0]["uncoveredLines"], serde_json::json!([1]));
+    }
+    let message = results["fail"]["report"]["rules"][0]["message"]
+        .as_str()
+        .unwrap();
+    for detail in ["entry 1", "4/5", "large.ts 4/4", "small.ts 0/1"] {
+        assert!(message.contains(detail), "{message}");
+    }
+}
+
 pub(super) fn assert_unused_exception_cases(results: &serde_json::Value) {
     assert_eq!(results["used-exception"]["exitCode"], 0);
     assert!(results["used-exception"]["report"]["advisories"]

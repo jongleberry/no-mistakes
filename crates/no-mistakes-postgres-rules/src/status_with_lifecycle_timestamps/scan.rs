@@ -32,7 +32,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects_with_deferred(findings, &deferred);
+        .apply_objects_with_deferred(&compiled.schema_catalog_path, findings, &deferred);
     sort_findings(&mut findings);
     findings
 }

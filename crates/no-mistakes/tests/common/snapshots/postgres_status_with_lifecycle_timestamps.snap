@@ -357,12 +357,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/stale-missing.yml",
-          "import": "postgres-status-with-lifecycle-timestamps",
-          "line": 13,
-          "message": "stale postgres-status-with-lifecycle-timestamps allow entry `table:missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: \"table:missing\"",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
+          "rule": "postgres-status-with-lifecycle-timestamps",
           "target": "table:missing"
         },
         {

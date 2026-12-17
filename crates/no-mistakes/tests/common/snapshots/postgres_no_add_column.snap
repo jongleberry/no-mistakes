@@ -216,12 +216,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-draft.yml",
-          "import": "postgres-no-add-column",
-          "line": 8,
-          "message": "stale postgres-no-add-column allowedMigrations entry `migrations/001.sql:posts:status:TEXT:false:'draft'` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: migrations/001.sql",
+          "file": "migrations/001.sql",
+          "line": 1,
+          "message": "stale postgres-no-add-column allowedMigrations entry: migrations/001.sql:posts:status:TEXT:false:'draft'",
+          "rule": "postgres-no-add-column",
+          "sourceLine": "DO $$ BEGIN",
           "target": "migrations/001.sql:posts:status:TEXT:false:'draft'"
         },
         {
@@ -246,21 +245,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-no-add-column/configs/allowed-published.yml",
-          "import": "postgres-no-add-column",
-          "line": 8,
-          "message": "stale postgres-no-add-column allowedMigrations entry `migrations/001.sql:posts:status:TEXT:false:'published'` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: migrations/001.sql",
-          "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
-        },
-        {
           "file": "migrations/001.sql",
           "line": 1,
           "message": "migrations/001.sql:1: ALTER TABLE ADD COLUMN does not match an allowedMigrations entry; update the exact path, table, column, type, nullable, and default fields or fold the column into the original CREATE TABLE definition",
           "rule": "postgres-no-add-column",
           "sourceLine": "ALTER TABLE posts ADD COLUMN status text NOT NULL DEFAULT 'draft';",
           "target": "posts.status"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 1,
+          "message": "stale postgres-no-add-column allowedMigrations entry: migrations/001.sql:posts:status:TEXT:false:'published'",
+          "rule": "postgres-no-add-column",
+          "sourceLine": "ALTER TABLE posts ADD COLUMN status text NOT NULL DEFAULT 'draft';",
+          "target": "migrations/001.sql:posts:status:TEXT:false:'published'"
         }
       ],
       "warnings": []

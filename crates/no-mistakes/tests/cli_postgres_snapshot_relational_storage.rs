@@ -85,37 +85,25 @@ fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
                     .as_str()
                     .unwrap()
                     .contains("is not a generated")));
+        assert_eq!(
+            rules
+                .iter()
+                .any(|finding| finding["target"] == "column:dependent.aliased_id"
+                    && finding["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("stale postgres-relational-storage aliases entry")),
+            mode == "complete",
+        );
     }
-    // postgres-relational-storage reported stale allowances as failing rule
-    // findings before the shared audit, so its unused entries stay in `rules`.
-    let complete_rules = reports["complete"]["report"]["rules"].as_array().unwrap();
-    let complete_stale: Vec<_> = complete_rules
-        .iter()
-        .filter(|finding| finding["rule"] == "unused-allow-entry")
-        .collect();
-    assert_eq!(complete_stale.len(), 2, "{complete_rules:#?}");
-    assert!(complete_stale.iter().all(|finding| {
-        matches!(
-            finding["target"].as_str(),
-            Some("column:dependent.aliased_id" | "column:orders.owner_id")
-        )
-    }));
-    assert!(reports["complete"]["report"]["advisories"]
-        .as_array()
-        .unwrap()
-        .is_empty());
-    assert!(reports["partial"]["report"]["advisories"]
-        .as_array()
-        .unwrap()
-        .is_empty());
-    assert!(!reports["partial"]["report"]["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|finding| finding["rule"] == "unused-allow-entry"));
     let index_report = &reports["unknown_index"]["report"];
-    assert!(index_report["rules"].as_array().unwrap().is_empty());
-    assert!(index_report["advisories"].as_array().unwrap().is_empty());
+    let index_findings = index_report["rules"].as_array().unwrap();
+    assert_eq!(index_findings.len(), 1);
+    assert_eq!(index_findings[0]["target"], "column:orders.owner_id");
+    assert!(index_findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("stale postgres-relational-storage aliases entry"));
     let warnings = index_report["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0]

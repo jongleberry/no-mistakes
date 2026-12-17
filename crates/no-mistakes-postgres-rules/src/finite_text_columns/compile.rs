@@ -12,7 +12,7 @@ pub struct Compiled {
     pub(super) name_raw: Vec<String>,
     pub(super) skip_generated: bool,
     pub(super) ignore: Vec<Regex>,
-    pub allow: AllowList,
+    pub(super) allow: AllowList,
     pub(super) message: Option<String>,
 }
 

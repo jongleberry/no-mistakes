@@ -75,75 +75,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "auxiliary_audit": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-audit.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 10,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `src/index.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: src/index.ts",
-          "target": "src/index.ts"
-        },
-        {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-audit.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 13,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `src/tsconfig.missing.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: src/tsconfig.missing.json",
-          "target": "src/tsconfig.missing.json"
-        },
-        {
-          "file": "src/index.ts",
-          "line": 1,
-          "message": "src/index.ts: auxiliary tsconfig is not a JSON object",
-          "rule": "tsconfig-file-coverage",
-          "sourceLine": "export const value: number = 1;",
-          "target": "src/index.ts"
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "auxiliary_audit_narrowed": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/auxiliary-audit-narrowed.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 11,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `src/index.ts` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: src/index.ts",
-          "target": "src/index.ts"
-        },
-        {
-          "file": "src/index.ts",
-          "line": 1,
-          "message": "src/index.ts: auxiliary tsconfig is not a JSON object",
-          "rule": "tsconfig-file-coverage",
-          "sourceLine": "export const value: number = 1;",
-          "target": "src/index.ts"
-        }
-      ],
-      "warnings": []
-    }
-  },
   "auxiliary_basename": {
     "exitCode": 1,
     "report": {
@@ -445,18 +376,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "/index.ts"
         },
         {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/malformed-options.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 12,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `helper.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: helper.json",
+          "file": "helper.json",
+          "line": 1,
+          "message": "helper.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "{}",
           "target": "helper.json"
         },
         {
           "file": "helper.json",
           "line": 1,
-          "message": "helper.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `helper.json`",
           "rule": "tsconfig-file-coverage",
           "sourceLine": "{}",
           "target": "helper.json"
@@ -528,14 +458,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/allow-stale.yml",
           "import": "tsconfig-file-coverage",
@@ -546,6 +471,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing.ts"
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -559,18 +489,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/tsconfig-file-coverage/configs/tracked-auxiliary.yml",
-          "import": "tsconfig-file-coverage",
-          "line": 7,
-          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `foo.json` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- path: foo.json",
+          "file": "foo.json",
+          "line": 1,
+          "message": "foo.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "{ \"include\": [\"index.ts\"] }",
           "target": "foo.json"
         },
         {
           "file": "foo.json",
           "line": 1,
-          "message": "foo.json: auxiliary tsconfig must not declare files, include, exclude, or references",
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry `foo.json`",
           "rule": "tsconfig-file-coverage",
           "sourceLine": "{ \"include\": [\"index.ts\"] }",
           "target": "foo.json"

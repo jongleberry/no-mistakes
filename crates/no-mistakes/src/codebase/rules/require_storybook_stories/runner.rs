@@ -2,10 +2,10 @@ pub(super) use super::diagnostics::check_with_resolver;
 use super::suppression::unsuppressed_component_keys;
 use super::types::RuleCheck;
 use super::{
-    all_react_component_keys, colocated_test_covered_components,
+    all_react_component_keys, colocated_test_covered_components, component_disabled,
     directly_covered_components, dynamic_or_mock_boundary_files, effective_story_patterns,
-    namespace_import_findings, reachable_story_files, selected_components,
-    blank_allow_findings, transitive_covered_components, GlobMatcher, Options, RULE_ID,
+    file_disabled, namespace_import_findings, reachable_story_files, selected_components,
+    stale_or_blank_allow_findings, transitive_covered_components, GlobMatcher, Options, RULE_ID,
 };
 use crate::codebase::check_facts::CheckFactMap;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -64,7 +64,5 @@ pub(super) fn check_diagnostics_with_resolver(
     Ok(diagnostics)
 }
 mod allow;
-mod allow_finish;
-mod component_pass;
 mod execution;
 use execution::check_rule;

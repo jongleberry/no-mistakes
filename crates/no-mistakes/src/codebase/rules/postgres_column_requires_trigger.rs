@@ -13,7 +13,7 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     _files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
+    _sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     super::run_catalog_rule(
@@ -22,37 +22,12 @@ pub(crate) fn check_with_files_sources_and_facts(
         facts,
         RULE_ID,
         |rule| {
-            let options: Options = rule.try_rule_options()?;
-            let selectors = options
-                .allow
-                .iter()
-                .map(|entry| entry.object.clone())
-                .collect::<Vec<_>>();
-            let audit = super::allow_audit::AllowAudit::new(
-                root,
-                config,
-                rule,
-                Some(sources),
-                "allow",
-                selectors.len(),
-            );
-            let unfiltered = rule.include.is_empty() && rule.exclude.is_empty() && rule.projects.is_empty();
-            let compiled = compile_options(&options)?;
-            Ok((
-                compiled.schema_catalog_path.clone(),
-                (compiled, audit, selectors, unfiltered),
-            ))
+            let compiled = compile_options(&rule.try_rule_options()?)?;
+            Ok((compiled.schema_catalog_path.clone(), compiled))
         },
-        |(mut compiled, audit, selectors, unfiltered), catalog, path| {
+        |mut compiled, catalog, path| {
             compiled.schema_catalog_path = path.to_owned();
-            let mut findings = evaluate(&compiled, catalog);
-            findings.extend(super::catalog_rule::finish_catalog_allowance(
-                &audit,
-                compiled.allow.usage(),
-                super::catalog_rule::shape_allowance_proven_scope(catalog, unfiltered),
-                &selectors,
-            ));
-            findings
+            evaluate(&compiled, catalog)
         },
     )
 }

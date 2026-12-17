@@ -79,7 +79,10 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<RuleFinding
             ));
         }
     }
-    compiled.allow.clone().apply(findings)
+    compiled
+        .allow
+        .clone()
+        .apply(&compiled.schema_catalog_path, findings)
 }
 
 fn other_names(members: &[String], index: usize) -> Vec<&str> {

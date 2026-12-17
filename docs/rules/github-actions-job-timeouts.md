@@ -76,9 +76,4 @@ covers nested action limits.
 [`github-actions-action-input-policy`](github-actions-action-input-policy.md)
 requires or bans `with:` inputs for each configured action family.
 
-Unused exception entries are not findings of this rule. They are reported as
-`unused-allow-entry` under `reportUnusedAllowEntries` when complete evidence in
-the checked scope proves that an entry suppressed no finding. Partial or
-unanalyzable evidence defers that audit instead of guessing.
-
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md).

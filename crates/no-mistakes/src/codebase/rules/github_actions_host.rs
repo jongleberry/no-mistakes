@@ -2,7 +2,6 @@ use crate::codebase::rules;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::RulePathFilter;
@@ -133,27 +132,6 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     ) -> Vec<RuleFinding> {
         self.missing_file_findings_impl(rule, option, entries)
     }
-    fn finish_unused_allow_audit(
-        &self,
-        rule: &RuleDef,
-        option: &str,
-        selectors: &[String],
-        usage: &AllowUsage,
-        eligible: &(dyn Fn(usize) -> bool + Sync),
-        file: &(dyn Fn(usize) -> String + Sync),
-    ) -> Vec<RuleFinding> {
-        let audit = rules::allow_audit::AllowAudit::new_files(
-            self.root,
-            self.config,
-            rule,
-            Some(self.sources),
-            option,
-            selectors.len(),
-        );
-        usage.copy_marks_into(&audit.usage);
-        audit.finish_files(eligible, file, |index| selectors[index].clone())
-    }
-
     fn suppression_index_for_path(&self, path: &Path) -> Option<Self::Index> {
         self.sources.suppressions_for_path(path)
     }

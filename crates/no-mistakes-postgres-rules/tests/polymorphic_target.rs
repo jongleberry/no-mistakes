@@ -108,17 +108,25 @@ fn allowlists_quoted_mixed_case_trailing_dot_and_stale_entries_behave_as_configu
     assert_eq!(quoted, allowed);
 
     let stale = run_case("fail", "stale-allow");
-    assert_eq!(stale.len(), 6, "{stale:#?}");
-    assert!(stale.iter().all(|finding| {
-        !finding
-            .message
-            .contains("stale postgres-polymorphic-target allow entry")
+    assert_eq!(stale.len(), 7, "{stale:#?}");
+    assert!(stale.iter().any(|finding| {
+        finding.target.as_deref() == Some("column:bookmarks.owner_id")
+            && finding.message.contains(
+                "stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
+            )
     }));
 
     assert_eq!(run_case("mixed-case", "catalog").len(), 3);
     let mixed_allow = run_case("mixed-case", "mixed-case-allow");
-    assert_eq!(mixed_allow.len(), 1, "{mixed_allow:#?}");
-    assert_eq!(mixed_allow[0].target.as_deref(), Some("table:plain"));
+    assert_eq!(mixed_allow.len(), 2, "{mixed_allow:#?}");
+    assert!(mixed_allow
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("table:plain")));
+    assert!(mixed_allow.iter().any(|finding| {
+        finding
+            .message
+            .contains("stale postgres-polymorphic-target allow entry: column:Orders.ref_id")
+    }));
 
     let trailing = run_case("trailing-dot", "trailing-dot");
     assert!(trailing.is_empty(), "{trailing:#?}");

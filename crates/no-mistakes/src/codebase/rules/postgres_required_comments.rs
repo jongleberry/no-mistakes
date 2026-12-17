@@ -24,21 +24,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         |rule| {
             let options: Options = rule.try_rule_options()?;
             let compiled = compile_options(&options)?;
-            let selectors = options.exempt_column_name_patterns.clone();
-            let allow_selectors = options
-                .allow
-                .iter()
-                .map(|entry| entry.object.clone())
-                .collect::<Vec<_>>();
-            let allow_audit = super::allow_audit::AllowAudit::new(
-                root,
-                config,
-                rule,
-                Some(sources),
-                "allow",
-                allow_selectors.len(),
-            );
-            let unfiltered = rule.include.is_empty() && rule.exclude.is_empty() && rule.projects.is_empty();
+            let selectors = options.exempt_column_name_patterns;
             let audit = super::allow_audit::AllowAudit::new(
                 root,
                 config,
@@ -49,10 +35,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             );
             Ok((
                 compiled.schema_catalog_path.clone(),
-                (compiled, audit, selectors, allow_audit, allow_selectors, unfiltered),
+                (compiled, audit, selectors),
             ))
         },
-        |(mut compiled, audit, selectors, allow_audit, allow_selectors, unfiltered), catalog, path| {
+        |(mut compiled, audit, selectors), catalog, path| {
             compiled.schema_catalog_path = path.to_owned();
             let evaluation = evaluate(&compiled, catalog);
             facts.report_deferred_type(RULE_ID, catalog, evaluation.deferred);
@@ -63,12 +49,6 @@ pub(crate) fn check_with_files_sources_and_facts(
             findings.extend(audit.finish(
                 |_| compiled.can_audit_exemptions(catalog),
                 |index| selectors[index].clone(),
-            ));
-            findings.extend(super::catalog_rule::finish_catalog_allowance(
-                &allow_audit,
-                compiled.allow.usage(),
-                super::catalog_rule::shape_allowance_proven_scope(catalog, unfiltered),
-                &allow_selectors,
             ));
             findings
         },

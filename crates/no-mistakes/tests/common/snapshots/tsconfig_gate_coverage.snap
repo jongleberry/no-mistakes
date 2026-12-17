@@ -32,12 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allowlist_errors": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": ".no-mistakes.yml",
           "import": "tsconfig-gate-coverage",
@@ -55,7 +50,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "docs/readme.json: not a tsconfig",
           "target": "docs/readme.json"
-        },
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": ".no-mistakes.yml",
           "line": 13,
@@ -158,12 +159,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "line_suppression": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": ".no-mistakes/rules/types.yml",
           "import": "tsconfig-gate-coverage",
@@ -190,7 +186,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "docs/next-line.json: invalid",
           "target": "docs/next-line.json"
-        },
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": ".no-mistakes/rules/types.yml",
           "line": 5,

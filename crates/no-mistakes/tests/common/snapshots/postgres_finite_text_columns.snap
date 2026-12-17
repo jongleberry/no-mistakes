@@ -12,12 +12,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/allow-stale.yml",
-          "import": "postgres-finite-text-columns",
-          "line": 12,
-          "message": "stale postgres-finite-text-columns allow entry `column:payments.missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:payments.missing",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
+          "rule": "postgres-finite-text-columns",
           "target": "column:payments.missing"
         }
       ],
@@ -698,12 +696,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/stale-custom-message.yml",
-          "import": "postgres-finite-text-columns",
-          "line": 13,
-          "message": "stale postgres-finite-text-columns allow entry `column:payments.missing` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: column:payments.missing",
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
+          "rule": "postgres-finite-text-columns",
           "target": "column:payments.missing"
         },
         {

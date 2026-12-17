@@ -1,4 +1,4 @@
-use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, blank_allow_findings};
+use super::{RuleCheck, Result, AnalysisDiagnostics, Options, RulePathFilter, GlobMatcher, effective_story_patterns, selected_components, HashSet, unsuppressed_component_keys, all_react_component_keys, reachable_story_files, namespace_import_findings, directly_covered_components, transitive_covered_components, colocated_test_covered_components, dynamic_or_mock_boundary_files, stale_or_blank_allow_findings, RULE_ID, file_disabled, component_disabled};
 
 pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     let RuleCheck {
@@ -55,7 +55,8 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         .filter(|component| rule_filter.is_match(&component.file))
         .collect::<Vec<_>>();
     let component_keys: HashSet<String> = components.iter().map(|c| c.key.clone()).collect();
-    let unsuppressed_component_keys = unsuppressed_component_keys(root, &components, shared);
+    let suppression_filtered_component_keys =
+        unsuppressed_component_keys(root, &components, shared);
     let all_component_keys = all_react_component_keys(project_root, shared);
     let story_files = reachable_story_files(
         project_root,
@@ -118,54 +119,60 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         )
     };
     incomplete |= catalog_sources.failed();
-    let audits = super::allow::AllowAudits::new(
+    let mut findings = Vec::new();
+    findings.append(&mut namespace_findings);
+    findings.extend(super::allow::missing_findings(
         root,
+        project_root,
         config,
         rule,
         sources,
         &opts,
-        &inferred_roots,
-    )?;
-    let mut findings = Vec::new();
-    findings.append(&mut namespace_findings);
+        (&include, &exclude, &inferred_roots),
+    ));
     let scope = super::super::findings::allow_scope(root, sources, &components);
-    findings.extend(blank_allow_findings(root, project_root, &opts));
-    let (component_findings, component_unanalyzable) = super::component_pass::component_findings(
-        components,
-        super::component_pass::ComponentSets {
-            covered: &covered,
-            boundary_files: &boundary_files,
-            direct: &direct,
-            unsuppressed_component_keys: &unsuppressed_component_keys,
-        },
-        &audits,
-        super::component_pass::ComponentPassMode {
-            incomplete,
-            visible_error,
-            low,
-            unanalyzable_policy: policy.unanalyzable,
-            defer_suppression,
-        },
-        session,
-    );
-    findings.extend(component_findings);
-    unanalyzable.extend(component_unanalyzable);
-    if policy.unanalyzable != no_mistakes_rule_kernel::file_diagnostics::Unanalyzable::Ignore {
-        super::allow_finish::mark_unanalyzable_files(&audits, root, project_root, &unanalyzable, &rule_filter);
-    }
-    findings.extend(super::allow_finish::finish_findings(
-        &audits,
+    findings.extend(stale_or_blank_allow_findings(
         root,
         project_root,
-        super::allow_finish::SelectorMatch {
-            include: &include,
-            include_empty: opts.include.is_empty(),
-            exclude: &exclude,
-        },
-        &scope,
-        &selected_sources,
-        &catalog_sources,
+        &opts,
+        &suppression_filtered_component_keys,
+        &allow_files,
+        shared,
+        Some((&scope, &selected_sources, &catalog_sources)),
     ));
+    for component in components {
+        if covered.contains(&component.key)
+            || (!component.explicit
+                && boundary_files.contains(&component.file)
+                && !direct.contains(&component.key))
+            || opts.allow_components.contains_key(&component.key)
+            || allow_files.is_match(&component.project_file)
+        {
+            continue;
+        }
+        if let Some(session) = session.filter(|_| incomplete) {
+            session.record_check_file_analysis_gap(RULE_ID, &component.file);
+        }
+        if !defer_suppression
+            && (file_disabled(shared, &component.file)
+                || component_disabled(shared, &component.file, component.line))
+        {
+            continue;
+        }
+        if incomplete {
+            unanalyzable.extend(
+                (!visible_error)
+                    .then(|| super::super::diagnostics::incomplete_component(component)),
+            );
+            continue;
+        }
+        // Without story seeds, only implicit components need boundary analysis.
+        if low && (!direct.is_empty() || !component.explicit) {
+            unanalyzable.push(super::super::effort::unanalyzable(component));
+            continue;
+        }
+        findings.push(super::super::effort::missing(component));
+    }
     findings.retain(|finding| {
         finding.rule == crate::codebase::rules::allow_audit::RULE_ID
             || rule_filter.is_match(&crate::config::resolve(root, finding.file.as_ref()))

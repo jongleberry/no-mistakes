@@ -73,7 +73,7 @@ fn postgres_no_add_column_reports_mismatched_and_stale_allowed_migrations() {
         "{body}"
     );
     assert!(
-        body.contains("unused-allow-entry"),
+        body.contains("stale postgres-no-add-column allowedMigrations entry"),
         "{body}"
     );
 }

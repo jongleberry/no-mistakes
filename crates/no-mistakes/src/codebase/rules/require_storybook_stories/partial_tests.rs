@@ -96,13 +96,13 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
         "{selected}"
     );
     let findings = selected["rules"].as_array().unwrap();
-    let advisories = selected["advisories"].as_array().unwrap();
-    // require-storybook-stories failed on stale allowances before the shared
-    // audit, so its unused entries stay in `rules` rather than `advisories`.
     assert!(
         findings.iter().any(|finding| {
-            finding["rule"] == "unused-allow-entry"
-                && finding["target"] == "components/Good.tsx#Missing"
+            finding["target"] == "components/Good.tsx#Missing"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("does not match")
         }),
         "{selected}"
     );
@@ -119,7 +119,6 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
     assert!(
         !findings
             .iter()
-            .chain(advisories)
             .any(|finding| { finding["target"] == "components/Broken.tsx#Broken" }),
         "{selected}"
     );
@@ -130,8 +129,4 @@ fn unused_component_allowances_require_complete_selected_and_catalog_inputs() {
         "{catalog}"
     );
     assert!(catalog["rules"].as_array().unwrap().is_empty(), "{catalog}");
-    assert!(
-        catalog["advisories"].as_array().unwrap().is_empty(),
-        "{catalog}"
-    );
 }

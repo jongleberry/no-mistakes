@@ -1,7 +1,7 @@
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use regex::Regex;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 static YAML_FRAGMENT: LazyLock<Regex> = LazyLock::new(|| {
@@ -26,6 +26,7 @@ static TIMEOUT_CONTAIN: LazyLock<Regex> = LazyLock::new(|| {
 #[must_use]
 pub fn check_source(rel: &str, source: &str, opts: &CompiledOptions) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
+    let mut used_allow = BTreeSet::new();
     let line_starts: Vec<usize> = std::iter::once(0)
         .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
         .collect();
@@ -58,8 +59,9 @@ pub fn check_source(rel: &str, source: &str, opts: &CompiledOptions) -> Vec<Rule
         collect_matches(&TIMEOUT_CONTAIN, range[0], text);
     }
     for (line_no, text) in violations {
-        findings.extend(line_findings(rel, line_no, text, opts));
+        findings.extend(line_findings(rel, line_no, text, opts, &mut used_allow));
     }
+    findings.extend(stale_allow_findings(rel, opts, &used_allow));
     findings
 }
 
@@ -68,6 +70,7 @@ fn line_findings(
     line_no: usize,
     line: &str,
     opts: &CompiledOptions,
+    used_allow: &mut BTreeSet<String>,
 ) -> Vec<RuleFinding> {
     if !is_violation(line) {
         return Vec::new();
@@ -75,11 +78,7 @@ fn line_findings(
     let trimmed = line.trim().replace("\r\n", "\n");
     let key = format!("{rel}#{trimmed}");
     if opts.allow.contains(&key) {
-        for (index, entry) in opts.entries.iter().enumerate() {
-            if entry == &key {
-                opts.usage.mark(index);
-            }
-        }
+        used_allow.insert(key);
         return Vec::new();
     }
     vec![finding(
@@ -90,6 +89,26 @@ fn line_findings(
         ),
         &trimmed,
     )]
+}
+
+fn stale_allow_findings(
+    rel: &str,
+    opts: &CompiledOptions,
+    used_allow: &BTreeSet<String>,
+) -> Vec<RuleFinding> {
+    let prefix = format!("{rel}#");
+    opts.allow
+        .iter()
+        .filter(|allowed| !used_allow.contains(*allowed) && allowed.starts_with(&prefix))
+        .map(|allowed| {
+            finding(
+                rel,
+                1,
+                format!("stale github-actions-test-timeout-literals allow entry `{allowed}`"),
+                allowed,
+            )
+        })
+        .collect()
 }
 
 fn is_violation(line: &str) -> bool {

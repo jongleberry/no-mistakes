@@ -17,7 +17,7 @@ fn dependency_license_policy_is_in_the_public_rule_inventory() {
         "exactExceptionRequirements",
         "allowDeprecatedLicenseIds",
         "rejectCustomLicenseReferences",
-        "reportUnusedAllowEntries",
+        "reportStaleExceptions",
         "unanalyzable",
         "no-mistakes-disable-file",
         "no-mistakes-disable-line",

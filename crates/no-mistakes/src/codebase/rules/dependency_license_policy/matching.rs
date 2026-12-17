@@ -1,5 +1,4 @@
 use super::options::CompiledOptions;
-use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 
 pub(super) fn is_req_denied(req: &spdx::LicenseReq, opts: &CompiledOptions) -> bool {
     let keys = req_match_keys(req, opts);
@@ -77,14 +76,14 @@ pub(super) fn mark_matching_exceptions(
     package_name: &str,
     license_keys: &[&str],
     opts: &CompiledOptions,
-    usage: &AllowUsage,
+    used_exceptions: &mut [bool],
 ) -> bool {
     let indices = find_matching_exceptions(package_name, license_keys, opts);
     if indices.is_empty() {
         return false;
     }
     for index in indices {
-        usage.mark(index);
+        used_exceptions[index] = true;
     }
     true
 }

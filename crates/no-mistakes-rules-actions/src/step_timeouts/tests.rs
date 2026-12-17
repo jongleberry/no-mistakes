@@ -1,5 +1,4 @@
-use super::family::family_of;
-use super::options::{compile_options, UsesMatch};
+use super::options::{compile_options, family_of, UsesMatch};
 use super::{selector_file, Options, RULE_ID};
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 

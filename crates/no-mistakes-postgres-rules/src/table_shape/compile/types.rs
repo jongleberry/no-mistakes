@@ -10,7 +10,7 @@ pub struct Compiled {
     pub(in super::super) report_discriminant_triggers: bool,
     pub(in super::super) report_duplicate_count_owners: bool,
     pub(in super::super) banned: Vec<Banned>,
-    pub allow: AllowList,
+    pub(in super::super) allow: AllowList,
     pub(in super::super) message: Option<String>,
 }
 

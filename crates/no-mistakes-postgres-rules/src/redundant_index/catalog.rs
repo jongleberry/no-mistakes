@@ -1,4 +1,4 @@
-use super::findings::finding;
+use super::findings::{finding, stale_allowlist};
 use super::{Options, RULE_ID};
 use no_mistakes_postgres_engine::{CatalogCoverage, RelationKind, SchemaCatalog};
 use no_mistakes_postgres_sql::idents::relation_suffix_key;
@@ -99,7 +99,7 @@ impl Diagnostic {
 }
 
 pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
-    suppress_findings(path, diagnostics, opts)
+    findings_with_audit(path, diagnostics, opts, |_| true)
 }
 
 pub fn findings_for_catalog(
@@ -108,21 +108,8 @@ pub fn findings_for_catalog(
     opts: &Options,
     catalog: &SchemaCatalog,
 ) -> Vec<RuleFinding> {
-    let _ = catalog;
-    suppress_findings(path, diagnostics, opts)
-}
-
-pub fn audit_entry_proven(
-    diagnostics: &[Diagnostic],
-    opts: &Options,
-    catalog: &SchemaCatalog,
-) -> Vec<bool> {
-    if catalog.is_migration_only()
-        || diagnostics
-            .iter()
-            .any(|index| index.target == "unanalyzable")
-    {
-        return vec![false; opts.allowed_index_entries.len()];
+    if catalog.is_migration_only() {
+        return findings_with_audit(path, diagnostics, opts, |_| false);
     }
     let mut incomplete = BTreeSet::new();
     let mut deferred_aliases: BTreeSet<_> = catalog
@@ -147,26 +134,29 @@ pub fn audit_entry_proven(
             );
         }
     }
-    opts.allowed_index_entries
-        .iter()
-        .map(|entry| {
-            let prefix = &entry[..entry.len() - relation_suffix_key(entry).len()];
-            !deferred_aliases.contains(entry)
-                && prefix.strip_suffix('.').is_none_or(|table| {
-                    !incomplete.contains(table) && !catalog.has_unobserved_index_inventory(table)
-                })
-        })
-        .collect()
+    findings_with_audit(path, diagnostics, opts, |entry| {
+        let prefix = &entry[..entry.len() - relation_suffix_key(entry).len()];
+        !deferred_aliases.contains(entry)
+            && prefix.strip_suffix('.').is_none_or(|table| {
+                !incomplete.contains(table) && !catalog.has_unobserved_index_inventory(table)
+            })
+    })
 }
 
-fn suppress_findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
+fn findings_with_audit(
+    path: &str,
+    diagnostics: &[Diagnostic],
+    opts: &Options,
+    audit: impl Fn(&str) -> bool,
+) -> Vec<RuleFinding> {
+    let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for index in diagnostics {
         let target = index.allow_target.as_ref().unwrap_or(&index.target);
         let mut allowed = false;
         for target in std::iter::once(target).chain(index.raw_target.iter()) {
             if opts.allowed_indexes.contains(target) {
-                opts.mark_allowed_entry(target);
+                used.insert(target.clone());
                 allowed = true;
             }
         }
@@ -179,6 +169,27 @@ fn suppress_findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> 
             index.message.clone(),
             &index.target,
         ));
+    }
+    used.extend(
+        opts.allowed_indexes
+            .iter()
+            .filter(|entry| !audit(entry))
+            .cloned(),
+    );
+    if diagnostics
+        .iter()
+        .all(|index| index.target != "unanalyzable")
+    {
+        findings.extend(stale_allowlist(opts, &used));
+    } else {
+        findings.extend(opts.allowed_indexes.difference(&used).map(|entry| {
+            finding(
+                path,
+                1,
+                format!("allowedIndexes entry {entry} could not be verified because catalog analysis was incomplete."),
+                "unanalyzable",
+            )
+        }));
     }
     findings
 }

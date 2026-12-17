@@ -1,4 +1,5 @@
 use super::super::compiled::Compiled;
+use super::super::require::stale_exempt;
 use super::super::RULE_ID;
 use super::{apply_message, column_texts, ignore_matches, Evaluation};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
@@ -66,6 +67,7 @@ pub fn evaluate_table(
 pub fn finish_evaluation(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
+    path: &str,
     table_evaluation: TableEvaluation,
 ) -> Evaluation {
     let mut used_ignore_patterns = vec![false; compiled.ignore.len()];
@@ -78,11 +80,15 @@ pub fn finish_evaluation(
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(findings);
+        .with_unused_audit(
+            catalog.can_audit_column_allowances()
+                && catalog.first_unknown_shape_column_type().is_none(),
+        )
+        .apply_objects(path, findings);
+    findings.extend(stale_exempt(catalog, compiled, path));
     sort_findings(&mut findings);
     Evaluation {
         findings,
         used_ignore_patterns,
-        used_require_exempt: super::super::require::used_exempt(catalog, compiled),
     }
 }

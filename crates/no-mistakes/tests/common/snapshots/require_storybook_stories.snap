@@ -100,15 +100,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<repo>/test-cases/rules/require-storybook-stories/configs/allow-opt-outs.yml",
-          "import": "require-storybook-stories",
-          "line": 16,
-          "message": "stale require-storybook-stories allowFiles entry `components/Card.tsx` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "\"components/Card.tsx\": \"covered by story\"",
-          "target": "components/Card.tsx"
-        },
-        {
           "file": "components/Missing.tsx",
           "line": 1,
           "message": "Storybook component opt-out `components/Missing.tsx#Missing` must include a reason.",
@@ -117,18 +108,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "components/Missing.tsx#Missing"
         }
       ],
-      "warnings": []
-    }
-  },
-  "allow_used": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },
@@ -1601,35 +1580,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         }
       ],
-      "warnings": []
-    }
-  },
-  "stories_allow_unused_partial": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "require-storybook-stories",
-          "file": "web/stories/Broken.stories.tsx",
-          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
-        },
-        {
-          "consumer": "require-storybook-stories",
-          "file": "web/stories/FileDisabled.stories.tsx",
-          "message": "parsing web/stories/FileDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
-        },
-        {
-          "consumer": "require-storybook-stories",
-          "file": "web/stories/LineDisabled.stories.tsx",
-          "message": "parsing web/stories/LineDisabled.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 109, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
-        }
-      ],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

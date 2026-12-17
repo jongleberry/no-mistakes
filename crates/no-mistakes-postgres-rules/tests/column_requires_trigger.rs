@@ -125,6 +125,12 @@ fn requirement_modes_shared_functions_allowlists_and_folded_names_behave_as_conf
     assert!(allow_stale
         .iter()
         .all(|finding| finding.target.as_deref() != Some("table:import_rows")));
+    assert!(allow_stale.iter().any(|finding| {
+        finding.target.as_deref() == Some("table:order_events")
+            && finding
+                .message
+                .contains("stale postgres-column-requires-trigger allow entry: table:order_events")
+    }));
 
     let instead_of = run_with_config(&root, &config_path("instead-of"));
     assert!(instead_of.iter().any(|finding| finding
@@ -167,5 +173,9 @@ fn saved_pass_fail_and_stale_allow_fixtures_match_expected_outcomes() {
 
     let stale_dir = fixture_dir("fail-stale-allow");
     let stale = run_with_config(&stale_dir, &stale_dir.join(".no-mistakes.yml"));
-    assert!(stale.is_empty(), "{stale:#?}");
+    assert!(stale.iter().any(|finding| {
+        finding
+            .message
+            .contains("stale postgres-column-requires-trigger allow entry: table:missing")
+    }));
 }

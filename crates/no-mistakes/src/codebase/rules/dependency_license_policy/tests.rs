@@ -1,4 +1,4 @@
-use super::evaluate::evaluate_packages_with_usage;
+use super::evaluate::evaluate_packages;
 use super::input::PackageLicense;
 use super::options::{compile, validate_rule, LicenseException, Options};
 use super::*;
@@ -7,16 +7,6 @@ use crate::config::v2::{load_v2_config, schema::RuleDef};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-
-fn evaluate_packages(
-    rel: &str,
-    packages: &[PackageLicense],
-    opts: &super::options::CompiledOptions,
-    diagnostics: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
-) {
-    let usage = no_mistakes_rule_kernel::allow_usage::AllowUsage::new(opts.exceptions.len());
-    evaluate_packages_with_usage(rel, packages, opts, &usage, diagnostics);
-}
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -70,7 +60,9 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
             { "license": "MPL-2.0", "reason": "Approved globally" },
             { "license": "GPL-3.0-only", "packages": ["tool-a"], "reason": "Build-only CLI" },
             { "license": "", "packages": ["legacy-pkg"], "reason": "Verified MIT in repo" }
-        ]    })))
+        ],
+        "reportStaleExceptions": true
+    })))
     .is_ok());
 
     for invalid in [
@@ -111,7 +103,6 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
 #[test]
 fn spdx_or_and_prefix_and_id_evaluation() {
     let opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["UNLICENSED".to_owned(), "CC-BY-NC-4.0".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned(), "MPL".to_owned()],
@@ -131,6 +122,7 @@ fn spdx_or_and_prefix_and_id_evaluation() {
         exact_exception_requirements: false,
         allow_deprecated_license_ids: false,
         reject_custom_license_references: false,
+        report_stale_exceptions: true,
     })
     .unwrap();
 
@@ -169,14 +161,20 @@ fn spdx_or_and_prefix_and_id_evaluation() {
             "id-denied",
             "with-clause-denied",
             "no-version-denied",
+            "GPL-3.0-only",
         ]
     );
+    assert!(diag
+        .findings
+        .last()
+        .unwrap()
+        .message
+        .contains("stale license exception"));
 }
 
 #[test]
-fn whole_expression_and_global_exceptions() {
+fn whole_expression_and_global_exceptions_and_stale_toggle() {
     let opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["UNLICENSED".to_owned()],
         denied_license_prefixes: vec!["GPL".to_owned()],
@@ -206,6 +204,7 @@ fn whole_expression_and_global_exceptions() {
         exact_exception_requirements: false,
         allow_deprecated_license_ids: false,
         reject_custom_license_references: false,
+        report_stale_exceptions: false,
     })
     .unwrap();
 
@@ -221,7 +220,7 @@ fn whole_expression_and_global_exceptions() {
 }
 
 #[test]
-fn saved_fixture_main_reports_expected_findings_and_unused_exceptions() {
+fn saved_fixture_main_reports_expected_findings_and_stale_exceptions() {
     let root = fixture_dir("main");
     let config = load_v2_config(&root, Some(&config_file("default.yml"))).unwrap();
     let findings = check(&root, &config).unwrap();
@@ -239,7 +238,7 @@ fn saved_fixture_main_reports_expected_findings_and_unused_exceptions() {
             "dual-or-denied",
             "non-spdx-unparsed",
             "unknown-denied",
-            "SSPL-1.0 [removed-package]",
+            "SSPL-1.0",
         ]
     );
 }
@@ -363,13 +362,13 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
 fn custom_reference_rejection_is_opt_in_and_requires_whole_expression_exceptions() {
     let packages = [pkg("mixed", "LicenseRef-acme OR MIT")];
     let mut opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         exceptions: vec![LicenseException {
             license: "LicenseRef-acme".to_owned(),
             packages: None,
             reason: "Approved only as a standalone license".to_owned(),
         }],
+        report_stale_exceptions: false,
         ..Options::default()
     })
     .unwrap();
@@ -395,7 +394,7 @@ fn exact_exceptions_preserve_modifiers_and_legacy_ids_still_obey_denials() {
     targets.sort_unstable();
     assert_eq!(
         targets,
-        ["MPL-2.0 [plus, with]", "custom", "denied", "nested", "plus", "with"]
+        ["MPL-2.0", "custom", "denied", "nested", "plus", "with"]
     );
     assert!(findings
         .iter()
@@ -406,7 +405,6 @@ fn exact_exceptions_preserve_modifiers_and_legacy_ids_still_obey_denials() {
 #[test]
 fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
     let opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_ids: vec!["MPL-2.0".to_owned()],
         exceptions: vec![LicenseException {
@@ -431,7 +429,6 @@ fn defaults_reject_deprecated_ids_and_allow_base_license_exceptions() {
 #[test]
 fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
     let mut opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_prefixes: vec!["GPL".to_owned()],
         allow_deprecated_license_ids: true,
@@ -470,7 +467,6 @@ fn legacy_gnu_exceptions_do_not_waive_only_or_with_requirements() {
 #[test]
 fn only_prefix_does_not_deny_later_versions_via_a_synthetic_spelling() {
     let opts = compile(Options {
-        legacy_report_stale_exceptions: None,
         input_path: "licenses.json".to_owned(),
         denied_license_prefixes: vec!["GPL-3.0-only".to_owned()],
         allow_deprecated_license_ids: true,

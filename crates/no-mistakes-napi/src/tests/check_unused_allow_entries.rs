@@ -171,8 +171,8 @@ fn missing_file_allowances_match_batched_check() {
         ("windows.yml", 1),
         ("functions.yml", 1),
         ("gates.yml", 1),
-        ("indices.yml", 4),
-        ("hash-selectors.yml", 1),
+        ("indices.yml", 3),
+        ("hash-selectors.yml", 0),
         ("trimmed.yml", 0),
         ("storybook.yml", 2),
     ] {

@@ -56,10 +56,9 @@ fn postgres_status_lifecycle_reports_stale_allow_entries() {
     let body = stdout(&out);
     assert!(!out.status.success(), "expected exit 1: {body}");
     assert!(
-        body.contains("stale postgres-status-with-lifecycle-timestamps allow entry"),
+        body.contains("stale postgres-status-with-lifecycle-timestamps allow entry: table:missing"),
         "{body}"
     );
-    assert!(body.contains("table:missing"), "{body}");
 }
 
 #[test]

@@ -148,10 +148,10 @@ fn check_json_preserves_storybook_file_and_component_reports_when_auditing_suppr
             "domain": "rules",
             "rule": "require-storybook-stories",
             "file": "web/components/FileSuppressed.tsx",
-            "line": 2,
+            "line": 1,
             "directiveKind": "file",
             "directiveLine": 1,
-            "reason": "React component `FileSuppressed` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+            "reason": "Storybook component opt-out `components/FileSuppressed.tsx#FileSuppressed` does not match a selected component.",
         }),
     );
 }

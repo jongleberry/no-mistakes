@@ -62,7 +62,7 @@ rules:
 ```
 
 `allow` keys are `${file}#${trimmed line}`. Unused entries for scanned files
-use the shared `unused-allow-entry` diagnostic.
+are findings.
 
 Counterexample: a workflow test embeds `timeout-minutes: 15` in a string, or
 asserts `expect(step?.['timeout-minutes']).toBe(10)`.
@@ -116,11 +116,9 @@ The scanner skips such a file after reading its suppression header. When
 `--include-suppressed` or unused-directive auditing is active, it scans the file
 to determine which findings the directive suppresses.
 
-Unused exception reporting uses the shared `unused-allow-entry` diagnostic
-and `reportUnusedAllowEntries` policy. An entry counts as used only when it
-suppresses or justifies a finding in the checked input. Entries outside the
-checked scope stay silent; uncertain or partial evidence cannot prove an entry
-unused. See
+Stale allow reporting retains this rule's established diagnostic messages and
+severity for checked inputs. Entries outside the checked scope stay silent;
+uncertain or partial selector coverage cannot prove staleness. See
 [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also

@@ -105,16 +105,15 @@ fn configured_rule(
 fn stale_findings(
     rule: &crate::config::v2::schema::RuleDef,
 ) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
-    let options: super::super::Options = rule.try_rule_options().unwrap();
-    let target = options.allow_projects.keys().next().unwrap().clone();
-    vec![no_mistakes_rule_kernel::finding::RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: super::super::RULE_ID.to_string(),
-        file: ".no-mistakes.yml".to_string(),
-        line: 1,
-        message: format!("allowProjects entry `{target}` is not a tsconfig path"),
-        import: None,
-        target: Some(target),
-    }]
+    let options = rule.try_rule_options().unwrap();
+    let empty = std::collections::BTreeSet::new();
+    super::super::scan_application(
+        &options,
+        &empty,
+        &empty,
+        &empty,
+        &empty,
+        &empty,
+        ".no-mistakes.yml",
+    )
 }

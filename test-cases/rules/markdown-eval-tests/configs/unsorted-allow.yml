@@ -1,9 +1,0 @@
-version: 2
-rules:
-  - rule: markdown-eval-tests
-    scope: repository
-    options:
-      include: ["**/*.test.mts"]
-      allow:
-        - zeta.test.mts
-        - alpha.test.mts

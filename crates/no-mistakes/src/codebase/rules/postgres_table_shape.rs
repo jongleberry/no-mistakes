@@ -32,27 +32,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    sources: &SourceStore,
+    _sources: &SourceStore,
     facts: &CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
-        let options: Options = rule.try_rule_options()?;
-        let selectors = options
-            .allow_entries()
-            .iter()
-            .map(|entry| entry.object.clone())
-            .collect::<Vec<_>>();
-        let audit = super::allow_audit::AllowAudit::new(
-            root,
-            config,
-            rule,
-            Some(sources),
-            "allow",
-            selectors.len(),
-        );
-        let compiled = compile_options(&options, rule.message.clone())?;
-        let allowance = compiled.allow.clone();
+        let compiled = compile_options(&rule.try_rule_options()?, rule.message.clone())?;
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path))
         {
@@ -67,7 +52,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         } else {
             None
         };
-        let mut located = evaluate_with_deferrals(
+        let located = evaluate_with_deferrals(
             compiled.with_report_path(report_path.clone()),
             catalog,
             usage.as_ref(),
@@ -80,12 +65,6 @@ pub(crate) fn check_with_files_sources_and_facts(
                 }
             },
         )?;
-        located.extend(super::catalog_rule::finish_catalog_allowance(
-            &audit,
-            allowance.usage(),
-            super::catalog_rule::shape_allowance_proven(rule, catalog),
-            &selectors,
-        ));
         findings.extend(super::catalog_rule::locate_shape_findings(
             root,
             config,

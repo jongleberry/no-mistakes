@@ -2,8 +2,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use regex::Regex;
 use serde::Deserialize;
-use std::collections::BTreeMap;
-use std::sync::atomic::AtomicBool;
+use std::collections::BTreeSet;
 
 mod scan;
 pub use scan::scan;
@@ -19,27 +18,21 @@ pub struct Options {
 
 pub struct CompiledOptions {
     include: GlobMatcher,
-    allow_indices: BTreeMap<String, Vec<usize>>,
+    allow: BTreeSet<String>,
     markdown: Regex,
     shell: Regex,
     evals: Regex,
-    read_failed: AtomicBool,
 }
 
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let mut allow_indices: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (index, entry) in opts.allow.iter().enumerate() {
-        allow_indices.entry(entry.clone()).or_default().push(index);
-    }
     Ok(CompiledOptions {
         include: GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?,
-        allow_indices,
+        allow: opts.allow.iter().cloned().collect(),
         markdown: Regex::new(r#"['"`][^'"`]*\.md['"`]"#)?,
         shell: Regex::new(
             r#"\b(?:execFileSync|execSync|spawnSync|execFile|exec|spawn)\(\s*['"`](?:bash|sh|zsh|/bin/bash|/bin/sh)['"`]"#,
         )?,
         evals: Regex::new(r"\beval\b")?,
-        read_failed: AtomicBool::new(false),
     })
 }
 
@@ -50,9 +43,5 @@ fn is_eval_test(source: &str, opts: &CompiledOptions) -> bool {
 impl CompiledOptions {
     pub fn includes(&self, path: &str) -> bool {
         self.include.is_match(path)
-    }
-
-    pub fn analysis_complete(&self) -> bool {
-        !self.read_failed.load(std::sync::atomic::Ordering::Relaxed)
     }
 }

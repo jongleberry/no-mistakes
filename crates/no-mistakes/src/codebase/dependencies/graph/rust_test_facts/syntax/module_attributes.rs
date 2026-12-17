@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 use syn::parse::{Parse, Parser};
+use syn::punctuated::Punctuated;
+use syn::{Meta, Token};
 
 pub(super) fn cfg_test(attribute: &syn::Attribute) -> bool {
     attribute.path().is_ident("cfg")
@@ -28,6 +30,26 @@ fn requires_test(meta: &syn::Meta) -> bool {
         }
         syn::Meta::NameValue(_) => false,
     }
+}
+
+pub(super) fn uncertain_cfg_attr(attribute: &syn::Attribute) -> bool {
+    attribute.path().is_ident("cfg_attr") && !lint_only(&attribute.meta)
+}
+
+fn lint_only(meta: &Meta) -> bool {
+    let Meta::List(list) = meta else {
+        return false;
+    };
+    if list.path.is_ident("cfg_attr") {
+        // The first argument is the condition. Inspect every emitted attribute
+        // regardless of whether the condition is true for a given test build.
+        return list
+            .parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)
+            .is_ok_and(|args| args.len() > 1 && args.iter().skip(1).all(lint_only));
+    }
+    ["allow", "expect", "warn", "deny", "forbid"]
+        .iter()
+        .any(|lint_level| list.path.is_ident(lint_level))
 }
 
 pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {

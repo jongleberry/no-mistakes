@@ -1,3 +1,4 @@
+use super::module_attributes::uncertain_cfg_attr;
 use super::{cfg_test, module_path, Inline, Module, Parsed};
 use std::path::PathBuf;
 use syn::ext::IdentExt;
@@ -21,9 +22,7 @@ impl Parsed {
         let name = module.ident.unraw().to_string();
         // Graph lookup strips raw prefixes. A conditional path can also
         // replace the file, so neither proves the compiled test names.
-        if module.ident != module.ident.unraw()
-            || module.attrs.iter().any(|a| a.path().is_ident("cfg_attr"))
-        {
+        if module.ident != module.ident.unraw() || module.attrs.iter().any(uncertain_cfg_attr) {
             let mut prefix = self.scope.clone();
             prefix.push(name.clone());
             self.uncertain_modules.push(prefix);

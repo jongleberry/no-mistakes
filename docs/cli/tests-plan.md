@@ -77,13 +77,13 @@ unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
 Cargo’s default test harness matches substrings. A filter for `first::`
-can also run `other::first::case`. When those module names overlap in one
+can also run `other::the_first::case`. When module names overlap in one
 target and the selected file has a complete list of ordinary tests, the
-plan names the tests exactly. Raw identifiers can have different spellings
-in the test harness, and conditional paths can load a different file. These
-cases, conditional test attributes and opaque macros keep broader filters
-so the plan cannot silently omit a test. Nextest already
-anchors module filters at the start of the test name.
+plan names the tests exactly. It keeps a broader filter when the complete
+command would exceed the Windows command-line budget or when raw identifiers,
+conditional paths, conditional test attributes, or opaque macros prevent
+complete enumeration. Nextest anchors its filter at the start of the test name
+and preserves the full nested path when conditional attributes only set lints.
 
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo

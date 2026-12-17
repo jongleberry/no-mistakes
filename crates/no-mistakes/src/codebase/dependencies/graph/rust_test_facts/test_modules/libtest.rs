@@ -2,6 +2,8 @@ use super::super::syntax::Parsed;
 use super::{RustTestModuleTarget, TargetWalkOut};
 
 use crate::fx::FxHashSet;
+use std::collections::BTreeSet;
+use std::ops::Bound::{Excluded, Unbounded};
 use std::path::Path;
 
 struct Candidate<'a> {
@@ -11,11 +13,11 @@ struct Candidate<'a> {
     prefix: String,
 }
 
-// libtest matches substrings. A nested module can also match the selector
-// for a top-level sibling. Scope collisions to this one compiler target.
+// Libtest matches module filters anywhere in a test name. Index reversed
+// paths for suffix lookups, including matches that start inside a segment.
 #[derive(Default)]
 pub(super) struct Filters<'a> {
-    nested: FxHashSet<String>,
+    reversed_paths: BTreeSet<String>,
     uncertain: FxHashSet<String>,
     pending: Vec<Candidate<'a>>,
 }
@@ -45,11 +47,8 @@ impl<'a> Filters<'a> {
         }
     }
 
-    fn record(&mut self, mut path: &str) {
-        while let Some((_, suffix)) = path.split_once("::") {
-            self.nested.insert(suffix.to_owned());
-            path = suffix;
-        }
+    fn record(&mut self, path: &str) {
+        self.reversed_paths.insert(path.chars().rev().collect());
     }
 
     pub(super) fn push(
@@ -72,7 +71,7 @@ impl<'a> Filters<'a> {
 
     pub(super) fn finish(self, out: &mut TargetWalkOut<'_>) {
         for mut candidate in self.pending {
-            candidate.select_filter(&self.nested, &self.uncertain);
+            candidate.select_filter(&self.reversed_paths, &self.uncertain);
             out.test_module_targets
                 .entry(candidate.file.to_path_buf())
                 .or_default()
@@ -82,12 +81,12 @@ impl<'a> Filters<'a> {
 }
 
 impl Candidate<'_> {
-    fn select_filter(&mut self, nested: &FxHashSet<String>, uncertain: &FxHashSet<String>) {
+    fn select_filter(&mut self, reversed_paths: &BTreeSet<String>, uncertain: &FxHashSet<String>) {
         let Some(path) = self
             .target
             .module_path
             .as_mut()
-            .filter(|path| nested.contains(*path))
+            .filter(|path| collides(path, reversed_paths))
         else {
             return;
         };
@@ -115,4 +114,14 @@ impl Candidate<'_> {
             })
             .collect();
     }
+}
+
+fn collides(path: &str, reversed_paths: &BTreeSet<String>) -> bool {
+    let reversed: String = path.chars().rev().collect();
+    // The path itself is a match by design. A strictly longer path with this
+    // suffix is an additional match followed by libtest's required `::`.
+    reversed_paths
+        .range::<str, _>((Excluded(reversed.as_str()), Unbounded))
+        .next()
+        .is_some_and(|other| other.starts_with(&reversed))
 }

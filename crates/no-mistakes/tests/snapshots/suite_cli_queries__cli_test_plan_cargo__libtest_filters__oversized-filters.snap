@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cargo_libtest_filters.rs
+expression: stdout(&output)
+---
+cargo test --manifest-path Cargo.toml -p subject --test suite -- oversized::

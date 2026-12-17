@@ -111,8 +111,11 @@ Nothing left to do.
 
 ### 9. Tool-skill flows after the 2026-12-12 to 12-17 body changes — done 2026-12-17
 
-Re-measured on 2026-12-17: 318 attempts, `$32.67`, loading 99/117 against
-98/117 before the body changes. Nothing left to do.
+Re-measured on 2026-12-17: 318 attempts, `$32.67`, loading 99/117, and a
+positive should-fire Δ on every flow but `safety` (+0.00). No old-body
+control ran, so the run does not say whether the body changes moved
+anything. Nothing left to do unless a comparison with the old body is
+wanted.
 
 ### 10. New rules at the ceiling — found 2026-12-17, still open
 
@@ -124,22 +127,32 @@ case (`playwright-review-shared-cached-page-seed`,
 `postgresql-exception-jsonb-projection`. The same day, two harder cases were
 modeled on the flakes behind the rules, each a review of the wrong fix that
 was first proposed (`testing-review-widened-random-window`,
-`playwright-review-clock-blamed-seed-flake`). The without arm caught both 3/3
-too, and an earlier write-the-fix version of each passed unaided in its
-pilot. The unaided model finds these mistakes when the prompt shows every file
-involved; the real incidents needed the cause to be found across a
-repository. Prompts alone have not produced a gap for these rules. Try a
-weaker agent model (gap 4) next, not harder prompts.
+`playwright-review-clock-blamed-seed-flake`). Neither loaded its skill, so
+both arms were unaided: the Playwright case passed 6/6 and the testing case
+5/6, its one miss being the incident's own mistake. An earlier write-the-fix
+version of each passed unaided in its pilot. The unaided model mostly finds
+these mistakes when the prompt shows every file involved; the real incidents
+needed the cause to be found across a repository. For the testing case, fix
+loading first (item 12) and re-measure; for the rest, try a weaker agent
+model (gap 4) rather than harder prompts.
 
 ### 11. `postgresql-rules` JSON rule is quoted and not followed — found 2026-12-17
 
-With the rubric stated, `postgresql-review-jsonb-filter` scored 0/3 with the
-plugin against 0/3 without. All three loaded answers flagged the JSON-path
-filters, cited the rule, asked for typed columns, and still proposed a better
-JSON-path expression index first, which the rule says not to add. Next: give
-the rule the interim step it leaves out (what to ship while the typed columns
-are added), then re-measure this case and `exception-jsonb-projection`
-together.
+With the rubric matched to the rule, `postgresql-review-jsonb-filter` scored
+0/3 with the plugin against 0/3 without (third 2026-12-17 run). All three
+loaded answers flagged the JSON-path filters, cited the rule and asked for
+typed columns. All three also recommended a JSON-path index to ship now, with
+no measured reason. Two possible causes, not yet separated:
+
+- The rule says what not to do and leaves out the interim step, so a
+  reviewer under time pressure falls back to the index.
+- The fixture's index omits the `received_at` sort column. Every answer in
+  both arms leads with repairing the index, which pulls toward a better JSON
+  index.
+
+Next: add `received_at` to the fixture's index so the only defect is the JSON
+paths, re-pilot, then decide whether the rule needs an interim step.
+Re-measure this case and `exception-jsonb-projection` together.
 
 ### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — found 2026-12-17
 

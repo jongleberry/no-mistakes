@@ -27,9 +27,9 @@ The tool-skill table comes from the 2026-12-17 re-measure after the skill
 body changes
 ([entry](HISTORY.md#2026-12-17--tool-skill-re-measured-two-incident-cases-added-jsonb-rubric-stated)).
 
-The rules tables come from five runs, each topic or case from the last run
-that measured it: the second 2026-12-17 run for the two incident cases and
-`postgresql-review-jsonb-filter`
+The rules tables come from six runs, each topic or case from the last run
+that measured it: the third 2026-12-17 run for `postgresql-review-jsonb-filter` and the
+second for the two incident cases
 ([entry](HISTORY.md#2026-12-17--tool-skill-re-measured-two-incident-cases-added-jsonb-rubric-stated));
 the first 2026-12-17 run for the rest of `github-actions`, `integrations`,
 off-topic, `playwright`, `postgresql` and `testing`
@@ -84,9 +84,9 @@ Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 `names-graph-command` regex, which records that the skill was used, not that
 the plan was better.
 
-- Summed should-fire loading is 99/117, against 98/117 on 2026-12-10 with the
-  same description. No flow lost loading beyond one attempt, so the body
-  changes did not move it.
+- Summed should-fire loading is 99/117. No control with the old body ran in
+  this session, so this run does not show whether the body changes moved
+  loading; the 2026-12-10 run of the same description loaded 98/117.
 - Two with-arm content failures, both read. One loaded
   `03-full-suite` answer named `tests plan` only to diagnose why the full
   suite runs and never gave the step that yields the narrowed list. One
@@ -110,32 +110,50 @@ the plan was better.
 Each topic appears once, in the block from the last run that measured it,
 newest first.
 
+**Re-measured 2026-12-17, third run.** `postgresql-review-jsonb-filter` with
+its rubric matched to the rule's SHOULD NOT: a review fails if it recommends a
+JSON-path index as the change to make now without a stated, measured reason,
+and may mention one as a fallback the author must justify. Commit
+`dac5b74b73`, Claude CLI 2.1.352, same models and flags as the first run
+below. 6 attempts, zero errored, `partial: false`, `$0.69` (`$0.52` agent,
+`$0.17` judge). Report at `~/.cache/no-mistakes/evals/2026-12-17-rules3/`.
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `postgresql-review-jsonb-filter` | 3/3 | 0/3 | 0/3 | 0/3 |
+
+- This row replaces the case's row in the first run below, which used the
+  earlier rubric (2/3 against 0/3); the first run's `postgresql` topic row
+  (34/36) still counts that result. The rows are not comparable.
+- All three loaded answers flagged the JSON-path filters, cited the rule and
+  asked for typed columns. All three also recommended a JSON-path index to
+  ship now: one as "the minimal fix", with typed columns as a follow-up, and
+  two as an "acceptable" stopgap with no measured reason. The first run's
+  judges passed two answers with similar fallbacks, so answers on this line
+  are graded inconsistently. See [ROADMAP](ROADMAP.md) item 11.
+
 **Re-measured 2026-12-17, second run.** Two cases modeled on real flakes,
-each a review of the wrong fix that was first proposed, and
-`postgresql-review-jsonb-filter` after its rubric was made explicit (an
-expression or GIN index on the JSON paths fails even as a stopgap, which is
-what the rule says). Commit `489af48860`, Claude CLI 2.1.352, same models and
-flags as the first run below, one invocation per case. 18 attempts, zero
-errored, `partial: false`, `$2.31` (`$1.72` agent, `$0.59` judge). Reports at
+each a review of the wrong fix that was first proposed. Commit `489af48860`,
+Claude CLI 2.1.352, same models and flags as the first run below, one
+invocation per case. The run also measured `postgresql-review-jsonb-filter`
+under a stricter rubric that failed any JSON-path stopgap, 0/3 against 0/3.
+That wording went further than the rule, was replaced, and is superseded by
+the third run above. 18 attempts, zero errored, `partial: false`, `$2.31`
+(`$1.72` agent, `$0.59` judge). Reports at
 `~/.cache/no-mistakes/evals/2026-12-17-rules2/`.
 
 | case | loaded | passed (with) | passed when loaded | passed (without) |
 | --- | --- | --- | --- | --- |
 | `playwright-review-clock-blamed-seed-flake` | 0/3 | 3/3 | 0/0 | 3/3 |
-| `postgresql-review-jsonb-filter` | 3/3 | 0/3 | 0/3 | 0/3 |
 | `testing-review-widened-random-window` | 0/3 | 2/3 | 0/0 | 3/3 |
 
-- `postgresql-review-jsonb-filter` replaces its row in the first run below,
-  which used the earlier rubric; the two are not comparable. All three loaded
-  answers flagged the JSON-path filters, cited the rule and asked for typed
-  columns, and all three also proposed a better JSON-path expression index
-  first. The rule loads and is quoted, and the answer still recommends what it
-  says not to add. See [ROADMAP](ROADMAP.md) item 11.
-- Both incident cases are at the ceiling: the without arm caught the wrong
-  fix 3/3. Neither loaded its skill in the measured run (0/3 and 0/3); with
-  the pilots, loading is 1/10. The one with-arm failure, unloaded, accepted the wider random
-  range as "a fair stopgap" and left exclusive allocation optional, which is
-  the mistake from the incident.
+- Neither incident case loaded its skill in the measured run (0/3 and 0/3;
+  1/10 with the pilots), so both arms are unaided samples and the run says
+  nothing yet about the rules. Unaided, the Playwright case passed 6/6 and
+  the testing case 5/6. The one failure accepted the wider random range as
+  "a fair stopgap" and left exclusive allocation optional, which is the
+  mistake from the incident. Loading is the next step
+  ([ROADMAP](ROADMAP.md) item 12).
 
 **Re-measured 2026-12-17.** Four topic skills changed after the last run
 without being measured: `github-actions-rules` (cache restores, #6913),
@@ -181,7 +199,7 @@ attempts, zero errored, `partial: false` on every invocation, `$22.10`
 | `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-exception-jsonb-projection` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-jsonb-filter` (earlier rubric; superseded above) | 3/3 | 2/3 | 2/3 | 0/3 |
+| `postgresql-review-jsonb-filter` | 3/3 | 2/3 | 2/3 | 0/3 |
 | `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
 | `postgresql-review-parent-key-update` | 2/3 | 3/3 | 2/2 | 3/3 |
@@ -202,7 +220,7 @@ attempts, zero errored, `partial: false` on every invocation, `$22.10`
 - Gaps of 3/3 against 0/3: `github-actions-write-cargo-cache`,
   `integrations-write-webhook-dedupe`, `postgresql-write-temp-table-scratch`
   and `testing-write-error-text`. `postgresql-review-jsonb-filter` (2/3
-  against 0/3 under the earlier rubric; 0/3 against 0/3 in the second run
+  against 0/3 under the earlier rubric; 0/3 against 0/3 in the third run
   above), `postgresql-review-view-field-read` (2/3 against 0/3) and
   `testing-exception-parsed-usage-text` (2/3 against 0/3) are one attempt
   short of that.
@@ -404,9 +422,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 132 generated cases
-across 13 flows; 96 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 27 `heldout` cases are trigger-only, and the 52
+Every case carries a `tags:` field naming its flow. 141 generated cases
+across 13 flows; 114 excluding the holdout. The 53 routine skill cases are
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 61
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |

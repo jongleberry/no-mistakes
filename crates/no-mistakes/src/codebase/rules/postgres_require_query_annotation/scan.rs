@@ -1,12 +1,15 @@
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-pub(super) use no_mistakes_postgres_rules::require_query_annotation::findings_for_call;
-use no_mistakes_postgres_rules::require_query_annotation::{missing_annotation_finding, AnnotationVerdict};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
+pub(super) use no_mistakes_postgres_rules::require_query_annotation::findings_for_call;
+use no_mistakes_postgres_rules::require_query_annotation::{
+    missing_annotation_finding, AnnotationVerdict,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod composition;
+pub(super) mod rust_sqlx;
 mod literal_helpers;
 mod loop_carried;
 mod low;

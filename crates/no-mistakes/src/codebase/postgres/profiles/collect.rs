@@ -49,9 +49,12 @@ pub(super) fn configured_embedded_sql_scans(
                 if annotation_seed {
                     annotation_profiles.push(profile.clone());
                 }
-                let reads_non_ts = scans::supports_non_ts(rule_id)
-                    && config.effective_rule_analysis(rule)?.effort
-                        != crate::config::v2::Effort::Low;
+                let reads_non_ts = config.effective_rule_analysis(rule)?.effort
+                    != crate::config::v2::Effort::Low
+                    && (scans::supports_non_ts(rule_id)
+                        || no_mistakes_postgres_engine::profiles::admits_rust_transaction_rules(
+                            rule_id, &profile,
+                        ));
                 scans::record(
                     &mut grouped,
                     profile,

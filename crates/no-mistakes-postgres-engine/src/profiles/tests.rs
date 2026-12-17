@@ -26,3 +26,31 @@ fn profiles_carry_scoped_executor_options_sorted_and_distinct() {
     assert_eq!(scoped.executor_factory_names, ["a", "b"]);
     assert_eq!(scoped.executor_type_names, ["T"]);
 }
+
+#[test]
+fn rust_transaction_rules_admit_only_sqlx_lock_and_annotation() {
+    let sqlx = EmbeddedSqlOptions::configured("sqlx", &["query".to_string()]);
+    let mut unnamed = sqlx.clone();
+    unnamed.executor_names.clear();
+    let other = EmbeddedSqlOptions::configured("psycopg", &["query".to_string()]);
+    assert!(admits_rust_transaction_rules(
+        "postgres-lock-written-rows-only",
+        &sqlx
+    ));
+    assert!(admits_rust_transaction_rules(
+        "postgres-require-query-annotation",
+        &sqlx
+    ));
+    assert!(!admits_rust_transaction_rules(
+        "postgres-bounded-statements",
+        &sqlx
+    ));
+    assert!(!admits_rust_transaction_rules(
+        "postgres-lock-written-rows-only",
+        &unnamed
+    ));
+    assert!(!admits_rust_transaction_rules(
+        "postgres-require-query-annotation",
+        &other
+    ));
+}

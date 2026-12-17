@@ -1099,6 +1099,21 @@ their own imports. Configure the original function or macro name
 in `executorNames`. The inline `query_as!` variants read SQL after the
 output type. Other supported inline query macros read SQL first.
 
+`postgres-lock-written-rows-only` and `postgres-require-query-annotation`
+use the same SQLx import and executor names. They credit a query only when
+`fetch`, `fetch_one`, `fetch_optional`, `fetch_all`, or `execute` is awaited.
+A local `pool.begin().await` on a proven pool, connection, or transaction is
+that transaction. A `&mut sqlx::Transaction` parameter is the caller's
+transaction. Reborrows and a move keep that identity until an awaited
+`commit` or `rollback`, an unshadowed `drop`, or a shadow replaces it. A
+same-file helper that returns one query builder carries the caller's
+transaction and bind identity when the caller awaits execution. The proof
+does not follow a helper that is never awaited, a pool or connection call
+inside a transaction scope, dynamic SQL, a local function that shadows the
+executor, a name-only parameter, a cross-file helper, another driver, or
+catalog replay. A missing leading `/* name */` on awaited literal SQL is an
+annotation finding. Unresolved SQL follows `unanalyzableSql`.
+
 The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob
 import can obscure all relative names in that scope. The extractor does not

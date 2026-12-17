@@ -640,7 +640,16 @@ or with no file selector.
 ### Effort and unresolved SQL
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` warns `requested effort low; effective effort max because this rule has no low implementation` and still runs at `max`. The rule checks configured TS/JS executor calls and
-transaction-local write sets. Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
+transaction-local write sets. With `importSpecifier: sqlx` and nonempty
+`executorNames`, it also checks awaited Rust `query`, `query_as`, and
+`query_scalar` calls, including inline macros. Credit requires a proven
+`sqlx::Transaction`: a local `begin().await` on a pool, connection, or
+transaction, or a `&mut sqlx::Transaction` parameter. Reborrows, moves, and a
+same-file helper whose caller awaits `fetch` or `execute` keep that identity
+and the caller's bind. An unawaited builder, a pool or connection call inside
+a transaction scope, dynamic SQL, a shadowed executor, a name-only parameter,
+a cross-file helper, another driver, and catalog replay stay unproven.
+Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.
 SQL or transaction membership that cannot be resolved follows the shared
 unanalyzable policy: `unanalyzable: report` (default) fails, `advise` adds a
 non-failing advisory, and `ignore` omits the diagnostic. The legacy

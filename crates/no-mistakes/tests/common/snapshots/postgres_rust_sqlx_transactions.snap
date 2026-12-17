@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 152
+---
+{
+  "transactions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "line": 10,
+          "message": "src/queries.rs:10: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* unused_lock */ SELECT id FROM unused_items WHERE id = $1 FOR UPDATE\").bind(id)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 100,
+          "message": "src/queries.rs:100: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT id FROM noted_items WHERE id = $1\")",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 114,
+          "message": "src/queries.rs:114: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* committed_lock */ SELECT id FROM committed_items WHERE id = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 123,
+          "message": "src/queries.rs:123: row-lock-unwritten-relation: locked row in early_items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* early_lock */ SELECT id FROM early_items WHERE id = $1 FOR UPDATE\")",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 139,
+          "message": "src/queries.rs:139: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* dropped_lock */ SELECT id FROM dropped_items WHERE id = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 143,
+          "message": "src/queries.rs:143: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"UPDATE dropped_items SET value = 1 WHERE id = $1\")",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 40,
+          "message": "src/queries.rs:40: row-lock-unwritten-relation: locked row in other_items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* other_tx */ SELECT id FROM other_items WHERE id = $1 FOR UPDATE\")",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 44,
+          "message": "src/queries.rs:44: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"UPDATE other_items SET value = 1 WHERE id = $1\")",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 53,
+          "message": "src/queries.rs:53: unanalyzable: row key identity is unresolved; use the same immutable binding and equality column for the lock and write",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* other_key */ SELECT id FROM keyed_items WHERE id = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 57,
+          "message": "src/queries.rs:57: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"UPDATE keyed_items SET value = 1 WHERE id = $1\")",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 71,
+          "message": "src/queries.rs:71: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* pool_lock */ SELECT id FROM pool_items WHERE id = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 79,
+          "message": "src/queries.rs:79: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"/* conn_lock */ SELECT id FROM conn_items WHERE id = $1 FOR UPDATE\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 87,
+          "message": "src/queries.rs:87: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(&sql).fetch_one(&mut *tx).await?;",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 87,
+          "message": "src/queries.rs:87: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(&sql).fetch_one(&mut *tx).await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

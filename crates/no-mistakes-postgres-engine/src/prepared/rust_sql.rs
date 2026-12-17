@@ -7,6 +7,7 @@ use syn::{
 
 mod bindings;
 mod callee;
+mod execute;
 mod literals;
 mod macros;
 
@@ -24,6 +25,7 @@ pub fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
         calls: Vec::new(),
     };
     collector.visit_file(&file);
+    execute::attach(&file, &mut collector.calls);
     Ok(collector.calls)
 }
 
@@ -35,11 +37,7 @@ struct Collector {
 
 impl Collector {
     fn resolve(&self, path: &RustPath, is_macro: bool) -> Option<String> {
-        let first = path.segments.first()?.ident.unraw().to_string();
-        if path.leading_colon.is_none() && self.locals.iter().any(|scope| scope.shadows(&first)) {
-            return None;
-        }
-        self.bindings.resolve(path, is_macro)
+        resolve(&self.bindings, &self.locals, path, is_macro)
     }
 
     fn in_scope(&mut self, bindings: bindings::Bindings, visit: impl FnOnce(&mut Self)) {
@@ -159,6 +157,19 @@ impl<'ast> Visit<'ast> for Collector {
             );
         }
     }
+}
+
+fn resolve(
+    bindings: &bindings::Bindings,
+    locals: &[bindings::Bindings],
+    path: &RustPath,
+    is_macro: bool,
+) -> Option<String> {
+    let first = path.segments.first()?.ident.unraw().to_string();
+    if path.leading_colon.is_none() && locals.iter().any(|scope| scope.shadows(&first)) {
+        return None;
+    }
+    bindings.resolve(path, is_macro)
 }
 
 fn function_name(name: &str) -> bool {

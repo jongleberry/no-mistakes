@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -63,9 +63,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             let policy = config.effective_rule_analysis(rule)?;
             compiled.effort = policy.effort;
             compiled.unanalyzable_sql = match policy.unanalyzable {
-                crate::config::v2::Unanalyzable::Report | crate::config::v2::Unanalyzable::Error => {
-                    UnanalyzableSql::Report
-                }
+                crate::config::v2::Unanalyzable::Report
+                | crate::config::v2::Unanalyzable::Error => UnanalyzableSql::Report,
                 crate::config::v2::Unanalyzable::Advise => UnanalyzableSql::Advise,
                 crate::config::v2::Unanalyzable::Ignore => UnanalyzableSql::Ignore,
             };
@@ -73,7 +72,12 @@ pub(crate) fn check_with_files_sources_and_facts(
         },
         |compiled, rel| compiled.paths.includes(rel),
         |root, compiled, files, sources, facts| {
-            scan_with_sources(root, compiled, files, sources, facts, observer)
+            let mut findings = scan_with_sources(root, compiled, files, sources, facts, observer)?;
+            if compiled.effort != crate::config::v2::Effort::Low {
+                scan::rust_sqlx::extend(&mut findings, root, compiled, files, facts.prepared())?;
+                findings.sort();
+            }
+            Ok(findings)
         },
     )
 }

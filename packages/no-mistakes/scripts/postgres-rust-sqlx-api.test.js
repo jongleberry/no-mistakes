@@ -39,6 +39,32 @@ test(
   },
 );
 
+test(
+  "async check proves awaited Rust SQLx transactions and query annotations",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const report = await check({
+      root: join(
+        __dirname,
+        "../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-transactions",
+      ),
+    });
+    const text = JSON.stringify(report);
+    assert.equal(text.includes("driver.py"), false);
+    assert.equal(text.includes("shadow_rows"), false);
+    assert.equal(text.includes("load_item"), false);
+    assert.equal(text.includes("borrowed_lock"), false);
+    assert.equal(text.includes("read_item"), false);
+    assert.equal(text.includes("autocommit"), false);
+    assert.equal(text.includes("is not written"), true);
+    assert.equal(text.includes("row key identity is unresolved"), true);
+    assert.equal(text.includes("transaction membership is unresolved"), true);
+    assert.equal(text.includes("must start with a /* name */ annotation"), true);
+    assert.equal(text.includes("leading SQL is unanalyzable"), true);
+  },
+);
+
 test("async check recognizes SQLx macros and explicit aliases", { skip: !compiled }, async () => {
   const { check } = require("../index.js");
   const report = await check({ root: join(root, "../rust-sqlx-macros") });

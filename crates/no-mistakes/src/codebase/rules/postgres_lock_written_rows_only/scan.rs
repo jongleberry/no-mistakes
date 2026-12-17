@@ -48,6 +48,12 @@ pub(super) fn scan(
                         .insert(relative_slash_path(root, path));
                     None
                 }
+            } else if embedded_enabled
+                && no_mistakes_postgres_engine::prepared::rust_sql::supports(path, &options.embedded)
+            {
+                Some(file::scan_file(
+                    root, options, path, sources, facts, &triggers, catalog,
+                ))
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
                 && crate::codebase::postgres::matches_sql_include(root, path, &options.trigger_sql)

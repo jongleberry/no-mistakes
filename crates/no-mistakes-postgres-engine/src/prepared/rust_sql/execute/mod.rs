@@ -1,0 +1,117 @@
+mod apply;
+mod helpers;
+mod origin;
+mod place;
+mod prove;
+mod scope;
+#[cfg(test)]
+mod tests;
+mod visit;
+
+use crate::prepared::rust_sql::bindings::Bindings;
+use crate::EmbeddedSqlCall;
+use scope::Handle;
+use std::collections::BTreeMap;
+use syn::spanned::Spanned;
+use syn::visit::Visit;
+use syn::{Block, Expr, FnArg, Local, Signature};
+
+pub(super) fn attach(file: &syn::File, calls: &mut [EmbeddedSqlCall]) {
+    let starts = calls.iter().map(|call| call.execution_range.0).collect();
+    let mut flow = Flow {
+        bindings: Bindings::collect(&file.items),
+        locals: Vec::new(),
+        scopes: vec![BTreeMap::new()],
+        calls,
+        starts,
+        helpers: helpers::collect(&file.items),
+        function: 0,
+        in_fn: false,
+        depth: 0,
+        dead: false,
+    };
+    flow.visit_file(file);
+}
+
+struct Flow<'a> {
+    bindings: Bindings,
+    locals: Vec<Bindings>,
+    scopes: Vec<BTreeMap<String, Handle>>,
+    calls: &'a mut [EmbeddedSqlCall],
+    starts: Vec<u32>,
+    helpers: BTreeMap<String, helpers::Returned>,
+    function: u32,
+    in_fn: bool,
+    depth: u32,
+    dead: bool,
+}
+
+impl Flow<'_> {
+    fn enter(&mut self, signature: &Signature, block: &Block) {
+        let (function, in_fn) = (self.function, self.in_fn);
+        self.function = origin::byte_start(&signature.ident);
+        self.in_fn = true;
+        self.locals.push(Bindings::function(signature, block));
+        self.scopes.push(BTreeMap::new());
+        self.bind_params(signature);
+        self.visit_block(block);
+        self.scopes.pop();
+        self.locals.pop();
+        self.function = function;
+        self.in_fn = in_fn;
+    }
+
+    fn bind_params(&mut self, signature: &Signature) {
+        for input in &signature.inputs {
+            let FnArg::Typed(pat) = input else { continue };
+            let Some(name) = scope::pat_ident(&pat.pat) else {
+                continue;
+            };
+            let handle = scope::type_handle(
+                &self.bindings,
+                &self.locals,
+                &pat.ty,
+                origin::byte_start(&pat.pat),
+                pat.pat.span().start().line as u32,
+            );
+            scope::insert(&mut self.scopes, &name.to_string(), handle);
+        }
+    }
+
+    fn bind_local(&mut self, local: &Local) {
+        let Some(name) = scope::pat_ident(&local.pat) else {
+            return;
+        };
+        let handle = local
+            .init
+            .as_ref()
+            .map(|init| self.classified(&init.expr))
+            .unwrap_or(Handle::Value {
+                id: origin::byte_start(&local.pat),
+            });
+        if let Some(init) = &local.init {
+            if let Some(source) = scope::moved_name(&init.expr) {
+                if matches!(handle, Handle::Transaction { .. }) {
+                    scope::close_name(&mut self.scopes, &source);
+                }
+            }
+        }
+        scope::insert(&mut self.scopes, &name.to_string(), handle);
+    }
+
+    fn classified(&self, expr: &Expr) -> Handle {
+        scope::classify(
+            &self.scopes,
+            &self.bindings,
+            &self.locals,
+            &self.helpers,
+            expr,
+        )
+    }
+
+    fn nested(&mut self, visit: impl FnOnce(&mut Self)) {
+        self.depth += 1;
+        visit(self);
+        self.depth -= 1;
+    }
+}

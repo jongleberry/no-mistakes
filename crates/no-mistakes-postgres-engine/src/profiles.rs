@@ -123,6 +123,16 @@ pub fn supports_non_ts(rule_id: &str) -> bool {
     )
 }
 
+/// Lock and annotation proofs for Rust SQLx only. Other drivers stay on the
+/// statement rules until their own execution identity is proven.
+pub fn admits_rust_transaction_rules(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
+    matches!(
+        rule_id,
+        "postgres-lock-written-rows-only" | "postgres-require-query-annotation"
+    ) && profile.import_specifier == "sqlx"
+        && !profile.executor_names.is_empty()
+}
+
 pub fn include(rule_id: &str, options: &EmbeddedSqlRuleOptions) -> Vec<String> {
     if rule_id == "postgres-no-test-state-mutation" {
         options

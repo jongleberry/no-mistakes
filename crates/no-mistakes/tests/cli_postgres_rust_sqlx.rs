@@ -188,3 +188,31 @@ fn postgres_rust_sqlx_incomplete_macro_arguments_stay_unresolved() {
     lines.sort_unstable();
     assert_eq!(lines, [2, 3, 4, 5, 6, 27, 28, 29]);
 }
+
+#[test]
+fn postgres_rust_sqlx_transactions_prove_only_awaited_executors() {
+    let root = rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "rust-sqlx-transactions",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_transactions",
+        &[("transactions", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["transactions"]["report"];
+    let text = report.to_string();
+    assert!(!text.contains("driver.py"), "{text}");
+    assert!(!text.contains("shadow_rows"), "{text}");
+    assert!(!text.contains("load_item"), "{text}");
+    assert!(!text.contains("borrowed_lock"), "{text}");
+    assert!(!text.contains("read_item"), "{text}");
+    assert!(!text.contains("autocommit"), "{text}");
+    assert!(text.contains("is not written"));
+    assert!(text.contains("row key identity is unresolved"));
+    assert!(text.contains("transaction membership is unresolved"));
+    assert!(text.contains("must start with a /* name */ annotation"));
+    assert!(text.contains("leading SQL is unanalyzable"));
+}

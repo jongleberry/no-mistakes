@@ -251,6 +251,7 @@
       "triggers": {},
       "uniqueConstraints": {},
       "varcharComparisonCompetitors": [],
+      "varcharComparisonOverloads": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     },
@@ -370,6 +371,7 @@
       "triggers": {},
       "uniqueConstraints": {},
       "varcharComparisonCompetitors": [],
+      "varcharComparisonOverloads": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     }

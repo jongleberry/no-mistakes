@@ -68,6 +68,7 @@
       "triggers": {},
       "uniqueConstraints": {},
       "varcharComparisonCompetitors": [],
+      "varcharComparisonOverloads": [],
       "varcharOperators": {},
       "visibleVarcharComparison": false
     }

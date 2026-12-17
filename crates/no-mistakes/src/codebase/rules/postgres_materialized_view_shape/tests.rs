@@ -34,10 +34,10 @@ fn legacy_index_metadata_and_view_paths_keep_distinct_findings() {
     let base = crate::test_support::rule_fixture_root(RULE_ID);
     let config_path = base.parent().unwrap().join("configs/advisory.yml");
     let config = serde_yaml::from_str(&std::fs::read_to_string(config_path).unwrap()).unwrap();
-    for (fixture, count) in [
-        ("legacy-index-data", 1),
-        ("empty-index-data", 4),
-        ("view-read-path", 5),
+    for (fixture, shape_count, stale_tables) in [
+        ("legacy-index-data", 1, &[][..]),
+        ("empty-index-data", 4, &["countries"][..]),
+        ("view-read-path", 5, &["countries"][..]),
     ] {
         let root = base.join(fixture);
         let files = vec![root.join("schema.json")];
@@ -45,7 +45,14 @@ fn legacy_index_metadata_and_view_paths_keep_distinct_findings() {
             &files,
         ))));
         let findings = check_with_files_and_sources(&root, &config, &files, &sources).unwrap();
-        assert_eq!(findings.len(), count, "{fixture}: {findings:?}");
+        let (shape, stale): (Vec<_>, Vec<_>) =
+            findings.iter().partition(|finding| finding.rule == RULE_ID);
+        assert_eq!(shape.len(), shape_count, "{fixture}: {findings:?}");
+        let stale_targets: Vec<_> = stale.iter().map(|finding| {
+            assert_eq!(finding.rule, "unused-allow-entry");
+            finding.target.as_deref().unwrap()
+        }).collect();
+        assert_eq!(stale_targets, stale_tables, "{fixture}: {findings:?}");
         if fixture == "legacy-index-data" {
             assert!(findings[0].target.is_none());
         }

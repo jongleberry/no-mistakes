@@ -36,8 +36,6 @@ rules:
       sqlInclude: [migrations/*.sql]
       minAdditionalIndexes: 1
       windowFunctions: [fn_min_uuidv7]
-      allowBaseTables:
-        - { table: countries, reason: catalogue-sized }
 ```
 
 ## Why and when
@@ -325,3 +323,11 @@ finding. A predicate that already bounds the table leaves the entry unused. The
 rule also checks `allow` entries for materialized-view findings. With complete
 catalog evidence, stale entries are reported as `unused-allow-entry`. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.
+
+For a view that scans a small reference table without a bound, add the table
+and its reason under the application’s options.
+
+```yaml
+allowBaseTables:
+  - { table: countries, reason: Size capped by the country-code catalog }
+```

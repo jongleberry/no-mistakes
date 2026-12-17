@@ -1,11 +1,12 @@
 use super::AnalysisSession;
 pub(crate) use crate::codebase::ts_resolver::PreparedVisible;
-use crate::codebase::ts_resolver::{canonical_alias, normalize_visible_paths, VisiblePathLookup};
+use crate::codebase::ts_resolver::{normalize_visible_paths, VisiblePathLookup};
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 mod canonical;
+mod prefix;
 mod registry;
 
 #[derive(Default)]
@@ -13,6 +14,8 @@ pub(super) struct VisibleScopes {
     first: OnceLock<Arc<PreparedVisible>>,
     scopes: OnceLock<registry::ScopeBuckets>,
     canonical: DashMap<canonical::CanonicalPath, Option<Arc<Path>>, rustc_hash::FxBuildHasher>,
+    /// Lexical directory to its verified canonical directory for this request.
+    prefixes: prefix::PrefixMap,
 }
 
 impl AnalysisSession {
@@ -36,10 +39,7 @@ impl AnalysisSession {
                     registry
                         .canonical
                         .entry(canonical::CanonicalPath::new(path, &inventories))
-                        .or_insert_with(|| {
-                            self.increment("resolver.visible_canonicalize_calls", 1);
-                            canonical_alias(path, normalized)
-                        })
+                        .or_insert_with(|| prefix::cached_alias(self, path, normalized))
                         .value()
                         .clone()
                 }

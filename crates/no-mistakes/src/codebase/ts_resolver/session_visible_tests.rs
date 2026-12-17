@@ -43,7 +43,7 @@ fn session_scopes_share_visibility_and_successful_and_failed_imports() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.scope_cache_requests"], 2);
     assert_eq!(work["resolver.visible_normalizations"], 1);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 2);
+    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
     assert_eq!(work["resolver.scope_constructions"], 1);
     assert_eq!(work["resolver.computations"], 2);
 }
@@ -71,7 +71,7 @@ fn distinct_visible_projections_keep_negative_results_separate() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.scope_constructions"], 2);
     assert_eq!(work["resolver.computations"], 2);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 2);
+    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn concurrent_scopes_compute_visibility_and_resolution_once() {
     let work = observer.snapshot().work;
     assert_eq!(work["resolver.visible_normalizations"], 1);
     assert_eq!(work["resolver.scope_constructions"], 1);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 2);
+    assert_eq!(work["resolver.visible_canonicalize_calls"], 1);
     assert_eq!(work["resolver.computations"], 1);
 }
 

@@ -66,7 +66,7 @@ fn canonical_aliases_and_read_failures_are_shared_without_widening_raw_scopes() 
     session.normalized_visible(&crate::fx::PathSet::from_iter([missing]));
     assert_eq!(
         observer.snapshot().work["resolver.visible_canonicalize_calls"],
-        2
+        1
     );
 }
 
@@ -143,6 +143,91 @@ fn prepared_owner_retains_the_existing_path_storage() {
     assert!(Arc::ptr_eq(owner.paths_arc(), retained.paths_arc()));
     let normalized = session.normalized_visible(&owner);
     assert!(Arc::ptr_eq(owner.paths_arc(), normalized.paths_arc()));
+}
+
+#[test]
+fn sibling_files_reuse_a_verified_parent_prefix() {
+    let root = fixture_root();
+    let first = root.join("consumer.mts");
+    let second = root.join("utils.mts");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let normalized = crate::codebase::ts_resolver::normalize_path(&second);
+    session.normalized_visible(&crate::fx::PathSet::from_iter([first]));
+    assert_eq!(
+        observer.snapshot().work["resolver.visible_canonicalize_calls"],
+        1
+    );
+    let prepared = session.normalized_visible(&crate::fx::PathSet::from_iter([second.clone()]));
+    assert_eq!(
+        observer.snapshot().work["resolver.visible_canonicalize_calls"],
+        1
+    );
+    assert!(prepared.contains_visible(&second));
+    assert_eq!(
+        crate::codebase::ts_resolver::canonical_alias(&second, &normalized),
+        None
+    );
+}
+
+#[test]
+fn symlink_parent_alias_matches_full_canonicalize() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/symlink-workspace");
+    let link = root.join("link");
+    let lexical = crate::codebase::ts_resolver::normalize_path(&root.join("link/src/value.ts"));
+    let sibling = crate::codebase::ts_resolver::normalize_path(&root.join("link/src/entry.ts"));
+    let missing = lexical.with_file_name("missing.ts");
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let visible = crate::fx::PathSet::from_iter([
+        link.clone(),
+        lexical.clone(),
+        sibling.clone(),
+        missing.clone(),
+    ]);
+    let normalized = session.normalized_visible(&visible);
+    for path in [&link, &lexical, &sibling, &missing] {
+        let direct = crate::codebase::ts_resolver::canonical_alias(
+            path,
+            &crate::codebase::ts_resolver::normalize_path(path),
+        );
+        match &direct {
+            Some(alias) => assert!(normalized.contains_visible(alias)),
+            None => assert!(normalized.contains_visible(path)),
+        }
+    }
+    assert!(
+        observer.snapshot().work["resolver.visible_canonicalize_calls"] < 4,
+        "prefix reuse should skip a sibling canonicalize"
+    );
+}
+
+#[test]
+fn rejected_suffix_falls_back_to_canonicalize() {
+    let root = fixture_root();
+    let session = AnalysisSession::disabled();
+    session.normalized_visible(&crate::fx::PathSet::from_iter([root.join("utils.mts")]));
+    let too_long = root.join("a".repeat(300));
+    let dotted = root.join(".").join("utils.mts");
+    let visible = crate::fx::PathSet::from_iter([too_long.clone(), dotted.clone()]);
+    let normalized = session.normalized_visible(&visible);
+    for path in [&too_long, &dotted] {
+        let direct = crate::codebase::ts_resolver::canonical_alias(
+            path,
+            &crate::codebase::ts_resolver::normalize_path(path),
+        );
+        match &direct {
+            Some(alias) => assert!(normalized.contains_visible(alias)),
+            None => {
+                let normalized_path = crate::codebase::ts_resolver::normalize_path(path);
+                assert!(
+                    normalized.contains_visible(&normalized_path)
+                        || normalized.contains_visible(path)
+                );
+            }
+        }
+    }
 }
 
 #[test]

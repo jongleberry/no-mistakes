@@ -35,8 +35,13 @@ fn parallel_distinct_projections_share_canonical_successes_and_failures() {
         }
     });
     let work = observer.snapshot().work;
-    // Different universes normalize separately, while overlapping successful
-    // and failed canonicalization attempts retain one request-wide identity.
+    // Different universes normalize separately. One verified parent serves
+    // every sibling, including names that are absent, so the request stays
+    // under one canonicalize per distinct path even when the workers race.
     assert_eq!(work["resolver.visible_normalizations"], 16);
-    assert_eq!(work["resolver.visible_canonicalize_calls"], 19);
+    let calls = work["resolver.visible_canonicalize_calls"];
+    assert!(
+        (1..=19).contains(&calls),
+        "canonicalize calls {calls} escaped the distinct-path bound"
+    );
 }

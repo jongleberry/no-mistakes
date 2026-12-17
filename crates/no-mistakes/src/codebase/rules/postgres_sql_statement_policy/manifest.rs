@@ -22,7 +22,7 @@ pub(super) fn allowed_ids(
         let file = export.file();
         let binding = export.binding();
         let source = sources
-            .read_path(&path)
+            .read_source_path(&path)
             .map_err(|_| anyhow!("{option}: cannot read {file}"))?;
         let ids = with_program(&path, source.as_ref(), |program, _| {
             binding_ids(program, binding)

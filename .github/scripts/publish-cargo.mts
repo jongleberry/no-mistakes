@@ -54,9 +54,26 @@ function cargoFailure(command, result) {
 
 const CARGO_INDEX_TIMEOUT_RE =
   /timed out waiting for[\s\S]+to be available in registry[\s\S]+due to a timeout while waiting for published dependencies to be available/;
+const CARGO_INDEX_WAITING_RE =
+  /timed out waiting for ([A-Za-z0-9_-]+) v(\S+) to be available in registry/g;
+const CARGO_UPLOADED_RE = /^[ \t]*Uploaded ([A-Za-z0-9_-]+) v(\S+) to registry/gm;
+const ANSI_STYLE_RE = /\x1b\[[0-9;]*m/g;
+const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
+const MAX_PUBLISH_ATTEMPTS = 5;
 
 function cargoIndexTimeout(output) {
   return CARGO_INDEX_TIMEOUT_RE.test(output);
+}
+
+function timedOutUploads(output, version, crates) {
+  const uploads = new Set();
+  const plainOutput = output.replace(ANSI_STYLE_RE, "");
+  for (const pattern of [CARGO_UPLOADED_RE, CARGO_INDEX_WAITING_RE]) {
+    for (const match of plainOutput.matchAll(pattern)) {
+      if (match[2] === version && crates.includes(match[1])) uploads.add(match[1]);
+    }
+  }
+  return [...uploads];
 }
 
 function writeCargoOutput(result) {
@@ -64,11 +81,61 @@ function writeCargoOutput(result) {
   process.stderr.write(result.stderr ?? "");
 }
 
-const MAX_PUBLISH_ATTEMPTS = 5;
+function sleepSync(milliseconds) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+}
+
+function readIndexEntry(crate, version, indexFile, runCurl) {
+  const url = `https://index.crates.io/${sparseIndexPath(crate)}`;
+  writeFileSync(indexFile, "");
+  const result = runCurl([
+    "--silent",
+    "--show-error",
+    "--output",
+    indexFile,
+    "--write-out",
+    "%{http_code}",
+    "--connect-timeout",
+    "5",
+    "--max-time",
+    "30",
+    url,
+  ]);
+  if (result.status !== 0) {
+    const detail = (result.stderr || "").trim();
+    throw new Error(
+      `Could not read the crates.io index for ${crate} at ${url}${detail ? `: ${detail}` : ""}`,
+    );
+  }
+  const status = result.stdout.trim();
+  if (status === "200") return indexHasVersion(readFileSync(indexFile, "utf8"), version);
+  if (status === "404") return false;
+  throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
+}
+
+function scanIndex(crates, version, indexFile, runCurl) {
+  const excluded = [];
+  const pending = [];
+  for (const crate of crates) {
+    if (readIndexEntry(crate, version, indexFile, runCurl)) {
+      console.log(`${crate} ${version} is already in the crates.io index; skipping`);
+      excluded.push(crate);
+    } else {
+      pending.push(crate);
+    }
+  }
+  return { excluded, pending };
+}
 
 function publishCargo(
   version,
-  { runCargo = cargo, runCurl = curl, tempRoot = os.tmpdir(), writeOutput = writeCargoOutput } = {},
+  {
+    runCargo = cargo,
+    runCurl = curl,
+    tempRoot = os.tmpdir(),
+    writeOutput = writeCargoOutput,
+    sleep = sleepSync,
+  } = {},
 ) {
   const metadata = runCargo(["metadata", "--locked", "--no-deps", "--format-version", "1"]);
   if (metadata.status !== 0) throw new Error(cargoFailure("metadata", metadata));
@@ -79,51 +146,37 @@ function publishCargo(
   const tempDirectory = mkdtempSync(path.join(tempRoot, "crates-index-"));
   try {
     const indexFile = path.join(tempDirectory, "index");
-    for (let attempt = 1; attempt <= MAX_PUBLISH_ATTEMPTS; attempt++) {
-      const excluded = [];
-      const pending = [];
-      for (const crate of crates) {
-        const url = `https://index.crates.io/${sparseIndexPath(crate)}`;
-        writeFileSync(indexFile, "");
-        const result = runCurl([
-          "--silent",
-          "--show-error",
-          "--output",
-          indexFile,
-          "--write-out",
-          "%{http_code}",
-          "--connect-timeout",
-          "5",
-          "--max-time",
-          "30",
-          url,
-        ]);
-        if (result.status !== 0) {
-          const detail = (result.stderr || "").trim();
-          throw new Error(
-            `Could not read the crates.io index for ${crate} at ${url}${detail ? `: ${detail}` : ""}`,
+    let acceptedUploads = [];
+    let publishAttempts = 0;
+    let timeoutStatus = 1;
+    let waitRound = 0;
+    while (publishAttempts < MAX_PUBLISH_ATTEMPTS) {
+      const { excluded, pending } = scanIndex(crates, version, indexFile, runCurl);
+      const missingAccepted = acceptedUploads.filter((crate) => pending.includes(crate));
+      if (missingAccepted.length > 0) {
+        if (waitRound === INDEX_POLL_DELAYS_MS.length) {
+          console.log(
+            `crates.io still does not list accepted upload(s) ${missingAccepted.join(" ")}; not retrying because another upload would conflict`,
           );
+          return { exitCode: timeoutStatus, pending, excluded };
         }
-        const status = result.stdout.trim();
-        if (status === "200") {
-          if (indexHasVersion(readFileSync(indexFile, "utf8"), version)) {
-            console.log(`${crate} ${version} is already in the crates.io index; skipping`);
-            excluded.push(crate);
-          } else {
-            pending.push(crate);
-          }
-        } else if (status === "404") {
-          pending.push(crate);
-        } else {
-          throw new Error(`crates.io index lookup for ${crate} returned HTTP ${status}`);
-        }
+        const delay = INDEX_POLL_DELAYS_MS[waitRound];
+        waitRound += 1;
+        console.log(
+          `Waiting ${delay}ms for crates.io to index accepted upload(s): ${missingAccepted.join(" ")}`,
+        );
+        sleep(delay);
+        continue;
       }
+      waitRound = 0;
+      acceptedUploads = [];
 
       if (pending.length === 0) {
         console.log(`Every publishable Cargo crate already has ${version} in the crates.io index`);
         return { exitCode: 0, pending, excluded };
       }
 
+      publishAttempts += 1;
       console.log(
         `Publishing ${pending.length} Cargo crate(s) at ${version}: ${pending.join(" ")}`,
       );
@@ -133,11 +186,16 @@ function publishCargo(
       writeOutput(publish);
       if (publish.status === 0) return { exitCode: 0, pending, excluded };
       const output = `${publish.stdout ?? ""}\n${publish.stderr ?? ""}`;
-      if (!cargoIndexTimeout(output) || attempt === MAX_PUBLISH_ATTEMPTS) {
+      if (!cargoIndexTimeout(output) || publishAttempts === MAX_PUBLISH_ATTEMPTS) {
         return { exitCode: publish.status ?? 1, pending, excluded };
       }
+      acceptedUploads = timedOutUploads(output, version, crates);
+      timeoutStatus = publish.status ?? 1;
+      if (acceptedUploads.length === 0) {
+        return { exitCode: timeoutStatus, pending, excluded };
+      }
       console.log(
-        `cargo publish hit the crates.io index-wait timeout; re-reading the sparse index before attempt ${attempt + 1} of ${MAX_PUBLISH_ATTEMPTS}`,
+        `cargo publish hit the crates.io index-wait timeout; waiting for accepted upload(s) before attempt ${publishAttempts + 1} of ${MAX_PUBLISH_ATTEMPTS}`,
       );
     }
   } finally {
@@ -159,5 +217,14 @@ function main(argv, options = {}) {
   }
 }
 
-export { cargo, curl, indexHasVersion, main, publishableCrates, publishCargo, sparseIndexPath };
+export {
+  cargo,
+  curl,
+  indexHasVersion,
+  main,
+  publishableCrates,
+  publishCargo,
+  sleepSync,
+  sparseIndexPath,
+};
 if (import.meta.main) process.exitCode = main(process.argv);

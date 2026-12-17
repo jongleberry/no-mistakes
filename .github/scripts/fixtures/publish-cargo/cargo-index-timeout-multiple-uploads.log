@@ -1,0 +1,5 @@
+[1m[92m    Uploaded[0m alpha v1.2.3 to registry `crates-io`
+    Uploaded beta v1.2.3 to registry `crates-io`
+warning: timed out waiting for alpha v1.2.3 to be available in registry `crates-io`
+  = note: the registry may have a backlog that is delaying making the crate available. The crate should be available soon.
+error: unable to publish gamma v1.2.3 and restricted v1.2.3 due to a timeout while waiting for published dependencies to be available.

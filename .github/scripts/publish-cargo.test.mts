@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { cargo, curl, main, publishCargo, sparseIndexPath } from "./publish-cargo.mts";
+import { cargo, curl, main, publishCargo, sleepSync, sparseIndexPath } from "./publish-cargo.mts";
 import { readWorkflow } from "./workflow-contract.mts";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -19,6 +19,16 @@ const cargoUploadConflictLog = readFileSync(
   path.join(root, ".github/scripts/fixtures/publish-cargo/cargo-upload-conflict.log"),
   "utf8",
 );
+const cargoMultipleUploadTimeoutLog = readFileSync(
+  path.join(
+    root,
+    ".github/scripts/fixtures/publish-cargo/cargo-index-timeout-multiple-uploads.log",
+  ),
+  "utf8",
+);
+const alphaIndexTimeoutLog = cargoIndexTimeoutLog
+  .replaceAll("no-mistakes-rules-actions", "alpha")
+  .replaceAll("v0.110.0", "v1.2.3");
 
 function harness(metadata, index) {
   const cargo = [];
@@ -45,7 +55,9 @@ function harness(metadata, index) {
       const crate = url.split("/").at(-1);
       const output = args[args.indexOf("--output") + 1];
       const versionIndex =
-        typeof index.versions === "function" ? index.versions(urls.length - 1) : index.versions;
+        typeof index.versions === "function"
+          ? index.versions(urls.length - 1, url)
+          : index.versions;
       const versions = versionIndex?.[crate] ?? [];
       const body = versions.map((vers) => JSON.stringify({ vers })).join("\n");
       writeFileSync(output, body ? `${body}\n` : "");
@@ -54,8 +66,8 @@ function harness(metadata, index) {
   };
 }
 
-function publishWithFixture(index) {
-  const mocks = harness(metadataFixture, index);
+function publishWithFixture(index, options = {}) {
+  const mocks = { ...harness(metadataFixture, index), ...options };
   const result = publishCargo("1.2.3", mocks);
   return { result, ...mocks };
 }
@@ -155,7 +167,7 @@ test("retries a crates.io index-wait timeout after rereading the sparse index", 
       versions: (lookup) =>
         lookup < 4 ? {} : { alpha: ["1.2.3"], beta: ["1.2.3"], restricted: ["1.2.3"] },
       publishResults: [
-        { status: 1, stdout: "", stderr: cargoIndexTimeoutLog },
+        { status: 1, stdout: "", stderr: alphaIndexTimeoutLog },
         { status: 0, stdout: "", stderr: "" },
       ],
     });
@@ -188,6 +200,110 @@ test("retries a crates.io index-wait timeout after rereading the sparse index", 
   );
 });
 
+test("waits for an accepted upload to reach the index before retrying", () => {
+  const delays = [];
+  const outcome = publishWithFixture(
+    {
+      versions: (lookup, url) =>
+        url.endsWith("/alpha") && lookup >= 5 ? { alpha: ["1.2.3"] } : {},
+      publishResults: [
+        { status: 1, stdout: "", stderr: alphaIndexTimeoutLog },
+        { status: 0, stdout: "", stderr: "" },
+      ],
+    },
+    { sleep: (milliseconds) => delays.push(milliseconds) },
+  );
+
+  assert.equal(outcome.result.exitCode, 0);
+  const publishCalls = outcome.cargo.filter((args) => args[0] === "publish");
+  assert.equal(publishCalls.length, 2);
+  assert.deepEqual(publishCalls[1], [
+    "publish",
+    "--locked",
+    "--workspace",
+    "--no-verify",
+    "--exclude",
+    "alpha",
+  ]);
+  assert.deepEqual(outcome.result.excluded, ["alpha"]);
+  assert.deepEqual(delays, [1000]);
+  assert.equal(outcome.urls.length, 12);
+});
+
+test("waits for every uploaded crate from the timed-out attempt", () => {
+  const delays = [];
+  const lookups = new Map();
+  const outcome = publishWithFixture(
+    {
+      versions: (lookup, url) => {
+        const crate = url.split("/").at(-1);
+        const count = (lookups.get(crate) ?? 0) + 1;
+        lookups.set(crate, count);
+        if (crate === "alpha" && count >= 2) return { alpha: ["1.2.3"] };
+        if (crate === "beta" && count >= 3) return { beta: ["1.2.3"] };
+        return {};
+      },
+      publishResults: [
+        { status: 1, stdout: "", stderr: cargoMultipleUploadTimeoutLog },
+        { status: 0, stdout: "", stderr: "" },
+      ],
+    },
+    { sleep: (milliseconds) => delays.push(milliseconds) },
+  );
+
+  assert.equal(outcome.result.exitCode, 0);
+  const publishCalls = outcome.cargo.filter((args) => args[0] === "publish");
+  assert.equal(publishCalls.length, 2);
+  assert.deepEqual(publishCalls[1], [
+    "publish",
+    "--locked",
+    "--workspace",
+    "--no-verify",
+    "--exclude",
+    "alpha",
+    "--exclude",
+    "beta",
+  ]);
+  assert.deepEqual(outcome.result.pending, ["gamma", "restricted"]);
+  assert.deepEqual(delays, [1000]);
+  assert.equal(outcome.urls.length, 12);
+});
+
+test("fails instead of reuploading an accepted crate that stays unindexed", () => {
+  const delays = [];
+  const outcome = publishWithFixture(
+    {
+      versions: () => ({}),
+      publishResults: [
+        { status: 1, stdout: "", stderr: alphaIndexTimeoutLog },
+        { status: 0, stdout: "", stderr: "" },
+      ],
+    },
+    { sleep: (milliseconds) => delays.push(milliseconds) },
+  );
+
+  assert.equal(outcome.result.exitCode, 1);
+  assert.equal(outcome.cargo.filter((args) => args[0] === "publish").length, 1);
+  assert.deepEqual(delays, [1000, 2000, 4000, 8000, 15000]);
+  assert.equal(outcome.urls.length, 28);
+});
+
+test("stops when the timeout output does not identify a workspace upload", () => {
+  const { result, cargo } = publishWithFixture({
+    publishResults: [
+      { status: 1, stdout: "", stderr: cargoIndexTimeoutLog },
+      { status: 0, stdout: "", stderr: "" },
+    ],
+  });
+
+  assert.equal(result.exitCode, 1);
+  assert.equal(cargo.filter((args) => args[0] === "publish").length, 1);
+});
+
+test("the default index polling sleep is synchronous and bounded by its input", () => {
+  assert.equal(sleepSync(0), undefined);
+});
+
 test("does not retry a cargo publish failure outside the index-wait timeout", () => {
   const { result, cargo, urls } = publishWithFixture({
     publishResults: [
@@ -202,8 +318,9 @@ test("does not retry a cargo publish failure outside the index-wait timeout", ()
 });
 
 test("bounds crates.io index-wait timeout retries", () => {
-  const timedOut = { status: 1, stdout: "", stderr: cargoIndexTimeoutLog };
+  const timedOut = { status: 1, stdout: "", stderr: alphaIndexTimeoutLog };
   const { result, cargo, urls } = publishWithFixture({
+    versions: (lookup) => (lookup < 4 ? {} : { alpha: ["1.2.3"] }),
     publishResults: [timedOut, timedOut, timedOut, timedOut, timedOut, { status: 0 }],
   });
 

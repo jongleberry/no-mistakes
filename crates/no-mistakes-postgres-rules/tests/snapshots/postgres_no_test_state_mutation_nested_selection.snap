@@ -1,0 +1,228 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "nested_selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/selection.test.ts",
+          "line": 22,
+          "message": "tests/selection.test.ts:22: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "write(nonLiteral(provider, extra));",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "tests/selection.test.ts",
+          "line": 23,
+          "message": "tests/selection.test.ts:23: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "write(overBound(provider, left, right));",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "tests/selection.test.ts",
+          "helperLines": [
+            18
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            286,
+            325
+          ],
+          "status": "proven-clear",
+          "subcheck": "test-state-mutation"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "tests/selection.test.ts",
+          "helperLines": [
+            19
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            329,
+            368
+          ],
+          "status": "proven-clear",
+          "subcheck": "test-state-mutation"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "tests/selection.test.ts",
+          "helperLines": [
+            20
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            372,
+            411
+          ],
+          "status": "proven-clear",
+          "subcheck": "test-state-mutation"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "tests/selection.test.ts",
+          "helperLines": [
+            21
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            415,
+            449
+          ],
+          "status": "proven-clear",
+          "subcheck": "test-state-mutation"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "tests/selection.test.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            453,
+            487
+          ],
+          "status": "abstain",
+          "subcheck": "test-state-mutation"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "tests/selection.test.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-test-state-mutation",
+          "span": [
+            491,
+            530
+          ],
+          "status": "abstain",
+          "subcheck": "test-state-mutation"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

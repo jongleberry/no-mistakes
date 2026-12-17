@@ -6,7 +6,6 @@ mod shape {
     use super::super::{expr, Scope};
     use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
     use oxc_ast::ast::{Argument, BindingPattern, Expression, FormalParameters, FunctionBody, Statement, SwitchStatement, VariableDeclarationKind};
-    use oxc_span::GetSpan;
     use std::collections::HashSet;
 
     /// Same-file functions whose bodies always throw. The name is not evidence.
@@ -136,11 +135,8 @@ mod shape {
             [Statement::BlockStatement(block)] => block.body.as_slice(),
             other => other,
         };
-        let [Statement::ReturnStatement(ret)] = statements else { return None };
-        let argument = ret.argument.as_ref()?;
-        let value = expr::lower(scope, argument);
-        if !matches!(value, Expr::Lit(_) | Expr::Sql(..) | Expr::RawSql(..)) { return None; }
-        Some(SwitchArm { cases: std::mem::take(labels), value, mark: scope.mark(argument.span()) })
+        let (value, span) = super::super::selection::returned(scope, statements)?;
+        Some(SwitchArm { cases: std::mem::take(labels), value, mark: scope.mark(span) })
     }
 }
 

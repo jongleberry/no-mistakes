@@ -2,6 +2,7 @@
 
 mod compound;
 mod expr;
+pub(super) mod selection;
 mod stmt;
 mod switch;
 mod template;

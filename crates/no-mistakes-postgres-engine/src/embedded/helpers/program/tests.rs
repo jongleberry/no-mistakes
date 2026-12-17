@@ -16,6 +16,8 @@ mod raw_sql;
 mod recovery;
 #[path = "tests/scalar_records.rs"]
 mod scalar_records;
+#[path = "tests/selection.rs"]
+mod selection;
 #[path = "tests/values.rs"]
 mod values;
 

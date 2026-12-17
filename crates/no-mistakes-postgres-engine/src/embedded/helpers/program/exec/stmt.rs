@@ -102,7 +102,7 @@ impl Machine<'_> {
     }
 
     fn switch_default(&mut self, value: &Expr, path: Path) -> Option<Vec<Path>> {
-        let returns = matches!(value, Expr::Lit(_) | Expr::Sql(..) | Expr::RawSql(..));
+        let returns = super::super::lower::selection::completes(value);
         let values = self.eval(value, path)?;
         if returns {
             Some(

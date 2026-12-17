@@ -444,6 +444,11 @@ and prepared TS/JS and SQL facts, across CLI `check`, async Node `check()`, and
 and production migrations outside the declared test scope, stay out of this
 rule. Fixed SQL switch arms with a source-visible, proven throwing default
 are checked through the shared prepared helper projection in both interfaces.
+Nested returned selections compose there: a switch arm, a ternary, or an
+if/else may return another of those selections when every leaf is a complete
+SQL literal or tagged template. The projection judges that cross product up to
+the existing variant bound and abstains when a leaf is not complete SQL or the
+product exceeds the bound.
 Finite local builder assignments also retain their reachable alternatives
 when a branch ends in a direct throw. Its shared PostgreSQL SQL parser accepts
 `ANALYZE VERBOSE a, b` and per-relation columns such as `ANALYZE a(col), b`;

@@ -239,28 +239,36 @@ test(
       changedFiles: ["managed/East.cs", "managed/West.cs", "managed/North.cs"],
     };
     const api = require("../index.js");
-    const direct = await api.testsPlan(options);
-    const batched = await api.analyzeProject({
-      root: options.root,
-      reports: [
-        {
-          type: "testsPlan",
-          framework: options.framework,
-          environment: options.environment,
-          changedFiles: options.changedFiles,
-        },
-      ],
-    });
+    const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") || "PATH";
+    const previousPath = process.env[pathKey];
+    process.env[pathKey] = nativeClassFiltersFixtureRoot;
+    try {
+      const direct = await api.testsPlan(options);
+      const batched = await api.analyzeProject({
+        root: options.root,
+        reports: [
+          {
+            type: "testsPlan",
+            framework: options.framework,
+            environment: options.environment,
+            changedFiles: options.changedFiles,
+          },
+        ],
+      });
 
-    assert.deepEqual(batched.reports[0].result, direct);
-    const east = direct.selectedTests.find((test) => test.testFile === "managed/East.cs");
-    assert.equal(east.fullSuite, true);
-    assert.equal(east.fullSuiteReason, "VSTest filter exceeds the command budget");
-    const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
-    assert.ok(linked.runnerArgs.includes("--filter"));
-    const north = direct.selectedTests.find((test) => test.testFile === "managed/North.cs");
-    assert.equal(north.fullSuite, false);
-    assert.ok(north.targets[0].runnerArgs.includes("--filter"));
+      assert.deepEqual(batched.reports[0].result, direct);
+      const east = direct.selectedTests.find((test) => test.testFile === "managed/East.cs");
+      assert.equal(east.fullSuite, true);
+      assert.equal(east.fullSuiteReason, "VSTest filter exceeds the command budget");
+      const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
+      assert.ok(linked.runnerArgs.includes("--filter"));
+      const north = direct.selectedTests.find((test) => test.testFile === "managed/North.cs");
+      assert.equal(north.fullSuite, false);
+      assert.ok(north.targets[0].runnerArgs.includes("--filter"));
+    } finally {
+      if (previousPath === undefined) delete process.env[pathKey];
+      else process.env[pathKey] = previousPath;
+    }
   },
 );
 

@@ -16,3 +16,11 @@ rules:
       minLines: 2
       minSimilarity: 1
       maxGapLines: 0
+  - rule: duplication
+    scope: repository
+    include: [bash-boundaries/after-dot/**]
+    options:
+      minTokens: 17
+      minLines: 2
+      minSimilarity: 1
+      maxGapLines: 0

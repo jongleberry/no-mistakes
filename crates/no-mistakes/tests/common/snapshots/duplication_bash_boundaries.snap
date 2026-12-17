@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bash-boundaries/after-dot/a_newline.sh",
+          "line": 1,
+          "message": "duplicated code also appears at bash-boundaries/after-dot/b_semicolon.sh:1–4 (17 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "prepare() {",
+          "target": "bash-boundaries/after-dot/b_semicolon.sh#b984e000a1446d6c:e4705b3ba3af10bc"
+        },
+        {
           "file": "bash-boundaries/continued/a_arguments.sh",
           "line": 1,
           "message": "duplicated code also appears at bash-boundaries/continued/b_continued.sh:1–4 (8 matching tokens, 100.0% similarity); extract a shared helper",

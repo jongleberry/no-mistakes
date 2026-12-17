@@ -28,6 +28,7 @@ pub(crate) fn collect_tree_sitter_tokens(
 
     loop {
         let node = cursor.node();
+        let parent = ancestors.last().copied();
         if descending {
             let kind = node.kind();
             if language == DuplicationLanguage::Rust && rust_tokens::is_declaration(node, kind) {
@@ -47,7 +48,6 @@ pub(crate) fn collect_tree_sitter_tokens(
                 let range = node.byte_range();
                 if range.start < range.end {
                     if let Some(text) = source.get(range.start..range.end) {
-                        let parent = ancestors.last().copied();
                         if language == DuplicationLanguage::Rust && matches!(text, "*" | "+" | "?")
                         {
                             tokens.extend(rust_tokens::separator(node, parent, source, &encoder));
@@ -73,12 +73,11 @@ pub(crate) fn collect_tree_sitter_tokens(
             }
         }
         if language == DuplicationLanguage::Bash {
-            tokens.extend(bash_tokens::command_separator(
-                node,
-                ancestors.last().copied(),
-                source,
-                &encoder,
-            ));
+            if let Some(separator) = bash_tokens::command_separator(node, parent, source, &encoder)
+            {
+                tokens.push(separator);
+                prev_was_member_sep = false;
+            }
         }
         if cursor.goto_next_sibling() {
             descending = true;

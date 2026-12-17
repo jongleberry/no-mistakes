@@ -249,5 +249,6 @@ fn bash_command_boundaries_match_snapshot() {
     assert!(messages.contains("b_comment.sh"));
     assert!(messages.contains("c_semicolon.sh"));
     assert!(messages.contains("b_continued.sh"));
+    assert!(messages.contains("after-dot/b_semicolon.sh:1–4 (17 matching tokens"));
     assert!(!messages.contains("split/d_arguments.sh"));
 }

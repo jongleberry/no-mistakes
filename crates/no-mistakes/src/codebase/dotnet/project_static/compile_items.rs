@@ -61,6 +61,8 @@ pub(super) fn apply(
         files,
         seen: BTreeMap::new(),
         properties: BTreeMap::new(),
+        import_switches: Vec::new(),
+        import_switch_at: 0,
         props: Some(true),
         targets: Some(true),
         defaults_unproven: false,
@@ -120,6 +122,8 @@ pub(super) fn apply(
             Phase::Items,
         );
     }
+    // An explicit SDK import never calls sdk_props, so defaults stay here.
+    items.files.append(&mut items.defaults);
 }
 
 struct Items<'a> {
@@ -131,6 +135,8 @@ struct Items<'a> {
     defaults: BTreeSet<PathBuf>,
     seen: BTreeMap<PathBuf, Visit>,
     properties: BTreeMap<String, String>,
+    import_switches: Vec<Option<bool>>,
+    import_switch_at: usize,
     // Unknown switches allow inherited additions but cannot prove removals.
     props: Option<bool>,
     targets: Option<bool>,
@@ -156,6 +162,16 @@ impl Items<'_> {
     }
 
     fn inherited(&mut self, name: &str, enabled: Option<bool>, uncertainty: u8, phase: Phase) {
+        // The item pass replays the switch from the property pass. A later
+        // assignment must not skip an import that already happened.
+        let enabled = if phase == Phase::Properties {
+            self.import_switches.push(enabled);
+            enabled
+        } else {
+            let recorded = self.import_switches.get(self.import_switch_at).copied();
+            self.import_switch_at += 1;
+            recorded.unwrap_or(enabled)
+        };
         if enabled == Some(false) {
             return;
         }

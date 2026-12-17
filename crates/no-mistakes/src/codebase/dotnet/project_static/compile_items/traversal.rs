@@ -5,7 +5,7 @@ use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
 
 impl Items<'_> {
-    fn note_skipped_import(&mut self, path: &Path, reason: &str) {
+    fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {
         let relative = path.strip_prefix(self.directory).unwrap_or(path);
         let label = no_mistakes_invocation::RepoPath::slash_os_display(relative);
         let fresh = self
@@ -13,9 +13,11 @@ impl Items<'_> {
             .skipped_imports
             .insert(format!("Skipped MSBuild import `{label}` because {reason}"));
         // The unread file could have replaced values recorded before it.
-        // A later pass over the same skip must keep assignments made after it.
+        // Widening waits until the item pass reaches this import.
         if fresh {
             self.properties.clear();
+        }
+        if phase == Phase::Items {
             self.fallback();
         }
     }
@@ -38,6 +40,7 @@ impl Items<'_> {
             if name.eq_ignore_ascii_case("Import") {
                 self.import_item(item, base, item_uncertainty, phase);
             } else if phase == Phase::Properties
+                && !super::scope::inside_target(item)
                 && item.parent_element().is_some_and(|parent| {
                     parent
                         .tag_name()
@@ -61,12 +64,12 @@ impl Items<'_> {
 
     pub(super) fn import(&mut self, path: PathBuf, uncertainty: u8, phase: Phase) {
         if !self.inventory.contains(&path) {
-            self.note_skipped_import(&path, "it is missing from the file inventory");
+            self.note_skipped_import(&path, "it is missing from the file inventory", phase);
             return;
         }
         if self.seen.len() >= IMPORT_VISIT_CAP && !self.seen.contains_key(&path) {
             let reason = format!("the {IMPORT_VISIT_CAP}-file import visit cap was reached");
-            self.note_skipped_import(&path, &reason);
+            self.note_skipped_import(&path, &reason, phase);
             return;
         }
         let mut uncertainty = uncertainty;
@@ -86,10 +89,12 @@ impl Items<'_> {
                 uncertainty = if unchanged { uncertainty } else { POSITIONAL };
             }
         }
-        let items_applied = self
-            .seen
-            .get(&path)
-            .is_some_and(|previous| previous.items_applied);
+        // Mark items before descending so a cycle cannot re-enter this file.
+        let items_applied = phase == Phase::Items
+            || self
+                .seen
+                .get(&path)
+                .is_some_and(|previous| previous.items_applied);
         self.seen.insert(
             path.clone(),
             Visit {
@@ -100,7 +105,7 @@ impl Items<'_> {
             },
         );
         let Some(xml) = SourceStore::read_optional(self.sources, &path) else {
-            self.note_skipped_import(&path, "it could not be read");
+            self.note_skipped_import(&path, "it could not be read", phase);
             return;
         };
         let recovered;

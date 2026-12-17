@@ -30,10 +30,12 @@ changes can select different owners of the same file.
 
 Without MSBuild, the planner collects top-level properties, including
 properties reached through SDK imports, before it applies compile items, so
-a later property group wins. Within each pass it still follows SDK import
-order: `Directory.Build.props` before the project body and
-`Directory.Build.targets` after it. A property set in the project body cannot
-undo a linked file already added by `Directory.Build.props`. A later settings
+a later property group wins. A property assigned inside a `Target` does not
+replace that evaluation-time value. Within each pass it still follows SDK
+import order: `Directory.Build.props` before the project body and
+`Directory.Build.targets` after it. Each of those imports uses the switch
+value at that position. A property set in the project body cannot undo a
+linked file already added by `Directory.Build.props`. A later settings
 import can still enable `Directory.Build.targets`. If that import is
 conditional, the planner keeps tests that could run in either configuration.
 
@@ -49,7 +51,9 @@ splitting, and an unknown property in the same list stays unresolved, so
 later list entries stay candidates even when they resolve outside the
 project directory. A skipped import drops property values recorded before
 it, because the unread file could have replaced them; a later unconditional
-literal still applies. A wildcard before the expression keeps candidates
+literal still applies. Widening for that skipped import happens at its
+position among compile items, so an earlier removal does not drop a file the
+unread import could restore. A wildcard before the expression keeps candidates
 beneath its last static directory. An import that is missing, unreadable,
 or past the visit cap reports the same incomplete-project warning with the
 import path and reason. Malformed project or imported XML produces a warning

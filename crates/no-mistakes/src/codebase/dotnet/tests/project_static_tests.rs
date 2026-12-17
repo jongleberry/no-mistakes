@@ -237,7 +237,7 @@ fn malformed_project_retains_default_candidate_uncertainty() {
     assert!(facts.widened_compile_files.contains(&retained));
 }
 
-fn saved_plan(name: &str) -> PathBuf {
+pub(super) fn saved_plan(name: &str) -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan")
@@ -252,7 +252,7 @@ fn files_under(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn parse_saved(root: &Path, project: &Path) -> super::super::DotnetProjectFacts {
+pub(super) fn parse_saved(root: &Path, project: &Path) -> super::super::DotnetProjectFacts {
     let source = std::fs::read_to_string(project).unwrap();
     parse_project_static(project, &source, &files_under(root))
 }

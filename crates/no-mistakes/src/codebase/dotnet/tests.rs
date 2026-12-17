@@ -7,6 +7,7 @@ use super::*;
 use std::collections::BTreeSet;
 
 mod central_packages;
+mod project_static_review_tests;
 mod project_static_tests;
 
 fn fixture() -> PathBuf {

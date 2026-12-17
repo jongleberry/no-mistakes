@@ -1,0 +1,4 @@
+<Project>
+  <Import Project="Common.props" />
+  <ItemGroup><Compile Include="SmokeTests.cs" /></ItemGroup>
+</Project>

@@ -529,8 +529,11 @@ reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
 When MSBuild is unavailable, static discovery collects top-level properties
-before compile items, so a later property group wins, then applies includes
-and removals against visible files. XML escapes are decoded before splitting
+before compile items, so a later property group wins. A property assigned
+inside a `Target` does not replace that value. Includes and removals then
+apply against visible files. An SDK import uses the switch value at that
+position. A skipped import widens membership at its position among compile
+items. XML escapes are decoded before splitting
 file lists, so a directory such as `R&D` stays intact. Each `Exclude`
 filters only its own `Include`.
 Static analysis follows visible literal imports, including the nearest

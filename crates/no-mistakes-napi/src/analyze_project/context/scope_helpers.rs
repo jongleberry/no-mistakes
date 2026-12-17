@@ -8,6 +8,7 @@ struct EffectiveScopeKey {
     effort: Option<no_mistakes::config::v2::Effort>,
     only: Vec<String>,
     skip: Vec<String>,
+    base: Option<String>,
 }
 
 struct EffectiveScope {
@@ -45,6 +46,7 @@ impl EffectiveScope {
             effort: self.key.effort,
             only: self.key.only.clone(),
             skip: self.key.skip.clone(),
+            base: self.key.base.clone(),
         };
         Ok(self)
     }
@@ -78,6 +80,14 @@ fn effective_scope(
     } else {
         (Vec::new(), Vec::new())
     };
+    let base = if request.report_type == "check" {
+        string_option(request, "base")?
+            .map(str::trim)
+            .filter(|base| !base.is_empty())
+            .map(str::to_string)
+    } else {
+        None
+    };
     let key = EffectiveScopeKey {
         root: root.clone(),
         tsconfig: tsconfig.clone(),
@@ -93,6 +103,7 @@ fn effective_scope(
         },
         only,
         skip,
+        base,
     };
     Ok(EffectiveScope {
         key,

@@ -14,7 +14,9 @@ the literal requirement. An `allow` entry can raise a cap for a job with a
 supported literal timeout, but cannot exempt a job from requiring one.
 With `allowOnlyShrinks`, `check --base` reports an entry raised above its
 merge-base cap and a new entry above `maxMinutes`. Lowering or removing an
-entry passes. A missing base or an unreadable base config fails the run
+entry passes. Applications match in document order, including one with no
+scope or project target. YAML, JSON, and JSONC parse the same way as config
+load. A missing base or an unreadable base config fails the run
 before findings.
 
 With `rejectStepExceedingJob`, the rule also reports a step whose literal

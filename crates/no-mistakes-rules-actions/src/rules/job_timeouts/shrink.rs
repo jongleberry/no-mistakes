@@ -13,22 +13,38 @@ use std::fs;
 use crate::job_timeouts::{compile_options, RULE_ID};
 
 pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> {
-    let applications = host.rule_applications(RULE_ID);
-    let parsed: Vec<Options> = applications
+    let Some(config_path) = host.loaded_config_path() else {
+        let shrinks = host.rule_applications(RULE_ID).iter().any(|rule| {
+            rule.try_rule_options::<Options>()
+                .is_ok_and(|options| options.allow_only_shrinks)
+        });
+        if shrinks {
+            return Err(anyhow::anyhow!(unreadable(
+                "the loaded config path is missing"
+            )));
+        }
+        return Ok(Vec::new());
+    };
+    let source = fs::read_to_string(config_path)
+        .with_context(|| unreadable(&config_path.display().to_string()))?;
+    // Same document order as the merge-base file, including applications that
+    // have no effective target. Filtering those out here would shift indexes.
+    let head_options = enabled_rule_options(&source, config_path, RULE_ID)?;
+    let parsed: Vec<Options> = head_options
         .iter()
-        .map(|rule| rule.try_rule_options())
+        .map(|value| {
+            serde_yaml::from_value(value.clone()).with_context(|| {
+                format!("{RULE_ID}: cannot read allow entries from the loaded config")
+            })
+        })
         .collect::<Result<_>>()?;
     if parsed.iter().all(|options| !options.allow_only_shrinks) {
         return Ok(Vec::new());
     }
     let base_ref = host.allow_shrink_base().context(missing_base())?;
-    let config_path = host
-        .loaded_config_path()
-        .context(unreadable("the loaded config path is missing"))?;
     let document = read_config_at_merge_base(host.root(), config_path, base_ref)
         .with_context(|| unreadable(&config_path.display().to_string()))?;
-    let base_options = enabled_rule_options(&document, RULE_ID)?;
-    let source = fs::read_to_string(config_path).unwrap_or_default();
+    let base_options = enabled_rule_options(&document, config_path, RULE_ID)?;
     let file = relative_slash_path(host.root(), config_path);
     let mut findings = Vec::new();
     for (index, options) in parsed.into_iter().enumerate() {

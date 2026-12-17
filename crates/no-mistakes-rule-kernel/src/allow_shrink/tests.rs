@@ -1,5 +1,6 @@
-use super::{numeric_allow_shrink_violations, AllowShrinkViolation};
+use super::{enabled_rule_options, numeric_allow_shrink_violations, AllowShrinkViolation};
 use std::collections::BTreeMap;
+use std::path::Path;
 
 fn map(entries: &[(&str, Option<u64>)]) -> BTreeMap<String, Option<u64>> {
     entries
@@ -55,6 +56,36 @@ fn an_exemption_is_above_a_numeric_ceiling() {
         &violations[1],
         AllowShrinkViolation::NewAboveDefault { to: None, .. }
     ));
+}
+
+#[test]
+fn commented_jsonc_keeps_enabled_applications_in_document_order() {
+    let document = r#"{
+      // timeout policy
+      "rules": [
+        {"rule": "other", "options": {"maxMinutes": 1}},
+        {
+          "rule": "github-actions-job-timeouts",
+          "enabled": false,
+          "options": {"maxMinutes": 30}
+        },
+        {
+          "rule": "github-actions-job-timeouts",
+          "options": {"allowOnlyShrinks": true, "maxMinutes": 10,}
+        }
+      ]
+    }"#;
+    let options = enabled_rule_options(
+        document,
+        Path::new(".no-mistakes.jsonc"),
+        "github-actions-job-timeouts",
+    )
+    .unwrap();
+    assert_eq!(options.len(), 1);
+    assert_eq!(
+        options[0]["allowOnlyShrinks"],
+        serde_yaml::Value::Bool(true)
+    );
 }
 
 #[test]

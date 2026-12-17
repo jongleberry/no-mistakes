@@ -69,6 +69,14 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
         ("tracked.txt", "tracked.txt"),
         ("head-raised.yml", ".no-mistakes.yml"),
     ]);
+    let shifted = repo(&[
+        ("base-shifted.yml", ".no-mistakes.yml"),
+        ("head-shifted.yml", ".no-mistakes.yml"),
+    ]);
+    let commented = repo(&[
+        ("base-commented.jsonc", ".no-mistakes.jsonc"),
+        ("head-commented.jsonc", ".no-mistakes.jsonc"),
+    ]);
     assert_saved_fixture_with_env_and_args(
         "github_actions_job_timeouts_allow_shrink",
         &[
@@ -92,6 +100,16 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
                 "unreadable_base",
                 missing_file.path().to_path_buf(),
                 config(&missing_file),
+            ),
+            (
+                "untargeted_predecessor",
+                shifted.path().to_path_buf(),
+                config(&shifted),
+            ),
+            (
+                "commented_jsonc",
+                commented.path().to_path_buf(),
+                commented.path().join(".no-mistakes.jsonc"),
             ),
         ],
         &[],

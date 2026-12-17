@@ -25,6 +25,7 @@ test-instrumentation = []
 
 [dependencies]
 anyhow = "1"
+jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 clap = { version = "4", features = ["derive"], optional = true }
 dashmap = "6.2.1"
 globset = "0.4"

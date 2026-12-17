@@ -77,8 +77,11 @@ scanned files are findings.
 `allowOnlyShrinks` defaults to `false`. Set it with `maxMinutes` and pass
 `check --base <ref>` (or `check({ base })`) to compare this application's
 `allow` list with the same rule application in the loaded config file at the
-merge base of that ref and HEAD. Applications match in document order. A
-higher `maxMinutes`, or a number replaced by an exemption, is a finding. A
+merge base of that ref and HEAD. Applications match in document order among
+enabled rows of this rule, including a row with no scope or project target.
+YAML, JSON, and JSONC (comments and trailing commas) parse the same way as
+config load. A higher `maxMinutes`, or a number replaced by an exemption, is a
+finding. A
 new entry above `maxMinutes`, including a new exemption, is a finding. A new
 entry at or below `maxMinutes` passes. Lowering or removing an entry passes.
 The finding names the job key and says to lower the limit or justify the

@@ -1,6 +1,8 @@
 use anyhow::{Context, Result};
+use jsonc_parser::ParseOptions;
 use serde::Deserialize;
 use serde_yaml::Value;
+use std::path::Path;
 
 #[derive(Deserialize)]
 struct Document {
@@ -26,14 +28,49 @@ fn enabled() -> bool {
 ///
 /// A document that parses and has no matching rule returns an empty list.
 /// A document that cannot be parsed is an error: the caller must not treat
-/// that as an empty allow list.
-pub fn enabled_rule_options(document: &str, rule_id: &str) -> Result<Vec<Value>> {
-    let parsed: Document = serde_yaml::from_str(document)
-        .with_context(|| format!("parse config while comparing allow lists for {rule_id}"))?;
+/// that as an empty allow list. `path` selects the same formats as config
+/// load: YAML, JSON, and JSONC (comments and trailing commas).
+pub fn enabled_rule_options(document: &str, path: &Path, rule_id: &str) -> Result<Vec<Value>> {
+    let parsed = parse_document(document, path).with_context(|| {
+        format!(
+            "parse config while comparing allow lists for {rule_id} ({})",
+            path.display()
+        )
+    })?;
     Ok(parsed
         .rules
         .into_iter()
         .filter(|rule| rule.enabled && rule.rule == rule_id)
         .map(|rule| rule.options)
         .collect())
+}
+
+fn parse_document(document: &str, path: &Path) -> Result<Document> {
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let value = match extension {
+        Some("json") => serde_yaml::to_value(serde_json::from_str::<serde_json::Value>(document)?)?,
+        Some("jsonc") => {
+            let value: serde_json::Value =
+                jsonc_parser::parse_to_serde_value(document, &jsonc_options())?;
+            serde_yaml::to_value(value)?
+        }
+        _ => return Ok(serde_yaml::from_str(document)?),
+    };
+    Ok(serde_yaml::from_value(value)?)
+}
+
+fn jsonc_options() -> ParseOptions {
+    // Same strict subset as `no_mistakes::config::jsonc_parse_options`.
+    ParseOptions {
+        allow_comments: true,
+        allow_loose_object_property_names: false,
+        allow_trailing_commas: true,
+        allow_missing_commas: false,
+        allow_single_quoted_strings: false,
+        allow_hexadecimal_numbers: false,
+        allow_unary_plus_numbers: false,
+        allow_bare_decimal_point_numbers: false,
+        allow_extended_string_escapes: false,
+        allow_non_finite_numbers: false,
+    }
 }

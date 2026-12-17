@@ -219,7 +219,8 @@ The default effort is `max`, preserving current analysis.
 
 `--base <ref>` is the merge-base ref for shrink-only allow lists. A rule that
 sets `allowOnlyShrinks` compares its `allow` entries with the loaded config
-file at the merge base of that ref and HEAD. An entry raised above its base
+file at the merge base of that ref and HEAD. YAML, JSON, and JSONC configs
+parse the same way as config load. An entry raised above its base
 cap, and a new entry above the rule's `maxMinutes`, are findings. Lowering or
 removing an entry passes. Omitting `--base`, or a base whose config cannot be
 read, fails the run with exit code 2 and empty stdout. The same `base` field

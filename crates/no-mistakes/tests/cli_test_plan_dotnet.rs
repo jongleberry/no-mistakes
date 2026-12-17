@@ -2,6 +2,8 @@ use crate::common;
 use crate::saved_fixture;
 #[path = "cli_test_plan_dotnet/compile_items.rs"]
 mod compile_items;
+#[path = "cli_test_plan_dotnet/duplicate_imports.rs"]
+mod duplicate_imports;
 #[path = "cli_test_plan_dotnet/class_filters.rs"]
 mod class_filters;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]

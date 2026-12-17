@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Import Project="../props/Position.props" Condition="'$(Configuration)' == 'Debug'" />
+  <ItemGroup><Compile Include="../linked/SuiteTests.cs" /></ItemGroup>
+  <PropertyGroup><ImportDirectoryBuildTargets>true</ImportDirectoryBuildTargets></PropertyGroup>
+  <Import Project="../props/Position.props" />
+</Project>

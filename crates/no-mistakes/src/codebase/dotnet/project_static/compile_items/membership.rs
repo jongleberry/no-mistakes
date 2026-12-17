@@ -3,7 +3,7 @@ use super::{attribute, compile_patterns, BTreeSet, Items, Node, Path, PathBuf};
 use no_mistakes_invocation::platform::path::is_windows_host;
 use no_mistakes_invocation::RepoPath;
 impl Items<'_> {
-    pub(super) fn compile(&mut self, item: Node<'_, '_>, uncertain: bool) {
+    pub(super) fn compile(&mut self, item: Node<'_, '_>, uncertainty: u8) {
         let directory = self.directory;
         let inventory = self.inventory;
         // XML decoding must precede MSBuild list splitting. For example,
@@ -36,28 +36,27 @@ impl Items<'_> {
             );
         }
         let added = paths("Include").filter(|file| !excluded.contains(file));
-        if uncertain {
-            self.possible(added);
-            for path in paths("Remove") {
-                if self.files.contains(&path) {
-                    if !self.metadata.speculative.contains(&path) {
-                        self.metadata.uncertain_removed.insert(path.clone());
-                    }
-                    self.metadata.speculative.insert(path);
-                }
-            }
-        } else {
+        if uncertainty == 0 {
             for path in added {
                 self.metadata.speculative.remove(&path);
                 self.metadata.widened.remove(&path);
                 self.metadata.uncertain_removed.remove(&path);
                 self.files.insert(path);
             }
-            for path in paths("Remove") {
+        } else {
+            self.possible(added);
+        }
+        for path in paths("Remove") {
+            if uncertainty == 0 {
                 self.metadata.speculative.remove(&path);
                 self.metadata.widened.remove(&path);
                 self.metadata.uncertain_removed.remove(&path);
                 self.files.remove(&path);
+            } else if self.files.contains(&path) {
+                if !self.metadata.speculative.contains(&path) {
+                    self.metadata.uncertain_removed.insert(path.clone());
+                }
+                self.metadata.speculative.insert(path);
             }
         }
     }

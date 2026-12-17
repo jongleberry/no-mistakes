@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup><ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets></PropertyGroup>
+  <ItemGroup><Compile Remove="../linked/SuiteTests.cs" /></ItemGroup>
+  <Import Project="Nested.props" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Nested.props" />
+</Project>

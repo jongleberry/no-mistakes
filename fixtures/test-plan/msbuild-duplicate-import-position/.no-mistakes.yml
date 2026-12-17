@@ -1,0 +1,6 @@
+tests:
+  dotnet:
+    projects:
+      owner:
+        project: z/Tests.csproj
+        test: true

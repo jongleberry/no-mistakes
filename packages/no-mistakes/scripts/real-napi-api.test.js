@@ -18,11 +18,11 @@ const selectorGroupingFixtureRoot = join(
   "test-plan",
   "test-runner-selector-grouping",
 );
-const nativeClassFiltersFixtureRoot = join(
+const dotnetLinkedFiltersFixtureRoot = join(
   repositoryRoot,
   "fixtures",
   "test-plan",
-  "native-class-filters",
+  "dotnet-linked-filters",
 );
 const pathsPrecedenceFixtureRoot = join(repositoryRoot, "fixtures", "tsconfig", "paths-precedence");
 const boundedImportClosureFixtureRoot = join(
@@ -229,19 +229,19 @@ test(
 );
 
 test(
-  "compiled dotnet test plans keep linked target filter budgets independent",
+  "compiled dotnet test plans narrow linked target filters independently",
   { skip: !compiledAddonPath, timeout: 20_000 },
   async () => {
     const options = {
-      root: nativeClassFiltersFixtureRoot,
+      root: dotnetLinkedFiltersFixtureRoot,
       framework: "dotnet",
       environment: "all",
-      changedFiles: ["managed/East.cs", "managed/West.cs", "managed/North.cs"],
+      changedFiles: ["managed/East.cs", "managed/North.cs"],
     };
     const api = require("../index.js");
     const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") || "PATH";
     const previousPath = process.env[pathKey];
-    process.env[pathKey] = nativeClassFiltersFixtureRoot;
+    process.env[pathKey] = dotnetLinkedFiltersFixtureRoot;
     try {
       const batched = await api.analyzeProject({
         root: options.root,
@@ -257,13 +257,18 @@ test(
 
       const plan = batched.reports[0].result;
       const east = plan.selectedTests.find((test) => test.testFile === "managed/East.cs");
-      assert.equal(east.fullSuite, true);
-      assert.equal(east.fullSuiteReason, "VSTest filter exceeds the command budget");
+      assert.equal(east.fullSuite, false);
+      assert.equal(east.targets.length, 2);
+      const checks = east.targets.find((target) => target.config === "managed/Checks.csproj");
       const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
+      assert.ok(checks.runnerArgs.includes("--filter"));
       assert.ok(linked.runnerArgs.includes("--filter"));
+      assert.ok(checks.runnerArgs.join(" ").includes("EastRegionalAlphaScenario"));
+      assert.ok(!checks.runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
       const north = plan.selectedTests.find((test) => test.testFile === "managed/North.cs");
       assert.equal(north.fullSuite, false);
       assert.ok(north.targets[0].runnerArgs.includes("--filter"));
+      assert.ok(north.targets[0].runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
     } finally {
       if (previousPath === undefined) delete process.env[pathKey];
       else process.env[pathKey] = previousPath;

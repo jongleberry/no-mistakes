@@ -11,6 +11,9 @@ tests:
         project: ownership/z/Checks.csproj
         test: true
         include: ["ownership/z/Scenarios.cs"]
+      owner-guess:
+        project: ownership/OwnerGuess.csproj
+        test: false
       library:
         project: ownership/a/Library.csproj
         test: false

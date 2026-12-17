@@ -7,12 +7,12 @@ mod csharp_strip;
 mod dependency_diff;
 mod dependency_fingerprint;
 mod project;
+mod project_index;
 mod project_items;
 mod project_static;
 mod types;
 
 use rayon::prelude::*;
-use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::{central_ancestor_files, central_package_imports};
@@ -23,6 +23,7 @@ pub(crate) use dependency_diff::{
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
 use project::parse_project;
+use project_index::project_index;
 pub(crate) use types::{DotnetConfigProject, DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
 
 pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
@@ -146,24 +147,6 @@ fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
             .insert(file.path.clone());
     }
     facts.files.insert(file.path.clone(), file);
-}
-
-fn project_index(projects: &BTreeMap<PathBuf, DotnetProjectFacts>) -> HashMap<PathBuf, PathBuf> {
-    let mut index = HashMap::new();
-    for project in projects.values() {
-        for file in &project.compile_files {
-            // Keep all possible owners for discovery in files_by_project,
-            // but never displace a confirmed scope for reference resolution.
-            if project.speculative_files.contains(file) {
-                index
-                    .entry(file.clone())
-                    .or_insert_with(|| project.project_path.clone());
-            } else {
-                index.insert(file.clone(), project.project_path.clone());
-            }
-        }
-    }
-    index
 }
 
 pub(super) fn normalize_path(path: &Path) -> PathBuf {

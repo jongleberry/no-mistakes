@@ -29,7 +29,7 @@ impl Items<'_> {
                 self.metadata.unresolved_includes.insert(part.to_string());
                 candidates.extend(dynamic_candidates(directory, part, inventory));
             }
-            self.possible(
+            self.possible_widened(
                 candidates
                     .into_iter()
                     .filter(|file| !excluded.contains(file)),
@@ -49,11 +49,13 @@ impl Items<'_> {
         } else {
             for path in added {
                 self.metadata.speculative.remove(&path);
+                self.metadata.widened.remove(&path);
                 self.metadata.uncertain_removed.remove(&path);
                 self.files.insert(path);
             }
             for path in paths("Remove") {
                 self.metadata.speculative.remove(&path);
+                self.metadata.widened.remove(&path);
                 self.metadata.uncertain_removed.remove(&path);
                 self.files.remove(&path);
             }
@@ -63,7 +65,17 @@ impl Items<'_> {
     pub(super) fn possible(&mut self, paths: impl IntoIterator<Item = PathBuf>) {
         for path in paths {
             if self.files.insert(path.clone()) {
-                self.metadata.speculative.insert(path);
+                self.metadata.speculative.insert(path.clone());
+            }
+            self.metadata.widened.remove(&path);
+        }
+    }
+
+    pub(super) fn possible_widened(&mut self, paths: impl IntoIterator<Item = PathBuf>) {
+        for path in paths {
+            if self.files.insert(path.clone()) {
+                self.metadata.speculative.insert(path.clone());
+                self.metadata.widened.insert(path);
             }
         }
     }

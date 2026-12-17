@@ -46,7 +46,8 @@ while complete earlier items can still identify linked tests, even inside an
 unclosed item group.
 A removal cannot rule out a test when the unreadable suffix may restore it.
 A possible owner cannot replace a confirmed project when resolving helper
-references.
+references. A literal conditional member likewise outranks a candidate added
+only by widening an unresolved expression or malformed import.
 
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.

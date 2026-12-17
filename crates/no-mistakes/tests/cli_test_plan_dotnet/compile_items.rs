@@ -295,18 +295,22 @@ fn unresolved_prefixed_include_keeps_possible_semicolon_tail_tests() {
 #[test]
 fn uncertain_removed_member_keeps_direct_owner_reference_scope() {
     let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
-    let output = run(&[
-        "tests",
-        "plan",
-        "dotnet",
-        "--root",
-        root.path().to_str().unwrap(),
-        "--changed-file",
-        "ownership/z/Helper.cs",
-        "--direct-test-owner",
-        "--format",
-        "json",
-    ]);
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root.path())
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            "ownership/z/Helper.cs",
+            "--direct-test-owner",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(

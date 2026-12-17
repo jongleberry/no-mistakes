@@ -5,6 +5,7 @@ mod scope;
 #[derive(Default)]
 pub(super) struct Metadata {
     pub(super) speculative: BTreeSet<PathBuf>,
+    pub(super) widened: BTreeSet<PathBuf>,
     pub(super) uncertain_removed: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
     pub(super) unresolved_includes: BTreeSet<String>,
@@ -111,7 +112,7 @@ impl Items<'_> {
         self.props = None;
         self.targets = None;
         // A later import may add an earlier removal back into Compile.
-        self.possible(super::default_compile_files(self.inventory, self.directory));
+        self.possible_widened(super::default_compile_files(self.inventory, self.directory));
     }
 
     fn import(&mut self, path: PathBuf, conditional: bool) {

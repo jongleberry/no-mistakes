@@ -212,4 +212,5 @@ fn missing_import_source_retains_default_candidates() {
 
     assert!(facts.compile_files.contains(&retained));
     assert!(facts.speculative_files.contains(&retained));
+    assert!(facts.widened_compile_files.contains(&retained));
 }

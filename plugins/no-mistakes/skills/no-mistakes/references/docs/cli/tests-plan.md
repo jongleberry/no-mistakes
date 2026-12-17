@@ -547,7 +547,9 @@ prefix stay possible too. Because MSBuild expands the expression before
 splitting at semicolons, project-relative entries after a possible separator
 stay possible too. A wildcard before the expression keeps candidates beneath
 its last static directory. The plan reports the unresolved include as
-`dotnet-incomplete-project`. This can select extra files.
+`dotnet-incomplete-project`. This can select extra files. When several
+projects can own one file, a literal conditional member outranks a candidate
+added only by widening an unresolved expression or malformed import.
 An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional
 branch or a disabled import cannot prove that the file is absent. Successful

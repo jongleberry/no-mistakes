@@ -2056,6 +2056,12 @@ child killed by a signal or watchdog cannot corrupt another process's profile
 file.
 <!-- cspell:ignore profdata profraw -->
 
+The scripts LCOV upload exposes its artifact ID to the patch gate. Once the
+upload succeeds, patch coverage can report even if a later source policy step
+fails. The required policy gate still rejects that failure. A missing upload ID,
+failed download, or missing or empty scripts LCOV report still fails the patch
+gate. The existing jobs and dependencies carry both results.
+
 [`native-lcov.mts`](../../.github/scripts/native-lcov.mts) merges each job's
 raw profile files with `llvm-profdata`, exports LCOV via `llvm-cov`, and
 normalizes `SF:` paths to repo-relative POSIX paths. If an individual `.profraw`

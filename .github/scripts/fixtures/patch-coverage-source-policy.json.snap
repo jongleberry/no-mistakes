@@ -1,0 +1,54 @@
+[
+  {
+    "scenario": "upload fails",
+    "patchInputs": {
+      "status": 1,
+      "stdout": "::error::Patch coverage requires a published GitHub scripts LCOV artifact\n",
+      "stderr": ""
+    },
+    "qualityGate": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "quality-source: failure\n"
+    }
+  },
+  {
+    "scenario": "policy fails after upload",
+    "patchInputs": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "qualityGate": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "quality-source: failure\n"
+    }
+  },
+  {
+    "scenario": "policy succeeds after upload",
+    "patchInputs": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "qualityGate": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  {
+    "scenario": "producer succeeds without an artifact ID",
+    "patchInputs": {
+      "status": 1,
+      "stdout": "::error::Patch coverage requires a published GitHub scripts LCOV artifact\n",
+      "stderr": ""
+    },
+    "qualityGate": {
+      "status": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+]

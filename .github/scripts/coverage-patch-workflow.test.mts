@@ -30,7 +30,9 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     ["false", 1],
     ["", 1],
   ]) {
-    const result = spawnSync("bash", ["-e", "-c", check.run], { env: { INPUTS_READY: ready } });
+    const result = spawnSync("bash", ["-e", "-c", check.run], {
+      env: { INPUTS_READY: ready, SCRIPTS_LCOV_ARTIFACT_ID: "123" },
+    });
     assert.equal(result.status, expected);
   }
   const inputs = check.env.INPUTS_READY;
@@ -45,7 +47,6 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
     patch.steps.find((step) => step.name === "Download JavaScript LCOV").if.includes(jsRequired),
   );
   assert.ok(patch.steps.at(-1).env.JAVASCRIPT_REQUIRED.includes(jsRequired));
-  assert.match(inputs, /needs\.quality-source\.result == 'success'/);
   for (const [job, scope] of [
     ["native-rust-tests", "windows"],
     ["native-rust-tests-macos", "macos"],
@@ -157,6 +158,64 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.match(patch.steps.at(-1).env.MACOS_REQUIRED, /outputs\.macos/);
   assert.equal(gate.name, "Tests with coverage");
   assert.ok(gate.needs.includes("tests"));
+});
+
+test("scripts LCOV publication controls patch inputs independently of source policy", (t) => {
+  const source = jobs["quality-source"];
+  const upload = source.steps.find((step) => step.id === "scripts-lcov-upload");
+  assert.match(upload.uses, /^actions\/upload-artifact@[0-9a-f]{40}$/);
+  assert.equal(upload.with.name, "github-scripts-patch-lcov");
+  assert.equal(upload.with["if-no-files-found"], "error");
+  assert.ok(!upload["continue-on-error"]);
+  assert.equal(
+    expr(source.outputs["scripts-lcov-artifact-id"]),
+    "steps.scripts-lcov-upload.outputs.artifact-id",
+  );
+  const check = patch.steps.find((step) => step.name === "Require patch coverage inputs");
+  assert.doesNotMatch(check.env.INPUTS_READY, /needs\.quality-source\./);
+  assert.equal(
+    expr(check.env.SCRIPTS_LCOV_ARTIFACT_ID),
+    "needs.quality-source.outputs.scripts-lcov-artifact-id",
+  );
+  const download = patch.steps.find((step) => step.name === "Download GitHub scripts LCOV");
+  assert.equal(download.with.name, upload.with.name);
+  assert.ok(!download["continue-on-error"]);
+  assert.match(patch.if, /!cancelled\(\)/);
+
+  const fixture = path.join(import.meta.dirname, "fixtures/patch-coverage-source-policy.json");
+  const scenarios = JSON.parse(fs.readFileSync(fixture, "utf8"));
+  const qualityCheck = jobs.quality.steps.find(
+    (step) => step.name === "Require all component jobs",
+  );
+  const results = scenarios.map(({ scenario, job }) => {
+    const inputCheck = spawnSync("bash", ["-e", "-c", check.run], {
+      encoding: "utf8",
+      env: {
+        INPUTS_READY: "true",
+        SCRIPTS_LCOV_ARTIFACT_ID: job.outputs["scripts-lcov-artifact-id"] ?? "",
+      },
+    });
+    const policyCheck = spawnSync("bash", ["-e", "-c", qualityCheck.run], {
+      encoding: "utf8",
+      env: { ...process.env, RESULTS: JSON.stringify({ "quality-source": job }) },
+    });
+    return {
+      scenario,
+      patchInputs: {
+        status: inputCheck.status,
+        stdout: inputCheck.stdout,
+        stderr: inputCheck.stderr,
+      },
+      qualityGate: {
+        status: policyCheck.status,
+        stdout: policyCheck.stdout,
+        stderr: policyCheck.stderr,
+      },
+    };
+  });
+  t.assert.fileSnapshot(results, fixture + ".snap", {
+    serializers: [(value) => JSON.stringify(value, null, 2) + "\n"],
+  });
 });
 
 test("Rust shard profile artifacts reflect the archive group for scoped PRs", () => {

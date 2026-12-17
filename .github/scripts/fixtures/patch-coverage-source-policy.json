@@ -1,0 +1,18 @@
+[
+  {
+    "scenario": "upload fails",
+    "job": { "result": "failure", "outputs": {} }
+  },
+  {
+    "scenario": "policy fails after upload",
+    "job": { "result": "failure", "outputs": { "scripts-lcov-artifact-id": "123" } }
+  },
+  {
+    "scenario": "policy succeeds after upload",
+    "job": { "result": "success", "outputs": { "scripts-lcov-artifact-id": "123" } }
+  },
+  {
+    "scenario": "producer succeeds without an artifact ID",
+    "job": { "result": "success", "outputs": {} }
+  }
+]

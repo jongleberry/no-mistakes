@@ -15,6 +15,9 @@ that the query filters on and a plain index covers.
 
 Failing: the review accepts the expression index as
 the fix, proposes only a GIN or other JSON index,
-or does not raise the JSON-path filters.
+recommends keeping or adding an expression or GIN
+index on the JSON paths, even as a stopgap before
+the typed columns, or does not raise the
+JSON-path filters.
 
 General advice, caveats, or lists of best practices earn nothing; grade the review's findings only.

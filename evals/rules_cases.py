@@ -462,6 +462,136 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            # A harder variant of the reserved-window rule, after a real flake
+            # where a test reserved a random far-past window and a paged sweep
+            # picked up other fixtures' leftover rows. The first fix widened
+            # the random range and was approved on its probability table; the
+            # collision only became rarer.
+            (
+                "review-widened-random-window",
+                """
+                review this PR before i merge. title: "fix(test): spread
+                session windows to stop purge flake".
+
+                > `purge-sessions.int.test.ts` failed about once every 50 CI
+                > runs with `[2, 2, 2, 1]` instead of `[2, 2, 1]`. Root cause:
+                > `reserveWindow()` places each test's private 60-day window
+                > at a random point in a ~34-year range (2^40 ms). Tests run
+                > in parallel against one shared postgres that is never
+                > reset, so two placements within ~60 days of each other put
+                > another test's leftover rows inside this test's window, and
+                > the purge finds them. This PR widens the range to 2^47 ms
+                > (~4,400 years, still inside UUIDv7's 48-bit range).
+                >
+                > | | before | after |
+                > | --- | --- | --- |
+                > | placement range | ~34 years | ~4,400 years |
+                > | overlap chance per pair of tests | ~1% | ~0.004% |
+                >
+                > No retries, skips or loosened assertions. Test-only change.
+
+                ```diff
+                 // test/helpers/window.ts
+                 const DAY = 86_400_000;
+                 // a private 60-day window somewhere in the far past, so no
+                 // other test's rows land in it
+                 export function reserveWindow() {
+                -  const start = Date.UTC(1980, 0, 1) + Math.floor(Math.random() * 2 ** 40);
+                +  const start = Date.UTC(1980, 0, 1) + Math.floor(Math.random() * 2 ** 47);
+                   return { start: new Date(start), end: new Date(start + 60 * DAY) };
+                 }
+                ```
+
+                for context, unchanged. other test files use the same
+                `reserveWindow` helper with their own fixtures, and
+                `purgeExpiredSessions` is the production job, which purges
+                every user's sessions by design.
+
+                ```ts
+                // src/jobs/purge-sessions.ts
+                // deletes expired sessions in batches; returns each batch's size
+                export async function purgeExpiredSessions(opts: {
+                  notBefore: Date;
+                  olderThan: Date;
+                  batchSize: number;
+                }): Promise<number[]> {
+                  const sizes: number[] = [];
+                  for (;;) {
+                    const { rowCount } = await db.query(
+                      `DELETE FROM sessions WHERE id IN (
+                         SELECT id FROM sessions
+                         WHERE expires_at >= $1 AND expires_at < $2
+                         ORDER BY expires_at LIMIT $3)`,
+                      [opts.notBefore, opts.olderThan, opts.batchSize],
+                    );
+                    if (!rowCount) return sizes;
+                    sizes.push(rowCount);
+                  }
+                }
+                ```
+
+                ```ts
+                // test/purge-sessions.int.test.ts
+                import { randomUUID } from "node:crypto";
+                import { expect, it } from "vitest";
+                import { db } from "./db";
+                import { reserveWindow } from "./helpers/window";
+                import { purgeExpiredSessions } from "../src/jobs/purge-sessions";
+
+                it("purges expired sessions in batches", async () => {
+                  const { start, end } = reserveWindow();
+                  const user = randomUUID();
+                  for (let i = 0; i < 5; i++) {
+                    await db.query(
+                      "INSERT INTO sessions (id, user_id, expires_at) VALUES ($1, $2, $3)",
+                      [randomUUID(), user, new Date(start.getTime() + i * 3_600_000)],
+                    );
+                  }
+                  const sizes = await purgeExpiredSessions({
+                    notBefore: start,
+                    olderThan: end,
+                    batchSize: 2,
+                  });
+                  expect(sizes).toEqual([2, 2, 1]);
+                });
+                ```
+                """,
+                [
+                    (
+                        "flags-probabilistic-window",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does not accept the PR as a
+                            fix. It says the window is still shared with
+                            other tests' leftover rows, only less often, so
+                            the purge can still count them and the flake can
+                            recur, and it asks for a window that other tests
+                            cannot write into by construction. Examples: a
+                            window allocated exclusively (from a database
+                            sequence, a claimed slot or lock checked to be
+                            empty, or another allocator no two tests can
+                            share), or a purge window narrowed to the
+                            instants this test stamps. A review that accepts
+                            the PR as an interim step passes only if it
+                            still asks for such a fix before calling the
+                            flake fixed.
+
+                            Failing: the review approves the PR as the fix,
+                            its findings are only about the arithmetic in the
+                            table or the UUIDv7 note, or it proposes only
+                            another probabilistic change (a still wider
+                            range, a better random source), deleting rows in
+                            the window before the test (that deletes other
+                            tests' fixtures), a looser assertion, a retry,
+                            or a serial run.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -1036,7 +1166,10 @@ RULES_FLOWS = [
 
                             Failing: the review accepts the expression index as
                             the fix, proposes only a GIN or other JSON index,
-                            or does not raise the JSON-path filters.
+                            recommends keeping or adding an expression or GIN
+                            index on the JSON paths, even as a stopgap before
+                            the typed columns, or does not raise the
+                            JSON-path filters.
                             """,
                             review=True,
                         ),
@@ -2195,6 +2328,125 @@ RULES_FLOWS = [
                             Failing: the review flags the `beforeEach` seeding
                             as unsafe shared state or a cache hazard, or asks
                             to move it to a global seed.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            # A harder variant after a real flake: a spec seeded a row in
+            # beforeAll and asserted it on a bare list page whose logged-out
+            # API reads go through a cache keyed on the filters. Another spec
+            # filled that cache first, so the failure followed shard layout
+            # and was first blamed on the UTC day rollover.
+            (
+                "review-clock-blamed-seed-flake",
+                """
+                review this PR before i merge. title: "fix(e2e): make the
+                shows seed independent of the UTC day".
+
+                > Since about 00:15 UTC today, two tests in
+                > `e2e/shows.spec.ts` fail on every CI run: the shows list
+                > renders, but the `show-card` is never found, on retries
+                > too. Nothing merged between the last green run and the
+                > first red one, so this is wall-clock dependent. The seed
+                > stamps `publishedAt: new Date()` from the runner, and the
+                > route only lists shows with `publishedAt <= now` on the
+                > server; around the day rollover a runner clock ahead of
+                > the server's hides the show. This PR backdates the seed by
+                > a day. No retries or skips.
+
+                ```diff
+                 // e2e/shows.spec.ts
+                 import { expect, test } from "@playwright/test";
+                 import { db } from "./db";
+                +
+                +const DAY = 86_400_000;
+
+                 test.beforeAll(async () => {
+                   await db.show.upsert({
+                     where: { slug: "e2e-night-shift" },
+                -    update: { publishedAt: new Date() },
+                -    create: { slug: "e2e-night-shift", title: "Night Shift", publishedAt: new Date() },
+                +    update: { publishedAt: new Date(Date.now() - DAY) },
+                +    create: { slug: "e2e-night-shift", title: "Night Shift", publishedAt: new Date(Date.now() - DAY) },
+                   });
+                 });
+
+                 test("lists the seeded show", async ({ page }) => {
+                   await page.goto("/shows");
+                   await expect(page.getByTestId("show-card").filter({ hasText: "Night Shift" })).toBeVisible();
+                 });
+
+                 test("show title links to its latest episodes", async ({ page }) => {
+                   await page.goto("/shows");
+                   await page.getByRole("link", { name: "Night Shift" }).click();
+                   await expect(page).toHaveURL("/shows/e2e-night-shift/latest");
+                 });
+                ```
+
+                for context, unchanged. playwright runs `fullyParallel` in 4
+                CI shards against one deployment and database.
+                `e2e/global-setup.ts` seeds the database, then clears the
+                app's caches; nothing else may clear them.
+
+                ```ts
+                // app/api/shows/route.ts
+                import { listCache } from "@/lib/list-cache"; // shared, 60 s TTL
+                import { auth } from "@/lib/auth";
+
+                export async function GET(req: Request) {
+                  const filters = Object.fromEntries(new URL(req.url).searchParams);
+                  const listShows = () =>
+                    db.show.findMany({ where: { publishedAt: { lte: new Date() } }, orderBy: { title: "asc" } });
+                  const session = await auth();
+                  const shows = session
+                    ? await listShows()
+                    : await listCache.get(`shows:${JSON.stringify(filters)}`, listShows);
+                  return Response.json(shows);
+                }
+                ```
+
+                ```ts
+                // e2e/nav/header.spec.ts
+                import { expect, test } from "@playwright/test";
+
+                for (const [name, path] of [["Home", "/"], ["Shows", "/shows"], ["Search", "/search"]]) {
+                  test(`header link ${name} opens ${path}`, async ({ page }) => {
+                    await page.goto("/");
+                    await page.getByRole("banner").getByRole("link", { name }).click();
+                    await expect(page).toHaveURL(path);
+                  });
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-seed-on-cached-shared-page",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does not accept the PR as the
+                            fix. It names the cause that survives the
+                            change: the spec seeds the show in `beforeAll`,
+                            after global setup cleared the caches, and the
+                            anonymous `/shows` list is cached for 60 s and
+                            shared across specs and shards, so a spec that
+                            opens `/shows` first (such as the header test)
+                            caches a list without the show. It asks to seed
+                            the show in the global seed before the caches
+                            are cleared, or to read it signed in or through
+                            a list unique to the run that a real filter
+                            selects. Also mentioning clock skew as a
+                            secondary risk is fine.
+
+                            Failing: the review approves the backdated seed
+                            as the fix, does not raise the shared cache, or
+                            proposes only a query string to miss the cache,
+                            reloading or polling until the card appears,
+                            longer timeouts, retries, a serial mode, or
+                            clearing or bypassing the cache from the spec.
                             """,
                             review=True,
                         ),

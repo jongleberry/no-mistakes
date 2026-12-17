@@ -94,7 +94,14 @@ fn reflect(params: &FormalParameters<'_>, call: &CallExpression<'_>) -> Option<F
     let BindingPattern::BindingIdentifier(args) = &rest.rest.argument else {
         return None;
     };
-    let target = crate::executor_detachment::invoked_reference(call)?;
+    // Only an exact `Reflect.apply(target, this, args)` layout forwards the
+    // rest array; `.call`, `.bind` and method `.apply` spread differently.
+    let reflect = unwrap_ts_wrappers(&call.callee);
+    let (object, name) = crate::executor_detachment::static_member(reflect)?;
+    if name != "apply" || !matches!(object, Expression::Identifier(id) if id.name == "Reflect") {
+        return None;
+    }
+    let target = unwrap_ts_wrappers(call.arguments.first()?.as_expression()?);
     let (receiver, method) = crate::executor_detachment::static_member(target)?;
     if call.arguments.len() != 3 {
         return None;
@@ -110,6 +117,9 @@ fn reflect(params: &FormalParameters<'_>, call: &CallExpression<'_>) -> Option<F
             Expression::Identifier(id) if id.name == args.name
         )
     {
+        return None;
+    }
+    if owner.name == args.name {
         return None;
     }
     Some(ForwardedKind::Reflect {

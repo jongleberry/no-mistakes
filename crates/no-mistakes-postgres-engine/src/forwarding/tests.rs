@@ -91,6 +91,10 @@ fn reflect_forwarding_requires_exact_reflect_apply_shape() {
         "function reflectForward(...args) { return Reflect.apply(client.query, client, arguments); }",
         "function reflectForward(...args) { return Reflect.apply(client.query, client, args, null); }",
         "function reflectForward(args) { return Reflect.apply(client.query, client, args); }",
+        "function reflectForward(...args) { return client.query.call(client, client, args); }",
+        "function reflectForward(...args) { return client.query.apply(client, args); }",
+        "function reflectForward(...args) { return client.query.bind(client, args); }",
+        "function reflectForward(...client) { return Reflect.apply(client.query, client, client); }",
     ] {
         assert!(summaries(source).functions.is_empty(), "{source}");
     }

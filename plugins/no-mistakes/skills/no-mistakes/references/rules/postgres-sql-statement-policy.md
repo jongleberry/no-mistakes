@@ -637,8 +637,10 @@ id is missing from the union is a finding. Two markers on one shared
 statement, such as conditional prefixes around the same SQL, are separate
 findings. No `<id>.json` file is required. When token positions were
 rewritten, the check reports the marker as unanalyzable instead of accepting
-or rejecting it. With `--include-sql-verdicts`, that unproven marker abstains
-instead of counting as a proven violation.
+or rejecting it. With `--include-sql-verdicts`, that uncertainty abstains
+only when a manifest applies to the query's shape and no saved-plan check
+is a definite violation. A missing `embeddedScenarios` artifact stays a
+violation. A shape the manifest does not cover stays proven-clear.
 
 `scenarioManifests` requires configured executors, same as
 `embeddedScenarios`. An empty list, an absolute path, a non-identifier

@@ -66,8 +66,7 @@ pub(super) fn scan(
                 &rel,
                 plan,
             )
-            .into_iter()
-            .next()
+            .check
         };
         crate::codebase::postgres::record_sql_policy_verdicts(
             crate::codebase::postgres::SqlPolicyVerdictContext {
@@ -100,6 +99,7 @@ pub(super) fn scan(
                     &rel,
                     query,
                 )
+                .findings
                 .into_iter()
                 .enumerate()
                 {
@@ -127,6 +127,11 @@ pub(super) fn scan(
     Ok(findings)
 }
 
+struct PlanEvidenceReport {
+    findings: Vec<no_mistakes_rule_kernel::finding::RuleFinding>,
+    check: evaluator::PlanEvidenceCheck,
+}
+
 fn plan_evidence_findings(
     policy: &evaluator::CompiledOptions,
     directory: Option<&std::path::Path>,
@@ -134,8 +139,9 @@ fn plan_evidence_findings(
     sources: &SourceStore,
     file: &str,
     plan: &no_mistakes_postgres_sql::statement_facts::SqlPlanQuery,
-) -> Vec<no_mistakes_rule_kernel::finding::RuleFinding> {
+) -> PlanEvidenceReport {
     let mut findings = Vec::new();
+    let mut scenario_violation = false;
     if let Some(options) = policy.plan_evidence.as_ref().filter(|o| o.has_scenarios()) {
         if let Some(finding) = options.finding(
             directory,
@@ -148,8 +154,10 @@ fn plan_evidence_findings(
             &plan.key,
         ) {
             findings.push(finding);
+            scenario_violation = true;
         }
     }
+    let mut manifest_finding = false;
     if let Some(finding) = policy
         .plan_evidence
         .as_ref()
@@ -158,6 +166,14 @@ fn plan_evidence_findings(
         .and_then(|(options, allowed)| options.manifest_finding(allowed, file, plan))
     {
         findings.push(finding);
+        manifest_finding = true;
     }
-    findings
+    PlanEvidenceReport {
+        findings,
+        check: evaluator::classify_plan_evidence(
+            scenario_violation,
+            manifest_finding,
+            plan.marker_unproven,
+        ),
+    }
 }

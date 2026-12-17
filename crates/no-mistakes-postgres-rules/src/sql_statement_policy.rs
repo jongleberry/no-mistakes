@@ -16,7 +16,7 @@ mod verdicts;
 
 pub use compile::compile_with_scope;
 pub use scan::{schema_findings, statement_findings, unanalyzable};
-pub use verdicts::{checks, judge};
+pub use verdicts::{checks, classify_plan_evidence, judge, PlanEvidenceCheck};
 
 pub const RULE_ID: &str = "postgres-sql-statement-policy";
 

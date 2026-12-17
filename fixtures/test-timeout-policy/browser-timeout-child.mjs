@@ -1,4 +1,4 @@
-import { recordBrowserChildDiagnostics } from "./browser-child-diagnostics.mjs";
+import { recordBrowserChildDiagnostics } from "../../tests/js/browser-child-diagnostics.mjs";
 import { browserChildContainment } from "./browser-child-containment.mjs";
 import { fixtureTemplate } from "./fixture-source.mjs";
 import {
@@ -60,7 +60,7 @@ export async function browserFixture(
     const plugin = fileURLToPath(
       new URL("../../packages/no-mistakes/test-timeout-policy/plugin.mjs", import.meta.url),
     );
-    const lifecycleProbe = fileURLToPath(new URL("./browser-lifecycle-probe.mjs", import.meta.url));
+    const lifecycleProbe = fileURLToPath(new URL("../../tests/js/browser-lifecycle-probe.mjs", import.meta.url));
     await writeFile(
       join(directory, "vitest.config.mjs"),
       fixtureTemplate("browser-timeout-child-template-2.txt", [

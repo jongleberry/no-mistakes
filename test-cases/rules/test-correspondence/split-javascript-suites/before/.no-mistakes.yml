@@ -1,0 +1,7 @@
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["ci/**", "tests/js/**"]
+    options:
+      language: typescript
+      direction: test-to-source

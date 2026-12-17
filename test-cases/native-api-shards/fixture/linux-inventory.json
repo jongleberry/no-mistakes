@@ -96,6 +96,14 @@
     "name": "compiled synthetic case 10 (1)"
   },
   {
+    "file": "tests/js/compiled-api-environment.test.js",
+    "name": "compiled environment synthetic case"
+  },
+  {
+    "file": "packages/no-mistakes/scripts/workflow-secret-inventory-api.test.js",
+    "name": "compiled workflow secret inventory synthetic case"
+  },
+  {
     "file": "tests/js/compiled-api-runtime.test.js",
     "name": "compiled synthetic case 11 (0)"
   },

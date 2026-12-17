@@ -93,7 +93,10 @@ test("hosted-check CLI entrypoints, summarize, build, and measure cover native e
       path.join(fixture, "node_modules/no-mistakes/package.json"),
       JSON.stringify({ name: "no-mistakes", version: "0.1.0", main: "index.js" }),
     );
-    writeFileSync(path.join(fixture, "node_modules/no-mistakes/index.js"), "module.exports = {};\n");
+    writeFileSync(
+      path.join(fixture, "node_modules/no-mistakes/index.js"),
+      "module.exports = {};\n",
+    );
     writeFileSync(
       path.join(
         fixture,
@@ -187,7 +190,14 @@ test("hosted-check CLI entrypoints, summarize, build, and measure cover native e
       process.env.PATH = prevPath;
     }
     assert.ok(
-      readFileSync(path.join(out, "candidate.sample.json"), "utf8").includes('"variant": "candidate"'),
+      readFileSync(path.join(out, "candidate.sample.json"), "utf8").includes(
+        '"variant": "candidate"',
+      ),
     );
   }
+});
+
+test("measurement scopes leftover process cleanup to the consumer fixture", () => {
+  const source = readFileSync(path.join(import.meta.dirname, "hosted-check.mts"), "utf8");
+  assert.match(source, /fixturePath: fixture/);
 });

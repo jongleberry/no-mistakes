@@ -1,0 +1,68 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "after": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ci/other.test.mts",
+          "line": 1,
+          "message": "ci/other.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import assert from \"node:assert/strict\";",
+          "target": "ci/other.mts"
+        },
+        {
+          "file": "tests/js/orphan.test.js",
+          "line": 1,
+          "message": "tests/js/orphan.test.js: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "const assert = require(\"node:assert/strict\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "before": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ci/other.test.mts",
+          "line": 1,
+          "message": "ci/other.test.mts: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "import assert from \"node:assert/strict\";",
+          "target": "ci/other.mts"
+        },
+        {
+          "file": "tests/js/diagnostics.test.js",
+          "line": 1,
+          "message": "tests/js/diagnostics.test.js: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "const assert = require(\"node:assert/strict\");"
+        },
+        {
+          "file": "tests/js/orphan.test.js",
+          "line": 1,
+          "message": "tests/js/orphan.test.js: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "const assert = require(\"node:assert/strict\");"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -49,6 +49,8 @@ test("runs when timeout-policy sources, entrypoints, or the workflow change", ()
     "packages/no-mistakes/test-timeout-policy/browser-route.test.mjs",
     "packages/no-mistakes/test-timeout-policy/plugin.mjs",
     "fixtures/test-timeout-policy/browser-timeout-child.mjs",
+    "tests/js/browser-child-diagnostics.mjs",
+    "tests/js/browser-lifecycle-probe.mjs",
     "packages/no-mistakes/package.json",
     ".github/workflows/ci.yml",
     ".github/scripts/timeout-policy-browser-scope.mts",

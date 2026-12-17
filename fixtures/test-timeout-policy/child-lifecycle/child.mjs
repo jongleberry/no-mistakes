@@ -1,7 +1,7 @@
 import {
   installBrowserLifecycleReceipts,
   recordBrowserLifecycle,
-} from "../browser-lifecycle-probe.mjs";
+} from "../../../tests/js/browser-lifecycle-probe.mjs";
 
 const mode = process.argv[2];
 if (mode.endsWith("-stall")) setTimeout(() => process.exit(99), 8000);

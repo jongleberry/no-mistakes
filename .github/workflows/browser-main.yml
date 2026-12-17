@@ -17,6 +17,8 @@ on:
       - vitest.config.js
       - fixtures/playwright-popup/**
       - fixtures/test-timeout-policy/**
+      - tests/js/browser-child-diagnostics.mjs
+      - tests/js/browser-lifecycle-probe.mjs
       - tests/js/setup.js
       - tests/js/playwright-popup.test.js
 

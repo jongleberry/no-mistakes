@@ -14,7 +14,7 @@ for (const mode of ["pass", "reject", "startup-stall", "shutdown-stall"]) {
       const { captureOwnedChild, observeSdkChild } =
         await import("../../fixtures/test-timeout-policy/owned-sdk-child.mjs");
       const { recordBrowserChildDiagnostics } =
-        await import("../../fixtures/test-timeout-policy/browser-child-diagnostics.mjs");
+        await import("./browser-child-diagnostics.mjs");
       const directory = await mkdtemp(join(tmpdir(), "sdk-child-diagnostics-"));
       const receipts = join(directory, "receipts.jsonl");
       const priorReceipt = process.env.SDK_CHILD_RECEIPT_FILE;

@@ -23,6 +23,8 @@ const ALWAYS_PATHS = new Set([
   "packages/no-mistakes/package.json",
   "pnpm-workspace.yaml",
   "tests/js/setup.js",
+  "tests/js/browser-child-diagnostics.mjs",
+  "tests/js/browser-lifecycle-probe.mjs",
   "tests/js/playwright-popup.test.js",
 ]);
 

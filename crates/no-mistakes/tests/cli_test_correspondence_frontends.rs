@@ -157,3 +157,48 @@ fn test_correspondence_maps_eslint_plugin_layout() {
         .collect();
     assert_eq!(mapped_files, ["test/orphan-rule.test.mjs"]);
 }
+
+#[test]
+fn test_correspondence_split_javascript_suites_check_json_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_split_javascript_suites",
+        &[
+            case(
+                "before",
+                "test-cases/rules/test-correspondence/split-javascript-suites/before",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "after",
+                "test-cases/rules/test-correspondence/split-javascript-suites/after",
+                ".no-mistakes.yml",
+            ),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["before"]["exitCode"], 1, "{report}");
+    assert_eq!(report["after"]["exitCode"], 1, "{report}");
+    for (phase, expected) in [
+        (
+            "before",
+            &[
+                "ci/other.test.mts",
+                "tests/js/diagnostics.test.js",
+                "tests/js/orphan.test.js",
+            ][..],
+        ),
+        (
+            "after",
+            &["ci/other.test.mts", "tests/js/orphan.test.js"][..],
+        ),
+    ] {
+        let files: Vec<_> = report[phase]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(files, expected, "{report}");
+    }
+}

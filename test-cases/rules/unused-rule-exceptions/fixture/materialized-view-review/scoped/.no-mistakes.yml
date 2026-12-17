@@ -1,0 +1,11 @@
+version: 2
+reportUnusedAllowEntries: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/*.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    exclude: [migrations/002_legacy.sql]
+    options:
+      minAdditionalIndexes: 0

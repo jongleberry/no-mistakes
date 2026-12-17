@@ -166,3 +166,33 @@ fn check_operator_stock(database: &Database, root: &std::path::Path) -> std::pro
         .output()
         .unwrap()
 }
+
+#[test]
+fn live_materialized_view_allowances_respect_catalog_scope() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let Some(database) = Database::create("live_view_allowances") else {
+        return;
+    };
+    let root = rules_path("unused-rule-exceptions", "fixture", "materialized-view-review");
+    database.load(&root.join("live-schema.sql"));
+    let live = root.join("live");
+    let result = assert_saved_fixture_report(
+        "postgres_live_materialized_view_allowances",
+        &[
+            ("full", live.clone(), PathBuf::new()),
+            ("scoped", live.clone(), live.join("scoped.yml")),
+        ],
+        &[("TEST_CATALOG_CONNECTION", database.url())],
+        &["--connection-env", "TEST_CATALOG_CONNECTION"],
+    );
+    let full = result["full"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(full.len(), 2, "{result}");
+    assert!(full.iter().any(|finding| {
+        finding["rule"] == "unused-allow-entry"
+            && finding["target"] == "materialized-view:quiet_totals"
+    }), "{result}");
+    let scoped = result["scoped"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(scoped.len(), 1, "{result}");
+    assert_eq!(scoped[0]["target"], "materialized-view:visible_totals", "{result}");
+}

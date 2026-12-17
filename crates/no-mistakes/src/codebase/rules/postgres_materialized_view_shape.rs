@@ -38,10 +38,13 @@ pub(crate) fn check_with_files_sources_and_facts(
         let (findings, complete) = no_mistakes_postgres_rules::materialized_view_shape::evaluate_audited(
             &compiled, catalog, rule.message.as_deref(), Some((&views.usage, &tables.usage)),
         );
-        let mut findings = super::catalog_rule::locate_shape_findings(
+        let mut findings = super::catalog_rule::locate_catalog_rule_findings(
             root, config, rule, catalog, path, findings,
         )?;
-        let whole_catalog_selected = if catalog.from_migrations() {
+        // A live projection has no repository file to select.
+        let whole_catalog_selected = if catalog.from_migrations()
+            || facts.catalog_projection_path(&opts.schema_catalog_path) == Some(None)
+        {
             rule.include.is_empty() && rule.exclude.is_empty() && rule.projects.is_empty()
         } else {
             let catalog_path = crate::config::resolve(root, Path::new(path));

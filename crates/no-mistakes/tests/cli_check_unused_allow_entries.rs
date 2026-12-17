@@ -413,3 +413,30 @@ fn remaining_exception_options_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn materialized_view_review_regressions_match_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+    let root = rules_path(
+        "unused-rule-exceptions",
+        "fixture",
+        "materialized-view-review",
+    );
+    let cases = ["uncertain", "scoped"].map(|name| (name, root.join(name), PathBuf::new()));
+    let report =
+        assert_saved_fixture_report("materialized_view_review_regressions", &cases, &[], &[]);
+
+    let uncertain = report["uncertain"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(uncertain.len(), 1);
+    assert_eq!(uncertain[0]["target"], "materialized-view:visible_totals");
+    assert!(uncertain[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("cannot analyze definition"));
+
+    let scoped = report["scoped"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(scoped.len(), 2);
+    assert!(scoped
+        .iter()
+        .all(|finding| finding["file"] == "migrations/003_current.sql"));
+}

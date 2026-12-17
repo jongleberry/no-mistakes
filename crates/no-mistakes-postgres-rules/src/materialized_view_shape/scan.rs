@@ -50,10 +50,16 @@ pub fn evaluate_audited(
             .expand(&view.name, &mut Vec::new(), &mut messages);
             let target = CatalogObjectRef::MaterializedView(view.name.clone());
             if let Some((usage, _)) = audit {
-                if !messages.proven.is_empty()
-                    && usage.suppress(compiled.allow.matching_objects([&target]))
-                {
-                    messages.proven.clear();
+                let mut matches = compiled.allow.matching_objects([&target]);
+                // Suppress all findings for a matched view. Only proven
+                // findings can establish that its allowance is used.
+                let allowed = if messages.proven.is_empty() {
+                    matches.any(|matched| matched)
+                } else {
+                    usage.suppress(matches)
+                };
+                if allowed {
+                    return Vec::new();
                 }
             }
             messages

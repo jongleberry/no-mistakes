@@ -29,15 +29,25 @@ pub(crate) fn run_catalog_rule<C>(
             return Ok(Vec::new());
         };
         let path = facts.catalog_report_path(&path);
-        let mut findings = scan(compiled, catalog, path);
-        if catalog.from_migrations() && uses_migration_objects(rule_id) {
-            let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-            findings.retain(|finding| {
-                finding.file == path || filter.is_match(Path::new(&finding.file))
-            });
-        }
-        locate_shape_findings(root, config, rule, catalog, path, findings)
+        let findings = scan(compiled, catalog, path);
+        locate_catalog_rule_findings(root, config, rule, catalog, path, findings)
     })
+}
+
+pub(super) fn locate_catalog_rule_findings(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    catalog: &SchemaCatalog,
+    path: &str,
+    mut findings: Vec<RuleFinding>,
+) -> Result<Vec<RuleFinding>> {
+    if catalog.from_migrations() && uses_migration_objects(&rule.rule) {
+        let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+        findings
+            .retain(|finding| finding.file == path || filter.is_match(Path::new(&finding.file)));
+    }
+    locate_shape_findings(root, config, rule, catalog, path, findings)
 }
 
 pub(super) fn locate_shape_findings(

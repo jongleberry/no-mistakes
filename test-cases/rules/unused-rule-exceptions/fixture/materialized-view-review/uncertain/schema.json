@@ -1,0 +1,47 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {},
+  "views": {
+    "allowed_totals": {
+      "materialized": true,
+      "definition": "SELECT id FROM generate_series(1, 3) AS numbers(id)",
+      "indexes": {
+        "unique_id": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    },
+    "visible_totals": {
+      "materialized": true,
+      "definition": "SELECT id FROM generate_series(1, 3) AS numbers(id)",
+      "indexes": {
+        "unique_id": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "unique": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

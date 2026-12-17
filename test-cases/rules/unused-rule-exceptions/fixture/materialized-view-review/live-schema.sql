@@ -1,0 +1,4 @@
+CREATE MATERIALIZED VIEW quiet_totals AS SELECT 1 AS id;
+CREATE UNIQUE INDEX quiet_totals_id ON quiet_totals (id);
+CREATE MATERIALIZED VIEW legacy_totals AS SELECT 2 AS id;
+CREATE MATERIALIZED VIEW visible_totals AS SELECT 3 AS id;

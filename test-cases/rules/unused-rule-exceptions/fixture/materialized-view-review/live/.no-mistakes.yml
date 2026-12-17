@@ -1,0 +1,12 @@
+version: 2
+reportUnusedAllowEntries: report
+postgresCatalog:
+  schema: public
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0
+      allow:
+        - { object: "materialized-view:quiet_totals", reason: Previous index }
+        - { object: "materialized-view:legacy_totals", reason: Known missing index }

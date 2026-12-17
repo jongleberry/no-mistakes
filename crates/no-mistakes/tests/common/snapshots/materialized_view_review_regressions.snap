@@ -1,0 +1,55 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scoped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_current.sql",
+          "line": 1,
+          "message": "migrations/003_current.sql: materialized-view:current_totals: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW current_totals AS SELECT id FROM shipments;",
+          "target": "materialized-view:current_totals"
+        },
+        {
+          "file": "migrations/003_current.sql",
+          "line": 1,
+          "message": "migrations/003_current.sql: materialized-view:current_totals: unbounded base table public.shipments; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW current_totals AS SELECT id FROM shipments;",
+          "target": "materialized-view:current_totals"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uncertain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:visible_totals: cannot analyze definition: expected a static SELECT definition without TABLE query arms, parenthesized joins, unsupported FROM factors (functions, sampling, renamed table columns), or unsupported subquery clauses; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:visible_totals"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

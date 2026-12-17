@@ -3,9 +3,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "rows_5000": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
-      "advisories": [
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "redundant-5000.yml",
           "import": "postgres-bounded-statements",
@@ -16,11 +21,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:\"FiniteCodes\""
         }
       ],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
       "warnings": []
     }
   },

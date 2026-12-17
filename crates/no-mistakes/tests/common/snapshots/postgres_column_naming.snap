@@ -27,14 +27,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "allow_suppresses_real_finding": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
           "import": "postgres-column-naming",
@@ -45,6 +40,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "^link__"
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -741,12 +741,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "proposed_stale_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
           "import": "postgres-column-naming",
@@ -755,7 +750,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "ignoreTablePatterns: ['^link__']",
           "target": "^link__"
-        },
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/postgres-column-naming/configs/proposed.yml",
           "import": "postgres-column-naming",

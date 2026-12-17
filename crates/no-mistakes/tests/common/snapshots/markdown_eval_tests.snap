@@ -69,14 +69,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "stale_allow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/markdown-eval-tests/configs/stale-allow.yml",
           "import": "markdown-eval-tests",
@@ -87,6 +82,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing.test.mts"
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

@@ -241,6 +241,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: outside-input.yml:7: coverage-patch options.lcovFiles must be a non-empty repository-relative path\n"
   },
+  "overlapping-exceptions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "overlapping-exceptions.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/overlap-a.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {file: src/overlap-a.ts, symbol: uncovered-lines, max: 1}",
+          "target": "src/overlap-a.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "partial-exception": {
     "exitCode": 0,
     "report": {
@@ -371,6 +393,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unknown-option": {
     "exitCode": 2,
     "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+  },
+  "unproven-diff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unproven.ts",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "const next = input + 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unproven-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "unproven-file.yml",
+          "import": "coverage-patch",
+          "line": 10,
+          "message": "stale coverage-patch exceptions entry `src/covered.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exceptions: [{file: src/covered.ts, symbol: uncovered-lines, max: 1}]",
+          "target": "src/covered.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unproven.ts",
+          "line": 2,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "const next = input + 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
   },
   "unused-exception": {
     "exitCode": 0,

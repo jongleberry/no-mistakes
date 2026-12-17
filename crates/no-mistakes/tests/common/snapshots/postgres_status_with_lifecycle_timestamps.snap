@@ -138,24 +138,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "empty_verbs": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "<repo>/test-cases/rules/postgres-status-with-lifecycle-timestamps/configs/empty-verbs.yml",
-          "import": "postgres-status-with-lifecycle-timestamps",
-          "line": 13,
-          "message": "stale postgres-status-with-lifecycle-timestamps allow entry `table:deliveries` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- object: \"table:deliveries\"",
-          "target": "table:deliveries"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

@@ -15,14 +15,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "allow_unscanned_file": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/github-actions-test-timeout-literals/configs/allow-unscanned.yml",
           "import": "github-actions-test-timeout-literals",
@@ -33,6 +28,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".github/workflows/missing.test.mts#timeout-minutes: 20"
         }
       ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },
@@ -154,24 +154,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "file_disabled": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": ".no-mistakes.yml",
-          "import": "github-actions-test-timeout-literals",
-          "line": 8,
-          "message": "stale github-actions-test-timeout-literals allow entry `.github/workflows/ci.test.mts#expect(job.timeoutMinutes).toBe(10)` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "- file: .github/workflows/ci.test.mts",
-          "target": ".github/workflows/ci.test.mts#expect(job.timeoutMinutes).toBe(10)"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

@@ -162,10 +162,18 @@ fn run_application(
         }
     }
     output.findings.extend(evaluated);
+    // Diff aggregation judges the pool as a whole, so one changed executable
+    // file missing from LCOV makes every staleness judgment inconclusive.
+    // File aggregation stays file-local: only entries in unproven files defer.
+    let pool_unproven = matches!(
+        options.aggregate,
+        no_mistakes_rules_quality::coverage_patch::Aggregate::Diff
+    ) && !unproven_files.is_empty();
     output.findings.extend(audit.finish_files(
         |index| {
             let entry = &options.exceptions[index];
             !coverage_incomplete
+                && !pool_unproven
                 && changed
                     .get(&entry.file)
                     .is_some_and(|lines| !lines.added.is_empty())

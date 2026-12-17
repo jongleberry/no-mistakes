@@ -64,13 +64,21 @@ pub(super) fn evaluate_pool(
 ) -> (Vec<RuleFinding>, Vec<bool>) {
     let findings = pool_findings(files, entry, min, message);
     let mut used = vec![false; files.len()];
-    for (index, file) in files.iter().enumerate() {
-        if file.allowance == 0 || (file.missed.is_empty() && file.excused.is_empty()) {
+    // Probe removals greedily in order against one working pool: once a
+    // removal is accepted the allowance stays zeroed, so two overlapping
+    // exceptions cannot each look removable only because the other still
+    // covers the shortfall.
+    let mut working = files.to_vec();
+    for index in 0..working.len() {
+        if working[index].allowance == 0
+            || (working[index].missed.is_empty() && working[index].excused.is_empty())
+        {
             continue;
         }
-        let mut substituted = files.to_vec();
-        substituted[index].allowance = 0;
-        if pool_findings(&substituted, entry, min, message) != findings {
+        let allowance = working[index].allowance;
+        working[index].allowance = 0;
+        if pool_findings(&working, entry, min, message) != findings {
+            working[index].allowance = allowance;
             used[index] = true;
         }
     }

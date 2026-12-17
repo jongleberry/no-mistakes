@@ -24,7 +24,15 @@ fn coverage_patch_json_matches_snapshot() {
     let patch = rules_path("coverage-patch", "fixture", "patch");
     let repository = committed_base(&base);
     let root = repository.path();
-    for file in ["src/main.ts", "src/no-report.ts", "src/deletion.ts"] {
+    for file in [
+        "src/main.ts",
+        "src/no-report.ts",
+        "src/deletion.ts",
+        "src/overlap-a.ts",
+        "src/overlap-b.ts",
+        "src/covered.ts",
+        "src/unproven.ts",
+    ] {
         std::fs::copy(patch.join(file), root.join(file)).unwrap();
     }
     let config =
@@ -65,6 +73,9 @@ fn coverage_patch_json_matches_snapshot() {
         "unused-exception",
         "redundant-exception",
         "redundant-exception-file",
+        "overlapping-exceptions",
+        "unproven-diff",
+        "unproven-file",
         "partial-exception",
         "missing",
         "malformed",

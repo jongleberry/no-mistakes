@@ -37,7 +37,21 @@ impl DisableDirectivePolicy {
     /// failing unless the configuration explicitly opts out; rules that only
     /// gained exception auditing through the shared mechanism default to
     /// `Advise` like the rest of the staged rollout.
-    pub fn default_unused_allow_entries_for(rule: &str) -> Self {
+    pub fn default_unused_allow_entries_for(rule: &str, option: &str) -> Self {
+        if LEGACY_REPORT_UNUSED_ALLOW_RULES.contains(&rule)
+            && !LEGACY_MAIN_ADVISORY_ALLOW_SITES.contains(&(rule, option))
+        {
+            Self::Report
+        } else {
+            Self::Advise
+        }
+    }
+
+    /// Rule-granular counterpart for call sites that cannot know the option,
+    /// such as the demote-time fallback for unrecorded findings. A rule with
+    /// any legacy failing site keeps `Report`; the audit-site resolution in
+    /// `default_unused_allow_entries_for` is exact and preferred.
+    pub fn default_unused_allow_entries_for_rule(rule: &str) -> Self {
         if LEGACY_REPORT_UNUSED_ALLOW_RULES.contains(&rule) {
             Self::Report
         } else {
@@ -56,6 +70,7 @@ const LEGACY_REPORT_UNUSED_ALLOW_RULES: &[&str] = &[
     "github-actions-test-timeout-literals",
     "markdown-eval-tests",
     "postgres-array-columns",
+    "postgres-bounded-statements",
     "postgres-column-check-constraints",
     "postgres-column-naming",
     "postgres-column-requires-trigger",
@@ -75,6 +90,16 @@ const LEGACY_REPORT_UNUSED_ALLOW_RULES: &[&str] = &[
     "require-storybook-stories",
     "tsconfig-file-coverage",
     "tsconfig-gate-coverage",
+];
+
+/// Audit sites that already reported through the shared advisory
+/// `AllowAudit` mechanism on main, inside rules whose other exception
+/// options failed. These keep the staged-rollout `Advise` default: migrating
+/// them must not turn advisory noise into a failing ratchet.
+const LEGACY_MAIN_ADVISORY_ALLOW_SITES: &[(&str, &str)] = &[
+    ("postgres-column-naming", "ignoreTablePatterns"),
+    ("postgres-object-naming", "plural.ignorePatterns"),
+    ("postgres-required-comments", "exemptColumnNamePatterns"),
 ];
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

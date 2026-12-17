@@ -83,12 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "allow_opt_outs": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/require-storybook-stories/configs/allow-opt-outs.yml",
           "import": "require-storybook-stories",
@@ -97,7 +92,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "unused-allow-entry",
           "sourceLine": "\"components/Gone.tsx#Gone\": \"no longer exists\"",
           "target": "components/Gone.tsx#Gone"
-        },
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "<repo>/test-cases/rules/require-storybook-stories/configs/allow-opt-outs.yml",
           "import": "require-storybook-stories",
@@ -1458,7 +1459,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "stories_allow_absent": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/require-storybook-stories/configs/stories-allow-absent.yml",
+          "import": "require-storybook-stories",
+          "line": 16,
+          "message": "stale require-storybook-stories allowComponents entry `components/Absent.tsx#Absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "\"components/Absent.tsx#Absent\": \"Separate harness\"",
+          "target": "components/Absent.tsx#Absent"
+        }
+      ],
       "codebase": [],
       "incomplete": [
         {
@@ -1481,15 +1492,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "<repo>/test-cases/rules/require-storybook-stories/configs/stories-allow-absent.yml",
-          "import": "require-storybook-stories",
-          "line": 16,
-          "message": "stale require-storybook-stories allowComponents entry `components/Absent.tsx#Absent` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
-          "rule": "unused-allow-entry",
-          "sourceLine": "\"components/Absent.tsx#Absent\": \"Separate harness\"",
-          "target": "components/Absent.tsx#Absent"
-        },
         {
           "file": "other/components/Missing.tsx",
           "line": 1,

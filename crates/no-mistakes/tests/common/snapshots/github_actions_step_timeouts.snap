@@ -710,19 +710,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "deleted_allow": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".github/workflows/deleted.yml",
-          "line": 1,
-          "message": ".github/workflows/deleted.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout`",
-          "rule": "github-actions-step-timeouts",
-          "target": ".github/workflows/deleted.yml#build#checkout"
-        },
+      "advisories": [
         {
           "file": "<repo>/test-cases/rules/github-actions-step-timeouts/configs/deleted-allow.yml",
           "import": "github-actions-step-timeouts",
@@ -739,6 +727,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
           "sourceLine": "- step: \".github/workflows/deleted.yml#build#checkout\"",
+          "target": ".github/workflows/deleted.yml#build#checkout"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/deleted.yml",
+          "line": 1,
+          "message": ".github/workflows/deleted.yml: duplicate github-actions-step-timeouts allow entry `.github/workflows/deleted.yml#build#checkout`",
+          "rule": "github-actions-step-timeouts",
           "target": ".github/workflows/deleted.yml#build#checkout"
         }
       ],

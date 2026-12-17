@@ -27,6 +27,14 @@ pub struct Compiled {
     pub(super) message: Option<String>,
 }
 
+impl Compiled {
+    /// The check is disabled when no lifecycle verbs are configured: its
+    /// allowances can never be proven stale, so the audit must stay silent.
+    pub fn lifecycle_check_enabled(&self) -> bool {
+        !self.lifecycle_verbs.is_empty()
+    }
+}
+
 pub fn compile_options(opts: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     let min_lifecycle_columns =

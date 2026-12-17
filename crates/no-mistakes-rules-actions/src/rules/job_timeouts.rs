@@ -48,8 +48,12 @@ pub fn check_with_files_and_sources_deferred(
         let compiled = compile_options(raw, partner_cap);
         let files = matcher.select(&selected);
         let mut findings = scan_files(host, &compiled, &files, defer_suppression);
+        // A file-level disable means the rule never runs in that file, so it
+        // is not evidence: the file must be inconclusive for the stale-entry
+        // audit rather than counted as checked.
         let checked = files
             .iter()
+            .filter(|path| !host.file_disabled(path, RULE_ID))
             .map(|path| relative_slash_path(root, path))
             .collect::<std::collections::BTreeSet<_>>();
         let complete = !compiled.analysis_incomplete.load(Ordering::Relaxed);

@@ -45,7 +45,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         evaluated.extend(super::catalog_rule::finish_catalog_allowance(
             &audit,
             compiled.allow.usage(),
-            super::catalog_rule::shape_allowance_proven(rule, catalog),
+            super::catalog_rule::shape_allowance_proven(rule, catalog)
+                && compiled.lifecycle_check_enabled(),
             &selectors,
         ));
         findings.extend(super::catalog_rule::locate_shape_findings(

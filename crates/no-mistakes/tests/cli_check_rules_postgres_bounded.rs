@@ -112,11 +112,22 @@ fn limits_keys_aggregates_and_limited_target_subqueries_are_bounded() {
 
 #[test]
 fn an_allow_entry_that_suppresses_nothing_is_stale() {
-    assert_eq!(findings("stale-allow.yml"), []);
+    // postgres-bounded-statements failed on redundant allowances before the
+    // shared audit, so the stale entry stays a failing rule finding.
     let output = check("stale-allow.yml");
-    assert!(output.status.success());
+    assert!(!output.status.success());
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let stale: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["rule"] == "unused-allow-entry")
+        .collect();
+    assert_eq!(stale.len(), 1, "{stale:?}");
+    assert_eq!(stale[0]["target"], "table:accounts");
+    assert_eq!(stale[0]["import"], "postgres-bounded-statements");
     let body = String::from_utf8_lossy(&output.stdout).into_owned();
-    assert!(body.contains("unused-allow-entry"), "{body}");
+    assert!(body.contains("stale postgres-bounded-statements allow entry"), "{body}");
     assert!(body.contains("matched no finding"), "{body}");
 }
 

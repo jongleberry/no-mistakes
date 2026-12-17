@@ -29,6 +29,7 @@ pub(crate) struct AllowAudit {
     missing: Option<MissingFiles>,
     mapping: bool,
     policy: DisableDirectivePolicy,
+    missing_policy: DisableDirectivePolicy,
     policies: UnusedAllowPolicies,
     baseline_profile: Option<String>,
 }
@@ -42,7 +43,8 @@ impl AllowAudit {
         option: &str,
         count: usize,
     ) -> Self {
-        let policy = config.effective_unused_allow_policy(rule);
+        let policy = config.effective_unused_allow_policy_for(rule, option);
+        let missing_policy = config.effective_unused_allow_missing_policy(rule);
         let anchor = if count == 0 || policy == DisableDirectivePolicy::Ignore {
             ConfigAnchor::fallback()
         } else {
@@ -63,6 +65,7 @@ impl AllowAudit {
             rule: rule.rule.clone(),
             option: option.to_string(),
             policy,
+            missing_policy,
             policies: config.unused_allow_policies.clone(),
         }
     }
@@ -119,16 +122,55 @@ impl AllowAudit {
         file: impl Fn(usize) -> String,
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
-        self.finish(
-            |index| {
-                eligible(index)
-                    || self
-                        .missing
-                        .as_ref()
-                        .is_some_and(|scope| scope.contains(&file(index)))
-            },
+        if !self.reports_unused() {
+            return Vec::new();
+        }
+        self.usage
+            .unused()
+            .filter_map(|index| {
+                let missing_proven = self
+                    .missing
+                    .as_ref()
+                    .is_some_and(|scope| scope.contains(&file(index)));
+                let policy = if eligible(index) {
+                    self.policy
+                } else if missing_proven {
+                    self.missing_policy
+                } else {
+                    return None;
+                };
+                if policy == DisableDirectivePolicy::Ignore {
+                    return None;
+                }
+                Some(self.emit(index, policy, &selector))
+            })
+            .collect()
+    }
+
+    fn emit(
+        &self,
+        index: usize,
+        policy: DisableDirectivePolicy,
+        selector: &impl Fn(usize) -> String,
+    ) -> RuleFinding {
+        let selector = selector(index);
+        let line = if self.mapping {
+            self.anchor.option_key_line(&self.option, &selector)
+        } else {
+            self.anchor.option_item_line(&self.option, index)
+        };
+        let finding = stale_finding(
+            &self.anchor,
+            (&self.policies, policy),
+            &self.rule,
+            &self.option,
             selector,
-        )
+            line,
+        );
+        if let Some(profile) = &self.baseline_profile {
+            self.policies.record_profile(&finding, profile);
+        }
+        finding
     }
 
     pub(crate) fn finish(
@@ -142,26 +184,7 @@ impl AllowAudit {
         self.usage
             .unused()
             .filter(|index| eligible(*index))
-            .map(|index| {
-                let selector = selector(index);
-                let line = if self.mapping {
-                    self.anchor.option_key_line(&self.option, &selector)
-                } else {
-                    self.anchor.option_item_line(&self.option, index)
-                };
-                let finding = stale_finding(
-                    &self.anchor,
-                    (&self.policies, self.policy),
-                    &self.rule,
-                    &self.option,
-                    selector,
-                    line,
-                );
-                if let Some(profile) = &self.baseline_profile {
-                    self.policies.record_profile(&finding, profile);
-                }
-                finding
-            })
+            .map(|index| self.emit(index, self.policy, &selector))
             .collect()
     }
 }

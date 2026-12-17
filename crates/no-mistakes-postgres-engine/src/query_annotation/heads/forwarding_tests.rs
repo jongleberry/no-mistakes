@@ -1,9 +1,9 @@
-use super::super::{AnnotationHeads, HeadProof};
-use super::{collect_with_helpers, support};
+use super::tests::{collect_with_helpers, support};
+use super::{AnnotationHeads, HeadProof};
 use crate::EmbeddedSqlOptions;
 use std::path::Path;
 
-fn proof_at_line(source: &str, heads: &super::super::AnnotationHeads, line: u32) -> HeadProof {
+fn proof_at_line(source: &str, heads: &super::AnnotationHeads, line: u32) -> HeadProof {
     let line_start = source
         .split_inclusive('\n')
         .take((line - 1) as usize)
@@ -45,15 +45,24 @@ fn forwarded_call_heads_use_the_forwarded_sql_argument() {
 fn inline_heads(source: &str) -> AnnotationHeads {
     no_mistakes_ts_facts::ast::with_program(Path::new("forwarding.mts"), source, |program, _| {
         let ts = crate::query_annotation::heads::test_input::prepared(program);
-        let calls = crate::extract_embedded_sql_from_program(
+        let facts = crate::extract_embedded_sql_from_program(
             Path::new("forwarding.mts"),
             program,
             source,
             &EmbeddedSqlOptions::configured("@bench/db", &[]),
-        )
-        .call_spans;
+        );
+        let slots = facts.forwarded_sql_slots.clone();
+        let calls = facts.call_spans;
         let candidates = calls.iter().copied().collect();
-        collect_with_helpers(program, &ts, calls.into_iter(), &candidates, true, false)
+        collect_with_helpers(
+            program,
+            &ts,
+            calls.into_iter(),
+            &candidates,
+            true,
+            false,
+            &slots,
+        )
     })
     .unwrap()
 }
@@ -75,4 +84,45 @@ forward(read, sql`{annotation}SELECT id FROM items`.append(sql` LIMIT ${{limit}}
         let heads = inline_heads(&source);
         assert_eq!(proof_at_line(&source, &heads, 5), proof, "{source}");
     }
+}
+
+#[test]
+fn shadowed_executor_alias_keeps_its_own_sql_argument() {
+    let source = r#"import { read } from "@bench/db";
+function forward(tx, statement) { return tx(statement); }
+function shadowed() {
+  const forward = read;
+  forward("/* list */ SELECT 1");
+}
+shadowed();
+"#;
+    let heads = inline_heads(source);
+    assert_eq!(proof_at_line(source, &heads, 5), HeadProof::Literal);
+}
+
+#[test]
+fn forwarded_inline_append_with_opaque_suffix_keeps_trusted_tag_proof() {
+    let source = r#"import sql from "sql-template-strings";
+import { read } from "@bench/db";
+declare const suffix: unknown;
+function forward(tx, statement) { return tx(statement); }
+forward(read, sql`/* scan */ SELECT 1`.append(suffix));
+"#;
+    let heads = inline_heads(source);
+    assert_eq!(proof_at_line(source, &heads, 5), HeadProof::Literal);
+}
+
+#[test]
+fn shadowed_forwarder_never_borrows_the_forwarder_sql_slot() {
+    let source = r#"import { read } from "@bench/db";
+declare const runtimeSql: string;
+function forward(tx, statement) { return tx(statement); }
+function shadowed() {
+  const forward = read;
+  forward(runtimeSql, "/* list */ SELECT 1");
+}
+shadowed();
+"#;
+    let heads = inline_heads(source);
+    assert_eq!(proof_at_line(source, &heads, 6), HeadProof::Unproven);
 }

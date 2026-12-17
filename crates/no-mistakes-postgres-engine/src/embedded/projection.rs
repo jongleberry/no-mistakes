@@ -99,6 +99,7 @@ pub fn extract_with_scope_demand(
         calls: collected.calls,
         undeclared_executor_types: collected.undeclared_executor_types,
         call_spans: collected.call_spans,
+        forwarded_sql_slots: collected.forwarded_sql_slots,
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
         exported_constants: collected.exported_constants,

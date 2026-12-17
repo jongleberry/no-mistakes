@@ -11,8 +11,13 @@ fn prepared(name: &str, change: impl FnOnce(&mut Syntax, &mut HeadInput)) -> Pro
     let source = std::fs::read_to_string(&path).unwrap();
     no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
         let mut facts = crate::query_annotation::heads::test_input::prepared(program);
-        let mut syntax =
-            super::super::super::syntax::collect_with_helpers(program, true, true, true);
+        let mut syntax = super::super::super::syntax::collect_with_helpers(
+            program,
+            true,
+            true,
+            true,
+            &Default::default(),
+        );
         let executors = syntax
             .calls
             .iter()

@@ -76,6 +76,8 @@ pub struct EmbeddedSqlFileFacts {
     pub undeclared_executor_types: Vec<super::UndeclaredExecutorType>,
     /// Private call identities, parallel to `calls`; public summaries stay unchanged.
     pub call_spans: Vec<(u32, u32)>,
+    /// Confirmed forwarded applications: outer call span to its SQL argument index.
+    pub forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
     /// Summaries of this file's helpers, collected during its single AST pass.
     pub exported_helpers: crate::fx::FxHashMap<String, super::helpers::HelperSummary>,
     /// Lowered bodies of the same helpers, run per call site by the projection.

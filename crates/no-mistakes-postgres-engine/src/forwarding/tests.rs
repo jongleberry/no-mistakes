@@ -29,6 +29,7 @@ fn positional_forwarding_records_executor_and_sql_slots() {
         ForwardedKind::ExecutorParameter {
             executor: 0,
             sql: 1,
+            binds: Some(2),
             parameters: 3
         }
     ));
@@ -45,6 +46,7 @@ fn executor_need_not_be_the_first_parameter() {
         ForwardedKind::ExecutorParameter {
             executor: 1,
             sql: 0,
+            binds: None,
             parameters: 2
         }
     ));
@@ -135,4 +137,28 @@ fn exports_are_external_and_duplicate_declarations_are_rejected() {
         "function forward(tx, sql) { return tx(sql); } function forward(tx, sql) { return tx(sql); }",
     );
     assert!(!duplicate.functions.contains_key("forward"));
+}
+
+#[test]
+fn a_local_reflect_binding_rejects_reflect_forwarding() {
+    for source in [
+        "const Reflect = {}; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "import Reflect from 'reflect'; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "function Reflect() {} function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "const { Reflect } = other; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "const [Reflect] = other; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "const { rest: { Reflect } } = other; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "class Reflect {} function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "export const Reflect = {}; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "export function Reflect() {} function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "export class Reflect {} function rf(...args) { return Reflect.apply(client.query, client, args); }",
+        "import { apply as Reflect } from 'reflect'; function rf(...args) { return Reflect.apply(client.query, client, args); }",
+    ] {
+        assert!(summaries(source).functions.is_empty(), "{source}");
+    }
+    let mixed = summaries(
+        "const Reflect = {}; function forward(tx, sql) { return tx(sql); } function rf(...args) { return Reflect.apply(client.query, client, args); }",
+    );
+    assert!(mixed.functions.contains_key("forward"));
+    assert!(!mixed.functions.contains_key("rf"));
 }

@@ -28,6 +28,7 @@ fn duplicate_prepared_import_identity_rejects_returned_parameter_projection() {
             &Default::default(),
             true,
             true,
+            &Default::default(),
         )
     })
     .unwrap();
@@ -148,6 +149,7 @@ fn ambiguous_or_missing_export_metadata_never_proves_returned_identity() {
                 &Default::default(),
                 true,
                 true,
+                &Default::default(),
             )
         })
         .unwrap();

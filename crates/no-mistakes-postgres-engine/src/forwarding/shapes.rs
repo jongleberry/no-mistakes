@@ -81,6 +81,7 @@ fn positional(params: &FormalParameters<'_>, call: &CallExpression<'_>) -> Optio
     Some(ForwardedKind::ExecutorParameter {
         executor,
         sql: forwarded[0].0,
+        binds: forwarded.get(1).map(|(index, _)| *index),
         parameters: names.len(),
     })
 }

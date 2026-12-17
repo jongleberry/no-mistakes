@@ -29,6 +29,8 @@ pub(crate) struct CollectedCalls {
     pub(crate) diagnostic_member_queries:
         std::collections::BTreeMap<u32, crate::embedded::UnprovenMemberQuery>,
     pub(crate) confirmed_order: Vec<u32>,
+    /// Confirmed forwarded applications: outer call span to SQL argument index.
+    pub(crate) forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
     pub(crate) unproven_member_queries: Vec<crate::embedded::UnprovenMemberQuery>,
 }
 

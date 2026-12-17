@@ -8,6 +8,7 @@ pub(crate) enum ForwardedKind {
     ExecutorParameter {
         executor: usize,
         sql: usize,
+        binds: Option<usize>,
         parameters: usize,
     },
     Reflect {
@@ -60,6 +61,9 @@ pub(crate) fn collect(program: &Program<'_>) -> ForwardedFunctions {
     }
     for name in &duplicated {
         functions.remove(name);
+    }
+    if reflect_binding::binds_reflect(program) {
+        functions.retain(|_, summary| !matches!(summary.kind, ForwardedKind::Reflect { .. }));
     }
     if functions.is_empty() {
         return ForwardedFunctions::default();
@@ -132,6 +136,7 @@ fn wrappers(program: &Program<'_>) -> FxHashSet<String> {
     wrappers
 }
 
+mod reflect_binding;
 mod shapes;
 mod writes;
 

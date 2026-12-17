@@ -52,6 +52,7 @@ fn missing_or_duplicate_prepared_parameter_declarations_reject_effect_summary() 
                     &Default::default(),
                     true,
                     true,
+                    &Default::default(),
                 )
             })
             .unwrap();

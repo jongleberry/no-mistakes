@@ -19,6 +19,11 @@ pub(in crate::embedded::walk) fn record_executor_call(
     }
     if let Some(name) = visitor.forwarded_function_name(call) {
         if let Some((sql_index, callee)) = visitor.forwarded_function_call(call) {
+            let binds = visitor.forwarded_binds_index(&name);
+            visitor
+                .forwarded
+                .sql_slots
+                .insert((call.span.start, call.span.end), (sql_index, binds));
             push_confirmed_at(visitor, call, callee, sql_index);
         } else {
             visitor.reject_forwarded_function(&name);

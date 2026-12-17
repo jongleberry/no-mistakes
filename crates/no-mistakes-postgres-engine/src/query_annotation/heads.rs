@@ -35,6 +35,9 @@ mod namespace_heads;
 mod primitive_results;
 mod returned_params;
 pub use loop_word::{prepare_loop_heads, PreparedLoopHeads};
+#[cfg(test)]
+#[path = "heads/forwarding_tests.rs"]
+mod forwarding_tests;
 mod string_prefix;
 mod syntax;
 mod tag_constants;
@@ -49,6 +52,8 @@ pub type Span = (u32, u32);
 pub struct HeadCallSpans {
     pub confirmed: crate::fx::FxHashSet<Span>,
     pub pending: crate::fx::FxHashSet<Span>,
+    /// Confirmed forwarded applications: outer call span to SQL argument index.
+    pub forwarded_sql_slots: crate::fx::FxHashMap<Span, usize>,
 }
 
 pub use super::HeadProof;

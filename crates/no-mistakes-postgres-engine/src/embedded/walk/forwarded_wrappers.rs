@@ -75,12 +75,7 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn discard_direct_forwarded_bodies(&mut self) {
-        if self.calls.len() != self.call_spans.len()
-            || (self.track_order && self.calls.len() != self.confirmed_order.len())
-        {
-            return;
-        }
-        let spans: HashSet<_> = self
+        let spans: crate::fx::FxHashSet<_> = self
             .forwarded_bodies
             .iter()
             .filter(|(key, _)| {
@@ -88,34 +83,7 @@ impl ScopeVisitor<'_> {
             })
             .map(|(_, span)| (span.start, span.end))
             .collect();
-        if spans.is_empty() {
-            return;
-        }
-        let keep: Vec<_> = self
-            .call_spans
-            .iter()
-            .map(|span| !spans.contains(span))
-            .collect();
-        let mut index = 0;
-        self.calls.retain(|_| {
-            let result = keep[index];
-            index += 1;
-            result
-        });
-        let mut index = 0;
-        self.call_spans.retain(|_| {
-            let result = keep[index];
-            index += 1;
-            result
-        });
-        if self.track_order {
-            let mut index = 0;
-            self.confirmed_order.retain(|_| {
-                let result = keep[index];
-                index += 1;
-                result
-            });
-        }
+        self.discard_call_spans_in(&spans);
     }
 
     pub(super) fn forwarded_executor_wrapper(&self, init: &Expression<'_>) -> Option<Span> {

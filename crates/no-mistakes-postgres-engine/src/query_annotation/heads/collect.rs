@@ -26,6 +26,7 @@ pub fn collect_prepared(
             !candidates.is_empty() || include_all_calls,
             helpers,
             include_all_calls,
+            &executor_calls.forwarded_sql_slots,
         )
     });
     syntax.helper_arguments.retain(|call, _| {

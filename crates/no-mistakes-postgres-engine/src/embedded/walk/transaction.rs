@@ -46,37 +46,47 @@ pub(super) fn annotate(
     if routed == Some(false) {
         return;
     }
-    fact.bound_parameters =
-        call.arguments
-            .get(1)
-            .and_then(|argument| argument.as_expression())
-            .and_then(|expression| match unwrap_ts_wrappers(expression) {
-                Expression::ArrayExpression(array)
-                    if !array.elements.iter().any(|element| {
-                        matches!(element, ArrayExpressionElement::SpreadElement(_))
-                    }) =>
-                {
-                    Some(
-                        array
-                            .elements
-                            .iter()
-                            .map(|element| match element {
-                                ArrayExpressionElement::SpreadElement(_)
-                                | ArrayExpressionElement::Elision(_) => None,
-                                _ => element
-                                    .as_expression()
-                                    .and_then(|value| identity(visitor, value))
-                                    .filter(|identity| {
-                                        fact.caller_transaction_id.is_none()
-                                            || stable_parameter_identity(visitor, identity)
-                                    }),
-                            })
-                            .collect(),
-                    )
-                }
-                _ => None,
-            })
-            .unwrap_or_default();
+    // Forwarded applications move the executor into argument zero or another
+    // parameter position; their recorded slots name the real bind array.
+    let binds_index = match visitor
+        .forwarded
+        .sql_slots
+        .get(&(call.span.start, call.span.end))
+    {
+        Some((_, binds)) => *binds,
+        None => Some(1),
+    };
+    fact.bound_parameters = binds_index
+        .and_then(|index| call.arguments.get(index))
+        .and_then(|argument| argument.as_expression())
+        .and_then(|expression| match unwrap_ts_wrappers(expression) {
+            Expression::ArrayExpression(array)
+                if !array
+                    .elements
+                    .iter()
+                    .any(|element| matches!(element, ArrayExpressionElement::SpreadElement(_))) =>
+            {
+                Some(
+                    array
+                        .elements
+                        .iter()
+                        .map(|element| match element {
+                            ArrayExpressionElement::SpreadElement(_)
+                            | ArrayExpressionElement::Elision(_) => None,
+                            _ => element
+                                .as_expression()
+                                .and_then(|value| identity(visitor, value))
+                                .filter(|identity| {
+                                    fact.caller_transaction_id.is_none()
+                                        || stable_parameter_identity(visitor, identity)
+                                }),
+                        })
+                        .collect(),
+                )
+            }
+            _ => None,
+        })
+        .unwrap_or_default();
     if fact.track_redundant_prelocks || visitor.executor_options.track_lookup_key_bindings {
         fact.stable_prelock_parameters = fact
             .bound_parameters

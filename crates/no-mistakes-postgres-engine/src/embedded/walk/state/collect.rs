@@ -1,4 +1,4 @@
-use super::super::{executors::MemberQueryProof, imported};
+use super::super::{executors::MemberQueryProof, imported, namespace_imports};
 use super::{CollectedCalls, ForwardedState, ScopeVisitor};
 use crate::embedded::{
     bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
@@ -21,10 +21,8 @@ pub(crate) fn collect_calls<'a>(
         exact_sql_origins,
         ratchet_member_sql,
     } = demand;
-    let imported_namespace_names =
-        super::super::namespace_imports::configured_namespaces(program, options);
-    let imported_value_origins =
-        super::super::namespace_imports::configured_values(program, options, bindings);
+    let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
+    let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
     let (imported_names, constant_namespaces) = imported::value_import_names(program);
     let vitest_it_imports = if head_calls_only {
         Default::default()
@@ -193,6 +191,7 @@ pub(crate) fn collect_calls<'a>(
         pending_calls: visitor.pending_calls,
         diagnostic_member_queries: visitor.diagnostic_member_queries,
         confirmed_order: visitor.confirmed_order,
+        forwarded_sql_slots: visitor.forwarded.sql_index_slots(),
         unproven_member_queries: visitor.unproven_member_queries,
     }
 }

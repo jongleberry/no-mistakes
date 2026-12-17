@@ -46,6 +46,19 @@ pub(super) struct ForwardedState {
     pub(super) external: crate::fx::FxHashSet<String>,
     pub(super) wrappers: crate::fx::FxHashSet<String>,
     pub(super) unproven: crate::fx::FxHashSet<String>,
+    /// Confirmed forwarded applications: outer call span to its SQL argument
+    /// index and optional bind-array argument index.
+    pub(super) sql_slots: crate::fx::FxHashMap<crate::forwarding::Span, (usize, Option<usize>)>,
+}
+
+impl ForwardedState {
+    /// Outer call span to SQL argument index for every confirmed forwarder.
+    pub(super) fn sql_index_slots(&self) -> crate::fx::FxHashMap<(u32, u32), usize> {
+        self.sql_slots
+            .iter()
+            .map(|(span, (sql, _))| (*span, *sql))
+            .collect()
+    }
 }
 
 impl From<crate::forwarding::ForwardedFunctions> for ForwardedState {

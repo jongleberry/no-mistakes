@@ -6,6 +6,8 @@ use super::{
 use std::path::PathBuf;
 
 mod direct_builder_text;
+mod forwarded_escape;
+mod forwarded_reflect;
 mod forwarded_wrappers;
 
 fn caller_path() -> PathBuf {

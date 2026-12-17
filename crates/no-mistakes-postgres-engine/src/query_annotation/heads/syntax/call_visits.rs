@@ -1,7 +1,6 @@
 use super::{head, span, Call, Head, Syntax};
 use crate::fx::FxHashSet;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::CallExpression;
 
 impl Syntax {
     pub(in crate::query_annotation::heads) fn effective_head(
@@ -25,15 +24,13 @@ impl Syntax {
             .arguments
             .first()
             .and_then(|argument| argument.as_expression());
-        if let Expression::Identifier(callee) = unwrap_ts_wrappers(&value.callee) {
-            if let Some(sql_index) = self.forwarded_sql_args.get(callee.name.as_str()).copied() {
-                let forwarded = value
-                    .arguments
-                    .get(sql_index)
-                    .and_then(|argument| argument.as_expression())
-                    .map_or(Head::Unproven, head);
-                self.forwarded_call_heads.insert(call_span, forwarded);
-            }
+        if let Some(sql_index) = self.forwarded_sql_slots.get(&call_span).copied() {
+            let forwarded = value
+                .arguments
+                .get(sql_index)
+                .and_then(|argument| argument.as_expression())
+                .map_or(Head::Unproven, head);
+            self.forwarded_call_heads.insert(call_span, forwarded);
         }
         self.calls.push(Call {
             span: call_span,

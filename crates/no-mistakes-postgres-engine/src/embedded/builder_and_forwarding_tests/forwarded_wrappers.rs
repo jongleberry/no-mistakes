@@ -2,7 +2,7 @@ use super::{
     extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlOptions, TrustedSqlTag,
 };
 
-fn calls(case: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
+pub(super) fn calls(case: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
     let path = crate::test_support::rule_fixture_root("postgres-no-offset")
         .join("issue-3351")
         .join(case)
@@ -10,7 +10,7 @@ fn calls(case: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
     extract_embedded_sql_from_source(&path, &std::fs::read_to_string(&path).unwrap(), options)
 }
 
-fn source_calls(source: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
+pub(super) fn source_calls(source: &str, options: &EmbeddedSqlOptions) -> EmbeddedSqlFileFacts {
     extract_embedded_sql_from_source(std::path::Path::new("forwarded.ts"), source, options)
 }
 
@@ -48,45 +48,6 @@ forward(client, "SELECT 1");
         &EmbeddedSqlOptions::configured("db", &[]),
     );
     assert!(facts.calls.is_empty(), "{facts:#?}");
-}
-
-#[test]
-fn escaped_parameter_forwarder_keeps_proven_caller_credit() {
-    let facts = source_calls(
-        r#"import { read } from "db";
-declare function other(value: unknown): void;
-function forward(tx, statement) { return tx(statement); }
-forward(read, "SELECT 1");
-other(forward);
-"#,
-        &EmbeddedSqlOptions::configured("db", &[]),
-    );
-    let found: Vec<_> = facts
-        .calls
-        .iter()
-        .map(|call| (call.callee.as_str(), call.sql_text.as_deref(), call.line))
-        .collect();
-    assert_eq!(found, [("forward", Some("SELECT 1"), 4)], "{facts:#?}");
-}
-
-#[test]
-fn reflect_forwarding_recovers_sql_only_for_selected_methods() {
-    let source = r#"import * as client from "db";
-function proxy(...args) { return Reflect.apply(client.read, client, args); }
-proxy("SELECT 1");
-"#;
-    let selected = source_calls(source, &EmbeddedSqlOptions::configured("db", &[]));
-    assert_eq!(selected.calls.len(), 1, "{selected:#?}");
-    assert_eq!(selected.calls[0].callee, "proxy");
-    assert_eq!(selected.calls[0].sql_text.as_deref(), Some("SELECT 1"));
-    let excluded = source_calls(
-        source,
-        &EmbeddedSqlOptions::configured("db", &[]).with_exclude_executor_names(&["read".into()]),
-    );
-    assert_eq!(excluded.calls.len(), 1, "{excluded:#?}");
-    assert_eq!(excluded.calls[0].callee, "client.read");
-    assert_eq!(excluded.calls[0].line, 2);
-    assert!(excluded.calls[0].is_unanalyzable());
 }
 
 #[test]
@@ -201,33 +162,4 @@ fn destructured_formal_keeps_original_unknown_executor_call() {
             .any(|call| call.line == 2 && call.is_unanalyzable()),
         "{facts:?}"
     );
-}
-
-#[test]
-fn earlier_call_keeps_unknown_executor_obligation() {
-    for case in ["early-call", "early-alias", "early-member"] {
-        let facts = calls(case, &EmbeddedSqlOptions::configured("pg", &[]));
-        let line = if case == "early-alias" { 6 } else { 5 };
-        assert!(
-            facts
-                .calls
-                .iter()
-                .any(|call| call.line == line && call.is_unanalyzable()),
-            "{case}: {facts:?}"
-        );
-    }
-}
-
-#[test]
-fn later_escapes_keep_original_unknown_executor_calls() {
-    let facts = calls("later-escapes", &EmbeddedSqlOptions::configured("pg", &[]));
-    for line in [2, 8, 12, 15] {
-        assert!(
-            facts
-                .calls
-                .iter()
-                .any(|call| call.line == line && call.is_unanalyzable()),
-            "line {line}: {facts:?}"
-        );
-    }
 }

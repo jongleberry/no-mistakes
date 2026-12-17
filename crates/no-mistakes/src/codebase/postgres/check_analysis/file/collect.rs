@@ -23,6 +23,7 @@ pub(crate) fn collect_program(
     let mut head_candidates = heads::candidates(plan, &embedded_sql);
     let (helpers, helper_candidates) = heads::helper_candidates(plan, &embedded_sql, program);
     head_candidates.extend(helper_candidates);
+    let forwarded_sql_slots = heads::forwarded_sql_slots(plan, &embedded_sql);
     let loop_heads = (plan.query_annotation
         && !plan.query_annotation_heads
         && heads::has_annotation_executors(plan, &embedded_sql))
@@ -32,6 +33,7 @@ pub(crate) fn collect_program(
             source,
             !head_candidates.is_empty(),
             helpers,
+            &forwarded_sql_slots,
         )
     })
     .flatten();
@@ -46,7 +48,7 @@ pub(crate) fn collect_program(
                         crate::codebase::postgres::query_annotation::heads::collect_prepared(
                             program,
                             ts,
-                            heads::call_spans(plan, &embedded_sql),
+                            heads::call_spans(plan, &embedded_sql, forwarded_sql_slots.clone()),
                             &head_candidates,
                             plan.query_annotation_heads,
                             helpers,

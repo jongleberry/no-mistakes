@@ -15,6 +15,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
     file.postgres_mut().embedded_sql.push((
         opts.embedded.clone(),
         crate::codebase::postgres::EmbeddedSqlFileFacts {
+            forwarded_sql_slots: Default::default(),
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
             transaction_callbacks: Default::default(),

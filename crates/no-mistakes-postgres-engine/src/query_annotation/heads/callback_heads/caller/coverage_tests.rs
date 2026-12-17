@@ -85,7 +85,8 @@ fn append_helper_and_local_payload_indexes_reject_nonclosed_owners() {
     no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
         let facts = crate::query_annotation::heads::test_input::prepared(program);
         let module = facts.module_bindings.as_deref().unwrap();
-        let mut syntax = syntax::collect_with_helpers(program, true, true, true);
+        let mut syntax =
+            syntax::collect_with_helpers(program, true, true, true, &Default::default());
         let bindings = Bindings::new(&syntax, &facts, std::iter::empty(), true);
         let helpers = append_helpers::references(program, module, &syntax, &bindings);
         assert_eq!(helpers.len(), 1);

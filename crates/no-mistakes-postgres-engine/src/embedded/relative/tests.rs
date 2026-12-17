@@ -44,6 +44,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         path: PathBuf::from("file.ts"),
         executor_bindings: Vec::new(),
         call_spans: vec![(0, 0); calls.len()],
+        forwarded_sql_slots: Default::default(),
         exported_helpers: Default::default(),
         exported_programs: Default::default(),
         exported_constants: Default::default(),

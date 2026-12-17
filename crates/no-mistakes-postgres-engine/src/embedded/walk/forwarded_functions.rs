@@ -72,6 +72,7 @@ impl ScopeVisitor<'_> {
                 executor,
                 sql,
                 parameters,
+                ..
             } => {
                 if call.arguments.len() != *parameters {
                     return None;
@@ -90,18 +91,7 @@ impl ScopeVisitor<'_> {
                 Some((*sql, name))
             }
             ForwardedKind::Reflect { root, method } => {
-                let selected = self
-                    .executor_options
-                    .executor_names
-                    .iter()
-                    .any(|name| name == method)
-                    || (self.executor_options.uses_legacy_executor_defaults()
-                        && !self.configured_module.is_empty()
-                        && matches!(method.as_str(), "query" | "read" | "write"));
-                if call.arguments.is_empty()
-                    || !selected
-                    || !self.imported_namespace_names.contains_key(root)
-                {
+                if call.arguments.is_empty() || !self.reflect_executor_target(root, method) {
                     return None;
                 }
                 Some((0, name))
@@ -109,10 +99,46 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    /// Outer argument index holding the executor's second (bind) parameter
+    /// for a confirmed forwarder, or `None` when the forwarder has none.
+    /// Reflect applications pass their argument array through unchanged, so
+    /// their layout already matches the direct executor call.
+    pub(super) fn forwarded_binds_index(&self, name: &str) -> Option<usize> {
+        match &self.forwarded.functions.get(name)?.kind {
+            ForwardedKind::ExecutorParameter { binds, .. } => *binds,
+            ForwardedKind::Reflect { .. } => Some(1),
+        }
+    }
+
+    pub(super) fn reflect_executor_target(&self, root: &str, method: &str) -> bool {
+        let selected = self
+            .executor_options
+            .executor_names
+            .iter()
+            .any(|name| name == method)
+            || (self.executor_options.uses_legacy_executor_defaults()
+                && !self.configured_module.is_empty()
+                && matches!(method, "query" | "read" | "write"));
+        selected && self.imported_namespace_names.contains_key(root)
+    }
+
     pub(super) fn push_forwarded_inner_obligation(&mut self, call: &CallExpression<'_>) {
         let inner = (call.span.start, call.span.end);
         if self.forwarded.obligation_spans.contains_key(&inner) {
             return;
+        }
+        // A proxy whose receiver the ordinary extractor would never recognize
+        // as a configured executor creates no SQL obligation at all.
+        if let Some(ForwardedKind::Reflect { root, method }) = self
+            .forwarded
+            .inner_calls
+            .get(&inner)
+            .and_then(|name| self.forwarded.functions.get(name))
+            .map(|summary| &summary.kind)
+        {
+            if !self.reflect_executor_target(root, method) {
+                return;
+            }
         }
         let target = invoked_reference(call).unwrap_or(&call.callee);
         let target = unwrap_ts_wrappers(target);
@@ -152,6 +178,12 @@ impl ScopeVisitor<'_> {
             })
             .map(|(_, target)| *target)
             .collect();
+        self.discard_call_spans_in(&spans);
+    }
+
+    /// Drops every confirmed call whose target span is in `spans`, keeping
+    /// the call, span, and order vectors aligned.
+    pub(super) fn discard_call_spans_in(&mut self, spans: &crate::fx::FxHashSet<(u32, u32)>) {
         if spans.is_empty()
             || self.calls.len() != self.call_spans.len()
             || (self.track_order && self.calls.len() != self.confirmed_order.len())

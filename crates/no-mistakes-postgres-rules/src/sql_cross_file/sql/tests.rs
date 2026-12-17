@@ -33,6 +33,7 @@ fn embedded(
     unproven: Vec<(u32, u32)>,
 ) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
+        forwarded_sql_slots: Default::default(),
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
         transaction_callbacks: Default::default(),

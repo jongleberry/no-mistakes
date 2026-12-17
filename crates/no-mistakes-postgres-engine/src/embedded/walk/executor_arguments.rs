@@ -34,7 +34,18 @@ impl ScopeVisitor<'_> {
         if confirmed.is_none() && pending.is_none() || call.arguments.len() < 2 {
             return None;
         }
-        let argument = first_call_argument(call)?;
+        let sql_index = self
+            .forwarded
+            .sql_slots
+            .get(&(call.span.start, call.span.end))
+            .map(|(sql, _)| *sql)
+            .unwrap_or(0);
+        let argument = call
+            .arguments
+            .get(sql_index)
+            .and_then(|argument| argument.as_expression())
+            .map(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers)
+            .or_else(|| first_call_argument(call))?;
         let targets = self
             .builder_result_names(argument)
             .into_iter()

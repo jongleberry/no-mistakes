@@ -10,11 +10,12 @@ pub fn prepare_loop_heads(
     source: &str,
     append: bool,
     helpers: bool,
+    forwarded_sql_slots: &crate::fx::FxHashMap<super::Span, usize>,
 ) -> Option<PreparedLoopHeads> {
     if !has_loop_word(source) {
         return None;
     }
-    let syntax = syntax::collect_with_helpers(program, append, helpers, false);
+    let syntax = syntax::collect_with_helpers(program, append, helpers, false, forwarded_sql_slots);
     (!syntax.loop_candidates.is_empty() || append || helpers).then_some(PreparedLoopHeads(syntax))
 }
 

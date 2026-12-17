@@ -50,6 +50,7 @@ fn finite_conditional_consumer_legacy_candidates_share_the_same_bounded_heads() 
             &candidates,
             false,
             false,
+            &Default::default(),
         )
     })
     .unwrap();

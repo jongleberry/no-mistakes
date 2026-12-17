@@ -28,9 +28,32 @@ pub(super) fn helper_candidates(
     )
 }
 
+pub(super) fn forwarded_sql_slots(
+    plan: &CheckFactPlan,
+    embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
+) -> crate::fx::FxHashMap<(u32, u32), usize> {
+    if !plan.query_annotation && !plan.query_annotation_heads {
+        return Default::default();
+    }
+    embedded
+        .iter()
+        .filter(|(profile, _)| {
+            plan.query_annotation_options
+                .as_ref()
+                .is_none_or(|profiles| profiles.contains(profile))
+        })
+        .flat_map(|(_, file)| {
+            file.forwarded_sql_slots
+                .iter()
+                .map(|(span, sql)| (*span, *sql))
+        })
+        .collect()
+}
+
 pub(super) fn call_spans(
     plan: &CheckFactPlan,
     embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
+    forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
 ) -> crate::codebase::postgres::query_annotation::heads::HeadCallSpans {
     let confirmed = embedded
         .iter()
@@ -49,7 +72,11 @@ pub(super) fn call_spans(
     } else {
         Default::default()
     };
-    crate::codebase::postgres::query_annotation::heads::HeadCallSpans { confirmed, pending }
+    crate::codebase::postgres::query_annotation::heads::HeadCallSpans {
+        confirmed,
+        pending,
+        forwarded_sql_slots,
+    }
 }
 
 /// Inspect already prepared call metadata before requesting a lexical index.

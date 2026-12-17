@@ -14,6 +14,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         calls: Vec::new(),
         undeclared_executor_types: Vec::new(),
         call_spans: Vec::new(),
+        forwarded_sql_slots: Default::default(),
         exported_helpers: Default::default(),
         exported_programs: Default::default(),
         exported_constants: Default::default(),

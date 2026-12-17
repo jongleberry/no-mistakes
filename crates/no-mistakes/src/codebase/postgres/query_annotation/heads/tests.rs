@@ -13,6 +13,7 @@ pub(super) fn collect_with_helpers(
         program,
         ts,
         super::HeadCallSpans {
+            forwarded_sql_slots: Default::default(),
             confirmed: executor_calls.collect(),
             pending: Default::default(),
         },

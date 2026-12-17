@@ -24,7 +24,7 @@ pub(super) fn collect(
         .iter()
         .filter(|call| executors.contains(&call.span))
     {
-        match call.head {
+        match syntax.effective_head(call, executors) {
             Head::FieldReference(reference) => {
                 uses.low.insert(reference);
             }

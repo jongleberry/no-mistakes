@@ -35,7 +35,7 @@ fn fixture_with_modes(
 ) -> (String, HeadInput, AnnotationHeads) {
     fixture_in("low-heads", name, append_candidates, collect_helper_heads)
 }
-pub(super) fn fixture_in(
+pub(in crate::query_annotation::heads) fn fixture_in(
     dir: &str,
     name: &str,
     append_candidates: bool,
@@ -46,7 +46,7 @@ pub(super) fn fixture_in(
     let (ts, heads) = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
         let ts = crate::query_annotation::heads::test_input::prepared(program);
         assert!(ts.module_bindings.is_some());
-        let calls = executors(&path, &source, program);
+        let (calls, slots) = executors(&path, &source, program);
         let candidates = if append_candidates {
             calls.iter().copied().collect()
         } else {
@@ -59,6 +59,7 @@ pub(super) fn fixture_in(
             &candidates,
             true,
             collect_helper_heads,
+            &slots,
         );
         (ts, heads)
     })
@@ -69,13 +70,15 @@ pub(super) fn recollect(name: &str, ts: &HeadInput) -> AnnotationHeads {
     let path = fixture_path("low-heads", name);
     let source = std::fs::read_to_string(&path).unwrap();
     no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+        let (calls, slots) = executors(&path, &source, program);
         collect_with_helpers(
             program,
             ts,
-            executors(&path, &source, program).into_iter(),
+            calls.into_iter(),
             &Default::default(),
             true,
             false,
+            &slots,
         )
     })
     .unwrap()
@@ -125,12 +128,12 @@ fn executors(
     path: &std::path::Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-) -> Vec<Span> {
-    crate::extract_embedded_sql_from_program(
+) -> (Vec<Span>, crate::fx::FxHashMap<Span, usize>) {
+    let facts = crate::extract_embedded_sql_from_program(
         path,
         program,
         source,
         &EmbeddedSqlOptions::configured("@bench/db", &[]),
-    )
-    .call_spans
+    );
+    (facts.call_spans, facts.forwarded_sql_slots)
 }

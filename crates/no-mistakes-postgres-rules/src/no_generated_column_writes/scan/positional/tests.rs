@@ -153,6 +153,7 @@ fn call_with_text(sql: &str) -> EmbeddedSqlCall {
 
 fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
     EmbeddedSqlFileFacts {
+        forwarded_sql_slots: Default::default(),
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Default::default(),
         transaction_callbacks: Default::default(),

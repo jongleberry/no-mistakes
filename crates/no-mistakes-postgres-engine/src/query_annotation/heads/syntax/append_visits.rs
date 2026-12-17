@@ -30,9 +30,14 @@ impl Syntax {
     }
     pub(super) fn append_call(&mut self, value: &CallExpression<'_>) {
         if self.collect_append_tags {
+            let sql_index = self
+                .forwarded_sql_slots
+                .get(&span(value.span))
+                .copied()
+                .unwrap_or(0);
             if let Some(tag) = value
                 .arguments
-                .first()
+                .get(sql_index)
                 .and_then(|arg| arg.as_expression())
                 .and_then(super::super::trusted_append::tag)
             {

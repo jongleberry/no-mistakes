@@ -139,7 +139,10 @@ pub(super) struct Syntax {
     pub collect_literal_tables: bool,
     pub literal_tables: super::literal_tables::Tables,
     pub collect_helper_heads: bool,
-    pub forwarded_sql_args: FxHashMap<String, usize>,
+    /// Confirmed forwarded applications from the embedded walk: outer call
+    /// span to its SQL argument index. Shadowed or unproven callees never
+    /// appear, so substitution follows the walk's resolution exactly.
+    pub forwarded_sql_slots: FxHashMap<Span, usize>,
     pub forwarded_call_heads: FxHashMap<Span, Head>,
     pub async_returns: FxHashMap<Span, super::async_returns::Candidate>,
     pub async_callers: Vec<super::async_returns::Caller>,

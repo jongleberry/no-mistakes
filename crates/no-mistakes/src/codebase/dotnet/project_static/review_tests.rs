@@ -1,7 +1,23 @@
 use super::super::normalize_path;
-use super::super::project_static::parse_project_static;
-use super::project_static_tests::{parse_saved, saved_plan};
-use std::path::Path;
+use super::parse_project_static;
+use std::path::{Path, PathBuf};
+
+fn saved_plan(name: &str) -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(name),
+    )
+}
+
+fn parse_saved(root: &Path, project: &Path) -> super::super::DotnetProjectFacts {
+    let source = std::fs::read_to_string(project).unwrap();
+    let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(root)
+        .into_iter()
+        .map(|path| normalize_path(&path))
+        .collect();
+    parse_project_static(project, &source, &files)
+}
 
 #[test]
 fn circular_imports_keep_the_project_compile_item() {

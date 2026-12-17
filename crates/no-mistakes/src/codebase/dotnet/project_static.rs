@@ -157,3 +157,6 @@ fn static_item_values(source: &str, element: &str, attribute: &str) -> BTreeSet<
         })
         .collect()
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod review_tests;

@@ -82,8 +82,11 @@ target and the selected file has a complete list of ordinary tests, the
 plan names the tests exactly. It keeps a broader filter when the complete
 command would exceed the Windows command-line budget or when raw identifiers,
 conditional paths, conditional test attributes, or opaque macros prevent
-complete enumeration. Nextest anchors its filter at the start of the test name
-and preserves the full nested path when conditional attributes only set lints.
+complete enumeration. The Rust compiler can normalize Unicode identifiers, so
+Cargo keeps the module filter for non-ASCII test names and runs the full target
+for a non-ASCII module path. Nextest anchors a proven module path at the start
+of the test name and preserves the full nested path when conditional attributes
+only set lints.
 
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo

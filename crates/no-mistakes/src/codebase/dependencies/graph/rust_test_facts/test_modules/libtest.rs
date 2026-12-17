@@ -82,14 +82,18 @@ impl<'a> Filters<'a> {
 
 impl Candidate<'_> {
     fn select_filter(&mut self, reversed_paths: &BTreeSet<String>, uncertain: &FxHashSet<String>) {
-        let Some(path) = self
-            .target
-            .module_path
-            .as_mut()
-            .filter(|path| collides(path, reversed_paths))
-        else {
+        let Some(path) = self.target.module_path.as_mut() else {
             return;
         };
+        // Rustc normalizes Unicode identifiers. A source-spelled module
+        // path can miss every test even when used as a substring.
+        if !path.is_ascii() {
+            self.target.module_path = None;
+            return;
+        }
+        if !collides(path, reversed_paths) {
+            return;
+        }
         // A raw segment inside a path can break even a substring match.
         // An alternate module source can add tests outside the known child.
         if uncertain.contains(path)
@@ -100,6 +104,9 @@ impl Candidate<'_> {
             if let Some(end) = path.find("::") {
                 path.truncate(end);
             }
+            return;
+        }
+        if self.names.iter().any(|name| !name.is_ascii()) {
             return;
         }
         self.target.exact_tests = self

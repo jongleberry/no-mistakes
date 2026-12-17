@@ -44,6 +44,8 @@ fn cargo_filters_keep_recall_when_exact_selection_is_uncertain_or_too_long() {
         ("oversized-filters", "oversized", None),
         ("mid-name-collision", "first", None),
         ("uncertain-mid-name-collision", "uncertain", None),
+        ("unicode-test-spelling", "unicode_spelling", None),
+        ("unicode-module-spelling", "unicode_module", None),
         ("disjoint-module", "disjoint", None),
         ("nextest-lint-attribute", "outer/selected", Some(&nextest)),
         ("nextest-path-attribute", "outer/redirected", Some(&nextest)),

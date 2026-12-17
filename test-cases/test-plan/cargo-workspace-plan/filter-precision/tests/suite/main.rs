@@ -2,6 +2,9 @@ mod first;
 mod uncertain;
 mod disjoint;
 mod oversized;
+mod unicode_spelling;
+#[path = "unicode_module.rs"]
+mod café;
 
 mod outer {
     #[cfg_attr(test, allow(dead_code), cfg_attr(unix, warn(unused_imports)))]
@@ -14,6 +17,10 @@ mod outer {
 }
 
 mod other {
+    mod myunicode_spelling {
+        #[test]
+        fn unrelated() {}
+    }
     mod myfirst {
         #[test]
         fn case() {}

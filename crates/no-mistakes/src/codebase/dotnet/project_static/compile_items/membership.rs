@@ -38,16 +38,21 @@ impl Items<'_> {
             self.possible(added);
             for path in paths("Remove") {
                 if self.files.contains(&path) {
+                    if !self.metadata.speculative.contains(&path) {
+                        self.metadata.uncertain_removed.insert(path.clone());
+                    }
                     self.metadata.speculative.insert(path);
                 }
             }
         } else {
             for path in added {
                 self.metadata.speculative.remove(&path);
+                self.metadata.uncertain_removed.remove(&path);
                 self.files.insert(path);
             }
             for path in paths("Remove") {
                 self.metadata.speculative.remove(&path);
+                self.metadata.uncertain_removed.remove(&path);
                 self.files.remove(&path);
             }
         }
@@ -62,15 +67,34 @@ impl Items<'_> {
     }
 }
 
-// Keep the literal portion of an otherwise unresolved include. A bare
-// property can only retain project-local candidates, while `../shared/$(Name)`
-// can also retain linked files beneath that static prefix.
+// Keep the static portion of an otherwise unresolved include. A wildcard
+// before the expression widens the search to its last static directory because
+// the property needed for exact wildcard expansion is unknown.
 fn dynamic_candidates(directory: &Path, value: &str, inventory: &[PathBuf]) -> Vec<PathBuf> {
     let cut = ["$(", "@(", "%("]
         .iter()
         .filter_map(|token| value.find(token))
         .min()
         .unwrap_or(0);
+    if let Some(wildcard) = value.find(['*', '?']).filter(|index| *index < cut) {
+        let before = &value[..wildcard];
+        let root = before
+            .rfind(['/', '\\'])
+            .map(|index| &before[..=index])
+            .unwrap_or("");
+        if root.is_empty() {
+            return default_compile_files(inventory, directory)
+                .into_iter()
+                .collect();
+        }
+        let base = crate::codebase::dotnet::resolve_msbuild_path(directory, root);
+        return inventory
+            .iter()
+            .filter(|file| file.extension().and_then(|ext| ext.to_str()) == Some("cs"))
+            .filter(|file| file.starts_with(&base))
+            .cloned()
+            .collect();
+    }
     let prefix = &value[..cut];
     if prefix.is_empty() {
         return default_compile_files(inventory, directory)

@@ -39,10 +39,12 @@ out inactive C# test aliases. A missing symbol may be added at build time.
 An uncertain alias or source inclusion keeps
 possible tests eligible. An unresolved compile include reports incomplete
 analysis; its literal path prefix can still retain linked candidates outside
-the project directory. Malformed project or imported XML produces a warning
-while complete earlier item groups can still identify linked tests. A removal
-cannot rule out a test when the unreadable suffix may restore it. A possible
-owner cannot replace a confirmed project when resolving helper references.
+the project directory, while a wildcard before the expression keeps candidates
+beneath its last static directory. Malformed project or imported XML produces
+a warning while complete earlier item groups can still identify linked tests.
+A removal cannot rule out a test when the unreadable suffix may restore it.
+A possible owner cannot replace a confirmed project when resolving helper
+references.
 
 A Swift package consumer depends on every source in its declared dependency,
 even when several targets share a directory.

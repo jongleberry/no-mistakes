@@ -57,6 +57,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/napi/",
   "fixtures/check/aggregate-agents-md-max-size/",
   "fixtures/check-runner/empty/",
+  "fixtures/test-plan/native-class-filters/",
   "fixtures/test-plan/test-runner-selector-grouping/",
   "fixtures/tsconfig/paths-precedence/",
   "fixtures/codebase/dependencies/bounded-import-closure/",

@@ -488,6 +488,7 @@ test("isNativeInput selects platform, N-API, packaging, and native CI inputs onl
     "crates/no-mistakes/tests/common/saved_fixture.rs",
     "fixtures/check/aggregate-agents-md-max-size/AGENTS.md",
     "fixtures/check-runner/empty/.no-mistakes.yml",
+    "fixtures/test-plan/native-class-filters/managed/LinkedChecks.csproj",
     "fixtures/test-plan/test-runner-selector-grouping/package.json",
     "fixtures/tsconfig/paths-precedence/tsconfig.json",
     "fixtures/codebase/dependencies/bounded-import-closure/src/entry.ts",

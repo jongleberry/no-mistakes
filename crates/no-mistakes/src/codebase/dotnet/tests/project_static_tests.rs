@@ -192,3 +192,24 @@ fn inferred_compile_paths_match_when_backslash_escaping_is_disabled() {
         assert!(!matcher.is_match("Clock8.cs"));
     }
 }
+
+#[test]
+fn missing_import_source_retains_default_candidates() {
+    let root = normalize_path(&fixture());
+    let project = root.join("tests/MissingImport.Tests/MissingImport.Tests.csproj");
+    let retained = root.join("tests/MissingImport.Tests/Retained.cs");
+    let targets = root.join("tests/MissingImport.Tests/Directory.Build.targets");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(&[]),
+    ));
+    let facts = super::super::project_static::parse_with_sources(
+        &project,
+        &source,
+        &[project.clone(), retained.clone(), targets],
+        Some(&sources),
+    );
+
+    assert!(facts.compile_files.contains(&retained));
+    assert!(facts.speculative_files.contains(&retained));
+}

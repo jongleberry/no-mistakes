@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="**/Suite$(Flavor).cs" />
+    <Compile Include="Cases/**/Suite$(Flavor).cs" />
+  </ItemGroup>
+</Project>

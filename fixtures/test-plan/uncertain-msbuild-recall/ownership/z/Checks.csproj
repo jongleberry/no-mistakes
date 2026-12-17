@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Helper.cs" />
+    <Compile Include="Scenarios.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <Compile Remove="Helper.cs" />
+    <Compile Remove="Scenarios.cs" />
+    <Compile Remove="Absent.cs" />
+  </ItemGroup>
+</Project>

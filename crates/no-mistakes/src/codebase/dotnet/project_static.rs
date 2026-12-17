@@ -56,6 +56,7 @@ pub(super) fn parse_with_sources(
             &mut metadata,
         ),
         speculative_files: metadata.speculative,
+        uncertain_removed_files: metadata.uncertain_removed,
         xml_error: metadata.error,
         unresolved_compile_includes: metadata.unresolved_includes,
         project_references: static_project_references(project_dir, source),

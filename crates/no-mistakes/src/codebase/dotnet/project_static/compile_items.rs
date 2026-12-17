@@ -5,6 +5,7 @@ mod scope;
 #[derive(Default)]
 pub(super) struct Metadata {
     pub(super) speculative: BTreeSet<PathBuf>,
+    pub(super) uncertain_removed: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
     pub(super) unresolved_includes: BTreeSet<String>,
 }
@@ -121,20 +122,19 @@ impl Items<'_> {
         if !self.seen.insert(path.clone()) {
             return;
         }
-        let xml = SourceStore::read_optional(self.sources, &path);
-        let Some(xml) = xml.as_deref() else {
+        let Some(xml) = SourceStore::read_optional(self.sources, &path) else {
             self.fallback();
             return;
         };
         let recovered;
         let mut incomplete = false;
-        let document = match Document::parse(xml) {
+        let document = match Document::parse(xml.as_ref()) {
             Ok(document) => Some(document),
             Err(error) => {
                 incomplete = true;
                 self.metadata.error.get_or_insert(error.to_string());
                 self.fallback();
-                recovered = recovery::prefix(xml, error.pos());
+                recovered = recovery::prefix(xml.as_ref(), error.pos());
                 Document::parse(&recovered).ok()
             }
         };

@@ -543,7 +543,8 @@ An unresolved import or compile expression can add files even when default
 compile items are disabled. Static analysis keeps visible C# candidates under
 that project, excluding build directories. When the include keeps a literal
 path prefix before the unresolved expression, linked candidates beneath that
-prefix stay possible too. The plan reports the unresolved include as
+prefix stay possible too. A wildcard before the expression keeps candidates
+beneath its last static directory. The plan reports the unresolved include as
 `dotnet-incomplete-project`. This can select extra files.
 An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional

@@ -209,6 +209,60 @@ fn uncertain_msbuild_membership_preserves_possible_tests() {
 }
 
 #[test]
+fn unresolved_wildcard_include_keeps_project_local_tests() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--changed-file",
+        "wildcard/Cases/SuiteSmoke.cs",
+        "--global-config-fallback",
+        "false",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["targets"][0]["config"],
+        "wildcard/Wildcard.csproj",
+        "{plan}"
+    );
+}
+
+#[test]
+fn uncertain_removed_member_keeps_direct_owner_reference_scope() {
+    let root = saved_fixture::materialize("test-plan", "uncertain-msbuild-recall");
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--changed-file",
+        "ownership/z/Helper.cs",
+        "--direct-test-owner",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap()[0]["test_file"],
+        "ownership/z/Scenarios.cs",
+        "{plan}"
+    );
+}
+
+#[test]
 fn recovered_owner_preserves_confirmed_helper_references() {
     let root =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/confirmed-owner");

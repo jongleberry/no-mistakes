@@ -1,0 +1,13 @@
+tests:
+  dotnet:
+    projects:
+      wildcard:
+        project: wildcard/Wildcard.csproj
+        test: true
+      ownership:
+        project: ownership/z/Checks.csproj
+        test: true
+        include: ["ownership/z/Scenarios.cs"]
+      library:
+        project: ownership/a/Library.csproj
+        test: false

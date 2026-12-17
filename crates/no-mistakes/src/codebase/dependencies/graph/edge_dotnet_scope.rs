@@ -25,11 +25,18 @@ fn scoped_dotnet_target_files(
     targets
         .iter()
         .filter(|target| {
-            facts
-                .files
-                .get(*target)
-                .and_then(|file| file.project.as_ref())
-                .is_some_and(|project| allowed_projects.contains(project))
+            allowed_projects.iter().any(|project| {
+                facts.projects.get(project).is_some_and(|project_facts| {
+                    project_facts.uncertain_removed_files.contains(*target)
+                        || (project_facts.compile_files.contains(*target)
+                            && (!project_facts.speculative_files.contains(*target)
+                                || facts
+                                    .files
+                                    .get(*target)
+                                    .and_then(|file| file.project.as_ref())
+                                    == Some(project)))
+                })
+            })
         })
         .cloned()
         .collect()

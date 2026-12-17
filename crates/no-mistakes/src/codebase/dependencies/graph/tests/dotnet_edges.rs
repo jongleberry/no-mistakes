@@ -423,15 +423,58 @@ fn dotnet_symbols_stay_inside_source_project_and_project_references() {
     let unrelated = p("/repo/other/Service.cs");
     let mut facts = crate::codebase::dotnet::DotnetFactMap::default();
     facts.files.insert(source.clone(), crate::codebase::dotnet::DotnetFileFacts { path: source.clone(), project: Some(app_project.clone()), usings: vec!["App.Services".to_string()], references: vec!["Service".to_string()], ..Default::default() });
-    for (path, project) in [(&declared, app_project.clone()), (&unrelated, unrelated_project)] {
+    for (path, project) in [(&declared, app_project.clone()), (&unrelated, unrelated_project.clone())] {
         facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project), namespace: Some("App.Services".to_string()), declarations: vec!["Service".to_string()], ..Default::default() });
     }
     facts.files_by_namespace.insert("App.Services".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());
     facts.declarations.insert("Service".to_string(), [declared.clone(), unrelated.clone()].into_iter().collect());
+    facts.projects.insert(
+        app_project.clone(),
+        crate::codebase::dotnet::DotnetProjectFacts {
+            project_path: app_project,
+            compile_files: [source.clone(), declared.clone()].into_iter().collect(),
+            ..Default::default()
+        },
+    );
+    facts.projects.insert(
+        unrelated_project.clone(),
+        crate::codebase::dotnet::DotnetProjectFacts {
+            project_path: unrelated_project,
+            compile_files: [unrelated.clone()].into_iter().collect(),
+            ..Default::default()
+        },
+    );
     let mut edges = Vec::new();
     let interner = crate::codebase::analysis_session::PathInterner::new();
     collect_dotnet_using_edges(&facts, &mut edges, &interner);
     collect_dotnet_reference_edges(&facts, &mut edges, &interner);
     assert!(edges.iter().any(|(_, target, _)| target.as_file() == Some(&declared)));
     assert!(!edges.iter().any(|(_, target, _)| target.as_file() == Some(&unrelated)));
+}
+
+#[test]
+fn dotnet_speculative_only_membership_still_scopes_references() {
+    let project = p("/repo/app/App.csproj");
+    let source = p("/repo/app/Caller.cs");
+    let declared = p("/repo/app/Service.cs");
+    let mut facts = crate::codebase::dotnet::DotnetFactMap::default();
+    for (path, references, declarations) in [
+        (&source, vec!["Service".to_string()], Vec::new()),
+        (&declared, Vec::new(), vec!["Service".to_string()]),
+    ] {
+        facts.files.insert(path.clone(), crate::codebase::dotnet::DotnetFileFacts { path: path.clone(), project: Some(project.clone()), references, declarations, ..Default::default() });
+    }
+    facts.declarations.insert("Service".to_string(), [declared.clone()].into_iter().collect());
+    facts.projects.insert(
+        project.clone(),
+        crate::codebase::dotnet::DotnetProjectFacts {
+            project_path: project,
+            compile_files: [source.clone(), declared.clone()].into_iter().collect(),
+            speculative_files: [declared.clone()].into_iter().collect(),
+            ..Default::default()
+        },
+    );
+    let mut edges = Vec::new();
+    collect_dotnet_reference_edges(&facts, &mut edges, &crate::codebase::analysis_session::PathInterner::new());
+    assert!(edges.iter().any(|(_, target, _)| target.as_file() == Some(&declared)));
 }

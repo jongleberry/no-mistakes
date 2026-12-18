@@ -1,0 +1,6 @@
+---
+source: crates/no-mistakes/tests/cli_check_human_output.rs
+---
+advisories (1):
+advisory job-state-as-record[*] usage.ts:8 queue job state from getJob() guards retry/remove/add; read durable work state from the database instead
+queues check passed: 0 blocking findings, 1 advisory

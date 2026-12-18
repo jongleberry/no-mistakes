@@ -10,7 +10,11 @@ no-mistakes queues check --format json --include-diagnostics
 JSON and YAML print a findings array by default. With
 `--include-diagnostics`, they return `{ "findings": [...], "diagnostics": [...] }`.
 Markdown adds a `## diagnostics` section when the flag is set and diagnostics
-exist. Human and paths stdout contain findings only.
+exist. Non-empty human stdout prints blocking findings first, then advisories;
+repeated advisories with the same kind, job, and message collapse into one
+occurrence group with a bounded location list. A final count summary says
+whether the check passed. Paths stdout contains findings only. Structured
+output keeps one entry per finding.
 
 Both `queues check` and aggregate `check` print unresolved worker
 `.rateLimit()` receiver warnings, untraceable `RateLimitError` abstentions, and

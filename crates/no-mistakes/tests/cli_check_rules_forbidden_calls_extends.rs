@@ -30,6 +30,8 @@ fn an_extends_clause_never_matches_a_forbidden_call_target() {
     assert_eq!(
         lines,
         [
+            "blocking findings (3):",
+            "check failed: 3 blocking findings, 0 advisories",
             "forbidden-calls src/direct.ts:4 forbidden call (construct-target, application #2): \
              exact `Base`",
             "forbidden-calls src/direct.ts:4 forbidden call (function-target, application #1): \

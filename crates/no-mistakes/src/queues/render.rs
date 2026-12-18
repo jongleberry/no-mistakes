@@ -1,8 +1,9 @@
+mod check_output;
+
 use anyhow::Result;
+pub(super) use check_output::print_check;
 use no_mistakes::cli::{print_json, Format};
-use no_mistakes::queue::{
-    format_diagnostic, is_check_warning, CheckFinding, CheckReport, Diagnostic, Edge,
-};
+use no_mistakes::queue::{format_diagnostic, is_check_warning, Diagnostic, Edge};
 use std::collections::BTreeSet;
 
 pub(super) fn print_edges(edges: &[Edge], format: Format) -> Result<()> {
@@ -63,57 +64,4 @@ pub(super) fn print_diagnostics_stderr(diagnostics: &[Diagnostic], include_all: 
         }
         no_mistakes::diagnostics::print_stderr(format_args!("{}", format_diagnostic(diagnostic)));
     }
-}
-
-pub(super) fn print_check(
-    findings: &[CheckFinding],
-    diagnostics: &[Diagnostic],
-    format: Format,
-    include_diagnostics: bool,
-) -> Result<()> {
-    match format {
-        Format::Json if include_diagnostics => print_json(&CheckReport {
-            findings,
-            diagnostics,
-        }),
-        Format::Json => print_json(findings),
-        Format::Yml if include_diagnostics => println!(
-            "{}",
-            serde_yaml::to_string(&CheckReport {
-                findings,
-                diagnostics,
-            })?
-        ),
-        Format::Yml => println!("{}", serde_yaml::to_string(findings)?),
-        Format::Md => {
-            println!("# Queue check");
-            for f in findings {
-                println!("- `{}`:{} {}", f.file, f.line, f.message);
-            }
-            if include_diagnostics && !diagnostics.is_empty() {
-                println!("## diagnostics");
-                for d in diagnostics {
-                    println!("- `{}`:{} ({}) {}", d.file, d.line, d.severity, d.message);
-                }
-            }
-        }
-        Format::Paths => {
-            for f in findings {
-                println!("{}:{}", f.file, f.line);
-            }
-        }
-        Format::Human => {
-            for f in findings {
-                println!(
-                    "{}[{}] {}:{} {}",
-                    f.kind,
-                    f.job.as_deref().unwrap_or("*"),
-                    f.file,
-                    f.line,
-                    f.message
-                );
-            }
-        }
-    }
-    Ok(())
 }

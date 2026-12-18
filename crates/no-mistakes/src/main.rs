@@ -13,6 +13,7 @@ mod dynamodb;
 mod effects;
 mod fetches;
 mod flow;
+mod human_findings;
 mod infra;
 #[path = "main/invocation.rs"]
 mod invocation;

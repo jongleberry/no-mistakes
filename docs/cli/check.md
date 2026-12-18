@@ -2,7 +2,10 @@
 
 Repository checks surface policy violations across files. A finding identifies
 the rule and affected source. Advisory findings and incomplete analysis remain
-distinguishable from confirmed violations.
+distinguishable from confirmed violations. Non-empty human output leads with
+blocking findings, groups repeated advisory explanations with their locations,
+and ends with a count summary. Structured output keeps every finding and
+advisory as a separate entry.
 
 A JSON Lines baseline keeps each allowance on its own line so reviewers
 can see which sites changed.

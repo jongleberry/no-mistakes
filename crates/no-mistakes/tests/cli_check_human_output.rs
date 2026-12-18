@@ -1,0 +1,323 @@
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+fn bin() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+}
+
+fn fixture(path: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check")
+        .join(path)
+}
+
+fn test_case(path: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases")
+        .join(path)
+}
+
+fn queues_check(root: PathBuf, format: &str, include_diagnostics: bool) -> Output {
+    let mut command = bin();
+    command
+        .args(["--lock-timeout", "0", "queues", "--root"])
+        .arg(root)
+        .args(["--format", format, "check"]);
+    if include_diagnostics {
+        command.arg("--include-diagnostics");
+    }
+    command.output().unwrap()
+}
+
+fn stdout(output: &Output) -> String {
+    String::from_utf8(output.stdout.clone()).expect("stdout should be utf8")
+}
+
+fn check_human(root: PathBuf) -> Output {
+    check_human_with_args(root, &["--config", "config.yml"])
+}
+
+fn check_human_with_args(root: PathBuf, extra: &[&str]) -> Output {
+    bin()
+        .args(["--jobs", "1", "check", "--root"])
+        .arg(&root)
+        .args(extra)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn check_human_groups_repeated_advisories_after_blocking_findings() {
+    let output = check_human(fixture("grouped-human-output"));
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = stdout(&output);
+    assert!(stdout.starts_with("blocking findings (2):\n"));
+    assert_eq!(
+        stdout
+            .matches("live repository scan: `readdirSync` enumerates a relative path")
+            .count(),
+        2,
+        "every blocking finding must remain visible: {stdout}"
+    );
+    assert_eq!(
+        stdout
+            .matches("unresolved root: `readdirSync` enumerates a root")
+            .count(),
+        1,
+        "the repeated advisory explanation must be printed once: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("check failed: 2 blocking findings, 12 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+    insta::with_settings!({
+        snapshot_path => "common/snapshots",
+        prepend_module_to_snapshot => false,
+        omit_expression => true,
+    }, {
+        insta::assert_snapshot!("check_human_grouped_advisories", stdout);
+    });
+}
+
+#[test]
+fn check_human_advisory_only_still_reports_pass() {
+    let output = check_human_with_args(fixture("queue-job-state-config/default-on"), &[]);
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(stdout.starts_with("advisories (1):\n"));
+    assert!(
+        stdout.ends_with("check passed: 0 blocking findings, 1 advisory\n"),
+        "summary must be last and agree with the exit status: {stdout}"
+    );
+}
+
+#[test]
+fn check_human_groups_advisories_after_redundant_location_prefixes() {
+    let root = test_case("rules/postgres-no-test-state-mutation/detached-executors");
+    let output = bin()
+        .args(["--jobs", "1", "check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("low.yml"))
+        .args(["--format", "human"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.contains(
+            "advisory postgres-no-test-state-mutation (60 occurrences): postgres-no-test-state-mutation application #0 has unresolved SQL"
+        ),
+        "location prefixes must be removed before grouping: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("check failed: 15 blocking findings, 60 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+}
+
+#[test]
+fn check_human_keeps_baseline_failures_before_advisories() {
+    let root = test_case("check-baseline/current");
+    let output = bin()
+        .args(["--jobs", "1", "check", "--root"])
+        .arg(root)
+        .args(["--format", "human"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.starts_with("blocking findings ("),
+        "baseline failures must lead the output: {stdout}"
+    );
+    let baseline = stdout
+        .find("New unanalyzable at")
+        .or_else(|| stdout.find("Stale "))
+        .expect("baseline failure should be visible");
+    let advisories = stdout
+        .find("advisories (")
+        .expect("advisories should be visible");
+    assert!(
+        baseline < advisories,
+        "baseline failures must print before advisories: {stdout}"
+    );
+    let last = stdout.lines().last().unwrap();
+    assert!(
+        last.starts_with("check failed: ") && last.ends_with("advisories"),
+        "summary must be last: {stdout}"
+    );
+}
+
+#[test]
+fn check_json_still_lists_every_finding() {
+    let output = bin()
+        .args(["--jobs", "1", "check", "--format", "json", "--root"])
+        .arg(fixture("grouped-human-output"))
+        .args(["--config", "config.yml"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
+}
+
+#[test]
+fn queues_check_human_prints_blocking_findings_before_summary() {
+    let output = bin()
+        .args(["--jobs", "1", "queues", "--root"])
+        .arg(fixture("queue-required-config/default-on"))
+        .args(["--format", "human", "check"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = stdout(&output);
+    assert!(stdout.starts_with("blocking findings (1):\n"));
+    assert!(
+        stdout.contains("missing-job-option[render]"),
+        "blocking finding missing: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("queues check failed: 1 blocking finding, 0 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+}
+
+#[test]
+fn queues_check_human_groups_repeated_advisories() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/job-state-as-record/fixture");
+    let output = bin()
+        .args(["--jobs", "1", "queues", "--root"])
+        .arg(root)
+        .args(["--format", "human", "check"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert_eq!(
+        stdout
+            .matches("queue job state from getJob() guards")
+            .count(),
+        1,
+        "the repeated advisory explanation must be printed once: {stdout}"
+    );
+    assert!(
+        stdout.ends_with("queues check passed: 0 blocking findings, 23 advisories\n"),
+        "summary must be last: {stdout}"
+    );
+    insta::with_settings!({
+        snapshot_path => "common/snapshots",
+        prepend_module_to_snapshot => false,
+        omit_expression => true,
+    }, {
+        insta::assert_snapshot!("queues_check_human_grouped_advisories", stdout);
+    });
+}
+
+#[test]
+fn queues_check_human_separates_advisories_and_ends_with_summary() {
+    let output = bin()
+        .args(["--jobs", "1", "queues", "--root"])
+        .arg(fixture("queue-job-state-config/default-on"))
+        .args(["--format", "human", "check"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.ends_with("queues check passed: 0 blocking findings, 1 advisory\n"),
+        "summary must be last: {stdout}"
+    );
+    insta::with_settings!({
+        snapshot_path => "common/snapshots",
+        prepend_module_to_snapshot => false,
+        omit_expression => true,
+    }, {
+        insta::assert_snapshot!("queues_check_human_advisory_summary", stdout);
+    });
+}
+
+#[test]
+fn check_human_all_skipped_rules_end_with_pass_summary() {
+    let output = bin()
+        .args(["--lock-timeout", "0", "check", "--root"])
+        .arg(test_case("check-selectors/fixture/missing-catalog"))
+        .args([
+            "--skip",
+            "agents-md-max-size",
+            "--skip",
+            "requires:schemaCatalogPath",
+        ])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(0));
+    let stdout = stdout(&output);
+    assert!(stdout.contains("skipped 2 rules"), "{stdout}");
+    assert!(
+        stdout.ends_with("check passed: 0 blocking findings, 0 advisories\n"),
+        "even non-finding output must end with the count summary: {stdout}"
+    );
+}
+
+#[test]
+fn queues_check_non_human_formats_keep_findings_and_diagnostics_complete() {
+    let findings_root = fixture("queue-required-config/default-on");
+    let diagnostics_root = test_case("queue-ast-hop/unresolved-producer-filter/fixture");
+
+    let json = queues_check(findings_root.clone(), "json", false);
+    assert_eq!(json.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(report.as_array().unwrap().len(), 1);
+    assert_eq!(report[0]["kind"], "missing-job-option");
+
+    let json_diagnostics = queues_check(diagnostics_root.clone(), "json", true);
+    assert_eq!(json_diagnostics.status.code(), Some(0));
+    let report: serde_json::Value = serde_json::from_slice(&json_diagnostics.stdout).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 0);
+    assert_eq!(report["diagnostics"].as_array().unwrap().len(), 3);
+
+    let yml = queues_check(findings_root.clone(), "yml", false);
+    assert_eq!(yml.status.code(), Some(1));
+    let yml = stdout(&yml);
+    assert!(yml.contains("kind: missing-job-option"), "{yml}");
+    assert!(
+        yml.contains("message: job options missing attempts"),
+        "{yml}"
+    );
+
+    let yml_diagnostics = queues_check(diagnostics_root.clone(), "yml", true);
+    assert_eq!(yml_diagnostics.status.code(), Some(0));
+    let yml = stdout(&yml_diagnostics);
+    assert!(yml.contains("diagnostics:"), "{yml}");
+    assert!(
+        yml.contains("dynamic or unresolved queue producer"),
+        "{yml}"
+    );
+
+    let markdown = queues_check(findings_root.clone(), "md", false);
+    assert_eq!(markdown.status.code(), Some(1));
+    let markdown = stdout(&markdown);
+    assert!(
+        markdown.contains("# Queue check\n- `enqueue.ts`:4 job options missing attempts"),
+        "{markdown}"
+    );
+
+    let markdown_diagnostics = queues_check(diagnostics_root, "md", true);
+    assert_eq!(markdown_diagnostics.status.code(), Some(0));
+    let markdown = stdout(&markdown_diagnostics);
+    assert!(markdown.contains("## diagnostics"), "{markdown}");
+    assert!(
+        markdown.contains("- `imported-set.ts`:4 (warning) dynamic or unresolved queue producer"),
+        "{markdown}"
+    );
+
+    let paths = queues_check(findings_root, "paths", false);
+    assert_eq!(paths.status.code(), Some(1));
+    assert_eq!(stdout(&paths).trim(), "enqueue.ts:4");
+}

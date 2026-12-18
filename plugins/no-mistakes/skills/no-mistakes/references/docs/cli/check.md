@@ -228,6 +228,16 @@ that sets `allowOnlyShrinks` outside the loaded file fails the same way, and
 the error names that file. The same `base` field
 is accepted by async `check()` and `analyzeProject()` check reports.
 
+### Human output
+
+Non-empty `check --format human` output prints blocking findings first, then
+advisories. Repeated advisories with the same rule and message collapse into one
+occurrence group: the advisory detail prints once, followed by a bounded list
+of locations and an `and N more` remainder when needed. Every blocking finding remains an
+individual line. A final `check passed` or `check failed` line summarizes the
+blocking and advisory counts. Structured output keeps one entry per finding or
+advisory.
+
 ### GitHub annotations
 
 `check --format github` prints one GitHub Actions workflow command per finding

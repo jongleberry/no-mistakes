@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/cli_check_human_output.rs
+---
+advisories (23):
+advisory job-state-as-record[*] (12 occurrences): queue job state from getJob() guards retry/remove/add; read durable work state from the database instead
+  locations: edges.ts:9, edges.ts:20, edges.ts:30, edges.ts:65, edges.ts:71, edges.ts:72, edges.ts:99, edges.ts:100, usage.ts:12, usage.ts:18, and 2 more
+advisory job-state-as-record[*] (11 occurrences): failed or completed queue listing feeds add/addBulk/retry; select pending work from the database instead
+  locations: edges.ts:40, edges.ts:45, edges.ts:49, edges.ts:52, edges.ts:56, edges.ts:82, edges.ts:85, edges.ts:88, usage.ts:33, usage.ts:41, and 1 more
+queues check passed: 0 blocking findings, 23 advisories

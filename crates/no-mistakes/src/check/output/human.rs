@@ -1,6 +1,9 @@
 use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
 use super::SafeText;
 use crate::check_runner::CheckResults;
+use crate::human_findings::{
+    group_by, locations_preview, outcome_summary, without_location_prefix,
+};
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
@@ -8,6 +11,21 @@ use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
 pub(super) fn print_check_human(results: &CheckResults) {
+    let blocking = blocking_count(results);
+    let advisories = results.advisories.len();
+    let failed = blocking > 0
+        || !results.incomplete.is_empty()
+        || results.warnings.len() > results.analysis_warning_count;
+    let baseline_has_output = results.baseline_ratchet.as_ref().is_some_and(|report| {
+        report.baseline_updated
+            || !report.growth.is_empty()
+            || !report.new.is_empty()
+            || !report.stale.is_empty()
+    });
+
+    if blocking > 0 {
+        diagnostic_line!("blocking findings ({blocking}):");
+    }
     if !results.react.is_empty() {
         react_traits::print_violations(&results.react);
     }
@@ -15,11 +33,31 @@ pub(super) fn print_check_human(results: &CheckResults) {
     print_rules_human(&results.rules);
     print_integration_human(&results.integration);
     print_codebase_human(&results.codebase);
-    print_advisories_human(&results.advisories);
-    print_skipped_rules_human(&results.skipped_rules);
     if let Some(report) = &results.baseline_ratchet {
         print_baseline(report);
     }
+    if advisories > 0 {
+        diagnostic_line!("advisories ({advisories}):");
+    }
+    print_advisories_human(&results.advisories);
+    print_skipped_rules_human(&results.skipped_rules);
+    if failed || advisories > 0 || baseline_has_output || !results.skipped_rules.is_empty() {
+        diagnostic_line!("{}", outcome_summary("check", failed, blocking, advisories));
+    }
+}
+
+fn blocking_count(results: &CheckResults) -> usize {
+    let baseline_failures = results
+        .baseline_ratchet
+        .as_ref()
+        .map(|report| report.new.len() + report.stale.len())
+        .unwrap_or_default();
+    results.react.len()
+        + results.queues.len()
+        + results.rules.len()
+        + results.integration.len()
+        + results.codebase.len()
+        + baseline_failures
 }
 
 fn print_queue_human(findings: &[CheckFinding]) {
@@ -43,13 +81,22 @@ fn print_rules_human(findings: &[RuleFinding]) {
 
 fn print_rule(f: &RuleFinding, advisory: bool) {
     let prefix = if advisory { "advisory " } else { "" };
+    let message = if advisory {
+        advisory_message(f)
+    } else {
+        f.message.as_str()
+    };
     diagnostic_line!(
         "{prefix}{} {}:{} {}",
         SafeText(&f.rule),
         SafeText(&f.file),
         f.line,
-        SafeText(&f.message)
+        SafeText(message)
     );
+}
+
+fn advisory_message(f: &RuleFinding) -> &str {
+    without_location_prefix(&f.file, f.line, &f.message)
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {
@@ -79,7 +126,25 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
 }
 
 fn print_advisories_human(findings: &[RuleFinding]) {
-    for f in findings {
-        print_rule(f, true);
+    for group in group_by(findings, |f| (f.rule.as_str(), advisory_message(f))) {
+        if let [finding] = group.as_slice() {
+            print_rule(finding, true);
+        } else {
+            print_advisory_group(&group);
+        }
     }
+}
+
+fn print_advisory_group(group: &[&RuleFinding]) {
+    let first = group[0];
+    diagnostic_line!(
+        "advisory {} ({} occurrences): {}",
+        SafeText(&first.rule),
+        group.len(),
+        SafeText(advisory_message(first))
+    );
+    let locations = locations_preview(group, |finding| {
+        format!("{}:{}", SafeText(&finding.file), finding.line)
+    });
+    diagnostic_line!("  locations: {locations}");
 }

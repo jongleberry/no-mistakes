@@ -13,17 +13,20 @@ use std::fs;
 use crate::job_timeouts::{compile_options, RULE_ID};
 
 pub(super) fn findings(host: &impl ActionsRuleHost) -> Result<Vec<RuleFinding>> {
-    let Some(config_path) = host.loaded_config_path() else {
-        let shrinks = host.rule_applications(RULE_ID).iter().any(|rule| {
-            rule.try_rule_options::<Options>()
-                .is_ok_and(|options| options.allow_only_shrinks)
-        });
-        if shrinks {
-            return Err(anyhow::anyhow!(unreadable(
-                "the loaded config path is missing"
-            )));
-        }
+    // Decide from the prepared applications before touching the config file:
+    // a fragment-only config is a bare list of rows, and a run that does not
+    // opt in must not read or parse it.
+    let shrinks = host.rule_applications(RULE_ID).iter().any(|rule| {
+        rule.try_rule_options::<Options>()
+            .is_ok_and(|options| options.allow_only_shrinks)
+    });
+    if !shrinks {
         return Ok(Vec::new());
+    }
+    let Some(config_path) = host.loaded_config_path() else {
+        return Err(anyhow::anyhow!(unreadable(
+            "the loaded config path is missing"
+        )));
     };
     let source = fs::read_to_string(config_path)
         .with_context(|| unreadable(&config_path.display().to_string()))?;

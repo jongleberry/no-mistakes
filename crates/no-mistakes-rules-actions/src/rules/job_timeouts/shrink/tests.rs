@@ -45,7 +45,7 @@ fn an_unreadable_loaded_config_fails() {
 #[test]
 fn allow_entries_that_do_not_decode_fail() {
     let message = failure(
-        "head-bad-options.yml",
+        "head-shrink.yml",
         Some(saved("head-bad-options.yml")),
         Some("HEAD"),
     );
@@ -82,4 +82,14 @@ fn a_base_application_that_does_not_decode_fails() {
         message.contains("cannot read allow entries from the base config"),
         "{message}"
     );
+}
+
+#[test]
+fn a_rule_that_does_not_opt_in_never_reads_the_loaded_config() {
+    let fragment = saved("fragment-outside").join(".no-mistakes/rules/ci.yml");
+    let config = config("base-empty.yml");
+    let root = saved("base-empty.yml").parent().unwrap().to_path_buf();
+    let mut host = TestActionsHost::new(&root, &config);
+    host.loaded_config_path = Some(fragment);
+    assert!(findings(&host).unwrap().is_empty());
 }

@@ -468,8 +468,7 @@ fn helper_mutations_break_row_identity_and_only_polled_streams_execute() {
         "../../../../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-followups/src/helpers.rs"
     )).unwrap();
     assert_eq!(helpers.len(), 8);
-    for (i, pair) in helpers.chunks_exact(2).enumerate() {
-        let [write, lock] = pair else { unreachable!() };
+    for (i, [write, lock]) in helpers.as_chunks::<2>().0.iter().enumerate() {
         assert!(write.execution_awaited && lock.execution_awaited);
         assert_eq!(write.transaction_id, lock.transaction_id);
         assert_eq!(write.bound_parameters == lock.bound_parameters, i == 3);

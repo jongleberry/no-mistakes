@@ -71,7 +71,6 @@ pub(super) fn origins(
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "one recorded execution")]
 pub(super) fn record(
     calls: &mut Executions<'_>,
     start: u32,

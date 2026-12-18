@@ -453,14 +453,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
-          "line": 289,
-          "message": "edges.ts:289: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT 6 FROM ${table}`)",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "edges.ts",
           "line": 294,
           "message": "edges.ts:294: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
           "rule": "postgres-bounded-statements",

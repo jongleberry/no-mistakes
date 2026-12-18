@@ -13,6 +13,11 @@ function reverse(statement, tx) { return tx(statement); }
 reverse("SELECT 4", read, "extra");
 forward(read, "SELECT 5");
 reverse(...["SELECT 6", noop], read);
+reverse(...["SELECT 7"], read);
+reverse(...["SELECT 8", read]);
+reverse(...["SELECT 9", ...[read]]);
+reverse(...values, read);
+reverse("SELECT 10");
 "#,
         &EmbeddedSqlOptions::configured("db", &[]),
     );
@@ -36,6 +41,9 @@ reverse(...["SELECT 6", noop], read);
             ("read", None, 5, true),
             ("read", None, 7, true),
             ("read", Some("SELECT 5"), 8, false),
+            ("read", None, 10, true),
+            ("read", None, 11, true),
+            ("read", None, 12, true),
         ]
     );
     assert!(
@@ -51,6 +59,38 @@ reverse(...["SELECT 6", noop], read);
         }),
         "{facts:#?}"
     );
+}
+
+fn spread_source(spread: &str) -> String {
+    format!(
+        "import {{ read }} from \"db\";\n\
+         function reverse(statement, tx) {{ return tx(statement); }}\n\
+         reverse(...[{spread}], read);\n"
+    )
+}
+
+#[test]
+fn unbounded_spread_widths_do_not_resolve_executor_positions() {
+    let deep = (0..16).fold("read".to_string(), |inner, _| format!("...[{inner}]"));
+    let wide = (0..=32)
+        .map(|element| element.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    let overflowing = format!(
+        "...[{}],0",
+        (0..32)
+            .map(|element| element.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    for spread in [deep, wide, overflowing] {
+        let facts = source_calls(
+            &spread_source(&spread),
+            &EmbeddedSqlOptions::configured("db", &[]),
+        );
+        assert_eq!(facts.executor_bindings, ["read"], "{spread}: {facts:#?}");
+        assert!(facts.calls.is_empty(), "{spread}: {facts:#?}");
+    }
 }
 
 #[test]

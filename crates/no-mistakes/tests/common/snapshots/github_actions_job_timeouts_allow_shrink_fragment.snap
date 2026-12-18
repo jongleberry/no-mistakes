@@ -1,0 +1,9 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment_outside_loaded_file": {
+    "exitCode": 2,
+    "stderr": "error: .no-mistakes/rules/ci.yml:5: invalid options for rule `github-actions-job-timeouts` at options.allowOnlyShrinks: is set in .no-mistakes/rules/ci.yml, outside the loaded config file\n"
+  }
+}

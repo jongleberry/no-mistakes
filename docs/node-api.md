@@ -20,7 +20,8 @@ the compared declarations and unsupported expressions at their source lines.
 
 Standalone and batched checks report the same baseline counts for JSON
 and JSON Lines storage. `check({ base })` compares shrink-only allow lists
-with that ref's merge base, the same way as `check --base`. Batched check
+with that ref's merge base, the same way as `check --base`. An application
+outside the loaded file fails the call, and the error names that file. Batched check
 reports that differ only by `base` each use their own ref.
 
 Standalone and batched checks retain PostgreSQL migration evidence when

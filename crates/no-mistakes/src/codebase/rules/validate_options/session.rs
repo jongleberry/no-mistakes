@@ -21,11 +21,16 @@ pub fn validate_rule_options_for_session(
             .clone()
             .or_else(|| config_path.map(Path::to_path_buf))
             .unwrap_or_else(|| Path::new(".no-mistakes.yml").to_path_buf());
-        let source = std::fs::read_to_string(&path).unwrap_or_default();
-        let locations = crate::config::source_locations::ConfigLocations::parse(&source, &path);
         super::validate_rule_options(root, &path, config, &|key| {
-            let line = locations.as_ref()?.line(key)?;
-            Some((path.clone(), line))
+            let (file, local) = config
+                .config_provenance
+                .origin(key)
+                .map(|(file, local)| (file.to_path_buf(), local))
+                .unwrap_or_else(|| (path.clone(), key.clone()));
+            let source = std::fs::read_to_string(&file).ok()?;
+            let locations = crate::config::source_locations::ConfigLocations::parse(&source, &file);
+            let line = locations.as_ref()?.line(&local)?;
+            Some((file, line))
         })?;
     }
     Ok(())

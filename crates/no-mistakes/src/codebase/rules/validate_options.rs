@@ -9,6 +9,7 @@ use std::path::Path;
 pub(crate) use no_mistakes_rule_kernel::validate_options::{finish, format_invalid_option};
 use no_mistakes_rule_kernel::validate_options::{semantic_option_path, NoOptions};
 
+mod allow_shrink;
 mod applications;
 pub(super) use applications::{
     collect_config_errors, indexed_rule_applications, push_application_errors,

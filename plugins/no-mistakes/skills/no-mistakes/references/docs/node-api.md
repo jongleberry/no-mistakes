@@ -58,7 +58,8 @@ The package exports `CrapRuleOptions`, `CrapScope`, and `CrapUnknownCoverage`.
 allow lists with the merge base of that ref and HEAD, the same way as
 `check --base`. Two check reports that differ only by `base` are prepared
 separately, so each report uses its own ref. A missing base or an unreadable
-base config rejects the call before findings.
+base config rejects the call before findings. An application outside the
+loaded file fails the same way, and the error names that file.
 
 With `includeSqlVerdicts: true`, async `check()` and the check reports in
 `analyzeProject()` expose `sqlSkippedStatements` when the SQL verdict ledger

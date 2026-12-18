@@ -86,8 +86,9 @@ new entry above `maxMinutes`, including a new exemption, is a finding. A new
 entry at or below `maxMinutes` passes. Lowering or removing an entry passes.
 The finding names the job key and says to lower the limit or justify the
 increase in a reviewed change. Omitting the base, or a base config Git cannot
-read, fails the run before findings. This comparison reads the loaded config
-file only.
+read, fails the run before findings. An application that sets
+`allowOnlyShrinks` outside the loaded file fails the same way, and the error
+names that file. This comparison reads the loaded config file only.
 
 ## Valid example
 

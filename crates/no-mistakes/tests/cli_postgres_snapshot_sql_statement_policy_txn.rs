@@ -466,6 +466,11 @@ fn member_receiver_types_check_json_snapshot() {
                 rules_path(rule, "configs", "member-package.yml"),
             ),
             (
+                "control",
+                rules_path(rule, "fixture", "member-control"),
+                rules_path(rule, "configs", "member-review.yml"),
+            ),
+            (
                 "replacement",
                 rules_path(rule, "fixture", "member-replacement"),
                 rules_path(rule, "configs", "member-review.yml"),

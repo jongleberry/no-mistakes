@@ -49,6 +49,7 @@ pub(crate) struct MemberQueryProof {
     pub(super) next_event: u32,
     pub(super) aliases: HashMap<(u32, String), Vec<Origin>>,
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
+    replacements: crate::fx::FxHashMap<u32, Vec<parameter::Replacement>>,
     aggregate_receivers: aggregate::AggregateReceivers,
     captures: Vec<captures::QueryCapture>,
     capture_indices: crate::fx::FxHashMap<u32, crate::fx::FxHashMap<String, Vec<usize>>>,
@@ -93,8 +94,7 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         receiver: &Expression<'_>,
     ) {
-        let mut origins = self.member_origins(receiver);
-        self.add_property_dependencies(receiver, &mut origins);
+        let origins = self.member_origins(receiver);
         let retain_literal_on_escape = !self.executor_options.track_transaction_helpers
             && !origins.is_empty()
             && origins
@@ -167,10 +167,6 @@ impl ScopeVisitor<'_> {
         if kind == EscapeKind::MemberWrite && origins.is_empty() {
             origins = self.aggregate_member_origins(receiver).to_vec();
         }
-        self.record_escapes(origins, kind);
-    }
-
-    fn record_escapes(&mut self, origins: impl IntoIterator<Item = Origin>, kind: EscapeKind) {
         let owner = self
             .member_query_proof
             .function_ids

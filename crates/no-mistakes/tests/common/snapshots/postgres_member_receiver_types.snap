@@ -2,6 +2,50 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 15,
+          "message": "caller.ts:15: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE before_loop')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "c.db.query('TRUNCATE opposite_branch')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 11,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_join')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 18,
+          "receiver": "c.db",
+          "sourceLine": "c.db.query('TRUNCATE after_loop_write')"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": []
+    }
+  },
   "edges": {
     "exitCode": 1,
     "report": {

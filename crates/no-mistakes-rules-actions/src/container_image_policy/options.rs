@@ -4,7 +4,6 @@ use globset::{GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::validate_options::{invalid, nonblank, option, repository_glob};
 use serde::Deserialize;
-use std::collections::BTreeSet;
 
 fn default_dockerfile_globs() -> Vec<String> {
     vec!["**/Dockerfile".to_owned(), "**/Dockerfile.*".to_owned()]
@@ -12,10 +11,10 @@ fn default_dockerfile_globs() -> Vec<String> {
 
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct Options {
-    pub(crate) allowed_registries: Vec<String>,
+pub struct Options {
+    pub allowed_registries: Vec<String>,
     pub(crate) require_digest: bool,
-    pub(crate) allowed_expressions: Vec<String>,
+    pub allowed_expressions: Vec<String>,
     #[serde(default = "default_dockerfile_globs")]
     pub(crate) dockerfile_globs: Vec<String>,
     pub(crate) exclude_paths: Vec<String>,
@@ -33,10 +32,10 @@ impl Default for Options {
     }
 }
 
-pub(super) struct CompiledOptions {
+pub struct CompiledOptions {
     pub(super) allowed_registries: Vec<String>,
     pub(super) require_digest: bool,
-    pub(super) allowed_expressions: BTreeSet<String>,
+    pub(super) allowed_expressions: Vec<String>,
     pub(super) dockerfile_globs: GlobSet,
     pub(super) exclude_paths: GlobSet,
 }
@@ -46,7 +45,7 @@ pub fn validate_rule(rule: &RuleDef) -> Result<()> {
     compile(options).map(|_| ())
 }
 
-pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
+pub fn compile(options: Options) -> Result<CompiledOptions> {
     if options.allowed_registries.is_empty() {
         return Err(invalid(
             RULE_ID,
@@ -68,10 +67,10 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         allowed_registries.push(trimmed.to_owned());
     }
 
-    let mut allowed_expressions = BTreeSet::new();
+    let mut allowed_expressions = Vec::with_capacity(options.allowed_expressions.len());
     for (index, entry) in options.allowed_expressions.iter().enumerate() {
         nonblank(RULE_ID, option("allowedExpressions").index(index), entry)?;
-        allowed_expressions.insert(entry.trim().to_owned());
+        allowed_expressions.push(entry.trim().to_owned());
     }
 
     let dockerfile_globs = compile_globs("dockerfileGlobs", &options.dockerfile_globs)?;
@@ -101,3 +100,15 @@ fn compile_globs(field: &str, patterns: &[String]) -> Result<GlobSet> {
 
 #[cfg(test)]
 mod tests;
+
+impl CompiledOptions {
+    /// Whether the scan evaluates images in `rel` for this application.
+    pub fn scans_file(&self, rel: &str, explicit_dockerfile_globs: bool) -> bool {
+        if self.exclude_paths.is_match(rel) {
+            return false;
+        }
+        crate::rules::workflow_files::gha_kind(rel).is_some()
+            || ((explicit_dockerfile_globs || !rel.ends_with(".dockerignore"))
+                && self.dockerfile_globs.is_match(rel))
+    }
+}

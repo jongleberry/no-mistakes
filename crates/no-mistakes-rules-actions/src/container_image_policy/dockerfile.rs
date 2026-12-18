@@ -6,6 +6,7 @@ use super::policy::finding;
 use super::ContainerHost;
 use super::RULE_ID;
 use crate::container_image_policy::dockerfile_document::DockerfileDocument;
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::source_access;
@@ -28,29 +29,20 @@ pub(super) fn scan_dockerfile_with_custom_message(
     rel: &str,
     sources: &impl ContainerHost,
     opts: &CompiledOptions,
-    policy: Unanalyzable,
-    custom_message: Option<&str>,
+    audit: AuditContext<'_>,
 ) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let content = match source_access::checked_source(sources, path, root, RULE_ID) {
         Ok(source) => source,
         Err(err_finding) => {
-            diagnostics.unanalyzable(policy, *err_finding);
+            diagnostics.unanalyzable(audit.unanalyzable, *err_finding);
             return diagnostics;
         }
     };
     let document = sources.dockerfile_document(path, content);
     let index = sources.suppression_index_for_path(path);
     let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
-    scan_document(
-        rel,
-        &document,
-        opts,
-        policy,
-        &mut diagnostics,
-        index,
-        custom_message,
-    );
+    scan_document(rel, &document, opts, &mut diagnostics, index, audit);
     diagnostics
 }
 
@@ -58,12 +50,18 @@ fn scan_document(
     rel: &str,
     document: &DockerfileDocument,
     opts: &CompiledOptions,
-    policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
     index: Option<&dyn SuppressionIndex>,
-    custom_message: Option<&str>,
+    audit: AuditContext<'_>,
 ) {
-    check_directives(rel, document, opts, policy, diagnostics);
+    check_directives(
+        rel,
+        document,
+        opts,
+        audit.unanalyzable,
+        diagnostics,
+        audit.usage,
+    );
     let Some(tree) = &document.tree else {
         return;
     };
@@ -72,7 +70,7 @@ fn scan_document(
     if root_node.has_error() {
         let error_line = first_error_line(root_node).unwrap_or(1);
         diagnostics.unanalyzable(
-            policy,
+            audit.unanalyzable,
             finding(
                 rel,
                 error_line,
@@ -85,7 +83,7 @@ fn scan_document(
 
     let mut state =
         DockerfileState::with_all_stages(collect_literal_stage_names(root_node, normalized));
-    let mut budget = DockerfileBudget::new_with_custom_message(rel, index, custom_message);
+    let mut budget = DockerfileBudget::new_with_custom_message(rel, index, audit.message);
     let mut cursor = root_node.walk();
     for child in root_node.named_children(&mut cursor) {
         let mut staged = AnalysisDiagnostics::default();
@@ -95,8 +93,9 @@ fn scan_document(
                 source: normalized,
                 rel,
                 opts,
-                policy,
+                policy: audit.unanalyzable,
                 diagnostics: &mut staged,
+                usage: audit.usage,
             },
         );
         if !budget.append(staged, diagnostics) {

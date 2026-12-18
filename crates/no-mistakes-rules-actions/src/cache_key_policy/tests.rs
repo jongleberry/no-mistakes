@@ -14,9 +14,8 @@ fn rule_id_hit_and_evaluate_preserve_diagnostics() {
         "jobs: [",
         false,
         &Options::default(),
-        None,
-        Unanalyzable::Report,
         &|_| None,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
     );
     assert_eq!(invalid.findings.len(), 1);
     assert!(invalid.findings[0].message.contains("Invalid YAML"));
@@ -37,9 +36,8 @@ fn rule_id_hit_and_evaluate_preserve_diagnostics() {
         )),
         false,
         &opts,
-        None,
-        Unanalyzable::Report,
         &|_| None,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
     );
     assert_eq!(unaligned.findings.len(), 1);
     assert!(unaligned.findings[0]

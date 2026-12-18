@@ -14,6 +14,7 @@ pub(in crate::container_image_policy) fn scan_document(
         compiled: opts,
         suppression: suppression_index,
         custom_message: None,
+        usage: None,
     };
     scan_document_with_custom_message(document, start_root, &scan_opts, diagnostics);
 }
@@ -26,5 +27,12 @@ pub(in crate::container_image_policy) fn scan_workflow_file(
     opts: &CompiledOptions,
     policy: Unanalyzable,
 ) -> AnalysisDiagnostics {
-    scan_workflow_file_with_custom_message(root, path, rel, sources, opts, policy, None)
+    scan_workflow_file_with_custom_message(
+        root,
+        path,
+        rel,
+        sources,
+        opts,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(policy, None, None),
+    )
 }

@@ -35,6 +35,16 @@ fn unused_allow_entries_check_json_snapshot() {
         ));
     }
     cases.push((
+        "container-image-policy",
+        repository.join("test-cases/rules/container-image-policy/fixture/allow-audit"),
+        PathBuf::new(),
+    ));
+    cases.push((
+        "github-actions-cache-key-policy",
+        repository.join("test-cases/rules/github-actions-cache-key-policy/fixture/allow-audit"),
+        PathBuf::new(),
+    ));
+    cases.push((
         "test-email-domain-policy",
         repository.join("test-cases/rules/test-email-domain-policy/unit-fixture/allow-audit"),
         PathBuf::new(),

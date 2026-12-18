@@ -1,7 +1,7 @@
 use super::options::CompiledOptions;
 use super::RULE_ID;
 use crate::yaml_images::is_sha256_pinned;
-use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::{file_diagnostics::AnalysisDiagnostics, finding::RuleFinding};
 
 pub(super) fn finding(rel: &str, line: usize, target: &str, detail: String) -> RuleFinding {
@@ -94,8 +94,8 @@ pub(super) fn evaluate_image(
     context: &str,
     image: &str,
     opts: &CompiledOptions,
-    policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
+    audit: AuditContext<'_>,
 ) -> usize {
     let image = image.trim();
     if image.is_empty() {
@@ -106,11 +106,14 @@ pub(super) fn evaluate_image(
             format!("{context} image reference is empty; cannot verify registry or digest."),
         );
         let bytes = item.message.len();
-        diagnostics.unanalyzable(policy, item);
+        diagnostics.unanalyzable(audit.unanalyzable, item);
         return bytes;
     }
     if image.contains("${{") {
-        if opts.allowed_expressions.contains(image) {
+        if opts.allowed_expressions.iter().any(|entry| entry == image) {
+            if let Some(usage) = audit.usage {
+                usage.suppress(opts.allowed_expressions.iter().map(|entry| entry == image));
+            }
             return 0;
         }
         let item = finding(
@@ -122,7 +125,7 @@ pub(super) fn evaluate_image(
             ),
         );
         let bytes = item.message.len();
-        diagnostics.unanalyzable(policy, item);
+        diagnostics.unanalyzable(audit.unanalyzable, item);
         return bytes;
     }
     let mut emitted_bytes = 0;

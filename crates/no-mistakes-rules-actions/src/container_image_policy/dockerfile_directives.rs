@@ -1,6 +1,7 @@
 use super::super::policy::evaluate_image;
 use super::{finding, AnalysisDiagnostics, CompiledOptions, Unanalyzable};
 use crate::container_image_policy::dockerfile_document::DockerfileDocument;
+use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 
 pub(super) fn check_directives(
     rel: &str,
@@ -8,6 +9,7 @@ pub(super) fn check_directives(
     opts: &CompiledOptions,
     policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
+    usage: Option<&AllowUsage>,
 ) {
     if let Some((line, image)) = &document.frontend {
         evaluate_image(
@@ -16,8 +18,8 @@ pub(super) fn check_directives(
             "`syntax` frontend",
             image,
             opts,
-            policy,
             diagnostics,
+            no_mistakes_rule_kernel::allow_usage::AuditContext::new(policy, None, usage),
         );
         diagnostics.unanalyzable(
             policy,

@@ -152,9 +152,8 @@ fn block_scalars_flow_with_and_blank_restore_keys_keep_their_text() {
         "ci.yml",
         &jobs,
         &opts,
-        None,
         &|_| None,
-        Unanalyzable::Report,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
     )
     .findings;
     let messages: Vec<_> = findings

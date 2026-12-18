@@ -3,6 +3,7 @@ pub(super) use super::*;
 pub(super) use crate::container_image_policy::tests::compiled;
 pub(super) use crate::yaml_document::Document;
 pub(super) use crate::yaml_images::MAX_ALIAS_FINDING_BYTES;
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 
 #[test]
 fn truncating_alias_advisories_still_checks_later_literal_images() {

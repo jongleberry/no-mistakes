@@ -150,6 +150,24 @@ pub(super) fn run<'a>(
                         session.record_runner_bare_required_covered(bare_covered);
                     }
                     Ok(diag)
+                } else if id == rules::container_image_policy::RULE_ID {
+                    rules::container_image_policy::diagnostics_prepared(
+                        root,
+                        config,
+                        files,
+                        &prepared.sources,
+                        prepared.session,
+                        defer_suppression,
+                    )
+                } else if id == rules::github_actions_cache_key_policy::RULE_ID {
+                    rules::github_actions_cache_key_policy::diagnostics_prepared(
+                        root,
+                        config,
+                        files,
+                        &prepared.sources,
+                        prepared.session,
+                        defer_suppression,
+                    )
                 } else {
                     check(root, config, files, &prepared.sources, defer_suppression)
                 }

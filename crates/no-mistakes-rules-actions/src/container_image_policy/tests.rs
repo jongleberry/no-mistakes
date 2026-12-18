@@ -94,8 +94,8 @@ fn policy_registry_prefix_boundaries_and_digest_pinning() {
         "`FROM`",
         "   ",
         &opts,
-        Unanalyzable::Advise,
         &mut diag,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Advise, None, None),
     );
     assert_eq!(diag.advisories.len(), 1);
     evaluate_image(
@@ -104,8 +104,8 @@ fn policy_registry_prefix_boundaries_and_digest_pinning() {
         "`container`",
         "${{ matrix.approved }}",
         &opts,
-        Unanalyzable::Report,
         &mut diag,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
     );
     let no_digest_opts = compiled(&["ghcr.io/acme/"], false);
     evaluate_image(
@@ -114,8 +114,8 @@ fn policy_registry_prefix_boundaries_and_digest_pinning() {
         "`FROM`",
         "ghcr.io/acme/api:1",
         &no_digest_opts,
-        Unanalyzable::Report,
         &mut diag,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(Unanalyzable::Report, None, None),
     );
     assert!(diag.findings.is_empty());
 }

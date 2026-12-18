@@ -61,9 +61,10 @@ pub fn measure<'a>(
     is_excused: impl Fn(u32) -> bool,
 ) -> Option<FileCoverage<'a>> {
     let hits_by_line = coverage.line_hits(file)?;
-    let allowance = baseline
-        .get(file, TARGET)
-        .map_or(0, |e| e.entry.max as usize);
+    let allowance_entry = baseline.get(file, TARGET);
+    let allowance = allowance_entry.map_or(0, |e| e.entry.max as usize);
+    let auditable = allowance_entry
+        .is_none_or(|e| e.source == no_mistakes_rule_kernel::baseline::BaselineSource::Inline);
     let mut covered = 0;
     let mut missed = Vec::new();
     let mut excused = Vec::new();
@@ -79,5 +80,5 @@ pub fn measure<'a>(
             missed.push(line);
         }
     }
-    Some(FileCoverage::new(file, covered, allowance, missed, excused))
+    Some(FileCoverage::new(file, covered, allowance, missed, excused).with_auditable(auditable))
 }

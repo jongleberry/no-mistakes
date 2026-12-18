@@ -48,26 +48,14 @@ pub fn diagnostics_with_files_and_sources(
     finish(errors)?;
     let mut output = AnalysisDiagnostics::default();
     for rule in host.rule_applications(RULE_ID) {
-        let application = Application {
-            options: rule.try_rule_options()?,
-            message: rule
-                .message
-                .as_deref()
-                .map(str::trim)
-                .filter(|msg| !msg.is_empty()),
-            unanalyzable: host.effective_rule_analysis(rule)?.unanalyzable,
-        };
-        options::validate(&application.options)?;
-        let selected = host
-            .select_rule_files(rule, files, FileSelection::default())?
-            .files;
-        let batches: Vec<_> = selected
-            .par_iter()
-            .map(|path| check_path(host, path, &application, defer_suppression))
-            .collect();
-        for batch in batches {
-            output.append(batch);
-        }
+        output.append(diagnostics_for_application(
+            host,
+            rule,
+            files,
+            defer_suppression,
+            None,
+            None,
+        )?);
     }
     if !defer_suppression {
         let root = host.root();
@@ -75,6 +63,40 @@ pub fn diagnostics_with_files_and_sources(
         suppress_rule_findings_with_sources(root, &mut output.advisories, host);
     }
     Ok(sorted(output))
+}
+
+/// Evaluate one rule application, optionally tracking allowed-pattern usage
+/// and reporting every scanned workflow file through `checked` for the audit.
+pub fn diagnostics_for_application(
+    host: &impl ActionsRuleHost,
+    rule: &RuleDef,
+    files: &[PathBuf],
+    defer_suppression: bool,
+    usage: Option<&no_mistakes_rule_kernel::allow_usage::AllowUsage>,
+    checked: Option<&(dyn Fn(&Path) + Sync)>,
+) -> Result<AnalysisDiagnostics> {
+    let application = Application {
+        options: rule.try_rule_options()?,
+        message: rule
+            .message
+            .as_deref()
+            .map(str::trim)
+            .filter(|msg| !msg.is_empty()),
+        unanalyzable: host.effective_rule_analysis(rule)?.unanalyzable,
+    };
+    options::validate(&application.options)?;
+    let selected = host
+        .select_rule_files(rule, files, FileSelection::default())?
+        .files;
+    let mut output = AnalysisDiagnostics::default();
+    let batches: Vec<_> = selected
+        .par_iter()
+        .map(|path| check_path(host, path, &application, defer_suppression, usage, checked))
+        .collect();
+    for batch in batches {
+        output.append(batch);
+    }
+    Ok(output)
 }
 
 struct Application<'a> {
@@ -88,21 +110,30 @@ fn check_path(
     path: &Path,
     application: &Application<'_>,
     defer_suppression: bool,
+    usage: Option<&no_mistakes_rule_kernel::allow_usage::AllowUsage>,
+    checked: Option<&(dyn Fn(&Path) + Sync)>,
 ) -> AnalysisDiagnostics {
     let root = host.root();
     let rel = relative_slash_path(root, path);
     let Some(action) = gha_kind(&rel) else {
         return AnalysisDiagnostics::default();
     };
+    if let Some(checked) = checked {
+        checked(path);
+    }
+    let audit = no_mistakes_rule_kernel::allow_usage::AuditContext::new(
+        application.unanalyzable,
+        application.message,
+        usage,
+    );
     match host.read_path(path) {
         Ok(source) => evaluate(
             &rel,
             &source,
             action,
             &application.options,
-            application.message,
-            application.unanalyzable,
             &|uses| read_local_action(host, root, uses),
+            audit,
         ),
         Err(error) => AnalysisDiagnostics {
             findings: unreadable_finding(host, &error, defer_suppression, |line| {

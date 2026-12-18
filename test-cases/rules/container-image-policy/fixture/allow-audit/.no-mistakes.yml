@@ -1,0 +1,11 @@
+rules:
+  - rule: container-image-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedRegistries:
+        - ghcr.io/acme/
+      requireDigest: true
+      allowedExpressions:
+        - "${{ matrix.approved_image }}"
+        - "${{ inputs.never_used_image }}"

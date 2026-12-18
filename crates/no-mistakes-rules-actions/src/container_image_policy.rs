@@ -39,85 +39,99 @@ pub fn evaluate(
     files: &[PathBuf],
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let root = sources.root();
     let mut output = AnalysisDiagnostics::default();
     for rule in sources.rule_applications(RULE_ID) {
-        let raw: options::Options = rule.strict_rule_options()?;
-        let opts = options::compile(raw)?;
-        let explicit_dockerfile_globs = rule.options.get("dockerfileGlobs").is_some();
-        let selected = sources
-            .select_rule_files(rule, files, FileSelection::with_sources())?
-            .files;
-        let unanalyzable = sources.effective_rule_analysis(rule)?.unanalyzable;
-        let scans: Vec<AnalysisDiagnostics> = selected
-            .par_iter()
-            .filter_map(|path| {
-                let rel = relative_slash_path(root, path);
-                if opts.exclude_paths.is_match(rel.as_str()) {
-                    return None;
-                }
-                if gha_kind(&rel).is_some() {
-                    Some(workflow::scan_workflow_file_with_custom_message(
-                        root,
-                        path,
-                        &rel,
-                        sources,
-                        &opts,
-                        unanalyzable,
-                        rule.message.as_deref(),
-                    ))
-                } else if (explicit_dockerfile_globs || !rel.ends_with(".dockerignore"))
-                    && opts.dockerfile_globs.is_match(rel.as_str())
-                {
-                    Some(dockerfile::scan_dockerfile_with_custom_message(
-                        root,
-                        path,
-                        &rel,
-                        sources,
-                        &opts,
-                        unanalyzable,
-                        rule.message.as_deref(),
-                    ))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        let mut app = AnalysisDiagnostics::default();
-        for scan in scans {
-            app.append(scan);
-        }
-        if let Some(message) = &rule.message {
-            for item in app.findings.iter_mut().chain(&mut app.advisories) {
-                if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE
-                    && !item
-                        .message
-                        .ends_with(dockerfile_budget::BYTE_BUDGET_MESSAGE)
-                    && !item
-                        .message
-                        .ends_with(workflow::YAML_IMAGE_FINDING_BUDGET_MESSAGE)
-                    && !item
-                        .message
-                        .ends_with(workflow::YAML_IMAGE_ADVISORY_BUDGET_MESSAGE)
-                    && !item
-                        .message
-                        .ends_with(workflow::YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE)
-                {
-                    item.message.clone_from(message);
-                }
+        output.append(evaluate_application(sources, rule, files, None, None)?);
+    }
+    finish_output(sources, &mut output, defer_suppression);
+    Ok(output)
+}
+
+/// Evaluate one rule application, optionally tracking allowed-expression usage
+/// and reporting every scanned file through `checked` for the staleness audit.
+pub fn evaluate_application(
+    sources: &impl ContainerHost,
+    rule: &no_mistakes_rule_kernel::config::rules::RuleDef,
+    files: &[PathBuf],
+    usage: Option<&no_mistakes_rule_kernel::allow_usage::AllowUsage>,
+    checked: Option<&(dyn Fn(&Path) + Sync)>,
+) -> Result<AnalysisDiagnostics> {
+    let root = sources.root();
+    let raw: options::Options = rule.strict_rule_options()?;
+    let opts = options::compile(raw)?;
+    let explicit_dockerfile_globs = rule.options.get("dockerfileGlobs").is_some();
+    let selected = sources
+        .select_rule_files(rule, files, FileSelection::with_sources())?
+        .files;
+    let unanalyzable = sources.effective_rule_analysis(rule)?.unanalyzable;
+    let scans: Vec<AnalysisDiagnostics> = selected
+        .par_iter()
+        .filter_map(|path| {
+            let rel = relative_slash_path(root, path);
+            if !opts.scans_file(&rel, explicit_dockerfile_globs) {
+                return None;
+            }
+            if let Some(checked) = checked {
+                checked(path);
+            }
+            let audit = no_mistakes_rule_kernel::allow_usage::AuditContext::new(
+                unanalyzable,
+                rule.message.as_deref(),
+                usage,
+            );
+            if gha_kind(&rel).is_some() {
+                Some(workflow::scan_workflow_file_with_custom_message(
+                    root, path, &rel, sources, &opts, audit,
+                ))
+            } else {
+                Some(dockerfile::scan_dockerfile_with_custom_message(
+                    root, path, &rel, sources, &opts, audit,
+                ))
+            }
+        })
+        .collect();
+    let mut app = AnalysisDiagnostics::default();
+    for scan in scans {
+        app.append(scan);
+    }
+    if let Some(message) = &rule.message {
+        for item in app.findings.iter_mut().chain(&mut app.advisories) {
+            if item.message != suppressed_budget::SUPPRESSION_AUDIT_MESSAGE
+                && !item
+                    .message
+                    .ends_with(dockerfile_budget::BYTE_BUDGET_MESSAGE)
+                && !item
+                    .message
+                    .ends_with(workflow::YAML_IMAGE_FINDING_BUDGET_MESSAGE)
+                && !item
+                    .message
+                    .ends_with(workflow::YAML_IMAGE_ADVISORY_BUDGET_MESSAGE)
+                && !item
+                    .message
+                    .ends_with(workflow::YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE)
+            {
+                item.message.clone_from(message);
             }
         }
-        output.append(app);
     }
+    Ok(app)
+}
+
+fn finish_output(
+    sources: &impl ContainerHost,
+    output: &mut AnalysisDiagnostics,
+    defer_suppression: bool,
+) {
     if !defer_suppression {
+        let root = sources.root();
         suppress_rule_findings_with_sources(root, &mut output.findings, sources);
         suppress_rule_findings_with_sources(root, &mut output.advisories, sources);
     }
     sort_findings(&mut output.findings);
     sort_findings(&mut output.advisories);
-    Ok(output)
 }
 
+pub use options::{compile as compile_options, Options};
 #[cfg(test)]
 mod tests;
 

@@ -320,3 +320,11 @@ semantic option diagnostics sorted to stderr (naming the config file, rule,
 option path, rejected value, and constraint). No partial report or `incomplete`
 entry is emitted, and the async Node API rejects with the same message. Keep each
 `forbiddenPaths` value unique and outside the configured `caches` paths.
+
+## Stale exceptions
+
+An `allowedHashFilesPatterns` entry is used when it suppresses a broad
+`hashFiles` pattern finding matching the entry exactly. A stale exception is
+reported as `unused-allow-entry` when every workflow and action file in scope
+was checked successfully. Set `reportUnusedAllowEntries: report` to fail the
+check on stale entries.

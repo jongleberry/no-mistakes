@@ -43,9 +43,15 @@ fn rows(root_name: &str, config_name: &str) -> Vec<RuleFinding> {
             continue;
         };
         let text = std::fs::read_to_string(&path).unwrap();
-        let batch = evaluate(&rel, &text, action, &opts, message, policy, &|uses| {
-            read_local_action(&root, uses)
-        });
+        let audit = no_mistakes_rule_kernel::allow_usage::AuditContext::new(policy, message, None);
+        let batch = evaluate(
+            &rel,
+            &text,
+            action,
+            &opts,
+            &|uses| read_local_action(&root, uses),
+            audit,
+        );
         findings.extend(batch.findings);
     }
     suppress_findings(&root, &mut findings);

@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "malformed": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/github-actions-cache-key-policy/configs/broad-hash.yml",
+          "import": "github-actions-cache-key-policy",
+          "line": 8,
+          "message": "stale github-actions-cache-key-policy allowedHashFilesPatterns entry `generated/**` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowedHashFilesPatterns: ['generated/**']",
+          "target": "generated/**"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

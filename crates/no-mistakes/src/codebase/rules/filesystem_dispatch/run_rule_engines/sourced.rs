@@ -4,10 +4,11 @@ use super::super::{
     markdown_link_display_text, no_empty_or_comments_only_files, no_mistakes_config,
     structured_config_policy, test_fixture_size_cap, tsconfig_file_coverage,
     vite_optimize_deps_nested_imports, Result, RuleFinding, CONFIG_PATH_REFERENCES,
-    DECLARED_PAYLOAD_COMPATIBILITY, DEPENDENCY_LICENSE_POLICY, DYNAMODB_ACCESS_BUDGETS,
-    INTEGRATION_TEST_NO_MOCKS, MARKDOWN_EVAL_TESTS, MARKDOWN_LINK_DISPLAY_TEXT,
-    NO_EMPTY_OR_COMMENTS_ONLY_FILES, NO_MISTAKES_CONFIG, STRUCTURED_CONFIG_POLICY,
-    TEST_FIXTURE_SIZE_CAP, TSCONFIG_FILE_COVERAGE, VITE_OPTIMIZE_DEPS_NESTED_IMPORTS,
+    CONTAINER_IMAGE_POLICY, DECLARED_PAYLOAD_COMPATIBILITY, DEPENDENCY_LICENSE_POLICY,
+    DYNAMODB_ACCESS_BUDGETS, GITHUB_ACTIONS_CACHE_KEY_POLICY, INTEGRATION_TEST_NO_MOCKS,
+    MARKDOWN_EVAL_TESTS, MARKDOWN_LINK_DISPLAY_TEXT, NO_EMPTY_OR_COMMENTS_ONLY_FILES,
+    NO_MISTAKES_CONFIG, STRUCTURED_CONFIG_POLICY, TEST_FIXTURE_SIZE_CAP, TSCONFIG_FILE_COVERAGE,
+    VITE_OPTIMIZE_DEPS_NESTED_IMPORTS,
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
@@ -22,6 +23,32 @@ pub(super) fn run(
     defer_suppression: bool,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Option<Result<Vec<RuleFinding>>> {
+    if rule_id == CONTAINER_IMAGE_POLICY {
+        return Some(
+            super::super::container_image_policy::diagnostics_prepared(
+                root,
+                config,
+                files,
+                sources,
+                session,
+                defer_suppression,
+            )
+            .map(|output| output.findings),
+        );
+    }
+    if rule_id == GITHUB_ACTIONS_CACHE_KEY_POLICY {
+        return Some(
+            super::super::github_actions_cache_key_policy::diagnostics_prepared(
+                root,
+                config,
+                files,
+                sources,
+                session,
+                defer_suppression,
+            )
+            .map(|output| output.findings),
+        );
+    }
     if let Some(found) =
         super::sourced_actions::run(rule_id, root, config, files, sources, defer_suppression)
     {

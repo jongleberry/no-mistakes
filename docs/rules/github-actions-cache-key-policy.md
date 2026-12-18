@@ -229,3 +229,11 @@ runs:
 - [`github-actions-download-integrity`](github-actions-download-integrity.md) owns `curl` and `wget` checksums.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-cache-key-policy.md).
+
+## Stale exceptions
+
+An `allowedHashFilesPatterns` entry is used when it suppresses a broad
+`hashFiles` pattern finding matching the entry exactly. A stale exception is
+reported as `unused-allow-entry` when every workflow and action file in scope
+was checked successfully. Set `reportUnusedAllowEntries: report` to fail the
+check on stale entries.

@@ -26,7 +26,18 @@ fn judge_findings(
     message: Option<&str>,
     actions: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<RuleFinding> {
-    judge(file, jobs, options, message, actions, Unanalyzable::Report).findings
+    judge(
+        file,
+        jobs,
+        options,
+        actions,
+        no_mistakes_rule_kernel::allow_usage::AuditContext::new(
+            Unanalyzable::Report,
+            message,
+            None,
+        ),
+    )
+    .findings
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use tests::*;
 
 #[test]

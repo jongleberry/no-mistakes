@@ -169,3 +169,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 - [`github-actions-pinned-hash`](github-actions-pinned-hash.md)
 - `github-actions-docker-host-ports`
+
+## Stale exceptions
+
+An `allowedExpressions` entry is used when it suppresses an unverifiable image
+reference matching the expression exactly. A stale exception is reported as
+`unused-allow-entry` when every workflow and Dockerfile in scope was checked
+successfully. Set
+`reportUnusedAllowEntries: report` to fail the check on stale entries.

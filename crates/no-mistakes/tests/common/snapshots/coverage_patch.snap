@@ -14,6 +14,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "baseline-hidden-exception": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "baseline-hidden-exception.yml",
+          "import": "coverage-patch",
+          "line": 11,
+          "message": "stale coverage-patch exceptions entry `src/overlap-b.ts#uncovered-lines` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- {file: src/overlap-b.ts, symbol: uncovered-lines, max: 1}",
+          "target": "src/overlap-b.ts#uncovered-lines"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "deletion": {
     "exitCode": 1,
     "report": {

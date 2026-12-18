@@ -74,6 +74,7 @@ fn coverage_patch_json_matches_snapshot() {
         "redundant-exception",
         "redundant-exception-file",
         "overlapping-exceptions",
+        "baseline-hidden-exception",
         "unproven-diff",
         "unproven-file",
         "partial-exception",

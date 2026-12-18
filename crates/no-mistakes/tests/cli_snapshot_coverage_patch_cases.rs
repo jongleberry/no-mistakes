@@ -75,6 +75,18 @@ pub(super) fn assert_unused_exception_cases(results: &serde_json::Value) {
         "overlapping-exceptions"
     );
     assert_eq!(results["overlapping-exceptions"]["exitCode"], 0);
+    // A baseline-file allowance is never probed: the redundant inline
+    // exception on the other file cannot hide behind it and must report.
+    let hidden = results["baseline-hidden-exception"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(hidden.len(), 1, "baseline-hidden-exception");
+    assert_eq!(hidden[0]["rule"], "unused-allow-entry");
+    assert_eq!(
+        hidden[0]["target"], "src/overlap-b.ts#uncovered-lines",
+        "baseline-hidden-exception"
+    );
+    assert_eq!(results["baseline-hidden-exception"]["exitCode"], 0);
     // A changed executable file missing from LCOV makes the whole diff pool
     // inconclusive: even the proven file's stale exception defers.
     assert!(

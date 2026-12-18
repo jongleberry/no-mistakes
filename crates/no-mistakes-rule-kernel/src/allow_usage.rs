@@ -31,3 +31,28 @@ impl AllowUsage {
             .filter_map(|(index, used)| (!used.load(Ordering::Relaxed)).then_some(index))
     }
 }
+
+/// Per-application reporting inputs threaded through rule scans: how
+/// unproven shapes are reported, the custom rule message override, and the
+/// usage tracker for exception entries. Bundling keeps scan signatures inside
+/// the argument-count lint as usage tracking reaches more rules.
+#[derive(Clone, Copy, Default)]
+pub struct AuditContext<'a> {
+    pub unanalyzable: crate::file_diagnostics::Unanalyzable,
+    pub message: Option<&'a str>,
+    pub usage: Option<&'a AllowUsage>,
+}
+
+impl<'a> AuditContext<'a> {
+    pub fn new(
+        unanalyzable: crate::file_diagnostics::Unanalyzable,
+        message: Option<&'a str>,
+        usage: Option<&'a AllowUsage>,
+    ) -> Self {
+        Self {
+            unanalyzable,
+            message,
+            usage,
+        }
+    }
+}

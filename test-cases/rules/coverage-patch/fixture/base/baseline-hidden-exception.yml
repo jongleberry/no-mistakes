@@ -1,0 +1,11 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/overlap-a.ts, src/overlap-b.ts]
+    options:
+      base: HEAD
+      lcovFiles: [overlap.lcov]
+      min: 85
+      baselineFile: baseline-overlap.json
+      exceptions:
+        - {file: src/overlap-b.ts, symbol: uncovered-lines, max: 1}

@@ -1,0 +1,6 @@
+name: Images
+jobs:
+  build:
+    container: ${{ matrix.approved_image }}
+    steps:
+      - run: echo ok

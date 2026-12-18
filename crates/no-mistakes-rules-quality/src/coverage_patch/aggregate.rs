@@ -8,6 +8,7 @@ pub struct FileCoverage<'a> {
     allowance: usize,
     missed: Vec<u32>,
     excused: Vec<u32>,
+    auditable: bool,
 }
 
 impl<'a> FileCoverage<'a> {
@@ -24,7 +25,17 @@ impl<'a> FileCoverage<'a> {
             allowance,
             missed,
             excused,
+            auditable: true,
         }
+    }
+
+    /// Marks whether this file's allowance comes from an audited inline
+    /// exception (`true`) or a baseline file (`false`). Probing never zeroes
+    /// a non-audited allowance, so an audited exception cannot hide behind a
+    /// fixed one and wrongly look necessary.
+    pub fn with_auditable(mut self, auditable: bool) -> Self {
+        self.auditable = auditable;
+        self
     }
 }
 
@@ -70,7 +81,8 @@ pub(super) fn evaluate_pool(
     // covers the shortfall.
     let mut working = files.to_vec();
     for index in 0..working.len() {
-        if working[index].allowance == 0
+        if !working[index].auditable
+            || working[index].allowance == 0
             || (working[index].missed.is_empty() && working[index].excused.is_empty())
         {
             continue;

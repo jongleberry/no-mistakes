@@ -3,7 +3,8 @@ use super::options::{CacheSpec, Options};
 use super::output::proven_output_names;
 use super::scan::{Field, Job, Step};
 use super::text::{has_fragment, hash_args, norm_literal_path, path_entries};
-use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod messages;
@@ -13,9 +14,8 @@ pub(super) fn judge(
     rel: &str,
     jobs: &[Job],
     options: &Options,
-    rule_message: Option<&str>,
     actions: &dyn Fn(&str) -> Option<String>,
-    unanalyzable: Unanalyzable,
+    audit: AuditContext<'_>,
 ) -> AnalysisDiagnostics {
     let view = View { options, actions };
     let mut output = AnalysisDiagnostics::default();
@@ -38,7 +38,7 @@ pub(super) fn judge(
                 step,
                 &paths,
                 options,
-                rule_message,
+                audit.message,
                 &mut output.findings,
             );
             let before = output.findings.len();
@@ -60,9 +60,9 @@ pub(super) fn judge(
                 );
             }
             if scoped && options.forbid_broad_hash_files {
-                super::broad_hash::check(rel, step, options, unanalyzable, &mut output);
+                super::broad_hash::check(rel, step, options, &mut output, audit);
             }
-            if let Some(message) = rule_message {
+            if let Some(message) = audit.message {
                 for finding in output.findings[before..]
                     .iter_mut()
                     .filter(|finding| finding.target.is_none())

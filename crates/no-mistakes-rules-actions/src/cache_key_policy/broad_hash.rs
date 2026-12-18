@@ -1,14 +1,15 @@
 use super::hit;
 use super::options::Options;
 use super::scan::Step;
-use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
 pub(super) fn check(
     rel: &str,
     step: &Step,
     options: &Options,
-    policy: Unanalyzable,
     output: &mut AnalysisDiagnostics,
+    audit: AuditContext<'_>,
 ) {
     for (name, field) in [("key", &step.key), ("restore-keys", &step.restore_keys)] {
         let Some(field) = field else { continue };
@@ -20,17 +21,27 @@ pub(super) fn check(
         let value = decoded.as_deref().unwrap_or(&field.value);
         let patterns = hash_patterns(value);
         for pattern in patterns.literals {
-            if is_broad(&pattern, options)
-                && !options.allowed_hash_files_patterns.contains(&pattern)
-            {
-                output.findings.push(hit(
-                    rel,
-                    field.line,
-                    format!(
-                        "Cache `{name}` calls hashFiles with broad pattern `{pattern}`. Hash exact dependency paths so source changes do not invalidate the cache, or list the exact pattern in allowedHashFilesPatterns."
-                    ),
-                ));
+            if !is_broad(&pattern, options) {
+                continue;
             }
+            if options.allowed_hash_files_patterns.contains(&pattern) {
+                if let Some(usage) = audit.usage {
+                    usage.suppress(
+                        options
+                            .allowed_hash_files_patterns
+                            .iter()
+                            .map(|allowed| allowed == &pattern),
+                    );
+                }
+                continue;
+            }
+            output.findings.push(hit(
+                rel,
+                field.line,
+                format!(
+                    "Cache `{name}` calls hashFiles with broad pattern `{pattern}`. Hash exact dependency paths so source changes do not invalidate the cache, or list the exact pattern in allowedHashFilesPatterns."
+                ),
+            ));
         }
         if patterns.unresolved {
             let mut finding = hit(
@@ -41,7 +52,7 @@ pub(super) fn check(
                 ),
             );
             finding.target = Some("unanalyzable".into());
-            output.unanalyzable(policy, finding);
+            output.unanalyzable(audit.unanalyzable, finding);
         }
     }
 }

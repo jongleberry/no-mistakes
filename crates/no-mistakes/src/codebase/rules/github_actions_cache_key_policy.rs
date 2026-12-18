@@ -28,6 +28,58 @@ pub fn diagnostics_with_files_and_sources(
     moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
 }
 
+/// Prepared evaluation that audits `allowedHashFilesPatterns` entries for staleness.
+pub fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let host = NoMistakesActionsHost::new(root, config, sources);
+    let mut output = AnalysisDiagnostics::default();
+    for rule in config.rule_applications(RULE_ID) {
+        let options: no_mistakes_rules_actions::cache_key_policy::options::Options =
+            rule.try_rule_options()?;
+        let selectors = options.allowed_hash_files_patterns.clone();
+        let audit = super::allow_audit::ExceptionAudit::new(
+            root,
+            config,
+            rule,
+            sources,
+            "allowedHashFilesPatterns",
+            &selectors,
+        );
+        let tracked = !selectors.is_empty() && audit.audit.reports_unused();
+        let checked = |path: &Path| audit.checked(path);
+        output.append(moved::diagnostics_for_application(
+            &host,
+            rule,
+            files,
+            defer_suppression,
+            tracked.then_some(&audit.audit.usage),
+            Some(&checked),
+        )?);
+        output.findings.extend(audit.finish_application(
+            root,
+            config,
+            rule,
+            sources,
+            session,
+            |path| {
+                let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+                no_mistakes_rules_actions::rules::workflow_files::gha_kind(&rel).is_some()
+            },
+        )?);
+    }
+    if !defer_suppression {
+        super::suppression::suppress_rule_findings_with_sources(root, &mut output.findings, sources);
+        super::suppression::suppress_rule_findings_with_sources(root, &mut output.advisories, sources);
+    }
+    Ok(no_mistakes_rule_kernel::file_diagnostics::sorted(output))
+}
+
 pub(super) fn collect_application_errors(
     root: &Path,
     config: &NoMistakesConfig,

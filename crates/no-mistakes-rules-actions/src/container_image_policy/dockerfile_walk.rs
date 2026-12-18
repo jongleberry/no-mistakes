@@ -5,6 +5,7 @@ use super::dockerfile_expand::{
 use super::dockerfile_param::{auto_build_args, expand_param_value, strip_line_continuations};
 use super::options::CompiledOptions;
 use super::policy::{evaluate_image, finding};
+use no_mistakes_rule_kernel::allow_usage::{AllowUsage, AuditContext};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use rustc_hash::FxHashSet;
@@ -16,6 +17,13 @@ pub(super) struct ScanCtx<'a> {
     pub(super) opts: &'a CompiledOptions,
     pub(super) policy: Unanalyzable,
     pub(super) diagnostics: &'a mut AnalysisDiagnostics,
+    pub(super) usage: Option<&'a AllowUsage>,
+}
+
+impl<'a> ScanCtx<'a> {
+    pub(super) fn audit(&self) -> AuditContext<'a> {
+        AuditContext::new(self.policy, None, self.usage)
+    }
 }
 
 #[derive(Default)]
@@ -92,7 +100,10 @@ impl DockerfileState {
                 let trimmed = image.trim();
                 let lower = trimmed.to_ascii_lowercase();
                 if lower != "scratch" && !self.defined_stages.contains(&lower) {
-                    evaluate_image(ctx.rel, line, "`FROM`", trimmed, ctx.opts, ctx.policy, ctx.diagnostics);
+                    {
+                        let audit = ctx.audit();
+                        evaluate_image(ctx.rel, line, "`FROM`", trimmed, ctx.opts, ctx.diagnostics, audit);
+                    }
                 }
             }
             Err(ExpandError::BudgetExceeded) if dynamic => self.exhaust_arg_budget(line, ctx),
@@ -133,14 +144,15 @@ impl DockerfileState {
                 ctx.diagnostics.unanalyzable(ctx.policy, finding(ctx.rel, line, "unanalyzable",
                     format!("`ONBUILD COPY --from` source `{trimmed}` may resolve to a downstream stage; use a qualified external image reference.")));
             } else {
+                let audit = ctx.audit();
                 evaluate_image(
                     ctx.rel,
                     line,
                     "`COPY --from`",
                     trimmed,
                     ctx.opts,
-                    ctx.policy,
                     ctx.diagnostics,
+                    audit,
                 );
             }
         }

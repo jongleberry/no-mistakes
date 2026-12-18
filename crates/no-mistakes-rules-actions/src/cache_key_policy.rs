@@ -1,4 +1,4 @@
-use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod broad_hash;
@@ -37,9 +37,8 @@ pub fn evaluate(
     source: &str,
     action: bool,
     options: &options::Options,
-    rule_message: Option<&str>,
-    unanalyzable: Unanalyzable,
     actions: &dyn Fn(&str) -> Option<String>,
+    audit: no_mistakes_rule_kernel::allow_usage::AuditContext<'_>,
 ) -> AnalysisDiagnostics {
     let configured: Vec<String> = options
         .caches
@@ -65,14 +64,7 @@ pub fn evaluate(
             "Cache steps could not be aligned to block-style source locations. Rewrite anchors, aliases, and unusual flow as ordinary block-style steps so cache keys can be checked.".into(),
         ),
         scan::Document::Jobs(jobs) => {
-            return judge::judge(
-                rel,
-                &jobs,
-                options,
-                rule_message,
-                actions,
-                unanalyzable,
-            );
+            return judge::judge(rel, &jobs, options, actions, audit);
         }
     };
     AnalysisDiagnostics {

@@ -10,8 +10,8 @@ use crate::yaml_document::Document;
 use crate::yaml_images::{
     visit_images_from_root, ImageTraversal, ImageVisit, YamlImageEvent, MAX_ALIAS_FINDING_BYTES,
 };
+use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use rustc_hash::FxHashSet;
 
 pub(super) fn scan_document_with_custom_message(
@@ -26,7 +26,9 @@ pub(super) fn scan_document_with_custom_message(
         compiled: opts,
         suppression: suppression_index,
         custom_message,
+        usage,
     } = *scan_opts;
+    let audit = AuditContext::new(policy, custom_message, usage);
     let mut current_root: Option<usize> = None;
     let mut retained_bytes: usize = 0;
     let mut finding_overflow_line = None;
@@ -68,8 +70,8 @@ pub(super) fn scan_document_with_custom_message(
                         &context,
                         item.image,
                         opts,
-                        policy,
                         &mut staged,
+                        audit,
                     );
                     if staged.findings.is_empty() && staged.advisories.is_empty() {
                         clean_ids.insert(item.resolved_id);
@@ -124,8 +126,8 @@ pub(super) fn scan_document_with_custom_message(
                         &context,
                         item.image,
                         opts,
-                        policy,
                         diagnostics,
+                        audit,
                     );
                 }
                 ImageVisit::Continue
@@ -161,14 +163,14 @@ fn evaluate_workflow_image(
     context: &str,
     image: Option<&str>,
     opts: &CompiledOptions,
-    policy: Unanalyzable,
     diagnostics: &mut AnalysisDiagnostics,
+    audit: AuditContext<'_>,
 ) {
     if let Some(image) = image {
-        evaluate_image(rel, line, context, image, opts, policy, diagnostics);
+        evaluate_image(rel, line, context, image, opts, diagnostics, audit);
     } else {
         diagnostics.unanalyzable(
-            policy,
+            audit.unanalyzable,
             finding(
                 rel,
                 line,

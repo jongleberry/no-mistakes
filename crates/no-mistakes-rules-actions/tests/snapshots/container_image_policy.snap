@@ -109,6 +109,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/advise.yml",
+          "import": "container-image-policy",
+          "line": 11,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
+        },
+        {
           "file": "Dockerfile.escape",
           "line": 1,
           "message": "Dockerfile.escape:1: Dockerfile selects an external frontend; its interpretation cannot be verified by the bundled parser.",
@@ -169,7 +178,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "dockerignore_companion": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/default.yml",
+          "import": "container-image-policy",
+          "line": 10,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -323,6 +342,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "container-image-policy",
           "sourceLine": "---",
           "target": "unanalyzable"
+        },
+        {
+          "file": "<repo>/test-cases/rules/container-image-policy/configs/advise.yml",
+          "import": "container-image-policy",
+          "line": 11,
+          "message": "stale container-image-policy allowedExpressions entry `${{ matrix.approved_image }}` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- \"${{ matrix.approved_image }}\"",
+          "target": "${{ matrix.approved_image }}"
         }
       ],
       "codebase": [],

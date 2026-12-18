@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
-const { fork } = require("node:child_process");
+const { promisify } = require("node:util");
+const { execFile, fork } = require("node:child_process");
 const { once } = require("node:events");
 const { readFileSync } = require("node:fs");
 const { copyFile, cp, mkdtemp, mkdir, rm, stat, utimes } = require("node:fs/promises");
@@ -232,47 +233,31 @@ test(
   "compiled dotnet test plans narrow linked target filters independently",
   { skip: !compiledAddonPath, timeout: 20_000 },
   async () => {
-    const options = {
-      root: dotnetLinkedFiltersFixtureRoot,
-      framework: "dotnet",
-      environment: "all",
-      changedFiles: ["managed/East.cs", "managed/North.cs"],
-    };
-    const api = require("../index.js");
+    // Start with the fixture PATH so native MSBuild lookup cannot inherit the runner SDK.
     const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") || "PATH";
-    const previousPath = process.env[pathKey];
-    process.env[pathKey] = dotnetLinkedFiltersFixtureRoot;
-    try {
-      const batched = await api.analyzeProject({
-        root: options.root,
-        reports: [
-          {
-            type: "testsPlan",
-            framework: options.framework,
-            environment: options.environment,
-            changedFiles: options.changedFiles,
-          },
-        ],
-      });
-
-      const plan = batched.reports[0].result;
-      const east = plan.selectedTests.find((test) => test.testFile === "managed/East.cs");
-      assert.equal(east.fullSuite, false);
-      assert.equal(east.targets.length, 2);
-      const checks = east.targets.find((target) => target.config === "managed/Checks.csproj");
-      const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
-      assert.ok(checks.runnerArgs.includes("--filter"));
-      assert.ok(linked.runnerArgs.includes("--filter"));
-      assert.ok(checks.runnerArgs.join(" ").includes("EastRegionalAlphaScenario"));
-      assert.ok(!checks.runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
-      const north = plan.selectedTests.find((test) => test.testFile === "managed/North.cs");
-      assert.equal(north.fullSuite, false);
-      assert.ok(north.targets[0].runnerArgs.includes("--filter"));
-      assert.ok(north.targets[0].runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
-    } finally {
-      if (previousPath === undefined) delete process.env[pathKey];
-      else process.env[pathKey] = previousPath;
-    }
+    const script = join(repositoryRoot, "fixtures", "napi", "dotnet-linked-filters.cjs");
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [script, dotnetLinkedFiltersFixtureRoot],
+      {
+        env: { ...process.env, [pathKey]: dotnetLinkedFiltersFixtureRoot },
+        timeout: 15_000,
+      },
+    );
+    const plan = JSON.parse(stdout);
+    const east = plan.selectedTests.find((test) => test.testFile === "managed/East.cs");
+    assert.equal(east.fullSuite, false);
+    assert.equal(east.targets.length, 2);
+    const checks = east.targets.find((target) => target.config === "managed/Checks.csproj");
+    const linked = east.targets.find((target) => target.config === "managed/LinkedChecks.csproj");
+    assert.ok(checks.runnerArgs.includes("--filter"));
+    assert.ok(linked.runnerArgs.includes("--filter"));
+    assert.ok(checks.runnerArgs.join(" ").includes("EastRegionalAlphaScenario"));
+    assert.ok(!checks.runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
+    const north = plan.selectedTests.find((test) => test.testFile === "managed/North.cs");
+    assert.equal(north.fullSuite, false);
+    assert.ok(north.targets[0].runnerArgs.includes("--filter"));
+    assert.ok(north.targets[0].runnerArgs.join(" ").includes("NorthRegionalIntegrationScenario"));
   },
 );
 

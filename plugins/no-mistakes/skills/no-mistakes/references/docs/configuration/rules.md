@@ -1116,7 +1116,7 @@ different on each continuing path, when a later write follows a path that can
 return, when the write sits in an unpolled `async` block, a loop, or a closure,
 when a compound assignment changes a row key, or when the helper body shadows
 a parameter before binding it. A match arm or loop that assigns a row key
-leaves that key unresolved. An always-evaluated condition or match scrutinee
+leaves that key unresolved. An always-evaluated condition or the input to a `match`
 keeps its assignment. Branches that build the same query with different binds
 still count as an execution and do not prove the row. A second await of the same query origin drops
 the single transaction proof and still counts as an execution, so a missing

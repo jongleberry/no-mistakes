@@ -654,7 +654,7 @@ write after a path that can return, a write in an unpolled `async` block, a
 loop, or a closure, a compound assignment of a row key, and a helper parameter
 shadowed in the helper body before it is bound. A match arm or loop that
 assigns a row key leaves that key unresolved. An always-evaluated condition or
-match scrutinee keeps its assignment. Branches that build the same query with
+the input to a `match` keeps its assignment. Branches that build the same query with
 different binds still count as an execution and do not prove the row. A second await of the same
 query origin drops the single transaction proof. See
 [Rust SQLx executors](../docs/configuration/rules.md#rust-sqlx-executors).

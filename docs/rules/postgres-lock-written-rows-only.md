@@ -31,7 +31,7 @@ executor, an `if` with disagreeing transaction bindings, a write after a path
 that can return, a write in an unpolled `async` block, loop, or closure, a
 compound row-key assignment, and a helper parameter shadowed before it is
 bound stay unresolved. A match arm or loop that assigns a row key leaves that
-key unresolved. An always-evaluated condition or match scrutinee keeps its
+key unresolved. An always-evaluated condition or the input to a `match` keeps its
 assignment. Branches that build the same query with different binds still count
 as an execution and do not prove the row. A second await of the same query origin drops the
 transaction proof. Catalog replay and other drivers stay out of this proof.

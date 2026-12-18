@@ -30,7 +30,7 @@ catalog replay stay unproven. So do a transaction binding that differs across
 unpolled `async` block, a compound assignment of a row key, a helper parameter
 shadowed before it is bound, and a second await of the same query origin. A
 match arm or loop that assigns a row key leaves that key unresolved. An
-always-evaluated condition or match scrutinee keeps its assignment. Branches
+always-evaluated condition or the input to a `match` keeps its assignment. Branches
 that build the same query with different binds still count as an execution and
 do not prove the row. The
 second await still counts as an execution for the annotation rule. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).

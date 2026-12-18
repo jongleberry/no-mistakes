@@ -77,6 +77,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "annotation.mts",
+          "line": 8,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "return run(sql`/* lookup */ SELECT id FROM widgets WHERE id = ${item}`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   },
@@ -106,6 +116,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "annotation.mts",
+          "line": 8,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "return run(sql`/* lookup */ SELECT id FROM widgets WHERE id = ${item}`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   },
@@ -159,6 +179,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "annotation.mts",
+          "line": 8,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "return run(sql`/* lookup */ SELECT id FROM widgets WHERE id = ${item}`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   }

@@ -11,6 +11,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 33,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.query ?? write)",
+          "sourceLine": "const result = await (options.query ?? write)(sql`/* guardInlineAlt */ SELECT 1 WHERE id = ${raw}`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   }

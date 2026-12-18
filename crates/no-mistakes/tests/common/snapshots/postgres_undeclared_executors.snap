@@ -164,6 +164,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   },
@@ -188,6 +205,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 11,
+          "reason": "unproven fallback left operand",
+          "receiver": "(unknown ?? read)",
+          "sourceLine": "(unknown ?? read)('SELECT 9'); // UNKNOWN_OPERAND"
+        },
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 4,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.query ?? read)",
+          "sourceLine": "(options.query ?? read)('SELECT 2'); // KNOWN_MEMBER_LEFT"
+        },
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 5,
+          "reason": "unproven fallback right operand",
+          "receiver": "(read ?? options.query)",
+          "sourceLine": "(read ?? options.query)('SELECT 3'); // KNOWN_MEMBER_RIGHT"
+        },
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 8,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.other ?? read)",
+          "sourceLine": "(options.other ?? read)('SELECT 6'); // UNKNOWN_OTHER_MEMBER"
+        },
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 9,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options['query'] ?? read)",
+          "sourceLine": "(options['query'] ?? read)('SELECT 7'); // UNKNOWN_COMPUTED_MEMBER"
+        },
+        {
           "file": "append-head-demand.ts",
           "line": 10,
           "receiver": "pool",
@@ -204,6 +263,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 13,
           "receiver": "unknown",
           "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
         },
         {
           "file": "coverage-gap-transactions.ts",
@@ -1286,7 +1352,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "client.query(statement);"
         }
       ],
-      "unprovenMemberQuerySql": 183,
+      "unprovenMemberQuerySql": 190,
       "warnings": []
     }
   },
@@ -1452,6 +1518,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   },
@@ -1465,6 +1548,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "unprovenMemberQuerySites": [
+        {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
+        },
         {
           "file": "delayed-target-writes.mts",
           "line": 15,
@@ -1568,7 +1665,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "db.query(\"SELECT '\\377 \\777' FROM orders \\"
         }
       ],
-      "unprovenMemberQuerySql": 17,
+      "unprovenMemberQuerySql": 19,
       "warnings": []
     }
   },
@@ -1665,6 +1762,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
           "file": "append-head-demand.ts",
           "line": 10,
           "receiver": "pool",
@@ -1682,6 +1786,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 13,
           "receiver": "unknown",
           "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
         },
         {
           "file": "coverage-gap-transactions.ts",
@@ -2785,7 +2896,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "client.query(statement);"
         }
       ],
-      "unprovenMemberQuerySql": 179,
+      "unprovenMemberQuerySql": 181,
       "warnings": []
     }
   },
@@ -2809,6 +2920,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
           "file": "append-head-demand.ts",
           "line": 10,
           "receiver": "pool",
@@ -2826,6 +2944,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 13,
           "receiver": "unknown",
           "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
         },
         {
           "file": "coverage-gap-transactions.ts",
@@ -3929,7 +4054,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "client.query(statement);"
         }
       ],
-      "unprovenMemberQuerySql": 179,
+      "unprovenMemberQuerySql": 181,
       "warnings": []
     }
   },
@@ -4034,6 +4159,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
+          "file": "3304-helper-executor-choices.mts",
+          "line": 6,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? right)",
+          "sourceLine": "(options?.query ?? right)('SELECT 4'); // KNOWN_OPTIONAL_MEMBER"
+        },
+        {
           "file": "append-head-demand.ts",
           "line": 10,
           "receiver": "pool",
@@ -4051,6 +4183,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 13,
           "receiver": "unknown",
           "sourceLine": "unknown.query(q);"
+        },
+        {
+          "file": "cov-p2-syntax-choices.mts",
+          "line": 12,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? alternate)",
+          "sourceLine": ";(options?.query ?? alternate)('SELECT 3') // SQL:(options?.query ?? alternate)('SELECT 3')=>SELECT 3"
         },
         {
           "file": "coverage-gap-transactions.ts",
@@ -5154,7 +5293,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "client.query(statement);"
         }
       ],
-      "unprovenMemberQuerySql": 179,
+      "unprovenMemberQuerySql": 181,
       "warnings": []
     }
   }

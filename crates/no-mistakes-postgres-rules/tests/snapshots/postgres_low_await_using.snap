@@ -120,6 +120,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.mts",
+          "line": 59,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run(`SELECT 1`);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 60,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run(sql`SELECT id FROM users WHERE id = ${id}`);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 61,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run(`SELECT * FROM ${relation}`);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 63,
+          "reason": "unproven fallback left operand",
+          "receiver": "writeRun",
+          "sourceLine": "await writeRun(`DELETE FROM users WHERE id = $1`, [id]);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 64,
+          "reason": "unproven fallback left operand",
+          "receiver": "writeRun",
+          "sourceLine": "await writeRun(`DELETE FROM ${relation} WHERE id = $1`, [id]);"
+        }
+      ],
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   }

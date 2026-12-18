@@ -52,6 +52,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 35,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.query ?? write)",
+          "sourceLine": "const { rows } = await (options.query ?? write)(sql`/* c2 */ SELECT 1`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   }

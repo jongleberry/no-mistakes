@@ -371,6 +371,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "users.id"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.mts",
+          "line": 100,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run(sql`SELECT ${id} AS id`);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 94,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? read)",
+          "sourceLine": "(options?.query ?? read)('SELECT 1');"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 95,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options?.query ?? read)",
+          "sourceLine": "(options?.query ?? read)(`SELECT * FROM ${table}`);"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 98,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT 1');"
+        },
+        {
+          "file": "src/query.mts",
+          "line": 99,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run(`SELECT * FROM ${table}`);"
+        }
+      ],
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   }

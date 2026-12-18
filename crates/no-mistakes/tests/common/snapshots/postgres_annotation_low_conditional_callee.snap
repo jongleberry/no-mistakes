@@ -36,6 +36,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "annotation"
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "query.mts",
+          "line": 11,
+          "reason": "unproven conditional alternate",
+          "receiver": "(condition ? write : otherRead)",
+          "sourceLine": "(condition ? write : otherRead)('SELECT 3');"
+        },
+        {
+          "file": "query.mts",
+          "line": 13,
+          "reason": "unproven conditional alternate",
+          "receiver": "(condition ? write : read)",
+          "sourceLine": "(condition ? write : read)('SELECT 4');"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   }

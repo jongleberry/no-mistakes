@@ -57,3 +57,8 @@ function exactTypes(a: (typeof exact)[number]['table'], b: (typeof tuple)[number
   query(`SELECT 1 FROM ${a}`)
   query(`SELECT 1 FROM ${b}`)
 }
+
+const spreadTuple = [...exact] as const
+function copied(table: (typeof spreadTuple)[number]['table']) {
+  query(`SELECT 1 FROM ${table}`)
+}

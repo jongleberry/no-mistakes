@@ -39,7 +39,7 @@ impl ScopeVisitor<'_> {
                     item.init.as_ref().map(unwrap_ts_wrappers)
                 {
                     let name = name.name.to_string();
-                    let mut narrow = item.type_annotation.is_none()
+                    let narrow = item.type_annotation.is_none()
                         && item.init.as_ref().is_some_and(|init| {
                             super::super::relation::unwrap_const_preserving(init).1
                         });
@@ -54,7 +54,6 @@ impl ScopeVisitor<'_> {
                                     primitive = false;
                                     spreads.push((name.clone(), source.name.to_string()));
                                 }
-                                narrow &= domains.literal_types.contains(source.name.as_str());
                             } else {
                                 primitive = false;
                             }
@@ -68,10 +67,7 @@ impl ScopeVisitor<'_> {
                     if primitive {
                         strings.insert(name.clone());
                     }
-                    if narrow {
-                        domains.literal_types.insert(name.clone());
-                    }
-                    candidates.push((name, array, item.type_annotation.as_deref()));
+                    candidates.push((name, array, item.type_annotation.as_deref(), narrow));
                 }
             }
         }
@@ -96,11 +92,13 @@ impl ScopeVisitor<'_> {
             }
         }
         domains.guards = uses.guards;
-        for (name, array, annotation) in candidates {
+        for (name, array, annotation, narrow) in candidates {
             if !uses.unsafe_names.contains(&name) {
-                if let Some(rows) = rows(array, domains) {
-                    if annotation
-                        .is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows))
+                if let Some((rows, literal_spreads)) = rows(array, domains) {
+                    if (narrow && literal_spreads)
+                        || annotation.is_some_and(|ty| {
+                            super::types::matches_tuple(&ty.type_annotation, &rows)
+                        })
                     {
                         domains.literal_types.insert(name.clone());
                     }
@@ -111,7 +109,8 @@ impl ScopeVisitor<'_> {
     }
 }
 
-fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<Rows> {
+fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<(Rows, bool)> {
+    let mut literal_spreads = true;
     let mut rows = Rows {
         items: vec![],
         count: 0,
@@ -121,6 +120,7 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<Rows> {
             let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) else {
                 return None;
             };
+            literal_spreads &= domains.literal_types.contains(id.name.as_str());
             let source = domains.arrays.get(id.name.as_str())?;
             rows.count = rows.count.saturating_add(source.count);
             if rows.count <= 64 {
@@ -156,5 +156,5 @@ fn rows(array: &ArrayExpression<'_>, domains: &Domains) -> Option<Rows> {
             rows.items.push(row)
         }
     }
-    (rows.count > 0).then_some(rows)
+    (rows.count > 0).then_some((rows, literal_spreads))
 }

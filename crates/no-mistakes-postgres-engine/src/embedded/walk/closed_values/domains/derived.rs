@@ -3,12 +3,11 @@
 //! over its own element: literals, templates of literals and closed fields, and
 //! conditionals on closed fields. Anything else abstains and names the callback.
 use super::{unwrap_ts_wrappers, FxHashMap};
-use eval::eval;
+use eval::{eval, too_large, Env};
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, BindingPattern,
     CallExpression, Expression,
 };
-mod alias;
 mod chain;
 mod eval;
 
@@ -28,8 +27,19 @@ const MAX_MEMBERS: usize = 4096;
 pub(super) struct Ctx<'a> {
     pub vals: &'a Vals,
     pub source: &'a str,
+    /// Set when a result may hold an object of its root array.
+    pub shared: std::cell::Cell<bool>,
 }
 
+impl<'a> Ctx<'a> {
+    pub fn new(vals: &'a Vals, source: &'a str) -> Self {
+        Ctx {
+            vals,
+            source,
+            shared: Default::default(),
+        }
+    }
+}
 /// The elements of a const array, with each spread resolved.
 pub(super) fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
     let mut out = Vec::new();
@@ -38,7 +48,13 @@ pub(super) fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result
             out.extend(spread_values(&spread.argument, ctx)?);
         } else {
             let expression = element.as_expression().ok_or("holes are not closed")?;
-            out.push(eval(expression, None)?);
+            out.push(eval(
+                expression,
+                Env {
+                    elem: None,
+                    shared: &ctx.shared,
+                },
+            )?);
         }
         if out.len() > MAX_MEMBERS {
             return Err("more than 4096 members".into());
@@ -47,7 +63,6 @@ pub(super) fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result
     Ok(out)
 }
 
-pub(super) use alias::aliases_root;
 pub(super) use chain::{has_call_spread, note_spread, shared_roots, Chains};
 
 fn spread_values(expr: &Expression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
@@ -83,13 +98,22 @@ fn derive(call: &CallExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> 
     let snippet = snippet(ctx.source, callback.span.start, callback.span.end);
     let mut out = Vec::new();
     for item in &source {
-        let value =
-            run(callback, item).map_err(|why| format!("callback {snippet} is not pure: {why}"))?;
+        let value = run(callback, item, ctx)
+            .map_err(|why| format!("callback {snippet} is not pure: {why}"))?;
+        if too_large(&value) {
+            return Err(format!(
+                "callback {snippet} builds a value that is too large"
+            ));
+        }
         match (method, value) {
             ("map", value) => out.push(value),
             ("flatMap", Val::Arr(values)) => out.extend(values),
             ("flatMap", value) => out.push(value),
-            (_, Val::Bool(true)) => out.push(item.clone()),
+            (_, Val::Bool(true)) => {
+                ctx.shared
+                    .set(ctx.shared.get() || matches!(item, Val::Obj(_) | Val::Arr(_)));
+                out.push(item.clone())
+            }
             (_, Val::Bool(false)) => {}
             _ => {
                 return Err(format!(
@@ -113,7 +137,7 @@ fn snippet(source: &str, start: u32, end: u32) -> String {
     }
 }
 
-fn run(callback: &ArrowFunctionExpression<'_>, item: &Val) -> Result<Val, String> {
+fn run(callback: &ArrowFunctionExpression<'_>, item: &Val, ctx: &Ctx<'_>) -> Result<Val, String> {
     let [param] = callback.params.items.as_slice() else {
         return Err("it does not take exactly one element parameter".into());
     };
@@ -124,7 +148,13 @@ fn run(callback: &ArrowFunctionExpression<'_>, item: &Val) -> Result<Val, String
         return Err("it has a block body".into());
     }
     let body = callback.body.as_expression().ok_or("it has a block body")?;
-    eval(body, Some((name.name.as_str(), item)))
+    eval(
+        body,
+        Env {
+            elem: Some((name.name.as_str(), item)),
+            shared: &ctx.shared,
+        },
+    )
 }
 
 /// A set member as an identifier row: its string fields, or a bare string.

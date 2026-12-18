@@ -79,6 +79,7 @@ impl ScopeVisitor<'_> {
                         &name,
                         &mut speculative,
                         source,
+                        &mut uses.safe,
                         chains,
                     ));
                     if primitive {
@@ -119,7 +120,7 @@ fn close(
     domains: &mut Domains,
 ) {
     let derived = derived::has_call_spread(array);
-    match derived::array_values(array, &Ctx { vals, source }) {
+    match derived::array_values(array, &Ctx::new(vals, source)) {
         Ok(values) if derived => {
             if let Some(rows) = derived::rows(&values) {
                 domains.arrays.insert(name.clone(), Arc::new(rows));

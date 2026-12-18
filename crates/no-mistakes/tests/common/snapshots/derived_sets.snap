@@ -53,10 +53,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
+          "line": 143,
+          "message": "edges.ts:143: WRITTEN_ROOT is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of WRITTEN_ROOT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
           "line": 15,
           "message": "edges.ts:15: FILTER_EQ is not a closed set: ROOT is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of FILTER_EQ) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 150,
+          "message": "edges.ts:150: FLAT_COPY is not a closed set: ITEMS_ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FLAT_COPY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 159,
+          "message": "edges.ts:159: DOUBLED is not a closed set: SEED is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const name of DOUBLED) await query(`SELECT 1 FROM ${name} LIMIT 1`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "edges.ts",
+          "line": 165,
+          "message": "edges.ts:165: FROM_LOOP is not a closed set: LOOP_ROOT is not a closed const array",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of FROM_LOOP) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)",
           "target": "unanalyzable"
         },
         {
@@ -350,34 +382,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 18,
-          "message": "sites.ts:18: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
+          "message": "sites.ts:18: TABLES is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of TABLES) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 18,
-          "message": "sites.ts:18: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes', entityColumn = 'b_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "for (const { table, entityColumn } of TABLES) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 18,
-          "message": "sites.ts:18: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'topic_relation_votes', entityColumn = 'entity_relation_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "for (const { table, entityColumn } of TABLES) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:topic_relation_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
           "line": 21,
-          "message": "sites.ts:21: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
+          "message": "sites.ts:21: LIVE is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of LIVE) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
@@ -398,98 +414,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 35,
-          "message": "sites.ts:35: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
+          "message": "sites.ts:35: executed SQL is not statically recoverable for bounded statements",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 35,
-          "message": "sites.ts:35: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes', entityColumn = 'b_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 35,
-          "message": "sites.ts:35: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'topic_relation_votes', entityColumn = 'entity_relation_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:topic_relation_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
           "line": 40,
-          "message": "sites.ts:40: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'a_votes', config.entityColumn = 'a_id')",
+          "message": "sites.ts:40: LOOKUP is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 40,
-          "message": "sites.ts:40: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'b_votes', config.entityColumn = 'b_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 40,
-          "message": "sites.ts:40: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'topic_relation_votes', config.entityColumn = 'entity_relation_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:topic_relation_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
           "line": 46,
-          "message": "sites.ts:46: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes', entityColumn = 'a_id')",
+          "message": "sites.ts:46: executed SQL is not statically recoverable for bounded statements",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 46,
-          "message": "sites.ts:46: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes', entityColumn = 'b_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 46,
-          "message": "sites.ts:46: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'topic_relation_votes', entityColumn = 'entity_relation_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
-          "target": "table:topic_relation_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
           "line": 51,
-          "message": "sites.ts:51: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'a_votes', config.entityColumn = 'a_id')",
+          "message": "sites.ts:51: LOOKUP is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:a_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 51,
-          "message": "sites.ts:51: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'b_votes', config.entityColumn = 'b_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:b_votes"
-        },
-        {
-          "file": "sites.ts",
-          "line": 51,
-          "message": "sites.ts:51: SELECT can return every row of topic_relation_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (config.table = 'topic_relation_votes', config.entityColumn = 'entity_relation_id')",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.${config.entityColumn} = $1`, [id])",
-          "target": "table:topic_relation_votes"
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
@@ -502,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 64,
-          "message": "sites.ts:64: CALLED is not a closed set: callback `c => ({ table: renamed(c.voteTable), entityColumn: c.entityIdColumn })` is not pure: it calls a function",
+          "message": "sites.ts:64: CALLED is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of CALLED) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"
@@ -510,7 +462,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 66,
-          "message": "sites.ts:66: MUTABLE is not a closed set: callback `c => ({ table: outer, entityColumn: c.entityIdColumn })` is not pure: it reads `outer`, which is not its element",
+          "message": "sites.ts:66: MUTABLE is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of MUTABLE) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"
@@ -518,7 +470,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 68,
-          "message": "sites.ts:68: BLOCK is not a closed set: callback `c => { outer = c.voteTable; return { table: c.voteTable, entityColumn: c.entityI…` is not pure: it has a block body",
+          "message": "sites.ts:68: BLOCK is not a closed set: BASE is not a closed const array",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const { table, entityColumn } of BLOCK) await query(`SELECT old.id FROM ${table} old WHERE old.${entityColumn} = $1`, [id])",
           "target": "unanalyzable"

@@ -135,3 +135,31 @@ export async function keepsObject(name: string) {
   config.table = 'b_votes'
   await query(`SELECT 1 FROM ${table} LIMIT 1`)
 }
+
+// A callback that writes through its element makes the root unsafe, even
+// though the spread is rejected.
+const WRITTEN_ROOT = [{ table: 'a_votes' }]
+const WRITER = [...WRITTEN_ROOT.map(c => { c.table = 'b_votes'; return c })]
+for (const row of WRITTEN_ROOT) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)
+
+// A flatMap that returns a field of its element shares the root's objects.
+const ITEMS_ROOT = [{ items: [{ table: 'a_votes' }] }]
+const FLAT_SHARED = [...ITEMS_ROOT.flatMap(r => r.items)]
+FLAT_SHARED[0].table = 'b_votes'
+const FLAT_COPY = [...ITEMS_ROOT.flatMap(r => r.items)]
+for (const row of FLAT_COPY) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)
+
+// Doubling a one-member set stays bounded.
+const SEED = ['a']
+const DOUBLED = [
+  ...SEED.map(x => `${x}${x}`).map(x => `${x}${x}`).map(x => `${x}${x}`).map(x => `${x}${x}`)
+    .map(x => `${x}${x}`).map(x => `${x}${x}`).map(x => `${x}${x}`).map(x => `${x}${x}`)
+    .map(x => `${x}${x}`).map(x => `${x}${x}`),
+]
+for (const name of DOUBLED) await query(`SELECT 1 FROM ${name} LIMIT 1`)
+
+// A write through a destructured loop element reaches the array.
+const LOOP_ROOT = [{ cfg: { table: 'a_votes' } }]
+for (const { cfg } of LOOP_ROOT) cfg.table = 'b_votes'
+const FROM_LOOP = [...LOOP_ROOT.map(r => ({ table: r.cfg.table }))]
+for (const row of FROM_LOOP) await query(`SELECT 1 FROM ${row.table} LIMIT 1`)

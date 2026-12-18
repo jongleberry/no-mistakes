@@ -1,4 +1,4 @@
-use super::{aliases_root, array_values, unwrap_ts_wrappers, Ctx, Val, Vals};
+use super::{array_values, unwrap_ts_wrappers, Ctx, Vals};
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
 
 /// The root array of a `.map`, `.flatMap` or `.filter` chain. Any other method
@@ -28,11 +28,10 @@ pub(in super::super) fn chain_root<'a>(
 /// The chains one array spreads, noted while its elements are scanned.
 #[derive(Default)]
 pub(in super::super) struct Chains {
-    roots: Vec<String>,
-    keeps: bool,
+    roots: Vec<(String, u32)>,
 }
 
-/// Mark a chain's root as read, and note whether the chain can hold its objects.
+/// Mark a chain's root as read. The mark is revoked if the chain is rejected.
 pub(in super::super) fn note_spread(
     spread: &Expression<'_>,
     safe: &mut crate::fx::FxHashSet<u32>,
@@ -40,24 +39,31 @@ pub(in super::super) fn note_spread(
 ) {
     if let Some(root) = chain_root(spread) {
         safe.insert(root.span.start);
-        chains.roots.push(root.name.to_string());
-        chains.keeps |= aliases_root(spread);
+        chains.roots.push((root.name.to_string(), root.span.start));
     }
 }
 
 /// Roots a derived array shares objects with, so a write through the copy
-/// reaches them. Callbacks that only build scalars share nothing.
+/// reaches them. A chain that cannot be evaluated may write through its
+/// element, so it neither keeps its roots read-only nor stays unshared.
 pub(in super::super) fn shared_roots(
     array: &ArrayExpression<'_>,
     name: &str,
     all: &mut Vals,
     source: &str,
+    safe: &mut crate::fx::FxHashSet<u32>,
     chains: Chains,
 ) -> Vec<(String, String)> {
-    let values = array_values(array, &Ctx { vals: all, source }).ok();
-    let shared = chains.keeps || values.as_ref().is_none_or(|v| v.iter().any(nested));
-    if let Some(values) = values {
-        all.insert(name.to_string(), values);
+    let ctx = Ctx::new(all, source);
+    let values = array_values(array, &ctx).ok();
+    let shared = ctx.shared.get() || values.is_none();
+    match values {
+        Some(values) => {
+            all.insert(name.to_string(), values);
+        }
+        None => chains.roots.iter().for_each(|(_, span)| {
+            safe.remove(span);
+        }),
     }
     if !shared {
         return Vec::new();
@@ -65,18 +71,8 @@ pub(in super::super) fn shared_roots(
     chains
         .roots
         .into_iter()
-        .map(|root| (name.to_string(), root))
+        .map(|(root, _)| (name.to_string(), root))
         .collect()
-}
-
-fn nested(value: &Val) -> bool {
-    match value {
-        Val::Obj(fields) => fields
-            .iter()
-            .any(|(_, v)| matches!(v, Val::Obj(_) | Val::Arr(_))),
-        Val::Arr(_) => true,
-        _ => false,
-    }
 }
 
 pub(in super::super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {

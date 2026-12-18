@@ -54,11 +54,15 @@ impl<'a> Visit<'a> for Uses {
             if decl.kind.is_const() {
                 self.allow(&s.right);
             }
-            if let Some(BindingPattern::BindingIdentifier(id)) =
-                decl.declarations.first().map(|d| &d.id)
+            // A destructured element may hold an object, so each bound name
+            // counts as the element: writing through it changes the array.
+            for name in decl
+                .declarations
+                .first()
+                .map_or_else(Vec::new, |d| super::binding_names(&d.id))
             {
                 self.elements.push((
-                    id.name.to_string(),
+                    name.to_string(),
                     s.span.start,
                     s.span.end,
                     xs.name.to_string(),

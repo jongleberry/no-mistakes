@@ -13,6 +13,9 @@ struct Hole {
     values: Vec<String>,
     label: Option<String>,
     typed: bool,
+    // A conditional's key values before they map to arm text. They label the
+    // member only when no interpolated identifier already does.
+    keys: Option<(String, Vec<String>)>,
 }
 
 pub(in crate::embedded::walk) fn expand(
@@ -63,6 +66,7 @@ pub(in crate::embedded::walk) fn expand(
         }) {
             return false;
         }
+        let mut keys = None;
         let label = if let Some(c) = conditional {
             let Expression::BinaryExpression(b) = unwrap_ts_wrappers(&c.test) else {
                 return false;
@@ -85,6 +89,11 @@ pub(in crate::embedded::walk) fn expand(
             ) {
                 return false;
             }
+            let span = target.span();
+            keys = Some((
+                visitor.source[span.start as usize..span.end as usize].to_owned(),
+                values.clone(),
+            ));
             for value in &mut values {
                 let matched = *value == js_literal(key);
                 *value = js_literal(
@@ -107,11 +116,15 @@ pub(in crate::embedded::walk) fn expand(
             values,
             label,
             typed: column.typed,
+            keys,
         });
     }
-    if !holes.iter().any(|h| h.label.is_some()) {
+    // A template whose only holes are conditionals still expands per member:
+    // the guard's whole point is deciding them one value at a time.
+    if holes.is_empty() {
         return false;
     }
+    let plain_labels = holes.iter().any(|h| h.label.is_some());
     call.kind = EmbeddedSqlKind::Dynamic;
     call.variants.clear();
     if count > LIMIT {
@@ -130,9 +143,15 @@ pub(in crate::embedded::walk) fn expand(
         let mut sql = pieces[0].clone();
         let mut labels = Vec::new();
         for (i, hole) in holes.iter().enumerate() {
-            let value = &hole.values[index / hole.stride % hole.count];
-            if let Some(name) = &hole.label {
-                let label = format!("{name} = '{value}'");
+            let member = index / hole.stride % hole.count;
+            let value = &hole.values[member];
+            let keyed = match (&hole.label, &hole.keys) {
+                (Some(name), _) => Some((name, value)),
+                (None, Some((name, keys))) if !plain_labels => Some((name, &keys[member])),
+                _ => None,
+            };
+            if let Some((name, member_value)) = keyed {
+                let label = format!("{name} = '{member_value}'");
                 if !labels.contains(&label) {
                     labels.push(label)
                 }

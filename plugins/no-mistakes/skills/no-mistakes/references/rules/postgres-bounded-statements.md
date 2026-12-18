@@ -15,7 +15,9 @@ element fields, `===` and `!==` comparisons, `!`, `&&`, `||` and conditionals on
 those fields. Any other callback (a call, a read of outer state, a block body)
 abstains; the finding names the callback, so rewrite it in that form or write
 the list out. A `.find` row can be destructured (`const { table } = row`) or
-read by member, after the exit on `!row`. An exported list is not expanded
+read by member, after the exit on `!row`; the compared key follows the same row
+inside the guard's reach, with a literal union filtered to values the row set
+can return. An exported list is not expanded
 inside a function, because an importer can change it before the function runs.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
@@ -24,6 +26,9 @@ inside the guard's own arm, after an early `return`, `throw`, `break`, or
 `continue` the guard dominates, and inside a switch case label. Members the
 guard excludes produce no finding, except when contradictory guards exclude
 every row: the complete domain is kept then, and findings may name any member.
+A throwing inequality guard such as
+`if (key !== 'a_votes' && key !== 'b_votes') throw`, or a switch whose default
+throws, also closes an open string key for the rest of the block it dominates.
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),

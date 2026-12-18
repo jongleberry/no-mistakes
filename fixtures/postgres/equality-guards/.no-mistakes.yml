@@ -1,0 +1,21 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["sites.ts", "schema.json", "schema.sql"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: ["query"]
+      unanalyzableSql: "fail"
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: ["sites.ts", "schema.json", "schema.sql"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: ["query"]
+      unanalyzableSql: "fail"
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]

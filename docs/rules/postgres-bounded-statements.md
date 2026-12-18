@@ -218,6 +218,15 @@ prove nothing and keep every member. When contradictory guards exclude every
 row, the complete domain is kept instead: dead code is otherwise analyzed
 as-if-executed, so findings may still name any member.
 
+A validation guard can close an otherwise open string key for the statements
+it dominates: after `if (key !== 'a_votes' && key !== 'b_votes') throw`, or a
+`switch (key)` whose default throws, only the listed literals reach the rest of
+the block. When the key selects a row through a guarded `.find`, the key
+follows that row inside the guard's reach. A literal-union key keeps only the
+declared values the row set can return, so a rejected union member yields no
+SQL variant and accepted members stay paired with their rows. Outside the
+guard's reach, the declared union remains in force.
+
 A mutable array or a lookup such as `TABLES[name]` leaves the possible SQL
 open. A record can return inherited properties, so enumerating its own keys
 would miss runtime values.

@@ -18,6 +18,8 @@ mod column;
 mod derived;
 mod destructure;
 mod find;
+mod key_guards;
+mod refine;
 mod rows;
 mod types;
 mod uses;
@@ -36,6 +38,11 @@ struct Domain {
     typed: bool,
     after: u32,
 }
+#[derive(Clone)]
+struct RefinedDomain {
+    domain: Domain,
+    function_depth: usize,
+}
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
@@ -44,6 +51,10 @@ pub(in crate::embedded::walk) struct Domains {
     stable_locals: FxHashSet<u32>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
+    // Narrowed key domains apply only after the guard that proves them. The
+    // declared binding stays underneath for reads the guard does not dominate.
+    refinements: FxHashMap<usize, FxHashMap<String, RefinedDomain>>,
+    refinement_conflicts: FxHashMap<usize, FxHashSet<String>>,
     guards: FxHashMap<u32, u32>,
     // Why a derived array is not a closed set, named by its callback.
     reasons: FxHashMap<String, String>,
@@ -52,8 +63,6 @@ pub(in crate::embedded::walk) struct Domains {
     values: Vals,
     // Names assigned anywhere in the file: an equality with one proves nothing.
     reassigned: FxHashSet<String>,
-    // Function nesting at which a find-key alias was bound, by frame and key.
-    alias_depths: FxHashMap<(usize, String), usize>,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {
@@ -64,9 +73,10 @@ impl Domains {
     pub(super) fn pop(&mut self) {
         self.frames.pop();
         self.missing.pop();
-        // The scope index is reused by the next sibling, so its aliases go with it.
+        // The scope index is reused by the next sibling, so its refinements go with it.
         let popped = self.frames.len();
-        self.alias_depths.retain(|(scope, _), _| *scope != popped);
+        self.refinements.remove(&popped);
+        self.refinement_conflicts.remove(&popped);
     }
 }
 pub(in crate::embedded::walk) struct Column {

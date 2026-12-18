@@ -99,10 +99,12 @@ impl ScopeVisitor<'_> {
                 }
             }
         }
+        // Key narrowing and find-key aliasing need every write even when no
+        // array closes: collect before the empty-candidates early return.
+        domains.reassigned = super::assigned::Assigned::collect(program);
         if candidates.is_empty() {
             return;
         }
-        domains.reassigned = super::assigned::Assigned::collect(program);
         uses.strings = strings;
         uses.visit_program(program);
         let unsafe_names = uses.finish(domains, spreads);

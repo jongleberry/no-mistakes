@@ -89,15 +89,18 @@ impl<'ast> ScopeVisitor<'ast> {
     /// for `return`/`throw`, so the stack is restored conservatively instead.
     pub(super) fn walk_guarded_statements(&mut self, statements: &[Statement<'ast>]) {
         let depth = self.literal_objects.closed.domains.domain_guards.len();
+        let narrowing = self.key_narrowing_checkpoint();
         for statement in statements {
             self.visit_statement(statement);
             self.note_early_exit(statement);
+            self.note_key_narrowing(statement);
         }
         self.literal_objects
             .closed
             .domains
             .domain_guards
             .truncate(depth);
+        self.restore_key_narrowing(narrowing);
     }
 
     /// After `if (test) exit`, only paths falsifying the test continue; an

@@ -148,3 +148,13 @@ fn identifier_expansion_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn equality_guards_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/equality-guards");
+    check_json_snapshot::assert_saved_fixture(
+        "equality_guards",
+        &[("members", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

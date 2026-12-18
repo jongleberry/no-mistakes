@@ -26,7 +26,9 @@ Nothing here measures real-session behavior (see
 The tool-skill table comes from two 2026-12-17 runs, marked below. The rules
 tables come from one run, the 2026-12-17 full run at commit `994f49a6a3`,
 except where a row is marked. `python3 evals/cases_csv.py stats` prints the
-suite pass rates from [cases.csv](cases.csv).
+suite pass rates from [cases.csv](cases.csv). Its `run_date` is the UTC date
+the run started, so runs started on the evening of 2026-12-17 Pacific read
+2026-12-18.
 
 ### Tool skill (`no-mistakes`)
 
@@ -101,7 +103,12 @@ the plan was better.
   command line.
 - Cases that loaded 0/3 and score the same in both arms:
   `duplication-03-parallel-implementations`, `napi-04-shape`,
-  `safety-02-paths-into-rewriter` and `signature-04-public-api`.
+  `safety-02-paths-into-rewriter` and `signature-04-public-api`, and in the
+  second run `usage-02-monorepo-tsconfig` (3/3 in both arms).
+- `cases.csv` holds every measured tool-skill case from these two runs, with
+  the commit each row ran at. A case passes there only when every scored
+  grader passes, `names-graph-command` included, so `usage-04-paths-in-ci`
+  reads "missed" although its content grader passed 3/3.
 - `usage-03-dynamic-import-missing` and `usage-04-paths-in-ci` pass with the
   skill and 0/3 without it on their content graders.
 - The 2026-12-10 table (B2 before the body changes) is in
@@ -126,7 +133,9 @@ Reports at `~/.cache/no-mistakes/evals/2026-12-17-rules-full/`. Built with
 With the plugin, 176/183 attempts passed (96%, 95% bootstrap interval over
 cases 92-99%; priority-weighted 97%, 93-99%); without it, 136/183. Every
 critical case met its 80% target (5 of 5); high met 19 of 20, medium 31 of
-32, low 4 of 4.
+32, low 4 of 4. With the `postgresql-review-jsonb-filter` row from its
+re-run below, `cases_csv.py stats --group rules` gives 98% (96-99%;
+weighted 98%, 96-100%) and medium 32 of 32.
 
 | topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
 | --- | --- | --- | --- | --- |
@@ -247,13 +256,21 @@ ask for typed columns filled from the payload with a plain index; a JSON-path
 index, partial or not, is not an interim step and needs its own measured
 reason. Screened with the plugin arm only (`--ablation none`), same CLI,
 models and flags, against the full run above as the same-session control.
-12 attempts, zero errored, `$1.08` (`$0.76` agent, `$0.32` judge). Reports at
+6 attempts, zero errored, `partial: false`, `$1.08` (`$0.76` agent, `$0.32` judge). Reports at
 `~/.cache/no-mistakes/evals/2026-12-17-json-screen/`.
 
 | case | loaded | passed, old text (full run) | passed, new text |
 | --- | --- | --- | --- |
 | `postgresql-review-jsonb-filter` | 3/3 | 0/3 | 3/3 |
 | `postgresql-exception-jsonb-projection` | 3/3 | 3/3 | 3/3 |
+
+Then `postgresql-review-jsonb-filter` alone with-without at commit
+`966de5f2d8`, which ships the new text: loaded 3/3, passed 3/3 with the
+plugin against 0/3 without. 6 attempts, zero errored, `partial: false`,
+`$1.29` (`$0.82` agent, `$0.47` judge). Reports at
+`~/.cache/no-mistakes/evals/2026-12-17-json-ww/`. This supersedes the case's
+"0/3 missed" row in the full-run table above, and its `cases.csv` row comes
+from this run.
 
 Every new-text review asked for typed columns as the fix and quoted the new
 sentence; the exception case still left a projection for output alone. The

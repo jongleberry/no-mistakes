@@ -59,16 +59,25 @@ The seven failing with-plugin attempts, all read:
   preferred fix, a unique post per run, still lands in the `/blog` list the
   other spec counts.
 
+**Why five skills loaded below 80%.** Every non-loading attempt read in
+`queue-review-held-connection-concurrency`, `infra-review-in-process-cron`,
+`observability-review-empty-query-as-absence` and
+`rollout-review-refund-fails-open` called no tool and answered from the code
+in the prompt (traces kept with `--keep-temp`).
+
 **JSON rule reworded.** On the user's choice, the `postgresql-rules` JSON line
 gained: "When code already filters on a JSON path, the fix to ask for is the
 typed columns, filled from the payload, with a plain index on them; a
 JSON-path index, partial or not, is not an interim step and needs its own
 measured reason." Screened plugin arm only (`--ablation none --runs 3`), the
 full run as same-session control: `postgresql-review-jsonb-filter` 3/3
-(control 0/3), `postgresql-exception-jsonb-projection` 3/3 (control 3/3). 12
-attempts, `$1.08`. Every new-text review asked for typed columns and quoted
+(control 0/3), `postgresql-exception-jsonb-projection` 3/3 (control 3/3). 6
+attempts, zero errored, `partial: false`, `$1.08`. Every new-text review asked for typed columns and quoted
 the new sentence. The other ten `postgresql` cases were not re-measured.
-Reports at `~/.cache/no-mistakes/evals/2026-12-17-json-screen/`.
+Reports at `~/.cache/no-mistakes/evals/2026-12-17-json-screen/`. Then the
+case alone with-without at `966de5f2d8`: 3/3 against 0/3, 6 attempts, zero
+errored, `$1.29`; its `cases.csv` row comes from this run (reports at
+`~/.cache/no-mistakes/evals/2026-12-17-json-ww/`).
 
 **Weaker model.** Seven ceiling and incident cases with `--model
 claude-haiku-5-5`, with-without, `--runs 3`. 42 attempts, zero errored,
@@ -90,13 +99,17 @@ failures: one `03-full-suite` diagnose-only plan (as before) and one
 human-readable output. Reports at
 `~/.cache/no-mistakes/evals/2026-12-17-toolskill2/`.
 
+**`cases.csv`.** Rules rows from the full run at `994f49a6a3`; tool-skill
+rows from the first 2026-12-17 run at `ad54cbaf9d` and, for the four flows
+above, from this one at `994f49a6a3`.
+
 **Suite interval corrected before recording.** `cases_csv.py stats` first
 printed "96% [80-89]": its bootstrap drew each case's rate from a Beta prior,
 which at three attempts pulls every case toward 50%. It now resamples cases
 with their observed rates (92-99%).
 
 Total spend for the 2026-12-17 roadmap pass, against the user's `$120` cap:
-about `$114`.
+about `$116`.
 
 ## 2026-12-17 — loading screens: flaky-fix descriptions shipped, nudge passed, entry failed
 
@@ -136,7 +149,7 @@ change.
   draftId`, which the hook set and the test read. `testing-rules` forbids
   that ("MUST NOT share mutable module-scope state between tests"), so the
   case broke a rule it did not mean to test. The case now seeds through a
-  per-test fixture; the full run below measures it.
+  per-test fixture; the full run above measures it.
 - **Entry** answered without loading `coding-rules` on most prompts, and
   `testing-exception-parsed-usage-text` passed 0/3 under it.
 

@@ -160,7 +160,8 @@ attempts per arm; otherwise leave these cases as regression checks.
 The fixture's index gained `received_at`; the full run still scored
 `postgresql-review-jsonb-filter` 0/3 in both arms. The rule gained a sentence
 saying the fix is typed columns and a JSON-path index is not an interim step,
-which scored 3/3 against the same-session 0/3, with
+which scored 3/3 against the same-session 0/3 (and 3/3 against 0/3
+without the plugin at `966de5f2d8`), with
 `exception-jsonb-projection` still 3/3 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Left: re-measure
 the other ten `postgresql` cases under the new text with the next
 `postgresql` change.
@@ -187,7 +188,11 @@ its gates and is not worth repeating.
 
 Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
 `rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
-prompt, every such case still 3/3 with the plugin
+prompt, every such case still 3/3 with the plugin. The traces of the 0/3
+cases read (`queue-review-held-connection-concurrency`,
+`infra-review-in-process-cron`, `observability-review-empty-query-as-absence`)
+and two `rollout-review-refund-fails-open` misses called no tool at all: the
+agent answered from the code shown, as the flaky-fix control did
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Try the session nudge (item 13) first, since it covers
 all five at once; otherwise screen `describe` variants per skill at six
 attempts per case.
@@ -251,7 +256,8 @@ counts.
 6. **Early stopping.** Not possible with this runner: `claude plugin eval`
    runs a case's attempts together, not in rounds. Every row is a full run.
 7. **A tracking CSV.** Done 2026-12-17: `evals/cases.csv`, written by
-   `cases_csv.py update`.
+   `cases_csv.py update`, with every measured rules and tool-skill case; the
+   27 held-out cases have no row results until a candidate spends them.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.

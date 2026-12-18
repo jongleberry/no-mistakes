@@ -2,7 +2,8 @@ use super::types::{annotation, class_object, merge_fields, object};
 use super::{EmbeddedSqlOptions, Module, Parameters, Type};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
-    Declaration, ImportDeclarationSpecifier, Program, Statement, TSType, TSTypeName,
+    Declaration, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement, TSType,
+    TSTypeName,
 };
 
 impl Parameters {
@@ -58,17 +59,6 @@ fn imported(source: &str, name: String, options: &EmbeddedSqlOptions) -> Type {
 }
 
 impl Module {
-    /// Source modules are shared by all importers. Only the configured entry's
-    /// exported names identify executors when resolving its own signatures.
-    pub fn configure_exports(&mut self, options: &EmbeddedSqlOptions) {
-        self.executors.extend(
-            options
-                .executor_type_names
-                .iter()
-                .filter_map(|name| self.exports.get(name).cloned()),
-        );
-    }
-
     /// The declared types of a file read only as a declaration, such as a
     /// workspace package's `dist/*.d.mts`.
     pub fn from_program(
@@ -79,10 +69,7 @@ impl Module {
         let mut module = Module::default();
         module.collect(program, options);
         if configured_package {
-            module.executors = (module.names.keys())
-                .filter(|name| options.executor_type_names.contains(name))
-                .cloned()
-                .collect();
+            module.configure_exports(options);
         }
         module
     }
@@ -98,12 +85,25 @@ impl Module {
                         };
                         let name = module_export_name(&spec.imported).to_string();
                         let ty = imported(&source, name, options);
+                        if import.import_kind == ImportOrExportKind::Value
+                            && spec.import_kind == ImportOrExportKind::Value
+                        {
+                            self.values.insert(spec.local.name.to_string(), ty.clone());
+                        }
                         self.names.insert(spec.local.name.to_string(), ty);
                     }
                 }
                 Statement::ExportDeclaration(export) => self.declaration(&export.declaration, true),
                 Statement::ExportNamedDeclaration(export) => {
                     for spec in &export.specifiers {
+                        if export.export_kind == ImportOrExportKind::Value
+                            && spec.export_kind == ImportOrExportKind::Value
+                        {
+                            self.value_exports.insert(
+                                module_export_name(&spec.exported).to_string(),
+                                module_export_name(&spec.local).to_string(),
+                            );
+                        }
                         self.exports.insert(
                             module_export_name(&spec.exported).to_string(),
                             module_export_name(&spec.local).to_string(),
@@ -111,6 +111,10 @@ impl Module {
                     }
                 }
                 Statement::ExportAllDeclaration(export) if export.exported.is_none() => {
+                    if export.export_kind == ImportOrExportKind::Value {
+                        self.value_stars
+                            .push(js_literal(&export.source).to_string());
+                    }
                     self.stars.push(js_literal(&export.source).to_string());
                 }
                 Statement::ExportFromDeclaration(export) => {
@@ -118,10 +122,14 @@ impl Module {
                         let name = module_export_name(&spec.exported).to_string();
                         let local = module_export_name(&spec.local).to_string();
                         let key = format!("\0{name}");
-                        self.names.insert(
-                            key.clone(),
-                            imported(&js_literal(&export.source), local, options),
-                        );
+                        let ty = imported(&js_literal(&export.source), local, options);
+                        if export.export_kind == ImportOrExportKind::Value
+                            && spec.export_kind == ImportOrExportKind::Value
+                        {
+                            self.values.insert(key.clone(), ty.clone());
+                            self.value_exports.insert(name.clone(), key.clone());
+                        }
+                        self.names.insert(key.clone(), ty);
                         self.exports.insert(name, key);
                     }
                 }
@@ -135,17 +143,8 @@ impl Module {
     }
 
     fn declaration(&mut self, declaration: &Declaration<'_>, exported: bool) {
+        self.value_declaration(declaration, exported);
         let (name, ty) = match declaration {
-            Declaration::FunctionDeclaration(f) => {
-                let Some(id) = &f.id else { return };
-                let ty = super::types::signature(f, self.functions.contains_key(id.name.as_str()));
-                let name = id.name.to_string();
-                self.functions.insert(name.clone(), ty);
-                if exported {
-                    self.exports.insert(name.clone(), name);
-                }
-                return;
-            }
             Declaration::TSTypeAliasDeclaration(alias) if alias.type_parameters.is_none() => {
                 (&alias.id.name, annotation(&alias.type_annotation))
             }

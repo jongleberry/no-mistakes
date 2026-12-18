@@ -50,7 +50,7 @@ fn follow(
                 &step.configured(module.executors.contains(name)),
                 file,
                 module,
-                value_name,
+                value_name && !matches!(target, Type::Name(_)),
             )
             .map_err(|reason| format!("{name}: {reason}"))
         }
@@ -66,7 +66,7 @@ fn follow(
                 &step.configured(configured || executor || matches!(base, Type::Executor(..))),
                 &at,
                 &home,
-                value_name,
+                value_name && !matches!(value, Type::Name(_)),
             )
             .map_err(|reason| format!("{name}: {reason}"))
         }

@@ -10,6 +10,7 @@ mod infer;
 mod prove;
 mod syntax;
 mod types;
+mod values;
 pub(crate) use infer::Derived;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,7 +35,9 @@ enum Type {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Module {
-    functions: BTreeMap<String, Type>,
+    values: BTreeMap<String, Type>,
+    value_exports: BTreeMap<String, String>,
+    value_stars: Vec<String>,
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
     stars: Vec<String>,

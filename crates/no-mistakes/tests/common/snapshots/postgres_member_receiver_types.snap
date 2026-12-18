@@ -142,6 +142,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "function scoped(arg: Shared) { arg.client.query('TRUNCATE shared') }",
           "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 17,
+          "message": "caller.ts:17: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "WithTransaction(client => client.query('TRUNCATE audit'))",
+          "target": "TRUNCATE"
         }
       ],
       "unprovenMemberQuerySites": [
@@ -154,13 +162,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "caller.ts",
+          "line": 16,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "withLogger(logger => logger.query('TRUNCATE log'))"
+        },
+        {
+          "file": "caller.ts",
           "line": 8,
           "reason": "object is not a configured executor",
           "receiver": "input",
           "sourceLine": "input.query('TRUNCATE unrelated')"
         }
       ],
-      "unprovenMemberQuerySql": 2,
+      "unprovenMemberQuerySql": 3,
       "warnings": []
     }
   },

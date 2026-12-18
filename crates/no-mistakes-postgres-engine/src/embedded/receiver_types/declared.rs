@@ -22,11 +22,7 @@ pub(super) fn exported(
 impl Module {
     pub(super) fn lookup(&self, name: &str, value: bool) -> Option<&Type> {
         if value {
-            self.functions.get(name).or_else(|| {
-                self.names
-                    .get(name)
-                    .filter(|ty| matches!(ty, Type::Import(..) | Type::Executor(..)))
-            })
+            self.values.get(name)
         } else {
             self.names.get(name)
         }
@@ -41,7 +37,12 @@ pub(super) fn lookup_export(
     value: bool,
 ) -> Result<Exported, String> {
     env.spend()?;
-    if let Some(local) = module.exports.get(name) {
+    let (exports, stars) = if value {
+        (&module.value_exports, &module.value_stars)
+    } else {
+        (&module.exports, &module.stars)
+    };
+    if let Some(local) = exports.get(name) {
         let value = module
             .lookup(local, value)
             .cloned()
@@ -49,7 +50,7 @@ pub(super) fn lookup_export(
         let executor = module.executors.contains(local);
         return Ok(((value, file.to_path_buf(), module), executor));
     }
-    for source in module.stars.clone() {
+    for source in stars.clone() {
         let Some((target, _)) = (env.resolve)(&source, name, file) else {
             continue;
         };

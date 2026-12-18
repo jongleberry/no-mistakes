@@ -71,7 +71,9 @@ zero errored, `partial: false`, `$16.31` (`$12.07` agent, `$4.24` judge).
 Reports at `~/.cache/no-mistakes/evals/2026-12-18-toolskill/`. Their seven
 rows below come from this run. **Not re-measured:** `after-edit`,
 `before-edit`, `napi` and `usage` (second run, `994f49a6a3`) after main's
-tool-skill reference changes between `0c81310299` and `12eccb90ed`.
+tool-skill reference changes between `0c81310299` and `12eccb90ed`; and
+no flow after main's reference changes between `12eccb90ed` and `91d6a9c24c`
+(`check`, `diagnostics`, `queues-check`, check verdicts, two rules pages).
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |

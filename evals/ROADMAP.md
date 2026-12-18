@@ -130,7 +130,9 @@ at `ad0b99525a` on 2026-12-18: summed loading 93/117 across all eleven rows,
 `ci` 9/12 and `queues` 7/12 two and three loads below their first run; every
 with-arm failure was an attempt that called no tool ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
 Left: `after-edit`, `before-edit`, `napi` and `usage` after main's reference
-changes between `0c81310299` and `12eccb90ed`.
+changes between `0c81310299` and `12eccb90ed`, and every flow after the
+`check`, `diagnostics`, `queues-check` and check-verdict reference changes
+between `12eccb90ed` and `91d6a9c24c`.
 
 ### 10. New rules at the ceiling — found 2026-12-17, still open
 

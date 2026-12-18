@@ -97,6 +97,13 @@ session that has the plugin, so it waits on the user's decision.
 
 ## 2026-12-18 — postgresql re-run, temp-table grader split, seven tool-skill flows
 
+**Commits.** Measured before the branch was rebased onto main `91d6a9c24c`;
+`cases.csv` keeps the measured SHAs. After the rebase `e56d3a6477` is
+`8f2a84e7e4`, `ad0b99525a` is `591f19a8b7` and `b6bd676875` (the nudge
+screen's variants) is `5fd4def4d4`. The rebase brought no `evals/` or
+`no-mistakes-rules` change; it brought tool-skill reference edits that no
+run here measured.
+
 **Temp-table grader split** ([roadmap item 15](ROADMAP.md)).
 `postgresql-write-temp-table-scratch`'s one grader checked two
 `postgresql-rules` lines: no session temp table, and a bounded fetch. The

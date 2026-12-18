@@ -14,6 +14,8 @@ impl ScopeVisitor<'_> {
         }
         let domains = &mut self.literal_objects.closed.domains;
         let mut candidates = Vec::new();
+        let mut uses = Uses::default();
+        let mut spreads = Vec::new();
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -35,14 +37,32 @@ impl ScopeVisitor<'_> {
                 if let Some(Expression::ArrayExpression(array)) =
                     item.init.as_ref().map(unwrap_ts_wrappers)
                 {
-                    candidates.push((name.name.to_string(), array));
+                    let name = name.name.to_string();
+                    let mut narrow = item.type_annotation.is_none()
+                        && item.init.as_ref().is_some_and(|init| {
+                            super::super::relation::unwrap_const_preserving(init).1
+                        });
+                    for element in &array.elements {
+                        if let ArrayExpressionElement::SpreadElement(spread) = element {
+                            if let Expression::Identifier(source) =
+                                unwrap_ts_wrappers(&spread.argument)
+                            {
+                                uses.safe.insert(source.span.start);
+                                spreads.push((name.clone(), source.name.to_string()));
+                                narrow &= domains.literal_types.contains(source.name.as_str());
+                            }
+                        }
+                    }
+                    if narrow {
+                        domains.literal_types.insert(name.clone());
+                    }
+                    candidates.push((name, array));
                 }
             }
         }
         if candidates.is_empty() {
             return;
         }
-        let mut uses = Uses::default();
         uses.visit_program(program);
         for (name, start, end, array) in uses.elements {
             if uses
@@ -51,6 +71,13 @@ impl ScopeVisitor<'_> {
                 .is_some_and(|refs| refs.range(start..end).next().is_some())
             {
                 uses.unsafe_names.insert(array);
+            }
+        }
+        // Spreading copies references. A write through any copy invalidates
+        // the shared rows in its sources, including transitive spreads.
+        for (copy, source) in spreads.into_iter().rev() {
+            if uses.unsafe_names.contains(&copy) {
+                uses.unsafe_names.insert(source);
             }
         }
         domains.guards = uses.guards;

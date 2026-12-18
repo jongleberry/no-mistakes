@@ -30,3 +30,19 @@ for (const item of escaped) {
   item.table = 'other'
   query(`SELECT 1 FROM ${item.table}`)
 }
+
+const wide: string[] = ['a_votes']
+const inferred = ['a_votes']
+function wideTypes(a: (typeof wide)[number], b: (typeof inferred)[number]) {
+  query(`SELECT 1 FROM ${a}`)
+  query(`SELECT 1 FROM ${b}`)
+}
+const original = [{ table: 'a_votes' }]
+const copy = [...original]
+copy[0].table = 'b_votes'
+for (const item of original) query(`SELECT 1 FROM ${item.table}`)
+
+const lookup = [{ table: 'a_votes' }]
+const found = lookup.find(c => c.table === 'a_votes')
+if (found) found.table = 'b_votes'
+for (const item of lookup) query(`SELECT 1 FROM ${item.table}`)

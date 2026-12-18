@@ -99,6 +99,9 @@ impl ScopeVisitor<'_> {
         let TSTypeQueryExprName::IdentifierReference(name) = &query.expr_name else {
             return None;
         };
+        if !self.domains().literal_types.contains(name.name.as_str()) {
+            return None;
+        }
         let rows = self.array_rows(name.name.as_str())?;
         Some((rows, field))
     }

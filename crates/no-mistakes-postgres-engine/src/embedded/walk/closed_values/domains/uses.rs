@@ -1,14 +1,13 @@
 use super::{
-    find, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, BindingPattern,
-    CallExpression, Expression, ForOfStatement, ForStatementLeft, FxHashMap, FxHashSet,
-    IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
+    find, unwrap_ts_wrappers, BindingPattern, Expression, ForOfStatement, ForStatementLeft,
+    FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
 use oxc_ast_visit::{walk, Visit};
 // Unknown uses can mutate the array through aliases, even after a function's
 // declaration. Admit only the exact reads modeled by this analysis.
 #[derive(Default)]
 pub(super) struct Uses {
-    safe: FxHashSet<u32>,
+    pub(super) safe: FxHashSet<u32>,
     pub(super) elements: Vec<(String, u32, u32, String)>,
     pub(super) references: FxHashMap<String, std::collections::BTreeSet<u32>>,
     field_reads: FxHashSet<u32>,
@@ -73,21 +72,7 @@ impl<'a> Visit<'a> for Uses {
         }
         walk::walk_template_literal(self, t);
     }
-    fn visit_array_expression(&mut self, a: &ArrayExpression<'a>) {
-        for item in &a.elements {
-            if let ArrayExpressionElement::SpreadElement(s) = item {
-                self.allow(&s.argument)
-            }
-        }
-        walk::walk_array_expression(self, a);
-    }
     fn visit_ts_type_query(&mut self, _: &TSTypeQuery<'a>) {}
-    fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
-        if let Some((receiver, _, _)) = find::shape(c) {
-            self.safe.insert(receiver);
-        }
-        walk::walk_call_expression(self, c);
-    }
     fn visit_statements(&mut self, stmts: &oxc_allocator::Vec<'a, Statement<'a>>) {
         use oxc_span::GetSpan;
         for pair in stmts.windows(2) {
@@ -100,7 +85,8 @@ impl<'a> Visit<'a> for Uses {
                         Some(Expression::CallExpression(c)),
                     ) = (&d.id, d.init.as_ref().map(unwrap_ts_wrappers))
                     {
-                        if let Some((_, xs, _)) = find::shape(c) {
+                        if let Some((receiver, xs, _, _)) = find::shape(c) {
+                            self.safe.insert(receiver);
                             self.elements.push((
                                 id.name.to_string(),
                                 end,

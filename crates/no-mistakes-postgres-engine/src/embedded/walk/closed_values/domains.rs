@@ -30,6 +30,7 @@ struct Domain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
+    literal_types: FxHashSet<String>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
     guards: FxHashMap<u32, u32>,

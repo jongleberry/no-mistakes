@@ -1,7 +1,7 @@
 import { query } from '@example/db'
 
 const names = ['a_votes', 'b_votes'] as const
-const rows = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }]
+const rows = [{ table: 'a_votes', column: 'a_id' }, { table: 'b_votes', column: 'b_id' }] as const
 
 for (const table of names) query(`SELECT 1 FROM ${table}`)
 for (const row of rows) query(`SELECT ${row.column} FROM ${row.table}`)
@@ -31,4 +31,17 @@ const large = [...sixteen, ...sixteen, ...sixteen, ...sixteen, 'extra']
 for (const t of large) query(`SELECT 1 FROM ${t}`)
 for (const t of eight) {
   for (const c of eight) query(`SELECT ${c} FROM ${t} LIMIT 1`)
+}
+
+const one: 'a_votes' | 'b_votes' = 'a_votes'
+query(`SELECT 1 FROM ${one}`)
+const choices = [
+  { key: 'a', table: 'a_votes' },
+  { key: 'a', table: 'b_votes' },
+  { key: 'b', table: 'b_votes' },
+]
+function firstMatching() {
+  const hit = choices.find(c => c.key === 'a')
+  if (!hit) return
+  query(`SELECT 1 FROM ${hit.table}`)
 }

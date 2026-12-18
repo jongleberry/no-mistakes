@@ -6,6 +6,8 @@ Spreads can combine these arrays. Iterate with `for (const row of rows)`
 or destructure fields together. After `const row = rows.find(c => c.id === id)`,
 exit on `!row` before using its fields. A literal union, `(typeof rows)[number]`
 or `(typeof rows)[number]['table']` can also describe a closed identifier.
+For indexed types, preserve the literal types with `as const`. An inferred
+`string[]` permits arbitrary caller values even when the array never changes.
 Keep independent combinations within 64. Split larger sets into smaller queries.
 Avoid unchecked record lookups such as `TABLES[name]`.
 

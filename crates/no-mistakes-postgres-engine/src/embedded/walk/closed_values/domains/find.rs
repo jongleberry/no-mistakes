@@ -1,8 +1,11 @@
 use super::{
-    unwrap_ts_wrappers, BinaryOperator, BindingPattern, CallExpression, Domain, Expression,
-    ScopeVisitor, Statement, UnaryOperator, VariableDeclarator,
+    unwrap_ts_wrappers, Arc, BinaryOperator, BindingPattern, CallExpression, Domain, Expression,
+    Row, Rows, ScopeVisitor, Statement, UnaryOperator, VariableDeclarator,
 };
-pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<(u32, &'a str, &'a str)> {
+use no_mistakes_ts_facts::ast::js_literal;
+pub(super) fn shape<'a, 'b>(
+    c: &'a CallExpression<'b>,
+) -> Option<(u32, &'a str, &'a str, Option<String>)> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
         return None;
     };
@@ -47,6 +50,10 @@ pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<(u32, &'a str, 
         xs.span.start,
         xs.name.as_str(),
         field.property.name.as_str(),
+        match &b.right {
+            Expression::StringLiteral(key) => Some(js_literal(key).into_owned()),
+            _ => None,
+        },
     ))
 }
 
@@ -95,13 +102,31 @@ impl ScopeVisitor<'_> {
             return;
         };
         if let Some(ty) = &d.type_annotation {
-            self.bind_typed(id, &ty.type_annotation);
+            if let Some(Expression::StringLiteral(value)) = d.init.as_ref().map(unwrap_ts_wrappers)
+            {
+                let row = Row::from_iter([(String::new(), js_literal(value).into_owned())]);
+                self.domain_bind(
+                    id.name.as_str(),
+                    Domain {
+                        id: id.span.start,
+                        rows: Arc::new(Rows {
+                            items: vec![row],
+                            count: 1,
+                        }),
+                        field: None,
+                        typed: false,
+                        after: 0,
+                    },
+                );
+            } else {
+                self.bind_typed(id, &ty.type_annotation);
+            }
             return;
         }
         let Some(Expression::CallExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
             return;
         };
-        let Some((_, xs, field)) = shape(c) else {
+        let Some((_, xs, field, key)) = shape(c) else {
             return;
         };
         let Some(&after) = self.domains().guards.get(&id.span.start) else {
@@ -118,6 +143,28 @@ impl ScopeVisitor<'_> {
             return;
         };
         if rows.items.iter().all(|row| row.contains_key(field)) {
+            // Only the first match for each key can ever be returned.
+            let rows = if rows.count == rows.items.len() {
+                let mut seen = std::collections::BTreeSet::new();
+                let items: Vec<_> = rows
+                    .items
+                    .iter()
+                    .filter(|row| {
+                        let value = &row[field];
+                        key.as_ref().is_none_or(|k| k == value) && seen.insert(value)
+                    })
+                    .cloned()
+                    .collect();
+                if items.is_empty() {
+                    return;
+                }
+                Arc::new(Rows {
+                    count: items.len(),
+                    items,
+                })
+            } else {
+                rows
+            };
             self.domain_bind(
                 id.name.as_str(),
                 Domain {

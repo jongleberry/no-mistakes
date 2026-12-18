@@ -84,7 +84,7 @@ pub(super) fn record_declarator(
                 .flatten()
         });
     let condition_key = is_const.then(|| visitor.declaration_choice_key(init, ident.span.start));
-    let value_identity = (is_const || visitor.scoped.parameters.contains(ident.span.start))
+    let value_identity = (is_const || visitor.scoped.parameters.tracks_identity(ident.span.start))
         .then(|| super::super::transaction::source_identity(ident.span.start))
         .flatten();
     if let Some(identity) = value_identity {

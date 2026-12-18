@@ -139,7 +139,11 @@ fn promise(
             let Some(imported) = (env.lookup)(&target) else {
                 return Ok(None);
             };
-            let ((value, at, home), _) = lookup_export(env, name, &target, imported, false)?;
+            // A failed optional projection must not discard a configured synchronous return.
+            let Ok(((value, at, home), _)) = lookup_export(env, name, &target, imported, false)
+            else {
+                return Ok(None);
+            };
             promise(env, &value, &at, &home)
         }
         _ => Ok(None),

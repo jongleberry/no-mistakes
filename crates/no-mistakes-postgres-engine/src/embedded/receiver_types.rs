@@ -65,6 +65,10 @@ pub(crate) struct Requirement {
 }
 
 impl Parameters {
+    pub(crate) fn tracks_identity(&self, start: u32) -> bool {
+        self.contains(start) || self.derived.constructed.contains(&start)
+    }
+
     pub(crate) fn contains(&self, start: u32) -> bool {
         self.annotations.contains_key(&start)
     }

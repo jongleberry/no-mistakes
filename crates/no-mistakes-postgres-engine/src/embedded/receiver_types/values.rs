@@ -42,6 +42,7 @@ impl Module {
     /// At the configured entry the public name defines the executor contract,
     /// including re-exports reached through a tsconfig path alias.
     pub fn configure_exports(&mut self, options: &super::EmbeddedSqlOptions) {
+        self.executors.clear();
         self.executors.extend(
             options
                 .executor_type_names

@@ -16,6 +16,7 @@ enum Raw {
 
 #[derive(Default, Debug)]
 pub(crate) struct Derived {
+    pub(super) constructed: std::collections::BTreeSet<u32>,
     bound: BTreeMap<String, u32>,
     entries: Vec<(u32, String, Raw)>,
     factories: BTreeMap<String, usize>,
@@ -33,6 +34,9 @@ impl Derived {
 
     pub(crate) fn initialiser(&mut self, start: u32, name: &str, init: &Expression<'_>) {
         if let Some(raw) = raw(init, false) {
+            if matches!(raw, Raw::New(_)) {
+                self.constructed.insert(start);
+            }
             if matches!(raw, Raw::Invoke(..)) {
                 self.factories.insert(name.to_owned(), self.entries.len());
             }

@@ -295,6 +295,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "import": "@example/db",
+          "line": 2,
+          "message": "caller.ts:2: undeclared executor type `Logger` from `@example/db`; add `Logger` to executorTypeNames and use an explicitly typed parameter/helper so its SQL is checked",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "function log(logger: Logger) { logger.query('TRUNCATE log_only') }",
+          "target": "undeclared-executor-type"
+        },
+        {
+          "file": "caller.ts",
+          "line": 4,
+          "message": "caller.ts:4: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await pool.connect()).query('TRUNCATE disposable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 6,
+          "message": "caller.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": ";(await new LocalPool().connect()).query('TRUNCATE local')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 9,
+          "message": "caller.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "client.query('TRUNCATE synchronous')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 2,
+          "reason": "object is not a configured executor",
+          "receiver": "logger",
+          "sourceLine": "function log(logger: Logger) { logger.query('TRUNCATE log_only') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  },
   "package": {
     "exitCode": 1,
     "report": {

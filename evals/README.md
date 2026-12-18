@@ -28,7 +28,12 @@ tables come from one run, the 2026-12-17 full run at commit `994f49a6a3`,
 except where a row is marked. `python3 evals/cases_csv.py stats` prints the
 suite pass rates from [cases.csv](cases.csv). Its `run_date` is the UTC date
 the run started, so runs started on the evening of 2026-12-17 Pacific read
-2026-12-18.
+2026-12-18. The runs used local commits that the rebase onto main
+`fa70eb31b7` rewrote: `994f49a6a3` is `22885e3832` and `966de5f2d8` is
+`ee15c58c61` on this branch; `cases.csv` keeps the SHAs the runs used.
+Main's commits between `0c81310299` and `fa70eb31b7` changed eight bundled
+tool-skill references (under `references/rules/` and
+`references/docs/`); no row was re-measured after them.
 
 ### Tool skill (`no-mistakes`)
 

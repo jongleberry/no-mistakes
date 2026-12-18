@@ -118,6 +118,39 @@ fn check_human_groups_advisories_after_redundant_location_prefixes() {
 }
 
 #[test]
+fn check_human_preserves_column_bearing_advisory_locations() {
+    let root = test_case("rules/postgres-explain-write-rollback/fixture/cases");
+    let config = test_case("rules/postgres-explain-write-rollback/configs/advisory-columns.yml");
+    let output = bin()
+        .args(["--jobs", "1", "check", "--root"])
+        .arg(root)
+        .arg("--config")
+        .arg(config)
+        .args(["--format", "human"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = stdout(&output);
+    assert!(
+        stdout.contains(
+            "advisory postgres-explain-write-rollback benchmarks/unparsed.sql:1:1 cannot verify"
+        ),
+        "singleton advisories must keep the complete column-bearing location: {stdout}"
+    );
+    assert!(
+        stdout.contains(
+            "locations: benchmarks/read-only-and-cte.sql:35:1, benchmarks/read-only-and-cte.sql:36:1, benchmarks/read-only-and-cte.sql:37:1"
+        ),
+        "grouped advisory locations must keep their columns: {stdout}"
+    );
+    assert!(
+        stdout.contains("(3 occurrences): cannot verify postgres-explain-write-rollback"),
+        "the column must not remain in the grouped explanation: {stdout}"
+    );
+}
+
+#[test]
 fn check_human_keeps_baseline_failures_before_advisories() {
     let root = test_case("check-baseline/current");
     let output = bin()

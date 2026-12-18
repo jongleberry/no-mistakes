@@ -20,12 +20,46 @@ where
     groups
 }
 
-pub(crate) fn without_location_prefix<'a>(file: &str, line: usize, message: &'a str) -> &'a str {
+pub(crate) struct MessageWithoutLocation<'a> {
+    pub text: &'a str,
+    pub column: Option<usize>,
+}
+
+pub(crate) fn without_location_prefix<'a>(
+    file: &str,
+    line: usize,
+    message: &'a str,
+) -> MessageWithoutLocation<'a> {
     let prefix = format!("{file}:{line}:");
-    message
-        .strip_prefix(&prefix)
-        .map(|rest| rest.strip_prefix(' ').unwrap_or(rest))
-        .unwrap_or(message)
+    let Some(rest) = message.strip_prefix(&prefix) else {
+        return MessageWithoutLocation {
+            text: message,
+            column: None,
+        };
+    };
+    if let Some((column, text)) = column_prefix(rest) {
+        return MessageWithoutLocation {
+            text,
+            column: Some(column),
+        };
+    }
+    MessageWithoutLocation {
+        text: rest.strip_prefix(' ').unwrap_or(rest),
+        column: None,
+    }
+}
+
+fn column_prefix(rest: &str) -> Option<(usize, &str)> {
+    let digits = rest
+        .bytes()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    if digits == 0 {
+        return None;
+    }
+    let column = rest[..digits].parse().ok()?;
+    let text = rest[digits..].strip_prefix(':')?;
+    Some((column, text.strip_prefix(' ').unwrap_or(text)))
 }
 
 pub(crate) fn locations_preview<T>(findings: &[&T], location: impl Fn(&T) -> String) -> String {

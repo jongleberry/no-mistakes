@@ -80,23 +80,39 @@ fn print_rules_human(findings: &[RuleFinding]) {
 }
 
 fn print_rule(f: &RuleFinding, advisory: bool) {
-    let prefix = if advisory { "advisory " } else { "" };
-    let message = if advisory {
-        advisory_message(f)
+    if !advisory {
+        diagnostic_line!(
+            "{} {}:{} {}",
+            SafeText(&f.rule),
+            SafeText(&f.file),
+            f.line,
+            SafeText(&f.message)
+        );
+        return;
+    }
+    let message = without_location_prefix(&f.file, f.line, &f.message);
+    if let Some(column) = message.column {
+        diagnostic_line!(
+            "advisory {} {}:{}:{} {}",
+            SafeText(&f.rule),
+            SafeText(&f.file),
+            f.line,
+            column,
+            SafeText(message.text)
+        );
     } else {
-        f.message.as_str()
-    };
-    diagnostic_line!(
-        "{prefix}{} {}:{} {}",
-        SafeText(&f.rule),
-        SafeText(&f.file),
-        f.line,
-        SafeText(message)
-    );
+        diagnostic_line!(
+            "advisory {} {}:{} {}",
+            SafeText(&f.rule),
+            SafeText(&f.file),
+            f.line,
+            SafeText(message.text)
+        );
+    }
 }
 
 fn advisory_message(f: &RuleFinding) -> &str {
-    without_location_prefix(&f.file, f.line, &f.message)
+    without_location_prefix(&f.file, f.line, &f.message).text
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {
@@ -144,7 +160,11 @@ fn print_advisory_group(group: &[&RuleFinding]) {
         SafeText(advisory_message(first))
     );
     let locations = locations_preview(group, |finding| {
-        format!("{}:{}", SafeText(&finding.file), finding.line)
+        let message = without_location_prefix(&finding.file, finding.line, &finding.message);
+        match message.column {
+            Some(column) => format!("{}:{}:{}", SafeText(&finding.file), finding.line, column),
+            None => format!("{}:{}", SafeText(&finding.file), finding.line),
+        }
     });
     diagnostic_line!("  locations: {locations}");
 }

@@ -16,14 +16,22 @@ fn groups_preserve_first_occurrence_order() {
 
 #[test]
 fn strips_only_an_exact_redundant_location_prefix() {
-    assert_eq!(
-        super::without_location_prefix("src/a.ts", 7, "src/a.ts:7: explain"),
-        "explain"
-    );
-    assert_eq!(
-        super::without_location_prefix("src/a.ts", 7, "src/a.ts:8: explain"),
-        "src/a.ts:8: explain"
-    );
+    let exact = super::without_location_prefix("src/a.ts", 7, "src/a.ts:7: explain");
+    assert_eq!(exact.text, "explain");
+    assert_eq!(exact.column, None);
+    let different_line = super::without_location_prefix("src/a.ts", 7, "src/a.ts:8: explain");
+    assert_eq!(different_line.text, "src/a.ts:8: explain");
+    assert_eq!(different_line.column, None);
+}
+
+#[test]
+fn strips_a_column_bearing_location_prefix_without_dropping_the_column() {
+    let exact = super::without_location_prefix("src/a.sql", 7, "src/a.sql:7:12: explain");
+    assert_eq!(exact.text, "explain");
+    assert_eq!(exact.column, Some(12));
+    let no_space = super::without_location_prefix("src/a.sql", 7, "src/a.sql:7:12:explain");
+    assert_eq!(no_space.text, "explain");
+    assert_eq!(no_space.column, Some(12));
 }
 
 #[test]

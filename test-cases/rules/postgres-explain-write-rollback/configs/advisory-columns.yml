@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      sqlInclude:
+        - benchmarks/unparsed.sql
+        - benchmarks/read-only-and-cte.sql

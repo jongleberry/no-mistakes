@@ -140,23 +140,32 @@ fn print_check_human(findings: &[CheckFinding]) {
 }
 
 fn queue_message(finding: &CheckFinding) -> &str {
-    without_location_prefix(&finding.file, finding.line, &finding.message)
+    without_location_prefix(&finding.file, finding.line, &finding.message).text
 }
 
 fn print_queue_finding(finding: &CheckFinding, advisory: bool) {
-    let prefix = if advisory { "advisory " } else { "" };
-    let message = if advisory {
-        queue_message(finding)
-    } else {
-        finding.message.as_str()
+    if !advisory {
+        output_line!(
+            "{}[{}] {}:{} {}",
+            finding.kind,
+            finding.job.as_deref().unwrap_or("*"),
+            finding.file,
+            finding.line,
+            finding.message
+        );
+        return;
+    }
+    let message = without_location_prefix(&finding.file, finding.line, &finding.message);
+    let location = match message.column {
+        Some(column) => format!("{}:{}:{}", finding.file, finding.line, column),
+        None => format!("{}:{}", finding.file, finding.line),
     };
     output_line!(
-        "{prefix}{}[{}] {}:{} {}",
+        "advisory {}[{}] {} {}",
         finding.kind,
         finding.job.as_deref().unwrap_or("*"),
-        finding.file,
-        finding.line,
-        message
+        location,
+        message.text
     );
 }
 
@@ -170,7 +179,11 @@ fn print_queue_group(group: &[&CheckFinding]) {
         queue_message(first)
     );
     let locations = locations_preview(group, |finding| {
-        format!("{}:{}", finding.file, finding.line)
+        let message = without_location_prefix(&finding.file, finding.line, &finding.message);
+        match message.column {
+            Some(column) => format!("{}:{}:{}", finding.file, finding.line, column),
+            None => format!("{}:{}", finding.file, finding.line),
+        }
     });
     output_line!("  locations: {locations}");
 }

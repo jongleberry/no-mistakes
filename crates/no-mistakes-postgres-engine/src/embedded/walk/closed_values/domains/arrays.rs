@@ -1,5 +1,9 @@
 use super::uses::Uses;
-use super::*;
+use super::{
+    static_property_key_name, unwrap_ts_wrappers, Arc, ArrayExpression, ArrayExpressionElement,
+    BindingPattern, Declaration, Domains, Expression, ObjectPropertyKind, Program, Row, Rows,
+    ScopeVisitor, Statement,
+};
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast_visit::Visit;
 

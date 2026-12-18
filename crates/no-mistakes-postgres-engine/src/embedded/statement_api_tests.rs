@@ -37,6 +37,8 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
     // The version field is an intentional Rust contract addition; callers can
     // construct legacy calls with an empty list or a default struct update.
     let explicit = EmbeddedSqlCall {
+        identifier_members: Vec::new(),
+        identifier_failure: None,
         lock_scope_analysis: false,
         track_share_lock_writes: false,
         track_redundant_prelocks: false,

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    unwrap_ts_wrappers, BinaryOperator, BindingPattern, CallExpression, Domain, Expression,
+    ScopeVisitor, Statement, UnaryOperator, VariableDeclarator,
+};
 pub(super) fn shape<'a, 'b>(c: &'a CallExpression<'b>) -> Option<(u32, &'a str, &'a str)> {
     let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&c.callee) else {
         return None;

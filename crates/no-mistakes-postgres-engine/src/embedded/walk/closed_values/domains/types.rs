@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arc, BindingIdentifier, BindingPattern, Domain, FormalParameter, Row, Rows, ScopeVisitor,
+    TSLiteral, TSType, TSTypeQueryExprName,
+};
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn bind_domain_parameter(&mut self, p: &FormalParameter<'_>) {
         let BindingPattern::BindingIdentifier(id) = &p.pattern else {

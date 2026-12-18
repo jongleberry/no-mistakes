@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    find, unwrap_ts_wrappers, ArrayExpression, ArrayExpressionElement, BindingPattern,
+    CallExpression, Expression, ForOfStatement, ForStatementLeft, FxHashMap, FxHashSet,
+    IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
+};
 use oxc_ast_visit::{walk, Visit};
 // Unknown uses can mutate the array through aliases, even after a function's
 // declaration. Admit only the exact reads modeled by this analysis.

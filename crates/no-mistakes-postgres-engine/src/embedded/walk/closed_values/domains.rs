@@ -2,7 +2,12 @@
 use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrayExpression, ArrayExpressionElement, BinaryOperator, BindingIdentifier, BindingPattern,
+    CallExpression, Declaration, Expression, ForOfStatement, ForStatementLeft, FormalParameter,
+    IdentifierReference, ObjectPropertyKind, Program, Statement, TSLiteral, TSType, TSTypeQuery,
+    TSTypeQueryExprName, TemplateLiteral, UnaryOperator, VariableDeclarator,
+};
 use std::sync::Arc;
 mod arrays;
 mod find;

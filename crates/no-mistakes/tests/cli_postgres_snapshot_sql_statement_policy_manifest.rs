@@ -31,6 +31,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-alias",
         "spread-diamond",
         "spread-shadow",
+        "spread-escape",
         "spread-project",
         "spread-export-mutated",
         "spread-branch-mutated",

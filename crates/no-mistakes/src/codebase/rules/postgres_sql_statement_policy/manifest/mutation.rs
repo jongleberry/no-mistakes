@@ -11,7 +11,9 @@ use std::collections::HashSet;
 /// initializers, nested blocks, conditionals, loops and function bodies.
 /// Whether such code runs is undecidable, so any occurrence disqualifies the
 /// binding. A parameter or block-local variable that only shares the spelling
-/// of a module binding is a different symbol and does not count.
+/// of a module binding is a different symbol and does not count. A module
+/// binding passed directly as a call argument does count, because the callee
+/// may mutate it.
 pub(super) fn mutated_names(program: &Program<'_>) -> HashSet<String> {
     let semantic = SemanticBuilder::new().build(program).semantic;
     let mut scan = Scan {
@@ -55,6 +57,11 @@ impl<'a> Visit<'a> for Scan<'_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.note(call_receiver(call));
+        // A callee can mutate an array it is handed, and tracing it is out of
+        // scope, so a module binding passed as an argument is not provably static.
+        for argument in &call.arguments {
+            self.note(argument.as_expression().and_then(identifier));
+        }
         oxc_ast_visit::walk::walk_call_expression(self, call);
     }
 }

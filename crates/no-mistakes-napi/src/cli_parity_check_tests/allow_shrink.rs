@@ -71,7 +71,6 @@ fn batched_check_discovers_fragments_at_the_merge_base() {
         ("fragment-raised", 1),
         ("moved-named", 0),
         ("split-named", 1),
-        ("untargeted-duplicate-names", 1),
     ] {
         let dir = repo(case);
         let batched: Value = serde_json::from_str(

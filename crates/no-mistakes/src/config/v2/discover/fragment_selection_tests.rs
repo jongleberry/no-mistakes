@@ -114,22 +114,22 @@ fn declared_config_preserves_root_and_sorted_fragment_order() {
 }
 
 #[test]
-fn named_duplicates_only_conflict_across_documents() {
+fn duplicate_rule_names_conflict_in_one_file_and_across_documents() {
     let root = fixture("names-duplicate");
     let a = root.join(".no-mistakes/rules/a.yml");
     let b = root.join(".no-mistakes/rules/b.yml");
-    assert_eq!(
-        load_v2_config_with_path_from_visible(&root, None, std::slice::from_ref(&a))
-            .unwrap()
-            .0
-            .rules
-            .len(),
-        2
+    // A name repeated inside one file is as ambiguous as one across files.
+    let error = load_v2_config_with_path_from_visible(&root, None, std::slice::from_ref(&a))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("rules/a.yml:") && error.contains("rename one"),
+        "{error}"
     );
     let error = load_v2_config_with_path_from_visible(&root, None, &[a, b])
         .unwrap_err()
         .to_string();
-    assert!(error.contains("rules/a.yml") && error.contains("rules/b.yml"));
+    assert!(error.contains("duplicate name"), "{error}");
 }
 
 #[test]

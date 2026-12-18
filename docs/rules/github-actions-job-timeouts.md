@@ -19,7 +19,8 @@ scope or project target. YAML, JSON, and JSONC parse the same way as config
 load. The option works in the root config and in auto-discovered config
 fragments, so moving or splitting an application between files does not hide
 a raise: a named application is compared with the application of that name at
-the merge base wherever it was declared then. A missing base or an unreadable
+the merge base wherever it was declared then. Rule names must be unique, so a
+duplicate fails config load instead of matching the wrong application. A missing base or an unreadable
 base config fails the run before findings.
 
 With `rejectStepExceedingJob`, the rule also reports a step whose literal

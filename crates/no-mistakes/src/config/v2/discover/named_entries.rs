@@ -13,6 +13,7 @@ impl NamedEntries {
         key: &str,
         path: &Path,
         existing: Option<&Value>,
+        locate: &dyn Fn(&Path, &str, &str, usize) -> String,
     ) -> Result<()> {
         match value {
             Value::Mapping(map) => {
@@ -25,6 +26,7 @@ impl NamedEntries {
                             existing
                                 .and_then(Value::as_mapping)
                                 .and_then(|map| map.get(name)),
+                            locate,
                         )?;
                     }
                 }
@@ -39,18 +41,28 @@ impl NamedEntries {
                     {
                         let entry = (key.to_string(), name.to_string());
                         if let Some(previous) = self.0.get(&entry) {
-                            if previous != path {
+                            // Rule rows are matched by name across revisions, so a
+                            // repeat in one file is as ambiguous as one across files.
+                            let same_file = previous == path;
+                            if !same_file || key == "/rules" {
+                                let nth = usize::from(same_file);
                                 anyhow::bail!(
-                                    "duplicate name `{name}` in {key}: {} and {}",
-                                    previous.display(),
-                                    path.display()
+                                    "duplicate name `{name}` in {key}: {} and {}; names must be unique, rename one",
+                                    locate(previous, key, name, 0),
+                                    locate(path, key, name, nth)
                                 );
                             }
                         } else {
                             self.0.insert(entry, path.to_path_buf());
                         }
                     }
-                    self.check(value, &format!("{key}/{}", index + offset), path, None)?;
+                    self.check(
+                        value,
+                        &format!("{key}/{}", index + offset),
+                        path,
+                        None,
+                        locate,
+                    )?;
                 }
             }
             _ => {}

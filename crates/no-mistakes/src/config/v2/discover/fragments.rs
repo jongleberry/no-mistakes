@@ -182,7 +182,13 @@ pub(super) fn merge_documents(
         );
         let value = super::aliases::normalize(value, &global, &document.path)?;
         let value = super::aliases::wrap_section(value, document.section.as_deref());
-        names.check(&value, "", &document.path, Some(&merged))?;
+        names.check(
+            &value,
+            "",
+            &document.path,
+            Some(&merged),
+            &|path, key, name, nth| super::named_locations::locate(documents, path, key, name, nth),
+        )?;
         super::merge_values::merge(&mut merged, value, "", &document.path, &mut origins)?;
     }
     Ok((merged, provenance, deprecated))

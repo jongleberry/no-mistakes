@@ -70,8 +70,8 @@ const CASES: [&str; 14] = [
     "option-line",
     "option-line-second",
     "explicit-config",
-    "duplicate-names",
-    "untargeted-duplicate-names",
+    "duplicate-name-one-file",
+    "duplicate-name-across-fragments",
     "explicit-above-root",
 ];
 

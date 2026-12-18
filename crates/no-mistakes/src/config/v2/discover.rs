@@ -24,6 +24,7 @@ mod fragment_validation;
 mod fragments;
 mod merge_values;
 mod named_entries;
+mod named_locations;
 mod rule_options;
 mod strict_value;
 pub use declared::declared_config;

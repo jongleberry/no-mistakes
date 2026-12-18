@@ -2,26 +2,13 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
-  "duplicate-names": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".no-mistakes/rules/ci.yml",
-          "line": 7,
-          "message": "allow entry `a.yml#x` raised maxMinutes from 12 to 14; lower the limit, or justify the increase in a reviewed change",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "- job: a.yml#x",
-          "target": "a.yml#x"
-        }
-      ],
-      "warnings": []
-    }
+  "duplicate-name-across-fragments": {
+    "exitCode": 2,
+    "stderr": "error: duplicate name `dup` in /rules: .no-mistakes/rules/ci-a.yml:1 and .no-mistakes/rules/ci-b.yml:1; names must be unique, rename one\n"
+  },
+  "duplicate-name-one-file": {
+    "exitCode": 2,
+    "stderr": "error: duplicate name `dup` in /rules: .no-mistakes/rules/ci.yml:1 and .no-mistakes/rules/ci.yml:9; names must be unique, rename one\n"
   },
   "explicit-above-root": {
     "exitCode": 1,
@@ -208,27 +195,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-job-timeouts",
           "sourceLine": "- job: w.yml#z",
           "target": "w.yml#z"
-        }
-      ],
-      "warnings": []
-    }
-  },
-  "untargeted-duplicate-names": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": ".no-mistakes/rules/ci.yml",
-          "line": 6,
-          "message": "allow entry `a.yml#x` raised maxMinutes from 12 to 14; lower the limit, or justify the increase in a reviewed change",
-          "rule": "github-actions-job-timeouts",
-          "sourceLine": "- job: a.yml#x",
-          "target": "a.yml#x"
         }
       ],
       "warnings": []

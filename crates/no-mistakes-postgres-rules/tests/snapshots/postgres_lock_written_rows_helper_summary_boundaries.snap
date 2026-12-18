@@ -216,30 +216,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 348,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "await tx.query('UPDATE claims SET value = $2 WHERE key = $1', [key, -1, 'text', true, null, `opaque`]);"
         },
         {
           "file": "src/query.ts",
           "line": 351,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1', [tx.commit()]);"
         },
         {
           "file": "src/query.ts",
           "line": 354,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1', [tx.query = replacement]);"
         },
         {
           "file": "src/query.ts",
           "line": 357,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "await tx.query('SELECT 1', [external.value]);"
         },
         {
           "file": "src/query.ts",
           "line": 9,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "return tx.query('UPDATE claims SET value = 1 WHERE key = $1', [key]);"
         }

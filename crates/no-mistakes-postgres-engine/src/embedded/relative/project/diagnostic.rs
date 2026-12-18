@@ -9,7 +9,7 @@ pub(super) fn unproven_queries(
     pending
         .calls
         .iter()
-        .filter(|call| !kept_owner(kept, &call.owners))
+        .filter(|call| !pending.typed.proven.contains(&call.seq) && !kept_owner(kept, &call.owners))
         .filter_map(|call| pending.diagnostic_member_queries.remove(&call.seq))
         .collect()
 }

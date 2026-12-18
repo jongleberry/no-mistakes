@@ -6,6 +6,7 @@ use super::executor_call;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
+mod typed;
 mod unproven;
 use unproven::{record_unproven_member, unproven_site};
 
@@ -48,6 +49,11 @@ pub(in crate::embedded::walk) fn record_executor_call(
             if visitor.ratchet_member_sql && visitor.executor_options.selects_executors() {
                 record_unproven_member(visitor, call, receiver, true);
             }
+            return;
+        }
+        // Member queries need every union arm. Callable executor bindings use
+        // a different (nullable) contract and cannot establish this proof.
+        if typed::record(visitor, call, receiver) {
             return;
         }
         let namespace = visitor.namespace_expression(receiver);
@@ -108,7 +114,13 @@ fn push_pending(
     owners: Vec<u32>,
     receiver: Option<&Expression<'_>>,
 ) {
-    if owners.is_empty() {
+    if owners.is_empty()
+        && !visitor
+            .member_query_proof
+            .typed
+            .requests
+            .contains_key(&visitor.next_seq)
+    {
         return;
     }
     let seq = visitor.next_seq;

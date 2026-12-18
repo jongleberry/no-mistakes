@@ -7,7 +7,9 @@ that could not run. `check()` and `checkJson` also return optional
 `unprovenMemberQuerySql` and `unprovenMemberQuerySites` on the exported
 `CheckReport` when SQL-looking member `.query` calls lack executor proof.
 Each exported `UnprovenMemberQuerySite` has a root-relative `file`, a one-based
-`line`, and the `receiver` expression's source text. The report omits both
+`line`, and the `receiver` expression's source text. An optional
+`reason` identifies the missing type or property when a parameter annotation
+cannot prove the receiver, such as a mixed union or an index signature. The report omits both
 fields when the count is zero. An `analyzeProject()` report of type `check`
 includes the same fields.
 

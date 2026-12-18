@@ -120,6 +120,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 3,
+          "reason": "unknown",
           "receiver": "tx",
           "sourceLine": "await tx.query(`SELECT 1`);"
         }

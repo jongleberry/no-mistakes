@@ -37,6 +37,7 @@ enum EscapeKind {
 
 #[derive(Default)]
 pub(crate) struct MemberQueryProof {
+    pub(in crate::embedded::walk) typed: crate::embedded::receiver_types::Pending,
     pub(in crate::embedded::walk) scope_ids: Vec<u32>,
     pub(in crate::embedded::walk) next_scope_id: u32,
     pub(in crate::embedded::walk) function_ids: Vec<u32>,

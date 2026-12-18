@@ -12,6 +12,7 @@ mod imported_sql;
 mod package_roots;
 use package_roots::cached_package_root;
 use setup::{tsconfig_for, workspace_for};
+mod typed;
 mod unproven;
 pub(crate) use unproven::unproven_sites;
 pub(crate) fn count_unproven_in_view(files: &FileIdMap<std::sync::Arc<CheckFileFacts>>) -> u32 {
@@ -28,6 +29,7 @@ pub(crate) fn project_relative_executor_scopes(
     catalog: Option<&TsConfigCatalog>,
     files: &mut FileIdMap<CheckFileFacts>,
 ) -> u32 {
+    let typed = typed::needed(files);
     let low_helpers = files.into_iter().any(|(_, file)| {
         !file
             .postgres()
@@ -40,7 +42,8 @@ pub(crate) fn project_relative_executor_scopes(
         .into_iter()
         .any(|(_, file)| !file.postgres().query_annotation.is_empty());
     let head_helpers = head_helpers::has_candidates(files);
-    if !low_helpers
+    if !typed
+        && !low_helpers
         && !has_relative_candidates(files)
         && !annotation
         && !head_helpers
@@ -55,41 +58,15 @@ pub(crate) fn project_relative_executor_scopes(
         visible.insert(path.clone());
     }
     let resolver = ImportResolver::new_in_session(tsconfig.as_ref(), Some(&visible), session);
-    let mut package_roots = HashMap::<String, PathBuf>::new();
-    for (path, facts) in &mut *files {
-        let Some(postgres) = facts.postgres_if_present_mut() else {
-            continue;
-        };
-        for (options, embedded) in &mut postgres.embedded_sql {
-            if embedded.pending_relative.candidates.is_empty() {
-                continue;
-            }
-            let package_root = cached_package_root(
-                &mut package_roots,
-                &options.import_specifier,
-                path,
-                &workspace,
-                &resolver,
-            );
-            let source = sources
-                .read_source_path(path)
-                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
-            project_relative_scoped_facts(
-                embedded,
-                source.as_ref(),
-                package_root.as_deref(),
-                |specifier| resolver.resolve(specifier, path),
-            );
-        }
-    }
     let imported = imported_sql::has_candidates(files);
-    if imported || annotation || low_helpers || head_helpers {
+    let fallback;
+    let scoped = if typed || imported || annotation || low_helpers || head_helpers {
         // Compatibility collectors lack a boundary catalog, but still reuse
         // their supplied inventory, sources and workspace. Prepared entrypoints
         // always pass their existing catalog, preserving forced-config semantics.
         // Imported helpers resolve through the same per-importing-file
         // selection, so a package's own `paths` win over the root's.
-        let fallback;
+
         let catalog = match catalog {
             Some(catalog) => catalog,
             None => {
@@ -103,7 +80,21 @@ pub(crate) fn project_relative_executor_scopes(
                 &fallback
             }
         };
-        let resolver = ScopedImportResolver::new_in_session(catalog, &visible, session);
+        Some(ScopedImportResolver::new_in_session(
+            catalog, &visible, session,
+        ))
+    } else {
+        None
+    };
+    if let Some(resolver) = &scoped {
+        typed::project(files, |specifier, from| {
+            resolver.resolve(specifier, from).or_else(|| {
+                workspace.resolve_specifier_from_file_visible(specifier, from, &visible)
+            })
+        });
+    }
+    project_packages(files, sources, &workspace, &resolver);
+    if let Some(resolver) = scoped {
         if head_helpers {
             head_helpers::project(files, &resolver, &workspace, &visible);
         }
@@ -149,6 +140,43 @@ pub(crate) fn project_relative_executor_scopes(
         }
     }
     finish_unproven(files)
+}
+
+fn project_packages(
+    files: &mut FileIdMap<CheckFileFacts>,
+    sources: &SourceStore,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    resolver: &ImportResolver<'_>,
+) {
+    let mut package_roots = HashMap::<String, PathBuf>::new();
+    for (path, facts) in &mut *files {
+        let Some(postgres) = facts.postgres_if_present_mut() else {
+            continue;
+        };
+        for (options, embedded) in &mut postgres.embedded_sql {
+            if embedded.pending_relative.candidates.is_empty()
+                && embedded.pending_relative.typed.requests.is_empty()
+            {
+                continue;
+            }
+            let package_root = cached_package_root(
+                &mut package_roots,
+                &options.import_specifier,
+                path,
+                workspace,
+                resolver,
+            );
+            let source = sources
+                .read_source_path(path)
+                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
+            project_relative_scoped_facts(
+                embedded,
+                source.as_ref(),
+                package_root.as_deref(),
+                |specifier| resolver.resolve(specifier, path),
+            );
+        }
+    }
 }
 
 fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {

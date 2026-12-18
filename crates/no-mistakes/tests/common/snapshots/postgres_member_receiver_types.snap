@@ -1,0 +1,185 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "edges.ts",
+          "line": 5,
+          "message": "edges.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function choice(c: Choice) { c.query('TRUNCATE choices') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "edges.ts",
+          "line": 10,
+          "reason": "generic or qualified type",
+          "receiver": "c",
+          "sourceLine": "export function generic(c: Box<PoolClient>) { c.query('TRUNCATE generic') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 11,
+          "reason": "unresolved executor property other",
+          "receiver": "c.other",
+          "sourceLine": "export function wrong(c: PoolClient) { c.other.query('TRUNCATE other') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 6,
+          "reason": "unresolved type Absent from ./types",
+          "receiver": "c",
+          "sourceLine": "export function absent(c: Absent) { c.query('TRUNCATE absent') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 7,
+          "reason": "generic or shadowed type",
+          "receiver": "c",
+          "sourceLine": "export function shadow<PoolClient>(c: PoolClient) { c.query('TRUNCATE shadow') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 8,
+          "reason": "db: non-executor union member: unknown",
+          "receiver": "c.db",
+          "sourceLine": "export function bad(c: { db: PoolClient | unknown }) { c.db.query('TRUNCATE bad') }"
+        },
+        {
+          "file": "edges.ts",
+          "line": 9,
+          "reason": "missing property db",
+          "receiver": "c.db",
+          "sourceLine": "export function noField(c: { other: PoolClient }) { c.db.query('TRUNCATE missing') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  },
+  "parameters": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sites.ts",
+          "line": 10,
+          "message": "sites.ts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function both(c: Pool | PoolClient) { c.query('TRUNCATE union_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 11,
+          "message": "sites.ts:11: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const imported = (ctx: Context) => ctx.db.query('TRUNCATE context_table')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 5,
+          "message": "sites.ts:5: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function bounds(input: PoolClient) { input.query('TRUNCATE direct_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 6,
+          "message": "sites.ts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function firstSplit(setup: Setup) { setup.client.query('TRUNCATE interface_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 7,
+          "message": "sites.ts:7: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function sizes(query: { client: PoolClient }) { query.client.query('TRUNCATE inline_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 8,
+          "message": "sites.ts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function deep(a: Wrapper) { a.nested.client.query('TRUNCATE nested_table') }",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 9,
+          "message": "sites.ts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export function remote(c: Remote) { c.query('TRUNCATE remote_table') }",
+          "target": "TRUNCATE"
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "sites.ts",
+          "line": 12,
+          "reason": "any",
+          "receiver": "c",
+          "sourceLine": "export function loose(c: any) { c.query('TRUNCATE loose_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 13,
+          "reason": "non-executor union member: not a configured executor",
+          "receiver": "c",
+          "sourceLine": "export function mixed(c: PoolClient | string) { c.query('TRUNCATE mixed_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 14,
+          "reason": "unknown",
+          "receiver": "c",
+          "sourceLine": "export function opaque(c: unknown) { c.query('TRUNCATE unknown_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 15,
+          "reason": "generic or shadowed type",
+          "receiver": "c",
+          "sourceLine": "export function generic<T extends PoolClient>(c: T) { c.query('TRUNCATE generic_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 16,
+          "reason": "property db supplied only by index signature",
+          "receiver": "a.db",
+          "sourceLine": "export function indexed(a: { [key: string]: PoolClient }) { a.db.query('TRUNCATE indexed_table') }"
+        },
+        {
+          "file": "sites.ts",
+          "line": 17,
+          "reason": "unresolved type Missing",
+          "receiver": "c",
+          "sourceLine": "export function missing(c: Missing) { c.query('TRUNCATE missing_table') }"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  }
+}

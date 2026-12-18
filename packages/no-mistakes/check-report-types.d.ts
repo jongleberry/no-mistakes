@@ -57,6 +57,8 @@ export interface UnprovenMemberQuerySite {
   line: number;
   /** Source text of the receiver expression. */
   receiver: string;
+  /** Missing link in the declared receiver type, when available. */
+  reason?: string;
 }
 
 /** Why a configured rule was skipped by check selectors. */

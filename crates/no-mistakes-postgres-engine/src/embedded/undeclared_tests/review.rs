@@ -57,7 +57,19 @@ fn undeclared_member_receivers_preserve_imported_type_and_lexical_ownership() {
     );
     let declared = options.with_scoped_executors(&[], &["PoolClient".into(), "Executor".into()]);
     let facts = extract_embedded_sql_from_source(&fixture(name), &source, &declared);
-    assert_eq!(facts.undeclared_executor_types.len(), expected.len());
+    // Static parameter properties now resolve through the configured import.
+    let remaining = expected
+        .into_iter()
+        .filter(|line| !matches!(line, 22 | 23))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        facts
+            .undeclared_executor_types
+            .iter()
+            .map(|call| call.line)
+            .collect::<Vec<_>>(),
+        remaining
+    );
     assert!(facts
         .undeclared_executor_types
         .iter()
@@ -71,12 +83,11 @@ fn undeclared_member_receivers_preserve_imported_type_and_lexical_ownership() {
             &facts.undeclared_executor_types
         )[0]
         .count,
-        expected.len()
+        remaining.len()
     );
     assert_eq!(
-        facts.calls.len(),
-        1,
-        "configured type names do not prove complex receivers"
+        facts.calls.iter().map(|call| call.line).collect::<Vec<_>>(),
+        [22, 23, 29]
     );
 }
 

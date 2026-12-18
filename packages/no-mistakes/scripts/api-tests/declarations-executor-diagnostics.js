@@ -29,7 +29,7 @@ test("check reports export unproven member query sites", () => {
   const declarations = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export interface UnprovenMemberQuerySite \{[\s\S]*?file: string;[\s\S]*?line: number;[\s\S]*?receiver: string;\n}/,
+    /export interface UnprovenMemberQuerySite \{[\s\S]*?file: string;[\s\S]*?line: number;[\s\S]*?receiver: string;[\s\S]*?reason\?: string;\n}/,
   );
   assert.match(declarations, /unprovenMemberQuerySites\?: UnprovenMemberQuerySite\[\];/);
 });

@@ -19,6 +19,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub(super) struct ScopeCollector {
+    pub(super) typed: bool,
     delayed: delayed::Bindings,
     pub(super) track_resource_transactions: bool,
     factories: HashSet<String>,
@@ -42,6 +43,16 @@ pub(super) struct ScopeCollector {
     pub(super) spans: Vec<PendingRelativeSpan>,
 }
 impl ScopeCollector {
+    pub(super) fn finish_parameters(
+        &mut self,
+        program: &oxc_ast::ast::Program<'_>,
+        options: &crate::EmbeddedSqlOptions,
+    ) {
+        self.type_shadows.retain(|(_, span)| *span != program.span);
+        self.found.parameters.shadows = std::mem::take(&mut self.type_shadows);
+        self.found.parameters.finish(program, options);
+    }
+
     pub(super) fn needs_walk(&self) -> bool {
         !self.undeclared.is_empty()
             || !self.factories.is_empty()

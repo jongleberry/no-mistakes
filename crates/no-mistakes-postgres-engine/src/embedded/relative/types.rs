@@ -30,6 +30,7 @@ pub struct PendingRelativeCall {
 /// Relative scoped imports from one file, cleared once projected.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PendingRelativeScope {
+    pub typed: crate::embedded::receiver_types::Pending,
     pub candidates: Vec<RelativeScopedCandidate>,
     pub spans: Vec<PendingRelativeSpan>,
     pub calls: Vec<PendingRelativeCall>,

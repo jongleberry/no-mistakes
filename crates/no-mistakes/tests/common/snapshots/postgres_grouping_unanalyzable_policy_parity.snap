@@ -32,6 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -70,6 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -100,6 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -138,6 +141,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -168,6 +172,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -206,6 +211,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -236,6 +242,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -274,6 +281,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -312,6 +320,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -350,6 +359,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }
@@ -388,6 +398,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
+          "reason": "unresolved type OtherClient from db",
           "receiver": "other",
           "sourceLine": "await other.query(\"SELECT DISTINCT id FROM policy_items\");"
         }

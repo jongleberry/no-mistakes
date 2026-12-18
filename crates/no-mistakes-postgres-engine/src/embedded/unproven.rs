@@ -8,6 +8,7 @@ pub struct UnprovenMemberQuery {
     pub span: (u32, u32),
     pub line: u32,
     pub receiver: String,
+    pub reason: Option<String>,
     pub recovered_sql: Vec<String>,
     pub ratchet_only: bool,
 }
@@ -52,6 +53,7 @@ impl UnprovenMemberQuery {
         Some(Self {
             span: (call.start, call.end),
             line: recovered.line,
+            reason: None,
             receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
             recovered_sql,
             ratchet_only: !legacy,

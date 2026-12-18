@@ -100,7 +100,11 @@ is opt-in through `importSpecifier` or explicit `executorNames`. With
 `importSpecifier`, executor names default to `query`,
 `read`, and `write`. `executorFactoryNames` enables local handles returned by
 configured named factory imports, and `executorTypeNames` enables parameters
-annotated with configured imported executor types. `trustedSqlTags` accepts
+annotated with configured imported executor types. For `.query`, the receiver
+can also be a nested parameter property declared by an interface, type alias,
+or inline object. Follow `unprovenMemberQuerySites[].reason` to the missing
+type or property. Declare an explicit executor property instead of relying on
+an index signature, `any`, `unknown`, a generic, or a mixed union. `trustedSqlTags` accepts
 `{ module, name }` entries, as in `postgres-sql-shape-policy`.
 
 When supplied, `bannedStatements` accepts any recognized statement kind, the

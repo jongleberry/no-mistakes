@@ -39,6 +39,7 @@ pub(crate) fn unproven_sites(
             file: file.clone(),
             line: query.line,
             receiver: query.receiver.clone(),
+            reason: query.reason.clone(),
         }));
     }
     sites.sort_unstable_by(|a, b| {

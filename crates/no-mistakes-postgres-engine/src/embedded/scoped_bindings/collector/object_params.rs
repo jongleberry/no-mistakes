@@ -24,6 +24,9 @@ impl ScopeCollector {
             let annotated = &annotation.type_annotation;
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
+                    if self.typed {
+                        self.found.parameters.parameter(ident.span.start, annotated);
+                    }
                     self.record_undeclared(
                         ident.name.as_str(),
                         param.pattern.span().start,

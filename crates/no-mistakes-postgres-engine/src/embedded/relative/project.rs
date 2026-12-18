@@ -15,26 +15,13 @@ pub fn project_relative_scoped_facts(
     package_root: Option<&Path>,
     mut resolve: impl FnMut(&str) -> Option<PathBuf>,
 ) {
-    if facts.pending_relative.candidates.is_empty() {
+    if facts.pending_relative.candidates.is_empty()
+        && facts.pending_relative.typed.requests.is_empty()
+    {
         facts.pending_relative = Default::default();
         return;
     }
     let mut pending = std::mem::take(&mut facts.pending_relative);
-    if package_root.is_none() {
-        facts
-            .undeclared_executor_types
-            .retain(|entry| entry.owner.is_none());
-    }
-    let Some(root) = package_root else {
-        transactions::retain_helper_invocations(facts, &[]);
-        clear_unproven_transactions(transaction_calls(facts), &pending.spans, &[]);
-        add_unproven(
-            facts,
-            source,
-            diagnostic::unproven_queries(&mut pending, &[]),
-        );
-        return;
-    };
     let mut diagnostic_owners: crate::fx::FxHashSet<u32> = facts
         .undeclared_executor_types
         .iter()
@@ -55,10 +42,13 @@ pub fn project_relative_scoped_facts(
         {
             continue;
         }
+        if package_root.is_none() {
+            continue;
+        }
         let Some(file) = resolve(&candidate.specifier) else {
             continue;
         };
-        if !path_inside(&file, root) {
+        if !package_root.is_some_and(|root| path_inside(&file, root)) {
             continue;
         }
         kept[index] = true;
@@ -100,7 +90,7 @@ pub fn project_relative_scoped_facts(
     let mut promoted = pending
         .calls
         .into_iter()
-        .filter(|call| kept_owner(&kept, &call.owners))
+        .filter(|call| pending.typed.proven.contains(&call.seq) || kept_owner(&kept, &call.owners))
         .map(|call| {
             let start = pending
                 .call_spans

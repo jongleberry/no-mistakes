@@ -48,6 +48,8 @@ pub struct UnprovenMemberQuerySite {
     pub file: String,
     pub line: u32,
     pub receiver: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 type UnprovenSites = fn(&Path, &FileIdMap<Arc<CheckFileFacts>>) -> Vec<UnprovenMemberQuerySite>;

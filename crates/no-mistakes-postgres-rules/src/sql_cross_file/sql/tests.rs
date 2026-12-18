@@ -61,6 +61,7 @@ fn embedded(
             .into_iter()
             .map(
                 |span| no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+                    reason: None,
                     span,
                     line: 1,
                     receiver: "db".into(),

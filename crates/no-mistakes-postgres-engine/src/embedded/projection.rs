@@ -88,6 +88,7 @@ pub fn extract_with_scope_demand(
     walk::call_fragments::publish_call_fragments(&mut collected.runtime_loop_appends);
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
+    collected.typed.module = scoped.executors.parameters.module.clone();
     EmbeddedSqlFileFacts {
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
@@ -117,6 +118,7 @@ pub fn extract_with_scope_demand(
         runtime_loop_appends: collected.runtime_loop_appends,
         param_append_fragments: collected.param_append_fragments,
         pending_relative: PendingRelativeScope {
+            typed: collected.typed,
             candidates: std::mem::take(&mut scoped.candidates),
             spans: std::mem::take(&mut scoped.spans),
             calls: std::mem::take(&mut collected.pending_calls),

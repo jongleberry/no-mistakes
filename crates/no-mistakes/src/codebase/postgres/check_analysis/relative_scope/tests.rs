@@ -267,6 +267,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
         diagnostic_member_queries: std::collections::BTreeMap::from([(
             0,
             no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+                reason: None,
                 span: (4, 12),
                 line: 1,
                 receiver: "db".into(),
@@ -328,6 +329,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
             .into_iter()
             .map(
                 |span| no_mistakes_postgres_engine::embedded::UnprovenMemberQuery {
+                    reason: None,
                     span,
                     line: 1,
                     receiver: "db".into(),

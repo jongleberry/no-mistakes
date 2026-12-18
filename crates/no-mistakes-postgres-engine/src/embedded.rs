@@ -43,6 +43,7 @@ pub use placeholders::{
     count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,
     INTERNAL_BIND, INTERNAL_PLACEHOLDER,
 };
+pub mod receiver_types;
 pub mod relative;
 pub mod undeclared;
 mod unproven;

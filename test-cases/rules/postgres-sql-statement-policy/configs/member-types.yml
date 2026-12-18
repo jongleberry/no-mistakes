@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["*.ts"]
+    options:
+      importSpecifier: pg
+      executorTypeNames: [PoolClient, Pool]
+      bannedStatements: [TRUNCATE]

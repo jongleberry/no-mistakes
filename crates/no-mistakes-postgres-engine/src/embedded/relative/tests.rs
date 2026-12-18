@@ -148,6 +148,7 @@ fn excluded_profile_drops_relative_member_spans() {
         diagnostic_member_queries: std::collections::BTreeMap::from([(
             1,
             crate::embedded::UnprovenMemberQuery {
+                reason: None,
                 span: (4, 12),
                 line: 1,
                 receiver: "db".into(),

@@ -3,6 +3,7 @@ use crate::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlVariant, Undeclared
 use std::collections::BTreeMap;
 
 pub(crate) struct CollectedCalls {
+    pub(crate) typed: crate::embedded::receiver_types::Pending,
     #[cfg(feature = "test-instrumentation")]
     pub(crate) lock_summary_passes: usize,
     pub(crate) lock_helper_summaries:

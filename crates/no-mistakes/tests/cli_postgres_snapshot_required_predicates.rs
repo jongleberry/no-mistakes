@@ -9,8 +9,6 @@ const RULE: &str = "postgres-required-predicates";
 
 #[test]
 fn postgres_required_predicates_check_json_snapshot() {
-    // Output cases formerly asserted via check_with_files in the rule unit module.
-
     let cases = vec![
         case("missing_predicate", "fail", "topics-001.yml"),
         // Lines 2 and 3 are distinct findings for the same standalone read.
@@ -400,6 +398,7 @@ fn postgres_unproven_member_query_sites_check_json_snapshot() {
         report["unprovenMemberQuerySites"],
         serde_json::json!([
             {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db",
+             "reason": "db: object is not a configured executor",
              "sourceLine": "context.db[\"query\"](\"SELECT id FROM users\");"},
             {"file": "src/b-relative.ts", "line": 4, "receiver": "client",
              "sourceLine": "client.query(\"SELECT id FROM users\");"}

@@ -413,7 +413,7 @@ fn check_json_reports_unproven_member_query_sites_without_warnings() {
     assert_eq!(
         report["unprovenMemberQuerySites"],
         json!([
-            {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db"},
+            {"file": "src/a-direct.ts", "line": 2, "receiver": "context.db", "reason": "db: object is not a configured executor"},
             {"file": "src/b-relative.ts", "line": 4, "receiver": "client"}
         ]),
         "{report}"

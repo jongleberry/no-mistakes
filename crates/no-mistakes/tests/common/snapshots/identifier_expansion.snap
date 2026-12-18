@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.ts",
+          "line": 52,
+          "message": "open.ts:52: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
           "line": 6,
           "message": "open.ts:6: names is not a resolved, unchanged module-level const array of literals",
           "rule": "postgres-bounded-statements",
@@ -226,6 +234,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(`SELECT 1 FROM ${hit.table}`)",
           "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 52,
+          "message": "shapes.ts:52: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of stable) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 57,
+          "message": "shapes.ts:57: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (a = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 58,
+          "message": "shapes.ts:58: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (b = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${b}`)",
+          "target": "table:b_votes"
         },
         {
           "file": "shapes.ts",

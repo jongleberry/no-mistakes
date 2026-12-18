@@ -45,3 +45,15 @@ function firstMatching() {
   if (!hit) return
   query(`SELECT 1 FROM ${hit.table}`)
 }
+
+const stable = ['a_votes']
+const additional = [...stable]
+additional.push('b_votes')
+for (const table of stable) query(`SELECT 1 FROM ${table}`)
+
+const exact: readonly [{ readonly table: 'a_votes' }] = [{ table: 'a_votes' }] as const
+const tuple: readonly ['b_votes'] = ['b_votes']
+function exactTypes(a: (typeof exact)[number]['table'], b: (typeof tuple)[number]) {
+  query(`SELECT 1 FROM ${a}`)
+  query(`SELECT 1 FROM ${b}`)
+}

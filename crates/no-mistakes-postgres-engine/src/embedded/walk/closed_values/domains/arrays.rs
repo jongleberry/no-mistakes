@@ -16,6 +16,7 @@ impl ScopeVisitor<'_> {
         let mut candidates = Vec::new();
         let mut uses = Uses::default();
         let mut spreads = Vec::new();
+        let mut strings = crate::fx::FxHashSet::default();
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -42,21 +43,35 @@ impl ScopeVisitor<'_> {
                         && item.init.as_ref().is_some_and(|init| {
                             super::super::relation::unwrap_const_preserving(init).1
                         });
+                    let mut primitive = true;
                     for element in &array.elements {
                         if let ArrayExpressionElement::SpreadElement(spread) = element {
                             if let Expression::Identifier(source) =
                                 unwrap_ts_wrappers(&spread.argument)
                             {
                                 uses.safe.insert(source.span.start);
-                                spreads.push((name.clone(), source.name.to_string()));
+                                if !strings.contains(source.name.as_str()) {
+                                    primitive = false;
+                                    spreads.push((name.clone(), source.name.to_string()));
+                                }
                                 narrow &= domains.literal_types.contains(source.name.as_str());
+                            } else {
+                                primitive = false;
                             }
+                        } else {
+                            primitive &= matches!(
+                                element.as_expression().map(unwrap_ts_wrappers),
+                                Some(Expression::StringLiteral(_))
+                            );
                         }
+                    }
+                    if primitive {
+                        strings.insert(name.clone());
                     }
                     if narrow {
                         domains.literal_types.insert(name.clone());
                     }
-                    candidates.push((name, array));
+                    candidates.push((name, array, item.type_annotation.as_deref()));
                 }
             }
         }
@@ -81,9 +96,14 @@ impl ScopeVisitor<'_> {
             }
         }
         domains.guards = uses.guards;
-        for (name, array) in candidates {
+        for (name, array, annotation) in candidates {
             if !uses.unsafe_names.contains(&name) {
                 if let Some(rows) = rows(array, domains) {
+                    if annotation
+                        .is_some_and(|ty| super::types::matches_tuple(&ty.type_annotation, &rows))
+                    {
+                        domains.literal_types.insert(name.clone());
+                    }
                     domains.arrays.insert(name, Arc::new(rows));
                 }
             }

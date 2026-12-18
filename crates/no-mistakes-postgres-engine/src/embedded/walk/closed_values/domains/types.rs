@@ -106,3 +106,52 @@ impl ScopeVisitor<'_> {
         Some((rows, field))
     }
 }
+
+// An explicit annotation wins over the initializer. Reuse the runtime rows
+// only when each tuple element proves exactly the corresponding literals.
+pub(super) fn matches_tuple(mut ty: &TSType<'_>, rows: &Rows) -> bool {
+    use oxc_ast::ast::TSTypeOperatorOperator;
+    if let TSType::TSTypeOperatorType(op) = ty {
+        if op.operator == TSTypeOperatorOperator::Readonly {
+            ty = &op.type_annotation;
+        }
+    }
+    let TSType::TSTupleType(tuple) = ty else {
+        return false;
+    };
+    tuple.element_types.len() == rows.count
+        && rows.count == rows.items.len()
+        && tuple
+            .element_types
+            .iter()
+            .zip(&rows.items)
+            .all(|(e, row)| e.as_ts_type().is_some_and(|ty| matches_element(ty, row)))
+}
+
+fn matches_element(ty: &TSType<'_>, row: &Row) -> bool {
+    use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+    use oxc_ast::ast::TSSignature;
+    if let Some(value) = row.get("") {
+        return literal_matches(ty, value);
+    }
+    let TSType::TSTypeLiteral(object) = ty else {
+        return false;
+    };
+    object.members.len() == row.len()
+        && row.iter().all(|(name, value)| {
+            object.members.iter().any(|member| {
+                let TSSignature::TSPropertySignature(p) = member else {
+                    return false;
+                };
+                !p.optional
+                    && !p.key.is_computed()
+                    && static_property_key_name(&p.key).as_deref() == Some(name.as_str())
+                    && p.type_annotation
+                        .as_ref()
+                        .is_some_and(|a| literal_matches(&a.type_annotation, value))
+            })
+        })
+}
+fn literal_matches(ty: &TSType<'_>, value: &str) -> bool {
+    matches!(ty,TSType::TSLiteralType(lit) if matches!(&lit.literal,TSLiteral::StringLiteral(text) if no_mistakes_ts_facts::ast::js_literal(text)==value))
+}

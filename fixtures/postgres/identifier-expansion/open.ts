@@ -46,3 +46,8 @@ const lookup = [{ table: 'a_votes' }]
 const found = lookup.find(c => c.table === 'a_votes')
 if (found) found.table = 'b_votes'
 for (const item of lookup) query(`SELECT 1 FROM ${item.table}`)
+
+const wideRow: readonly [{ readonly table: string }] = [{ table: 'a_votes' }] as const
+function widenedField(a: (typeof wideRow)[number]['table']) {
+  query(`SELECT 1 FROM ${a}`)
+}

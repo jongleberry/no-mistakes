@@ -71,13 +71,14 @@ export async function r3(voteTable: string) {
      ORDER BY old.id LIMIT 10 OFFSET 1`, [id])
 }
 // Control: a reassigned key proves nothing about the found row, so the conditional stays open.
-export async function r4(voteTable: string) {
-  const config = T.find(c => c.table === voteTable)
-  if (!config) throw new RangeError(voteTable)
-  voteTable = 'b_votes'
+// (Assignments are matched by name across the file, so this key has a name of its own.)
+export async function r4(rewrittenTable: string) {
+  const config = T.find(c => c.table === rewrittenTable)
+  if (!config) throw new RangeError(rewrittenTable)
+  rewrittenTable = 'b_votes'
   const { table } = config
   await query(`SELECT old.id FROM ${table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
-     ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
+     ${rewrittenTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])
 }
 
 // D: a pure .map(...).join(literal) over a closed array is one closed string.

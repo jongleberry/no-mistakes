@@ -489,7 +489,7 @@ fn builder_arguments_only_invalidate_later_binds() {
     let [tuple, later, earlier, indexed, patterns @ .., lock, direct] = parsed.as_slice() else {
         panic!()
     };
-    assert_eq!(patterns.len(), 3);
+    assert_eq!(patterns.len(), 6);
     assert!(patterns.iter().all(|call| call.bound_parameters == [None]));
     assert!(lock.bound_parameters[0].is_some());
     assert_eq!(tuple.bound_parameters, [None]);

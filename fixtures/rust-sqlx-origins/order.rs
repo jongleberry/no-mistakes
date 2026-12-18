@@ -44,7 +44,23 @@ fn conditional(mut id: i64) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx:
     sqlx::query("UPDATE items SET value = 1 WHERE id = $1").bind(id)
 }
 
+fn computed(mut id: Option<i64>) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::postgres::PgArguments> {
+    let ref mut key = *id.as_mut().unwrap(); *key += 1;
+    sqlx::query("UPDATE items SET value = 1 WHERE id = $1").bind(id)
+}
+
+fn explicit(mut id: Option<i64>) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::postgres::PgArguments> {
+    let key = &mut *id.as_mut().unwrap(); *key += 1;
+    sqlx::query("UPDATE items SET value = 1 WHERE id = $1").bind(id)
+}
+
+fn alias(mut id: Option<i64>) -> sqlx::query::Query<'static, sqlx::Postgres, sqlx::postgres::PgArguments> {
+    if let Some(id) = id.as_mut() { *id += 1; }
+    sqlx::query("UPDATE items SET value = 1 WHERE id = $1").bind(id)
+}
+
 async fn run(pool: sqlx::PgPool, mut id: i64) -> Result<(), sqlx::Error> {
+    let optional = Some(id);
     let mut tx = pool.begin().await?;
     sqlx::query("SELECT id FROM items WHERE id = $1 FOR UPDATE").bind(id).fetch_one(&mut *tx).await?;
     tuple(id, 9).execute(&mut *tx).await?;
@@ -52,6 +68,9 @@ async fn run(pool: sqlx::PgPool, mut id: i64) -> Result<(), sqlx::Error> {
     arm(id).execute(&mut *tx).await?;
     nested(id).execute(&mut *tx).await?;
     conditional(id).execute(&mut *tx).await?;
+    computed(optional).execute(&mut *tx).await?;
+    explicit(optional).execute(&mut *tx).await?;
+    alias(optional).execute(&mut *tx).await?;
     indexed(id, None).execute(&mut *tx).await?;
     earlier(id).execute(&mut *tx).await?;
     sqlx::query("UPDATE items SET value = 1 WHERE id = $1").persistent({ id = 2; false }).bind(&id).execute(&mut *tx).await?;

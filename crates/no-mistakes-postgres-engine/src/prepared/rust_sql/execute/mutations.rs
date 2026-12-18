@@ -57,7 +57,8 @@ impl Names {
             Expr::Index(index) => self.borrow_place(&index.expr),
             Expr::Field(field) => self.borrow_place(&field.base),
             Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
-                self.borrow_place(&unary.expr)
+                // A computed reference can still point into its receiver.
+                Targets(&mut self.0).visit_expr(&unary.expr)
             }
             _ => {}
         }
@@ -151,6 +152,10 @@ impl Visit<'_> for Names {
 
     fn visit_expr(&mut self, expr: &Expr) {
         let target = match expr {
+            Expr::MethodCall(call) if call.method == "as_mut" && call.args.is_empty() => {
+                self.borrow_place(&call.receiver);
+                None
+            }
             Expr::Assign(assign) => Some(&assign.left),
             Expr::Binary(binary) if super::control::is_compound(&binary.op) => Some(&binary.left),
             Expr::Reference(reference) if reference.mutability.is_some() => {

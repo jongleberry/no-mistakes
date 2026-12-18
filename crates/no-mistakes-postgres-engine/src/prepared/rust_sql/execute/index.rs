@@ -5,7 +5,7 @@ pub(in crate::prepared::rust_sql) struct Executions<'a> {
     calls: &'a mut [EmbeddedSqlCall],
     origins: HashMap<u32, usize>,
     transactions: HashMap<u32, Vec<usize>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-instrumentation"))]
     pub(super) work: usize,
 }
 
@@ -21,13 +21,13 @@ impl<'a> Executions<'a> {
             calls,
             origins,
             transactions: HashMap::new(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-instrumentation"))]
             work: 0,
         }
     }
 
     pub(super) fn lookup(&mut self, start: u32) -> Option<(usize, &mut EmbeddedSqlCall)> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-instrumentation"))]
         {
             self.work += 1;
         }
@@ -43,7 +43,7 @@ impl<'a> Executions<'a> {
         // Drain only proofs established so far. Later awaits can establish new ones.
         for id in ids {
             for index in self.transactions.remove(id).unwrap_or_default() {
-                #[cfg(test)]
+                #[cfg(any(test, feature = "test-instrumentation"))]
                 {
                     self.work += 1;
                 }

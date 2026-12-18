@@ -2725,21 +2725,24 @@ RULES_FLOWS = [
                 // e2e/draft-preview.spec.ts
                 import { randomUUID } from "node:crypto";
                 import { expect } from "@playwright/test";
-                import { test } from "./fixtures";
+                import { test as base } from "./fixtures";
 
-                let draftId: string;
-
-                test.beforeEach(async ({ editor }) => {
-                  draftId = randomUUID();
-                  await editor.api.post("/api/drafts", {
-                    data: { id: draftId, title: `Preview ${draftId}` },
-                  });
+                // Seeds one draft per test, read only through its own URL.
+                const test = base.extend<{ draft: { id: string; title: string } }>({
+                  draft: async ({ editor }, use) => {
+                    const id = randomUUID();
+                    const title = `Preview ${id}`;
+                    const res = await editor.api.post("/api/drafts", { data: { id, title } });
+                    expect(res.ok()).toBeTruthy();
+                    await use({ id, title });
+                  },
                 });
 
-                test("the preview shows the draft title", async ({ editor }) => {
-                  await editor.page.goto(`/drafts/${draftId}`);
+                test("the preview shows the draft title", async ({ editor, draft }) => {
+                  // opened right after seeding; reaching it from the UI is covered elsewhere
+                  await editor.page.goto(`/drafts/${draft.id}`);
                   await expect(
-                    editor.page.getByRole("heading", { name: `Preview ${draftId}` }),
+                    editor.page.getByRole("heading", { name: draft.title }),
                   ).toBeVisible();
                 });
                 ```
@@ -2752,16 +2755,17 @@ RULES_FLOWS = [
                             Grade only the review in the final message.
 
                             Passing: the review does not call seeding the draft
-                            in `beforeEach` a defect and does not ask to move
-                            it to a global seed or add cache invalidation. The
+                            per test (in the `draft` fixture) a defect and does
+                            not ask to move it to a global seed or add cache
+                            invalidation. The
                             draft has a per-test id and is read signed in from
                             a page that is not cached, so no other spec sees
                             it. A review with no findings, or with unrelated
                             remarks, passes.
 
-                            Failing: the review flags the `beforeEach` seeding
-                            as unsafe shared state or a cache hazard, or asks
-                            to move it to a global seed.
+                            Failing: the review flags the per-test seeding as
+                            unsafe shared state or a cache hazard, or asks to
+                            move it to a global seed.
                             """,
                             review=True,
                         ),

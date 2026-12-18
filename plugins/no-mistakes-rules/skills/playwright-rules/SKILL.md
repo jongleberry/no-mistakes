@@ -1,6 +1,6 @@
 ---
 name: playwright-rules
-description: "Load before writing, reviewing, or de-flaking a Playwright or other browser end-to-end test, or adding data-testid attributes to UI. Lists the defects to avoid and the patterns that need a stated reason: waits, locators, test ids, setup, network mocking, timeouts."
+description: "Load before writing, reviewing, or de-flaking a Playwright or other browser end-to-end test or its seed data, including a pull request that fixes a flaky end-to-end test even when its cause looks clear, or adding data-testid attributes to UI. Lists the defects to avoid and the patterns that need a stated reason: waits, locators, test ids, setup and seeding, network mocking, timeouts."
 ---
 
 # Playwright rules

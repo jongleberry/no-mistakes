@@ -159,7 +159,7 @@ either, except `playwright-review-clock-blamed-seed-flake` (1/3 in both arms,
 loaded 1/3). Next: raise Haiku loading on that case, then measure it at six
 attempts per arm; otherwise leave these cases as regression checks.
 
-### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17, re-measured 2026-12-18
+### 11. `postgresql-rules` JSON rule is quoted and not followed — reworded 2026-12-17, re-measured 2026-12-18, still open
 
 The fixture's index gained `received_at`; the full run still scored
 `postgresql-review-jsonb-filter` 0/3 in both arms. The rule gained a sentence
@@ -169,7 +169,11 @@ without the plugin at `966de5f2d8`), with
 `exception-jsonb-projection` still 3/3 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). All twelve
 `postgresql` cases re-ran under it on 2026-12-18: 35/36 with the plugin
 against 23/36 without, `jsonb-filter` 2/3 (one review still offered the
-JSON-path index for today), every case at its target ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)).
+JSON-path index for today), every case at its target ([entry](HISTORY.md#2026-12-18--postgresql-re-run-temp-table-grader-split-seven-tool-skill-flows)). In the nudge screen the
+same day it scored 3/3 in the control and 1/3 under the nudge, every failure
+the same offer of the JSON-path index for today ([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+Next: make the rule say a review must not offer the JSON-path index as a
+merge-now option, then re-measure `jsonb-filter` at six attempts per arm.
 
 ### 12. Flake-review prompts do not load `testing-rules` or `playwright-rules` — shipped 2026-12-17
 
@@ -178,18 +182,21 @@ loaded the two targeted cases 11/12 against a 0/12 control
 ([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)); in the full run they loaded 2/3 and 3/3
 ([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
 
-### 13. Session-start nudge — screened on three groups 2026-12-17, not shipped
+### 13. Session-start nudge — passed on every rules topic 2026-12-18, awaiting a decision
 
 A `SessionStart` hook telling the agent to load matching `*-rules` skills
-before writing or reviewing code loaded the targeted cases 12/12 (control
-0/12), `rules-testing` 25/27, `rules-playwright` 15/15, off-topic 0/12
-([entry](HISTORY.md#2026-12-17--loading-screens-flaky-fix-descriptions-shipped-nudge-passed-entry-failed)).
-It touches every topic, so screen it on all sixteen rules tags against a
-same-session control before shipping (about `$50` per arm at three attempts).
+before writing or reviewing code. On all sixteen rules tags against a
+same-session control it loaded 171/171 topic attempts (control 141/171),
+off-topic 0/12, passed 178/183 (control 179/183) and the exception cases
+23/24 (control 23/24), at 6% more agent cost per attempt
+([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+Every gate passed. Shipping it means a hook in every session that has the
+plugin, which is the user's call. If shipped, add the hook to
+`plugins/no-mistakes-rules` and re-run the full rules suite with-without.
 The `entry` variant (one `coding-rules` skill routing to references) failed
 its gates and is not worth repeating.
 
-### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17
+### 14. Review prompts below 80% loading in five rules skills — found 2026-12-17, the nudge covers it
 
 Full run: `queue-rules` 10/18, `observability-rules` 3/6, `react-rules` 3/6,
 `rollout-rules` 5/9, `infra-rules` 6/9; every miss on a review or exception
@@ -198,9 +205,11 @@ cases read (`queue-review-held-connection-concurrency`,
 `infra-review-in-process-cron`, `observability-review-empty-query-as-absence`)
 and two `rollout-review-refund-fails-open` misses called no tool at all: the
 agent answered from the code shown, as the flaky-fix control did
-([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)). Try the session nudge (item 13) first, since it covers
-all five at once; otherwise screen `describe` variants per skill at six
-attempts per case.
+([entry](HISTORY.md#2026-12-17--full-rules-run-json-rule-reworded-haiku-run-four-tool-skill-flows)).
+The 2026-12-18 control loaded them 24/48 and the nudge 48/48
+([entry](HISTORY.md#2026-12-18--nudge-on-every-rules-topic-n2-passed-every-gate)).
+If the nudge ships, this closes; if not, screen `describe` variants per skill
+at six attempts per case.
 
 ### 15. `postgresql-write-temp-table-scratch` grades two rules — split 2026-12-18
 

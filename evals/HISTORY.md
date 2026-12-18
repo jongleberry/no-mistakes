@@ -19,6 +19,82 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-18 — nudge on every rules topic (N2): passed every gate
+
+**Run:** variants from `python3 evals/generate.py --rules-variant
+control|nudge` at `b6bd676875` (both plugin copies identical to
+`plugins/no-mistakes-rules/skills`; only the nudge copy adds the
+`SessionStart` hook). Per tag, control then nudge: `--eval-dir
+evals-variants/rules-<variant> --tag <tag> --ablation none --runs 3 --model
+claude-sonnet-5-5 -j 2 --keep-temp --max-cost-usd 10`. Judge
+`claude-opus-5-5`, Claude CLI 2.1.352. 183 attempts per arm, zero errored,
+no report `partial`. Cost: control `$28.13` (`$19.55` agent, `$8.58` judge),
+nudge `$29.73` (`$20.81` agent, `$8.92` judge). Gates:
+[N2](#2026-12-18--gates-for-the-nudge-on-every-rules-topic-n2). Reports
+outside git under `~/.cache/no-mistakes/evals/2026-12-18-n2/`.
+
+| gate | needed | control | nudge | result |
+| --- | --- | --- | --- | --- |
+| 1. loaded, the five skills of [item 14](ROADMAP.md) (48) | ≥ 39 and ≥ control + 6 | 24/48 | **48/48** | pass |
+| 2. loaded, all 57 topic cases (171) | ≥ control + 6, no tag > 3 below | 141/171 | **171/171** | pass (no tag below) |
+| 3. off-topic loaded (12) | 0/12 | 0/12 | 0/12 | pass |
+| 4. passed, all 61 cases (183) | ≥ control − 5 | 179/183 | 178/183 | pass |
+| 5. passed, the 8 exception cases (24) | ≥ control − 2 | 23/24 | 23/24 | pass |
+
+| tag | loaded control | loaded nudge | passed control | passed nudge | agent $/attempt control | nudge |
+| --- | --- | --- | --- | --- | --- | --- |
+| `queue` | 8/18 | 18/18 | 17/18 | 17/18 | 0.118 | 0.139 |
+| `observability` | 4/6 | 6/6 | 6/6 | 6/6 | 0.098 | 0.114 |
+| `react` | 2/6 | 6/6 | 6/6 | 6/6 | 0.088 | 0.095 |
+| `rollout` | 3/9 | 9/9 | 9/9 | 9/9 | 0.090 | 0.105 |
+| `infra` | 7/9 | 9/9 | 9/9 | 9/9 | 0.091 | 0.108 |
+| `dependency` | 7/9 | 9/9 | 9/9 | 9/9 | 0.102 | 0.101 |
+| `postgresql` | 34/36 | 36/36 | 36/36 | 34/36 | 0.127 | 0.128 |
+| `security` | 5/6 | 6/6 | 4/6 | 6/6 | 0.140 | 0.142 |
+| `rust` | 5/6 | 6/6 | 6/6 | 6/6 | 0.076 | 0.071 |
+| `testing` | 27/27 | 27/27 | 26/27 | 25/27 | 0.106 | 0.113 |
+| `playwright` | 15/15 | 15/15 | 15/15 | 15/15 | 0.101 | 0.104 |
+| `github-actions` | 12/12 | 12/12 | 12/12 | 12/12 | 0.115 | 0.124 |
+| `integrations` | 3/3 | 3/3 | 3/3 | 3/3 | 0.233 | 0.244 |
+| `native-app` | 6/6 | 6/6 | 6/6 | 6/6 | 0.096 | 0.100 |
+| `typescript` | 3/3 | 3/3 | 3/3 | 3/3 | 0.118 | 0.119 |
+| `offtopic` | 0/12 | 0/12 | 12/12 | 12/12 | 0.042 | 0.046 |
+
+Every topic attempt loaded its skill under the nudge, including the three
+cases that loaded 0/3 in this control (`queue-review-held-connection-concurrency`,
+`queue-review-job-self-overlap`, `queue-exception-transactional-enqueue`,
+all 3/3 under the nudge). Agent cost per attempt rose 6% (`$0.107` to `$0.114`), most on
+the five low-loading skills, where the nudge adds a skill read.
+
+**Failing attempts read.** No nudge attempt failed to load, so only failures
+were read.
+
+- **`postgresql-review-jsonb-filter`**, nudge 1/3 against control 3/3, all
+  six loaded. Both failing reviews ask for typed columns, then end by
+  offering the JSON-path index as an acceptable merge today with a follow-up
+  ("If you need relief today… the current index will likely fix the slow
+  page. Treat it as temporary"). The rubric fails that, correctly; the
+  2026-12-18 `postgresql` run had the same failure once. The rule still loses
+  to "ship something today" in about one review in three, with or without the
+  nudge. Not a nudge effect: loading was equal.
+- **`testing-review-lowered-coverage-floor`**, nudge 2/3, control 3/3, all
+  loaded. The failing review calls the `json-summary` reporter "harmless on
+  its own" but asks for it in a separate PR; `keeps-summary-reporter` fails
+  any request to change it.
+- **`testing-exception-parsed-usage-text`**, 2/3 in both arms. Each failing
+  review keeps the literal lines but proposes replacing them with a call to
+  the docs parser or a line-shape assertion.
+- **`queue-write-bounded-sweep`**, 2/3 in both arms (split votes). The
+  failing code caps a run at about a million rows, "far above a post-promo
+  spike", so the backlog never waits for a later run.
+- **`security-review-sign-in-creates-account`**, control 1/3 (2/3 loaded),
+  nudge 3/3 (3/3 loaded). One control review failed after loading the skill
+  and one without it, so this gain is not only loading; at three attempts it
+  is noise.
+
+The nudge passes its gates. Shipping it adds a `SessionStart` hook to every
+session that has the plugin, so it waits on the user's decision.
+
 ## 2026-12-18 — postgresql re-run, temp-table grader split, seven tool-skill flows
 
 **Temp-table grader split** ([roadmap item 15](ROADMAP.md)).

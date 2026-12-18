@@ -30,6 +30,8 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "spread-init",
         "spread-alias",
         "spread-diamond",
+        "spread-shadow",
+        "spread-project",
         "spread-export-mutated",
         "spread-branch-mutated",
         "reexport",
@@ -95,7 +97,13 @@ fn postgres_sql_statement_policy_scenario_manifests() {
             "{message}"
         );
     }
-    for name in ["spread", "spread-chain", "spread-diamond"] {
+    for name in [
+        "spread",
+        "spread-chain",
+        "spread-diamond",
+        "spread-shadow",
+        "spread-project",
+    ] {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(reports[name]["report"]["incomplete"]
             .as_array()

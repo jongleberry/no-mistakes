@@ -1,67 +1,85 @@
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, CallExpression, Expression, Program, UpdateExpression,
+    AssignmentExpression, AssignmentTarget, CallExpression, Expression, IdentifierReference,
+    Program, SimpleAssignmentTarget, UpdateExpression,
 };
 use oxc_ast_visit::Visit;
+use oxc_semantic::{Scoping, SemanticBuilder};
 use std::collections::HashSet;
 
-/// Names that are assigned to, or mutated through a member write or an
-/// array-mutating call, anywhere in the module: export declarations,
+/// Module-scope names that are assigned to, or mutated through a member write
+/// or an array-mutating call, anywhere in the module: export declarations,
 /// initializers, nested blocks, conditionals, loops and function bodies.
 /// Whether such code runs is undecidable, so any occurrence disqualifies the
-/// binding rather than guessing.
+/// binding. A parameter or block-local variable that only shares the spelling
+/// of a module binding is a different symbol and does not count.
 pub(super) fn mutated_names(program: &Program<'_>) -> HashSet<String> {
-    let mut scan = Scan::default();
+    let semantic = SemanticBuilder::new().build(program).semantic;
+    let mut scan = Scan {
+        scoping: semantic.scoping(),
+        names: HashSet::new(),
+    };
     scan.visit_program(program);
     scan.names
 }
 
-#[derive(Default)]
-struct Scan {
+struct Scan<'s> {
+    scoping: &'s Scoping,
     names: HashSet<String>,
 }
 
-impl<'a> Visit<'a> for Scan {
+impl Scan<'_> {
+    fn note(&mut self, identifier: Option<&IdentifierReference<'_>>) {
+        let Some(identifier) = identifier else {
+            return;
+        };
+        let reference = self.scoping.get_reference(identifier.reference_id());
+        let at_module_scope = reference
+            .symbol_id()
+            .is_some_and(|symbol| self.scoping.symbol_scope_id(symbol) == self.scoping.root_scope_id());
+        if at_module_scope {
+            self.names.insert(identifier.name.to_string());
+        }
+    }
+}
+
+impl<'a> Visit<'a> for Scan<'_> {
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
-        self.names
-            .extend(target_name(&expr.left).map(str::to_string));
+        self.note(target(&expr.left));
         oxc_ast_visit::walk::walk_assignment_expression(self, expr);
     }
 
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
-        if let Some(name) = simple_target_name(&expr.argument) {
-            self.names.insert(name.to_string());
-        }
+        self.note(simple_target(&expr.argument));
         oxc_ast_visit::walk::walk_update_expression(self, expr);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        self.names.extend(call_target(call).map(str::to_string));
+        self.note(call_receiver(call));
         oxc_ast_visit::walk::walk_call_expression(self, call);
     }
 }
 
-fn target_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {
+fn target<'a, 'b>(target: &'b AssignmentTarget<'a>) -> Option<&'b IdentifierReference<'a>> {
     match target {
-        AssignmentTarget::AssignmentTargetIdentifier(identifier) => Some(identifier.name.as_str()),
-        AssignmentTarget::ComputedMemberExpression(member) => identifier_name(&member.object),
-        AssignmentTarget::StaticMemberExpression(member) => identifier_name(&member.object),
+        AssignmentTarget::AssignmentTargetIdentifier(identifier) => Some(identifier),
+        AssignmentTarget::ComputedMemberExpression(member) => identifier(&member.object),
+        AssignmentTarget::StaticMemberExpression(member) => identifier(&member.object),
         _ => None,
     }
 }
 
-fn simple_target_name<'a>(
-    target: &'a oxc_ast::ast::SimpleAssignmentTarget<'a>,
-) -> Option<&'a str> {
-    use oxc_ast::ast::SimpleAssignmentTarget as T;
+fn simple_target<'a, 'b>(
+    target: &'b SimpleAssignmentTarget<'a>,
+) -> Option<&'b IdentifierReference<'a>> {
     match target {
-        T::AssignmentTargetIdentifier(identifier) => Some(identifier.name.as_str()),
-        T::ComputedMemberExpression(member) => identifier_name(&member.object),
-        T::StaticMemberExpression(member) => identifier_name(&member.object),
+        SimpleAssignmentTarget::AssignmentTargetIdentifier(identifier) => Some(identifier),
+        SimpleAssignmentTarget::ComputedMemberExpression(member) => identifier(&member.object),
+        SimpleAssignmentTarget::StaticMemberExpression(member) => identifier(&member.object),
         _ => None,
     }
 }
 
-fn call_target<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
+fn call_receiver<'a, 'b>(call: &'b CallExpression<'a>) -> Option<&'b IdentifierReference<'a>> {
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return None;
     };
@@ -69,13 +87,13 @@ fn call_target<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
         member.property.name.as_str(),
         "copyWithin" | "fill" | "pop" | "push" | "reverse" | "shift" | "sort" | "splice" | "unshift"
     )
-    .then(|| identifier_name(&member.object))
+    .then(|| identifier(&member.object))
     .flatten()
 }
 
-fn identifier_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+fn identifier<'a, 'b>(expr: &'b Expression<'a>) -> Option<&'b IdentifierReference<'a>> {
     match expr {
-        Expression::Identifier(identifier) => Some(identifier.name.as_str()),
+        Expression::Identifier(identifier) => Some(identifier),
         _ => None,
     }
 }

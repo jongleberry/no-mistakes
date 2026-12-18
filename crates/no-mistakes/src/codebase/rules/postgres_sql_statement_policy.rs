@@ -41,7 +41,7 @@ pub(crate) fn check_with_files_and_sources(
         &[RULE_ID],
     )?;
     let mut findings =
-        check_with_files_sources_and_facts(root, config, all_files, sources, &facts, None)?;
+        check_with_files_sources_and_facts(root, config, all_files, sources, &facts)?;
     findings.extend(
         super::postgres_unanalyzable_schema::diagnostics_for_rule(
             root, config, all_files, &facts, RULE_ID,
@@ -58,13 +58,41 @@ pub(crate) fn check_with_files_sources_and_facts(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
-    let mut findings = super::PostgresFindings::default();
     let scope = manifest::Scope {
         files: all_files,
-        session,
+        session: None,
     };
+    check_in_scope(root, config, all_files, sources, facts, &scope)
+}
+
+/// `visible` is the request's repository-wide path inventory, used only to
+/// resolve manifest imports; `all_files` stays the rule's SQL candidate list.
+pub(crate) fn check_with_files_sources_facts_and_visibility(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+    visible: &[PathBuf],
+    session: &crate::codebase::analysis_session::AnalysisSession,
+) -> Result<Vec<RuleFinding>> {
+    let scope = manifest::Scope {
+        files: visible,
+        session: Some(session),
+    };
+    check_in_scope(root, config, all_files, sources, facts, &scope)
+}
+
+fn check_in_scope(
+    root: &Path,
+    config: &NoMistakesConfig,
+    all_files: &[PathBuf],
+    sources: &crate::codebase::ts_source::SourceStore,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+    scope: &manifest::Scope<'_>,
+) -> Result<Vec<RuleFinding>> {
+    let mut findings = super::PostgresFindings::default();
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let opts: Options = rule.try_rule_options()?;
         let compiled = compile_options(&opts)?;
@@ -83,7 +111,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             &compiled,
             &files,
             sources,
-            &scope,
+            scope,
             view.as_ref()
                 .map_or(facts as &dyn SqlFactContext, |view| view),
         )?);

@@ -144,11 +144,10 @@ pub(super) fn sql_statement_policy(
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
     facts: Option<&CheckFactMap>,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
     match facts {
         Some(facts) => postgres_sql_statement_policy::check_with_files_sources_and_facts(
-            root, config, files, sources, facts, session,
+            root, config, files, sources, facts,
         ),
         None => postgres_sql_statement_policy::check_with_files_and_sources(
             root, config, files, sources,

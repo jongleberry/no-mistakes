@@ -500,6 +500,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "spread-project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "spread-push": {
     "exitCode": 1,
     "report": {
@@ -511,6 +523,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "postgres-sql-statement-policy option planEvidence.scenarioManifests: binding LEAF in spread-push-ids.mts is not a static array of string literals: it is changed after its declaration (reached from binding EXPLAIN_SCENARIO_IDS in spread-push-ids.mts)"
         }
       ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "spread-shadow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],

@@ -125,7 +125,10 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
         )
         .map(|diagnostics| diagnostics.findings);
     }
-    if let Some(out) = postgres::run(rule_id, root, config, files, sources, facts, session) {
+    let visible = (rule_id == crate::codebase::rules::POSTGRES_SQL_STATEMENT_POLICY)
+        .then(|| snapshot.paths_for(root));
+    let scope = session.zip(visible.as_deref().map(Vec::as_slice));
+    if let Some(out) = postgres::run(rule_id, root, config, files, sources, facts, scope) {
         return out;
     }
     if let Some(out) = deferred::run(rule_id, root, config, files, sources, defer_suppression) {

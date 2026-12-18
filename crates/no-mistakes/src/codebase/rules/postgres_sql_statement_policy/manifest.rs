@@ -1,4 +1,5 @@
 use crate::ast::with_program;
+use no_mistakes_ts_facts::extract::ImportKind;
 use crate::codebase::ts_resolver::{ImportResolverFacade, WorkspaceFallbackResolver};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{anyhow, bail, Result};
@@ -169,7 +170,11 @@ impl<'a> Loader<'a> {
         if facts.mutated.contains(target) {
             return Err(self.fail(target, file, "it is changed after its declaration"));
         }
-        let resolved = self.resolver.and_then(|resolver| resolver.resolve(specifier, path));
+        let kind = match path.extension().and_then(|ext| ext.to_str()) {
+            Some("cts" | "cjs") => ImportKind::Require,
+            _ => ImportKind::Static,
+        };
+        let resolved = self.resolver.and_then(|resolver| resolver.resolve_for_load(specifier, path, kind));
         let Some(resolved) = resolved else {
             let reason = format!("it spreads `{target}` from `{specifier}`, which does not resolve");
             return Err(self.fail(owner, file, &reason));

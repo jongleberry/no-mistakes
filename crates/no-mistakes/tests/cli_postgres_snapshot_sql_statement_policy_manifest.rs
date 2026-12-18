@@ -198,6 +198,7 @@ fn scenario_manifests_follow_scoped_imports() {
     let root = rules_path(RULE, "fixture", "scenario-manifest");
     for (case, args) in [
         ("local", &[][..]),
+        ("commonjs", &[][..]),
         ("forced", &["--tsconfig", "forced.json"][..]),
     ] {
         let reports = assert_saved_fixture_report(

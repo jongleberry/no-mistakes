@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub struct PreparedConfigResolver<'a> {
     resolver: ScopedImportResolver<'a>,
     workspace: Option<Arc<IndexedWorkspaceMap>>,
+    next: Option<ScopedImportResolver<'a>>,
 }
 
 impl<'a> PreparedConfigResolver<'a> {
@@ -24,14 +25,29 @@ impl<'a> PreparedConfigResolver<'a> {
         let visible: crate::fx::PathSet = files.iter().cloned().collect();
         Self {
             workspace: None,
+            next: None,
             resolver: ScopedImportResolver::new_in_session(catalog, &visible, session),
         }
     }
 
     #[doc(hidden)]
-    pub fn with_workspace(mut self, workspace: Option<Arc<IndexedWorkspaceMap>>) -> Self {
-        self.workspace = workspace;
-        self
+    pub fn for_request(
+        catalog: &'a TsConfigCatalog,
+        files: &[PathBuf],
+        session: &'a AnalysisSession,
+        config: &NoMistakesConfig,
+        manifest_inputs: impl FnOnce() -> (Arc<Vec<PathBuf>>, Arc<IndexedWorkspaceMap>),
+    ) -> Option<Self> {
+        let next = config.rule_configured(super::RULE_ID);
+        if !super::super::postgres_sql_statement_policy::needs_manifest_imports(config) {
+            return next.then(|| Self::new(catalog, files, session));
+        }
+        let (visible, workspace) = manifest_inputs();
+        let mut prepared = Self::new(catalog, &visible, session);
+        prepared.workspace = Some(workspace);
+        // Next config imports retain the filtered filesystem view when both rules run.
+        prepared.next = next.then(|| Self::new(catalog, files, session).resolver);
+        Some(prepared)
     }
 
     pub(crate) fn imports(&self) -> Option<WorkspaceFallbackResolver<'_>> {
@@ -43,7 +59,7 @@ impl<'a> PreparedConfigResolver<'a> {
     }
 
     pub(super) fn resolve_alias(&self, specifier: &str, from: &Path) -> Option<Option<PathBuf>> {
-        self.resolver.resolve_path_alias(specifier, from)
+        self.next.as_ref().unwrap_or(&self.resolver).resolve_path_alias(specifier, from)
     }
 }
 
@@ -63,11 +79,15 @@ pub(crate) fn with_standalone<T>(
     // unrelated malformed manifests must not block config extraction.
     let workspace = crate::codebase::package_analysis::load_indexed_from_source_store(root, sources)
         .unwrap_or_default();
+    let visible = super::super::postgres_sql_statement_policy::needs_manifest_imports(config)
+        .then(|| sources.inventory().paths());
     let catalog = TsConfigCatalog::from_visible_and_sources_with_workspace(
-        root, &roots, files, sources, &workspace,
+        root, &roots, visible.as_deref().map_or(files, Vec::as_slice), sources, &workspace,
     );
     let session = AnalysisSession::new(crate::diagnostics::current());
-    let resolver = PreparedConfigResolver::new(&catalog, files, &session).with_workspace(Some(Arc::new(workspace)));
+    let resolver = PreparedConfigResolver::for_request(&catalog, files, &session, config, || {
+        (sources.inventory().paths(), Arc::new(workspace))
+    }).expect("standalone config resolver requires a configured consumer");
     run(&resolver)
 }
 

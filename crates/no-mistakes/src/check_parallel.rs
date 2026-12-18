@@ -39,16 +39,14 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
     let workflow_documents = inputs.workflow_documents;
     let tsconfig_gate_project_inputs = inputs.tsconfig_gate_project_inputs;
     let defer_suppression = inputs.defer_suppression;
-    use no_mistakes::codebase::rules::{
-        nextjs_redirect_destinations::PreparedConfigResolver,
-        postgres_sql_statement_policy::needs_manifest_imports, NEXTJS_REDIRECT_DESTINATIONS,
-    };
-    let manifests = needs_manifest_imports(config);
-    let next_config_resolver = (manifests || config.rule_configured(NEXTJS_REDIRECT_DESTINATIONS))
-        .then(|| {
-            PreparedConfigResolver::new(prepared_tsconfig_catalog, discovered_files, &session)
-                .with_workspace(manifests.then(|| session.workspace(root)))
-        });
+    use no_mistakes::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver;
+    let next_config_resolver = PreparedConfigResolver::for_request(
+        prepared_tsconfig_catalog,
+        discovered_files,
+        &session,
+        config,
+        || (visible_paths.paths_for(root), session.workspace(root)),
+    );
 
     let ((react, queues), (mut rules, (integration, (codebase, filesystem_rules)))) = rayon::join(
         || {

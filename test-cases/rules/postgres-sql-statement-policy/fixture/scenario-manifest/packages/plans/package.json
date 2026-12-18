@@ -1,1 +1,1 @@
-{"name":"@fixture/plans","exports":"./index.ts"}
+{"name":"@fixture/plans","exports":{".":{"import":"./index.ts","require":"./require.cts"}}}

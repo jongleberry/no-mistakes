@@ -52,6 +52,8 @@ pub(in crate::embedded::walk) struct Domains {
     values: Vals,
     // Names assigned anywhere in the file: an equality with one proves nothing.
     reassigned: FxHashSet<String>,
+    // Function nesting at which a find-key alias was bound, by its find's id.
+    alias_depths: FxHashMap<u32, usize>,
     missing: Vec<FxHashMap<String, String>>,
 }
 impl Domains {

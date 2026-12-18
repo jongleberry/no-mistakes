@@ -53,6 +53,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
+          "line": 137,
+          "message": "sites.ts:137: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 137,
+          "message": "sites.ts:137: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
           "line": 14,
           "message": "sites.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
           "rule": "postgres-no-offset",
@@ -66,6 +82,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "for (const { table, column } of PLAIN) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
           "target": "offset"
+        },
+        {
+          "file": "sites.ts",
+          "line": 147,
+          "message": "sites.ts:147: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "${hoisted === 'zzz' ? 'OFFSET 1' : ''}`, [id])",
+          "target": "offset#21"
+        },
+        {
+          "file": "sites.ts",
+          "line": 157,
+          "message": "sites.ts:157: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sites.ts",
+          "line": 157,
+          "message": "sites.ts:157: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10",
+          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",

@@ -5,7 +5,7 @@ use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_nam
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
     AssignmentExpression, ForInStatement, ForOfStatement, ForStatementLeft, Program,
-    SimpleAssignmentTarget, UpdateExpression,
+    SimpleAssignmentTarget, UpdateExpression, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -27,6 +27,18 @@ impl<'a> Visit<'a> for Assigned {
         });
         walk::walk_assignment_expression(self, assign);
     }
+    // `var` may be declared twice in one function, so an initializer writes the
+    // same binding. `let` and `const` cannot repeat, so they only shadow.
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        if declaration.kind == VariableDeclarationKind::Var {
+            for declarator in declaration.declarations.iter().filter(|d| d.init.is_some()) {
+                crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+                    self.0.insert(name.to_owned());
+                });
+            }
+        }
+        walk::walk_variable_declaration(self, declaration);
+    }
     fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = &update.argument {
             self.0.insert(id.name.to_string());
@@ -45,6 +57,18 @@ impl<'a> Visit<'a> for Assigned {
 
 impl Assigned {
     fn loop_target(&mut self, left: &ForStatementLeft<'_>) {
+        if let ForStatementLeft::VariableDeclaration(declaration) = left {
+            if declaration.kind == VariableDeclarationKind::Var {
+                for declarator in &declaration.declarations {
+                    crate::embedded::walk::resolve::for_each_bound_name(
+                        &declarator.id,
+                        &mut |name| {
+                            self.0.insert(name.to_owned());
+                        },
+                    );
+                }
+            }
+        }
         if let Some(target) = left.as_assignment_target() {
             for_each_assigned_name(target, &mut |name| {
                 self.0.insert(name.to_owned());

@@ -128,3 +128,32 @@ export async function c3(voteTable: string) {
      ${voteTable === 'zzz' ? 'OFFSET 1' : ''}`, [id])
   }
 }
+// A second `var` initializer writes the key after the guard.
+export async function c4(input: string) {
+  var kept = input
+  const config = T.find(c => c.table === kept)
+  if (!config) throw new RangeError(kept)
+  var kept = 'b_votes'
+  await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${kept === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+}
+// A function declaration below the guard can run before it.
+export async function c5(hoisted: string) {
+  await read()
+  const config = T.find(c => c.table === hoisted)
+  if (!config) throw new RangeError(hoisted)
+  async function read() {
+    await query(`SELECT old.id FROM a_votes old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${hoisted === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+  }
+}
+// Two finds on one key pair it with neither result alone.
+const U = [{ table: 'b_votes' }, { table: 'a_votes' }] as const
+export async function c6(shared: string) {
+  const first = T.find(c => c.table === shared)
+  if (!first) throw new RangeError(shared)
+  const second = U.find(c => c.table === shared)
+  if (!second) throw new RangeError(shared)
+  await query(`SELECT old.id FROM ${second.table} old WHERE old.id = $1 ORDER BY old.id LIMIT 10
+     ${shared === 'zzz' ? 'OFFSET 1' : ''}`, [id])
+}

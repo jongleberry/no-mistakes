@@ -212,8 +212,19 @@ impl ScopeVisitor<'_> {
                     typed: false,
                     after,
                 };
-                if let Some(frame) = self.literal_objects.closed.domains.frames.get_mut(scope) {
-                    frame.entry(key.to_owned()).or_insert(alias);
+                let depth = self.function_scopes.len();
+                let domains = &mut self.literal_objects.closed.domains;
+                if domains
+                    .frames
+                    .get(scope)
+                    .is_some_and(|frame| frame.contains_key(key))
+                {
+                    // Two finds on one key pair it with neither result alone.
+                    domains.frames[scope].remove(key);
+                    domains.reassigned.insert(key.to_owned());
+                } else if let Some(frame) = domains.frames.get_mut(scope) {
+                    domains.alias_depths.insert(alias.id, depth);
+                    frame.insert(key.to_owned(), alias);
                 }
             }
             self.domain_bind(

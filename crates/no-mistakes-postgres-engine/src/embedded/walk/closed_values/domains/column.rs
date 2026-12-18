@@ -90,6 +90,17 @@ impl ScopeVisitor<'_> {
         if id.span.start < domain.after || (field.is_some() && domain.field.is_some()) {
             return None;
         }
+        // A function declaration can run before the guard, so an alias only
+        // reaches reads in the function that holds the guard.
+        if domain.field.is_some()
+            && self
+                .domains()
+                .alias_depths
+                .get(&domain.id)
+                .is_some_and(|depth| *depth != self.function_scopes.len())
+        {
+            return None;
+        }
         let key = field.or(domain.field.as_deref()).unwrap_or("");
         Some((domain, key.to_owned()))
     }
